@@ -7,7 +7,13 @@ export interface LogAnalysisStartInfo {
     fileSize: number
     fromStart: boolean
     startedAt: number
+    sourceId?: string
+    generation?: number
+    mode?: LogAnalysisMode
 }
+
+export type LogAnalysisMode = "full" | "indexed"
+export type LogAnalysisPhase = "indexing" | "loadingRecent" | "live"
 
 /** 日志分析会话状态（Rust `LogAnalysisStatus`）。 */
 export interface LogAnalysisStatus {
@@ -18,6 +24,10 @@ export interface LogAnalysisStatus {
     fileSize: number
     startedAt: number | null
     error: string | null
+    sourceId?: string
+    generation?: number
+    mode?: LogAnalysisMode
+    phase?: LogAnalysisPhase
 }
 
 export type LogAnalysisLifecycleState = "started" | "stopped" | "reset" | "error"
@@ -28,6 +38,8 @@ export interface LogAnalysisLifecycleEvent {
     path?: string
     reason?: string
     message?: string
+    sourceId?: string
+    generation?: number
 }
 
 /** 所有结构化日志事件的公共字段：Unix epoch 秒（毫秒精度）。 */
@@ -408,11 +420,88 @@ export interface LogBatch {
     linesRead: number
     fileSize: number
     eof: boolean
+    sourceId?: string
+    generation?: number
+    historical?: boolean
+}
+
+export interface LogSessionAnchor {
+    t: number
+    kind: "dungeon" | "hardboss"
+    dungeonId: number | null
+    mode: string | null
+    boss: number | null
+    diff: number | null
+    floorId: number | null
+    level: number | null
+}
+
+export interface LogIndexedSession {
+    sessionId: string
+    index: number
+    version: number
+    start: number
+    enterT: number
+    end: number
+    settleT: number | null
+    win: boolean | null
+    playerTime: number | null
+    elapsed: number | null
+    dungeonId: number | null
+    rawDungeonId: number | null
+    anchor: LogSessionAnchor | null
+}
+
+export interface LogIndexedKill {
+    t: number
+    bp: string
+    objId: number
+    eid: number | null
+    createType: string | null
+    creatorId: number | null
+    x: number | null
+    y: number | null
+    z: number | null
+    reason: string | null
+    source: string
+}
+
+/** 索引快照上下文不可原地修改；其中的时间已按日志纪元规范化。 */
+export interface LogAnalysisContext {
+    events: LogEvent[]
+    skills: Array<{ eid: number; pre: string; count: number }>
+}
+
+export interface LogIndexSnapshot {
+    sourceId: string
+    generation: number
+    contextVersion: number
+    revision?: number
+    sessions: LogIndexedSession[]
+    context: LogAnalysisContext
+    appendContext?: boolean
+    previousContextVersion?: number
+    previousRevision?: number
+}
+
+export interface LogSessionDetail {
+    sourceId: string
+    generation: number
+    contextVersion: number
+    sessionId: string
+    version: number
+    segment: LogIndexedSession
+    context?: LogAnalysisContext
+    events: LogEvent[]
+    kills: LogIndexedKill[]
+    bytesRead: number
 }
 
 const EVENT_BATCH = "log-analysis://batch"
 const EVENT_STATUS = "log-analysis://status"
 const EVENT_LIFECYCLE = "log-analysis://lifecycle"
+const EVENT_INDEX = "log-analysis://index"
+const EVENT_DETAIL = "log-analysis://detail"
 
 /**
  * 开始监听日志文件。
@@ -431,6 +520,22 @@ export function stopLogAnalysis() {
 /** 读取当前监听状态（页面刷新后恢复运行态）。 */
 export function getLogAnalysisStatus() {
     return invoke<LogAnalysisStatus>("log_analysis_status")
+}
+
+export function getLogAnalysisIndex(sourceId: string, generation: number) {
+    return invoke<LogIndexSnapshot | null>("log_analysis_index", { sourceId, generation })
+}
+
+export function readLogAnalysisSession(sourceId: string, generation: number, sessionId: string) {
+    return invoke<LogSessionDetail>("log_analysis_read_session", { sourceId, generation, sessionId })
+}
+
+export function onLogAnalysisIndex(cb: (snapshot: LogIndexSnapshot) => void): Promise<UnlistenFn> {
+    return listen<LogIndexSnapshot>(EVENT_INDEX, event => cb(event.payload))
+}
+
+export function onLogAnalysisDetail(cb: (detail: LogSessionDetail) => void): Promise<UnlistenFn> {
+    return listen<LogSessionDetail>(EVENT_DETAIL, event => cb(event.payload))
 }
 
 export function onLogAnalysisBatch(cb: (batch: LogBatch) => void): Promise<UnlistenFn> {

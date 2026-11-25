@@ -6,23 +6,29 @@ import { fmtBytes, fmtInt } from "@/components/log-analysis/format"
 import { env } from "@/env"
 import { useGameStore } from "@/store/game"
 import { useLogAnalysisStore } from "@/store/logAnalysis"
-import type { AnalysisSession } from "@/utils/log-analysis/types"
 import { formatDateTime, formatRelativeTime } from "@/utils/time"
 
 const store = useLogAnalysisStore()
 const game = useGameStore()
 const { t } = useTranslation()
 
-const sessions = computed(() => store.sessions)
+const sessions = computed(() => store.sessionOptions)
 const session = computed(() => store.selectedSession)
 const hasSessions = computed(() => sessions.value.length > 0)
 const status = computed(() => store.status)
 const activeSessionIndex = computed(() => store.effectiveSessionIndex)
 const pathText = computed(() => status.value?.path || store.logPath || "—")
 const settingsOpen = ref(false)
+const scanProgress = computed(() => status.value?.fileSize ? Math.min(100, Math.floor(status.value.bytesRead / status.value.fileSize * 100)) : 0)
+const statusLabel = computed(() => {
+    if (!store.running) return t("log-analysis.status_idle")
+    if (status.value?.phase === "indexing") return t("log-analysis.status_indexing")
+    if (status.value?.phase === "loadingRecent") return t("log-analysis.status_loading_recent")
+    return t("log-analysis.status_live")
+})
 
 /** 工具栏只展示最近三场（倒序），更早的收进「更多」 */
-const SESSION_KIND_KEYS = ["session_current", "session_prev", "session_prev2"] as const
+const RECENT_SESSION_COUNT = 3
 /** 更多列表每页场次数 */
 const SESSION_PAGE_SIZE = 6
 
@@ -30,23 +36,17 @@ const moreOpen = ref(false)
 const moreQuery = ref("")
 const morePage = ref(1)
 
-function sessionPlace(value: AnalysisSession) {
-    return value.info.dungeonName ?? value.info.gameName ?? value.info.hardBoss?.name ?? value.info.mapName ?? value.label
-}
-
 const recentSessions = computed(() => {
     const total = sessions.value.length
-    const out: Array<{ index: number; kind: string; place: string; relative: string }> = []
-    for (let offset = 0; offset < SESSION_KIND_KEYS.length; offset++) {
-        const key = SESSION_KIND_KEYS[offset]
+    const out: Array<{ index: number; place: string; relative: string }> = []
+    for (let offset = 0; offset < RECENT_SESSION_COUNT; offset++) {
         const index = total - 1 - offset
         const value = sessions.value[index]
-        if (!key || index < 0 || !value) break
+        if (index < 0 || !value) break
         out.push({
-            index,
-            kind: t(`log-analysis.${key}`),
-            place: sessionPlace(value),
-            relative: formatRelativeTime(value.settleT ?? value.end),
+            index: value.index,
+            place: value.place,
+            relative: formatRelativeTime(value.time),
         })
     }
     return out
@@ -57,8 +57,7 @@ const filteredSessionOptions = computed(() => {
     const query = moreQuery.value.trim().toLowerCase()
     if (!query) return allSessionOptions.value
     return allSessionOptions.value.filter(option => {
-        const value = sessions.value[option.index]
-        const text = `${option.label} ${value ? sessionPlace(value) : ""} ${formatDateTime(option.time)}`
+        const text = `${option.label} ${option.place} ${formatDateTime(option.time)}`
         return text.toLowerCase().includes(query)
     })
 })
@@ -68,7 +67,7 @@ const pagedSessionOptions = computed(() => {
     const start = (sessionPage.value - 1) * SESSION_PAGE_SIZE
     return filteredSessionOptions.value.slice(start, start + SESSION_PAGE_SIZE)
 })
-const hasMoreSessions = computed(() => store.sessionOptions.length > SESSION_KIND_KEYS.length)
+const hasMoreSessions = computed(() => store.sessionOptions.length > RECENT_SESSION_COUNT)
 /** 正在查看的场次不在最近三场内时，高亮「更多」提示来源 */
 const moreActive = computed(
     () => hasMoreSessions.value && !recentSessions.value.some(option => option.index === activeSessionIndex.value)
@@ -175,7 +174,7 @@ onMounted(async () => {
                             : 'border-base-content/20 bg-base-content/5 text-base-content/50'
                     "
                 >
-                    {{ store.running ? $t("log-analysis.status_live") : $t("log-analysis.status_idle") }}
+                    {{ statusLabel }}
                 </span>
                 <span
                     v-if="status"
@@ -202,8 +201,7 @@ onMounted(async () => {
                         :class="option.index === activeSessionIndex ? 'btn-primary' : ''"
                         @click="selectSession(option.index)"
                     >
-                        <span class="font-semibold">{{ option.kind }}</span>
-                        <span class="max-w-40 truncate opacity-80">{{ option.place }}</span>
+                        <span class="max-w-40 truncate font-semibold">{{ option.place }}</span>
                         <span class="text-[10px] tabular-nums opacity-60">{{ option.relative }}</span>
                     </button>
                     <Popover
@@ -371,12 +369,39 @@ onMounted(async () => {
                 </div>
             </section>
 
+            <section v-else-if="status?.phase === 'indexing' && !hasSessions" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm" aria-busy="true">
+                <div class="flex flex-col items-center gap-3 py-6 text-center">
+                    <span class="loading loading-spinner loading-md text-primary" />
+                    <p class="text-sm font-semibold">{{ $t("log-analysis.status_indexing") }}</p>
+                    <p class="max-w-md text-xs text-base-content/55">{{ $t("log-analysis.indexing_hint") }}</p>
+                    <progress class="progress progress-primary w-64 max-w-full" :value="scanProgress" max="100" />
+                    <span class="font-mono text-xs tabular-nums text-base-content/55">{{ scanProgress }}% · {{ fmtBytes(status.bytesRead) }} / {{ fmtBytes(status.fileSize) }}</span>
+                </div>
+            </section>
+
             <!-- 已监听但尚未识别到对局 -->
             <section v-else-if="!hasSessions" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <div class="flex flex-col items-center py-6 text-center">
                     <Icon icon="ri:time-line" class="mb-3 size-10 text-primary/40" />
                     <p class="text-sm font-semibold">{{ store.hasData ? $t("log-analysis.waiting_no_session", { count: store.eventCount }) : $t("log-analysis.waiting_title") }}</p>
                     <p class="mt-1 max-w-md text-xs text-base-content/55">{{ $t("log-analysis.waiting_hint") }}</p>
+                </div>
+            </section>
+
+            <section v-else-if="store.detailState === 'loading'" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm" aria-busy="true">
+                <div class="flex flex-col items-center gap-3 py-6 text-center">
+                    <span class="loading loading-spinner loading-md text-primary" />
+                    <p class="text-sm font-semibold">{{ $t("log-analysis.detail_loading") }}</p>
+                    <p class="text-xs text-base-content/55">{{ $t("log-analysis.detail_loading_hint") }}</p>
+                </div>
+            </section>
+
+            <section v-else-if="store.detailState === 'error'" class="rounded-xs border border-error/30 bg-base-100/60 p-3 backdrop-blur-sm">
+                <div class="flex flex-col items-center gap-3 py-6 text-center">
+                    <Icon icon="ri:error-warning-line" class="size-8 text-error" />
+                    <p class="text-sm font-semibold">{{ $t("log-analysis.detail_failed") }}</p>
+                    <p class="max-w-md break-all text-xs text-base-content/55">{{ store.selectedDetailError }}</p>
+                    <button class="btn btn-xs btn-primary" type="button" @click="store.loadSessionDetail()">{{ $t("log-analysis.detail_retry") }}</button>
                 </div>
             </section>
 

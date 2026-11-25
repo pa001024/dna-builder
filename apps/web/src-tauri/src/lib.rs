@@ -236,6 +236,8 @@ pub fn run() {
         commands::log_analysis::log_analysis_start,
         commands::log_analysis::log_analysis_stop,
         commands::log_analysis::log_analysis_status,
+        commands::log_analysis::log_analysis_index,
+        commands::log_analysis::log_analysis_read_session,
         // 截图 OCR（升华装备截图导入）
         commands::ocr::ocr_recognize_lines,
         // 游戏

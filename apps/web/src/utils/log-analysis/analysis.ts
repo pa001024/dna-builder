@@ -3,6 +3,7 @@
  * 指标口径移植自参考实现 `EmLog`（createParser / buildAnchors / buildSegments / dedupeKills / stats），
  * 纯函数、无 IO；相同事件序列总是得到相同结果。
  */
+import type { LogAnalysisContext, LogIndexedSession, LogSessionDetail } from "@/api/logAnalysis"
 import { charMap, dungeonMap, hardBossMap, monsterMap, regionMap, subRegionMap } from "@/data/d"
 import type { Char } from "@/data/d/char.data"
 import type { Monster } from "@/data/d/monster.data"
@@ -489,7 +490,7 @@ function createEmptyLog(): LogData {
     }
 }
 
-function parseEvents(events: AnalysisLogEvent[]): LogData {
+function parseEvents(events: AnalysisLogEvent[], normalized = false): LogData {
     const log = createEmptyLog()
     let offset = 0
     let lastT: number | null = null
@@ -504,6 +505,10 @@ function parseEvents(events: AnalysisLogEvent[]): LogData {
     let lastRaw: number | null = null
     const stamp = (raw: number) => {
         if (!Number.isFinite(raw)) return lastT ?? 0
+        if (normalized) {
+            lastT = raw
+            return raw
+        }
         if (lastRaw !== null && raw < lastRaw - 60) offset = (lastT ?? raw) + 1 - raw
         lastRaw = raw
         const abs = raw + offset
@@ -975,6 +980,47 @@ function pickHardBoss(log: LogData, seg: Segment) {
     return near.length ? near[near.length - 1] : null
 }
 
+function decorateSegment(log: LogData, seg: Segment): Segment {
+    const anchor = seg.anchor
+    seg.level = dungeonInfo(seg.dungeonId)
+    seg.gameName = (seg.dungeonId != null && log.dungeonNames.get(seg.dungeonId)) || null
+    seg.mapId = pickMap(log, seg)
+    seg.mapCn = regionOf(seg.mapId)
+
+    if (anchor?.floorId != null) {
+        const rf = RaidFloor[anchor.floorId]
+        if (rf) {
+            seg.floor = {
+                floorId: anchor.floorId,
+                floor: rf.Floor,
+                monsterLevel: rf.MonsterLevel,
+                recLevel: rf.RecLevel,
+                season: rf.RaidSeason,
+            }
+        }
+    }
+
+    if (seg.dungeonId == null) {
+        const hb = anchor?.kind === "hardboss" ? anchor : pickHardBoss(log, seg)
+        if (hb?.boss != null && hb.diff != null) {
+            const ev = log.taskbarEvents.filter(e => e.id === 0 && e.t >= hb.t - 3 && e.t <= hb.t + 90 && e.status === "enter").pop()
+            seg.hardBoss = {
+                boss: hb.boss,
+                diff: hb.diff,
+                level: getIndexes().hardBossLevel.get(hb.diff) ?? 0,
+                name: ev ? ev.name : null,
+                region: null,
+            }
+            const mark = log.regionMarks.filter(m => m.t <= hb.t + 3).pop()
+            seg.regionId = mark ? mark.id : null
+            seg.regionCn = subregionName(seg.regionId)
+            seg.hardBoss.region = seg.regionCn
+            if (!(seg.playerTime != null && seg.playerTime > 0)) seg.playerTime = Math.max(0, seg.end - hb.t)
+        }
+    }
+    return seg
+}
+
 function dedupeKills(kills: ParsedKill[]): ParsedKill[] {
     const seen = new Map<string, ParsedKill>()
     const out: ParsedKill[] = []
@@ -1060,43 +1106,7 @@ function buildSegments(log: LogData): Segment[] {
             regionId: null,
             regionCn: null,
         }
-        seg.level = dungeonInfo(seg.dungeonId)
-        seg.gameName = (seg.dungeonId != null && log.dungeonNames.get(seg.dungeonId)) || null
-        seg.mapId = pickMap(log, seg)
-        seg.mapCn = regionOf(seg.mapId)
-
-        if (anchor && anchor.floorId != null) {
-            const rf = RaidFloor[anchor.floorId]
-            if (rf) {
-                seg.floor = {
-                    floorId: anchor.floorId,
-                    floor: rf.Floor,
-                    monsterLevel: rf.MonsterLevel,
-                    recLevel: rf.RecLevel,
-                    season: rf.RaidSeason,
-                }
-            }
-        }
-
-        if (seg.dungeonId == null) {
-            const hb = anchor && anchor.kind === "hardboss" ? anchor : pickHardBoss(log, seg)
-            if (hb && hb.boss != null && hb.diff != null) {
-                const ev = log.taskbarEvents.filter(e => e.id === 0 && e.t >= hb.t - 3 && e.t <= hb.t + 90 && e.status === "enter").pop()
-                seg.hardBoss = {
-                    boss: hb.boss,
-                    diff: hb.diff,
-                    level: getIndexes().hardBossLevel.get(hb.diff) ?? 0,
-                    name: ev ? ev.name : null,
-                    region: null,
-                }
-                const mark = log.regionMarks.filter(m => m.t <= hb.t + 3).pop()
-                seg.regionId = mark ? mark.id : null
-                seg.regionCn = subregionName(seg.regionId)
-                seg.hardBoss.region = seg.regionCn
-                if (!(seg.playerTime != null && seg.playerTime > 0)) seg.playerTime = Math.max(0, seg.end - hb.t)
-            }
-        }
-        return seg
+        return decorateSegment(log, seg)
     }
 
     for (const s of settles) {
@@ -1145,6 +1155,10 @@ function buildEidChars(log: LogData, from: number, to: number): Map<number, EidC
         }
         bucket.set(ev.pre, (bucket.get(ev.pre) ?? 0) + 1)
     }
+    return charsFromCounts(counts)
+}
+
+function charsFromCounts(counts: Map<number, Map<string, number>>): Map<number, EidChar> {
     const out = new Map<number, EidChar>()
     for (const [eid, bucket] of counts) {
         let best: string | null = null
@@ -1525,6 +1539,39 @@ function buildEvents(log: LogData, seg: Segment, bossLevelName: string | null): 
         })
     }
     return out.sort((a, b) => a.t - b.t)
+}
+
+function segmentDisplay(seg: Segment): { info: SessionInfo; label: string } {
+    const level = seg.level?.lv ?? seg.anchor?.level ?? seg.hardBoss?.level ?? null
+    const info: SessionInfo = {
+        dungeonId: seg.dungeonId,
+        dungeonName: seg.gameName ?? seg.level?.name ?? null,
+        mapId: seg.mapId,
+        mapName: seg.mapCn,
+        mode: seg.anchor?.mode ?? null,
+        level,
+        floor: seg.floor,
+        hardBoss: seg.hardBoss
+            ? {
+                  bossId: seg.hardBoss.boss,
+                  diff: seg.hardBoss.diff,
+                  level: seg.hardBoss.level,
+                  name: seg.hardBoss.name,
+                  region: seg.hardBoss.region,
+              }
+            : null,
+        gameName: seg.gameName,
+    }
+    const labelParts: string[] = []
+    if (level != null) labelParts.push(`Lv.${level}`)
+    const sessionName =
+        info.dungeonName ??
+        info.gameName ??
+        (info.dungeonId != null ? `副本 ${info.dungeonId}` : null) ??
+        info.hardBoss?.name ??
+        info.mapName
+    if (sessionName) labelParts.push(sessionName)
+    return { info, label: labelParts.length ? labelParts.join(" · ") : `第 ${seg.i + 1} 局` }
 }
 
 function computeSession(ctx: Context, seg: Segment, segEid: Map<number, EidChar>, globalEid: Map<number, EidChar>): AnalysisSession {
@@ -1970,36 +2017,7 @@ function computeSession(ctx: Context, seg: Segment, segEid: Map<number, EidChar>
     const wallOpen = seg.enterT
     const wallEnd = seg.end
     const wallDur = Math.max(0, wallEnd - wallOpen)
-    const level = seg.level?.lv ?? seg.anchor?.level ?? seg.hardBoss?.level ?? null
-    const info: SessionInfo = {
-        dungeonId: seg.dungeonId,
-        dungeonName: seg.gameName ?? seg.level?.name ?? null,
-        mapId: seg.mapId,
-        mapName: seg.mapCn,
-        mode: seg.anchor?.mode ?? null,
-        level,
-        floor: seg.floor,
-        hardBoss: seg.hardBoss
-            ? {
-                  bossId: seg.hardBoss.boss,
-                  diff: seg.hardBoss.diff,
-                  level: seg.hardBoss.level,
-                  name: seg.hardBoss.name,
-                  region: seg.hardBoss.region,
-              }
-            : null,
-        gameName: seg.gameName,
-    }
-    const labelParts: string[] = []
-    if (level != null) labelParts.push(`Lv.${level}`)
-    const sessionName =
-        info.dungeonName ??
-        info.gameName ??
-        (info.dungeonId != null ? `副本 ${info.dungeonId}` : null) ??
-        info.hardBoss?.name ??
-        info.mapName
-    if (sessionName) labelParts.push(sessionName)
-    const label = labelParts.length ? labelParts.join(" · ") : `第 ${seg.i + 1} 局`
+    const { info, label } = segmentDisplay(seg)
 
     return {
         index: seg.i,
@@ -2079,4 +2097,132 @@ export function analyzeLog(events: AnalysisLogEvent[]): AnalysisSession[] {
         const segEid = buildEidChars(log, seg.enterT, seg.settleT ?? seg.end)
         return computeSession(ctx, seg, segEid, globalEid)
     })
+}
+
+export interface IndexedSessionSummary {
+    sessionId: string
+    index: number
+    version: number
+    label: string
+    time: number
+    info: SessionInfo
+    start: number
+    enterT: number
+    end: number
+    settleT: number | null
+    win: boolean | null
+}
+
+const indexedContexts = new WeakMap<LogAnalysisContext, { log: LogData; globalEid: Map<number, EidChar> }>()
+
+function indexedContext(context: LogAnalysisContext) {
+    const cached = indexedContexts.get(context)
+    if (cached) return cached
+    const counts = new Map<number, Map<string, number>>()
+    for (const skill of context.skills) {
+        if (!charMap.has(Number(skill.pre)) || !Number.isFinite(skill.count) || skill.count <= 0) continue
+        let bucket = counts.get(skill.eid)
+        if (!bucket) {
+            bucket = new Map()
+            counts.set(skill.eid, bucket)
+        }
+        bucket.set(skill.pre, (bucket.get(skill.pre) ?? 0) + skill.count)
+    }
+    const result = { log: parseEvents(context.events, true), globalEid: charsFromCounts(counts) }
+    indexedContexts.set(context, result)
+    return result
+}
+
+function indexedSegment(value: LogIndexedSession, log: LogData, kills: ParsedKill[]): Segment {
+    return decorateSegment(log, {
+        i: value.index,
+        start: value.start,
+        enterT: value.enterT,
+        end: value.end,
+        kills,
+        anchor: value.anchor ? { ...value.anchor } : null,
+        dungeonId: value.dungeonId,
+        rawDungeonId: value.rawDungeonId,
+        win: value.win,
+        playerTime: value.playerTime,
+        elapsed: value.elapsed,
+        settleT: value.settleT,
+        level: null,
+        gameName: null,
+        mapId: null,
+        mapCn: null,
+        floor: null,
+        hardBoss: null,
+        regionId: null,
+        regionCn: null,
+    })
+}
+
+/** 仅解析稀疏上下文生成列表摘要，不计算历史场次指标。 */
+export function buildIndexedSessionSummary(segment: LogIndexedSession, context: LogAnalysisContext): IndexedSessionSummary {
+    const { info, label } = segmentDisplay(indexedSegment(segment, indexedContext(context).log, []))
+    return {
+        sessionId: segment.sessionId,
+        index: segment.index,
+        version: segment.version,
+        label,
+        time: segment.settleT ?? segment.end,
+        info,
+        start: segment.start,
+        enterT: segment.enterT,
+        end: segment.end,
+        settleT: segment.settleT,
+        win: segment.win,
+    }
+}
+
+/** 使用后端的明确场次与全局上下文，只计算当前加载的详情。 */
+export function analyzeIndexedSession(detail: LogSessionDetail, context = detail.context): AnalysisSession {
+    if (detail.sessionId !== detail.segment.sessionId || detail.version !== detail.segment.version) {
+        throw new Error("日志详情与场次索引版本不一致")
+    }
+    if (!context) throw new Error("日志详情缺少索引上下文")
+    const local = parseEvents(detail.events, true)
+    const global = indexedContext(context)
+    const log: LogData = {
+        ...local,
+        enters: global.log.enters,
+        soloRaids: global.log.soloRaids,
+        levels: global.log.levels,
+        dungeonMaps: global.log.dungeonMaps,
+        dungeonNames: global.log.dungeonNames,
+        hardBosses: global.log.hardBosses,
+        regionMarks: global.log.regionMarks,
+        taskbarEvents: global.log.taskbarEvents,
+        slots: global.log.slots,
+        mainActors: global.log.mainActors,
+        mainChars: global.log.mainChars,
+        eidOfActor: global.log.eidOfActor,
+    }
+    const segment = indexedSegment(
+        detail.segment,
+        log,
+        detail.kills.map(kill => ({ ...kill }))
+    )
+    const segEid = buildEidChars(log, segment.enterT, segment.settleT ?? segment.end)
+    return computeSession({ log }, segment, segEid, global.globalEid)
+}
+
+/** 全量事件的轻量分场口径，供索引器差分验证；不计算详情。 */
+export function buildLogSessionIndex(events: AnalysisLogEvent[]): LogIndexedSession[] {
+    return buildSegments(parseEvents(events)).map(segment => ({
+        sessionId: String(segment.i),
+        index: segment.i,
+        version: 1,
+        start: segment.start,
+        enterT: segment.enterT,
+        end: segment.end,
+        settleT: segment.settleT,
+        win: segment.win,
+        playerTime: segment.playerTime,
+        elapsed: segment.elapsed,
+        dungeonId: segment.dungeonId,
+        rawDungeonId: segment.rawDungeonId,
+        anchor: segment.anchor ? { ...segment.anchor } : null,
+    }))
 }

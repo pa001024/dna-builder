@@ -178,7 +178,7 @@ const handleMaxInput = (event: Event) => {
 
                 <!-- 移动端：底部弹出 -->
                 <div
-                    class="absolute bottom-0 left-0 right-0 rounded-t-xs border border-base-content/15 bg-base-100/85 shadow-lg backdrop-blur-md animate-slideUpAndFade pointer-events-auto lg:hidden block"
+                    class="absolute bottom-0 left-0 right-0 rounded-t-xs border border-base-content/15 bg-base-100/85 shadow-lg backdrop-blur-md animate-sheetUp pointer-events-auto lg:hidden block"
                 >
                     <div class="p-6">
                         <div class="flex justify-between items-center mb-4">

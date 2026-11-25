@@ -9,7 +9,7 @@ use std::{
     ops::Range,
     sync::{
         Arc, Mutex, OnceLock,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread::{self, JoinHandle},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -19,9 +19,14 @@ use regex::Regex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
+mod index;
+use index::{IndexScanner, IndexedLog, LARGE_FILE_BYTES, LogIndexSnapshot, LogSessionDetail};
+
 const EVENT_BATCH: &str = "log-analysis://batch";
 const EVENT_STATUS: &str = "log-analysis://status";
 const EVENT_LIFECYCLE: &str = "log-analysis://lifecycle";
+const EVENT_INDEX: &str = "log-analysis://index";
+const EVENT_DETAIL: &str = "log-analysis://detail";
 
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
 const FLUSH_INTERVAL: Duration = Duration::from_millis(250);
@@ -38,6 +43,9 @@ const READ_CHUNK_BYTES: usize = 64 * 1024;
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LogAnalysisStartInfo {
+    pub source_id: String,
+    pub generation: u64,
+    pub mode: String,
     pub path: String,
     pub file_size: u64,
     pub from_start: bool,
@@ -48,6 +56,10 @@ pub struct LogAnalysisStartInfo {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LogAnalysisStatus {
+    pub source_id: String,
+    pub generation: u64,
+    pub mode: String,
+    pub phase: String,
     pub running: bool,
     pub path: Option<String>,
     pub bytes_read: u64,
@@ -60,6 +72,10 @@ pub struct LogAnalysisStatus {
 impl LogAnalysisStatus {
     fn idle() -> Self {
         Self {
+            source_id: String::new(),
+            generation: 0,
+            mode: "full".into(),
+            phase: "live".into(),
             running: false,
             path: None,
             bytes_read: 0,
@@ -74,6 +90,8 @@ impl LogAnalysisStatus {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct LifecyclePayload {
+    source_id: String,
+    generation: u64,
     state: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     path: Option<String>,
@@ -86,12 +104,31 @@ struct LifecyclePayload {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct LogBatch {
+    source_id: String,
+    generation: u64,
+    historical: bool,
     seq: u64,
     events: Vec<LogEvent>,
     bytes_read: u64,
     lines_read: u64,
     file_size: u64,
     eof: bool,
+}
+
+struct HistoryBoundary {
+    initial_size: u64,
+}
+
+impl HistoryBoundary {
+    fn new(initial_size: u64) -> Self {
+        Self { initial_size }
+    }
+    fn reset(&mut self) {
+        self.initial_size = 0;
+    }
+    fn contains(&self, pos: u64) -> bool {
+        pos <= self.initial_size
+    }
 }
 
 /// 结构化日志事件：`k` 为判别标签，字段一律 camelCase。
@@ -356,6 +393,113 @@ pub enum LogEvent {
     RiftBossDead {
         t: f64,
     },
+}
+
+fn event_time(event: &LogEvent) -> f64 {
+    match event {
+        LogEvent::Cmd { t, .. } => *t,
+        LogEvent::Diag { t, .. } => *t,
+        LogEvent::DunEnter { t, .. } => *t,
+        LogEvent::EnterGuide { t, .. } => *t,
+        LogEvent::DunInit { t, .. } => *t,
+        LogEvent::SoloFloor { t, .. } => *t,
+        LogEvent::SoloInit { t, .. } => *t,
+        LogEvent::Level { t, .. } => *t,
+        LogEvent::Map { t, .. } => *t,
+        LogEvent::Taskbar { t, .. } => *t,
+        LogEvent::HbEnter { t, .. } => *t,
+        LogEvent::Region { t, .. } => *t,
+        LogEvent::Vote { t, .. } => *t,
+        LogEvent::Preload { t, .. } => *t,
+        LogEvent::UnitCreate { t, .. } => *t,
+        LogEvent::AiCreate { t, .. } => *t,
+        LogEvent::Spawn { t, .. } => *t,
+        LogEvent::Death { t, .. } => *t,
+        LogEvent::DeathLoc { t, .. } => *t,
+        LogEvent::RealDead { t, .. } => *t,
+        LogEvent::DeadDetail { t, .. } => *t,
+        LogEvent::Reason { t, .. } => *t,
+        LogEvent::Alive { t, .. } => *t,
+        LogEvent::Quota { t, .. } => *t,
+        LogEvent::Team { t, .. } => *t,
+        LogEvent::Mvp { t, .. } => *t,
+        LogEvent::MvpMeta { t, .. } => *t,
+        LogEvent::Factor { t, .. } => *t,
+        LogEvent::Settle { t, .. } => *t,
+        LogEvent::Finish { t, .. } => *t,
+        LogEvent::Reward { t, .. } => *t,
+        LogEvent::RewardRate { t, .. } => *t,
+        LogEvent::Hit { t, .. } => *t,
+        LogEvent::EidInit { t, .. } => *t,
+        LogEvent::Skill { t, .. } => *t,
+        LogEvent::PanelSkill { t, .. } => *t,
+        LogEvent::SlotSet { t, .. } => *t,
+        LogEvent::SlotName { t, .. } => *t,
+        LogEvent::SlotEn { t, .. } => *t,
+        LogEvent::SlotText { t, .. } => *t,
+        LogEvent::RiftInit { t, .. } => *t,
+        LogEvent::RiftTimer { t, .. } => *t,
+        LogEvent::RiftEnterRoom { t, .. } => *t,
+        LogEvent::RiftSpawn { t, .. } => *t,
+        LogEvent::RiftClear { t, .. } => *t,
+        LogEvent::RiftTotal { t, .. } => *t,
+        LogEvent::RiftBossPick { t, .. } => *t,
+        LogEvent::RiftBossActive { t, .. } => *t,
+        LogEvent::RiftBossDead { t, .. } => *t,
+    }
+}
+fn set_event_time(event: &mut LogEvent, time: f64) {
+    match event {
+        LogEvent::Cmd { t, .. } => *t = time,
+        LogEvent::Diag { t, .. } => *t = time,
+        LogEvent::DunEnter { t, .. } => *t = time,
+        LogEvent::EnterGuide { t, .. } => *t = time,
+        LogEvent::DunInit { t, .. } => *t = time,
+        LogEvent::SoloFloor { t, .. } => *t = time,
+        LogEvent::SoloInit { t, .. } => *t = time,
+        LogEvent::Level { t, .. } => *t = time,
+        LogEvent::Map { t, .. } => *t = time,
+        LogEvent::Taskbar { t, .. } => *t = time,
+        LogEvent::HbEnter { t, .. } => *t = time,
+        LogEvent::Region { t, .. } => *t = time,
+        LogEvent::Vote { t, .. } => *t = time,
+        LogEvent::Preload { t, .. } => *t = time,
+        LogEvent::UnitCreate { t, .. } => *t = time,
+        LogEvent::AiCreate { t, .. } => *t = time,
+        LogEvent::Spawn { t, .. } => *t = time,
+        LogEvent::Death { t, .. } => *t = time,
+        LogEvent::DeathLoc { t, .. } => *t = time,
+        LogEvent::RealDead { t, .. } => *t = time,
+        LogEvent::DeadDetail { t, .. } => *t = time,
+        LogEvent::Reason { t, .. } => *t = time,
+        LogEvent::Alive { t, .. } => *t = time,
+        LogEvent::Quota { t, .. } => *t = time,
+        LogEvent::Team { t, .. } => *t = time,
+        LogEvent::Mvp { t, .. } => *t = time,
+        LogEvent::MvpMeta { t, .. } => *t = time,
+        LogEvent::Factor { t, .. } => *t = time,
+        LogEvent::Settle { t, .. } => *t = time,
+        LogEvent::Finish { t, .. } => *t = time,
+        LogEvent::Reward { t, .. } => *t = time,
+        LogEvent::RewardRate { t, .. } => *t = time,
+        LogEvent::Hit { t, .. } => *t = time,
+        LogEvent::EidInit { t, .. } => *t = time,
+        LogEvent::Skill { t, .. } => *t = time,
+        LogEvent::PanelSkill { t, .. } => *t = time,
+        LogEvent::SlotSet { t, .. } => *t = time,
+        LogEvent::SlotName { t, .. } => *t = time,
+        LogEvent::SlotEn { t, .. } => *t = time,
+        LogEvent::SlotText { t, .. } => *t = time,
+        LogEvent::RiftInit { t, .. } => *t = time,
+        LogEvent::RiftTimer { t, .. } => *t = time,
+        LogEvent::RiftEnterRoom { t, .. } => *t = time,
+        LogEvent::RiftSpawn { t, .. } => *t = time,
+        LogEvent::RiftClear { t, .. } => *t = time,
+        LogEvent::RiftTotal { t, .. } => *t = time,
+        LogEvent::RiftBossPick { t, .. } => *t = time,
+        LogEvent::RiftBossActive { t, .. } => *t = time,
+        LogEvent::RiftBossDead { t, .. } => *t = time,
+    }
 }
 
 /* ---------- 正则表（逐字移植参考解析器） ---------- */
@@ -1211,6 +1355,9 @@ impl LineBuffer {
 /* ---------- 会话与线程 ---------- */
 
 struct SharedRun {
+    source_id: String,
+    generation: AtomicU64,
+    index: Mutex<Option<Arc<IndexedLog>>>,
     stop: AtomicBool,
     status: Mutex<LogAnalysisStatus>,
 }
@@ -1240,6 +1387,12 @@ pub async fn log_analysis_start(
     }
 
     let file_size = metadata.len();
+    let source_id = uuid::Uuid::new_v4().to_string();
+    let mode = if from_start && file_size >= LARGE_FILE_BYTES {
+        "indexed"
+    } else {
+        "full"
+    };
     let started_at = now_unix_seconds();
     let start_pos = if from_start { 0 } else { file_size };
     let fallback_t = fallback_timestamp(from_start, started_at);
@@ -1254,8 +1407,20 @@ pub async fn log_analysis_start(
     }
 
     let shared = Arc::new(SharedRun {
+        source_id: source_id.clone(),
+        generation: AtomicU64::new(1),
+        index: Mutex::new(None),
         stop: AtomicBool::new(false),
         status: Mutex::new(LogAnalysisStatus {
+            source_id: source_id.clone(),
+            generation: 1,
+            mode: mode.into(),
+            phase: if mode == "indexed" {
+                "indexing"
+            } else {
+                "live"
+            }
+            .into(),
             running: true,
             path: Some(path.clone()),
             bytes_read: start_pos,
@@ -1292,6 +1457,8 @@ pub async fn log_analysis_start(
     let _ = app.emit(
         EVENT_LIFECYCLE,
         LifecyclePayload {
+            source_id: source_id.clone(),
+            generation: 1,
             state: "started",
             path: Some(path.clone()),
             reason: None,
@@ -1300,6 +1467,9 @@ pub async fn log_analysis_start(
     );
 
     Ok(LogAnalysisStartInfo {
+        source_id,
+        generation: 1,
+        mode: mode.into(),
         path,
         file_size,
         from_start,
@@ -1310,15 +1480,71 @@ pub async fn log_analysis_start(
 /// 停止当前监听会话；线程在收到停止信号后会先 flush 尾包再退出。
 #[tauri::command]
 pub fn log_analysis_stop(state: tauri::State<'_, LogAnalysisState>) -> Result<(), String> {
-    let run = state
+    let mut inner = state
         .inner
         .lock()
-        .map_err(|_| "日志分析状态锁已损坏".to_string())?
-        .take();
-    if let Some(run) = run {
-        stop_run(run);
+        .map_err(|_| "日志分析状态锁已损坏".to_string())?;
+    if let Some(run) = inner.as_mut() {
+        run.shared.stop.store(true, Ordering::SeqCst);
+        if let Ok(mut status) = run.shared.status.lock() {
+            status.running = false;
+        }
     }
     Ok(())
+}
+
+#[tauri::command]
+pub fn log_analysis_index(
+    state: tauri::State<'_, LogAnalysisState>,
+    source_id: String,
+    generation: u64,
+) -> Result<Option<LogIndexSnapshot>, String> {
+    let shared = find_log_source(&state, &source_id, generation)?;
+    let index = shared
+        .index
+        .lock()
+        .map_err(|_| "日志索引状态锁已损坏".to_string())?;
+    Ok(index.as_ref().map(|index| index.snapshot.clone()))
+}
+
+#[tauri::command]
+pub async fn log_analysis_read_session(
+    state: tauri::State<'_, LogAnalysisState>,
+    source_id: String,
+    generation: u64,
+    session_id: String,
+) -> Result<LogSessionDetail, String> {
+    let shared = find_log_source(&state, &source_id, generation)?;
+    let index = shared
+        .index
+        .lock()
+        .map_err(|_| "日志索引状态锁已损坏".to_string())?
+        .clone()
+        .ok_or_else(|| "日志索引尚未就绪".to_string())?;
+    let detail = tauri::async_runtime::spawn_blocking(move || index.detail(&session_id))
+        .await
+        .map_err(|e| e.to_string())??;
+    find_log_source(&state, &source_id, generation)?;
+    Ok(detail)
+}
+
+fn find_log_source(
+    state: &LogAnalysisState,
+    source_id: &str,
+    generation: u64,
+) -> Result<Arc<SharedRun>, String> {
+    let inner = state
+        .inner
+        .lock()
+        .map_err(|_| "日志分析状态锁已损坏".to_string())?;
+    let shared = inner
+        .as_ref()
+        .map(|run| run.shared.clone())
+        .ok_or_else(|| "日志索引已失效".to_string())?;
+    if shared.source_id != source_id || shared.generation.load(Ordering::SeqCst) != generation {
+        return Err("日志索引已失效".into());
+    }
+    Ok(shared)
 }
 
 /// 读取当前监听状态（页面刷新后恢复运行态）。
@@ -1358,6 +1584,15 @@ fn fallback_timestamp(from_start: bool, started_at: f64) -> f64 {
 }
 
 fn run_tail(app: AppHandle, path: String, start_pos: u64, fallback_t: f64, shared: Arc<SharedRun>) {
+    if shared
+        .status
+        .lock()
+        .map(|s| s.mode == "indexed")
+        .unwrap_or(false)
+    {
+        run_indexed(app, path, shared);
+        return;
+    }
     let mut file = match File::open(&path) {
         Ok(file) => file,
         Err(err) => {
@@ -1378,6 +1613,7 @@ fn run_tail(app: AppHandle, path: String, start_pos: u64, fallback_t: f64, share
         }
     };
     let mut session = TailSession {
+        history: HistoryBoundary::new(metadata.len()),
         app,
         path,
         shared,
@@ -1409,6 +1645,271 @@ fn run_tail(app: AppHandle, path: String, start_pos: u64, fallback_t: f64, share
     }
 }
 
+/// 大文件先扫描稀疏索引，最新三场和历史点击共用范围读取，后续只扫描追加字节。
+fn run_indexed(app: AppHandle, path: String, shared: Arc<SharedRun>) {
+    let mut scanner = match IndexScanner::new(
+        &path,
+        &shared.source_id,
+        shared.generation.load(Ordering::SeqCst),
+    ) {
+        Ok(scanner) => scanner,
+        Err(error) => {
+            report_fatal(&app, &shared, &path, error);
+            return;
+        }
+    };
+    let mut initial = true;
+    let mut dirty = false;
+    let mut last_publish = Instant::now();
+    let mut last_status = Instant::now() - STATUS_INTERVAL;
+    let mut missing_since = None;
+    let mut seq = 1;
+    let mut published_context_len = 0;
+    let mut published_context_version = 0;
+    let mut published_revision = 0;
+    let mut published_details = std::collections::HashMap::new();
+    while !shared.stop.load(Ordering::Relaxed) {
+        let metadata = match fs::metadata(&path) {
+            Ok(metadata) => metadata,
+            Err(error) => {
+                let since = *missing_since.get_or_insert_with(Instant::now);
+                if since.elapsed() >= MISSING_TOLERANCE {
+                    report_fatal(&app, &shared, &path, error.to_string());
+                    return;
+                }
+                sleep_interruptible(&shared, POLL_INTERVAL);
+                continue;
+            }
+        };
+        missing_since = None;
+        if scanner.replaced(&metadata) {
+            let generation = shared.generation.fetch_add(1, Ordering::SeqCst) + 1;
+            if let Ok(mut index) = shared.index.lock() {
+                *index = None;
+            }
+            if let Ok(mut status) = shared.status.lock() {
+                status.generation = generation;
+                status.phase = "indexing".into();
+                status.bytes_read = 0;
+                status.lines_read = 0;
+                status.file_size = metadata.len();
+            }
+            let _ = app.emit(
+                EVENT_LIFECYCLE,
+                LifecyclePayload {
+                    source_id: shared.source_id.clone(),
+                    generation,
+                    state: "reset",
+                    path: Some(path.clone()),
+                    reason: Some("replacedOrTruncated".into()),
+                    message: None,
+                },
+            );
+            scanner = match IndexScanner::new(&path, &shared.source_id, generation) {
+                Ok(scanner) => scanner,
+                Err(error) => {
+                    report_fatal(&app, &shared, &path, error);
+                    return;
+                }
+            };
+            initial = true;
+            published_context_len = 0;
+            published_context_version = 0;
+            published_revision = 0;
+            published_details.clear();
+        }
+        let limit = if initial {
+            shared
+                .status
+                .lock()
+                .map(|s| s.file_size.min(metadata.len()))
+                .unwrap_or(metadata.len())
+        } else {
+            metadata.len()
+        };
+        let result = scanner.scan(limit, &shared.stop, |bytes, lines| {
+            if let Ok(mut status) = shared.status.lock() {
+                status.bytes_read = bytes;
+                status.lines_read = lines;
+                status.file_size = limit;
+            }
+            if last_status.elapsed() >= STATUS_INTERVAL {
+                last_status = Instant::now();
+                if let Ok(status) = shared.status.lock() {
+                    let _ = app.emit(EVENT_STATUS, status.clone());
+                }
+            }
+        });
+        match result {
+            Ok(changed) => dirty |= changed,
+            Err(error) => {
+                report_fatal(&app, &shared, &path, error);
+                return;
+            }
+        }
+        if shared.stop.load(Ordering::Relaxed) {
+            break;
+        }
+        if !scanner.live_events.is_empty() {
+            let events = mem::take(&mut scanner.live_events);
+            for events in events.chunks(MAX_BATCH_EVENTS) {
+                let _ = app.emit(
+                    EVENT_BATCH,
+                    LogBatch {
+                        source_id: shared.source_id.clone(),
+                        generation: shared.generation.load(Ordering::SeqCst),
+                        historical: false,
+                        seq,
+                        events: events.to_vec(),
+                        bytes_read: scanner.pos,
+                        lines_read: scanner.lines_read,
+                        file_size: limit,
+                        eof: scanner.pos >= limit,
+                    },
+                );
+                seq += 1;
+            }
+        }
+        if initial || (dirty && last_publish.elapsed() >= STATUS_INTERVAL) {
+            let index = Arc::new(scanner.finish());
+            if let Ok(mut state) = shared.index.lock() {
+                *state = Some(index.clone());
+            }
+            if let Ok(mut status) = shared.status.lock() {
+                status.phase = "loadingRecent".into();
+            }
+            emit_index_update(
+                &app,
+                &index.snapshot,
+                initial,
+                published_context_len,
+                published_context_version,
+                published_revision,
+            );
+            published_context_len = index.snapshot.context.events.len();
+            published_context_version = index.snapshot.context_version;
+            published_revision = index.snapshot.revision;
+            let first = index.snapshot.sessions.len().saturating_sub(3);
+            for session in &index.snapshot.sessions[first..] {
+                if shared.stop.load(Ordering::Relaxed) {
+                    break;
+                }
+                let version = session.version;
+                if published_details.get(&session.session_id) == Some(&version) {
+                    continue;
+                }
+                match index.detail(&session.session_id) {
+                    Ok(detail) => {
+                        let _ = app.emit(EVENT_DETAIL, detail);
+                        published_details.insert(session.session_id.clone(), version);
+                    }
+                    Err(error) => {
+                        if fs::metadata(&path)
+                            .map(|m| scanner.replaced(&m))
+                            .unwrap_or(true)
+                        {
+                            break;
+                        }
+                        report_fatal(&app, &shared, &path, error);
+                        return;
+                    }
+                }
+            }
+            if let Ok(mut status) = shared.status.lock() {
+                status.phase = "live".into();
+            }
+            scanner.live = true;
+            initial = false;
+            dirty = false;
+            last_publish = Instant::now();
+        }
+        if last_status.elapsed() >= STATUS_INTERVAL {
+            last_status = Instant::now();
+            if let Ok(status) = shared.status.lock() {
+                let _ = app.emit(EVENT_STATUS, status.clone());
+            }
+        }
+        sleep_interruptible(&shared, POLL_INTERVAL);
+    }
+    if dirty && !initial {
+        let index = Arc::new(scanner.finish());
+        if let Ok(mut state) = shared.index.lock() {
+            *state = Some(index.clone());
+        }
+        emit_index_update(
+            &app,
+            &index.snapshot,
+            false,
+            published_context_len,
+            published_context_version,
+            published_revision,
+        );
+    }
+    if !scanner.live_events.is_empty() {
+        let events = mem::take(&mut scanner.live_events);
+        for events in events.chunks(MAX_BATCH_EVENTS) {
+            let _ = app.emit(
+                EVENT_BATCH,
+                LogBatch {
+                    source_id: shared.source_id.clone(),
+                    generation: shared.generation.load(Ordering::SeqCst),
+                    historical: false,
+                    seq,
+                    events: events.to_vec(),
+                    bytes_read: scanner.pos,
+                    lines_read: scanner.lines_read,
+                    file_size: scanner.pos,
+                    eof: true,
+                },
+            );
+            seq += 1;
+        }
+    }
+    if let Ok(mut status) = shared.status.lock() {
+        status.running = false;
+    }
+    let _ = app.emit(
+        EVENT_LIFECYCLE,
+        LifecyclePayload {
+            source_id: shared.source_id.clone(),
+            generation: shared.generation.load(Ordering::SeqCst),
+            state: "stopped",
+            path: Some(path),
+            reason: None,
+            message: None,
+        },
+    );
+}
+
+fn emit_index_update(
+    app: &AppHandle,
+    snapshot: &LogIndexSnapshot,
+    initial: bool,
+    published_len: usize,
+    previous_version: u64,
+    previous_revision: u64,
+) {
+    if initial {
+        let _ = app.emit(EVENT_INDEX, snapshot);
+    } else {
+        let update = LogIndexSnapshot {
+            source_id: snapshot.source_id.clone(),
+            generation: snapshot.generation,
+            context_version: snapshot.context_version,
+            revision: snapshot.revision,
+            sessions: snapshot.sessions.clone(),
+            context: index::LogAnalysisContext {
+                events: snapshot.context.events[published_len..].to_vec(),
+                skills: snapshot.context.skills.clone(),
+            },
+            append_context: true,
+            previous_context_version: Some(previous_version),
+            previous_revision: Some(previous_revision),
+        };
+        let _ = app.emit(EVENT_INDEX, update);
+    }
+}
+
 fn report_fatal(app: &AppHandle, shared: &SharedRun, path: &str, message: String) {
     if let Ok(mut status) = shared.status.lock() {
         status.running = false;
@@ -1417,6 +1918,8 @@ fn report_fatal(app: &AppHandle, shared: &SharedRun, path: &str, message: String
     let _ = app.emit(
         EVENT_LIFECYCLE,
         LifecyclePayload {
+            source_id: shared.source_id.clone(),
+            generation: shared.generation.load(Ordering::SeqCst),
             state: "error",
             path: Some(path.to_string()),
             reason: None,
@@ -1438,6 +1941,7 @@ fn sleep_interruptible(shared: &SharedRun, total: Duration) {
 }
 
 struct TailSession {
+    history: HistoryBoundary,
     app: AppHandle,
     path: String,
     shared: Arc<SharedRun>,
@@ -1508,9 +2012,14 @@ impl TailSession {
         self.file_id = identity;
         self.file_size = len;
         self.pos = 0;
+        self.history.reset();
         self.lines_read = 0;
         self.parser.reset();
         self.lines.reset();
+        let generation = self.shared.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        if let Ok(mut status) = self.shared.status.lock() {
+            status.generation = generation;
+        }
         self.sync_status();
         self.emit_lifecycle("reset", Some(reason), None);
         true
@@ -1561,6 +2070,9 @@ impl TailSession {
             return;
         }
         let batch = LogBatch {
+            source_id: self.shared.source_id.clone(),
+            generation: self.shared.generation.load(Ordering::SeqCst),
+            historical: self.history.contains(self.pos),
             seq: self.seq,
             events: mem::take(&mut self.events),
             bytes_read: self.pos,
@@ -1608,6 +2120,8 @@ impl TailSession {
         let _ = self.app.emit(
             EVENT_LIFECYCLE,
             LifecyclePayload {
+                source_id: self.shared.source_id.clone(),
+                generation: self.shared.generation.load(Ordering::SeqCst),
                 state,
                 path: Some(self.path.clone()),
                 reason: reason.map(str::to_string),
@@ -1660,6 +2174,15 @@ fn file_identity(_metadata: &fs::Metadata) -> Option<(u64, u64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rotation_resets_historical_replay_boundary() {
+        let mut history = HistoryBoundary::new(64 * 1024 * 1024);
+        assert!(history.contains(100));
+        history.reset();
+        assert!(!history.contains(100));
+        assert!(!history.contains(1));
+    }
 
     const TS: &str = "[2026.11.21-09.48.38:832][171]";
 
