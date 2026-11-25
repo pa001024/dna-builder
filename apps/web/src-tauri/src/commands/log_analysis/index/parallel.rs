@@ -162,7 +162,7 @@ fn decode(
         if own_prefix {
             prefix = Some(raw[..25].try_into().unwrap());
         }
-        if !filter.is_match(raw) {
+        if !pre_filter(raw, filter) {
             continue;
         }
         let current = prefix.map(|bytes| {

@@ -6,7 +6,7 @@ mod parallel;
 pub(super) const LARGE_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const SCAN_CHUNK_BYTES: usize = 1024 * 1024;
 
-fn byte_filter() -> &'static regex::bytes::Regex {
+pub(super) fn byte_filter() -> &'static regex::bytes::Regex {
     static FILTER: OnceLock<regex::bytes::Regex> = OnceLock::new();
     FILTER.get_or_init(|| regex::bytes::Regex::new(PRE).expect("字节日志预过滤正则必须有效"))
 }
@@ -444,7 +444,7 @@ impl IndexedLog {
             let (_, consumed) = lines.push(&chunk[..n], &mut ranges);
             for range in ranges.drain(..) {
                 let line_start = base + range.start as u64;
-                if !filter.is_match(&lines.buf[range.clone()]) {
+                if !pre_filter(&lines.buf[range.clone()], filter) {
                     continue;
                 }
                 let text = lines.text(range);
@@ -624,7 +624,7 @@ impl IndexScanner {
                     self.prefix = Some(bytes[..25].try_into().unwrap());
                     self.parser.last_t = Some(prefix_time(bytes));
                 }
-                if !filter.is_match(bytes) {
+                if !pre_filter(bytes, filter) {
                     continue;
                 }
                 let line_start = self.base + range.start as u64;

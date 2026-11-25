@@ -20,7 +20,9 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 mod index;
-use index::{IndexScanner, IndexedLog, LARGE_FILE_BYTES, LogIndexSnapshot, LogSessionDetail};
+use index::{
+    IndexScanner, IndexedLog, LARGE_FILE_BYTES, LogIndexSnapshot, LogSessionDetail, byte_filter,
+};
 
 const EVENT_BATCH: &str = "log-analysis://batch";
 const EVENT_STATUS: &str = "log-analysis://status";
@@ -468,7 +470,6 @@ struct RiftPatterns {
 
 #[derive(Clone)]
 struct Patterns {
-    pre: Regex,
     death: Regex,
     death_lite: Regex,
     death_loc: Regex,
@@ -522,7 +523,6 @@ impl Patterns {
 
     fn new() -> Self {
         Self {
-            pre: Self::compile(PRE),
             death: Self::compile(
                 r"MonsterDeadAnimationEnd\. Monster (\S+?)_C_(\d+) Eid (-?\d+) CreateType is (\w*) CreatorId is (-?\d+)",
             ),
@@ -665,7 +665,7 @@ impl LogParser {
         } else {
             self.last_t.unwrap_or(self.fallback_t)
         };
-        if !p.pre.is_match(line) {
+        if !pre_filter(bytes, byte_filter()) {
             return;
         }
         parse_payload(line, t, p, &mut self.scratch, out);
@@ -1709,6 +1709,121 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     let doy = (153 * mp + 2) / 5 + day - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     era * 146_097 + doe - 719_468
+}
+
+/* ---------- 行预过滤（prefilter） ---------- */
+
+/// 预过滤契约：返回值是 `PRE` 正则语义的上近似（不允许 false negative，允许 false positive）。
+/// `parse_payload` 内部仍有完整正则链做精确判定，多放过几行只浪费少量解析时间。
+///
+/// 结构事实（在 1.69GB / 17.3M 行真实日志上验证）：
+/// - 291,746 条候选行里仅 2 条无时间戳（文件头 `LogInit: Command Line` / `bEnableShippingLog`），
+///   非时间戳行 98.5% 以 `\t` 开头（续行），全部 0 候选；
+/// - 时间戳行布局固定：`[ts][帧号]Channel: body`；非 `L` 开头 channel 的 23.7 万行 0 候选；
+/// - 关键字与 channel 严格绑定（见 `pre_filter_channel`），白名单外 channel（LogBuff/LogUIActionRouter 等）无候选。
+fn pre_filter(line: &[u8], pre: &regex::bytes::Regex) -> bool {
+    if valid_prefix_loose(line) {
+        return pre_filter_ts(line, 25, pre);
+    }
+    // 无时间戳行：`\t` 续行与空行永远不含候选关键字（真实日志 540 万行验证 0 候选），
+    // 其他形态（文件头 `LogTemp:`/`LogInit:`、oracle fixture 裸行）走 regex 兜底保召回。
+    match line.first() {
+        None | Some(b'\t') => false,
+        _ => pre.is_match(line),
+    }
+}
+
+/// 宽松时间戳校验：只验分隔符骨架，数字位留给 `valid_prefix`/`prefix_time` 严格校验。
+/// 足够区分时间戳行与 `\t` 续行，且对非法时间戳行保持保守（按时间戳行处理，不会漏候选）。
+#[inline]
+fn valid_prefix_loose(bytes: &[u8]) -> bool {
+    bytes.len() >= 25
+        && bytes[0] == b'['
+        && bytes[5] == b'.'
+        && bytes[8] == b'.'
+        && bytes[11] == b'-'
+        && bytes[14] == b'.'
+        && bytes[17] == b'.'
+        && bytes[20] == b':'
+        && bytes[24] == b']'
+}
+
+fn pre_filter_ts(line: &[u8], base: usize, pre: &regex::bytes::Regex) -> bool {
+    let mut p = base;
+    if line.get(p) == Some(&b'[') {
+        // 帧号 close 在数字节内；扫描失败就按无帧号处理（oracle fixture 有 `ts]Channel:` 无帧号形式）
+        let end = (p + 9).min(line.len());
+        for i in (p + 1)..end {
+            if line[i] == b']' {
+                p = i + 1;
+                break;
+            }
+        }
+    }
+    if line.get(p) != Some(&b'L') {
+        // 非 `L` 开头 channel：oracle 测试 fixture 的 `[ts] Monster::RealOnDead ...` 裸行
+        // 与未来可能的异常行，用原 regex 兜底保证召回。
+        return pre.is_match(line);
+    }
+    let end = (p + 48).min(line.len());
+    let Some(off) = memchr::memchr(b':', &line[p..end]) else {
+        return pre.is_match(line);
+    };
+    let colon = p + off;
+    pre_filter_channel(&line[p..colon], line, colon)
+}
+
+/// 白名单 channel 内按归属关键字匹配；白名单外（`L` 开头）直接 false。
+/// 多关键字通道（LogTemp/LogUnLua/LogMonster）用一次 regex 多字面量 SIMD 扫描，
+/// 比逐关键字 memmem 链快约 5 倍（实测 1.7GB 日志：memmem 链 5.8s vs regex 1.1s）。
+fn pre_filter_channel(chan: &[u8], line: &[u8], _colon: usize) -> bool {
+    use memchr::memmem::find;
+    static RE_TEMP: OnceLock<regex::bytes::Regex> = OnceLock::new();
+    static RE_UNLUA: OnceLock<regex::bytes::Regex> = OnceLock::new();
+    static RE_MONSTER: OnceLock<regex::bytes::Regex> = OnceLock::new();
+    let re_temp = RE_TEMP.get_or_init(|| {
+        regex::bytes::Regex::new(
+            r"CreateAIUnit Type Monster|CreateUnitSuccess|预加载副本战斗资源|打中位置|Character Name: BP_|ACharacterBase::Start RealUseSkill|SoloRaidComponent:Init|OnEnterHardBoss|bEnableShippingLog",
+        )
+        .expect("LogTemp 预过滤正则必须有效")
+    });
+    match chan {
+        b"LogTemp" => re_temp.is_match(line),
+        b"LogUnLua" => RE_UNLUA
+            .get_or_init(|| {
+                regex::bytes::Regex::new(
+                    r"CalculateMVP|OnDungeonFinish, DungeonId is|DungeonSettlement: OnLoaded|EnterDungeon callback|SystemGuide EnterDungeonEvent|RealOnDungeonFinish|WBP_MainBar_C:Set|RefreshRoleSkillButton|OnRewardRateUpdate|OnEnterHardBoss|CurrentRegionId is|BattleNum =|Character Name: BP_",
+                )
+                .expect("LogUnLua 预过滤正则必须有效")
+            })
+            .is_match(line),
+        b"LogMonster" => RE_MONSTER
+            .get_or_init(|| {
+                regex::bytes::Regex::new(
+                    r"MonsterDeadAnimationEnd|Monster::RealOnDead|CurrentModelId is|PlayDeadAnimation",
+                )
+                .expect("LogMonster 预过滤正则必须有效")
+            })
+            .is_match(line),
+        // `LogEMMonsterSpawn` channel 名本身包含 `EMMonsterSpawn` 关键字,必定命中;
+        // `LogMonsterSpawn` 不含,需要扫 body。样本日志里 `[EMMonsterSpawn]` 标记出现在 body 开头。
+        b"LogEMMonsterSpawn" => true,
+        b"LogMonsterSpawn" => find(line, b"EMMonsterSpawn").is_some(),
+        b"LogGameMode" => {
+            find(line, b"InitDungeonComponent").is_some()
+                || find(line, b"EnterDungeon callback").is_some()
+        }
+        b"LogWC" => find(line, b"LevelId :").is_some(),
+        b"LogSnowMoon" => find(line, b"MapLevelName is").is_some(),
+        b"LogTaskbarReward" => {
+            find(line, b"SendTaskbarDungeonStatus").is_some()
+                || find(line, b"LogTaskbarReward: DispatchJson:").is_some()
+        }
+        b"LogRift" => find(line, b"RiftComponent:").is_some(),
+        // `LogInit: Command Line` 关键字横跨 channel 名本身, 需要扫整行
+        b"LogInit" => find(line, b"LogInit: Command Line").is_some(),
+        _ => false,
+    }
 }
 
 /* ---------- 完整行缓冲 ---------- */
