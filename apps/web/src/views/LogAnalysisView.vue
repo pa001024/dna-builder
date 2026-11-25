@@ -1,23 +1,130 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref } from "vue"
-import { fmtBytes, fmtClock, fmtInt } from "@/components/log-analysis/format"
+import { open as openDialog } from "@tauri-apps/plugin-dialog"
+import { useTranslation } from "i18next-vue"
+import { computed, onMounted, ref, watch } from "vue"
+import { fmtBytes, fmtInt } from "@/components/log-analysis/format"
 import { env } from "@/env"
 import { useGameStore } from "@/store/game"
 import { useLogAnalysisStore } from "@/store/logAnalysis"
+import type { AnalysisSession } from "@/utils/log-analysis/types"
+import { formatDateTime, formatRelativeTime } from "@/utils/time"
 
 const store = useLogAnalysisStore()
 const game = useGameStore()
+const { t } = useTranslation()
 
 const sessions = computed(() => store.sessions)
 const session = computed(() => store.selectedSession)
 const hasSessions = computed(() => sessions.value.length > 0)
 const status = computed(() => store.status)
 const activeSessionIndex = computed(() => store.effectiveSessionIndex)
-const pathText = computed(() => store.logPath || status.value?.path || "—")
+const pathText = computed(() => status.value?.path || store.logPath || "—")
 const settingsOpen = ref(false)
+
+/** 工具栏只展示最近三场（倒序），更早的收进「更多」 */
+const SESSION_KIND_KEYS = ["session_current", "session_prev", "session_prev2"] as const
+/** 更多列表每页场次数 */
+const SESSION_PAGE_SIZE = 6
+
+const moreOpen = ref(false)
+const moreQuery = ref("")
+const morePage = ref(1)
+
+function sessionPlace(value: AnalysisSession) {
+    return value.info.dungeonName ?? value.info.gameName ?? value.info.hardBoss?.name ?? value.info.mapName ?? value.label
+}
+
+const recentSessions = computed(() => {
+    const total = sessions.value.length
+    const out: Array<{ index: number; kind: string; place: string; relative: string }> = []
+    for (let offset = 0; offset < SESSION_KIND_KEYS.length; offset++) {
+        const key = SESSION_KIND_KEYS[offset]
+        const index = total - 1 - offset
+        const value = sessions.value[index]
+        if (!key || index < 0 || !value) break
+        out.push({
+            index,
+            kind: t(`log-analysis.${key}`),
+            place: sessionPlace(value),
+            relative: formatRelativeTime(value.settleT ?? value.end),
+        })
+    }
+    return out
+})
+
+const allSessionOptions = computed(() => store.sessionOptions.slice().reverse())
+const filteredSessionOptions = computed(() => {
+    const query = moreQuery.value.trim().toLowerCase()
+    if (!query) return allSessionOptions.value
+    return allSessionOptions.value.filter(option => {
+        const value = sessions.value[option.index]
+        const text = `${option.label} ${value ? sessionPlace(value) : ""} ${formatDateTime(option.time)}`
+        return text.toLowerCase().includes(query)
+    })
+})
+const sessionPageCount = computed(() => Math.max(1, Math.ceil(filteredSessionOptions.value.length / SESSION_PAGE_SIZE)))
+const sessionPage = computed(() => Math.min(Math.max(1, morePage.value), sessionPageCount.value))
+const pagedSessionOptions = computed(() => {
+    const start = (sessionPage.value - 1) * SESSION_PAGE_SIZE
+    return filteredSessionOptions.value.slice(start, start + SESSION_PAGE_SIZE)
+})
+const hasMoreSessions = computed(() => store.sessionOptions.length > SESSION_KIND_KEYS.length)
+/** 正在查看的场次不在最近三场内时，高亮「更多」提示来源 */
+const moreActive = computed(
+    () => hasMoreSessions.value && !recentSessions.value.some(option => option.index === activeSessionIndex.value)
+)
+
+watch(
+    moreQuery,
+    () => {
+        morePage.value = 1
+    },
+    { flush: "sync" }
+)
+
+watch(moreOpen, open => {
+    if (!open) return
+    moreQuery.value = ""
+    const position = allSessionOptions.value.findIndex(option => option.index === activeSessionIndex.value)
+    morePage.value = Math.max(1, Math.floor(Math.max(0, position) / SESSION_PAGE_SIZE) + 1)
+})
+
+function changeSessionPage(delta: number) {
+    morePage.value = Math.min(sessionPageCount.value, Math.max(1, sessionPage.value + delta))
+}
+
+function sessionOptionClass(index: number) {
+    return index === activeSessionIndex.value
+        ? "border-primary/40 bg-primary/10 text-primary"
+        : "border-transparent hover:bg-base-content/5"
+}
+
+function selectFromMore(index: number) {
+    selectSession(index)
+    moreOpen.value = false
+}
 
 async function handleStart() {
     await store.start()
+}
+
+async function handleOpenFile() {
+    try {
+        const selected = await openDialog({
+            multiple: false,
+            directory: false,
+            defaultPath: store.logPath || undefined,
+            title: t("log-analysis.open_file"),
+            filters: [
+                { name: t("log-analysis.log_file"), extensions: ["log"] },
+                { name: t("misc.all_files"), extensions: ["*"] },
+            ],
+        })
+        if (!selected || Array.isArray(selected)) return
+        await store.openFile(selected)
+    } catch (error) {
+        store.reportError(error instanceof Error ? error.message : String(error))
+    }
 }
 
 async function handleStop() {
@@ -82,23 +189,109 @@ onMounted(async () => {
                     {{ fmtInt(store.eventCount) }}
                 </span>
 
-                <!-- 对局切换放在工具栏中间，避免占用独立卡片 -->
+                <!-- 对局切换放在工具栏中间，只留最近三场，其余收进「更多」 -->
                 <div class="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
                     <span v-if="hasSessions" class="shrink-0 text-[11px] tracking-wide text-base-content/50">
                         {{ $t("log-analysis.sessions") }}
                     </span>
                     <button
-                        v-for="option in store.sessionOptions"
+                        v-for="option in recentSessions"
                         :key="option.index"
                         type="button"
-                        class="btn btn-xs whitespace-nowrap"
+                        class="btn btn-xs gap-1.5 whitespace-nowrap"
                         :class="option.index === activeSessionIndex ? 'btn-primary' : ''"
                         @click="selectSession(option.index)"
                     >
-                        <span v-if="option.time > 0" class="font-orbitron text-[10px] tabular-nums">{{ fmtClock(option.time) }}</span>
-                        <span class="max-w-48 truncate">{{ option.label }}</span>
+                        <span class="font-semibold">{{ option.kind }}</span>
+                        <span class="max-w-40 truncate opacity-80">{{ option.place }}</span>
+                        <span class="text-[10px] tabular-nums opacity-60">{{ option.relative }}</span>
                     </button>
+                    <Popover
+                        v-if="hasMoreSessions"
+                        v-model="moreOpen"
+                        as-child
+                        side="bottom"
+                        :title="$t('log-analysis.session_older')"
+                        noconfirm
+                    >
+                        <button
+                            type="button"
+                            class="btn btn-xs gap-1 whitespace-nowrap"
+                            :class="moreOpen || moreActive ? 'btn-primary' : ''"
+                        >
+                            <Icon icon="ri:more-line" class="size-3.5" />
+                            {{ $t("log-analysis.session_more") }}
+                        </button>
+                        <template #content>
+                            <div class="flex flex-col gap-2">
+                                <DbSearchBox
+                                    v-model="moreQuery"
+                                    :placeholder="$t('log-analysis.session_search')"
+                                    :count="filteredSessionOptions.length"
+                                />
+                                <div v-if="pagedSessionOptions.length" class="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+                                    <button
+                                        v-for="option in pagedSessionOptions"
+                                        :key="option.index"
+                                        type="button"
+                                        class="flex w-full items-center gap-2 rounded-xs border px-2 py-1.5 text-left transition-colors"
+                                        :class="sessionOptionClass(option.index)"
+                                        @click="selectFromMore(option.index)"
+                                    >
+                                        <span class="min-w-0 flex-1 truncate text-xs">{{ option.label }}</span>
+                                        <span class="shrink-0 font-mono text-[10px] tabular-nums text-base-content/45">
+                                            {{ formatDateTime(option.time) }}
+                                        </span>
+                                    </button>
+                                </div>
+                                <div
+                                    v-else
+                                    class="flex flex-col items-center justify-center py-6 text-center text-xs text-base-content/40"
+                                >
+                                    <Icon icon="ri:history-line" class="mb-2 size-6 opacity-50" />
+                                    {{ $t("log-analysis.session_empty") }}
+                                </div>
+                                <div
+                                    v-if="sessionPageCount > 1"
+                                    class="flex items-center justify-between border-t border-base-content/10 pt-2"
+                                >
+                                    <button
+                                        type="button"
+                                        class="btn btn-ghost btn-xs btn-square"
+                                        :disabled="sessionPage <= 1"
+                                        :title="$t('log-analysis.session_prev_page')"
+                                        @click="changeSessionPage(-1)"
+                                    >
+                                        <Icon icon="ri:arrow-left-s-line" class="size-4" />
+                                    </button>
+                                    <span class="font-mono text-[10px] tabular-nums text-base-content/45">
+                                        {{ $t("log-analysis.session_page", { page: sessionPage, pages: sessionPageCount }) }}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        class="btn btn-ghost btn-xs btn-square"
+                                        :disabled="sessionPage >= sessionPageCount"
+                                        :title="$t('log-analysis.session_next_page')"
+                                        @click="changeSessionPage(1)"
+                                    >
+                                        <Icon icon="ri:arrow-right-s-line" class="size-4" />
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </Popover>
                 </div>
+
+                <!-- 打开指定日志文件：从文件头解析，不改变默认游戏日志路径 -->
+                <button
+                    type="button"
+                    class="btn btn-xs btn-square shrink-0 border-base-content/15"
+                    :title="$t('log-analysis.open_file')"
+                    :aria-label="$t('log-analysis.open_file')"
+                    @click="handleOpenFile"
+                >
+                    <Icon icon="ri:folder-open-line" class="size-3.5" />
+                </button>
 
                 <!-- 配置入口：点开才展示 -->
                 <Popover v-model="settingsOpen" as-child side="bottom" :title="$t('log-analysis.settings')" noconfirm>

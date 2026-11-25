@@ -45,7 +45,12 @@ export interface SeriesPoint {
 }
 
 export interface DamageRow {
+    /** 角色名；无法解析角色时回退为服务端下发的原始名称 */
     name: string
+    /** 角色头像资源代号（`T_Head_<icon>.webp`），无法解析时为 null */
+    icon: string | null
+    /** 服务端下发的 PlayerName；与角色名不同时视为玩家昵称 */
+    nickname: string | null
     damage: number
     score: number
     /** 占总伤害的百分比（0–100） */

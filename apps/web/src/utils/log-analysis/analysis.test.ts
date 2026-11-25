@@ -282,6 +282,64 @@ describe("analyzeLog 技能与出战角色", () => {
     })
 })
 
+describe("analyzeLog 伤害榜行名", () => {
+    const slotEvents = (t: number, charId: number, code: string, text: string): AnalysisLogEvent[] => [
+        ev(t, "slotSet", { slot: "1", bp: `BP_PhantomCharacter_C_${t}` }),
+        ev(t + 0.1, "slotName", { key: `UI_CHAR_NAME_${charId}` }),
+        ev(t + 0.2, "slotEn", { code }),
+        ev(t + 0.3, "slotText", { text }),
+    ]
+
+    it("PlayerIndex 1 用主控角色名，其余行套用协战槽位名", () => {
+        const events: AnalysisLogEvent[] = [
+            ev(1, "panelSkill", { skillId: 410301 }),
+            ev(2, "dunInit", { mode: "SoloRaid" }),
+            ...slotEvents(3, 2401, "Fushu", "扶疏"),
+            ...slotEvents(4, 4201, "Yuming", "煜明"),
+            ev(10, "realDead", { bp: "BP_Mon_Gr_Jichong", objId: 1 }),
+            ev(20, "mvp", { index: 1, name: "晚安", damage: 1000, score: 2 }),
+            ev(20.1, "mvp", { index: 2, name: "煜明", damage: 500, score: 1 }),
+            ev(20.2, "mvp", { index: 3, name: "扶疏", damage: 100, score: 0.2 }),
+            ev(30, "finish", { dungeonId: 21701, ok: true, a: null, b: null }),
+        ]
+        const [session] = analyzeLog(events)
+        expect(session.board.map(row => row.name)).toEqual(["黎瑟·浴火", "煜明", "扶疏"])
+        expect(session.board[0]).toMatchObject({ icon: "SpLise", nickname: "晚安" })
+        expect(session.board[1]).toMatchObject({ icon: "Yuming", nickname: null })
+        expect(session.board[2]).toMatchObject({ icon: "Baiheng", nickname: null })
+    })
+
+    it("昵称行数量与剩余槽位一致时按槽位顺序补齐", () => {
+        const events: AnalysisLogEvent[] = [
+            ev(1, "panelSkill", { skillId: 410301 }),
+            ev(2, "dunInit", { mode: "SoloRaid" }),
+            ...slotEvents(3, 2401, "Fushu", "扶疏"),
+            ...slotEvents(4, 4201, "Yuming", "煜明"),
+            ev(10, "realDead", { bp: "BP_Mon_Gr_Jichong", objId: 1 }),
+            ev(20, "mvp", { index: 1, name: "晚安", damage: 1000, score: 2 }),
+            ev(20.1, "mvp", { index: 2, name: "队友甲", damage: 500, score: 1 }),
+            ev(20.2, "mvp", { index: 3, name: "队友乙", damage: 100, score: 0.2 }),
+            ev(30, "finish", { dungeonId: 21701, ok: true, a: null, b: null }),
+        ]
+        const [session] = analyzeLog(events)
+        expect(session.board.map(row => row.name)).toEqual(["黎瑟·浴火", "扶疏", "煜明"])
+        expect(session.board[1]).toMatchObject({ icon: "Baiheng", nickname: "队友甲" })
+        expect(session.board[2]).toMatchObject({ icon: "Yuming", nickname: "队友乙" })
+    })
+
+    it("没有技能面板记录时用 Eid 1 的技能前缀反查主控", () => {
+        const events: AnalysisLogEvent[] = [
+            ev(2, "dunInit", { mode: "SoloRaid" }),
+            ev(5, "skill", { eid: 1, skillId: 410321, localRole: 3 }),
+            ev(10, "realDead", { bp: "BP_Mon_Gr_Jichong", objId: 1 }),
+            ev(20, "mvp", { index: 1, name: "晚安", damage: 1000, score: 2 }),
+            ev(30, "finish", { dungeonId: 21701, ok: true, a: null, b: null }),
+        ]
+        const [session] = analyzeLog(events)
+        expect(session.board.map(row => row.name)).toEqual(["黎瑟·浴火"])
+    })
+})
+
 describe("analyzeLog 大世界 BOSS 与螺旋秘境", () => {
     it("结算 DungeonId 为 -1 时按进战记录还原大世界 BOSS", () => {
         const events: AnalysisLogEvent[] = [
@@ -444,7 +502,11 @@ if (fixtureEvents && expected) {
         })
 
         it("伤害榜 / MVP / 总伤害", () => {
-            expect(session.board.map(row => row.name)).toEqual(expectedSt.board.map(row => row.name))
+            // 行名按 LOG-SPEC 6.1：本地玩家（PlayerIndex 1）显示主控角色名，其余优先套用协战槽位名
+            const mainName = session.party.find(p => p.role === "main")?.name ?? null
+            const expectedNames = expectedSt.board.map(row => (row.idx === 1 ? (mainName ?? row.name) : row.name))
+            expect(session.board.map(row => row.name)).toEqual(expectedNames)
+            expect(session.board[0]).toMatchObject({ icon: "SpLise", nickname: expectedSt.board[0].name })
             expect(session.board.map(row => row.damage)).toEqual(expectedSt.board.map(row => row.dmg))
             expect(session.board.map(row => row.score)).toEqual(expectedSt.board.map(row => row.score))
             expect(session.board[0].mvp).toBe(true)

@@ -3,13 +3,10 @@
  * 指标口径移植自参考实现 `EmLog`（createParser / buildAnchors / buildSegments / dedupeKills / stats），
  * 纯函数、无 IO；相同事件序列总是得到相同结果。
  */
-import charData from "@/data/d/char.data"
-import dungeonData from "@/data/d/dungeon.data"
-import { hardBossData } from "@/data/d/hardboss.data"
-import monsterData, { type Monster } from "@/data/d/monster.data"
+import { charMap, dungeonMap, hardBossMap, monsterMap, regionMap, subRegionMap } from "@/data/d"
+import type { Char } from "@/data/d/char.data"
+import type { Monster } from "@/data/d/monster.data"
 import { RaidFloor } from "@/data/d/raid.data"
-import regionData from "@/data/d/region.data"
-import { type SubRegion, subRegionData } from "@/data/d/subregion.data"
 import { monsterRefs, skillNames } from "./log-refs.data"
 import type {
     AnalysisLogEvent,
@@ -282,19 +279,8 @@ interface Context {
 
 /* ---------- 解包数据索引（惰性构建一次） ---------- */
 
-interface CharRef {
-    id: number
-    name: string
-    code: string | null
-}
-
 interface DataIndexes {
-    monsterById: Map<number, Monster>
-    dungeonById: Map<number, { name: string; type: string; lv: number }>
-    charById: Map<number, CharRef>
     iconIndex: Array<{ key: string; mob: Monster }>
-    regionNameById: Map<number, string>
-    subregionById: Map<number, SubRegion>
     regionPrefix: Map<string, string>
     hardBossLevel: Map<number, number>
     charSkillNames: Map<number, string>
@@ -304,31 +290,21 @@ let indexes: DataIndexes | null = null
 
 function getIndexes(): DataIndexes {
     if (indexes) return indexes
-    const monsterById = new Map<number, Monster>()
     const iconMap = new Map<string, Monster>()
-    for (const mob of monsterData) {
-        monsterById.set(mob.id, mob)
+    const charSkillNames = new Map<number, string>()
+    for (const mob of monsterMap.values()) {
         if (mob.icon && mob.icon !== "Empty") {
             const key = normalizeMobKey(mob.icon)
             if (key && !iconMap.has(key)) iconMap.set(key, mob)
         }
     }
-    const dungeonById = new Map<number, { name: string; type: string; lv: number }>()
-    for (const d of dungeonData) dungeonById.set(d.id, { name: d.n, type: d.t, lv: d.lv })
-    const charById = new Map<number, CharRef>()
-    const charSkillNames = new Map<number, string>()
-    for (const ch of charData) {
-        charById.set(ch.id, { id: ch.id, name: ch.名称, code: ch.icon ?? null })
+    for (const ch of charMap.values()) {
         collectSkillNames(ch.技能, charSkillNames)
         for (const w of ch.同律武器 ?? []) collectSkillNames(w.技能, charSkillNames)
     }
-    const regionNameById = new Map<number, string>()
-    for (const r of regionData) regionNameById.set(r.id, r.name)
-    const subregionById = new Map<number, SubRegion>()
-    for (const s of subRegionData) subregionById.set(s.id, s)
     const regionPrefix = new Map<string, string>()
-    for (const sub of subRegionData) {
-        const region = regionNameById.get(sub.rid)
+    for (const sub of subRegionMap.values()) {
+        const region = regionMap.get(sub.rid)?.name
         if (!region) continue
         const parts = sub.map.split("_")
         for (let n = parts.length; n > 0; n--) {
@@ -336,26 +312,27 @@ function getIndexes(): DataIndexes {
             if (!regionPrefix.has(key)) regionPrefix.set(key, region)
         }
     }
-    for (const r of regionData) {
+    for (const r of regionMap.values()) {
         const key = (r.mapImage ?? "").replace(/^WBP_Map_Reg_/, "").replace(/^WBP_Map_/, "")
         if (key && !regionPrefix.has(key)) regionPrefix.set(key, r.name)
     }
     const hardBossLevel = new Map<number, number>()
-    for (const boss of hardBossData) {
+    for (const boss of hardBossMap.values()) {
         for (const diff of boss.diff) if (!hardBossLevel.has(diff.id)) hardBossLevel.set(diff.id, diff.lv)
     }
     indexes = {
-        monsterById,
-        dungeonById,
-        charById,
         iconIndex: [...iconMap.entries()].map(([key, mob]) => ({ key, mob })).sort((a, b) => b.key.length - a.key.length),
-        regionNameById,
-        subregionById,
         regionPrefix,
         hardBossLevel,
         charSkillNames,
     }
     return indexes
+}
+
+/** 角色名 / ID 反查角色表（charMap 同时以名称和 id 为键）。 */
+function charOf(id: string | number | null | undefined): Char | null {
+    if (id == null || id === "") return null
+    return charMap.get(id) ?? null
 }
 
 function collectSkillNames(skills: Array<{ id?: number; 名称?: string; 子技能?: unknown }> | undefined, out: Map<number, string>) {
@@ -398,9 +375,9 @@ function matchIconMob(bp: string): Monster | null {
  * 解析预加载 UnitId 的显示名：怪物表优先；角色单位 ID 的前四位是角色 ID。
  */
 function unitLabel(unitId: number): string | null {
-    const mob = getIndexes().monsterById.get(unitId)
+    const mob = monsterMap.get(unitId)
     if (mob) return mob.n
-    return getIndexes().charById.get(Math.floor(unitId / 100))?.name ?? null
+    return charOf(Math.floor(unitId / 100))?.名称 ?? null
 }
 
 /**
@@ -415,7 +392,7 @@ export function resolveMonster(bp: string, unitId?: number | null): { name: stri
     let kind: MobKind | null = null
     const ref = monsterRefs[raw]
     if (unitId != null) {
-        const mob = getIndexes().monsterById.get(unitId)
+        const mob = monsterMap.get(unitId)
         if (mob) {
             name = mob.n
             kind = kindOfMonster(mob)
@@ -773,7 +750,7 @@ function parseEvents(events: AnalysisLogEvent[]): LogData {
             case "panelSkill": {
                 const sid = ev.skillId
                 const cid = sid > 0 ? Math.floor(sid / 100) : 0
-                if (cid && getIndexes().charById.has(cid)) log.mainChars.push({ t, skillId: sid, charId: cid })
+                if (cid && charMap.has(cid)) log.mainChars.push({ t, skillId: sid, charId: cid })
                 break
             }
             case "slotSet": {
@@ -925,7 +902,8 @@ interface Segment {
 
 function dungeonInfo(id: number | null) {
     if (id == null || id <= 0) return null
-    return getIndexes().dungeonById.get(id) ?? null
+    const dungeon = dungeonMap.get(id)
+    return dungeon ? { name: dungeon.n, type: dungeon.t, lv: dungeon.lv } : null
 }
 
 function regionOf(levelId: string | null) {
@@ -940,10 +918,9 @@ function regionOf(levelId: string | null) {
 
 function subregionName(id: number | null) {
     if (id == null) return null
-    const index = getIndexes()
-    const sub = index.subregionById.get(id)
+    const sub = subRegionMap.get(id)
     if (!sub) return null
-    const region = index.regionNameById.get(sub.rid)
+    const region = regionMap.get(sub.rid)?.name
     return region ? `${region}·${sub.name}` : sub.name
 }
 
@@ -1155,13 +1132,12 @@ interface EidChar {
 }
 
 function buildEidChars(log: LogData, from: number, to: number): Map<number, EidChar> {
-    const charById = getIndexes().charById
     const counts = new Map<number, Map<string, number>>()
     const lo = lowerBound(log.skillEvents, from)
     const hi = upperBound(log.skillEvents, to)
     for (let i = lo; i < hi; i++) {
         const ev = log.skillEvents[i]
-        if (!charById.has(Number(ev.pre))) continue
+        if (!charMap.has(Number(ev.pre))) continue
         let bucket = counts.get(ev.eid)
         if (!bucket) {
             bucket = new Map()
@@ -1180,8 +1156,8 @@ function buildEidChars(log: LogData, from: number, to: number): Map<number, EidC
             }
         }
         if (!best) continue
-        const ch = charById.get(Number(best))
-        out.set(eid, { id: Number(best), cn: ch?.name ?? null, code: ch?.code ?? null, casts: bestN })
+        const ch = charOf(Number(best))
+        out.set(eid, { id: Number(best), cn: ch?.名称 ?? null, code: ch?.icon ?? null, casts: bestN })
     }
     return out
 }
@@ -1612,7 +1588,7 @@ function computeSession(ctx: Context, seg: Segment, segEid: Map<number, EidChar>
     } else if (panelHit) {
         mainChar = {
             id: panelHit.charId,
-            cn: getIndexes().charById.get(panelHit.charId)?.name ?? null,
+            cn: charOf(panelHit.charId)?.名称 ?? null,
             eid: null,
             casts: 0,
             source: "panel",
@@ -1639,8 +1615,8 @@ function computeSession(ctx: Context, seg: Segment, segEid: Map<number, EidChar>
         const mainKey = kid === 101 || kid === 102
         const byEid = mainKey && slotEid != null ? segEid.get(slotEid) : null
         const eidChar = slotEid != null ? globalEid.get(slotEid) : null
-        const charId = byEid?.id ?? (kid && getIndexes().charById.has(kid) ? kid : (eidChar?.id ?? null))
-        const charName = byEid?.cn ?? (kid ? (getIndexes().charById.get(kid)?.name ?? null) : (eidChar?.cn ?? null))
+        const charId = byEid?.id ?? (kid && charMap.has(kid) ? kid : (eidChar?.id ?? null))
+        const charName = byEid?.cn ?? (kid ? (charOf(kid)?.名称 ?? null) : (eidChar?.cn ?? null))
         party.push({
             slot: slot.text ?? slot.key,
             name: slot.text ?? charName,
@@ -1779,14 +1755,52 @@ function computeSession(ctx: Context, seg: Segment, segEid: Map<number, EidChar>
     const factors = log.factors.filter(x => inSeg(x.t))
     const mvpMeta = metas.length ? metas[metas.length - 1] : null
     const factor = factors.length ? factors[factors.length - 1].value : null
-    const board: DamageRow[] = boardRows.map((p, index) => ({
-        name: p.name,
-        damage: p.damage,
-        score: p.score,
-        pct: totalDamage > 0 ? (p.damage / totalDamage) * 100 : 0,
-        dps: combatDur > 0 ? p.damage / combatDur : 0,
-        mvp: index === 0,
-    }))
+
+    // 伤害榜行名：PlayerIndex 1 的 PlayerName 是本地玩家昵称，改用主控角色；
+    // 其余行先与协战槽位同名匹配，槽位数量一致时按剩余槽位顺序补齐，无法解析时保留原始名称
+    const panelNear = log.mainChars.filter(m => m.t >= segOpen - 60 && m.t <= segOpen + 30).pop() ?? null
+    const localCharId = panelNear?.charId ?? mainChar?.id ?? null
+    const localChar = charOf(localCharId)
+    const localName = localChar?.名称 ?? mainChar?.cn ?? null
+    const phantomEntries = party
+        .filter(slot => slot.role === "phantom" && slot.name)
+        .map(slot => ({
+            name: slot.name as string,
+            icon: charOf(slot.charId)?.icon ?? charOf(slot.name)?.icon ?? null,
+        }))
+    const usedSlots = new Set<number>()
+    const nameMeta = new Map<number, { name: string; icon: string | null }>()
+    if (localName) nameMeta.set(1, { name: localName, icon: localChar?.icon ?? null })
+    const unmatchedRows: MvpRecord[] = []
+    for (const p of boardRows) {
+        if (p.index === 1) continue
+        const hit = phantomEntries.findIndex((entry, i) => !usedSlots.has(i) && entry.name === p.name)
+        if (hit >= 0) {
+            usedSlots.add(hit)
+            nameMeta.set(p.index, phantomEntries[hit])
+        } else {
+            unmatchedRows.push(p)
+        }
+    }
+    const restSlots = phantomEntries.filter((_, i) => !usedSlots.has(i))
+    if (unmatchedRows.length && unmatchedRows.length === restSlots.length) {
+        unmatchedRows.forEach((p, i) => nameMeta.set(p.index, restSlots[i]))
+    }
+
+    const board: DamageRow[] = boardRows.map((p, index) => {
+        const meta = nameMeta.get(p.index)
+        const name = meta?.name ?? p.name
+        return {
+            name,
+            icon: meta?.icon ?? null,
+            nickname: meta && p.name !== name ? p.name : null,
+            damage: p.damage,
+            score: p.score,
+            pct: totalDamage > 0 ? (p.damage / totalDamage) * 100 : 0,
+            dps: combatDur > 0 ? p.damage / combatDur : 0,
+            mvp: index === 0,
+        }
+    })
 
     const rates = log.rewardRates.filter(x => inSeg(x.t))
     let bonus: number | null = null
@@ -1846,7 +1860,7 @@ function computeSession(ctx: Context, seg: Segment, segEid: Map<number, EidChar>
     const supply: Array<{ t: number; n: number }> = []
     for (const team of teamSpawns) supply.push({ t: team.t, n: Math.max(1, team.teamLocs) })
     for (const pre of sliceByTime(log.preloads, segOpen - 2, seg.end + 4)) {
-        if (getIndexes().monsterById.has(pre.unitId)) supply.push({ t: pre.t, n: pre.count })
+        if (monsterMap.has(pre.unitId)) supply.push({ t: pre.t, n: pre.count })
     }
     if (!supply.length) {
         for (const spawn of sliceByTime(log.spawns, segOpen - 2, seg.end + 4)) {
@@ -1915,7 +1929,7 @@ function computeSession(ctx: Context, seg: Segment, segEid: Map<number, EidChar>
     const skillFrom = segOpen - 4
     const skillTo = segEnd0 + 4
     for (const ev of sliceByTime(log.skillEvents, skillFrom, skillTo)) {
-        if (!getIndexes().charById.has(Number(ev.pre))) continue
+        if (!charMap.has(Number(ev.pre))) continue
         const key = `${ev.eid}|${ev.sid}`
         const row = castsMap.get(key) ?? { eid: ev.eid, sid: ev.sid, count: 0 }
         row.count++
@@ -1926,7 +1940,7 @@ function computeSession(ctx: Context, seg: Segment, segEid: Map<number, EidChar>
     for (const cast of skillCasts) {
         const ch = segEid.get(cast.eid) ?? globalEid.get(cast.eid) ?? null
         const cid = ch?.id ?? (Number(cast.sid.slice(0, 4)) || null)
-        const charName = ch?.cn ?? (cid != null ? (getIndexes().charById.get(cid)?.name ?? null) : null)
+        const charName = ch?.cn ?? (cid != null ? (charOf(cid)?.名称 ?? null) : null)
         let group = groups.get(cast.eid)
         if (!group) {
             group = {

@@ -13,6 +13,8 @@ const rows = computed(() => {
         key: `${row.name}-${index}`,
         rank: String(index + 1).padStart(2, "0"),
         name: row.name,
+        nickname: row.nickname,
+        iconUrl: row.icon ? `/imgs/webp/T_Head_${row.icon}.webp` : "/imgs/webp/T_Head_Empty.webp",
         damage: fmtInt(row.damage),
         pct: fmtPct(row.pct),
         dps: fmtInt(row.dps),
@@ -34,7 +36,7 @@ const summary = computed(() => [
 
         <div v-if="rows.length" class="space-y-1.5">
             <div class="flex items-center gap-2 px-1 text-[10px] text-base-content/40">
-                <span class="w-5 shrink-0">#</span>
+                <span class="w-4 shrink-0">#</span>
                 <span class="min-w-0 flex-1" />
                 <span class="shrink-0">{{ $t("log-analysis.board_damage") }}</span>
                 <span class="w-14 shrink-0 text-right">{{ $t("log-analysis.board_share") }}</span>
@@ -45,8 +47,14 @@ const summary = computed(() => [
                 class="min-w-0 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
                 <div class="flex items-center gap-2 text-xs">
-                    <span class="shrink-0 font-orbitron text-[11px] text-base-content/45">{{ row.rank }}</span>
-                    <span class="min-w-0 flex-1 truncate font-semibold" :class="{ 'text-primary': row.mvp }">{{ row.name }}</span>
+                    <span class="w-4 shrink-0 font-orbitron text-[11px] text-base-content/45">{{ row.rank }}</span>
+                    <ImageFallback :src="row.iconUrl" :alt="row.name" class="size-6 shrink-0 rounded-xs object-cover">
+                        <img src="/imgs/webp/T_Head_Empty.webp" :alt="row.name" class="size-6 shrink-0 rounded-xs object-cover" />
+                    </ImageFallback>
+                    <div class="min-w-0 flex-1 leading-tight">
+                        <div class="truncate font-semibold" :class="{ 'text-primary': row.mvp }">{{ row.name }}</div>
+                        <div v-if="row.nickname" class="truncate text-[10px] text-base-content/45">{{ row.nickname }}</div>
+                    </div>
                     <span
                         v-if="row.mvp"
                         class="shrink-0 border border-primary/40 bg-primary/10 px-1 text-[10px] font-semibold leading-4 text-primary"

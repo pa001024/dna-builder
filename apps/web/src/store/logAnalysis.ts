@@ -95,20 +95,22 @@ export const useLogAnalysisStore = defineStore("logAnalysis", {
     },
     actions: {
         /**
-         * 开始监听游戏目录下的日志文件；成功后清空旧数据并等待后端分包。
+         * 开始监听日志文件；成功后清空旧数据并等待后端分包。
+         * @param path 日志文件路径，缺省使用游戏目录下的 EM.log
+         * @param fromStart 是否从头解析，缺省沿用设置
          * @returns 是否成功发起监听
          */
-        async start(): Promise<boolean> {
+        async start(path?: string, fromStart?: boolean): Promise<boolean> {
             this.lastError = null
             try {
-                const path = this.logPath.trim()
-                if (!path) {
+                const target = (path ?? this.logPath).trim()
+                if (!target) {
                     this.lastError = "未配置游戏路径，无法定位日志文件"
                     return false
                 }
                 this.reset()
                 this.ledgerFrom = null
-                const info = await startLogAnalysis(path, this.fromStart)
+                const info = await startLogAnalysis(target, fromStart ?? this.fromStart)
                 this.running = true
                 // 只同步开始监听之后的新事件；历史回放与已由官方管道落库的数据不重复写
                 this.ledgerFrom = info.startedAt * 1000 - 2000
@@ -128,6 +130,18 @@ export const useLogAnalysisStore = defineStore("logAnalysis", {
                 this.lastError = error instanceof Error ? error.message : String(error)
                 return false
             }
+        },
+        /**
+         * 载入指定日志文件（强制从头解析），用于查看历史日志或备份文件。
+         * @param path 用户选择的日志文件路径
+         * @returns 是否成功发起监听
+         */
+        async openFile(path: string): Promise<boolean> {
+            return this.start(path, true)
+        },
+        /** 记录一次前端错误（如文件选择失败），供错误提示条展示。 */
+        reportError(message: string) {
+            this.lastError = message
         },
         /** 停止监听；保留已收到的事件与状态，便于停止后继续查看。 */
         async stop(): Promise<boolean> {
