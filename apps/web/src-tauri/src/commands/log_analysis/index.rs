@@ -1,6 +1,8 @@
 use super::*;
 use std::collections::{HashMap, HashSet};
 
+mod parallel;
+
 pub(super) const LARGE_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const SCAN_CHUNK_BYTES: usize = 1024 * 1024;
 
@@ -521,6 +523,51 @@ impl IndexScanner {
         })
     }
 
+    /// 初始历史扫描按硬件预算并行，失败后仅对仍有效的同一来源退回顺序扫描。
+    pub(super) fn scan_history(
+        &mut self,
+        limit: u64,
+        stop: &AtomicBool,
+        progress: impl FnMut(u64, u64),
+    ) -> Result<bool, String> {
+        let options = parallel::ParallelOptions::for_history(limit);
+        self.scan_history_with(limit, stop, progress, options)
+    }
+
+    fn scan_history_with(
+        &mut self,
+        limit: u64,
+        stop: &AtomicBool,
+        mut progress: impl FnMut(u64, u64),
+        options: Option<parallel::ParallelOptions>,
+    ) -> Result<bool, String> {
+        if options.is_none() || self.pos != 0 || self.base != 0 || !self.lines.buf.is_empty() {
+            return self.scan(limit, stop, progress);
+        }
+        let before = self.locations.len();
+        match parallel::scan(self, limit, options.unwrap(), stop, &mut progress) {
+            Ok(_) => Ok(self.locations.len() != before),
+            Err(error) => {
+                if stop.load(Ordering::Relaxed) {
+                    return Err(error);
+                }
+                let metadata = fs::metadata(&self.path).map_err(|_| error.clone())?;
+                if self.replaced(&metadata) || metadata.len() < limit {
+                    return Err(error);
+                }
+                let mut fresh = Self::new(&self.path, &self.source_id, self.generation)?;
+                if fresh.identity != self.identity
+                    || fresh.file.metadata().map_err(|e| e.to_string())?.len() < limit
+                {
+                    return Err(error);
+                }
+                fresh.live = self.live;
+                *self = fresh;
+                self.scan(limit, stop, progress)
+            }
+        }
+    }
+
     pub(super) fn scan(
         &mut self,
         limit: u64,
@@ -769,6 +816,9 @@ impl IndexScanner {
 
     fn sessions(&self) -> Vec<LogIndexedSession> {
         let kills = self.deaths.finalized();
+        let finite = kills.iter().all(|k| k.t.is_finite())
+            && self.anchors.iter().all(|a| a.t.is_finite())
+            && self.settles.iter().all(|s| s.t.is_finite());
         if kills.is_empty() {
             return Vec::new();
         }
@@ -834,11 +884,17 @@ impl IndexScanner {
             }
             let anchor = pick_anchor(&merged, &mut used, settle.t);
             let from = anchor.as_ref().map(|a| a.t).unwrap_or(start);
-            let ks: Vec<_> = kills
-                .iter()
-                .filter(|k| k.t >= from - 0.001 && k.t <= settle.t + 0.001)
-                .cloned()
-                .collect();
+            let ks = if finite {
+                let lo = kills.partition_point(|k| k.t < from - 0.001);
+                let hi = kills.partition_point(|k| k.t <= settle.t + 0.001);
+                kills.get(lo..hi).unwrap_or(&[]).to_vec()
+            } else {
+                kills
+                    .iter()
+                    .filter(|k| k.t >= from - 0.001 && k.t <= settle.t + 0.001)
+                    .cloned()
+                    .collect()
+            };
             if !ks.is_empty() {
                 sessions.push(self.make_session(
                     ks,
@@ -857,11 +913,16 @@ impl IndexScanner {
         {
             let anchor = pick_anchor(&merged, &mut used, f64::INFINITY);
             let from = anchor.as_ref().map(|a| a.t).unwrap_or(start);
-            let ks: Vec<_> = kills
-                .iter()
-                .filter(|k| k.t >= from - 0.001)
-                .cloned()
-                .collect();
+            let ks = if finite {
+                let lo = kills.partition_point(|k| k.t < from - 0.001);
+                kills[lo..].to_vec()
+            } else {
+                kills
+                    .iter()
+                    .filter(|k| k.t >= from - 0.001)
+                    .cloned()
+                    .collect()
+            };
             if !ks.is_empty() {
                 sessions.push(self.make_session(ks, None, anchor, sessions.len(), &windows));
             }

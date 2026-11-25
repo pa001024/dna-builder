@@ -1527,6 +1527,7 @@ dependencies = [
  "libffi",
  "mcp_server",
  "md5",
+ "memchr",
  "ndarray",
  "opencv",
  "ort",

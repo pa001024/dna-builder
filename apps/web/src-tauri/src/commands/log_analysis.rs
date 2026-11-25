@@ -506,6 +506,7 @@ fn set_event_time(event: &mut LogEvent, time: f64) {
 
 const PRE: &str = r"MonsterDeadAnimationEnd|Monster::RealOnDead|CurrentModelId is|EMMonsterSpawn|CreateAIUnit Type Monster|CreateUnitSuccess|CalculateMVP|OnDungeonFinish, DungeonId is|DungeonSettlement: OnLoaded|EnterDungeon callback|SystemGuide EnterDungeonEvent|InitDungeonComponent|SoloRaidComponent:Init|LevelId :|BattleNum =|预加载副本战斗资源|MapLevelName is|LogInit: Command Line|bEnableShippingLog|打中位置|PlayDeadAnimation|RealOnDungeonFinish|WBP_MainBar_C:Set|Character Name: BP_|ACharacterBase::Start RealUseSkill|RefreshRoleSkillButton|SendTaskbarDungeonStatus|LogTaskbarReward: DispatchJson:|OnRewardRateUpdate|OnEnterHardBoss|CurrentRegionId is|RiftComponent:";
 
+#[derive(Clone)]
 struct RiftPatterns {
     init: Regex,
     timer: Regex,
@@ -518,6 +519,7 @@ struct RiftPatterns {
     boss_dead: Regex,
 }
 
+#[derive(Clone)]
 struct Patterns {
     pre: Regex,
     ts: Regex,
@@ -702,7 +704,6 @@ impl LogParser {
 
     /// 解析一行日志，返回该行产生的事件（通常 0 或 1 条）。
     fn feed_line(&mut self, line: &str) -> Vec<LogEvent> {
-        let mut out = Vec::new();
         let p = patterns();
 
         let t = match p.ts.captures_read(&mut self.ts_captures, line) {
@@ -717,504 +718,509 @@ impl LogParser {
         };
 
         if !p.pre.is_match(line) {
-            return out;
+            return Vec::new();
         }
 
-        if line.contains("RiftComponent:") {
-            if let Some(caps) = p.rift.enter.captures(line) {
-                out.push(LogEvent::RiftEnterRoom {
-                    t,
-                    room_id: int(&caps[1]),
-                });
-            } else if let Some(caps) = p.rift.spawn.captures(line) {
-                out.push(LogEvent::RiftSpawn {
-                    t,
-                    room_id: int(&caps[1]),
-                    spawn_id: int(&caps[2]),
-                });
-            } else if let Some(caps) = p.rift.clear.captures(line) {
-                out.push(LogEvent::RiftClear {
-                    t,
-                    room_id: int(&caps[1]),
-                });
-            } else if p.rift.total.is_match(line) {
-                out.push(LogEvent::RiftTotal { t });
-            } else if let Some(caps) = p.rift.boss_pick.captures(line) {
-                out.push(LogEvent::RiftBossPick {
-                    t,
-                    unit_id: int(&caps[1]),
-                });
-            } else if let Some(caps) = p.rift.boss_active.captures(line) {
-                out.push(LogEvent::RiftBossActive {
-                    t,
-                    eid: int(&caps[1]),
-                    unit_id: int(&caps[2]),
-                });
-            } else if p.rift.boss_dead.is_match(line) {
-                out.push(LogEvent::RiftBossDead { t });
-            } else if p.rift.init.is_match(line) {
-                out.push(LogEvent::RiftInit { t });
-            } else if let Some(caps) = p.rift.timer.captures(line) {
-                out.push(LogEvent::RiftTimer {
-                    t,
-                    total_time: int(&caps[1]),
-                });
-            }
+        parse_payload(line, t, p)
+    }
+}
+
+/// 解码已筛选的行；顺序和并行解析共用相同的分支优先级。
+fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
+    let mut out = Vec::new();
+    if line.contains("RiftComponent:") {
+        if let Some(caps) = p.rift.enter.captures(line) {
+            out.push(LogEvent::RiftEnterRoom {
+                t,
+                room_id: int(&caps[1]),
+            });
+        } else if let Some(caps) = p.rift.spawn.captures(line) {
+            out.push(LogEvent::RiftSpawn {
+                t,
+                room_id: int(&caps[1]),
+                spawn_id: int(&caps[2]),
+            });
+        } else if let Some(caps) = p.rift.clear.captures(line) {
+            out.push(LogEvent::RiftClear {
+                t,
+                room_id: int(&caps[1]),
+            });
+        } else if p.rift.total.is_match(line) {
+            out.push(LogEvent::RiftTotal { t });
+        } else if let Some(caps) = p.rift.boss_pick.captures(line) {
+            out.push(LogEvent::RiftBossPick {
+                t,
+                unit_id: int(&caps[1]),
+            });
+        } else if let Some(caps) = p.rift.boss_active.captures(line) {
+            out.push(LogEvent::RiftBossActive {
+                t,
+                eid: int(&caps[1]),
+                unit_id: int(&caps[2]),
+            });
+        } else if p.rift.boss_dead.is_match(line) {
+            out.push(LogEvent::RiftBossDead { t });
+        } else if p.rift.init.is_match(line) {
+            out.push(LogEvent::RiftInit { t });
+        } else if let Some(caps) = p.rift.timer.captures(line) {
+            out.push(LogEvent::RiftTimer {
+                t,
+                total_time: int(&caps[1]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("Monster::RealOnDead") {
+        if let Some(caps) = p.real_dead.captures(line) {
+            out.push(LogEvent::RealDead {
+                t,
+                bp: caps[1].to_string(),
+                obj_id: int(&caps[2]),
+                dead_type: caps.get(3).map(|m| int(m.as_str())),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("MonsterDeadAnimationEnd") {
+        if let Some(caps) = p.death_loc.captures(line) {
+            out.push(LogEvent::DeathLoc {
+                t,
+                x: float(&caps[1]),
+                y: float(&caps[2]),
+                z: float(&caps[3]),
+            });
             return out;
         }
-
-        if line.contains("Monster::RealOnDead") {
-            if let Some(caps) = p.real_dead.captures(line) {
-                out.push(LogEvent::RealDead {
-                    t,
-                    bp: caps[1].to_string(),
-                    obj_id: int(&caps[2]),
-                    dead_type: caps.get(3).map(|m| int(m.as_str())),
-                });
-            }
-            return out;
+        if let Some(caps) = p.death.captures(line) {
+            out.push(LogEvent::Death {
+                t,
+                bp: caps[1].to_string(),
+                obj_id: int(&caps[2]),
+                eid: int(&caps[3]),
+                create_type: caps[4].to_string(),
+                creator_id: int(&caps[5]),
+            });
+        } else if let Some(caps) = p.death_lite.captures(line) {
+            // 参考解析器的精简兜底行没有 CreateType/CreatorId，用空值占位保住这次击杀
+            out.push(LogEvent::Death {
+                t,
+                bp: caps[1].to_string(),
+                obj_id: int(&caps[2]),
+                eid: int(&caps[3]),
+                create_type: String::new(),
+                creator_id: 0,
+            });
         }
+        return out;
+    }
 
-        if line.contains("MonsterDeadAnimationEnd") {
-            if let Some(caps) = p.death_loc.captures(line) {
-                out.push(LogEvent::DeathLoc {
-                    t,
-                    x: float(&caps[1]),
-                    y: float(&caps[2]),
-                    z: float(&caps[3]),
-                });
-                return out;
-            }
-            if let Some(caps) = p.death.captures(line) {
-                out.push(LogEvent::Death {
-                    t,
-                    bp: caps[1].to_string(),
-                    obj_id: int(&caps[2]),
-                    eid: int(&caps[3]),
-                    create_type: caps[4].to_string(),
-                    creator_id: int(&caps[5]),
-                });
-            } else if let Some(caps) = p.death_lite.captures(line) {
-                // 参考解析器的精简兜底行没有 CreateType/CreatorId，用空值占位保住这次击杀
-                out.push(LogEvent::Death {
-                    t,
-                    bp: caps[1].to_string(),
-                    obj_id: int(&caps[2]),
-                    eid: int(&caps[3]),
-                    create_type: String::new(),
-                    creator_id: 0,
-                });
-            }
-            return out;
+    if line.contains("PlayDeadAnimation") {
+        if let Some(caps) = p.dead_detail.captures(line) {
+            out.push(LogEvent::DeadDetail {
+                t,
+                bp: caps[1].to_string(),
+                obj_id: int(&caps[2]),
+                eid: int(&caps[3]),
+                create_type: caps[4].to_string(),
+                creator_id: int(&caps[5]),
+            });
         }
-
-        if line.contains("PlayDeadAnimation") {
-            if let Some(caps) = p.dead_detail.captures(line) {
-                out.push(LogEvent::DeadDetail {
-                    t,
-                    bp: caps[1].to_string(),
-                    obj_id: int(&caps[2]),
-                    eid: int(&caps[3]),
-                    create_type: caps[4].to_string(),
-                    creator_id: int(&caps[5]),
-                });
-            }
-            if let Some(caps) = p.reason.captures(line) {
-                out.push(LogEvent::Reason {
-                    t,
-                    bp: caps[1].to_string(),
-                    obj_id: int(&caps[2]),
-                    reason: caps[3].to_string(),
-                });
-            }
-            return out;
+        if let Some(caps) = p.reason.captures(line) {
+            out.push(LogEvent::Reason {
+                t,
+                bp: caps[1].to_string(),
+                obj_id: int(&caps[2]),
+                reason: caps[3].to_string(),
+            });
         }
+        return out;
+    }
 
-        if line.contains("SetPhantomName") {
-            if let Some(caps) = p.slot_name.captures(line) {
-                out.push(LogEvent::SlotName {
-                    t,
-                    key: caps[1].to_string(),
-                });
-            } else if let Some(caps) = p.slot_en.captures(line) {
-                out.push(LogEvent::SlotEn {
-                    t,
-                    code: caps[1].to_string(),
-                });
-            } else if let Some(caps) = p.slot_text.captures(line) {
-                out.push(LogEvent::SlotText {
-                    t,
-                    text: caps[1].trim().to_string(),
-                });
-            }
-            return out;
+    if line.contains("SetPhantomName") {
+        if let Some(caps) = p.slot_name.captures(line) {
+            out.push(LogEvent::SlotName {
+                t,
+                key: caps[1].to_string(),
+            });
+        } else if let Some(caps) = p.slot_en.captures(line) {
+            out.push(LogEvent::SlotEn {
+                t,
+                code: caps[1].to_string(),
+            });
+        } else if let Some(caps) = p.slot_text.captures(line) {
+            out.push(LogEvent::SlotText {
+                t,
+                text: caps[1].trim().to_string(),
+            });
         }
+        return out;
+    }
 
-        if line.contains("WBP_MainBar_C:SetName") {
-            if let Some(caps) = p.set_name_actor.captures(line) {
-                let bp = &caps[1];
-                // 只把玩家/协战角色记为槽位；BOSS 召唤物也会打印 SetName，忽略以免污染槽位
-                if bp.starts_with("BP_PlayerCharacter") || bp.starts_with("BP_PhantomCharacter") {
-                    if let Some(slot) = p.set_name_slot.captures(line) {
-                        out.push(LogEvent::SlotSet {
-                            t,
-                            slot: slot[1].to_string(),
-                            bp: Some(bp.to_string()),
-                        });
-                    }
+    if line.contains("WBP_MainBar_C:SetName") {
+        if let Some(caps) = p.set_name_actor.captures(line) {
+            let bp = &caps[1];
+            // 只把玩家/协战角色记为槽位；BOSS 召唤物也会打印 SetName，忽略以免污染槽位
+            if bp.starts_with("BP_PlayerCharacter") || bp.starts_with("BP_PhantomCharacter") {
+                if let Some(slot) = p.set_name_slot.captures(line) {
+                    out.push(LogEvent::SlotSet {
+                        t,
+                        slot: slot[1].to_string(),
+                        bp: Some(bp.to_string()),
+                    });
                 }
             }
-            return out;
         }
-
-        if line.contains("Character Name: BP_") {
-            if let Some(caps) = p.eid_init.captures(line) {
-                out.push(LogEvent::EidInit {
-                    t,
-                    bp: caps[1].to_string(),
-                    eid: int(&caps[2]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("RefreshRoleSkillButton") {
-            if let Some(caps) = p.panel_skill.captures(line) {
-                out.push(LogEvent::PanelSkill {
-                    t,
-                    skill_id: int(&caps[1]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("ACharacterBase::Start RealUseSkill") {
-            if let Some(caps) = p.skill.captures(line) {
-                // 只认起手：参考正则同时命中 Finish/RealStopSkill，会把每次施放放大 3 倍
-                out.push(LogEvent::Skill {
-                    t,
-                    eid: int(&caps[1]),
-                    skill_id: int(&caps[2]),
-                    local_role: int(&caps[3]),
-                    phase: Some("start".to_string()),
-                    action: Some("use".to_string()),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("CreateUnitSuccess") {
-            if let Some(caps) = p.unit_create.captures(line) {
-                out.push(LogEvent::UnitCreate {
-                    t,
-                    eid: int(&caps[1]),
-                    unit_id: int(&caps[2]),
-                    unit_type: caps[3].to_string(),
-                    x: float(&caps[4]),
-                    y: float(&caps[5]),
-                    z: float(&caps[6]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("CreateAIUnit Type Monster") {
-            if let Some(caps) = p.ai_create.captures(line) {
-                out.push(LogEvent::AiCreate {
-                    t,
-                    unit_id: int(&caps[1]),
-                    eid: int(&caps[2]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("CurrentModelId is") {
-            if let Some(caps) = p.spawn.captures(line) {
-                out.push(LogEvent::Spawn {
-                    t,
-                    bp: caps[1].to_string(),
-                    obj_id: int(&caps[2]),
-                    model_id: int(&caps[3]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("EMMonsterSpawn") {
-            if let Some(caps) = p.alive.captures(line) {
-                out.push(LogEvent::Alive {
-                    t,
-                    unit_spawn_id: int(&caps[1]),
-                    total_need: int(&caps[2]),
-                    members_num: int(&caps[3]),
-                    expected_sum: int(&caps[4]),
-                    alive_sum: int(&caps[5]),
-                });
-                return out;
-            }
-            if let Some(caps) = p.quota.captures(line) {
-                out.push(LogEvent::Quota {
-                    t,
-                    unit_spawn_id: int(&caps[1]),
-                    need_before: int(&caps[2]),
-                    quota_left: int(&caps[3]),
-                    total_need: int(&caps[4]),
-                });
-                return out;
-            }
-            if let Some(caps) = p.team.captures(line) {
-                out.push(LogEvent::Team {
-                    t,
-                    index: int(&caps[1]),
-                    unit_spawn_id: int(&caps[2]),
-                    team_locs: int(&caps[3]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("CalculateMVP") {
-            if let Some(caps) = p.mvp.captures(line) {
-                out.push(LogEvent::Mvp {
-                    t,
-                    index: int(&caps[1]),
-                    name: caps[2].trim().to_string(),
-                    damage: float(&caps[3]),
-                    score: float(&caps[4]),
-                });
-                return out;
-            }
-            if let Some(caps) = p.mvp_meta.captures(line) {
-                out.push(LogEvent::MvpMeta {
-                    t,
-                    score: float(&caps[1]),
-                    index: int(&caps[2]),
-                    name: caps[3].to_string(),
-                });
-                return out;
-            }
-            if let Some(caps) = p.factor.captures(line) {
-                out.push(LogEvent::Factor {
-                    t,
-                    value: float(&caps[1]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("RealOnDungeonFinish") {
-            if let Some(caps) = p.finish.captures(line) {
-                out.push(LogEvent::Finish {
-                    t,
-                    dungeon_id: int(&caps[1]),
-                    ok: &caps[2] == "true",
-                    player_time: caps.get(3).map(|m| float(m.as_str())),
-                    game_time: caps.get(4).map(|m| float(m.as_str())),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("OnDungeonFinish, DungeonId is") {
-            if let Some(caps) = p.settle_new.captures(line) {
-                out.push(LogEvent::Settle {
-                    t,
-                    win: &caps[2] == "true",
-                    player_time: caps.get(3).and_then(parse_time),
-                    game_time: caps.get(4).and_then(parse_time),
-                    dungeon_id: int(&caps[1]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("DungeonSettlement: OnLoaded") {
-            if let Some(caps) = p.settle.captures(line) {
-                out.push(LogEvent::Settle {
-                    t,
-                    win: &caps[1] == "true",
-                    player_time: caps.get(2).and_then(parse_time),
-                    game_time: None,
-                    dungeon_id: int(&caps[3]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("EnterDungeon callback") {
-            if let Some(caps) = p.enter.captures(line) {
-                out.push(LogEvent::DunEnter {
-                    t,
-                    dungeon_id: int(&caps[2]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("SystemGuide EnterDungeonEvent") {
-            if let Some(caps) = p.enter_guide.captures(line) {
-                out.push(LogEvent::EnterGuide {
-                    t,
-                    dungeon_id: int(&caps[1]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("InitDungeonComponent") {
-            if let Some(caps) = p.init_dungeon.captures(line) {
-                out.push(LogEvent::DunInit {
-                    t,
-                    mode: caps[1].to_string(),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("SoloRaidComponent:Init") {
-            if let Some(caps) = p.solo_floor.captures(line) {
-                out.push(LogEvent::SoloFloor {
-                    t,
-                    floor_id: int(&caps[1]),
-                    level: int(&caps[2]),
-                });
-            }
-            if let Some(caps) = p.solo_init.captures(line) {
-                out.push(LogEvent::SoloInit {
-                    t,
-                    dungeon_id: int(&caps[1]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("LogTaskbarReward: DispatchJson:") && line.contains("\"type\":\"reward\"")
-        {
-            if let Some(caps) = p.reward.captures(line) {
-                out.push(LogEvent::Reward {
-                    t,
-                    json: caps[1].to_string(),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("OnRewardRateUpdate") {
-            if let Some(caps) = p.reward_rate.captures(line) {
-                out.push(LogEvent::RewardRate {
-                    t,
-                    kind: if &caps[1] == "Bonus" { "bonus" } else { "exp" }.to_string(),
-                    value: int(&caps[2]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("SendTaskbarDungeonStatus") {
-            if let Some(caps) = p.taskbar.captures(line) {
-                out.push(LogEvent::Taskbar {
-                    t,
-                    id: int(&caps[1]),
-                    status: caps[2].to_string(),
-                    name: caps[3].trim().to_string(),
-                });
-            }
-            return out;
-        }
-
-        if let Some(caps) = p.hb_enter.captures(line) {
-            out.push(LogEvent::HbEnter {
-                t,
-                boss_id: int(&caps[1]),
-                diff: int(&caps[2]),
-            });
-            return out;
-        }
-
-        if let Some(caps) = p.region_now.captures(line) {
-            out.push(LogEvent::Region {
-                t,
-                region_id: int(&caps[1]),
-            });
-            return out;
-        }
-
-        if let Some(caps) = p.dungeon_map.captures(line) {
-            let name = caps[1].rsplit('/').next().unwrap_or(&caps[1]).to_string();
-            out.push(LogEvent::Map { t, name });
-            return out;
-        }
-
-        if line.contains("LevelId :") {
-            if let Some(caps) = p.level.captures(line) {
-                // 保留原始 levelId；归一化只在前端显示/匹配时做，不能当作权威地图 ID
-                out.push(LogEvent::Level {
-                    t,
-                    level_id: caps[1].to_string(),
-                    package: caps[2].to_string(),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("BattleNum =") {
-            if let Some(caps) = p.vote.captures(line) {
-                out.push(LogEvent::Vote {
-                    t,
-                    battle_num: int(&caps[1]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("预加载副本战斗资源") {
-            if let Some(caps) = p.preload.captures(line) {
-                out.push(LogEvent::Preload {
-                    t,
-                    unit_id: int(&caps[1]),
-                    count: int(&caps[2]),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("打中位置") {
-            if let Some(caps) = p.hit.captures(line) {
-                out.push(LogEvent::Hit {
-                    t,
-                    x: float(&caps[1]),
-                    y: float(&caps[2]),
-                    z: float(&caps[3]),
-                    pawn: caps.get(4).map(|m| m.as_str().to_string()),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("LogInit: Command Line") {
-            if let Some(caps) = p.cmd.captures(line) {
-                out.push(LogEvent::Cmd {
-                    t,
-                    line: caps[1].trim().to_string(),
-                });
-            }
-            return out;
-        }
-
-        if line.contains("bEnableShippingLog") {
-            if let Some(caps) = p.diag.captures(line) {
-                out.push(LogEvent::Diag {
-                    t,
-                    enable: &caps[1] == "True",
-                    force: &caps[2] == "True",
-                    effective: &caps[3] == "True",
-                });
-            }
-        }
-
-        out
+        return out;
     }
+
+    if line.contains("Character Name: BP_") {
+        if let Some(caps) = p.eid_init.captures(line) {
+            out.push(LogEvent::EidInit {
+                t,
+                bp: caps[1].to_string(),
+                eid: int(&caps[2]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("RefreshRoleSkillButton") {
+        if let Some(caps) = p.panel_skill.captures(line) {
+            out.push(LogEvent::PanelSkill {
+                t,
+                skill_id: int(&caps[1]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("ACharacterBase::Start RealUseSkill") {
+        if let Some(caps) = p.skill.captures(line) {
+            // 只认起手：参考正则同时命中 Finish/RealStopSkill，会把每次施放放大 3 倍
+            out.push(LogEvent::Skill {
+                t,
+                eid: int(&caps[1]),
+                skill_id: int(&caps[2]),
+                local_role: int(&caps[3]),
+                phase: Some("start".to_string()),
+                action: Some("use".to_string()),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("CreateUnitSuccess") {
+        if let Some(caps) = p.unit_create.captures(line) {
+            out.push(LogEvent::UnitCreate {
+                t,
+                eid: int(&caps[1]),
+                unit_id: int(&caps[2]),
+                unit_type: caps[3].to_string(),
+                x: float(&caps[4]),
+                y: float(&caps[5]),
+                z: float(&caps[6]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("CreateAIUnit Type Monster") {
+        if let Some(caps) = p.ai_create.captures(line) {
+            out.push(LogEvent::AiCreate {
+                t,
+                unit_id: int(&caps[1]),
+                eid: int(&caps[2]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("CurrentModelId is") {
+        if let Some(caps) = p.spawn.captures(line) {
+            out.push(LogEvent::Spawn {
+                t,
+                bp: caps[1].to_string(),
+                obj_id: int(&caps[2]),
+                model_id: int(&caps[3]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("EMMonsterSpawn") {
+        if let Some(caps) = p.alive.captures(line) {
+            out.push(LogEvent::Alive {
+                t,
+                unit_spawn_id: int(&caps[1]),
+                total_need: int(&caps[2]),
+                members_num: int(&caps[3]),
+                expected_sum: int(&caps[4]),
+                alive_sum: int(&caps[5]),
+            });
+            return out;
+        }
+        if let Some(caps) = p.quota.captures(line) {
+            out.push(LogEvent::Quota {
+                t,
+                unit_spawn_id: int(&caps[1]),
+                need_before: int(&caps[2]),
+                quota_left: int(&caps[3]),
+                total_need: int(&caps[4]),
+            });
+            return out;
+        }
+        if let Some(caps) = p.team.captures(line) {
+            out.push(LogEvent::Team {
+                t,
+                index: int(&caps[1]),
+                unit_spawn_id: int(&caps[2]),
+                team_locs: int(&caps[3]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("CalculateMVP") {
+        if let Some(caps) = p.mvp.captures(line) {
+            out.push(LogEvent::Mvp {
+                t,
+                index: int(&caps[1]),
+                name: caps[2].trim().to_string(),
+                damage: float(&caps[3]),
+                score: float(&caps[4]),
+            });
+            return out;
+        }
+        if let Some(caps) = p.mvp_meta.captures(line) {
+            out.push(LogEvent::MvpMeta {
+                t,
+                score: float(&caps[1]),
+                index: int(&caps[2]),
+                name: caps[3].to_string(),
+            });
+            return out;
+        }
+        if let Some(caps) = p.factor.captures(line) {
+            out.push(LogEvent::Factor {
+                t,
+                value: float(&caps[1]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("RealOnDungeonFinish") {
+        if let Some(caps) = p.finish.captures(line) {
+            out.push(LogEvent::Finish {
+                t,
+                dungeon_id: int(&caps[1]),
+                ok: &caps[2] == "true",
+                player_time: caps.get(3).map(|m| float(m.as_str())),
+                game_time: caps.get(4).map(|m| float(m.as_str())),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("OnDungeonFinish, DungeonId is") {
+        if let Some(caps) = p.settle_new.captures(line) {
+            out.push(LogEvent::Settle {
+                t,
+                win: &caps[2] == "true",
+                player_time: caps.get(3).and_then(parse_time),
+                game_time: caps.get(4).and_then(parse_time),
+                dungeon_id: int(&caps[1]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("DungeonSettlement: OnLoaded") {
+        if let Some(caps) = p.settle.captures(line) {
+            out.push(LogEvent::Settle {
+                t,
+                win: &caps[1] == "true",
+                player_time: caps.get(2).and_then(parse_time),
+                game_time: None,
+                dungeon_id: int(&caps[3]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("EnterDungeon callback") {
+        if let Some(caps) = p.enter.captures(line) {
+            out.push(LogEvent::DunEnter {
+                t,
+                dungeon_id: int(&caps[2]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("SystemGuide EnterDungeonEvent") {
+        if let Some(caps) = p.enter_guide.captures(line) {
+            out.push(LogEvent::EnterGuide {
+                t,
+                dungeon_id: int(&caps[1]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("InitDungeonComponent") {
+        if let Some(caps) = p.init_dungeon.captures(line) {
+            out.push(LogEvent::DunInit {
+                t,
+                mode: caps[1].to_string(),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("SoloRaidComponent:Init") {
+        if let Some(caps) = p.solo_floor.captures(line) {
+            out.push(LogEvent::SoloFloor {
+                t,
+                floor_id: int(&caps[1]),
+                level: int(&caps[2]),
+            });
+        }
+        if let Some(caps) = p.solo_init.captures(line) {
+            out.push(LogEvent::SoloInit {
+                t,
+                dungeon_id: int(&caps[1]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("LogTaskbarReward: DispatchJson:") && line.contains("\"type\":\"reward\"") {
+        if let Some(caps) = p.reward.captures(line) {
+            out.push(LogEvent::Reward {
+                t,
+                json: caps[1].to_string(),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("OnRewardRateUpdate") {
+        if let Some(caps) = p.reward_rate.captures(line) {
+            out.push(LogEvent::RewardRate {
+                t,
+                kind: if &caps[1] == "Bonus" { "bonus" } else { "exp" }.to_string(),
+                value: int(&caps[2]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("SendTaskbarDungeonStatus") {
+        if let Some(caps) = p.taskbar.captures(line) {
+            out.push(LogEvent::Taskbar {
+                t,
+                id: int(&caps[1]),
+                status: caps[2].to_string(),
+                name: caps[3].trim().to_string(),
+            });
+        }
+        return out;
+    }
+
+    if let Some(caps) = p.hb_enter.captures(line) {
+        out.push(LogEvent::HbEnter {
+            t,
+            boss_id: int(&caps[1]),
+            diff: int(&caps[2]),
+        });
+        return out;
+    }
+
+    if let Some(caps) = p.region_now.captures(line) {
+        out.push(LogEvent::Region {
+            t,
+            region_id: int(&caps[1]),
+        });
+        return out;
+    }
+
+    if let Some(caps) = p.dungeon_map.captures(line) {
+        let name = caps[1].rsplit('/').next().unwrap_or(&caps[1]).to_string();
+        out.push(LogEvent::Map { t, name });
+        return out;
+    }
+
+    if line.contains("LevelId :") {
+        if let Some(caps) = p.level.captures(line) {
+            // 保留原始 levelId；归一化只在前端显示/匹配时做，不能当作权威地图 ID
+            out.push(LogEvent::Level {
+                t,
+                level_id: caps[1].to_string(),
+                package: caps[2].to_string(),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("BattleNum =") {
+        if let Some(caps) = p.vote.captures(line) {
+            out.push(LogEvent::Vote {
+                t,
+                battle_num: int(&caps[1]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("预加载副本战斗资源") {
+        if let Some(caps) = p.preload.captures(line) {
+            out.push(LogEvent::Preload {
+                t,
+                unit_id: int(&caps[1]),
+                count: int(&caps[2]),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("打中位置") {
+        if let Some(caps) = p.hit.captures(line) {
+            out.push(LogEvent::Hit {
+                t,
+                x: float(&caps[1]),
+                y: float(&caps[2]),
+                z: float(&caps[3]),
+                pawn: caps.get(4).map(|m| m.as_str().to_string()),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("LogInit: Command Line") {
+        if let Some(caps) = p.cmd.captures(line) {
+            out.push(LogEvent::Cmd {
+                t,
+                line: caps[1].trim().to_string(),
+            });
+        }
+        return out;
+    }
+
+    if line.contains("bEnableShippingLog") {
+        if let Some(caps) = p.diag.captures(line) {
+            out.push(LogEvent::Diag {
+                t,
+                enable: &caps[1] == "True",
+                force: &caps[2] == "True",
+                effective: &caps[3] == "True",
+            });
+        }
+    }
+
+    out
 }
 
 fn int(value: &str) -> i64 {
@@ -1659,6 +1665,7 @@ fn run_indexed(app: AppHandle, path: String, shared: Arc<SharedRun>) {
         }
     };
     let mut initial = true;
+    let mut reset_pending = false;
     let mut dirty = false;
     let mut last_publish = Instant::now();
     let mut last_status = Instant::now() - STATUS_INTERVAL;
@@ -1682,7 +1689,8 @@ fn run_indexed(app: AppHandle, path: String, shared: Arc<SharedRun>) {
             }
         };
         missing_since = None;
-        if scanner.replaced(&metadata) {
+        if reset_pending || scanner.replaced(&metadata) {
+            reset_pending = false;
             let generation = shared.generation.fetch_add(1, Ordering::SeqCst) + 1;
             if let Ok(mut index) = shared.index.lock() {
                 *index = None;
@@ -1727,7 +1735,7 @@ fn run_indexed(app: AppHandle, path: String, shared: Arc<SharedRun>) {
         } else {
             metadata.len()
         };
-        let result = scanner.scan(limit, &shared.stop, |bytes, lines| {
+        let mut progress = |bytes, lines| {
             if let Ok(mut status) = shared.status.lock() {
                 status.bytes_read = bytes;
                 status.lines_read = lines;
@@ -1739,16 +1747,42 @@ fn run_indexed(app: AppHandle, path: String, shared: Arc<SharedRun>) {
                     let _ = app.emit(EVENT_STATUS, status.clone());
                 }
             }
-        });
+        };
+        let result = if initial {
+            scanner.scan_history(limit, &shared.stop, &mut progress)
+        } else {
+            scanner.scan(limit, &shared.stop, &mut progress)
+        };
         match result {
             Ok(changed) => dirty |= changed,
             Err(error) => {
+                if shared.stop.load(Ordering::Relaxed) {
+                    break;
+                }
+                if fs::metadata(&path)
+                    .map(|m| scanner.replaced(&m) || m.len() < limit)
+                    .unwrap_or(true)
+                {
+                    reset_pending = true;
+                    dirty = false;
+                    scanner.live_events.clear();
+                    continue;
+                }
                 report_fatal(&app, &shared, &path, error);
                 return;
             }
         }
         if shared.stop.load(Ordering::Relaxed) {
             break;
+        }
+        if fs::metadata(&path)
+            .map(|m| scanner.replaced(&m) || m.len() < limit)
+            .unwrap_or(true)
+        {
+            reset_pending = true;
+            dirty = false;
+            scanner.live_events.clear();
+            continue;
         }
         if !scanner.live_events.is_empty() {
             let events = mem::take(&mut scanner.live_events);

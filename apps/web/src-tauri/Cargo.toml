@@ -71,6 +71,7 @@ futures-util = "0.3.31"
 http = "1.1.0"
 scopeguard = "1.2.0"
 regex = "1.11.1"
+memchr = "2.8.3"
 md5 = "0.8.0"
 # 局域网设备发现与一键登录同步：axum 起 HTTP 服务，uuid 签发设备 token
 axum = "0.8.6"
