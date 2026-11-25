@@ -6,6 +6,11 @@ mod parallel;
 pub(super) const LARGE_FILE_BYTES: u64 = 64 * 1024 * 1024;
 const SCAN_CHUNK_BYTES: usize = 1024 * 1024;
 
+fn byte_filter() -> &'static regex::bytes::Regex {
+    static FILTER: OnceLock<regex::bytes::Regex> = OnceLock::new();
+    FILTER.get_or_init(|| regex::bytes::Regex::new(PRE).expect("字节日志预过滤正则必须有效"))
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LogSessionAnchor {
@@ -104,7 +109,6 @@ pub struct LogSessionDetail {
 #[derive(Clone)]
 struct EventLocation {
     t: f64,
-    raw_t: f64,
     start: u64,
     end: u64,
 }
@@ -162,6 +166,13 @@ impl EventClock {
         self.last_t = Some(t);
         t
     }
+}
+
+#[derive(PartialEq, Eq, Hash)]
+enum KillKey {
+    Eid(i64),
+    Floor(u64),
+    NonFinite(&'static str),
 }
 
 #[derive(Default)]
@@ -328,7 +339,7 @@ impl DeathIndex {
     }
 
     fn finalized(&self) -> Vec<IndexedKill> {
-        let mut seen: HashMap<(i64, String), usize> = HashMap::new();
+        let mut seen: HashMap<(i64, KillKey), usize> = HashMap::new();
         let mut out: Vec<IndexedKill> = Vec::new();
         for k in &self.kills {
             let mut k = k.clone();
@@ -339,9 +350,13 @@ impl DeathIndex {
             }
             let key = (
                 k.obj_id,
-                k.eid
-                    .map(|eid| eid.to_string())
-                    .unwrap_or_else(|| format!("t{}", k.t.floor())),
+                match k.eid {
+                    Some(eid) => KillKey::Eid(eid),
+                    None if k.t.is_finite() => KillKey::Floor(k.t.floor().to_bits()),
+                    None if k.t.is_nan() => KillKey::NonFinite("NaN"),
+                    None if k.t > 0.0 => KillKey::NonFinite("inf"),
+                    None => KillKey::NonFinite("-inf"),
+                },
             );
             if let Some(i) = seen.get(&key) {
                 let prev = &mut out[*i];
@@ -392,16 +407,18 @@ impl IndexedLog {
             .ok_or_else(|| "日志场次索引不存在".to_string())?;
         let from = segment.enter_t.min(segment.start) - 300.0;
         let to = segment.settle_t.unwrap_or(segment.end).max(segment.end) + 20.0;
-        let selected: Vec<_> = self
-            .locations
-            .iter()
-            .filter(|l| l.t >= from && l.t <= to)
-            .collect();
-        let start = selected.iter().map(|l| l.start).min().unwrap_or(0);
-        let end = selected.iter().map(|l| l.end).max().unwrap_or(start);
-        let first = self.locations.iter().find(|l| l.start == start);
-        let mut parser = LogParser::new(first.map(|l| l.raw_t).unwrap_or(0.0));
-        parser.last_t = first.map(|l| l.raw_t);
+        let mut start = u64::MAX;
+        let mut end = 0u64;
+        for location in &self.locations {
+            if location.t >= from && location.t <= to {
+                start = start.min(location.start);
+                end = end.max(location.end);
+            }
+        }
+        if start == u64::MAX {
+            start = 0;
+            end = 0;
+        }
         let mut file = File::open(&self.path).map_err(|e| e.to_string())?;
         file.seek(SeekFrom::Start(start))
             .map_err(|e| e.to_string())?;
@@ -412,6 +429,9 @@ impl IndexedLog {
         let mut pos = start;
         let mut base = start;
         let mut events = Vec::new();
+        let mut parsed = Vec::new();
+        let mut scratch = ParseScratch::new(patterns());
+        let filter = byte_filter();
         let mut cursor = self.locations.partition_point(|l| l.start < start);
         while pos < end {
             let want = chunk.len().min((end - pos) as usize);
@@ -424,8 +444,12 @@ impl IndexedLog {
             let (_, consumed) = lines.push(&chunk[..n], &mut ranges);
             for range in ranges.drain(..) {
                 let line_start = base + range.start as u64;
-                let parsed = parser.feed_line(lines.text(range).as_ref());
-                for mut event in parsed {
+                if !filter.is_match(&lines.buf[range.clone()]) {
+                    continue;
+                }
+                let text = lines.text(range);
+                parse_payload(text.as_ref(), 0.0, patterns(), &mut scratch, &mut parsed);
+                for mut event in parsed.drain(..) {
                     let location = self
                         .locations
                         .get(cursor)
@@ -485,7 +509,7 @@ pub(super) struct IndexScanner {
     locations: Vec<EventLocation>,
     deaths: DeathIndex,
     context: Vec<LogEvent>,
-    skills: HashMap<(i64, String), (u64, f64, usize)>,
+    skills: HashMap<(i64, i64), (u64, f64, usize)>,
     anchors: Vec<LogSessionAnchor>,
     settles: Vec<SettleIndex>,
     pub(super) live: bool,
@@ -574,14 +598,13 @@ impl IndexScanner {
         stop: &AtomicBool,
         mut progress: impl FnMut(u64, u64),
     ) -> Result<bool, String> {
-        static FILTER: OnceLock<regex::bytes::Regex> = OnceLock::new();
-        let filter = FILTER
-            .get_or_init(|| regex::bytes::Regex::new(PRE).expect("字节日志预过滤正则必须有效"));
+        let filter = byte_filter();
         let before = self.locations.len();
         let context_before = self.context.len();
         let skills_before = self.skill_events_count;
         let mut chunk = vec![0u8; SCAN_CHUNK_BYTES];
         let mut ranges = Vec::new();
+        let mut parsed = Vec::new();
         while self.pos < limit && !stop.load(Ordering::Relaxed) {
             let want = chunk.len().min((limit - self.pos) as usize);
             let n = self
@@ -599,35 +622,32 @@ impl IndexScanner {
                 let bytes = &self.lines.buf[range.clone()];
                 if valid_prefix(bytes) {
                     self.prefix = Some(bytes[..25].try_into().unwrap());
+                    self.parser.last_t = Some(prefix_time(bytes));
                 }
                 if !filter.is_match(bytes) {
                     continue;
-                }
-                if let Some(prefix) = self.prefix {
-                    let text = std::str::from_utf8(&prefix).unwrap();
-                    if patterns()
-                        .ts
-                        .captures_read(&mut self.parser.ts_captures, text)
-                        .is_some()
-                    {
-                        self.parser.last_t = parse_timestamp(text, &self.parser.ts_captures);
-                    }
                 }
                 let line_start = self.base + range.start as u64;
                 let raw_end =
                     range.end + usize::from(self.lines.buf.get(range.end) == Some(&b'\r')) + 1;
                 let line_end = self.base + raw_end as u64;
-                let parsed = self.parser.feed_line(self.lines.text(range).as_ref());
-                for mut event in parsed {
+                let raw_t = self.parser.last_t.unwrap_or(self.parser.fallback_t);
+                let text = self.lines.text(range);
+                parse_payload(
+                    text.as_ref(),
+                    raw_t,
+                    patterns(),
+                    &mut self.parser.scratch,
+                    &mut parsed,
+                );
+                for mut event in parsed.drain(..) {
                     if self.live {
                         self.live_events.push(event.clone());
                     }
-                    let raw_t = event_time(&event);
                     let t = self.clock.stamp(raw_t);
                     set_event_time(&mut event, t);
                     self.locations.push(EventLocation {
                         t,
-                        raw_t,
                         start: line_start,
                         end: line_end,
                     });
@@ -701,10 +721,11 @@ impl IndexScanner {
                 t, eid, skill_id, ..
             } => {
                 self.skill_events_count += 1;
-                let sid = skill_id.to_string();
-                let pre = sid.chars().take(4).collect();
                 let order = self.locations.len();
-                let bucket = self.skills.entry((*eid, pre)).or_insert((0, *t, order));
+                let bucket = self
+                    .skills
+                    .entry((*eid, *skill_id))
+                    .or_insert((0, *t, order));
                 bucket.0 += 1;
                 if *t < bucket.1 {
                     bucket.1 = *t;
@@ -778,17 +799,24 @@ impl IndexScanner {
     }
 
     pub(super) fn finish(&self) -> IndexedLog {
-        let mut skills: Vec<_> = self.skills.iter().collect();
+        let mut merged: HashMap<(i64, String), (u64, f64, usize)> = HashMap::new();
+        for ((eid, skill_id), (count, t, order)) in &self.skills {
+            let sid = skill_id.to_string();
+            let pre: String = sid.chars().take(4).collect();
+            let bucket = merged.entry((*eid, pre)).or_insert((0, *t, *order));
+            bucket.0 += *count;
+            if *t < bucket.1 {
+                bucket.1 = *t;
+                bucket.2 = *order;
+            }
+        }
+        let mut skills: Vec<_> = merged.into_iter().collect();
         skills.sort_by(|a, b| a.1.1.total_cmp(&b.1.1).then(a.1.2.cmp(&b.1.2)));
         let context = LogAnalysisContext {
             events: self.context.clone(),
             skills: skills
                 .into_iter()
-                .map(|((eid, pre), (count, _, _))| LogSkillCount {
-                    eid: *eid,
-                    pre: pre.clone(),
-                    count: *count,
-                })
+                .map(|((eid, pre), (count, _, _))| LogSkillCount { eid, pre, count })
                 .collect(),
         };
         IndexedLog {
@@ -981,29 +1009,6 @@ impl IndexScanner {
         session.version = fingerprint & ((1u64 << 53) - 1);
         session
     }
-}
-
-fn valid_prefix(bytes: &[u8]) -> bool {
-    if bytes.len() < 25 {
-        return false;
-    }
-    for (i, b) in bytes[..25].iter().enumerate() {
-        let separator = match i {
-            0 => Some(b'['),
-            5 | 8 | 14 | 17 => Some(b'.'),
-            11 => Some(b'-'),
-            20 => Some(b':'),
-            24 => Some(b']'),
-            _ => None,
-        };
-        if separator
-            .map(|s| *b != s)
-            .unwrap_or_else(|| !b.is_ascii_digit())
-        {
-            return false;
-        }
-    }
-    true
 }
 
 fn pick_anchor(

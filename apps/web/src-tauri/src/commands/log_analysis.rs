@@ -333,9 +333,9 @@ pub enum LogEvent {
         skill_id: i64,
         local_role: i64,
         #[serde(skip_serializing_if = "Option::is_none")]
-        phase: Option<String>,
+        phase: Option<&'static str>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        action: Option<String>,
+        action: Option<&'static str>,
     },
     PanelSkill {
         t: f64,
@@ -395,59 +395,6 @@ pub enum LogEvent {
     },
 }
 
-fn event_time(event: &LogEvent) -> f64 {
-    match event {
-        LogEvent::Cmd { t, .. } => *t,
-        LogEvent::Diag { t, .. } => *t,
-        LogEvent::DunEnter { t, .. } => *t,
-        LogEvent::EnterGuide { t, .. } => *t,
-        LogEvent::DunInit { t, .. } => *t,
-        LogEvent::SoloFloor { t, .. } => *t,
-        LogEvent::SoloInit { t, .. } => *t,
-        LogEvent::Level { t, .. } => *t,
-        LogEvent::Map { t, .. } => *t,
-        LogEvent::Taskbar { t, .. } => *t,
-        LogEvent::HbEnter { t, .. } => *t,
-        LogEvent::Region { t, .. } => *t,
-        LogEvent::Vote { t, .. } => *t,
-        LogEvent::Preload { t, .. } => *t,
-        LogEvent::UnitCreate { t, .. } => *t,
-        LogEvent::AiCreate { t, .. } => *t,
-        LogEvent::Spawn { t, .. } => *t,
-        LogEvent::Death { t, .. } => *t,
-        LogEvent::DeathLoc { t, .. } => *t,
-        LogEvent::RealDead { t, .. } => *t,
-        LogEvent::DeadDetail { t, .. } => *t,
-        LogEvent::Reason { t, .. } => *t,
-        LogEvent::Alive { t, .. } => *t,
-        LogEvent::Quota { t, .. } => *t,
-        LogEvent::Team { t, .. } => *t,
-        LogEvent::Mvp { t, .. } => *t,
-        LogEvent::MvpMeta { t, .. } => *t,
-        LogEvent::Factor { t, .. } => *t,
-        LogEvent::Settle { t, .. } => *t,
-        LogEvent::Finish { t, .. } => *t,
-        LogEvent::Reward { t, .. } => *t,
-        LogEvent::RewardRate { t, .. } => *t,
-        LogEvent::Hit { t, .. } => *t,
-        LogEvent::EidInit { t, .. } => *t,
-        LogEvent::Skill { t, .. } => *t,
-        LogEvent::PanelSkill { t, .. } => *t,
-        LogEvent::SlotSet { t, .. } => *t,
-        LogEvent::SlotName { t, .. } => *t,
-        LogEvent::SlotEn { t, .. } => *t,
-        LogEvent::SlotText { t, .. } => *t,
-        LogEvent::RiftInit { t, .. } => *t,
-        LogEvent::RiftTimer { t, .. } => *t,
-        LogEvent::RiftEnterRoom { t, .. } => *t,
-        LogEvent::RiftSpawn { t, .. } => *t,
-        LogEvent::RiftClear { t, .. } => *t,
-        LogEvent::RiftTotal { t, .. } => *t,
-        LogEvent::RiftBossPick { t, .. } => *t,
-        LogEvent::RiftBossActive { t, .. } => *t,
-        LogEvent::RiftBossDead { t, .. } => *t,
-    }
-}
 fn set_event_time(event: &mut LogEvent, time: f64) {
     match event {
         LogEvent::Cmd { t, .. } => *t = time,
@@ -522,7 +469,6 @@ struct RiftPatterns {
 #[derive(Clone)]
 struct Patterns {
     pre: Regex,
-    ts: Regex,
     death: Regex,
     death_lite: Regex,
     death_loc: Regex,
@@ -577,7 +523,6 @@ impl Patterns {
     fn new() -> Self {
         Self {
             pre: Self::compile(PRE),
-            ts: Self::compile(r"^\[(\d{4})\.(\d{2})\.(\d{2})-(\d{2})\.(\d{2})\.(\d{2}):(\d{3})\]"),
             death: Self::compile(
                 r"MonsterDeadAnimationEnd\. Monster (\S+?)_C_(\d+) Eid (-?\d+) CreateType is (\w*) CreatorId is (-?\d+)",
             ),
@@ -685,8 +630,7 @@ struct LogParser {
     /// 整份日志都没有时间戳时使用的兜底时刻（会话 startedAt）。
     fallback_t: f64,
     last_t: Option<f64>,
-    /// 每行时间戳正则的捕获位置复用，避免 200 万行各自分配捕获存储。
-    ts_captures: regex::CaptureLocations,
+    scratch: ParseScratch,
 }
 
 impl LogParser {
@@ -694,7 +638,7 @@ impl LogParser {
         Self {
             fallback_t,
             last_t: None,
-            ts_captures: patterns().ts.capture_locations(),
+            scratch: ParseScratch::new(patterns()),
         }
     }
 
@@ -703,56 +647,278 @@ impl LogParser {
     }
 
     /// 解析一行日志，返回该行产生的事件（通常 0 或 1 条）。
+    #[cfg(test)]
     fn feed_line(&mut self, line: &str) -> Vec<LogEvent> {
+        let mut out = Vec::new();
+        self.feed_line_into(line, &mut out);
+        out
+    }
+
+    /// 解析一行并追加到调用方批次，回放时不逐行分配事件数组。
+    fn feed_line_into(&mut self, line: &str, out: &mut Vec<LogEvent>) {
         let p = patterns();
-
-        let t = match p.ts.captures_read(&mut self.ts_captures, line) {
-            Some(_) => match parse_timestamp(line, &self.ts_captures) {
-                Some(t) => {
-                    self.last_t = Some(t);
-                    t
-                }
-                None => self.last_t.unwrap_or(self.fallback_t),
-            },
-            None => self.last_t.unwrap_or(self.fallback_t),
+        let bytes = line.as_bytes();
+        let t = if valid_prefix(bytes) {
+            let t = prefix_time(bytes);
+            self.last_t = Some(t);
+            t
+        } else {
+            self.last_t.unwrap_or(self.fallback_t)
         };
-
         if !p.pre.is_match(line) {
-            return Vec::new();
+            return;
         }
+        parse_payload(line, t, p, &mut self.scratch, out);
+    }
+}
 
-        parse_payload(line, t, p)
+/// 事件写入端：并行解码用内联槽位，回放/详情用可复用 Vec。
+trait EventSink {
+    fn push(&mut self, event: LogEvent);
+}
+
+impl EventSink for Vec<LogEvent> {
+    #[inline]
+    fn push(&mut self, event: LogEvent) {
+        Vec::push(self, event);
+    }
+}
+
+/// 单行最多两条事件（PlayDeadAnimation 明细+死因、SoloRaid 楼层+初始化），内联存放避免逐行分配。
+#[derive(Default)]
+struct InlineEvents {
+    first: Option<LogEvent>,
+    second: Option<LogEvent>,
+}
+
+impl EventSink for InlineEvents {
+    #[inline]
+    fn push(&mut self, event: LogEvent) {
+        if self.first.is_none() {
+            self.first = Some(event);
+        } else if self.second.is_none() {
+            self.second = Some(event);
+        } else {
+            debug_assert!(false, "日志行产生的事件超过两条");
+        }
+    }
+}
+
+impl InlineEvents {
+    fn into_events(self) -> impl Iterator<Item = LogEvent> {
+        self.first.into_iter().chain(self.second.into_iter())
+    }
+}
+
+/// 复用捕获位置后的分组只读视图。
+struct GroupRef<'a> {
+    line: &'a str,
+    locs: &'a regex::CaptureLocations,
+}
+
+impl<'a> GroupRef<'a> {
+    #[inline]
+    fn get(&self, index: usize) -> Option<&'a str> {
+        let (start, end) = self.locs.get(index)?;
+        self.line.get(start..end)
+    }
+}
+
+impl<'a> std::ops::Index<usize> for GroupRef<'a> {
+    type Output = str;
+
+    #[inline]
+    fn index(&self, index: usize) -> &str {
+        self.get(index).expect("捕获组必须匹配")
+    }
+}
+
+/// 各事件正则的捕获位置复用，避免每条候选行分配捕获存储。
+struct ParseScratch {
+    ai_create: regex::CaptureLocations,
+    alive: regex::CaptureLocations,
+    cmd: regex::CaptureLocations,
+    dead_detail: regex::CaptureLocations,
+    death: regex::CaptureLocations,
+    death_lite: regex::CaptureLocations,
+    death_loc: regex::CaptureLocations,
+    diag: regex::CaptureLocations,
+    dungeon_map: regex::CaptureLocations,
+    eid_init: regex::CaptureLocations,
+    enter: regex::CaptureLocations,
+    enter_guide: regex::CaptureLocations,
+    factor: regex::CaptureLocations,
+    finish: regex::CaptureLocations,
+    hb_enter: regex::CaptureLocations,
+    hit: regex::CaptureLocations,
+    init_dungeon: regex::CaptureLocations,
+    level: regex::CaptureLocations,
+    mvp: regex::CaptureLocations,
+    mvp_meta: regex::CaptureLocations,
+    panel_skill: regex::CaptureLocations,
+    preload: regex::CaptureLocations,
+    quota: regex::CaptureLocations,
+    real_dead: regex::CaptureLocations,
+    reason: regex::CaptureLocations,
+    region_now: regex::CaptureLocations,
+    reward: regex::CaptureLocations,
+    reward_rate: regex::CaptureLocations,
+    rift_boss_active: regex::CaptureLocations,
+    rift_boss_pick: regex::CaptureLocations,
+    rift_clear: regex::CaptureLocations,
+    rift_enter: regex::CaptureLocations,
+    rift_spawn: regex::CaptureLocations,
+    rift_timer: regex::CaptureLocations,
+    set_name_actor: regex::CaptureLocations,
+    set_name_slot: regex::CaptureLocations,
+    settle: regex::CaptureLocations,
+    settle_new: regex::CaptureLocations,
+    skill: regex::CaptureLocations,
+    slot_en: regex::CaptureLocations,
+    slot_name: regex::CaptureLocations,
+    slot_text: regex::CaptureLocations,
+    solo_floor: regex::CaptureLocations,
+    solo_init: regex::CaptureLocations,
+    spawn: regex::CaptureLocations,
+    taskbar: regex::CaptureLocations,
+    team: regex::CaptureLocations,
+    unit_create: regex::CaptureLocations,
+    vote: regex::CaptureLocations,
+}
+
+impl ParseScratch {
+    fn new(p: &Patterns) -> Self {
+        Self {
+            rift_enter: p.rift.enter.capture_locations(),
+            rift_spawn: p.rift.spawn.capture_locations(),
+            rift_clear: p.rift.clear.capture_locations(),
+            rift_boss_pick: p.rift.boss_pick.capture_locations(),
+            rift_boss_active: p.rift.boss_active.capture_locations(),
+            rift_timer: p.rift.timer.capture_locations(),
+            real_dead: p.real_dead.capture_locations(),
+            death_loc: p.death_loc.capture_locations(),
+            death: p.death.capture_locations(),
+            death_lite: p.death_lite.capture_locations(),
+            dead_detail: p.dead_detail.capture_locations(),
+            reason: p.reason.capture_locations(),
+            slot_name: p.slot_name.capture_locations(),
+            slot_en: p.slot_en.capture_locations(),
+            slot_text: p.slot_text.capture_locations(),
+            set_name_actor: p.set_name_actor.capture_locations(),
+            set_name_slot: p.set_name_slot.capture_locations(),
+            eid_init: p.eid_init.capture_locations(),
+            panel_skill: p.panel_skill.capture_locations(),
+            skill: p.skill.capture_locations(),
+            unit_create: p.unit_create.capture_locations(),
+            ai_create: p.ai_create.capture_locations(),
+            spawn: p.spawn.capture_locations(),
+            alive: p.alive.capture_locations(),
+            quota: p.quota.capture_locations(),
+            team: p.team.capture_locations(),
+            mvp: p.mvp.capture_locations(),
+            mvp_meta: p.mvp_meta.capture_locations(),
+            factor: p.factor.capture_locations(),
+            finish: p.finish.capture_locations(),
+            settle_new: p.settle_new.capture_locations(),
+            settle: p.settle.capture_locations(),
+            enter: p.enter.capture_locations(),
+            enter_guide: p.enter_guide.capture_locations(),
+            init_dungeon: p.init_dungeon.capture_locations(),
+            solo_floor: p.solo_floor.capture_locations(),
+            solo_init: p.solo_init.capture_locations(),
+            reward: p.reward.capture_locations(),
+            reward_rate: p.reward_rate.capture_locations(),
+            taskbar: p.taskbar.capture_locations(),
+            hb_enter: p.hb_enter.capture_locations(),
+            region_now: p.region_now.capture_locations(),
+            dungeon_map: p.dungeon_map.capture_locations(),
+            level: p.level.capture_locations(),
+            vote: p.vote.capture_locations(),
+            preload: p.preload.capture_locations(),
+            hit: p.hit.capture_locations(),
+            cmd: p.cmd.capture_locations(),
+            diag: p.diag.capture_locations(),
+        }
     }
 }
 
 /// 解码已筛选的行；顺序和并行解析共用相同的分支优先级。
-fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
-    let mut out = Vec::new();
+fn parse_payload<S: EventSink>(
+    line: &str,
+    t: f64,
+    p: &Patterns,
+    scratch: &mut ParseScratch,
+    out: &mut S,
+) {
     if line.contains("RiftComponent:") {
-        if let Some(caps) = p.rift.enter.captures(line) {
+        if p.rift
+            .enter
+            .captures_read(&mut scratch.rift_enter, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.rift_enter,
+            };
             out.push(LogEvent::RiftEnterRoom {
                 t,
                 room_id: int(&caps[1]),
             });
-        } else if let Some(caps) = p.rift.spawn.captures(line) {
+        } else if p
+            .rift
+            .spawn
+            .captures_read(&mut scratch.rift_spawn, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.rift_spawn,
+            };
             out.push(LogEvent::RiftSpawn {
                 t,
                 room_id: int(&caps[1]),
                 spawn_id: int(&caps[2]),
             });
-        } else if let Some(caps) = p.rift.clear.captures(line) {
+        } else if p
+            .rift
+            .clear
+            .captures_read(&mut scratch.rift_clear, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.rift_clear,
+            };
             out.push(LogEvent::RiftClear {
                 t,
                 room_id: int(&caps[1]),
             });
         } else if p.rift.total.is_match(line) {
             out.push(LogEvent::RiftTotal { t });
-        } else if let Some(caps) = p.rift.boss_pick.captures(line) {
+        } else if p
+            .rift
+            .boss_pick
+            .captures_read(&mut scratch.rift_boss_pick, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.rift_boss_pick,
+            };
             out.push(LogEvent::RiftBossPick {
                 t,
                 unit_id: int(&caps[1]),
             });
-        } else if let Some(caps) = p.rift.boss_active.captures(line) {
+        } else if p
+            .rift
+            .boss_active
+            .captures_read(&mut scratch.rift_boss_active, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.rift_boss_active,
+            };
             out.push(LogEvent::RiftBossActive {
                 t,
                 eid: int(&caps[1]),
@@ -762,38 +928,65 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
             out.push(LogEvent::RiftBossDead { t });
         } else if p.rift.init.is_match(line) {
             out.push(LogEvent::RiftInit { t });
-        } else if let Some(caps) = p.rift.timer.captures(line) {
+        } else if p
+            .rift
+            .timer
+            .captures_read(&mut scratch.rift_timer, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.rift_timer,
+            };
             out.push(LogEvent::RiftTimer {
                 t,
                 total_time: int(&caps[1]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("Monster::RealOnDead") {
-        if let Some(caps) = p.real_dead.captures(line) {
+        if p.real_dead
+            .captures_read(&mut scratch.real_dead, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.real_dead,
+            };
             out.push(LogEvent::RealDead {
                 t,
                 bp: caps[1].to_string(),
                 obj_id: int(&caps[2]),
-                dead_type: caps.get(3).map(|m| int(m.as_str())),
+                dead_type: caps.get(3).map(int),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("MonsterDeadAnimationEnd") {
-        if let Some(caps) = p.death_loc.captures(line) {
+        if p.death_loc
+            .captures_read(&mut scratch.death_loc, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.death_loc,
+            };
             out.push(LogEvent::DeathLoc {
                 t,
                 x: float(&caps[1]),
                 y: float(&caps[2]),
                 z: float(&caps[3]),
             });
-            return out;
+            return;
         }
-        if let Some(caps) = p.death.captures(line) {
+        if p.death.captures_read(&mut scratch.death, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.death,
+            };
             out.push(LogEvent::Death {
                 t,
                 bp: caps[1].to_string(),
@@ -802,7 +995,15 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 create_type: caps[4].to_string(),
                 creator_id: int(&caps[5]),
             });
-        } else if let Some(caps) = p.death_lite.captures(line) {
+        } else if p
+            .death_lite
+            .captures_read(&mut scratch.death_lite, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.death_lite,
+            };
             // 参考解析器的精简兜底行没有 CreateType/CreatorId，用空值占位保住这次击杀
             out.push(LogEvent::Death {
                 t,
@@ -813,11 +1014,18 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 creator_id: 0,
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("PlayDeadAnimation") {
-        if let Some(caps) = p.dead_detail.captures(line) {
+        if p.dead_detail
+            .captures_read(&mut scratch.dead_detail, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.dead_detail,
+            };
             out.push(LogEvent::DeadDetail {
                 t,
                 bp: caps[1].to_string(),
@@ -827,7 +1035,11 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 creator_id: int(&caps[5]),
             });
         }
-        if let Some(caps) = p.reason.captures(line) {
+        if p.reason.captures_read(&mut scratch.reason, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.reason,
+            };
             out.push(LogEvent::Reason {
                 t,
                 bp: caps[1].to_string(),
@@ -835,35 +1047,72 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 reason: caps[3].to_string(),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("SetPhantomName") {
-        if let Some(caps) = p.slot_name.captures(line) {
+        if p.slot_name
+            .captures_read(&mut scratch.slot_name, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.slot_name,
+            };
             out.push(LogEvent::SlotName {
                 t,
                 key: caps[1].to_string(),
             });
-        } else if let Some(caps) = p.slot_en.captures(line) {
+        } else if p
+            .slot_en
+            .captures_read(&mut scratch.slot_en, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.slot_en,
+            };
             out.push(LogEvent::SlotEn {
                 t,
                 code: caps[1].to_string(),
             });
-        } else if let Some(caps) = p.slot_text.captures(line) {
+        } else if p
+            .slot_text
+            .captures_read(&mut scratch.slot_text, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.slot_text,
+            };
             out.push(LogEvent::SlotText {
                 t,
                 text: caps[1].trim().to_string(),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("WBP_MainBar_C:SetName") {
-        if let Some(caps) = p.set_name_actor.captures(line) {
+        if p.set_name_actor
+            .captures_read(&mut scratch.set_name_actor, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.set_name_actor,
+            };
             let bp = &caps[1];
             // 只把玩家/协战角色记为槽位；BOSS 召唤物也会打印 SetName，忽略以免污染槽位
             if bp.starts_with("BP_PlayerCharacter") || bp.starts_with("BP_PhantomCharacter") {
-                if let Some(slot) = p.set_name_slot.captures(line) {
+                if p.set_name_slot
+                    .captures_read(&mut scratch.set_name_slot, line)
+                    .is_some()
+                {
+                    let slot = GroupRef {
+                        line,
+                        locs: &scratch.set_name_slot,
+                    };
                     out.push(LogEvent::SlotSet {
                         t,
                         slot: slot[1].to_string(),
@@ -872,47 +1121,72 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 }
             }
         }
-        return out;
+        return;
     }
 
     if line.contains("Character Name: BP_") {
-        if let Some(caps) = p.eid_init.captures(line) {
+        if p.eid_init
+            .captures_read(&mut scratch.eid_init, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.eid_init,
+            };
             out.push(LogEvent::EidInit {
                 t,
                 bp: caps[1].to_string(),
                 eid: int(&caps[2]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("RefreshRoleSkillButton") {
-        if let Some(caps) = p.panel_skill.captures(line) {
+        if p.panel_skill
+            .captures_read(&mut scratch.panel_skill, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.panel_skill,
+            };
             out.push(LogEvent::PanelSkill {
                 t,
                 skill_id: int(&caps[1]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("ACharacterBase::Start RealUseSkill") {
-        if let Some(caps) = p.skill.captures(line) {
+        if p.skill.captures_read(&mut scratch.skill, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.skill,
+            };
             // 只认起手：参考正则同时命中 Finish/RealStopSkill，会把每次施放放大 3 倍
             out.push(LogEvent::Skill {
                 t,
                 eid: int(&caps[1]),
                 skill_id: int(&caps[2]),
                 local_role: int(&caps[3]),
-                phase: Some("start".to_string()),
-                action: Some("use".to_string()),
+                phase: Some("start"),
+                action: Some("use"),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("CreateUnitSuccess") {
-        if let Some(caps) = p.unit_create.captures(line) {
+        if p.unit_create
+            .captures_read(&mut scratch.unit_create, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.unit_create,
+            };
             out.push(LogEvent::UnitCreate {
                 t,
                 eid: int(&caps[1]),
@@ -923,22 +1197,33 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 z: float(&caps[6]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("CreateAIUnit Type Monster") {
-        if let Some(caps) = p.ai_create.captures(line) {
+        if p.ai_create
+            .captures_read(&mut scratch.ai_create, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.ai_create,
+            };
             out.push(LogEvent::AiCreate {
                 t,
                 unit_id: int(&caps[1]),
                 eid: int(&caps[2]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("CurrentModelId is") {
-        if let Some(caps) = p.spawn.captures(line) {
+        if p.spawn.captures_read(&mut scratch.spawn, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.spawn,
+            };
             out.push(LogEvent::Spawn {
                 t,
                 bp: caps[1].to_string(),
@@ -946,11 +1231,15 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 model_id: int(&caps[3]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("EMMonsterSpawn") {
-        if let Some(caps) = p.alive.captures(line) {
+        if p.alive.captures_read(&mut scratch.alive, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.alive,
+            };
             out.push(LogEvent::Alive {
                 t,
                 unit_spawn_id: int(&caps[1]),
@@ -959,9 +1248,13 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 expected_sum: int(&caps[4]),
                 alive_sum: int(&caps[5]),
             });
-            return out;
+            return;
         }
-        if let Some(caps) = p.quota.captures(line) {
+        if p.quota.captures_read(&mut scratch.quota, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.quota,
+            };
             out.push(LogEvent::Quota {
                 t,
                 unit_spawn_id: int(&caps[1]),
@@ -969,9 +1262,13 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 quota_left: int(&caps[3]),
                 total_need: int(&caps[4]),
             });
-            return out;
+            return;
         }
-        if let Some(caps) = p.team.captures(line) {
+        if p.team.captures_read(&mut scratch.team, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.team,
+            };
             out.push(LogEvent::Team {
                 t,
                 index: int(&caps[1]),
@@ -979,11 +1276,15 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 team_locs: int(&caps[3]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("CalculateMVP") {
-        if let Some(caps) = p.mvp.captures(line) {
+        if p.mvp.captures_read(&mut scratch.mvp, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.mvp,
+            };
             out.push(LogEvent::Mvp {
                 t,
                 index: int(&caps[1]),
@@ -991,41 +1292,63 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 damage: float(&caps[3]),
                 score: float(&caps[4]),
             });
-            return out;
+            return;
         }
-        if let Some(caps) = p.mvp_meta.captures(line) {
+        if p.mvp_meta
+            .captures_read(&mut scratch.mvp_meta, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.mvp_meta,
+            };
             out.push(LogEvent::MvpMeta {
                 t,
                 score: float(&caps[1]),
                 index: int(&caps[2]),
                 name: caps[3].to_string(),
             });
-            return out;
+            return;
         }
-        if let Some(caps) = p.factor.captures(line) {
+        if p.factor.captures_read(&mut scratch.factor, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.factor,
+            };
             out.push(LogEvent::Factor {
                 t,
                 value: float(&caps[1]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("RealOnDungeonFinish") {
-        if let Some(caps) = p.finish.captures(line) {
+        if p.finish.captures_read(&mut scratch.finish, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.finish,
+            };
             out.push(LogEvent::Finish {
                 t,
                 dungeon_id: int(&caps[1]),
                 ok: &caps[2] == "true",
-                player_time: caps.get(3).map(|m| float(m.as_str())),
-                game_time: caps.get(4).map(|m| float(m.as_str())),
+                player_time: caps.get(3).map(float),
+                game_time: caps.get(4).map(float),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("OnDungeonFinish, DungeonId is") {
-        if let Some(caps) = p.settle_new.captures(line) {
+        if p.settle_new
+            .captures_read(&mut scratch.settle_new, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.settle_new,
+            };
             out.push(LogEvent::Settle {
                 t,
                 win: &caps[2] == "true",
@@ -1034,11 +1357,15 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 dungeon_id: int(&caps[1]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("DungeonSettlement: OnLoaded") {
-        if let Some(caps) = p.settle.captures(line) {
+        if p.settle.captures_read(&mut scratch.settle, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.settle,
+            };
             out.push(LogEvent::Settle {
                 t,
                 win: &caps[1] == "true",
@@ -1047,79 +1374,129 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 dungeon_id: int(&caps[3]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("EnterDungeon callback") {
-        if let Some(caps) = p.enter.captures(line) {
+        if p.enter.captures_read(&mut scratch.enter, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.enter,
+            };
             out.push(LogEvent::DunEnter {
                 t,
                 dungeon_id: int(&caps[2]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("SystemGuide EnterDungeonEvent") {
-        if let Some(caps) = p.enter_guide.captures(line) {
+        if p.enter_guide
+            .captures_read(&mut scratch.enter_guide, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.enter_guide,
+            };
             out.push(LogEvent::EnterGuide {
                 t,
                 dungeon_id: int(&caps[1]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("InitDungeonComponent") {
-        if let Some(caps) = p.init_dungeon.captures(line) {
+        if p.init_dungeon
+            .captures_read(&mut scratch.init_dungeon, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.init_dungeon,
+            };
             out.push(LogEvent::DunInit {
                 t,
                 mode: caps[1].to_string(),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("SoloRaidComponent:Init") {
-        if let Some(caps) = p.solo_floor.captures(line) {
+        if p.solo_floor
+            .captures_read(&mut scratch.solo_floor, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.solo_floor,
+            };
             out.push(LogEvent::SoloFloor {
                 t,
                 floor_id: int(&caps[1]),
                 level: int(&caps[2]),
             });
         }
-        if let Some(caps) = p.solo_init.captures(line) {
+        if p.solo_init
+            .captures_read(&mut scratch.solo_init, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.solo_init,
+            };
             out.push(LogEvent::SoloInit {
                 t,
                 dungeon_id: int(&caps[1]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("LogTaskbarReward: DispatchJson:") && line.contains("\"type\":\"reward\"") {
-        if let Some(caps) = p.reward.captures(line) {
+        if p.reward.captures_read(&mut scratch.reward, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.reward,
+            };
             out.push(LogEvent::Reward {
                 t,
                 json: caps[1].to_string(),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("OnRewardRateUpdate") {
-        if let Some(caps) = p.reward_rate.captures(line) {
+        if p.reward_rate
+            .captures_read(&mut scratch.reward_rate, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.reward_rate,
+            };
             out.push(LogEvent::RewardRate {
                 t,
                 kind: if &caps[1] == "Bonus" { "bonus" } else { "exp" }.to_string(),
                 value: int(&caps[2]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("SendTaskbarDungeonStatus") {
-        if let Some(caps) = p.taskbar.captures(line) {
+        if p.taskbar
+            .captures_read(&mut scratch.taskbar, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.taskbar,
+            };
             out.push(LogEvent::Taskbar {
                 t,
                 id: int(&caps[1]),
@@ -1127,34 +1504,59 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 name: caps[3].trim().to_string(),
             });
         }
-        return out;
+        return;
     }
 
-    if let Some(caps) = p.hb_enter.captures(line) {
+    if p.hb_enter
+        .captures_read(&mut scratch.hb_enter, line)
+        .is_some()
+    {
+        let caps = GroupRef {
+            line,
+            locs: &scratch.hb_enter,
+        };
         out.push(LogEvent::HbEnter {
             t,
             boss_id: int(&caps[1]),
             diff: int(&caps[2]),
         });
-        return out;
+        return;
     }
 
-    if let Some(caps) = p.region_now.captures(line) {
+    if p.region_now
+        .captures_read(&mut scratch.region_now, line)
+        .is_some()
+    {
+        let caps = GroupRef {
+            line,
+            locs: &scratch.region_now,
+        };
         out.push(LogEvent::Region {
             t,
             region_id: int(&caps[1]),
         });
-        return out;
+        return;
     }
 
-    if let Some(caps) = p.dungeon_map.captures(line) {
+    if p.dungeon_map
+        .captures_read(&mut scratch.dungeon_map, line)
+        .is_some()
+    {
+        let caps = GroupRef {
+            line,
+            locs: &scratch.dungeon_map,
+        };
         let name = caps[1].rsplit('/').next().unwrap_or(&caps[1]).to_string();
         out.push(LogEvent::Map { t, name });
-        return out;
+        return;
     }
 
     if line.contains("LevelId :") {
-        if let Some(caps) = p.level.captures(line) {
+        if p.level.captures_read(&mut scratch.level, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.level,
+            };
             // 保留原始 levelId；归一化只在前端显示/匹配时做，不能当作权威地图 ID
             out.push(LogEvent::Level {
                 t,
@@ -1162,55 +1564,78 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
                 package: caps[2].to_string(),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("BattleNum =") {
-        if let Some(caps) = p.vote.captures(line) {
+        if p.vote.captures_read(&mut scratch.vote, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.vote,
+            };
             out.push(LogEvent::Vote {
                 t,
                 battle_num: int(&caps[1]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("预加载副本战斗资源") {
-        if let Some(caps) = p.preload.captures(line) {
+        if p.preload
+            .captures_read(&mut scratch.preload, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.preload,
+            };
             out.push(LogEvent::Preload {
                 t,
                 unit_id: int(&caps[1]),
                 count: int(&caps[2]),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("打中位置") {
-        if let Some(caps) = p.hit.captures(line) {
+        if p.hit.captures_read(&mut scratch.hit, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.hit,
+            };
             out.push(LogEvent::Hit {
                 t,
                 x: float(&caps[1]),
                 y: float(&caps[2]),
                 z: float(&caps[3]),
-                pawn: caps.get(4).map(|m| m.as_str().to_string()),
+                pawn: caps.get(4).map(str::to_string),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("LogInit: Command Line") {
-        if let Some(caps) = p.cmd.captures(line) {
+        if p.cmd.captures_read(&mut scratch.cmd, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.cmd,
+            };
             out.push(LogEvent::Cmd {
                 t,
                 line: caps[1].trim().to_string(),
             });
         }
-        return out;
+        return;
     }
 
     if line.contains("bEnableShippingLog") {
-        if let Some(caps) = p.diag.captures(line) {
+        if p.diag.captures_read(&mut scratch.diag, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.diag,
+            };
             out.push(LogEvent::Diag {
                 t,
                 enable: &caps[1] == "True",
@@ -1219,8 +1644,6 @@ fn parse_payload(line: &str, t: f64, p: &Patterns) -> Vec<LogEvent> {
             });
         }
     }
-
-    out
 }
 
 fn int(value: &str) -> i64 {
@@ -1231,35 +1654,50 @@ fn float(value: &str) -> f64 {
     value.parse().unwrap_or_default()
 }
 
-fn parse_time(value: regex::Match<'_>) -> Option<f64> {
-    if value.as_str() == "nil" {
+fn parse_time(value: &str) -> Option<f64> {
+    if value == "nil" {
         None
     } else {
-        value.as_str().parse::<f64>().ok()
+        value.parse::<f64>().ok()
     }
 }
 
-/// 日志行时间戳是 UTC，直接解析为 Unix 秒，不做时区换算。
-fn parse_timestamp(line: &str, caps: &regex::CaptureLocations) -> Option<f64> {
-    let part = |index| {
-        let (start, end) = caps.get(index)?;
-        line.get(start..end)?.parse::<i64>().ok()
+/// 校验行首 25 字节固定时间戳（`[YYYY.MM.DD-HH.MM.SS:mmm]`）。
+fn valid_prefix(bytes: &[u8]) -> bool {
+    if bytes.len() < 25 {
+        return false;
+    }
+    let digits = |range: Range<usize>| bytes[range].iter().all(|b| b.wrapping_sub(b'0') < 10);
+    bytes[0] == b'['
+        && digits(1..5)
+        && bytes[5] == b'.'
+        && digits(6..8)
+        && bytes[8] == b'.'
+        && digits(9..11)
+        && bytes[11] == b'-'
+        && digits(12..14)
+        && bytes[14] == b'.'
+        && digits(15..17)
+        && bytes[17] == b'.'
+        && digits(18..20)
+        && bytes[20] == b':'
+        && digits(21..24)
+        && bytes[24] == b']'
+}
+
+/// 日志行时间戳是 UTC，直接从固定前缀解析为 Unix 秒，不做时区换算。
+fn prefix_time(bytes: &[u8]) -> f64 {
+    let number = |range: Range<usize>| {
+        bytes[range]
+            .iter()
+            .fold(0i64, |value, b| value * 10 + i64::from(b - b'0'))
     };
-    let year = part(1)?;
-    let month = part(2)?;
-    let day = part(3)?;
-    let hour = part(4)?;
-    let minute = part(5)?;
-    let second = part(6)?;
-    let millis = part(7)?;
-    let days = days_from_civil(year, month, day);
-    Some(
-        days as f64 * 86_400.0
-            + hour as f64 * 3_600.0
-            + minute as f64 * 60.0
-            + second as f64
-            + millis as f64 / 1_000.0,
-    )
+    let days = days_from_civil(number(1..5), number(6..8), number(9..11));
+    days as f64 * 86_400.0
+        + number(12..14) as f64 * 3_600.0
+        + number(15..17) as f64 * 60.0
+        + number(18..20) as f64
+        + number(21..24) as f64 / 1_000.0
 }
 
 /// Howard Hinnant 的 civil-from-days 逆向算法（1970-01-01 起的天数）。
@@ -1305,7 +1743,7 @@ impl LineBuffer {
         let mut completed = 0usize;
         while index < self.buf.len() {
             if self.discarding {
-                if let Some(offset) = self.buf[index..].iter().position(|b| *b == b'\n') {
+                if let Some(offset) = memchr::memchr(b'\n', &self.buf[index..]) {
                     index += offset + 1;
                     self.discarding = false;
                 } else {
@@ -1313,7 +1751,7 @@ impl LineBuffer {
                 }
                 continue;
             }
-            let Some(offset) = self.buf[index..].iter().position(|b| *b == b'\n') else {
+            let Some(offset) = memchr::memchr(b'\n', &self.buf[index..]) else {
                 if self.buf.len() - index > MAX_LINE_BYTES {
                     self.discarding = true;
                     self.first = false;
@@ -2075,15 +2513,12 @@ impl TailSession {
                     self.lines_read += completed as u64;
                     for range in ranges.drain(..) {
                         // text 借用 line buffer；解析结果已拥有字段，块结束后即可安全 flush
-                        let line_events = {
+                        {
                             let text = self.lines.text(range);
-                            self.parser.feed_line(text.as_ref())
-                        };
-                        for event in line_events {
-                            self.events.push(event);
-                            if self.events.len() >= MAX_BATCH_EVENTS {
-                                self.flush();
-                            }
+                            self.parser.feed_line_into(text.as_ref(), &mut self.events);
+                        }
+                        if self.events.len() >= MAX_BATCH_EVENTS {
+                            self.flush();
                         }
                     }
                     self.lines.compact(consumed);
@@ -3234,8 +3669,8 @@ mod tests {
             eid: 1,
             skill_id: 1040101,
             local_role: 3,
-            phase: Some("start".to_string()),
-            action: Some("use".to_string()),
+            phase: Some("start"),
+            action: Some("use"),
         };
         let value = serde_json::to_value(&skill).unwrap();
         assert_eq!(value["k"], "skill");

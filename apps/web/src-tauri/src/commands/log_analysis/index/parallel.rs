@@ -54,7 +54,7 @@ pub(super) struct ParallelStats {
 #[derive(Clone, Copy)]
 struct Stamp {
     bytes: [u8; 25],
-    action: Option<Option<f64>>,
+    t: f64,
 }
 
 struct Row {
@@ -62,7 +62,7 @@ struct Row {
     end: u64,
     prefix: Option<Stamp>,
     own_t: Option<f64>,
-    events: Vec<LogEvent>,
+    events: InlineEvents,
 }
 
 struct Work {
@@ -106,12 +106,11 @@ fn ms(timer: Instant) -> f64 {
     timer.elapsed().as_secs_f64() * 1000.0
 }
 
-fn stamp(bytes: [u8; 25], p: &Patterns, captures: &mut regex::CaptureLocations) -> Stamp {
-    let text = std::str::from_utf8(&bytes).unwrap();
-    let action =
-        p.ts.captures_read(captures, text)
-            .map(|_| parse_timestamp(text, captures));
-    Stamp { bytes, action }
+fn stamp(bytes: [u8; 25]) -> Stamp {
+    Stamp {
+        bytes,
+        t: prefix_time(&bytes),
+    }
 }
 
 fn decode(
@@ -121,6 +120,7 @@ fn decode(
     options: ParallelOptions,
     stop: &AtomicBool,
     cancel: &AtomicBool,
+    scratch: &mut ParseScratch,
 ) -> Result<Parsed, String> {
     let timer = Instant::now();
     #[cfg(not(test))]
@@ -129,7 +129,6 @@ fn decode(
     if work.seq == 0 && options.slow_first_ms > 0 {
         std::thread::sleep(Duration::from_millis(options.slow_first_ms));
     }
-    let mut captures = p.ts.capture_locations();
     let mut cursor = work.begin;
     let mut first = work.first;
     let mut prefix = None::<[u8; 25]>;
@@ -168,18 +167,18 @@ fn decode(
         }
         let current = prefix.map(|bytes| {
             if converted.is_none_or(|s| s.bytes != bytes) {
-                converted = Some(stamp(bytes, p, &mut captures));
+                converted = Some(stamp(bytes));
             }
             converted.unwrap()
         });
         let text = String::from_utf8_lossy(raw);
         let own_t = if own_prefix {
-            current.and_then(|s| s.action.flatten())
+            current.map(|s| s.t)
         } else {
-            p.ts.captures_read(&mut captures, &text)
-                .and_then(|_| parse_timestamp(&text, &captures))
+            None
         };
-        let events = parse_payload(&text, 0.0, p);
+        let mut events = InlineEvents::default();
+        parse_payload(&text, 0.0, p, scratch, &mut events);
         rows.push(Row {
             start: work.base + (start - work.origin) as u64,
             end: work.base + (lf + 1 - work.origin) as u64,
@@ -190,7 +189,7 @@ fn decode(
     }
     let trailing = prefix.map(|bytes| {
         if converted.is_none_or(|s| s.bytes != bytes) {
-            converted = Some(stamp(bytes, p, &mut captures));
+            converted = Some(stamp(bytes));
         }
         converted.unwrap()
     });
@@ -428,8 +427,17 @@ pub(super) fn scan(
                     .name("log-parse".into())
                     .spawn_scoped(scope, move || {
                         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            let mut scratch = ParseScratch::new(&p);
                             for work in receiver {
-                                match decode(work, &p, &filter, options, stop, cancel_ref) {
+                                match decode(
+                                    work,
+                                    &p,
+                                    &filter,
+                                    options,
+                                    stop,
+                                    cancel_ref,
+                                    &mut scratch,
+                                ) {
                                     Ok(parsed) => {
                                         if complete.send(Completion::Block(parsed)).is_err() {
                                             break;
@@ -515,16 +523,14 @@ pub(super) fn scan(
                                 let prefix = row.prefix.or(incoming);
                                 if let Some(prefix) = prefix {
                                     scanner.prefix = Some(prefix.bytes);
-                                    if let Some(t) = prefix.action {
-                                        scanner.parser.last_t = t;
-                                    }
+                                    scanner.parser.last_t = Some(prefix.t);
                                 }
                                 if let Some(t) = row.own_t {
                                     scanner.parser.last_t = Some(t);
                                 }
                                 let raw_t =
                                     scanner.parser.last_t.unwrap_or(scanner.parser.fallback_t);
-                                for mut event in row.events {
+                                for mut event in row.events.into_events() {
                                     set_event_time(&mut event, raw_t);
                                     if scanner.live {
                                         scanner.live_events.push(event.clone());
@@ -533,7 +539,6 @@ pub(super) fn scan(
                                     set_event_time(&mut event, t);
                                     scanner.locations.push(EventLocation {
                                         t,
-                                        raw_t,
                                         start: row.start,
                                         end: row.end,
                                     });
@@ -543,6 +548,7 @@ pub(super) fn scan(
                             if let Some(trailing) = block.trailing {
                                 incoming = Some(trailing);
                                 scanner.prefix = Some(trailing.bytes);
+                                scanner.parser.last_t = Some(trailing.t);
                             }
                             progress(
                                 block.work.base + (block.work.end - block.work.origin) as u64,
@@ -691,7 +697,7 @@ mod tests {
         let locations = |s: &IndexScanner| {
             s.locations
                 .iter()
-                .map(|l| (l.t, l.raw_t, l.start, l.end))
+                .map(|l| (l.t, l.start, l.end))
                 .collect::<Vec<_>>()
         };
         assert_eq!(locations(a), locations(b));
