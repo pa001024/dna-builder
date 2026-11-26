@@ -85,13 +85,28 @@ export function getRewardDetails(
     if (isRoot) {
         const totalP = result.child?.reduce((sum, child) => sum + child.p, 0) || 0
         if (currentDropMode === "Sequence") result.totalP = totalP
+
+        /**
+         * 计算子项在父组中的基础概率。
+         * Independent 模式为独立判定，概率 = p/10000；Weight/Sequence 按权重占比；Fixed 全量发放。
+         */
+        const getChildBasePP = (child: RewardItem, mode: string, totalWeight: number): number => {
+            if (mode === "Independent") {
+                return child.p / 10000
+            }
+            if (mode === "Fixed") {
+                return 1
+            }
+            return totalWeight > 0 ? child.p / totalWeight : 0
+        }
+
         const calculatePP = (item: RewardItem, parentPP: number): void => {
             item.times = parentPP > 0 ? 1 / parentPP : undefined
             if (item.child && item.child.length > 0) {
                 const childTotalP = item.child.reduce((sum, child) => sum + child.p, 0)
                 // 组内权重口径取该组自身的掉落模式（父组模式只在父组内有效）
                 if (item.m === "Sequence") item.totalP = childTotalP
-                if (childTotalP <= 0) {
+                if (childTotalP <= 0 && item.m !== "Independent" && item.m !== "Fixed") {
                     const fallbackPP = currentDropMode === "Fixed" ? parentPP : 0
                     item.child.forEach(child => {
                         child.pp = fallbackPP
@@ -100,13 +115,15 @@ export function getRewardDetails(
                     return
                 }
                 item.child.forEach(child => {
-                    child.pp = parentPP * (child.p / childTotalP)
+                    // 子项的概率 = 父组概率 × 子项在父组中的基础概率
+                    child.pp = parentPP * getChildBasePP(child, item.m || "", childTotalP)
                     calculatePP(child, child.pp!)
                 })
             }
         }
+
         if (result.child) {
-            if (totalP <= 0) {
+            if (totalP <= 0 && currentDropMode !== "Independent" && currentDropMode !== "Fixed") {
                 const fallbackPP = currentDropMode === "Fixed" ? 1 : 0
                 result.child.forEach(child => {
                     child.pp = fallbackPP
@@ -116,7 +133,7 @@ export function getRewardDetails(
             }
 
             result.child.forEach(child => {
-                child.pp = child.p / totalP
+                child.pp = getChildBasePP(child, currentDropMode, totalP)
                 calculatePP(child, child.pp!)
             })
         }

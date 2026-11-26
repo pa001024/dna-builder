@@ -63,10 +63,14 @@ describe("getRewardDetails", () => {
         expect(result?.m).toBe("Independent")
 
         if (result?.child) {
-            expect(result.child[0].pp).toBeCloseTo(2 / 3, 6)
+            // Independent 模式: p=10000 -> 独立概率 100%
+            expect(result.child[0].pp).toBeCloseTo(1, 6)
+            // 51536 是 Weight 模式，child[0] 无权重 -> pp=0
             expect(result.child[0].child?.[0].pp).toBeCloseTo(0, 6)
-            expect(result.child[0].child?.[1].pp).toBeCloseTo(1 / 3, 6)
-            expect(result.child[0].child?.[2].pp).toBeCloseTo(1 / 3, 6)
+            // 51536 是 Weight 模式，child[1] p=5000/10000 -> pp = 1 * 0.5 = 0.5
+            expect(result.child[0].child?.[1].pp).toBeCloseTo(0.5, 6)
+            // 51536 是 Weight 模式，child[2] p=5000/10000 -> pp = 1 * 0.5 = 0.5
+            expect(result.child[0].child?.[2].pp).toBeCloseTo(0.5, 6)
         }
     })
 
@@ -182,7 +186,8 @@ describe("getRewardDetails", () => {
         expect(sequenceGroup!.parentM).toBe("Fixed")
         expect(sequenceGroup!.parentP).toBeUndefined()
         expect(sequenceGroup!.totalP).toBe(60)
-        expect(sequenceGroup!.times).toBeCloseTo(2, 6)
+        // Fixed 模式下子组 100% 发放，times = 1
+        expect(sequenceGroup!.times).toBeCloseTo(1, 6)
     })
 
     it("应该正确处理Sequence模式的递归计算", () => {
