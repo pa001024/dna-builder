@@ -83,6 +83,17 @@ let lastScrollRow = -1
 /** 初始选中项是否已处理完；处理完（或错过窗口期）后不再自动滚动。 */
 let activeScrollSettled = false
 
+/** 列数变化前的视口锚点：重排后据此把同一条目放回原来的视口偏移。 */
+interface ViewportAnchor {
+    /** 锚定条目下标（优先当前选中项）。 */
+    index: number
+    /** 该条目所在行顶部相对视口顶部的偏移（px）。 */
+    offset: number
+}
+
+/** 等行高重量（防抖）完成后还要按新行高再落一次，行高变了条目位置才会准。 */
+let pendingAnchor: ViewportAnchor | null = null
+
 /** 行高：取传入估值与实测值中的较大者，实测偏大时不会重叠。 */
 const rowHeight = computed(() => Math.max(props.itemHeight, measuredHeight.value))
 /** 行高 + 行间距。 */
@@ -172,6 +183,66 @@ function scrollToIndex(index: number, behavior: ScrollBehavior = "auto"): void {
     handleScroll()
 }
 
+/** 选中条目所在行的上下边界（px，相对内容顶部）；无选中项时返回 null。 */
+function activeRow(): { index: number; top: number; bottom: number } | null {
+    const index = props.activeIndex
+    if (index === null || index === undefined || index < 0) return null
+    const top = props.padding + Math.floor(index / columns.value) * rowStride.value
+    return { index, top, bottom: top + rowHeight.value }
+}
+
+/**
+ * 记录当前视口锚点：优先锚定选中条目（列数变化后它必须仍停留在视口里），
+ * 选中条目不在视口内时退回视口顶部行，避免重排时内容整体跳动。
+ * @param el 滚动宿主元素
+ * @returns 锚点条目下标与它在视口内的偏移
+ */
+function captureAnchor(el: HTMLElement): ViewportAnchor {
+    const row = activeRow()
+    if (row && row.top < el.scrollTop + el.clientHeight && row.bottom > el.scrollTop) {
+        return { index: row.index, offset: row.top - el.scrollTop }
+    }
+    const topRow = Math.floor(Math.max(0, el.scrollTop - props.padding) / rowStride.value)
+    return { index: topRow * columns.value, offset: props.padding + topRow * rowStride.value - el.scrollTop }
+}
+
+/**
+ * 按当前列数与行高把锚点条目放回原来的视口偏移。
+ * 只能在 DOM 已按新列数渲染后调用，否则滚动上限还是旧内容高度。
+ * @param el 滚动宿主元素
+ * @param anchor 列数变化前记录的锚点
+ */
+function applyAnchor(el: HTMLElement, anchor: ViewportAnchor): void {
+    const rowTop = props.padding + Math.floor(anchor.index / columns.value) * rowStride.value
+    const maxTop = Math.max(0, contentHeight.value + props.padding * 2 - el.clientHeight)
+    el.scrollTop = Math.min(Math.max(rowTop - anchor.offset, 0), maxTop)
+    handleScroll()
+    // 视口同时变矮时锚点偏移可能落到折叠线以下，补一次最小位移把它露出来
+    if (anchor.index === props.activeIndex) revealActiveRow(el)
+}
+
+/** 选中条目行不在视口内时，做最小位移把它露出来。 */
+function revealActiveRow(el: HTMLElement): void {
+    const row = activeRow()
+    if (!row) return
+    const bottom = el.scrollTop + el.clientHeight
+    if (row.bottom <= bottom && row.top >= el.scrollTop) return
+    el.scrollTop = Math.max(0, row.bottom > bottom ? row.bottom - el.clientHeight : row.top)
+    handleScroll()
+}
+
+/**
+ * 视口变矮（竖排布局下详情面板抢占高度）后，把原本可见、现在被折叠线切掉的选中条目拉回视口。
+ * 只处理这一种情形并做最小位移，避免窗口缩放时列表自己乱跳。
+ * @param el 滚动宿主元素
+ * @param prevHeight 变矮前的视口高度
+ */
+function keepActiveVisible(el: HTMLElement, prevHeight: number): void {
+    const row = activeRow()
+    if (!row) return
+    if (row.top < el.scrollTop + prevHeight && row.bottom > el.scrollTop) revealActiveRow(el)
+}
+
 /**
  * 记录滚动位置；行号未变化时不写入响应式状态。
  */
@@ -232,9 +303,16 @@ function measureRowHeight(): void {
  * 上面的累积式测量只增不减，因此这里复位后重量，而不是沿用旧值。
  */
 async function remeasureRowHeight(): Promise<void> {
+    const anchor = pendingAnchor
+    pendingAnchor = null
     measuredHeight.value = 0
     await nextTick()
     measureRowHeight()
+    // 列数变化引起的重量：行高落定后锚点要按新行高再放一次，条目位置才不偏
+    if (anchor && !pendingAnchor && viewport.value) {
+        await nextTick()
+        applyAnchor(viewport.value, anchor)
+    }
 }
 
 /** 防抖地重新量取行高：面板拖动/窗口缩放会连续触发尺寸变化，只在停下后量一次。 */
@@ -254,11 +332,22 @@ function onViewportRef(el: HTMLElement): void {
     el.addEventListener("scroll", handleScroll, { passive: true })
     if (typeof ResizeObserver !== "undefined") {
         viewportObserver = new ResizeObserver(() => {
-            const widthChanged = el.clientWidth !== viewportWidth.value
-            viewportHeight.value = el.clientHeight
-            viewportWidth.value = el.clientWidth
-            // 行高只跟宽度有关（换行与列数都随宽度变）；高度变化不必重量
-            if (widthChanged) scheduleRemeasure()
+            const width = el.clientWidth
+            const height = el.clientHeight
+            const prevHeight = viewportHeight.value
+            viewportHeight.value = height
+            if (width !== viewportWidth.value) {
+                // 宽度变化会改列数（详情面板开合、拖动分隔条、窗口缩放），
+                // 滚动位置却按像素保留，同一条目会被挤到视口外，必须先记下锚点再落位
+                const anchor = captureAnchor(el)
+                viewportWidth.value = width
+                pendingAnchor = anchor
+                void nextTick(() => applyAnchor(el, anchor))
+                // 行高只跟宽度有关（换行与列数都随宽度变）；高度变化不必重量
+                scheduleRemeasure()
+                return
+            }
+            if (height < prevHeight) keepActiveVisible(el, prevHeight)
         })
         viewportObserver.observe(el)
     }
