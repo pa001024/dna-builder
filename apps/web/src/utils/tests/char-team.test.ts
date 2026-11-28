@@ -287,9 +287,9 @@ describe("原版三人快照", () => {
         expect(lowLevel.assist1?.damage).toBeCloseTo(81.12, 2)
         expect(lowLevel.total).toBeCloseTo(15447.312, 2)
 
-        const buffed = snapshotOf(withAssist(base, "assist1", { buffs: [["激扬寒波", 10]] }))
-        expect(buffed.assist1?.damage).toBeCloseTo(1978.123, 2)
-        expect(buffed.total).toBeCloseTo(17344.315, 2)
+        const buffed = snapshotOf(withAssist(base, "assist1", { buffs: [["助战50攻", 2]] }))
+        expect(buffed.assist1?.damage).toBeCloseTo(2042.406, 2)
+        expect(buffed.total).toBeCloseTo(17408.598, 2)
     })
 
     it("唯一参与段返回该段原始 baseName；两段 / 0 段返回 null", () => {

@@ -261,8 +261,11 @@ export interface InlineActions {
  * 在这里看到什么字段就能改什么字段。
  *
  * 覆盖范围以配装页 UI 能做的事为准：基本设置、武器、魔之楔、中枢与变体、魔灵与潜质、
- * BUFF、协战队友、敌人、目标函数与自定义变量、DOT 频率、特效等级、自动求解。
- * 凡是这里有的方法，都不要改用界面点击去完成。
+ * BUFF、协战队友及其完整构筑（等级 / 武器 / MOD / BUFF / 特效）、敌人、目标函数与自定义变量、
+ * DOT 频率、特效等级、自动求解。凡是这里有的方法，都不要改用界面点击去完成。
+ *
+ * 协战位通过 `side: "assist1" | "assist2"` 操作（缺省 `"main"` 即主控）：
+ * `mods({ ..., side })` / `buffs([...], side)` / `weapon({ ..., side })` / `level({ ..., side })` 等。
  *
  * 两档写法：
  * - 语义档：`weapon` / `mods` / `buffs` 这些方法，填名字即可，适合常规改动。
@@ -290,6 +293,9 @@ export type ModType = "角色" | "近战" | "远程" | "同律"
 
 /** MOD 变体字母 */
 export type VariantLetter = "A" | "B" | "C"
+
+/** 构筑位：主控或 1/2 号协战 */
+export type BuildSide = "main" | "assist1" | "assist2"
 
 /** 一个 MOD 槽位 */
 export interface ModSlotView {
@@ -319,6 +325,49 @@ export interface TeamView {
     build: string | null
     /** 关联构筑使用的 MOD 变体 */
     variant: VariantLetter
+    /** 本位完整配置（等级 / 技能 / MOD / BUFF / 特效等） */
+    assist: AssistState
+}
+
+/** 协战位完整快照：`state().team[n].assist` */
+export interface AssistState {
+    slot: 1 | 2
+    /** 协战角色名；未设置为 null */
+    char: string | null
+    /** 协战角色 id；未设置为 0 */
+    charId: number
+    /** 角色等级 1-80 */
+    charLevel: number
+    /** 技能等级 `[E, Q, 被动]`，每项 1-10（基础等级） */
+    skillLevel: [number, number, number]
+    /** 是否参与目标函数合计 */
+    enabled: boolean
+    /** 单武器；未装备为 null */
+    weapon: WeaponView | null
+    /** 中枢魔之楔 */
+    aura: { id: number; name: string } | null
+    /** 当前 MOD 变体 */
+    variant: VariantLetter
+    /** 已有变体数量 1-3 */
+    variantCount: number
+    /** 当前激活变体的四个槽位 */
+    mods: Record<ModType, ModSlotView[]>
+    /** 本位 BUFF */
+    buffs: BuffView[]
+    /** 本位自定义 BUFF */
+    customBuff: { property: string; value: number }[]
+    /** 本位带特效的件与生效等级（口径同主控） */
+    effects: EffectLevelView[]
+    /** 计算技能（baseName） */
+    base: string
+    /** 目标函数表达式 */
+    target: string
+    /** 自定义变量：变量名 → 表达式 */
+    variables: { name: string; expression: string }[]
+    /** 额外精通武器类型，空串为未解锁 */
+    extraMastery: string
+    /** 是否使用全局背包特效等级 */
+    useGlobal: boolean
 }
 
 /** 一个魔灵潜质槽位 */
@@ -351,8 +400,8 @@ export interface EffectEntry {
     描述: string
     /** 特效等级上限；写入 `effect({ level })` 时别超过它 */
     maxLevel: number
-    /** 限定元素（多为武器特效）；undefined 表示不限 */
-    限定?: string
+    /** 适用属性（多为武器特效）；undefined 表示不限 */
+    属性?: string
 }
 
 /** 一个带特效件的生效等级 */
@@ -404,6 +453,7 @@ export interface BuildState {
     customBuff: { property: string; value: number }[]
     /** 当前构筑里带特效的件与生效等级（口径与计算侧一致：useGlobal 走全局背包，否则走构筑本地配置；中枢不参与） */
     effects: EffectLevelView[]
+    /** 两个协战位的选择与完整配置 */
     team: { 1: TeamView; 2: TeamView }
     enemy: { id: number; name: string; level: number; resistance: number }
     /** 计算技能（baseName） */
@@ -456,8 +506,15 @@ export interface BuffEntry {
     描述: string
     /** 等级上限（数据里的 mx）；写入 `buff(name, level)` 时 level 别超过它 */
     maxLevel: number
-    /** 限定：角色 id / 角色名 / 属性名；undefined 表示不限 */
-    限定?: string | number
+    /** 条件型 BUFF 的来源 / 作用范围；undefined 表示通用 BUFF */
+    条件?: {
+        队友?: "all" | "other" | "self"
+        属性?: string
+        角色?: number
+        武器?: number
+        精炼?: number
+        魔之楔?: readonly number[]
+    }
 }
 
 /** 魔灵条目 */
@@ -491,9 +548,10 @@ export interface BuildData {
      *
      * scope 缺省为 "all"（全表，查名称 / 描述用）；`scope: "available"` 只返回当前构筑
      * 可用的条目（与配装页 BUFF 面板同口径：剔除魔灵相关、按主控与助战过滤限定），
-     * 「现在能挂哪些 BUFF」走这个口径。
+     * 「现在能挂哪些 BUFF」走这个口径。`side` 指定构筑位（缺省主控），协战 BUFF 用
+     * `side: "assist1" / "assist2"` 按该协战的角色 / 武器过滤。
      */
-    buffs(query?: { keyword?: string; limit?: number; scope?: "all" | "available" }): Promise<BuffEntry[]>
+    buffs(query?: { keyword?: string; limit?: number; scope?: "all" | "available"; side?: BuildSide }): Promise<BuffEntry[]>
     pets(query?: { keyword?: string }): Promise<PetEntry[]>
     traits(query?: { keyword?: string }): Promise<TraitEntry[]>
     /** 特效表：哪些魔之楔 / 武器带特效、效果说明与等级上限；设置等级用 `effect`，当前生效等级看 `state().effects` */
@@ -606,9 +664,23 @@ export interface BuildApi {
 
     /** 切换角色（按名称，需与资料库一致） */
     char(name: string): Promise<ApiResult>
-    /** 改角色等级与技能等级：skill 为数字时三项同设，为数组时按 `[E, Q, 被动]` 分设；e/q/passive 可单独覆盖对应项 */
-    level(input: { char?: number; skill?: number | [number, number, number]; e?: number; q?: number; passive?: number }): Promise<ApiResult>
-    /** 改基本设置：血量百分比、和鸣增益、Rouge、额外精通、失衡、全局背包、时间轴 DPS */
+    /**
+     * 改角色等级与技能等级：skill 为数字时三项同设，为数组时按 `[E, Q, 被动]` 分设；e/q/passive 可单独覆盖对应项。
+     * `side` 指定构筑位（缺省主控），改协战用 `side: "assist1" / "assist2"`。
+     */
+    level(input: {
+        char?: number
+        skill?: number | [number, number, number]
+        e?: number
+        q?: number
+        passive?: number
+        side?: BuildSide
+    }): Promise<ApiResult>
+    /**
+     * 改基本设置：血量百分比、和鸣增益、Rouge、额外精通、失衡、全局背包、时间轴 DPS。
+     * `side` 指定构筑位（缺省主控）；协战位只支持 `extraMastery` / `useGlobal` / `enabled`，
+     * 血量 / 和鸣 / Rouge / 失衡 / 时间轴继承主控，不能单独设置。
+     */
     settings(input: {
         hpPercent?: number
         resonanceGain?: number
@@ -617,29 +689,46 @@ export interface BuildApi {
         imbalance?: boolean
         useGlobal?: boolean
         timelineDPS?: boolean
+        /** 协战位是否参与目标函数合计 */
+        enabled?: boolean
+        side?: BuildSide
     }): Promise<ApiResult>
 
-    /** 换武器：slot 为 melee / ranged，name 与 id 给一个即可；灾厄武器全配装限一把，另一槽已装备灾厄武器时再装会直接报错 */
-    weapon(input: { slot: "melee" | "ranged"; name?: string; id?: number; level?: number; refine?: number }): Promise<ApiResult>
-    /** 设置 MOD / 武器特效等级（level 为 0 表示移除） */
-    effect(input: { source: "mod" | "weapon"; name?: string; id?: number; level: number }): Promise<ApiResult>
+    /**
+     * 换武器：slot 为 melee / ranged，name 与 id 给一个即可；灾厄武器全配装限一把，另一槽已装备灾厄武器时再装会直接报错。
+     * `side` 指定构筑位（缺省主控）；协战位只有单武器槽，slot 按武器实际类型给，等级 / 精炼写入本位配置。
+     */
+    weapon(input: {
+        slot: "melee" | "ranged"
+        name?: string
+        id?: number
+        level?: number
+        refine?: number
+        side?: BuildSide
+    }): Promise<ApiResult>
+    /**
+     * 设置 MOD / 武器特效等级（level 为 0 表示移除）。
+     * 写入位置跟随该构筑位的 `useGlobal`：true 写全局背包，false 写本位 effectConfig。
+     */
+    effect(input: { source: "mod" | "weapon"; name?: string; id?: number; level: number; side?: BuildSide }): Promise<ApiResult>
 
-    /** 换单个魔之楔：id 为 0 或 name 为空串表示卸下 */
-    mod(input: { type: ModType; slot: number; name?: string; id?: number; level?: number }): Promise<ApiResult>
-    /** 一次性铺满某一类 MOD 的全部槽位（批量改动优先用它，省去多次调用） */
+    /** 换单个魔之楔：id 为 0 或 name 为空串表示卸下；`side` 指定构筑位（缺省主控） */
+    mod(input: { type: ModType; slot: number; name?: string; id?: number; level?: number; side?: BuildSide }): Promise<ApiResult>
+    /** 一次性铺满某一类 MOD 的全部槽位（批量改动优先用它，省去多次调用）；`side` 指定构筑位（缺省主控） */
     mods(input: {
         type: ModType
         list: ({ name?: string; id?: number; level?: number } | null)[]
         variant?: VariantLetter
+        side?: BuildSide
     }): Promise<ApiResult>
-    /** 换中枢魔之楔（光环） */
-    aura(nameOrId: string | number): Promise<ApiResult>
-    /** 切换 MOD 变体 A / B / C */
-    variant(letter: VariantLetter): Promise<ApiResult>
-    /** 以当前变体为模板新增一份变体（最多 A/B/C 三份） */
-    addVariant(): Promise<ApiResult>
-    /** 删除最后一份变体 */
-    removeVariant(): Promise<ApiResult>
+    /** 换中枢魔之楔（光环）；`side` 指定构筑位（缺省主控） */
+    aura(nameOrId: string | number, side?: BuildSide): Promise<ApiResult>
+    /** 切换 MOD 变体 A / B / C；`side` 指定构筑位（缺省主控） */
+    variant(letter: VariantLetter, side?: BuildSide): Promise<ApiResult>
+    /** 以当前变体为模板新增一份变体（最多 A/B/C 三份）；`side` 指定构筑位（缺省主控） */
+    addVariant(side?: BuildSide): Promise<ApiResult>
+    /** 删除最后一份变体；`side` 指定构筑位（缺省主控） */
+    removeVariant(side?: BuildSide): Promise<ApiResult>
 
     /** 换魔灵；level 为突破等级 0-3，coverage 为主动技覆盖率 0-1 */
     pet(input: { name?: string; id?: number; level?: number; coverage?: number; autoCoverage?: boolean }): Promise<ApiResult>
@@ -648,42 +737,56 @@ export interface BuildApi {
     /** 一次性设置四个潜质槽位 */
     traits(list: ({ name?: string; bid?: number; level?: number } | null)[]): Promise<ApiResult>
 
-    /** 加 / 改 BUFF，level 为 0 等同于移除 */
-    buff(name: string, level?: number, coverage?: number): Promise<ApiResult>
-    /** 移除 BUFF */
-    removeBuff(name: string): Promise<ApiResult>
-    /** 一次性设置多个 BUFF */
-    buffs(list: { name: string; level?: number; coverage?: number }[]): Promise<ApiResult>
-    /** 设置自定义 BUFF（属性名 → 数值）；value 为 0 时移除 */
-    customBuff(property: string, value: number): Promise<ApiResult>
+    /** 加 / 改 BUFF，level 为 0 等同于移除；`side` 指定构筑位（缺省主控） */
+    buff(name: string, level?: number, coverage?: number, side?: BuildSide): Promise<ApiResult>
+    /** 移除 BUFF；`side` 指定构筑位（缺省主控） */
+    removeBuff(name: string, side?: BuildSide): Promise<ApiResult>
+    /** 一次性设置多个 BUFF；`side` 指定构筑位（缺省主控） */
+    buffs(list: { name: string; level?: number; coverage?: number }[], side?: BuildSide): Promise<ApiResult>
+    /** 设置自定义 BUFF（属性名 → 数值）；value 为 0 时移除；`side` 指定构筑位（缺省主控） */
+    customBuff(property: string, value: number, side?: BuildSide): Promise<ApiResult>
 
-    /** 设置协战队友：clear 为 true 时清空该位 */
+    /**
+     * 设置协战队友。
+     *
+     * 只负责换人 / 换武器 / 关联构筑；协战自己的 MOD、BUFF、等级、特效用带 `side` 的写入方法改。
+     * 换角色会清掉旧的关联构筑，并把本位的计算技能 / 额外精通 / 启用位复位；
+     * 换角色 / 武器会像配装页一样同步主控的队友来源 BUFF（移除旧来源、加入新来源）。
+     * `variant` 是「关联的服务器构筑」要看的 MOD 变体，不是协战本位变体——本位变体用 `variant(letter, side)`。
+     */
     team(input: {
         slot: 1 | 2
         char?: string
         weapon?: string
         build?: string
         variant?: VariantLetter
+        /** 协战单武器等级 1-80 */
+        weaponLevel?: number
+        /** 协战单武器精炼 0-5 */
+        weaponRefine?: number
         clear?: boolean
     }): Promise<ApiResult>
+    /** 某个协战位的构筑视图（属性 / 技能 / 目标函数 / 耐受）；未配置角色或未装备武器时返回 null */
+    teamView(slot: 1 | 2): Promise<CharBuildView | null>
 
     /** 改敌人（目标） */
     enemy(input: { name?: string; id?: number; level?: number; resistance?: number }): Promise<ApiResult>
 
-    /** 改计算技能（baseName） */
-    base(name: string): Promise<ApiResult>
-    /** 改目标函数表达式 */
-    target(expr: string): Promise<ApiResult>
-    /** 设置自定义变量；expression 为空串时删除该变量 */
-    variable(name: string, expression: string): Promise<ApiResult>
+    /** 改计算技能（baseName）；`side` 指定构筑位（缺省主控） */
+    base(name: string, side?: BuildSide): Promise<ApiResult>
+    /** 改目标函数表达式；`side` 指定构筑位（缺省主控） */
+    target(expr: string, side?: BuildSide): Promise<ApiResult>
+    /** 设置自定义变量；expression 为空串时删除该变量；`side` 指定构筑位（缺省主控） */
+    variable(name: string, expression: string, side?: BuildSide): Promise<ApiResult>
 
-    /** 改 DOT 频率（每秒触发次数，0 表示不触发） */
+    /** 改 DOT 频率（每秒触发次数，0 表示不触发）；`side` 指定构筑位（缺省主控） */
     dot(input: {
         skill?: number
         melee?: number
         ranged?: number
         skillweapon?: number
         forceOwnAdditionalDamage?: boolean
+        side?: BuildSide
     }): Promise<ApiResult>
 
     /** 跑一次全局自动求解；apply 为 true 时写回当前构筑 */

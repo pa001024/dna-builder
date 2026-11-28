@@ -21,10 +21,7 @@ describe("U99b 技能等级加成属性展示", () => {
         expect(isAttrValueVisible(undefined)).toBe(false)
     })
 
-    for (const [name, path] of [
-        ["CharAttrShow.vue", "../../components/CharAttrShow.vue"],
-        ["TranscendAttrPanel.vue", "../../components/transcend-build/TranscendAttrPanel.vue"],
-    ] as const) {
+    for (const [name, path] of [["BuildAttrPanel.vue", "../../components/char-build/BuildAttrPanel.vue"]] as const) {
         it(`${name}：三键走共享格式化且先于百分比兜底，0 值走统一可见性过滤`, () => {
             const source = componentSource(path)
             const levelIndex = source.indexOf('SKILL_LEVEL_ATTR_KEYS = new Set(["E技能等级", "Q技能等级", "P技能等级"])')

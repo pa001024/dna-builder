@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useTranslation } from "i18next-vue"
 import { computed, defineAsyncComponent, ref, watch } from "vue"
-import TranscendAttrPanel from "@/components/transcend-build/TranscendAttrPanel.vue"
+import BuildAttrPanel from "@/components/char-build/BuildAttrPanel.vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import { useExprDrag } from "@/composables/useExprDrag"
 import { useGameText } from "@/composables/useGameText"
 import { type CharAttr, type CharBuild, type TranscendSideLoadout, weaponMap } from "@/data"
 import { format100, format100r, formatWeaponProp } from "@/util"
+import type { BuffSourceSideNames } from "@/utils/buff-source-badge"
 import { copyExprField } from "@/utils/expr-field-copy"
 import { getDynamicWeaponDisplayValue, resolveSingleWeaponSelection } from "@/utils/transcend-build"
 import { collectWeaponAttrSources, type WeaponAttrSource } from "@/utils/weapon-attr-sources"
@@ -25,6 +26,8 @@ const props = defineProps<{
     attributes?: CharAttr
     /** 和鸣增益（0-3）：属性面板显式传入，避免内部读 `useCharSettings` 写错协战存档 */
     resonanceGain: number
+    /** 各构筑位角色名：属性面板标注非本构筑位来源 */
+    sourceNames?: BuffSourceSideNames
     /** 协战单槽：近战 / 远程二选一，切换时清空另一槽 */
     single?: boolean
 }>()
@@ -364,10 +367,11 @@ const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
                 </div>
             </div>
             <div v-if="slot.weaponId > 0 && weaponAttrs && charBuild" class="space-y-1">
-                <TranscendAttrPanel
+                <BuildAttrPanel
                     :attributes="attributes!"
                     :char-build="charBuild"
                     :resonance-gain="resonanceGain"
+                    :source-names="sourceNames"
                     :include-keys="['攻击']"
                 />
                 <FullTooltip v-for="[key, val] in weaponAttrRows" :key="key" side="bottom">

@@ -150,7 +150,7 @@ describe("U132 角色详情技能等级滑杆（数据预览 1–30 / 构筑基�
         expect(build).toContain(':max="SKILL_LEVEL_UI_MAX"')
         expect(build).toContain("Math.min(SKILL_LEVEL_UI_MAX, Math.round(value))")
 
-        const transcend = componentSource("../../components/transcend-build/TranscendSkillPanel.vue")
+        const transcend = componentSource("../../components/char-build/BuildSkillPanel.vue")
         expect(transcend).toContain(':max="SKILL_LEVEL_UI_MAX"')
         expect(transcend).toContain("Math.min(SKILL_LEVEL_UI_MAX, Math.round(value))")
 

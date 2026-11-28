@@ -95,7 +95,7 @@ export default ({ test, expectNoConsoleErrors, snapshot }) => {
                             meleeWeaponLevel: 61,
                             meleeWeaponRefine: 2,
                             charMods: [[31524, 5]],
-                            buffs: [["榛子大冲击", 1]],
+                            buffs: [["松露与榛子助战", 1]],
                             customBuff: [["攻击", 100]],
                             effectConfig: { "m:31524": 2 },
                         })
@@ -127,7 +127,7 @@ export default ({ test, expectNoConsoleErrors, snapshot }) => {
                 throw new Error(`本地导入武器等级错误: ${afterLocal.assist1.weaponLevel}/${afterLocal.assist1.weaponRefine}`)
             }
             if (afterLocal.assist1.charMods?.[0]?.[0] !== 31524) throw new Error("本地导入 MOD 未搬运")
-            if (afterLocal.assist1.buffs?.[0]?.[0] !== "榛子大冲击") throw new Error("本地导入 BUFF 未搬运")
+            if (afterLocal.assist1.buffs?.[0]?.[0] !== "松露与榛子助战") throw new Error("本地导入 BUFF 未搬运")
             if (afterLocal.team1Weapon !== MELEE_WEAPON) throw new Error("已有武器不应被改写")
             console.log("   场景 A 通过：本地导入 + 武器槽位映射")
 

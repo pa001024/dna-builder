@@ -1,23 +1,26 @@
 <script setup lang="ts">
-// 升华构筑属性面板：模板与行逻辑对齐 CharAttrShow，但回响获取由页面显式传入，
-// 不调用 useCharSettings（老页面共享组件不得改动，也不能读写老构筑存档）。
+// 构筑属性面板（主控 / 协战共用）：回响获取由页面显式传入，不读写构筑存档。
 import { t } from "i18next"
 import { computed } from "vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import { useExprDrag } from "@/composables/useExprDrag"
 import { useGameText } from "@/composables/useGameText"
-import { CharAttr, CharBuild, CommonAttr, LeveledChar, LeveledMod } from "@/data"
+import { type BuffSource, CharAttr, CharBuild, CommonAttr, LeveledChar, LeveledMod } from "@/data"
 import { formatSkillLevelBonus, isAttrValueVisible } from "@/data/skillLevels"
 import { format100r } from "@/util"
+import { type BuffSourceSideNames, resolveBuffSourceBadge } from "@/utils/buff-source-badge"
 import { resolveCharFieldExpression } from "@/utils/expr-field"
 import { copyExprField } from "@/utils/expr-field-copy"
+import { getBuffDisplayName } from "@/utils/transcendence-display"
 
 const props = withDefaults(
     defineProps<{
         attributes: CharAttr
         charBuild: CharBuild
-        /** 回响获取（0-3）：原版 `CharAttrShow` 从老 `CharSettings` 读取，这里显式传入，避免读写老存档 */
+        /** 回响获取（0-3）：由页面显式传入，主控 / 协战共用同一口径 */
         resonanceGain: number
+        /** 各构筑位角色名：协战面板解析主控 / 另一协战来源时传入 */
+        sourceNames?: BuffSourceSideNames
         excludeKeys?: string[]
         includeKeys?: string[]
     }>(),
@@ -27,6 +30,24 @@ const props = withDefaults(
 )
 const { getAttrName, getAttrDesc } = useAttrI18n()
 const { gt } = useGameText()
+
+/**
+ * BUFF 展示名：合成升华名称（`升华装备·槽型·属性`）逐段本地化，其余名称按游戏原文翻译。
+ * @param name 数据层 BUFF 名称
+ * @returns 当前语言下的展示名
+ */
+function buffNameText(name: string): string {
+    return getBuffDisplayName(name, gt, key => t(key))
+}
+
+/**
+ * 非本构筑位来源的 badge 文案（装备显示武器 / 魔之楔名，角色显示角色名）。
+ * @param buff BUFF 实例（可只带 id / source）
+ * @returns badge 展示文案；属于本构筑位或无法解析时为 undefined
+ */
+function buffSourceBadge(buff: { id?: number; source?: BuffSource }): string | undefined {
+    return resolveBuffSourceBadge(props.charBuild, buff, gt, props.sourceNames)
+}
 
 /**
  * 属性行的展示名（攻击行带角色元素前缀）（火 → 火属性攻击），其余属性原样。
@@ -86,8 +107,10 @@ function handleFieldDblClick(key: string) {
 
 interface DynamicAttrSource {
     sourceName: string
-    /** 数据层 BUFF id（有值时展示独立 CopyID chip） */
+    /** 数据层 BUFF id（参与来源名称解析） */
     id?: number
+    /** 数据层来源（跨侧派生时带 ownerSide，用于非本构筑位 badge） */
+    source?: BuffSource
     value: number
 }
 
@@ -238,6 +261,7 @@ const dynamicAttrSourceMap = computed<Record<string, DynamicAttrSource[]>>(() =>
             sourceMap[attrKey].push({
                 sourceName: buff.名称,
                 id: buff.id,
+                source: buff.source,
                 value: delta,
             })
         })
@@ -285,7 +309,7 @@ const effectCodeSourceMap = computed<Record<string, DynamicAttrSource[]>>(() => 
  */
 interface EffectCodeTarget {
     label: string
-    /** 特效 BUFF id（有值时展示独立 CopyID chip） */
+    /** 特效 BUFF id（保留数据定位；本构筑位来源不展示 badge） */
     id?: number
     disable: (build: CharBuild) => void
 }
@@ -441,15 +465,14 @@ function extraAttrSourceKeys(key: string): string[] {
 }
 
 /**
- * 附加来源数值的展示格式：元素属性攻击（含泛化旧口径）为百分比，固定攻击/固定生命 为带符号平值。
- * @param key 展示的属性键名
+ * 附加来源数值的展示格式：元素属性攻击（含泛化旧口径）为百分比，固定攻击 / 固定生命为带符号平值。
  * @param sourceField 来源字段名
  * @param value 来源贡献值
  * @returns 展示字符串
  */
-function formatExtraSource(key: string, sourceField: string, value: number): string {
+function formatExtraSource(sourceField: string, value: number): string {
     if (isElementAttackSource(sourceField)) return format100r(value)
-    return formatDynamicSource(key, value)
+    return `${value >= 0 ? "+" : ""}${+value.toFixed(2)}`
 }
 </script>
 <template>
@@ -478,7 +501,7 @@ function formatExtraSource(key: string, sourceField: string, value: number): str
                         <div class="text-base-content/80">
                             <template v-if="source.type === 'resonance'">{{ $t("char-build.resonance_gain") }}</template>
                             <template v-else-if="source.type === 'char'">{{ $t(charBuild.char.名称) }}</template>
-                            <template v-else-if="source.type === 'buff'">{{ gt(source.name) }}</template>
+                            <template v-else-if="source.type === 'buff'">{{ buffNameText(source.name) }}</template>
                             <template v-else>{{ $t(source.name) }}</template>
                         </div>
                         {{ format100r(source.value) }}
@@ -556,7 +579,7 @@ function formatExtraSource(key: string, sourceField: string, value: number): str
                             <div class="text-base-content/80">
                                 {{ $t(mod.名称) }}
                             </div>
-                            {{ isElementAttackSource(sourceField) ? '(*)' : '' }}{{ formatExtraSource(key, sourceField, mod[sourceField]!) }}
+                            {{ isElementAttackSource(sourceField) ? '(*)' : '' }}{{ formatExtraSource(sourceField, mod[sourceField]!) }}
                         </li>
                         <li
                             v-for="(buff, index) in charBuild.buffs.filter(b => typeof b.getAttrValue(sourceField) === 'number')"
@@ -564,10 +587,10 @@ function formatExtraSource(key: string, sourceField: string, value: number): str
                             class="flex justify-between gap-8 text-sm text-primary"
                         >
                             <div class="flex min-w-0 items-center gap-1">
-                                <span class="truncate text-base-content/80">{{ gt(buff.名称) }}</span>
-                                <CopyID v-if="buff.id" :id="buff.id" compact />
+                                <span class="truncate text-base-content/80">{{ buffNameText(buff.名称) }}</span>
+                                <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[10px] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
                             </div>
-                            {{ isElementAttackSource(sourceField) ? '(*)' : '' }}{{ formatExtraSource(key, sourceField, buff.getAttrValue(sourceField)!) }}
+                            {{ isElementAttackSource(sourceField) ? '(*)' : '' }}{{ formatExtraSource(sourceField, buff.getAttrValue(sourceField)!) }}
                         </li>
                     </template>
                     <li
@@ -576,8 +599,8 @@ function formatExtraSource(key: string, sourceField: string, value: number): str
                         class="flex justify-between gap-8 text-sm text-primary"
                     >
                         <div class="flex min-w-0 items-center gap-1">
-                            <span class="truncate text-base-content/80">{{ gt(buff.名称) }}</span>
-                            <CopyID v-if="buff.id" :id="buff.id" compact />
+                            <span class="truncate text-base-content/80">{{ buffNameText(buff.名称) }}</span>
+                            <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[10px] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
                         </div>
                         {{ formatDynamicSource(key, buff.getAttrValue(key)!) }}
                     </li>
@@ -588,7 +611,7 @@ function formatExtraSource(key: string, sourceField: string, value: number): str
                     >
                         <div class="flex min-w-0 items-center gap-1">
                             <span class="truncate text-base-content/80">{{ gt(dynamicSource.sourceName) }}</span>
-                            <CopyID v-if="dynamicSource.id" :id="dynamicSource.id" compact />
+                            <span v-if="buffSourceBadge(dynamicSource)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[10px] text-base-content/45">{{ buffSourceBadge(dynamicSource) }}</span>
                         </div>
                         {{ formatDynamicSource(key, dynamicSource.value) }}
                     </li>
@@ -599,7 +622,6 @@ function formatExtraSource(key: string, sourceField: string, value: number): str
                     >
                         <div class="flex min-w-0 items-center gap-1">
                             <span class="truncate text-base-content/80">{{ gt(effectSource.sourceName) }}</span>
-                            <CopyID v-if="effectSource.id" :id="effectSource.id" compact />
                         </div>
                         {{ formatDynamicSource(key, effectSource.value) }}
                     </li>
@@ -620,8 +642,8 @@ function formatExtraSource(key: string, sourceField: string, value: number): str
                         class="flex justify-between gap-8 text-sm text-primary"
                     >
                         <div class="flex min-w-0 items-center gap-1">
-                            <span class="truncate text-base-content/80">{{ gt(buff.名称) }}</span>
-                            <CopyID v-if="buff.id" :id="buff.id" compact />
+                            <span class="truncate text-base-content/80">{{ buffNameText(buff.名称) }}</span>
+                            <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[10px] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
                         </div>
                         {{
                             (key === "攻击" ? $t(`${charBuild.char.属性}属性`) : "") +

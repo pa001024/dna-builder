@@ -20,8 +20,8 @@ import { getTranscendSideLabelKey } from "@/utils/transcend-build"
 
 /**
  * 目标面板单个构筑位的最小状态：由 `createMainTargetSide` / `createAssistTargetSide` 从完整 `CharSettings`
- * 投影（`charId` 来自主控 id / `teamN`，`baseName` 只供结果标签）；升华构筑位（`TranscendSideLoadout`）
- * 也满足此形状，因此两套页面共用同一面板。
+ * 投影（`charId` 来自主控 id / `teamN`，`baseName` 只供结果标签）；构筑位（`TranscendSideLoadout`）
+ * 也满足此形状，因此两套数据源共用同一面板。
  */
 export interface TargetSideState {
     charId: number
@@ -606,7 +606,7 @@ onBeforeUnmount(() => {
                 </div>
             </div>
             <p v-if="expressionError" class="flex items-center text-[11px] text-error">{{ expressionError }}</p>
-            <!-- 结果行（由父级注入 TranscendResultPanel）：与原版一样紧跟表达式、同处一个内容块 -->
+            <!-- 结果行（由父级注入）：与原版一样紧跟表达式、同处一个内容块 -->
             <slot name="result" />
         </div>
 

@@ -10,11 +10,12 @@ import { buildQuery, createBuildMutation } from "@/api/graphql"
 import BuildTabRows, { type BuildTabRowItem } from "@/components/BuildTabRows.vue"
 import type { BuildTabCard } from "@/components/BuildTabTooltip.vue"
 import CharCalamityWeaponShow from "@/components/CharCalamityWeaponShow.vue"
+import BuildAttrPanel from "@/components/char-build/BuildAttrPanel.vue"
+import type { TargetSideState } from "@/components/char-build/BuildTargetPanel.vue"
 import CharAssistPanel from "@/components/char-build/CharAssistPanel.vue"
 import CharAssistWeaponPanel from "@/components/char-build/CharAssistWeaponPanel.vue"
 import CharExtraMasteryPanel from "@/components/char-build/CharExtraMasteryPanel.vue"
 import FloatingTargetCard, { type TargetDock } from "@/components/char-build/FloatingTargetCard.vue"
-import type { TargetSideState } from "@/components/transcend-build/TranscendTargetPanel.vue"
 import { requestBuildTraceIncomes, warmIncomeWorker } from "@/composables/useBuildIncomeWorker"
 import { useCharRemote } from "@/composables/useCharRemote"
 import {
@@ -41,6 +42,7 @@ import {
     addTranscendGearVariant,
     buffData,
     buffMap,
+    buildCarriedBuffSides,
     buildTranscendTeamSides,
     CHAR_SKILL_LEVEL_MIN,
     CharBuild,
@@ -68,7 +70,7 @@ import {
     weaponData,
     weaponMap,
 } from "@/data"
-import { createBuffSelectContext, isBuffSelectable } from "@/data/buffFilter"
+import { createBuffSelectContext, isAutoProvidedBuff, isBuffSelectable } from "@/data/buffFilter"
 import {
     createBuffFromSettings,
     createBuffLevelResolver,
@@ -110,6 +112,7 @@ import { useTimeline } from "@/store/timeline"
 import { useTourStore } from "@/store/tour"
 import { useUIStore } from "@/store/ui"
 import { copyText, formatBigNumber, pasteText, roundBuffValue } from "@/util"
+import type { BuffSourceSideNames } from "@/utils/buff-source-badge"
 import {
     convertTopSettingsToAssist,
     createAssistPanelBuild,
@@ -133,6 +136,8 @@ import {
     resolveMainTranscendInjection,
 } from "@/utils/transcend-gear/gain-context"
 import { setSideGearGroup } from "@/utils/transcend-gear/settings"
+import { getBuffDisplayName } from "@/utils/transcendence-display"
+import { collectGearEffectConditions } from "@/utils/transcendence-gear"
 
 // 首屏外组件异步化：弹窗类与次级章节（07-11）内容不进首屏 chunk。
 // DOBBuildShow（模板 ref 调方法）、简洁视图与 01-04 章节组件保持同步引入。
@@ -260,7 +265,8 @@ const modOptions = computed(() => {
             limit: mod.属性 || mod.限定,
             ser: mod.系列,
             count: Math.min(inv.getModCount(mod.id, mod.品质), mod.系列 !== "契约者" ? 8 : 1),
-            bufflv: getBuffLv(mod.id),
+            // 特效等级按 MODS 区当前上下文口径（主控 / 协战各自的全局背包或本地配置）
+            bufflv: contextModBuffLv(mod.id),
             lv: inv.getModLv(mod.id, mod.品质),
         }))
         .filter(mod => mod.count)
@@ -290,7 +296,7 @@ const _buffOptions = reactive(
         buff,
         value: createBuffFromSettings(buff.名称, buff.mx || 1, charSettings.value.customBuff),
         label: buff.名称,
-        limit: buff.限定,
+        limit: buff.条件?.角色,
         description: buff.描述,
     }))
 )
@@ -364,40 +370,60 @@ const getBuffLv = (modId: number) => (useGlobalEffects() ? inv.getBuffLv(modId) 
 const getWBuffLv = (weaponId: number, elm: string) =>
     useGlobalEffects() ? inv.getWBuffLv(weaponId, elm) : getWBuffLvFromSetting(effectConfig(), weaponId, elm)
 /**
- * 读取当前激活的 MOD 变体槽位（可直接写入）。
- * 变体 A 即 charMods 等既有字段，变体 B/C 存放在 charSettings.modVariants 中。
+ * 主控顶层配置当前激活变体的槽位（可直接写入）。
+ * 变体 A 即 charMods 等既有字段，变体 B/C 存放在 modVariants 中；
+ * 主控构筑只认这份口径，不随左栏上下文切换。
  * @param type 槽位类型
  * @returns 该类型的槽位数组
  */
-function activeModSlots(type: ModSlotType) {
+function mainModSlots(type: ModSlotType) {
     return getModVariantSlots(charSettings.value, type)
 }
 
 /**
- * 把 MOD 变体的槽位实例化为可展示的魔之楔列表。
+ * MODS 区当前上下文（主控 / 协战）激活变体的槽位（可直接写入）。
  * @param type 槽位类型
- * @returns 与槽位等长的魔之楔列表（空槽为 null）
+ * @returns 该类型的槽位数组
  */
-function readActiveMods(type: ModSlotType) {
-    dataPackTick.value
-    return activeModSlots(type).map(v => (v ? LeveledModHelper.optionalFromId(v[0], v[1], getBuffLv(v[0])) : null))
+function activeModSlots(type: ModSlotType) {
+    return getModVariantSlots(modSettings.value, type)
 }
 
-const selectedCharMods = computed(() => readActiveMods("角色"))
-const selectedMeleeMods = computed(() => readActiveMods("近战"))
-const selectedRangedMods = computed(() => readActiveMods("远程"))
-const selectedSkillWeaponMods = computed(() => readActiveMods("同律"))
-/** 当前激活的 MOD 变体索引（0/1/2 ↔ 配置 A/B/C），四个 MOD 编辑器共用同一份变体 */
-const activeModVariant = computed(() => charSettings.value.modVariantIndex)
-/** 已有 MOD 变体数量（1-3） */
-const modVariantCount = computed(() => getModVariantCount(charSettings.value))
-/** 当前激活变体的中枢魔之楔（光环）id：中枢随 MOD 配置一起切换 */
-const activeAuraMod = computed(() => getModVariantAura(charSettings.value))
+/**
+ * 把槽位实例化为可展示的魔之楔列表。
+ * @param slots 槽位数组
+ * @param buffLv 特效等级读取口径（与对应构筑构造同源）
+ * @returns 与槽位等长的魔之楔列表（空槽为 null）
+ */
+function readMods(slots: ModSlot[], buffLv: (modId: number) => number) {
+    dataPackTick.value
+    return slots.map(v => (v ? LeveledModHelper.optionalFromId(v[0], v[1], buffLv(v[0])) : null))
+}
+
+/** MODS 区上下文口径的特效等级：协战位走自己的全局背包 / 本地配置 */
+const contextModBuffLv = (modId: number) =>
+    modSettings.value.useGlobal ? inv.getBuffLv(modId) : getModBuffLvFromSetting(modSettings.value.effectConfig, modId)
+
+const selectedCharMods = computed(() => readMods(mainModSlots("角色"), getBuffLv))
+const selectedMeleeMods = computed(() => readMods(mainModSlots("近战"), getBuffLv))
+const selectedRangedMods = computed(() => readMods(mainModSlots("远程"), getBuffLv))
+const selectedSkillWeaponMods = computed(() => readMods(mainModSlots("同律"), getBuffLv))
+/** 当前 MODS 上下文激活的 MOD 变体索引（0/1/2 ↔ 配置 A/B/C），主控 / 协战各自一份 */
+const activeModVariant = computed(() => modSettings.value.modVariantIndex)
+/** 当前 MODS 上下文的 MOD 变体数量（1-3） */
+const modVariantCount = computed(() => getModVariantCount(modSettings.value))
+/** 当前 MODS 上下文激活变体的中枢魔之楔（光环）id：中枢随 MOD 配置一起切换 */
+const activeAuraMod = computed(() => getModVariantAura(modSettings.value))
 const selectedBuffs = computed(() => {
     dataPackTick.value
     const buffs = charSettings.value.buffs
         // 本角色已由溯源区接管的旧 `*溯` 条目不再单列；其他角色的旧条目保留手选能力
         .filter(([name]) => !isOwnLegacyTraceBuff(name, selectedCharId.value))
+        // 武器 / 魔之楔来源的条目由装备自动派生，旧存档里的同名手动条目不再展示
+        .filter(([name]) => {
+            const data = buffMap.get(name)
+            return !data || !isAutoProvidedBuff(data)
+        })
         .map(v => {
             try {
                 return createBuffFromSettings(v[0], v[1], charSettings.value.customBuff, v[2], resolveBuffLevel.value)
@@ -510,7 +536,9 @@ const charBuild = computed(() => {
             charSkillLevel: charSettings.value.charSkillLevel,
             buffs: [...selectedBuffs.value, ...traitBuffs.value, ...petBuffs.value],
             teamSides: transcendTeamSides.value,
+            carriedSides: buildCarriedBuffSides(charSettings.value, selectedCharId.value),
             traceSettings: charSettings.value,
+            effectConfig: charSettings.value.effectConfig,
         })
         const b = new CharBuild({
             char,
@@ -552,12 +580,28 @@ const charBuild = computed(() => {
     }
 })
 
+/** 各构筑位角色名：属性面板把非本构筑位来源标注为角色 badge */
+const sourceSideNames = computed<BuffSourceSideNames>(() => {
+    const nameOf = (value: unknown) => {
+        if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return undefined
+        return charMap.get(Math.round(value))?.名称
+    }
+    return {
+        main: charBuild.value.char.名称,
+        assist1: nameOf(charSettings.value.team1),
+        assist2: nameOf(charSettings.value.team2),
+    }
+})
+
 /** buff 栏只读派生条目（升华装备 / 天赋 / 队友来源）：不写入 settings.buffs，随构筑重建自动增删 */
 const derivedBuffs = computed(() =>
     collectDerivedBuffEntries(
         charBuild.value.buffs,
         charSettings.value.buffs.map(buff => buff[0]),
-        { resolveSourceName: createDerivedBuffSourceResolver(charSettings.value, gt, i18next.language) }
+        {
+            resolveSourceName: createDerivedBuffSourceResolver(charSettings.value, gt, i18next.language),
+            resolveDisplayName: buff => getBuffDisplayName(buff.名称, gt, key => t(key)),
+        }
     )
 )
 
@@ -722,16 +766,18 @@ function setTraceCoverage(side: "main" | "assist1" | "assist2", root: number, co
 /**
  * 按槽位过滤 MOD 选项：类型 / 属性 / 限定走 CharBuild.isModSlotCompatible 同一口径。
  * @param key MOD 槽位类型
+ * @param build 过滤上下文的构筑（缺角色 / 构造异常时为空，此时只按系列放行）
  * @returns 该槽位可选的 MOD 选项
  */
-function filterModOptionsBySlot(key: ModTypeKey) {
+function filterModOptionsBySlot(key: ModTypeKey, build: CharBuild | null = modBuild.value) {
     const rawById = new Map(modData.map(mod => [mod.id, mod]))
     return modOptions.value.filter(option => {
         const raw = rawById.get(option.value)
         if (!raw) return false
         // 中枢光环（羽蛇）随角色槽选项下发、由光环下拉使用，不占用普通槽位；仍需按属性 / 限定过滤
-        if (key === "charMods" && raw.系列 === "羽蛇") return charBuild.value.isAuraCompatible(raw)
-        return charBuild.value.isModSlotCompatible(raw, key)
+        if (key === "charMods" && raw.系列 === "羽蛇") return !build || build.isAuraCompatible(raw)
+        if (!build) return true
+        return build.isModSlotCompatible(raw, key)
     })
 }
 
@@ -933,8 +979,9 @@ function stripIncompatibleSlots(slots: ModSlot[], type: ModSlotType, ctx: ModLim
 }
 
 /**
- * 剔除当前激活变体中所有不再满足「限定」的魔之楔，并提示被移除的 MOD。
+ * 剔除主控激活变体中所有不再满足「限定」的魔之楔，并提示被移除的 MOD。
  * 武器更换后原 MOD 的限定（武器类别/伤害类型）可能已不匹配，继续保留会让构筑带上错误的加成。
+ * 只清理主控顶层配置：协战位有自己的武器与槽位，换主控武器不应动协战 MOD。
  * @param reasonKey 提示文案中说明触发原因（如「更换近战武器」）的 i18n 键
  * @returns 是否有 MOD 被剔除
  */
@@ -942,7 +989,7 @@ function stripIncompatibleMods(reasonKey: string) {
     const ctx = createModLimitContext()
     const removed: string[] = []
     MOD_SLOT_TYPES.forEach(type => {
-        removed.push(...stripIncompatibleSlots(activeModSlots(type), type, ctx))
+        removed.push(...stripIncompatibleSlots(mainModSlots(type), type, ctx))
     })
     // 非激活变体同样承载构筑数据（切回去即生效），一并清理
     charSettings.value.modVariants?.forEach(variant => {
@@ -969,21 +1016,21 @@ function setModLevel(type: ModSlotType, slotIndex: number, lv: number) {
 }
 
 /**
- * 切换激活的 MOD 变体（四个 MOD 编辑器共用同一份变体）。
+ * 切换 MODS 区当前上下文（主控 / 协战）激活的 MOD 变体。
  * @param variantIndex 变体索引（0/1/2 ↔ A/B/C）
  */
 function selectModVariant(variantIndex: number) {
-    if (variantIndex === charSettings.value.modVariantIndex) return
-    charSettings.value.modVariantIndex = variantIndex
+    if (variantIndex === modSettings.value.modVariantIndex) return
+    modSettings.value.modVariantIndex = variantIndex
     updateCharBuild()
 }
 
 /**
- * 写入当前激活变体的中枢魔之楔（光环）。
+ * 写入 MODS 区当前上下文激活变体的中枢魔之楔（光环）。
  * @param auraMod 中枢魔之楔 id
  */
 function setActiveAuraMod(auraMod: number) {
-    setModVariantAura(charSettings.value, auraMod)
+    setModVariantAura(modSettings.value, auraMod)
     updateCharBuild()
 }
 
@@ -991,7 +1038,7 @@ function setActiveAuraMod(auraMod: number) {
  * 追加一份 MOD 变体配置：以当前激活的变体为模板，并自动切换过去（A → A B → A B C）。
  */
 function appendModVariant() {
-    if (addModVariant(charSettings.value) === -1) return
+    if (addModVariant(modSettings.value) === -1) return
     updateCharBuild()
 }
 
@@ -999,7 +1046,7 @@ function appendModVariant() {
  * 移除末尾的 MOD 变体配置（仅当它是当前激活的变体时允许）。
  */
 function dropModVariant() {
-    if (!removeLastModVariant(charSettings.value)) return
+    if (!removeLastModVariant(modSettings.value)) return
     updateCharBuild()
 }
 
@@ -1694,6 +1741,12 @@ const MAIN_TAB_LABEL_KEYS: Record<string, string> = {
 /** 左栏当前上下文（ASCII key）：第二行与额外精通只切它，不回写 charTab */
 const leftTabKey = ref(MAIN_TAB_KEY_BY_NAME[charTab.value] ?? "main:char")
 
+//#region MODS 区上下文（主控四类槽位 + 协战角色 / 单武器共用一套编辑器）
+/** MODS 区编辑上下文所属构筑位：主控读顶层配置，协战读 assistN */
+const modSide = ref<"main" | AssistSide>("main")
+/** MODS 区上下文槽位类型（协战只有角色 / 近战 / 远程，四类口径与主控一致） */
+const modType = ref<ModSlotType>(toModSlotType(charTab.value) ?? "角色")
+
 /** 两个协战位的 facade（由 teamN / teamNWeapon / assistN 投影，纯函数） */
 const assistFacades = computed(() => ({
     assist1: getAssistFacade(charSettings.value, "assist1"),
@@ -1715,6 +1768,136 @@ const activeAssistBuild = computed(() => {
     const side = activeAssistSide.value
     if (!side || activeAssistPanel.value === "extra") return null
     return createAssistPanelBuild(charSettings.value, side, selectedCharId.value)
+})
+
+/**
+ * 协战位单武器槽对应的 MOD 槽位类型：按已装备武器落到近战 / 远程。
+ * @param side 协战位
+ * @returns 槽位类型；未装备武器时为 null
+ */
+function assistWeaponModType(side: AssistSide): ModSlotType | null {
+    const facade = assistFacades.value[side]
+    if (facade.meleeWeapon > 0) return "近战"
+    if (facade.rangedWeapon > 0) return "远程"
+    return null
+}
+
+/**
+ * 左栏页签 → MODS 区上下文。只有带魔之楔的页签返回结果：
+ * 额外精通、协战未选角色、协战未装备武器都保持当前上下文（与主控额外精通页签同口径）。
+ * @param key 左栏页签 key
+ * @returns MOD 上下文；null 表示该页签不改上下文
+ */
+function resolveModContext(key: string): { side: "main" | AssistSide; type: ModSlotType } | null {
+    const [prefix, panel] = key.split(":")
+    if (prefix === "main") {
+        const type = toModSlotType(
+            panel === "char" ? "角色" : panel === "melee" ? "近战" : panel === "ranged" ? "远程" : panel === "skillweapon" ? "同律" : ""
+        )
+        return type ? { side: "main", type } : null
+    }
+    if (prefix !== "assist1" && prefix !== "assist2") return null
+    if (panel === "char") return assistFacades.value[prefix].charId > 0 ? { side: prefix, type: "角色" } : null
+    if (panel === "weapon") {
+        const type = assistWeaponModType(prefix)
+        return type ? { side: prefix, type } : null
+    }
+    return null
+}
+
+/**
+ * 把页签对应的 MOD 上下文写入 MODS 区；该页签没有魔之楔时保持不变。
+ * @param key 左栏页签 key
+ */
+function applyModContext(key: string): void {
+    const context = resolveModContext(key)
+    if (!context) return
+    modSide.value = context.side
+    modType.value = context.type
+}
+
+/** MODS 区配置源：主控为顶层配置，协战为 assistN（各自持有角色 / 武器槽位与 A/B/C 变体） */
+const modSettings = computed(() => {
+    const side = modSide.value
+    if (side === "main") return charSettings.value
+    return charSettings.value[side]
+})
+
+/** MODS 区上下文对应的协战构筑（主控上下文为 null；未装备武器也构造，供槽位过滤 / 耐受口径使用） */
+const modAssistBuild = computed(() => {
+    const side = modSide.value
+    if (side === "main") return null
+    // 左栏正停在同一位协战面板时复用其构筑，避免重复构造
+    const panelBuild = activeAssistSide.value === side ? activeAssistBuild.value : null
+    return panelBuild ?? createAssistPanelBuild(charSettings.value, side, selectedCharId.value, { allowMissingWeapon: true })
+})
+
+/** MODS 区构筑：主控用页面构筑，协战用本位构筑（缺角色 / 构造异常时为空） */
+const modBuild = computed(() => (modSide.value === "main" ? charBuild.value : modAssistBuild.value))
+
+/** MODS 区实际编辑的槽位类型：同律继承近战 / 远程时落到被继承槽位（与既有编辑器口径一致） */
+const modEditorType = computed<ModSlotType>(() => {
+    if (modType.value !== "同律") return modType.value
+    const inherit = charBuild.value.skillWeapon?.inherit
+    if (inherit === "melee") return "近战"
+    if (inherit === "ranged") return "远程"
+    return "同律"
+})
+
+/** MODS 区耐受 / 极化标记按上下文构筑取，标题与极化标记随页签一起切换 */
+const modPolset = computed(() => modBuild.value?.getModCostTransfer(modType.value) ?? [])
+const modCostMax = computed(() => modBuild.value?.getModCostMax(modType.value) ?? 0)
+const modCap = computed(() => modBuild.value?.getModCap(modType.value) ?? 0)
+
+/** MODS 区标题：协战上下文前置构筑位标签，避免与主控共用标题时认错编辑对象 */
+const modSectionTitle = computed(() => {
+    const label = `${t("魔之楔")} (${modCostMax.value}/${modCap.value})`
+    return modSide.value === "main" ? label : `${t(getTranscendSideLabelKey(modSide.value))} · ${label}`
+})
+
+/** MODS 区槽位类型 → 候选过滤键 */
+const MOD_TYPE_KEY_BY_SLOT: Record<ModSlotType, ModTypeKey> = {
+    角色: "charMods",
+    近战: "meleeMods",
+    远程: "rangedMods",
+    同律: "skillMods",
+}
+
+/** MODS 区当前上下文的魔之楔列表（主控 / 协战各自的激活变体与特效等级口径） */
+const modEditorMods = computed(() => readMods(activeModSlots(modEditorType.value), contextModBuffLv))
+
+/** MODS 区当前上下文的候选魔之楔（按上下文构筑过滤可装备口径） */
+const modEditorOptions = computed(() => filterModOptionsBySlot(MOD_TYPE_KEY_BY_SLOT[modEditorType.value], modBuild.value))
+
+/**
+ * MODS 区空态提示：主控武器槽 / 同律继承槽未装备时没有可编辑的魔之楔；
+ * 协战位在角色被清空或单武器被卸下后同样只提示，避免写进无效上下文。
+ * @returns 提示文案；可编辑时为 null
+ */
+const modEditorHint = computed(() => {
+    const side = modSide.value
+    if (side !== "main") {
+        const facade = assistFacades.value[side]
+        if (facade.charId <= 0) return t("char-build.assist_mods_need_char")
+        if (modType.value !== "角色" && facade.meleeWeapon <= 0 && facade.rangedWeapon <= 0) {
+            return t("char-build.mods_need_weapon", { slot: t(modType.value) })
+        }
+        return null
+    }
+    if (modType.value === "近战" && meleeWeaponEmpty.value) return t("char-build.mods_need_weapon", { slot: t("近战") })
+    if (modType.value === "远程" && rangedWeaponEmpty.value) return t("char-build.mods_need_weapon", { slot: t("远程") })
+    if (modType.value === "同律" && skillWeaponInheritBaseEmpty.value) return t("char-build.skill_weapon_mods_hint")
+    return null
+})
+
+/** MODS 区导入码持有者：协战上下文按本位角色 / 单武器编解码，主控沿用构筑自身 */
+const modCodeOwner = computed<{ flag: "C" | "W"; id: number } | undefined>(() => {
+    const side = modSide.value
+    if (side === "main") return undefined
+    const facade = assistFacades.value[side]
+    if (modType.value === "角色") return facade.charId > 0 ? { flag: "C", id: facade.charId } : undefined
+    const weaponId = facade.meleeWeapon || facade.rangedWeapon
+    return weaponId > 0 ? { flag: "W", id: weaponId } : undefined
 })
 
 /** 当前协战面板的角色技能（有构筑时取构筑技能，保留技能替换） */
@@ -1861,13 +2044,14 @@ const charTabRows = computed<BuildTabRowItem[][]>(() => [
 ])
 
 /**
- * 切换左栏上下文：主控标准页签同步 charTab（MOD 编辑器口径），额外精通 / 协战只切 leftTabKey。
+ * 切换左栏上下文：主控标准页签同步 charTab（主控面板口径），并让 MODS 区跟随该页签的魔之楔上下文。
  * @param key 页签 key
  */
 function selectLeftTab(key: string): void {
     leftTabKey.value = key
     const mainTabName = MAIN_TAB_NAME_BY_KEY[key]
     if (mainTabName) charTab.value = mainTabName
+    applyModContext(key)
 }
 
 // charTab 被外部改写（tour / 旧入口）时，仅当左栏仍停在主控标准页签才同步 key，
@@ -1875,6 +2059,7 @@ function selectLeftTab(key: string): void {
 watch(charTab, value => {
     if (!MAIN_TAB_NAME_BY_KEY[leftTabKey.value]) return
     leftTabKey.value = MAIN_TAB_KEY_BY_NAME[value] ?? "main:char"
+    applyModContext(leftTabKey.value)
 })
 
 // 角色没有同律武器时第一行不渲染同律页签：仍停在该页签就回落到角色，避免左栏空白
@@ -1884,6 +2069,14 @@ watch(
         if (hasSkillWeapon || leftTabKey.value !== "main:skillweapon") return
         leftTabKey.value = "main:char"
         charTab.value = "角色"
+    }
+)
+
+// 协战单武器在近战 / 远程之间更换时，MODS 区跟随当前协战武器页签（页签本身不重选）
+watch(
+    () => `${assistWeaponModType("assist1")}|${assistWeaponModType("assist2")}`,
+    () => {
+        if (activeAssistPanel.value === "weapon") applyModContext(leftTabKey.value)
     }
 )
 
@@ -2041,6 +2234,17 @@ function toggleTranscend(): void {
 /** 装备 / 天赋编辑器的宿主 facade：角色与队伍取当前页面，emit 只写 `charSettings.transcend` */
 const transcendEditorSettings = computed(() => createTranscendEditorSettings(charSettings.value, selectedCharId.value))
 
+/** 装备词条特效条件勾选（EFFECTS 区）：主控装备中带 `条件勾选` 的暗金 BUFF */
+const gearEffectConditions = computed(() =>
+    collectGearEffectConditions({
+        transcend: charSettings.value.transcend,
+        effectConfig: charSettings.value.effectConfig,
+        side: "main",
+        charId: selectedCharId.value,
+        charElement: charBuild.value.char.属性,
+    })
+)
+
 /**
  * 写回某侧装备组（只替换 `transcend`，不写 facade 的 loadout 字段）。
  * @param side 构筑位
@@ -2117,7 +2321,7 @@ const transcendGainContext = computed(() =>
 const buildViewMode = useLocalStorage<"simple" | "pro">("char-build-view-mode", "simple")
 
 //#region 表达式字段拖拽 / 放置
-/** 拖拽状态：放置目标（目标函数卡 / 自定义变量）由 `TranscendTargetPanel` 自行注册，本页只渲染浮动标签与提示条 */
+/** 拖拽状态：放置目标（目标函数卡 / 自定义变量）由 `BuildTargetPanel` 自行注册，本页只渲染浮动标签与提示条 */
 const {
     payload: exprDragPayload,
     floatingPayload: exprFloatingPayload,
@@ -2457,7 +2661,7 @@ function replaceActiveModSlots(type: ModSlotType, slots: ([number, number] | nul
 }
 
 /**
- * 从游戏同步魔之楔到当前构筑（写入当前激活的变体）。
+ * 从游戏同步魔之楔到 MODS 区当前上下文（写入该上下文激活的变体）。
  * @param id 角色或武器 id
  * @param isWeapon 是否武器
  * @param isConWeapon 是否同律武器
@@ -2475,6 +2679,41 @@ async function syncModFromGame(id: number, isWeapon: boolean, isConWeapon: boole
     updateCharBuild()
     localStorage.setItem(`build.${selectedCharId.value}`, serializeCharSettings(charSettings.value))
     ui.showSuccessMessage(t("char-build.sync_success"))
+}
+
+/** 从游戏同步 MODS 区当前上下文（主控 / 协战）的魔之楔与中枢 */
+function syncContextMods(): void {
+    if (modSide.value === "main") {
+        if (modType.value === "角色") void syncModFromGame(charBuild.value.char.id, false)
+        else if (modType.value === "同律") void syncModFromGame(charBuild.value.char.id, false, true)
+        else {
+            const weapon = modType.value === "近战" ? charBuild.value.meleeWeapon : charBuild.value.rangedWeapon
+            if (!weapon.isEmpty) void syncModFromGame(weapon.id, true)
+        }
+        return
+    }
+    const facade = assistFacades.value[modSide.value]
+    if (modType.value === "角色") {
+        if (facade.charId > 0) void syncModFromGame(facade.charId, false)
+        return
+    }
+    const weaponId = facade.meleeWeapon || facade.rangedWeapon
+    if (weaponId > 0) void syncModFromGame(weaponId, true)
+}
+
+/**
+ * 导入码持有者与当前协战选择不一致且用户选择「替换」时，把协战角色 / 单武器换成代码持有者。
+ * @param owner 代码持有者
+ */
+function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
+    const side = modSide.value
+    if (side === "main") return
+    if (owner.flag === "C") {
+        selectAssistChar(side, owner.id)
+        return
+    }
+    const melee = weaponMap.get(owner.id)?.类型[0] === "近战"
+    updateAssistLoadout(side, melee ? { meleeWeapon: owner.id, rangedWeapon: 0 } : { meleeWeapon: 0, rangedWeapon: owner.id })
 }
 </script>
 
@@ -2855,7 +3094,7 @@ async function syncModFromGame(id: number, isWeapon: boolean, isConWeapon: boole
                             <!-- 词条：collapse-content 自带 overflow: clip，会裁掉高亮行的 outline/阴影；用 overflow-clip-margin 外扩裁剪边界（负 margin 会让透明盒压住上方滑条与下方箭头的点击区） -->
                             <div class="collapse p-1" :class="{ 'collapse-open': charDetailExpend }">
                                 <div class="space-y-1 collapse-content p-0 [overflow-clip-margin:12px]">
-                                    <CharAttrShow :attributes="attributes" :char-build="charBuild" />
+                                    <BuildAttrPanel :attributes="attributes" :char-build="charBuild" :resonance-gain="charSettings.resonanceGain" :source-names="sourceSideNames" />
                                 </div>
                             </div>
                             <div
@@ -3011,6 +3250,7 @@ async function syncModFromGame(id: number, isWeapon: boolean, isConWeapon: boole
                             :char-build="activeAssistBuild"
                             :attributes="activeAssistAttributes"
                             :resonance-gain="charSettings.resonanceGain"
+                            :source-names="sourceSideNames"
                             :exclude-ids="getAssistExcludeIds('assist1')"
                             @update="updateAssistLoadout('assist1', $event)"
                             @select-char="selectAssistChar('assist1', $event)"
@@ -3022,6 +3262,7 @@ async function syncModFromGame(id: number, isWeapon: boolean, isConWeapon: boole
                             :char-build="activeAssistBuild"
                             :attributes="activeAssistAttributes"
                             :resonance-gain="charSettings.resonanceGain"
+                            :source-names="sourceSideNames"
                             @update="updateAssistLoadout('assist1', $event)"
                         />
                         <CharExtraMasteryPanel
@@ -3040,6 +3281,7 @@ async function syncModFromGame(id: number, isWeapon: boolean, isConWeapon: boole
                             :char-build="activeAssistBuild"
                             :attributes="activeAssistAttributes"
                             :resonance-gain="charSettings.resonanceGain"
+                            :source-names="sourceSideNames"
                             :exclude-ids="getAssistExcludeIds('assist2')"
                             @update="updateAssistLoadout('assist2', $event)"
                             @select-char="selectAssistChar('assist2', $event)"
@@ -3051,6 +3293,7 @@ async function syncModFromGame(id: number, isWeapon: boolean, isConWeapon: boole
                             :char-build="activeAssistBuild"
                             :attributes="activeAssistAttributes"
                             :resonance-gain="charSettings.resonanceGain"
+                            :source-names="sourceSideNames"
                             @update="updateAssistLoadout('assist2', $event)"
                         />
                         <CharExtraMasteryPanel
@@ -3274,123 +3517,46 @@ async function syncModFromGame(id: number, isWeapon: boolean, isConWeapon: boole
                             </div>
                         </CollapsibleSection>
 
-                        <!-- MOD配置区域 -->
-                        <!-- 角色MOD -->
+                        <!-- MOD配置区域：一个编辑器服务全部上下文，槽位 / 构筑 / 变体 / 导入导出都随左栏页签切换（主控四类槽位 + 协战角色与单武器） -->
                         <CollapsibleSection
                             data-tour="char-mods"
                             number="04"
                             kicker="MODS"
-                            :title="`${$t('魔之楔')} (${charBuild.getModCostMax(charTab)}/${charBuild.getModCap(charTab)})`"
-                            :badge="$t('char-build.mod_count', { count: charBuild.getModCostTransfer(charTab).length })"
+                            :title="modSectionTitle"
+                            :badge="$t('char-build.mod_count', { count: modPolset.length })"
                             :is-open="!collapsedSections.mods"
                             lazy
                             @toggle="toggleSection('mods')"
                         >
-                            <div class="mt-2">
+                            <div class="mt-2" :data-mod-context="`${modSide}:${modType}`">
+                                <!-- 可编辑时渲染编辑器；主控武器槽 / 同律继承槽为空时改为提示 -->
                                 <ModEditer
-                                    v-if="charTab === '角色'"
-                                    :mods="selectedCharMods"
-                                    :mod-options="filterModOptionsBySlot('charMods')"
-                                    :char-build="charBuild"
+                                    v-if="!modEditorHint"
+                                    :mods="modEditorMods"
+                                    :mod-options="modEditorOptions"
+                                    :char-build="modBuild ?? undefined"
                                     :aura-mod="activeAuraMod"
-                                    type="角色"
-                                    :polset="charBuild.getModCostTransfer(charTab)"
+                                    :type="modEditorType"
+                                    :polset="modPolset"
                                     :variant-index="activeModVariant"
                                     :variant-count="modVariantCount"
-                                    @remove-mod="removeMod($event, '角色')"
-                                    @select-mod="selectMod('角色', $event[0], $event[1], $event[2])"
-                                    @level-change="setModLevel('角色', $event[0], $event[1])"
+                                    :code-owner="modCodeOwner"
+                                    @remove-mod="removeMod($event, modEditorType)"
+                                    @select-mod="selectMod(modEditorType, $event[0], $event[1], $event[2])"
+                                    @level-change="setModLevel(modEditorType, $event[0], $event[1])"
                                     @select-aura-mod="setActiveAuraMod($event)"
-                                    @swap-mods="(index1: number, index2: number) => swapMods(index1, index2, '角色')"
+                                    @swap-mods="(index1: number, index2: number) => swapMods(index1, index2, modEditorType)"
                                     @variant-select="selectModVariant"
                                     @variant-add="appendModVariant"
                                     @variant-remove="dropModVariant"
-                                    @sync="syncModFromGame(charBuild.char.id, false)"
+                                    @import-owner="replaceAssistModOwner"
+                                    @sync="syncContextMods()"
                                 />
-
-                                <!-- 近战武器MOD -->
-                                <ModEditer
-                                    v-if="
-                                    (charTab === '近战' || (charTab === '同律' && charBuild.skillWeapon?.inherit === 'melee')) &&
-                                    !meleeWeaponEmpty
-                                "
-                                    :mods="selectedMeleeMods"
-                                    :mod-options="filterModOptionsBySlot('meleeMods')"
-                                    :char-build="charBuild"
-                                    type="近战"
-                                    :polset="charBuild.getModCostTransfer(charTab)"
-                                    :variant-index="activeModVariant"
-                                    :variant-count="modVariantCount"
-                                    @remove-mod="removeMod($event, '近战')"
-                                    @select-mod="selectMod('近战', $event[0], $event[1], $event[2])"
-                                    @level-change="setModLevel('近战', $event[0], $event[1])"
-                                    @swap-mods="(index1: number, index2: number) => swapMods(index1, index2, '近战')"
-                                    @variant-select="selectModVariant"
-                                    @variant-add="appendModVariant"
-                                    @variant-remove="dropModVariant"
-                                    @sync="syncModFromGame(charBuild.meleeWeapon.id, true)"
-                                />
-
-                                <!-- 远程武器MOD -->
-                                <ModEditer
-                                    v-if="
-                                    (charTab === '远程' || (charTab === '同律' && charBuild.skillWeapon?.inherit === 'ranged')) &&
-                                    !rangedWeaponEmpty
-                                "
-                                    :mods="selectedRangedMods"
-                                    :mod-options="filterModOptionsBySlot('rangedMods')"
-                                    :char-build="charBuild"
-                                    type="远程"
-                                    :polset="charBuild.getModCostTransfer(charTab)"
-                                    :variant-index="activeModVariant"
-                                    :variant-count="modVariantCount"
-                                    @remove-mod="removeMod($event, '远程')"
-                                    @select-mod="selectMod('远程', $event[0], $event[1], $event[2])"
-                                    @level-change="setModLevel('远程', $event[0], $event[1])"
-                                    @swap-mods="(index1: number, index2: number) => swapMods(index1, index2, '远程')"
-                                    @variant-select="selectModVariant"
-                                    @variant-add="appendModVariant"
-                                    @variant-remove="dropModVariant"
-                                    @sync="syncModFromGame(charBuild.rangedWeapon.id, true)"
-                                />
-
-                                <!-- 同律武器MOD -->
-                                <ModEditer
-                                    v-if="charTab === '同律' && !charBuild.skillWeapon?.inherit"
-                                    :mods="selectedSkillWeaponMods"
-                                    :mod-options="filterModOptionsBySlot('skillMods')"
-                                    :char-build="charBuild"
-                                    type="同律"
-                                    :polset="charBuild.getModCostTransfer(charTab)"
-                                    :variant-index="activeModVariant"
-                                    :variant-count="modVariantCount"
-                                    @remove-mod="removeMod($event, '同律')"
-                                    @select-mod="selectMod('同律', $event[0], $event[1], $event[2])"
-                                    @level-change="setModLevel('同律', $event[0], $event[1])"
-                                    @swap-mods="(index1: number, index2: number) => swapMods(index1, index2, '同律')"
-                                    @variant-select="selectModVariant"
-                                    @variant-add="appendModVariant"
-                                    @variant-remove="dropModVariant"
-                                    @sync="syncModFromGame(charBuild.char.id, false, true)"
-                                />
-                                <!-- 未装备武器时的MOD提示 -->
                                 <p
-                                    v-if="charTab === '近战' && meleeWeaponEmpty"
+                                    v-else
                                     class="rounded-xs border border-dashed border-base-content/15 px-3 py-2.5 text-xs text-base-content/50"
                                 >
-                                    {{ $t("char-build.mods_need_weapon", { slot: $t("近战") }) }}
-                                </p>
-                                <p
-                                    v-if="charTab === '远程' && rangedWeaponEmpty"
-                                    class="rounded-xs border border-dashed border-base-content/15 px-3 py-2.5 text-xs text-base-content/50"
-                                >
-                                    {{ $t("char-build.mods_need_weapon", { slot: $t("远程") }) }}
-                                </p>
-                                <p
-                                    v-if="charTab === '同律' && skillWeaponInheritBaseEmpty"
-                                    class="rounded-xs border border-dashed border-base-content/15 px-3 py-2.5 text-xs text-base-content/50"
-                                >
-                                    {{ $t("char-build.skill_weapon_mods_hint") }}
+                                    {{ modEditorHint }}
                                 </p>
                             </div>
                         </CollapsibleSection>
@@ -3443,11 +3609,11 @@ async function syncModFromGame(id: number, isWeapon: boolean, isConWeapon: boole
 
                         <!-- MODBUFF列表 -->
                         <CollapsibleSection
-                            v-if="charBuild.modsWithWeapons.some(v => v.buff)"
+                            v-if="charBuild.modsWithWeapons.some(v => v.buff) || gearEffectConditions.length"
                             number="07"
                             kicker="EFFECTS"
                             :title="$t('char-build.special_effect_config')"
-                            :badge="charBuild.modsWithWeapons.filter(v => v.buff).length"
+                            :badge="charBuild.modsWithWeapons.filter(v => v.buff).length + gearEffectConditions.length"
                             :is-open="!collapsedSections.effects"
                             lazy
                             @toggle="toggleSection('effects')"
@@ -3459,6 +3625,7 @@ async function syncModFromGame(id: number, isWeapon: boolean, isConWeapon: boole
                                     :char-build="charBuild"
                                     :use-global="charSettings.useGlobal"
                                     :char-settings="charSettings"
+                                    :gear-effects="gearEffectConditions"
                                     @update:use-global="charSettings.useGlobal = $event"
                                 />
                             </div>

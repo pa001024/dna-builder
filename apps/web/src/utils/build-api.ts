@@ -6,6 +6,8 @@ import {
     CHAR_SKILL_LEVEL_BASE_MAX,
     CHAR_SKILL_LEVEL_MIN,
     createDefaultCharSettings,
+    getModVariantAura,
+    getModVariantCount,
     getModVariantIndex,
     getModVariantLetter,
     getModVariantSlots,
@@ -35,7 +37,8 @@ import {
 } from "@/data"
 import { createBuffSelectContext, isBuffSelectable } from "@/data/buffFilter"
 import { CharBuild } from "@/data/CharBuild"
-import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
+import { createAssistBuildFromSettings, createCharBuildFromSettings } from "@/data/CharBuildHelper"
+import type { AssistCharSettings } from "@/data/charSettings"
 import { charMap, modEffectMap, modMap, monsterData, monsterMap, petMap, weaponEffectMap, weaponMap, weaponNameMap } from "@/data/d"
 import petData, { petEntrys } from "@/data/d/pet.data"
 import type { Buff } from "@/data/data-types"
@@ -44,9 +47,11 @@ import { isPetRelatedBuffName, normalizeTraitSlots, TRAIT_MAX_LEVEL, TRAIT_SLOT_
 import type { useInvStore } from "@/store/inv"
 import type {
     ApiResult,
+    AssistState,
     BuffEntry,
     BuffView,
     BuildApi,
+    BuildSide,
     BuildState,
     CharBuildView,
     CharEntry,
@@ -112,6 +117,27 @@ const MOD_TYPE_KEY: Record<ModType, ModTypeKey> = {
     同律: "skillMods",
 }
 const RESONANCE_STEPS = [0, 0.5, 1, 1.5, 2, 2.5, 3]
+const SIDE_LABELS: Record<BuildSide, string> = { main: "主控", assist1: "1 号协战", assist2: "2 号协战" }
+
+/** 主控 / 协战共有的、可被同一套写入方法编辑的配置形状 */
+type SideSettings = CharSettings | AssistCharSettings
+
+function isAssistSide(side: BuildSide): side is "assist1" | "assist2" {
+    return side === "assist1" || side === "assist2"
+}
+
+/** 协战位在 CharSettings 上的四个关联键 */
+function teamKeysOf(side: "assist1" | "assist2") {
+    return side === "assist1"
+        ? ({ char: "team1", weapon: "team1Weapon", build: "team1Build", variant: "team1BuildVariant" } as const)
+        : ({ char: "team2", weapon: "team2Weapon", build: "team2Build", variant: "team2BuildVariant" } as const)
+}
+
+/** 任意 id 形状归一化为正整数，`"-"` / 0 / 非法值为 0 */
+function toPositiveId(value: unknown): number {
+    const id = Number(value)
+    return Number.isFinite(id) && id > 0 ? Math.round(id) : 0
+}
 
 function fail(error: string): ApiResult {
     return { ok: false, error, message: error }
@@ -153,7 +179,7 @@ function toEffectEntry(source: "mod" | "weapon", id: number, item: Buff, owner: 
         // 已有手写描述优先采用，只在缺失时回退到武器 `熔炼` / MOD `效果` 模板
         描述: item.描述 || 描述,
         maxLevel: item.mx || 1,
-        ...(typeof item.限定 === "string" ? { 限定: item.限定 } : {}),
+        ...(item.条件?.属性 ? { 属性: item.条件.属性 } : {}),
     }
 }
 
@@ -300,9 +326,63 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
         return host.charBuild.value?.char?.属性 ?? charById.get(currentCharId())?.属性 ?? ""
     }
 
-    /** 当前构筑的 BUFF 可选性上下文（与配装页 BUFF 面板同口径） */
-    function buffSelectContext() {
+    /** 协战位角色 id；未配置为 0 */
+    function assistCharId(side: "assist1" | "assist2"): number {
+        return toPositiveId(host.charSettings.value[teamKeysOf(side).char])
+    }
+
+    /** 协战位单武器 id；未配置为 0 */
+    function assistWeaponId(side: "assist1" | "assist2"): number {
+        return toPositiveId(host.charSettings.value[teamKeysOf(side).weapon])
+    }
+
+    /** 指定构筑位的可写配置对象 */
+    function sideSettings(side: BuildSide): SideSettings {
+        return isAssistSide(side) ? host.charSettings.value[side] : host.charSettings.value
+    }
+
+    /** 指定构筑位的角色属性（元素）；协战未选角色时为空串 */
+    function sideElm(side: BuildSide): string {
+        if (!isAssistSide(side)) return currentCharElm()
+        return charMap.get(assistCharId(side))?.属性 ?? ""
+    }
+
+    /**
+     * 指定构筑位的校验用构筑实例。
+     * 主控直接复用页面构筑；协战按 `assistN` 重建，MOD 编辑路径允许未装备武器。
+     */
+    function sideBuild(side: BuildSide, options: { allowMissingWeapon?: boolean } = {}): CharBuild | null {
+        if (!isAssistSide(side)) {
+            return host.charBuild.value
+        }
+        if (!assistCharId(side)) {
+            return null
+        }
+        return (
+            createAssistBuildFromSettings(host.charSettings.value, side, undefined, {
+                mainCharId: currentCharId(),
+                allowMissingWeapon: options.allowMissingWeapon === true,
+            }) ?? null
+        )
+    }
+
+    /** 指定构筑位的 BUFF 可选性上下文（与配装页 BUFF 面板同口径；协战按本位角色 / 武器过滤） */
+    function buffSelectContext(side: BuildSide = "main") {
         const settings = host.charSettings.value
+        if (isAssistSide(side)) {
+            const other = side === "assist1" ? "assist2" : "assist1"
+            return createBuffSelectContext({
+                charElm: sideElm(side),
+                mainIds: [assistCharId(side), assistWeaponId(side)].filter(id => id > 0),
+                phantomIds: [
+                    currentCharId(),
+                    settings.meleeWeapon,
+                    settings.rangedWeapon,
+                    assistCharId(other),
+                    assistWeaponId(other),
+                ].filter(id => id > 0),
+            })
+        }
         return createBuffSelectContext({
             charElm: currentCharElm(),
             mainIds: [currentCharId(), settings.meleeWeapon, settings.rangedWeapon].filter(id => id > 0),
@@ -315,12 +395,17 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
         })
     }
 
-    /** 当前构筑里带特效的件与生效等级（口径与 createCharBuildFromSettings 一致：useGlobal 走背包，否则走构筑本地配置；中枢不参与） */
-    function equippedEffectLevels(): EffectLevelView[] {
-        const settings = host.charSettings.value
+    /**
+     * 某个构筑位里带特效的件与生效等级（口径与 createCharBuildFromSettings 一致：
+     * useGlobal 走背包，否则走本位 effectConfig；中枢不参与）。
+     * @param settings 主控 / 协战配置
+     * @param elm 该构筑位的角色属性（武器特效限定用）
+     * @param weaponIds 该构筑位的武器 id 列表（主控两把 / 协战一把 / 未装备为空）
+     * @returns 生效等级条目
+     */
+    function effectLevelsFor(settings: SideSettings, elm: string, weaponIds: number[]): EffectLevelView[] {
         const useGlobal = settings.useGlobal
         const effectConfig = settings.effectConfig
-        const elm = currentCharElm()
         const out: EffectLevelView[] = []
         const seenMods = new Set<number>()
         for (const type of MOD_TYPES) {
@@ -339,7 +424,7 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
                 })
             }
         }
-        for (const weaponId of [settings.meleeWeapon, settings.rangedWeapon]) {
+        for (const weaponId of weaponIds) {
             const entry = weaponEffectMap.get(weaponId)
             if (!entry) {
                 continue
@@ -430,6 +515,7 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
     /**
      * 校验单个 MOD 能否装入指定槽位：失败返回给模型的中文原因，成功返回 null。
      * 口径与选装弹窗 / 自动构筑共用 CharBuild 原生能力，杜绝「不该装的装上」。
+     * @param build 目标构筑位的构筑实例（主控或协战）
      * @param raw 候选 MOD 原始数据
      * @param key CharBuild 槽位键
      * @param typeLabel 展示用槽位名
@@ -437,12 +523,12 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
      * @returns 失败原因；可装返回 null
      */
     function checkModEquipable(
+        build: CharBuild | null,
         raw: (typeof modData)[number],
         key: ModTypeKey,
         typeLabel: ModType,
         siblingRaws: ((typeof modData)[number] | null)[]
     ): string | null {
-        const build = host.charBuild.value
         if (!build) return "构筑尚未就绪，请先选定角色"
         if (raw.系列 === "羽蛇") return `「${raw.名称}」是中枢光环（羽蛇系列），不能装入普通槽位，请用 build.aura 设置`
         if (!build.isModSlotCompatible(raw, key)) {
@@ -483,9 +569,73 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
         return null
     }
 
-    function writeMods(type: ModType, list: ({ name?: string; id?: number; level?: number } | null)[], variant?: string): ApiResult {
-        const index = variant ? getModVariantIndex(variant) : host.charSettings.value.modVariantIndex
-        const slots = getModVariantSlots(host.charSettings.value, type, index)
+    /** 指定构筑位某个槽位类型在当前激活变体下的槽位视图 */
+    function readModViews(settings: SideSettings): Record<ModType, ModSlotView[]> {
+        const mods = {} as Record<ModType, ModSlotView[]>
+        for (const type of MOD_TYPES) {
+            const slots = getModVariantSlots(settings, type)
+            mods[type] = Array.from({ length: MOD_SLOT_COUNTS[type] }, (_, position): ModSlotView => {
+                const slot = slots[position]
+                return {
+                    index: position,
+                    id: slot ? slot[0] : null,
+                    name: slot ? (modMap.get(slot[0])?.名称 ?? `#${slot[0]}`) : null,
+                    level: slot ? slot[1] : null,
+                }
+            })
+        }
+        return mods
+    }
+
+    /**
+     * 校验协战位的 MOD 编辑上下文：角色 / 武器是否存在，以及武器类型与槽位是否匹配。
+     * @param side 协战位
+     * @param type 目标槽位类型
+     * @returns 失败原因；可编辑返回 null
+     */
+    function checkAssistModContext(side: "assist1" | "assist2", type: ModType): string | null {
+        const label = SIDE_LABELS[side]
+        if (!assistCharId(side)) {
+            return `${label}还没选角色，先用 build.team({ slot: ${side === "assist1" ? 1 : 2}, char: "..." })`
+        }
+        if (type === "角色") {
+            return null
+        }
+        const weaponId = assistWeaponId(side)
+        if (!weaponId) {
+            return `${label}还没装备武器，先用 build.weapon({ slot: "melee" / "ranged", name: "...", side: "${side}" })`
+        }
+        const weaponType = weaponMap.get(weaponId)?.类型[0]
+        if (type === "近战" && weaponType !== "近战") {
+            return `${label}装备的是${weaponType}武器，不能装近战 MOD`
+        }
+        if (type === "远程" && weaponType !== "远程") {
+            return `${label}装备的是${weaponType}武器，不能装远程 MOD`
+        }
+        return null
+    }
+
+    function writeMods(
+        side: BuildSide,
+        type: ModType,
+        list: ({ name?: string; id?: number; level?: number } | null)[],
+        variant?: string
+    ): ApiResult {
+        const target = sideSettings(side)
+        const label = SIDE_LABELS[side]
+        const index = variant ? getModVariantIndex(variant) : target.modVariantIndex
+        if (index >= getModVariantCount(target)) {
+            return fail(
+                `${label}没有配置 ${getModVariantLetter(index)}，先 build.addVariant(${isAssistSide(side) ? `"${side}"` : ""}) 再写入`
+            )
+        }
+        if (isAssistSide(side)) {
+            const contextError = checkAssistModContext(side, type)
+            if (contextError) {
+                return fail(contextError)
+            }
+        }
+        const slots = getModVariantSlots(target, type, index)
         const next: ([number, number] | null)[] = Array.from({ length: MOD_SLOT_COUNTS[type] }, (_, position) => {
             const item = list[position]
             if (!item) {
@@ -515,39 +665,29 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
 
         // 整批写入同样逐项过可装备校验：后项能看到前项的占用，同批内的互斥也在口径内
         const key = MOD_TYPE_KEY[type]
+        const build = sideBuild(side, { allowMissingWeapon: isAssistSide(side) })
+        if (!build) {
+            return fail(`${label}的构筑尚未就绪（检查角色与武器）`)
+        }
         const accepted: (typeof modData)[number][] = []
         for (const raw of next) {
             if (!raw) continue
             const resolved = modMap.get(raw[0])
             if (!resolved) continue
-            const reason = checkModEquipable(resolved, key, type, accepted)
+            const reason = checkModEquipable(build, resolved, key, type, accepted)
             if (reason) return fail(reason)
             accepted.push(resolved)
         }
 
         slots.splice(0, slots.length, ...(next as ModSlot[]))
-        record(`${type}MOD${variant ? `（配置 ${getModVariantLetter(index)}）` : ""} 设为 ${names.join("、") || "（全空）"}`)
-        return ok(`${type}MOD 已更新：${names.join("、") || "（全空）"}`, damage())
+        record(`${label} ${type}MOD${variant ? `（配置 ${getModVariantLetter(index)}）` : ""} 设为 ${names.join("、") || "（全空）"}`)
+        return ok(`${label} ${type}MOD 已更新：${names.join("、") || "（全空）"}`, damage())
     }
 
     function state(): BuildState {
         const settings = host.charSettings.value
         const build = host.charBuild.value
         const charId = build?.char?.id ?? charByName.get(host.selectedChar.value)?.id ?? 0
-        const mods = {} as BuildState["mods"]
-
-        for (const type of MOD_TYPES) {
-            const slots = getModVariantSlots(settings, type)
-            mods[type] = Array.from({ length: MOD_SLOT_COUNTS[type] }, (_, position): ModSlotView => {
-                const slot = slots[position]
-                return {
-                    index: position,
-                    id: slot ? slot[0] : null,
-                    name: slot ? (modMap.get(slot[0])?.名称 ?? `#${slot[0]}`) : null,
-                    level: slot ? slot[1] : null,
-                }
-            })
-        }
 
         const pet = petMap.get(settings.petId)
         const aura = modMap.get(settings.auraMod)
@@ -566,7 +706,7 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             useGlobal: settings.useGlobal,
             timelineDPS: settings.timelineDPS,
             variant: getModVariantLetter(settings.modVariantIndex),
-            variantCount: 1 + (settings.modVariants?.length ?? 0),
+            variantCount: getModVariantCount(settings),
             aura: aura ? { id: aura.id, name: aura.名称 } : null,
             melee: {
                 id: settings.meleeWeapon,
@@ -580,7 +720,7 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
                 level: settings.rangedWeaponLevel,
                 refine: settings.rangedWeaponRefine,
             },
-            mods,
+            mods: readModViews(settings),
             pet: pet
                 ? {
                       id: settings.petId,
@@ -601,7 +741,7 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             }),
             buffs: settings.buffs.map(([name, level, coverage]): BuffView => ({ name, level, coverage: coverage ?? 1 })),
             customBuff: settings.customBuff.map(([property, value]) => ({ property, value })),
-            effects: equippedEffectLevels(),
+            effects: effectLevelsFor(settings, currentCharElm(), [settings.meleeWeapon, settings.rangedWeapon]),
             team: {
                 1: readTeam(1, settings),
                 2: readTeam(2, settings),
@@ -621,20 +761,110 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
     }
 
     function readTeam(slot: 1 | 2, settings: CharSettings): BuildState["team"][1] {
-        const charKey = slot === 1 ? "team1" : "team2"
-        const weaponKey = slot === 1 ? "team1Weapon" : "team2Weapon"
-        const buildKey = slot === 1 ? "team1Build" : "team2Build"
-        const variantKey = slot === 1 ? "team1BuildVariant" : "team2BuildVariant"
-        const charId = settings[charKey]
-        const weaponId = settings[weaponKey]
+        const side = slot === 1 ? "assist1" : "assist2"
+        const keys = teamKeysOf(side)
+        const charId = toPositiveId(settings[keys.char])
+        const weaponId = toPositiveId(settings[keys.weapon])
 
         return {
             slot,
-            char: typeof charId === "number" ? (charById.get(charId)?.名称 ?? `#${charId}`) : null,
-            weapon: typeof weaponId === "number" ? (weaponMap.get(weaponId)?.名称 ?? `#${weaponId}`) : null,
-            build: settings[buildKey] === "-" ? null : settings[buildKey],
-            variant: settings[variantKey],
+            char: charId ? (charById.get(charId)?.名称 ?? `#${charId}`) : null,
+            weapon: weaponId ? (weaponMap.get(weaponId)?.名称 ?? `#${weaponId}`) : null,
+            build: settings[keys.build] === "-" ? null : settings[keys.build],
+            variant: settings[keys.variant],
+            assist: readAssistState(slot),
         }
+    }
+
+    /** 读取协战位的完整配置快照（角色 / 武器 / 变体 / MOD / BUFF / 特效 / 目标函数） */
+    function readAssistState(slot: 1 | 2): AssistState {
+        const side = slot === 1 ? "assist1" : "assist2"
+        const keys = teamKeysOf(side)
+        const settings = host.charSettings.value
+        const assist = settings[side]
+        const charId = toPositiveId(settings[keys.char])
+        const weaponId = toPositiveId(settings[keys.weapon])
+        const char = charId ? charById.get(charId) : undefined
+        const weapon = weaponId ? weaponMap.get(weaponId) : undefined
+        const auraId = getModVariantAura(assist)
+        const aura = auraId ? modMap.get(auraId) : undefined
+
+        return {
+            slot,
+            char: char?.名称 ?? null,
+            charId,
+            charLevel: assist.charLevel,
+            skillLevel: [...assist.charSkillLevel] as [number, number, number],
+            enabled: assist.enabled,
+            weapon: weaponId
+                ? { id: weaponId, name: weapon?.名称 ?? `#${weaponId}`, level: assist.weaponLevel, refine: assist.weaponRefine }
+                : null,
+            aura: aura ? { id: aura.id, name: aura.名称 } : null,
+            variant: getModVariantLetter(assist.modVariantIndex),
+            variantCount: getModVariantCount(assist),
+            mods: readModViews(assist),
+            buffs: assist.buffs.map(([name, level, coverage]): BuffView => ({ name, level, coverage: coverage ?? 1 })),
+            customBuff: assist.customBuff.map(([property, value]) => ({ property, value })),
+            effects: effectLevelsFor(assist, sideElm(side), weaponId ? [weaponId] : []),
+            base: assist.baseName,
+            target: assist.targetFunction,
+            variables: assist.customVariables.map(([name, expression]) => ({ name, expression })),
+            extraMastery: assist.extraMastery,
+            useGlobal: assist.useGlobal,
+        }
+    }
+
+    /** 合并并去重 BUFF：同名只保留一条，并保留覆盖率（与配装页 dedupeBuffs 同口径） */
+    function dedupeBuffs(buffs: [string, number, number?][]): [string, number, number?][] {
+        const unique = new Map<string, [number, number?]>()
+        for (const [name, level, coverage] of buffs) {
+            if (level <= 0) continue
+            const previousCoverage = unique.get(name)?.[1]
+            const nextCoverage = coverage ?? previousCoverage
+            unique.set(name, nextCoverage === undefined ? [level] : [level, nextCoverage])
+        }
+        return [...unique.entries()].map(([name, [level, coverage]]) => (coverage === undefined ? [name, level] : [name, level, coverage]))
+    }
+
+    /** 页面保存的队友 BUFF 等级偏好（`teamBuffLvs`）；测试 / 无 localStorage 时为空 */
+    function readTeamBuffLevels(): Record<string, number> {
+        if (typeof localStorage === "undefined") return {}
+        try {
+            const parsed = JSON.parse(localStorage.getItem("teamBuffLvs") ?? "{}")
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, number>) : {}
+        } catch {
+            return {}
+        }
+    }
+
+    /**
+     * 换协战角色 / 武器后同步主控的队友来源 BUFF：移除旧来源，按上限加入新来源。
+     * 与配装页 `applyTeamBuffChanges` 同口径，避免换人后留下不属于新队友的旧 BUFF。
+     * @param changes 每项为 `[新 id, 旧 id]`，`"-"` 表示该侧未配置
+     */
+    function applyTeamBuffChanges(changes: [number | "-", number | "-"][]): void {
+        const settings = host.charSettings.value
+        const removals = changes.map(([, oldValue]) => oldValue).filter((value): value is number => typeof value === "number")
+        const additions = changes.map(([newValue]) => newValue).filter((value): value is number => typeof value === "number")
+        if (!removals.length && !additions.length) return
+        const ctx = buffSelectContext("main")
+        const levels = readTeamBuffLevels()
+        const kept = settings.buffs.filter(([name]) => {
+            const sourceId = buffByName.get(name)?.id
+            return !removals.some(oldValue => (sourceId !== undefined ? sourceId === oldValue : name.includes(String(oldValue))))
+        })
+        for (const added of additions) {
+            for (const buff of buffData) {
+                if (buff.id !== added || isPetRelatedBuffName(buff.名称) || !isBuffSelectable(buff, ctx)) {
+                    continue
+                }
+                const level = levels[buff.名称] || buff.mx || 1
+                if (level > 0) {
+                    kept.push([buff.名称, level])
+                }
+            }
+        }
+        settings.buffs = dedupeBuffs(kept)
     }
 
     const api: BuildApi = {
@@ -665,7 +895,8 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
 
         async level(input) {
             checkDeadline()
-            const settings = host.charSettings.value
+            const side = input.side ?? "main"
+            const settings = sideSettings(side)
             if (input.char !== undefined) {
                 settings.charLevel = clamp(Math.round(input.char), 1, 80)
             }
@@ -677,12 +908,52 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
                 if (input.passive !== undefined) next[2] = clamp(Math.round(input.passive), CHAR_SKILL_LEVEL_MIN, CHAR_SKILL_LEVEL_BASE_MAX)
                 settings.charSkillLevel = next
             }
-            record(`等级设为 角色${settings.charLevel} 技能${settings.charSkillLevel}`)
-            return ok(`角色等级 ${settings.charLevel}，技能等级 ${settings.charSkillLevel}`, damage())
+            const label = SIDE_LABELS[side]
+            record(`${label}等级设为 角色${settings.charLevel} 技能${settings.charSkillLevel}`)
+            return ok(`${label}等级 ${settings.charLevel}，技能等级 ${settings.charSkillLevel}`, damage())
         },
 
         async settings(input) {
             checkDeadline()
+            const side = input.side ?? "main"
+            const label = SIDE_LABELS[side]
+
+            if (isAssistSide(side)) {
+                const globalOnly = [
+                    input.hpPercent !== undefined ? "血量" : "",
+                    input.resonanceGain !== undefined ? "和鸣增益" : "",
+                    input.isRouge !== undefined ? "Rouge" : "",
+                    input.imbalance !== undefined ? "失衡" : "",
+                    input.timelineDPS !== undefined ? "时间轴 DPS" : "",
+                ].filter(Boolean)
+                if (globalOnly.length) {
+                    return fail(`协战位不单独设置${globalOnly.join("、")}（继承主控），只能改 extraMastery / useGlobal / enabled`)
+                }
+                const assist = host.charSettings.value[side]
+                const touched: string[] = []
+                if (input.extraMastery !== undefined) {
+                    assist.extraMastery = input.extraMastery
+                    touched.push(`额外精通${input.extraMastery || "无"}`)
+                }
+                if (input.useGlobal !== undefined) {
+                    assist.useGlobal = input.useGlobal === true
+                    touched.push(`全局背包特效${assist.useGlobal ? "开" : "关"}`)
+                }
+                if (input.enabled !== undefined) {
+                    assist.enabled = input.enabled === true
+                    touched.push(`参与合计${assist.enabled ? "开" : "关"}`)
+                }
+                if (!touched.length) {
+                    return fail("没有给出要修改的字段")
+                }
+                record(`${label}设置：${touched.join("、")}`)
+                return ok(`${label}已更新 ${touched.join("、")}`, damage())
+            }
+
+            if (input.enabled !== undefined) {
+                return fail("enabled 只用于协战位；主控目标参与开关请用 raw() 改 mainTargetEnabled")
+            }
+
             const settings = host.charSettings.value
             const touched: string[] = []
 
@@ -732,6 +1003,29 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             if (!weapon) {
                 return fail(`找不到武器「${input.name ?? input.id}」，请用 build.data.weapons({ keyword }) 查准确名称`)
             }
+            const side = input.side ?? "main"
+
+            if (isAssistSide(side)) {
+                const label = SIDE_LABELS[side]
+                if (!assistCharId(side)) {
+                    return fail(`${label}还没选角色，先用 build.team({ slot: ${side === "assist1" ? 1 : 2}, char: "..." })`)
+                }
+                const actualSlot = weapon.类型[0] === "近战" ? "melee" : "ranged"
+                if (input.slot !== actualSlot) {
+                    return fail(`「${weapon.名称}」是${weapon.类型[0]}武器，slot 应填 "${actualSlot}"`)
+                }
+                const assist = host.charSettings.value[side]
+                host.charSettings.value[teamKeysOf(side).weapon] = weapon.id
+                if (input.level !== undefined) {
+                    assist.weaponLevel = clamp(Math.round(input.level), 1, 80)
+                }
+                if (input.refine !== undefined) {
+                    assist.weaponRefine = clamp(Math.round(input.refine), 0, 5)
+                }
+                record(`${label}武器换为 ${weapon.名称}（Lv.${assist.weaponLevel} 精炼${assist.weaponRefine}）`)
+                return ok(`${label}已装备武器 ${weapon.名称}`, damage())
+            }
+
             const settings = host.charSettings.value
             const isMelee = input.slot === "melee"
             const otherId = isMelee ? settings.rangedWeapon : settings.meleeWeapon
@@ -753,24 +1047,44 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
 
         async effect(input) {
             checkDeadline()
+            const side = input.side ?? "main"
+            const label = SIDE_LABELS[side]
             const source = input.source === "weapon" ? "weapon" : "mod"
             const found = source === "mod" ? resolveMod(input) : resolveWeapon(input)
             if (!found) {
                 return fail(`找不到${source === "mod" ? "魔之楔" : "武器"}「${input.name ?? input.id}」`)
             }
-            const level = clamp(Math.round(input.level), 0, 10)
-            if (source === "mod") {
-                host.inv.setBuffLv(found.id, level)
+            const target = sideSettings(side)
+            const maxLevel = (source === "mod" ? modEffectMap.get(found.id)?.mx : weaponEffectMap.get(found.id)?.mx) || 1
+            const level = clamp(Math.round(input.level), 0, maxLevel)
+            if (target.useGlobal) {
+                if (!host.inv) {
+                    return fail("全局背包尚未就绪，没法写全局特效等级")
+                }
+                if (source === "mod") {
+                    host.inv.setBuffLv(found.id, level)
+                } else {
+                    host.inv.setWBuffLv(found.id, level)
+                }
             } else {
-                host.inv.setWBuffLv(found.id, level)
+                const key = `${source === "mod" ? "m" : "w"}:${found.id}`
+                const config = target.effectConfig ?? (target.effectConfig = {})
+                if (level >= maxLevel) {
+                    delete config[key]
+                } else {
+                    config[key] = level
+                }
             }
-            record(`${found.名称} 特效等级设为 ${level}`)
-            return ok(`${found.名称} 特效等级已设为 ${level}`, damage())
+            record(`${label} ${found.名称} 特效等级设为 ${level}（${target.useGlobal ? "全局背包" : "本位配置"}）`)
+            return ok(`${label}${found.名称} 特效等级已设为 ${level}`, damage())
         },
 
         async mod(input) {
             checkDeadline()
-            const slots = getModVariantSlots(host.charSettings.value, input.type)
+            const side = input.side ?? "main"
+            const label = SIDE_LABELS[side]
+            const settings = sideSettings(side)
+            const slots = getModVariantSlots(settings, input.type)
             if (input.slot < 0 || input.slot >= MOD_SLOT_COUNTS[input.type]) {
                 return fail(`${input.type}只有 ${MOD_SLOT_COUNTS[input.type]} 个槽位，slot 需在 0-${MOD_SLOT_COUNTS[input.type] - 1} 之间`)
             }
@@ -780,25 +1094,39 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
                 return fail(`找不到魔之楔「${input.name ?? input.id}」，请用 build.data.mods({ keyword }) 查准确名称`)
             }
             if (mod) {
+                if (isAssistSide(side)) {
+                    const contextError = checkAssistModContext(side, input.type)
+                    if (contextError) {
+                        return fail(contextError)
+                    }
+                }
                 // 单槽写入先过可装备校验：目标槽自身除外，其余同槽已装参与互斥与数量判定
                 const siblings = slots.map((slot, position) =>
                     position === input.slot ? null : (slot && (modMap.get(slot[0]) ?? null)) || null
                 )
-                const reason = checkModEquipable(mod, MOD_TYPE_KEY[input.type], input.type, siblings)
+                const build = sideBuild(side, { allowMissingWeapon: isAssistSide(side) })
+                if (!build) {
+                    return fail(`${label}的构筑尚未就绪（检查角色与武器）`)
+                }
+                const reason = checkModEquipable(build, mod, MOD_TYPE_KEY[input.type], input.type, siblings)
                 if (reason) return fail(reason)
             }
             slots[input.slot] = mod ? [mod.id, clamp(Math.round(input.level ?? 10), 0, 10)] : null
-            record(`${input.type}槽 ${input.slot + 1} ${mod ? `装上 ${mod.名称}` : "已卸下"}`)
-            return ok(mod ? `${input.type}槽 ${input.slot + 1} 装上 ${mod.名称}` : `${input.type}槽 ${input.slot + 1} 已卸下`, damage())
+            record(`${label}${input.type}槽 ${input.slot + 1} ${mod ? `装上 ${mod.名称}` : "已卸下"}`)
+            return ok(
+                mod ? `${label}${input.type}槽 ${input.slot + 1} 装上 ${mod.名称}` : `${label}${input.type}槽 ${input.slot + 1} 已卸下`,
+                damage()
+            )
         },
 
         async mods(input) {
             checkDeadline()
-            return writeMods(input.type, input.list, input.variant)
+            return writeMods(input.side ?? "main", input.type, input.list, input.variant)
         },
 
-        async aura(nameOrId) {
+        async aura(nameOrId, side = "main") {
             checkDeadline()
+            const label = SIDE_LABELS[side]
             const mod =
                 typeof nameOrId === "number"
                     ? (modMap.get(nameOrId) ?? null)
@@ -809,51 +1137,56 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             if (mod.系列 !== "羽蛇") {
                 return fail(`「${mod.名称}」不是光环（羽蛇系列），中枢槽只能装羽蛇系列，请用 build.mod 装入普通槽位`)
             }
-            const build = host.charBuild.value
+            if (isAssistSide(side) && !assistCharId(side)) {
+                return fail(`${label}还没选角色，先用 build.team({ slot: ${side === "assist1" ? 1 : 2}, char: "..." })`)
+            }
+            const build = sideBuild(side, { allowMissingWeapon: true })
             if (build && !build.isAuraCompatible(mod)) {
                 if (mod.类型 !== "角色") {
                     return fail(`「${mod.名称}」是${mod.类型}魔之楔，装不上中枢槽`)
                 }
                 if (mod.属性 && mod.属性 !== build.char.属性) {
-                    return fail(`「${mod.名称}」需要${mod.属性}属性角色，当前是${build.char.属性}属性${build.char.名称}`)
+                    return fail(`「${mod.名称}」需要${mod.属性}属性角色，当前${label}是${build.char.属性}属性${build.char.名称}`)
                 }
                 return fail(`「${mod.名称}」有装配限定（${String(mod.限定)}），当前构筑不满足`)
             }
-            setModVariantAura(host.charSettings.value, mod.id)
-            record(`中枢魔之楔换为 ${mod.名称}`)
-            return ok(`中枢魔之楔已设为 ${mod.名称}`, damage())
+            setModVariantAura(sideSettings(side), mod.id)
+            record(`${label}中枢魔之楔换为 ${mod.名称}`)
+            return ok(`${label}中枢魔之楔已设为 ${mod.名称}`, damage())
         },
 
-        async variant(letter) {
+        async variant(letter, side = "main") {
             checkDeadline()
             const index = getModVariantIndex(letter)
-            const settings = host.charSettings.value
+            const settings = sideSettings(side)
+            const label = SIDE_LABELS[side]
             if (index > settings.modVariants.length) {
-                return fail(`没有配置 ${String(letter).toUpperCase()}，当前只有 ${settings.modVariants.length + 1} 份`)
+                return fail(`${label}没有配置 ${String(letter).toUpperCase()}，当前只有 ${settings.modVariants.length + 1} 份`)
             }
             settings.modVariantIndex = index
-            record(`切换到 MOD 变体 ${getModVariantLetter(index)}`)
-            return ok(`已切换到配置 ${getModVariantLetter(index)}`, damage())
+            record(`${label}切换到 MOD 变体 ${getModVariantLetter(index)}`)
+            return ok(`${label}已切换到配置 ${getModVariantLetter(index)}`, damage())
         },
 
-        async addVariant() {
+        async addVariant(side = "main") {
             checkDeadline()
-            const index = addModVariant(host.charSettings.value)
+            const index = addModVariant(sideSettings(side))
             if (index < 0) {
                 return fail("已有 A/B/C 三份配置，不能再新增")
             }
-            record(`新增 MOD 变体 ${getModVariantLetter(index)}`)
-            return ok(`已新增配置 ${getModVariantLetter(index)} 并切换过去`, damage())
+            record(`${SIDE_LABELS[side]}新增 MOD 变体 ${getModVariantLetter(index)}`)
+            return ok(`${SIDE_LABELS[side]}已新增配置 ${getModVariantLetter(index)} 并切换过去`, damage())
         },
 
-        async removeVariant() {
+        async removeVariant(side = "main") {
             checkDeadline()
-            const removed = removeLastModVariant(host.charSettings.value)
+            const settings = sideSettings(side)
+            const removed = removeLastModVariant(settings)
             if (!removed) {
                 return fail("只有配置 A 时不能删除")
             }
-            record("删除末尾的 MOD 变体")
-            return ok(`已删除末尾配置，当前在配置 ${getModVariantLetter(host.charSettings.value.modVariantIndex)}`, damage())
+            record(`${SIDE_LABELS[side]}删除末尾的 MOD 变体`)
+            return ok(`${SIDE_LABELS[side]}已删除末尾配置，当前在配置 ${getModVariantLetter(settings.modVariantIndex)}`, damage())
         },
 
         async pet(input) {
@@ -910,65 +1243,79 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             return writeTraits(list)
         },
 
-        async buff(name, level, coverage) {
+        async buff(name, level, coverage, side = "main") {
             checkDeadline()
             const buff = buffByName.get(String(name).trim())
             if (!buff) {
                 return fail(`找不到 BUFF「${name}」，请用 build.data.buffs({ keyword }) 查准确名称`)
             }
-            return api.buffs([{ name: buff.名称, level, coverage }])
+            return api.buffs([{ name: buff.名称, level, coverage }], side)
         },
 
-        async removeBuff(name) {
+        async removeBuff(name, side = "main") {
             checkDeadline()
-            const settings = host.charSettings.value
+            const settings = sideSettings(side)
             const index = settings.buffs.findIndex(item => item[0] === String(name).trim())
             if (index === -1) {
-                return fail(`当前没有启用 BUFF「${name}」`)
+                return fail(`${SIDE_LABELS[side]}当前没有启用 BUFF「${name}」`)
             }
             settings.buffs.splice(index, 1)
-            record(`移除 BUFF ${name}`)
-            return ok(`已移除 BUFF ${name}`, damage())
+            record(`${SIDE_LABELS[side]}移除 BUFF ${name}`)
+            return ok(`${SIDE_LABELS[side]}已移除 BUFF ${name}`, damage())
         },
 
-        async buffs(list) {
+        async buffs(list, side = "main") {
             checkDeadline()
-            const settings = host.charSettings.value
-            const missing: string[] = []
+            const label = SIDE_LABELS[side]
+            const settings = sideSettings(side)
+            const problems: string[] = []
             const next: [string, number, number?][] = []
 
             for (const item of list ?? []) {
-                const buff = buffByName.get(String(item.name).trim())
+                const name = String(item.name).trim()
+                const buff = buffByName.get(name)
                 if (!buff) {
-                    missing.push(String(item.name))
+                    problems.push(`找不到 BUFF「${name}」，请用 build.data.buffs({ keyword }) 查准确名称`)
                     continue
                 }
                 const level = item.level ?? 1
+                // level <= 0 等同于移除：允许清掉当前已不可选的旧条目
                 if (level <= 0) {
+                    continue
+                }
+                if (isPetRelatedBuffName(buff.名称)) {
+                    problems.push(`「${buff.名称}」是魔灵相关 BUFF，由魔灵 / 潜质面板接管，不能手动挂到${label}`)
+                    continue
+                }
+                if (!isBuffSelectable(buff, buffSelectContext(side))) {
+                    problems.push(
+                        `「${buff.名称}」不适用于${label}（限定角色 / 属性 / 队友不符），可用 build.data.buffs({ scope: "available", side: "${side}" }) 查可选条目`
+                    )
                     continue
                 }
                 next.push(item.coverage === undefined ? [buff.名称, level] : [buff.名称, level, clamp(item.coverage, 0, 1)])
             }
 
-            if (missing.length) {
-                return fail(`找不到 BUFF：${missing.join("、")}，请用 build.data.buffs({ keyword }) 查准确名称`)
+            if (problems.length) {
+                return fail(problems.join("；"))
             }
 
             settings.buffs = next
-            record(`BUFF 设为 ${next.map(item => `${item[0]}×${item[1]}`).join("、") || "（清空）"}`)
-            return ok(`已设置 ${next.length} 个 BUFF`, damage())
+            record(`${label}BUFF 设为 ${next.map(item => `${item[0]}×${item[1]}`).join("、") || "（清空）"}`)
+            return ok(`${label}已设置 ${next.length} 个 BUFF`, damage())
         },
 
-        async customBuff(property, value) {
+        async customBuff(property, value, side = "main") {
             checkDeadline()
-            const settings = host.charSettings.value
+            const settings = sideSettings(side)
+            const label = SIDE_LABELS[side]
             const index = settings.customBuff.findIndex(item => item[0] === property)
             if (value === 0) {
                 if (index !== -1) {
                     settings.customBuff.splice(index, 1)
                 }
-                record(`移除自定义 BUFF ${property}`)
-                return ok(`已移除自定义 BUFF ${property}`, damage())
+                record(`${label}移除自定义 BUFF ${property}`)
+                return ok(`${label}已移除自定义 BUFF ${property}`, damage())
             }
             const entry: [string, number] = [property, value]
             if (index === -1) {
@@ -976,24 +1323,35 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             } else {
                 settings.customBuff[index] = entry
             }
-            record(`自定义 BUFF ${property} = ${value}`)
-            return ok(`自定义 BUFF ${property} 已设为 ${value}`, damage())
+            record(`${label}自定义 BUFF ${property} = ${value}`)
+            return ok(`${label}自定义 BUFF ${property} 已设为 ${value}`, damage())
         },
 
         async team(input) {
             checkDeadline()
             const settings = host.charSettings.value
-            const charKey = input.slot === 1 ? "team1" : "team2"
-            const weaponKey = input.slot === 1 ? "team1Weapon" : "team2Weapon"
-            const buildKey = input.slot === 1 ? "team1Build" : "team2Build"
-            const variantKey = input.slot === 1 ? "team1BuildVariant" : "team2BuildVariant"
+            const side = input.slot === 1 ? "assist1" : "assist2"
+            const keys = teamKeysOf(side)
+            const label = SIDE_LABELS[side]
+            const assist = settings[side]
+            const changes: [number | "-", number | "-"][] = []
 
             if (input.clear) {
-                settings[charKey] = "-"
-                settings[weaponKey] = "-"
-                settings[buildKey] = "-"
-                record(`清空协战位 ${input.slot}`)
-                return ok(`已清空协战位 ${input.slot}`, damage())
+                const oldChar = toPositiveId(settings[keys.char]) || "-"
+                const oldWeapon = toPositiveId(settings[keys.weapon]) || "-"
+                settings[keys.char] = "-"
+                settings[keys.weapon] = "-"
+                settings[keys.build] = "-"
+                settings[keys.variant] = "A"
+                assist.baseName = ""
+                assist.extraMastery = ""
+                assist.enabled = false
+                applyTeamBuffChanges([
+                    ["-", oldChar],
+                    ["-", oldWeapon],
+                ])
+                record(`清空${label}`)
+                return ok(`已清空${label}`, damage())
             }
 
             if (input.char !== undefined) {
@@ -1001,10 +1359,24 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
                 if (!char) {
                     return fail(`找不到协战角色「${input.char}」`)
                 }
-                if (char.id === (host.charBuild.value?.char?.id ?? 0)) {
+                if (char.id === currentCharId()) {
                     return fail(`协战角色不能是当前角色 ${char.名称}`)
                 }
-                settings[charKey] = char.id
+                const otherSide = side === "assist1" ? "assist2" : "assist1"
+                if (char.id === assistCharId(otherSide)) {
+                    return fail(`协战角色不能与另一协战位相同（另一侧已是 ${char.名称}）`)
+                }
+                const previous = assistCharId(side)
+                if (char.id !== previous) {
+                    settings[keys.char] = char.id
+                    settings[keys.build] = "-"
+                    settings[keys.variant] = "A"
+                    // 换人复位本位的计算技能 / 额外精通 / 启用位（与页面 resetAssistForChar 同口径）
+                    assist.baseName = char.技能?.[0]?.名称 ?? ""
+                    assist.extraMastery = ""
+                    assist.enabled = true
+                    changes.push([char.id, previous || "-"])
+                }
             }
 
             if (input.weapon !== undefined) {
@@ -1012,21 +1384,42 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
                 if (!weapon) {
                     return fail(`找不到协战武器「${input.weapon}」`)
                 }
-                settings[weaponKey] = weapon.id
+                const previous = assistWeaponId(side)
+                if (weapon.id !== previous) {
+                    settings[keys.weapon] = weapon.id
+                    changes.push([weapon.id, previous || "-"])
+                }
+            }
+
+            if (input.weaponLevel !== undefined) {
+                assist.weaponLevel = clamp(Math.round(input.weaponLevel), 1, 80)
+            }
+            if (input.weaponRefine !== undefined) {
+                assist.weaponRefine = clamp(Math.round(input.weaponRefine), 0, 5)
             }
 
             if (input.build !== undefined) {
                 const trimmed = input.build.trim()
-                settings[buildKey] = trimmed && trimmed !== "-" ? trimmed : "-"
+                settings[keys.build] = trimmed && trimmed !== "-" ? trimmed : "-"
             }
 
             if (input.variant !== undefined) {
-                settings[variantKey] = input.variant
+                settings[keys.variant] = input.variant
             }
 
+            applyTeamBuffChanges(changes)
+
             const view = readTeam(input.slot, settings)
-            record(`协战位 ${input.slot} 设为 ${view.char ?? "空"} / ${view.weapon ?? "空"}`)
-            return ok(`协战位 ${input.slot}：${view.char ?? "空"} / ${view.weapon ?? "空"}`, damage())
+            const suffix = changes.length ? "（已同步队友来源 BUFF）" : ""
+            record(`${label}设为 ${view.char ?? "空"} / ${view.weapon ?? "空"}`)
+            return ok(`${label}：${view.char ?? "空"} / ${view.weapon ?? "空"}${suffix}`, damage())
+        },
+
+        async teamView(slot) {
+            checkDeadline()
+            const side = slot === 1 ? "assist1" : "assist2"
+            const build = sideBuild(side)
+            return build ? wrapBuild(build) : null
         },
 
         async enemy(input) {
@@ -1055,35 +1448,47 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             return ok(`敌人已设为 ${monster?.n ?? settings.enemyId}`, damage())
         },
 
-        async base(name) {
+        async base(name, side = "main") {
             checkDeadline()
-            host.charSettings.value.baseName = name
-            record(`计算技能设为 ${name || "（空）"}`)
-            return ok(`计算技能已设为 ${name || "（空）"}`, damage())
+            const label = SIDE_LABELS[side]
+            if (isAssistSide(side)) {
+                const char = charMap.get(assistCharId(side))
+                if (!char) {
+                    return fail(`${label}还没选角色，先用 build.team({ slot: ${side === "assist1" ? 1 : 2}, char: "..." })`)
+                }
+                const names = (char.技能 ?? []).map(skill => skill.名称).filter(Boolean)
+                if (name && !names.includes(name)) {
+                    return fail(`「${name}」不是${label}角色 ${char.名称} 的技能，可用技能：${names.slice(0, 6).join("、")}`)
+                }
+            }
+            sideSettings(side).baseName = name
+            record(`${label}计算技能设为 ${name || "（空）"}`)
+            return ok(`${label}计算技能已设为 ${name || "（空）"}`, damage())
         },
 
-        async target(expr) {
+        async target(expr, side = "main") {
             checkDeadline()
-            host.charSettings.value.targetFunction = expr
-            record(`目标函数设为 ${expr}`)
-            return ok("目标函数已更新", damage())
+            sideSettings(side).targetFunction = expr
+            record(`${SIDE_LABELS[side]}目标函数设为 ${expr}`)
+            return ok(`${SIDE_LABELS[side]}目标函数已更新`, damage())
         },
 
-        async variable(name, expression) {
+        async variable(name, expression, side = "main") {
             checkDeadline()
-            const settings = host.charSettings.value
+            const settings = sideSettings(side)
             const list = settings.customVariables.filter(item => item[0] !== name)
             if (expression.trim()) {
                 list.push([name, expression])
             }
             settings.customVariables = list
-            record(`自定义变量 ${name} ${expression.trim() ? `= ${expression}` : "已删除"}`)
-            return ok(`自定义变量 ${name} ${expression.trim() ? "已更新" : "已删除"}`, damage())
+            record(`${SIDE_LABELS[side]}自定义变量 ${name} ${expression.trim() ? `= ${expression}` : "已删除"}`)
+            return ok(`${SIDE_LABELS[side]}自定义变量 ${name} ${expression.trim() ? "已更新" : "已删除"}`, damage())
         },
 
         async dot(input) {
             checkDeadline()
-            const settings = host.charSettings.value
+            const side = input.side ?? "main"
+            const settings = sideSettings(side)
             const keys = ["skill", "melee", "ranged", "skillweapon"] as const
 
             for (const key of keys) {
@@ -1095,8 +1500,8 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             if (input.forceOwnAdditionalDamage !== undefined) {
                 settings.dotSettings.forceOwnAdditionalDamage = input.forceOwnAdditionalDamage === true
             }
-            record(`DOT 频率设为 ${keys.map(key => `${key}=${settings.dotSettings[key]}`).join(" ")}`)
-            return ok(`DOT 频率已更新`, damage())
+            record(`${SIDE_LABELS[side]}DOT 频率设为 ${keys.map(key => `${key}=${settings.dotSettings[key]}`).join(" ")}`)
+            return ok(`${SIDE_LABELS[side]}DOT 频率已更新`, damage())
         },
 
         async autoSolve(input = {}) {
@@ -1334,18 +1739,17 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             async buffs(query = {}) {
                 const keyword = query.keyword?.trim()
                 const availableOnly = query.scope === "available"
+                const context = buffSelectContext(query.side ?? "main")
                 return buffData
                     .filter(item => (keyword ? item.名称.includes(keyword) || (item.描述 ?? "").includes(keyword) : true))
-                    .filter(item =>
-                        availableOnly ? !isPetRelatedBuffName(item.名称) && isBuffSelectable(item, buffSelectContext()) : true
-                    )
+                    .filter(item => (availableOnly ? !isPetRelatedBuffName(item.名称) && isBuffSelectable(item, context) : true))
                     .slice(0, query.limit ?? 40)
                     .map(
                         (item): BuffEntry => ({
                             名称: item.名称,
                             描述: item.描述 ?? "",
                             maxLevel: item.mx || 1,
-                            ...(item.限定 === undefined ? {} : { 限定: item.限定 }),
+                            ...(item.条件 === undefined ? {} : { 条件: item.条件 }),
                         })
                     )
             },

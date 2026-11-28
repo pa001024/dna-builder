@@ -241,7 +241,7 @@ export const NODE_PORTS: Partial<Record<NodeType, NodePortSchema>> = {
     },
 }
 
-/** 计算属性节点可逐项输出的角色属性（对齐 CharAttrShow：不列召唤物等内部量） */
+/** 计算属性节点可逐项输出的角色属性（对齐构筑属性面板：不列召唤物等内部量） */
 export const CHAR_ATTR_OUTPUT_KEYS = [
     "攻击",
     "生命",

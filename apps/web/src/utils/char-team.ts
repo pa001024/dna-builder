@@ -3,7 +3,7 @@
  * 输入只有完整 `CharSettings`（协战 build 由 `assist1/assist2` 重建），口径与升华页 `computeTranscendTeamSnapshot` 一致；
  * 目标面板所需的三侧状态由 `createMainTargetSide` / `createAssistTargetSide` 投影，写回走 `applyCharTargetPatch`。
  */
-import type { TargetSideState } from "@/components/transcend-build/TranscendTargetPanel.vue"
+import type { TargetSideState } from "@/components/char-build/BuildTargetPanel.vue"
 import {
     type AssistSide,
     type CharBuild,

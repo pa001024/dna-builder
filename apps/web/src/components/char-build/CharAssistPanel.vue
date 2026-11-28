@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import TranscendAttrPanel from "@/components/transcend-build/TranscendAttrPanel.vue"
-import TranscendCharPicker from "@/components/transcend-build/TranscendCharPicker.vue"
-import TranscendSkillPanel from "@/components/transcend-build/TranscendSkillPanel.vue"
+import BuildAttrPanel from "@/components/char-build/BuildAttrPanel.vue"
+import BuildCharPicker from "@/components/char-build/BuildCharPicker.vue"
+import BuildSkillPanel from "@/components/char-build/BuildSkillPanel.vue"
 import { useGameText } from "@/composables/useGameText"
 import { type CharAttr, type CharBuild, charMap, type LeveledSkill, type TranscendSideLoadout } from "@/data"
 import type { AssistSide } from "@/data/teamResolver"
+import type { BuffSourceSideNames } from "@/utils/buff-source-badge"
 
 // 协战角色面板：等级 → 属性折叠 → 技能。全部状态由页面传入，面板不读写构筑存档
 
@@ -17,6 +18,8 @@ const props = defineProps<{
     attributes?: CharAttr
     /** 和鸣增益：属性面板显式传入，避免面板内部读老存档 */
     resonanceGain: number
+    /** 各构筑位角色名：属性面板标注非本构筑位来源 */
+    sourceNames?: BuffSourceSideNames
     /** 角色选择器排除的主控 / 另一协战 id */
     excludeIds?: number[]
 }>()
@@ -108,11 +111,12 @@ function onSelectChar(charId: number): void {
             <!-- 词条折叠：与主控角色卡同一 daisyUI collapse 结构与裁剪外扩 -->
             <div class="collapse p-1" :class="{ 'collapse-open': attrExpend }">
                 <div class="collapse-content space-y-1 p-0 [overflow-clip-margin:12px]">
-                    <TranscendAttrPanel
+                    <BuildAttrPanel
                         v-if="charBuild && attributes"
                         :attributes="attributes"
                         :char-build="charBuild"
                         :resonance-gain="resonanceGain"
+                        :source-names="sourceNames"
                     />
                     <p v-else class="py-4 text-center text-[11px] text-base-content/40">
                         {{ $t("char-build.weapon_slot_empty_desc") }}
@@ -125,7 +129,7 @@ function onSelectChar(charId: number): void {
             >
                 <Icon icon="radix-icons:chevron-down" :class="{ 'rotate-180': attrExpend }" />
             </div>
-            <TranscendSkillPanel
+            <BuildSkillPanel
                 :loadout="loadout"
                 :char-skills="charSkills"
                 :char-build="charBuild"
@@ -140,7 +144,7 @@ function onSelectChar(charId: number): void {
             </button>
         </div>
 
-        <TranscendCharPicker
+        <BuildCharPicker
             v-model:open="pickerOpen"
             :selected-id="loadout.charId"
             :exclude-ids="excludeIds"

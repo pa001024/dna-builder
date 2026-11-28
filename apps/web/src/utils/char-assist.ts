@@ -167,10 +167,22 @@ export function getAssistCharSkills(settings: CharSettings, side: AssistSide): L
     return char.技能.slice(0, 3).map((skill, index) => new LeveledSkill(skill, resolveCharSkillLevel(effective, index)))
 }
 
-/** 与计算路径同一构造入口；角色 / 武器未配置或构造异常时返回 null */
-export function createAssistPanelBuild(settings: CharSettings, side: AssistSide, mainCharId?: number): CharBuild | null {
+/**
+ * 与计算路径同一构造入口；角色未配置或构造异常时返回 null。
+ * @param settings 主控完整配置
+ * @param side 协战位
+ * @param mainCharId 主控角色 id（队友限定 BUFF 的上下文）
+ * @param options 构造选项：`allowMissingWeapon` 为 MOD 编辑等预览路径放行未装备武器
+ * @returns 协战构筑
+ */
+export function createAssistPanelBuild(
+    settings: CharSettings,
+    side: AssistSide,
+    mainCharId?: number,
+    options: { allowMissingWeapon?: boolean } = {}
+): CharBuild | null {
     try {
-        return createAssistBuildFromSettings(normalizeCharSettings(settings), side, undefined, { mainCharId }) ?? null
+        return createAssistBuildFromSettings(normalizeCharSettings(settings), side, undefined, { mainCharId, ...options }) ?? null
     } catch (error) {
         console.error(error)
         return null

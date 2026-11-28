@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { LeveledBuff } from "@/data/leveled"
 import { format100 } from "@/util"
+import { effectConditionKey } from "@/utils/effect-condition"
 
 const props = defineProps<{
     buff: LeveledBuff
@@ -18,14 +19,24 @@ const props = defineProps<{
     disabled?: boolean
     /** 禁用该 BUFF 的 MOD 名称（用于悬停提示） */
     disabledBy?: string
+    /** 不可控条件勾选文案（特效选择中展示） */
+    conditionLabel?: string
+    /** 不可控条件是否计入 */
+    conditionChecked?: boolean
 }>()
 const emit = defineEmits<{
     setBuffLv: [buff: LeveledBuff, level: number]
     setBuffCoverage: [buff: LeveledBuff, coverage: number]
+    setBuffCondition: [buff: LeveledBuff, checked: boolean]
 }>()
 
 const setBuffLv = (buff: LeveledBuff, lv: number) => {
     emit("setBuffLv", buff, lv)
+}
+
+/** 切换不可控条件勾选 */
+function setBuffCondition(event: Event) {
+    emit("setBuffCondition", props.buff, (event.target as HTMLInputElement).checked)
 }
 </script>
 <template>
@@ -69,7 +80,7 @@ const setBuffLv = (buff: LeveledBuff, lv: number) => {
                     {{ buff.描述 ? $t(buff.描述) : description }}
                 </div>
                 <div
-                    v-if="buff.mx || (selected && coverage !== undefined)"
+                    v-if="buff.mx || (selected && coverage !== undefined) || (selected && conditionLabel)"
                     class="mt-auto flex items-center gap-2 border-t border-base-content/10 pt-2"
                 >
                     <div v-if="buff.mx" class="flex items-center gap-1.5">
@@ -87,6 +98,19 @@ const setBuffLv = (buff: LeveledBuff, lv: number) => {
                         />
                         <span v-else class="font-orbitron text-xs font-medium text-base-content/70 tabular-nums">{{ lv }}</span>
                     </div>
+                    <label
+                        v-if="selected && conditionLabel"
+                        class="flex items-center gap-1.5 text-[11px] text-base-content/60 cursor-pointer"
+                        @click.stop
+                    >
+                        <input
+                            type="checkbox"
+                            class="checkbox checkbox-xs checkbox-primary"
+                            :checked="conditionChecked"
+                            @change="setBuffCondition"
+                        />
+                        {{ $t(effectConditionKey(conditionLabel)) }}
+                    </label>
                     <div v-if="selected && coverage !== undefined" class="ml-auto shrink-0">
                         <CoverageDialog
                             :coverage="coverage"

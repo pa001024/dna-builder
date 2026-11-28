@@ -65,7 +65,7 @@ export interface DerivedBuffView {
     stacks?: number
     coverage?: number
     /** 来源类型：天赋节点 / 装备（含宝石）/ 溯源（独立溯源区，不进本列表） */
-    sourceKind?: "talent" | "gear" | "trace"
+    sourceKind?: "talent" | "gear" | "trace" | "mod" | "weapon"
     /** 天赋节点 id（节点名会重名，渲染 key 必须带上它） */
     sourceId?: number
     /** 天赋效果下标：同一节点多条同名效果不合并 */

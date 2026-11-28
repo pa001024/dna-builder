@@ -30,7 +30,7 @@ const EPSILON = 1e-9
 
 /**
  * 行是否显示：基础属性始终显示；武器面板隐藏近战的多重；其余属性数值为 0 则隐藏
- * （对齐 CharAttrShow / WeaponTab 的真值过滤，近战没有的装填 / 弹匣 / 弹药也因数值为 0 而隐藏）。
+ * （对齐构筑属性面板 / WeaponTab 的真值过滤，近战没有的装填 / 弹匣 / 弹药也因数值为 0 而隐藏）。
  * @param key 属性键名
  * @returns 是否显示
  */
@@ -95,7 +95,7 @@ const CHAR_NUMERIC_KEYS = new Set(["攻击", "生命", "护盾", "防御", "神�
 const WEAPON_NUMERIC_KEYS = new Set(["攻速", "多重", "弹匣", "装填", "弹药"])
 
 /**
- * 属性值展示：角色属性对齐 CharAttrShow，武器属性对齐 WeaponTab。
+ * 属性值展示：角色属性对齐构筑属性面板，武器属性对齐 WeaponTab。
  * @param key 属性键名
  * @param value 数值
  * @returns 展示字符串

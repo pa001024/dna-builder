@@ -3,15 +3,19 @@ import { nextTick, ref } from "vue"
 import { useCharSettings } from "@/composables/useCharSettings"
 import {
     type AssistCharSettings,
+    addModVariant,
     type CharSettings,
     type CharSettingsInput,
     createDefaultCharSettings,
+    getModVariantCount,
+    getModVariantSlots,
     normalizeCharSettings,
     weaponMap,
 } from "@/data"
 import { resolveTraceOffRoots } from "@/data/traceEffects"
 import {
     convertTopSettingsToAssist,
+    createAssistPanelBuild,
     getAssistCharSkills,
     getAssistFacade,
     mapAssistPatch,
@@ -23,6 +27,7 @@ const ASSIST_CHAR = 4101 // 黎瑟
 const OTHER_CHAR = 1503 // 刻舟
 const MELEE_WEAPON = 10101 // 辉珀刃 [近战]
 const RANGED_WEAPON = 20102 // 剥离 [远程]
+const AURA_MOD = 31524 // 警惕（中枢）
 
 function createSettings(patch: CharSettingsInput = {}): CharSettings {
     return normalizeCharSettings({
@@ -375,5 +380,42 @@ describe("溯源层数设置携带（U115）", () => {
 
         const converted = convertTopSettingsToAssist(createSettings({ traceStacks: [[1, 2, 0.5]] }), ASSIST_CHAR, MELEE_WEAPON)
         expect(converted.assist.traceStacks).toEqual([[1, 2, 0.5]])
+    })
+})
+
+describe("MOD 编辑上下文（协战位构筑）", () => {
+    it("未装备武器时默认不构造，预览可放行并保留角色魔之楔", () => {
+        const settings = createSettings({
+            team1Weapon: "-",
+            assist1: createAssist({ auraMod: AURA_MOD, charMods: [[AURA_MOD, 10], ...Array(7).fill(null)] }),
+        })
+        expect(createAssistPanelBuild(settings, "assist1")).toBeNull()
+
+        const preview = createAssistPanelBuild(settings, "assist1", undefined, { allowMissingWeapon: true })
+        expect(preview?.char.id).toBe(ASSIST_CHAR)
+        expect(preview?.meleeWeapon.isEmpty).toBe(true)
+        expect(preview?.charMods.map(mod => mod?.id)).toEqual([AURA_MOD])
+        expect(preview?.auraMod?.id).toBe(AURA_MOD)
+    })
+
+    it("有武器时构造出的构筑承载协战位自己的武器与魔之楔", () => {
+        const settings = createSettings({ assist1: createAssist({ charMods: [[AURA_MOD, 10], ...Array(7).fill(null)] }) })
+        const build = createAssistPanelBuild(settings, "assist1")
+        expect(build?.char.id).toBe(ASSIST_CHAR)
+        expect(build?.meleeWeapon.id).toBe(MELEE_WEAPON)
+        // 主控顶层槽位不参与协战构筑
+        expect(build?.charMods.map(mod => mod?.id)).toEqual([AURA_MOD])
+    })
+
+    it("协战位持有独立 A/B/C 变体，不污染主控顶层槽位", () => {
+        const settings = createSettings({ assist1: createAssist({ charMods: [[AURA_MOD, 10], ...Array(7).fill(null)] }) })
+        expect(getModVariantCount(settings.assist1)).toBe(1)
+        expect(addModVariant(settings.assist1)).toBe(1)
+        expect(getModVariantCount(settings.assist1)).toBe(2)
+        // 新变体以激活变体为模板，写入只落在协战位的变体上
+        expect(getModVariantSlots(settings.assist1, "角色")[0]).toEqual([AURA_MOD, 10])
+        getModVariantSlots(settings.assist1, "角色")[0] = null
+        expect(getModVariantSlots(settings.assist1, "角色", 0)[0]).toEqual([AURA_MOD, 10])
+        expect(settings.charMods.every(slot => slot === null)).toBe(true)
     })
 })

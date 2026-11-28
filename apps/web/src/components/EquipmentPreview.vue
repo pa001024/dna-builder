@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import type { CharSettings } from "@/composables/useCharSettings"
+import { useGameText } from "@/composables/useGameText"
 import type { CharAttr, CharBuild } from "@/data"
 import { formatSkillLevelBonus, isAttrValueVisible } from "@/data/skillLevels"
 import { formatSkillProp } from "@/util"
+import { getBuffDisplayName } from "@/utils/transcendence-display"
 
 const props = defineProps<{
     charBuild: CharBuild
@@ -14,6 +17,17 @@ const props = defineProps<{
 }>()
 
 const { getAttrName } = useAttrI18n()
+const { gt } = useGameText()
+const { t } = useTranslation()
+
+/**
+ * BUFF 展示名：合成升华名称（`升华装备·槽型·属性`）逐段本地化，其余名称按游戏原文翻译。
+ * @param name 数据层 BUFF 名称
+ * @returns 当前语言下的展示名
+ */
+function buffNameText(name: string): string {
+    return getBuffDisplayName(name, gt, key => t(key))
+}
 
 // 计算武器属性
 const weaponAttrs = computed(() => (props.charBuild.selectedWeapon ? props.charBuild.calculateWeaponAttributes().weapon : null))
@@ -260,11 +274,11 @@ function formatCharAttrValue(key: string, value: number): string {
             <SectionHeader number="05" kicker="BUFFS" title="BUFF" no-animate />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
                 <span
-                    v-for="buff in charBuild.buffs.map(v => v.名称)"
-                    :key="buff"
+                    v-for="(buff, index) in charBuild.buffs"
+                    :key="index"
                     class="rounded-xs border border-base-content/10 bg-base-100/70 px-4 py-2 text-sm"
                 >
-                    {{ buff }}
+                    {{ buffNameText(buff.名称) }}
                 </span>
             </div>
         </div>

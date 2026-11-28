@@ -15,8 +15,8 @@ let pendingFloatRect: WindowRect | null = null
 import { useMediaQuery } from "@vueuse/core"
 import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref } from "vue"
+import BuildTargetPanel, { type TargetSideState } from "@/components/char-build/BuildTargetPanel.vue"
 import FloatingWindow from "@/components/FloatingWindow.vue"
-import TranscendTargetPanel, { type TargetSideState } from "@/components/transcend-build/TranscendTargetPanel.vue"
 import type { CharBuild, TranscendSlotGroup } from "@/data"
 import type { CharTeamSnapshot } from "@/utils/char-team"
 import { getSingleParticipatingSkillName } from "@/utils/transcend-build"
@@ -62,7 +62,7 @@ if (props.dock === "floating") pendingFloatRect = null
 const floatingRef = ref<InstanceType<typeof FloatingWindow> | null>(null)
 
 /** 目标面板实例：帮助入口放在卡片头部，借用面板自己的 ASTHelp 打开逻辑 */
-const panelRef = ref<InstanceType<typeof TranscendTargetPanel> | null>(null)
+const panelRef = ref<InstanceType<typeof BuildTargetPanel> | null>(null)
 
 /** 右缘距视口右侧小于该值时视为拖到右边缘（控件会把 left 钳到 vw - width，无法用中心点判断） */
 const SNAP_RIGHT_MARGIN = 24
@@ -202,7 +202,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
         </template>
         <!-- 内容区自带上限（扣除 header 高度）：控件的内容 max-height 未扣 header，超长内容会把结果行顶出视口 -->
         <div class="target-card-body max-h-[calc(100vh-64px)] overflow-y-auto p-3">
-            <TranscendTargetPanel
+            <BuildTargetPanel
                 ref="panelRef"
                 :sides="sides"
                 :side-builds="sideBuilds"
@@ -222,7 +222,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                         </div>
                     </template>
                 </template>
-            </TranscendTargetPanel>
+            </BuildTargetPanel>
         </div>
     </FloatingWindow>
 
@@ -270,7 +270,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
             </div>
         </div>
         <div class="target-card-body p-3 pt-1">
-            <TranscendTargetPanel
+            <BuildTargetPanel
                 ref="panelRef"
                 :sides="sides"
                 :side-builds="sideBuilds"
@@ -288,7 +288,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                         </div>
                     </template>
                 </template>
-            </TranscendTargetPanel>
+            </BuildTargetPanel>
         </div>
     </div>
 </template>

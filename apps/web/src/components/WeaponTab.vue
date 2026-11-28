@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { t } from "i18next"
 import { computed } from "vue"
+import BuildAttrPanel from "@/components/char-build/BuildAttrPanel.vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import { useCharSettings } from "@/composables/useCharSettings"
 import { useExprDrag } from "@/composables/useExprDrag"
@@ -296,9 +297,10 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
         </div>
         <!-- 词条 -->
         <div class="space-y-1">
-            <CharAttrShow
+            <BuildAttrPanel
                 :attributes="attributes"
                 :char-build="charBuild"
+                :resonance-gain="charSettings.resonanceGain"
                 :include-keys="wkey === 'skill' ? ['攻击', '技能威力'] : ['攻击']"
             />
             <FullTooltip

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest"
 import { ref } from "vue"
 import { createDefaultCharSettings, normalizeCharSettings, serializeCharSettings } from "@/composables/useCharSettings"
-import { CharBuild, charMap, createMaxedReachableTalentLevels, LeveledChar, LeveledWeapon } from "@/data"
+import { buffData, CharBuild, charMap, createMaxedReachableTalentLevels, LeveledChar, LeveledWeapon } from "@/data"
 import { createAssistBuildFromSettings, createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { isPetRelatedBuffName } from "@/data/petTrait"
 import { BUILD_API_DTS } from "@/shared/buildApiContract"
@@ -181,7 +181,7 @@ describe("createBuildApi", () => {
         expect(petRelated).toBeTruthy()
         expect(availableNames.has(petRelated!.名称)).toBe(false)
         // 限定为其他角色的 BUFF 不在可用口径里
-        const other = all.find(item => typeof item.限定 === "number" && item.限定 !== charId)
+        const other = all.find(item => item.条件?.角色 !== undefined && item.条件.角色 !== charId)
         if (other) {
             expect(availableNames.has(other.名称)).toBe(false)
         }
@@ -292,6 +292,137 @@ describe("build.weapon 灾厄唯一限制", () => {
         // 此时再装远程灾厄放行
         expect(await api.weapon({ slot: "ranged", name: "血染织羽" })).toMatchObject({ ok: true })
         expect((await api.state()).ranged).toMatchObject({ name: "血染织羽" })
+    })
+})
+
+describe("协战位写入（side）", () => {
+    const ASSIST_CHAR = "扶疏"
+    const ASSIST_WEAPON = 10302
+
+    /** 带 1 号协战（扶疏 / 铸铁者）的宿主：主控用黎瑟真构筑做本位可装备校验 */
+    function makeAssistApi(options: { weapon?: number } = {}) {
+        const settings = normalizeCharSettings(createDefaultCharSettings())
+        settings.baseName = "快速出击"
+        settings.team1 = charMap.get(ASSIST_CHAR)!.id
+        settings.team1Weapon = options.weapon === undefined ? ASSIST_WEAPON : options.weapon
+        settings.assist1.baseName = charMap.get(ASSIST_CHAR)?.技能?.[0]?.名称 ?? ""
+        const host = {
+            charSettings: ref(settings),
+            selectedChar: ref("黎瑟"),
+            charBuild: ref(makeTestBuild()),
+            inv: { getModCount: () => 8 },
+            setChar: () => {},
+        } as unknown as BuildApiHost
+        return createBuildApi(host)
+    }
+
+    it("team 换人后 state 能读到本位完整配置（技能复位 / 启用）", async () => {
+        const api = makeApi()
+        expect((await api.state()).team[1].char).toBeNull()
+
+        const result = await api.team({ slot: 1, char: ASSIST_CHAR, weapon: "铸铁者" })
+        expect(result).toMatchObject({ ok: true })
+
+        const team = (await api.state()).team[1]
+        expect(team.char).toBe(ASSIST_CHAR)
+        expect(team.weapon).toBe("铸铁者")
+        expect(team.assist.base).toBe(charMap.get(ASSIST_CHAR)?.技能?.[0]?.名称)
+        expect(team.assist.enabled).toBe(true)
+        expect(team.assist.weapon).toMatchObject({ id: ASSIST_WEAPON, level: 80, refine: 5 })
+    })
+
+    it("mods / mod 带 side 改协战 MOD 并按本位角色校验", async () => {
+        const api = makeAssistApi()
+        expect(await api.mods({ type: "角色", list: [{ id: 41001, level: 10 }], side: "assist1" })).toMatchObject({ ok: true })
+
+        const assist = (await api.state()).team[1].assist
+        expect(assist.mods.角色[0]).toMatchObject({ id: 41001, level: 10 })
+        // 主控槽位不受影响
+        expect((await api.state()).mods.角色[0].id).toBeNull()
+        // 11401 全盛·暗（暗属性）：装不到水属性扶疏
+        const mismatch = await api.mod({ type: "角色", slot: 1, id: 11401, side: "assist1" })
+        expect(mismatch).toMatchObject({ ok: false })
+        expect(String(mismatch.error)).toContain("属性")
+    })
+
+    it("协战未装备武器时装非角色 MOD 会被拦下", async () => {
+        const api = makeAssistApi({ weapon: 0 })
+        const result = await api.mods({ type: "近战", list: [{ id: 103001, level: 10 }], side: "assist1" })
+        expect(result).toMatchObject({ ok: false })
+        expect(String(result.error)).toContain("还没装备武器")
+    })
+
+    it("协战单武器类型与 MOD 槽不匹配会被拦下", async () => {
+        const api = makeAssistApi()
+        // 铸铁者是近战武器，远程槽没有对应武器
+        const result = await api.mods({ type: "远程", list: [{ id: 20101, level: 10 }], side: "assist1" })
+        expect(result).toMatchObject({ ok: false })
+        expect(String(result.error)).toContain("不能装远程 MOD")
+    })
+
+    it("buffs 带 side 只写协战本位，主控 BUFF 不受影响", async () => {
+        const api = makeAssistApi()
+        const buff = buffData.find(
+            item => item.id === undefined && item.条件 === undefined && (item.mx || 1) > 1 && !isPetRelatedBuffName(item.名称)
+        )
+        expect(buff).toBeTruthy()
+
+        expect(await api.buff(buff!.名称, 3, 0.5, "assist1")).toMatchObject({ ok: true })
+        expect((await api.state()).team[1].assist.buffs).toEqual([{ name: buff!.名称, level: 3, coverage: 0.5 }])
+        expect((await api.state()).buffs).toEqual([])
+    })
+
+    it("data.buffs 的 available 口径按 side 过滤角色 / 队友限定", async () => {
+        const api = makeAssistApi()
+        const all = await api.data.buffs({ limit: 100000 })
+        const mainNames = new Set((await api.data.buffs({ limit: 100000, scope: "available" })).map(item => item.名称))
+        const assistNames = new Set((await api.data.buffs({ limit: 100000, scope: "available", side: "assist1" })).map(item => item.名称))
+        // 黎瑟专属 BUFF：主控可选；协战是扶疏（黎瑟只作为队友，不满足非团队限定）
+        const mainOnly = all.find(item => item.名称 === "黎瑟E")
+        expect(mainOnly).toBeTruthy()
+        expect(mainNames.has(mainOnly!.名称)).toBe(true)
+        expect(assistNames.has(mainOnly!.名称)).toBe(false)
+    })
+
+    it("effect 带 side 默认写协战本位 effectConfig（不写全局背包）", async () => {
+        const api = makeAssistApi()
+        const entry = (await api.data.effects({ source: "mod" }))[0]
+        expect(entry).toBeTruthy()
+
+        expect(await api.effect({ source: "mod", id: entry.id, level: 0, side: "assist1" })).toMatchObject({ ok: true })
+        let raw = await api.raw()
+        expect(raw.assist1.effectConfig[`m:${entry.id}`]).toBe(0)
+        expect(raw.effectConfig[`m:${entry.id}`]).toBeUndefined()
+
+        // 设回上限即默认态，删除本地键
+        expect(await api.effect({ source: "mod", id: entry.id, level: entry.maxLevel, side: "assist1" })).toMatchObject({ ok: true })
+        raw = await api.raw()
+        expect(raw.assist1.effectConfig[`m:${entry.id}`]).toBeUndefined()
+    })
+
+    it("level 带 side 改协战角色 / 技能等级", async () => {
+        const api = makeAssistApi()
+        expect(await api.level({ char: 70, skill: 5, side: "assist1" })).toMatchObject({ ok: true })
+        const assist = (await api.state()).team[1].assist
+        expect(assist.charLevel).toBe(70)
+        expect(assist.skillLevel).toEqual([5, 5, 5])
+    })
+
+    it("teamView 返回协战面板视图（属性可查）", async () => {
+        const api = makeAssistApi()
+        const view = await api.teamView(1)
+        expect(view).not.toBeNull()
+        expect(await view!.skills()).toContain(charMap.get(ASSIST_CHAR)?.技能?.[0]?.名称)
+        expect((await view!.attributes()).技能威力).toBeGreaterThan(0)
+    })
+
+    it("写入协战本位阵容后 teamView 的属性随之变化", async () => {
+        const api = makeAssistApi()
+        const before = (await (await api.teamView(1))!.attributes()).攻击
+        // 41001 炽灼：角色攻击 +75%
+        expect(await api.mods({ type: "角色", list: [{ id: 41001, level: 10 }], side: "assist1" })).toMatchObject({ ok: true })
+        const after = (await (await api.teamView(1))!.attributes()).攻击
+        expect(after).toBeGreaterThan(before)
     })
 })
 

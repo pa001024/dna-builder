@@ -60,7 +60,8 @@ export const useInvStore = defineStore("inv", {
             }
             // 武器特效按 id 精确匹配
             const eff = weaponEffectMap.get(weaponId)
-            if (typeof eff?.限定 === "string" && eff.限定 !== elm && elm !== "any") {
+            const scope = eff?.条件?.属性
+            if (scope !== undefined && scope !== "all" && scope !== elm && elm !== "any") {
                 return 0
             }
             if (weaponId in this.wLv) return this.wLv[weaponId] || 0

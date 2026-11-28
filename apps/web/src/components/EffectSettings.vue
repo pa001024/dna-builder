@@ -3,9 +3,11 @@ import { computed } from "vue"
 import type { CharSettings } from "@/composables/useCharSettings"
 import { useGameText } from "@/composables/useGameText"
 import { CharBuild, LeveledBuff, LeveledMod, LeveledWeapon } from "@/data"
-import { getModBuffLvFromSetting, getWBuffLvFromSetting } from "@/data/effectLv"
+import { getModBuffLvFromSetting, getWBuffLvFromSetting, isEffectToggleOn, setEffectToggle, setGearEffectToggle } from "@/data/effectLv"
 import { useInvStore } from "@/store/inv"
+import { effectConditionKey } from "@/utils/effect-condition"
 import { describeEffectItem } from "@/utils/effect-description"
+import type { GearEffectConditionOption } from "@/utils/transcendence-gear"
 
 const inv = useInvStore()
 const { gpt } = useGameText()
@@ -14,12 +16,18 @@ const props = defineProps<{
     charBuild: CharBuild
     useGlobal?: boolean
     charSettings: CharSettings
+    /** 装备词条特效条件勾选（EFFECTS 区二次勾选） */
+    gearEffects?: GearEffectConditionOption[]
 }>()
 const emit = defineEmits<{
     "update:useGlobal": [value: boolean]
 }>()
 
 const effectConfig = computed(() => props.charSettings.effectConfig || {})
+/** 特效挂载类型：武器走 `w:`，MOD 走 `m:` */
+function effectKind(mod: LeveledMod | LeveledWeapon): "m" | "w" {
+    return mod.buff?.pt === "Weapon" ? "w" : "m"
+}
 const getLv = (mod: LeveledMod | LeveledWeapon, elm: string) => {
     if (props.useGlobal) {
         return mod.buff?.pt === "Weapon" ? inv.getWBuffLv(mod.id, elm) : inv.getBuffLv(mod.id)
@@ -46,11 +54,15 @@ const buffOptions = computed(() => {
         .map(mod => {
             const buff = mod.buff!
             const lv = getLv(mod, elm)
+            const kind = effectKind(mod)
             return {
                 label: buff.名称 || "",
                 value: lv <= 0 ? buff.clone().setLv(buff.mx || 1) : buff,
                 lv: lv <= 0 ? buff.等级 : lv,
                 description: describeEffectItem(mod, gpt),
+                condition: buff.条件勾选
+                    ? { label: buff.条件勾选, checked: isEffectToggleOn(effectConfig.value, kind, mod.id) }
+                    : undefined,
             }
         })
 })
@@ -74,6 +86,19 @@ function setAllMax() {
 }
 function setAllOff() {
     props.mods.filter(m => m.buff).forEach(mod => setLv(mod, 0))
+}
+/** 写入不可控条件勾选：勾选删除键（默认态），取消勾选写 0 */
+function setBuffCondition(buff: LeveledBuff, checked: boolean) {
+    const mod = props.mods.find(m => m.buff?.pid === buff.pid)
+    if (!mod || !mod.buff?.条件勾选) return
+    const config = props.charSettings.effectConfig ?? (props.charSettings.effectConfig = {})
+    setEffectToggle(config, effectKind(mod), mod.id, checked)
+}
+/** 装备词条条件勾选：与 MOD / 武器特效共用 effectConfig，键为 `t:g:<affixId>:<effectIndex>` */
+const gearEffects = computed(() => props.gearEffects ?? [])
+function setGearCondition(effect: GearEffectConditionOption, checked: boolean) {
+    const config = props.charSettings.effectConfig ?? (props.charSettings.effectConfig = {})
+    setGearEffectToggle(config, effect.affixId, effect.effectIndex, checked)
 }
 </script>
 <template>
@@ -101,5 +126,21 @@ function setAllOff() {
         :char-build="charBuild"
         @toggle-buff="toggleBuff"
         @set-buff-lv="setBuffLv"
+        @set-buff-condition="setBuffCondition"
     />
+    <div v-if="gearEffects.length" class="mt-4 space-y-2">
+        <div class="text-[11px] font-medium tracking-[0.12em] text-base-content/40">{{ $t("effect-settings.gear_effects") }}</div>
+        <div v-for="effect in gearEffects" :key="effect.key" class="rounded-xs border border-base-content/10 bg-base-100/70 px-3 py-2">
+            <div class="flex items-start gap-2">
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm font-medium leading-snug">{{ $t(effect.buff.名称) }}</div>
+                    <div v-if="effect.buff.描述" class="mt-1 text-xs leading-5 text-base-content/55">{{ $t(effect.buff.描述) }}</div>
+                </div>
+                <label v-if="effect.buff.条件勾选" class="flex shrink-0 items-center gap-1.5 text-[11px] text-base-content/60 cursor-pointer">
+                    <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" :checked="effect.checked" @change="setGearCondition(effect, ($event.target as HTMLInputElement).checked)" />
+                    {{ $t(effectConditionKey(effect.buff.条件勾选 ?? "")) }}
+                </label>
+            </div>
+        </div>
+    </div>
 </template>

@@ -60,7 +60,7 @@ const buffOptions = computed(() =>
         .map(buff => ({
             value: new LeveledBuff(buff),
             label: buff.名称 || "",
-            limit: buff.限定,
+            limit: buff.条件?.角色,
             description: buff.描述 || "",
             lv: buff.mx || 1,
         }))

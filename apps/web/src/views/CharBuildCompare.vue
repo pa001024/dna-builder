@@ -101,7 +101,7 @@ const _buffOptions = reactive(
         buff,
         value: LeveledBuffHelper.fromName(buff.名称),
         label: buff.名称,
-        limit: buff.限定,
+        limit: buff.条件?.角色,
         description: buff.描述,
     }))
 )

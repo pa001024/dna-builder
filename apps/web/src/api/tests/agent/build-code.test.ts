@@ -60,6 +60,7 @@ describe("沙箱契约", () => {
             "traits",
             "buffs",
             "team",
+            "teamView",
             "enemy",
             "target",
             "variable",
@@ -74,6 +75,19 @@ describe("沙箱契约", () => {
         expect(BUILD_API_DTS).toContain("util: BuildUtil")
         expect(BUILD_API_DTS).toContain("data: BuildData")
         expect(BUILD_API_DTS).toContain("ui: BuildUi")
+    })
+
+    it("提示词禁止在用户未要求时加入月阶 / 戏剧等场地 BUFF", () => {
+        const prompt = renderBuildAgentSystemPrompt({ ragEnabled: false })
+        expect(prompt).toContain("月阶")
+        expect(prompt).toContain("沉浸式戏剧")
+        expect(prompt).toContain("用户没点名就禁止添加")
+    })
+
+    it("提示词说明协战位用 side 操作", () => {
+        const prompt = renderBuildAgentSystemPrompt({ ragEnabled: false })
+        expect(prompt).toContain('side: "assist1" | "assist2"')
+        expect(prompt).toContain("teamView(slot)")
     })
 
     it("沙箱方法一律是异步的（代码跑在独立线程里）", () => {

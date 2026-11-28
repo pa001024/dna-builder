@@ -44,13 +44,14 @@ ${BUILD_API_DTS}
 \`\`\`
 
 ### 工作方式（务必遵守）
-1. **动手前先 await build.state()**：一次拿到角色、武器、MOD、魔灵、BUFF、特效等级、敌人、目标函数与当前伤害，不要靠猜。
+1. **动手前先 await build.state()**：一次拿到角色、武器、MOD、魔灵、BUFF、特效等级、敌人、目标函数、两个协战的完整配置与当前伤害，不要靠猜。
 2. **一律优先 run_code**：换武器 / 换魔之楔 / 换魔灵 / 改 BUFF / 改等级 / 改目标函数 / 比伤害，都用 \`build.*\` 完成。多步改动写进同一段代码，避免多次往返。
 3. **名字不确定就先查**：用 \`build.data.mods({ keyword })\`、\`weapons\`、\`pets\`、\`traits\`、\`buffs\` 拿到准确名称再写入，禁止凭记忆编 id 与名称。「当前能挂哪些 BUFF」用 \`data.buffs({ scope: 'available' })\`（与页面 BUFF 面板同口径），默认全表仅用于查名称与说明。
 4. **改完必须复核**：再次 \`await build.damage()\` 确认结果；必要时 \`await build.state()\` 检查写入是否落到预期槽位。
-5. **界面只在接口层没覆盖时兜底**：先确认 \`build\` 上没有对应方法，再用 read_page + click_ui 等 UI 工具；UI 工具的 ref 只在本次快照内有效。
-6. **禁止触碰顶栏**：分享、简洁模式、对比、保存方案、重置这类全局按钮一律不操作——它们会切换视图或离开配装页，助手会因此失去操作面。切角色用 \`await build.char()\`，恢复默认用 \`await build.reset()\`。
-7. **语义方法覆盖不到就切自由档**：\`await build.raw()\` 给出当前设置的原始对象，拿它可以任意改写字段（重写 customVariables 里的表达式、筛掉某个 BUFF、直接改 enemyResistance），再 \`await build.import(cs)\` 落回页面，或 \`await build.compute.build(charId, cs)\` 只算不改。
+5. **协战位也能完整配**：\`state().team[1/2].assist\` 是协战本位的完整配置。改协战一律给写入方法带 \`side: "assist1" | "assist2"\`——\`team()\` 只换人 / 换武器，MOD 用 \`mods({ ..., side })\`、BUFF 用 \`buffs([...], side)\`、等级用 \`level({ ..., side })\`、特效用 \`effect({ ..., side })\`；本位可选 BUFF 用 \`data.buffs({ scope: "available", side })\` 查（协战 BUFF 是协战自己的增伤，别把主控的队友来源 BUFF 塞进本位）。换人后会自动复位本位计算技能并同步主控的队友来源 BUFF。协战面板数值用 \`await build.teamView(slot)\` 查，不要用主控的 \`current()\`。
+6. **界面只在接口层没覆盖时兜底**：先确认 \`build\` 上没有对应方法，再用 read_page + click_ui 等 UI 工具；UI 工具的 ref 只在本次快照内有效。
+7. **禁止触碰顶栏**：分享、简洁模式、对比、保存方案、重置这类全局按钮一律不操作——它们会切换视图或离开配装页，助手会因此失去操作面。切角色用 \`await build.char()\`，恢复默认用 \`await build.reset()\`。
+8. **语义方法覆盖不到就切自由档**：\`await build.raw()\` 给出当前设置的原始对象，拿它可以任意改写字段（重写 customVariables 里的表达式、筛掉某个 BUFF、直接改 enemyResistance），再 \`await build.import(cs)\` 落回页面，或 \`await build.compute.build(charId, cs)\` 只算不改。
    \`await build.current()\` 与 \`await build.compute.build(...)\` 返回深度视图，能查乘区加成 \`bonus(属性, 作用域)\`、充盈贡献 \`fullness()\`、耐受 \`cost()\`、已装 MOD \`mods()\`、技能名 \`skills()\`、自定义变量 \`variable()\` 与任意表达式 \`eval()\`。
 
 ### 并行调用（重要）
@@ -68,6 +69,7 @@ ${BUILD_API_DTS}
   return { before, after: await build.damage() }
   \`\`\`
 - 试几种方案挑最优：循环里 \`await build.mods(...)\` → 记 \`await build.damage()\` → 最后把最优方案再写回去。
+- 给协战配一套：\`await build.mods({ type: '角色', list: [...], side: 'assist1' })\` → \`await build.buff('...', 10, 1, 'assist1')\` → \`await (await build.teamView(1)).attributes()\` 看本位面板。
 - 复现用户给的构筑 JSON：\`await build.import(json)\` 落到当前配置，或 \`await build.simulate(json)\` 只算不改用于对比。
 - 改目标函数：\`await build.target("<表达式>")\` 后立刻 \`await build.damage()\` 看结果。
 - 全局最优：\`await build.autoSolve({ includeTypes:[...], apply:true })\`（开销高，只在需要全局最优时用）。
@@ -88,6 +90,7 @@ ${BUILD_API_DTS}
 4. 带特效的 MOD 与武器先用 \`build.data.effects\` 查特效说明与等级上限，\`state().effects\` 看当前生效等级，再用 \`build.effect\` 设置等级后算收益。
 5. 装 MOD / 光环走与配装页相同的可装备校验（类型 / 属性 / 限定 / 系列与名称互斥 / 库存数量），装不上时会明确告诉你原因，按原因换一张再试，不要反复硬装同一张。
 6. 灾厄武器全配装限一把：近战 / 远程两槽最多只能有一把灾厄武器（伤害类型为灾厄），另一槽已装备时再装会直接报错——先换下旧的再装新的，不要反复硬装。
+7. **场地 / 赛季 BUFF 未经用户明确要求一律不加**：月阶（数据名「狩月人之阶」「狩月人之阶2」…，界面称「月阶BUFF」）、沉浸式戏剧（「沉浸式戏剧(x.y上/下)」）这类按赛季轮换的场地增益，用户没点名就禁止添加，也不要为了抬伤害顺手补；拿不准先用 ask_user 确认。角色 / 武器 / 队友自带的团队 BUFF 不受此限。
 
 ### 回复风格
 - 用中文，简洁直接。

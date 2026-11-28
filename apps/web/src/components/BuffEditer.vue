@@ -23,6 +23,8 @@ interface BuffOption {
     description?: string
     /** 覆盖率（0-1，默认1表示100%） */
     coverage?: number
+    /** 不可控条件勾选（特效选择） */
+    condition?: { label: string; checked: boolean }
 }
 
 interface BuffDisplayOption extends BuffOption {
@@ -43,6 +45,7 @@ const emit = defineEmits<{
     toggleBuff: [buff: LeveledBuff]
     setBuffLv: [buff: LeveledBuff, level: number]
     setBuffCoverage: [buff: LeveledBuff, coverage: number]
+    setBuffCondition: [buff: LeveledBuff, checked: boolean]
     replaceBuffs: [buffs: [string, number][]]
     replaceCustomBuff: [buffs: [string, number][]]
 }>()
@@ -278,8 +281,11 @@ function getSelectedDisplayBuff(buff: BuffOption) {
                     :coverage="buff.coverage"
                     :disabled="!!getDisabledBy(buff.value)"
                     :disabled-by="getDisabledBy(buff.value)"
+                    :condition-label="buff.condition?.label"
+                    :condition-checked="buff.condition?.checked"
                     @set-buff-lv="setBuffLv"
                     @set-buff-coverage="setBuffCoverage"
+                    @set-buff-condition="(target, checked) => emit('setBuffCondition', target, checked)"
                     @click="toggleBuff(buff.value)"
                 />
                 <!-- 未选择的BUFF -->
