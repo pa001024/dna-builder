@@ -4377,6 +4377,7 @@
     "iron-ticket-list": {
         "title": "철 티켓 목록"
     },
+    "KajiaPaotai": "냥냥 포탑",
     "KamiCrack": "와인빛 상처",
     "levelup": {
         "desc": "캐릭터、무기、마법 쐐기 육성 자원 요구 사항 계산",
@@ -5856,6 +5857,7 @@
         "quantity": "수량:",
         "shop_purchase": "상점 구매"
     },
+    "Shotgun20406": "절단의 톱날",
     "skill-cd-overlay": {
         "add_key": "키 추가",
         "advanced_section": "고급",

@@ -4424,6 +4424,7 @@
     "iron-ticket-list": {
         "title": "深境罗盘列表"
     },
+    "KajiaPaotai": "猫猫头炮台",
     "KamiCrack": "酒红伤",
     "levelup": {
         "desc": "计算角色、武器和魔之楔的养成资源需求",
@@ -5903,6 +5904,7 @@
         "quantity": "数量:",
         "shop_purchase": "商店购买"
     },
+    "Shotgun20406": "切割齿轮",
     "skill-cd-overlay": {
         "add_key": "添加按键",
         "advanced_section": "高级",

@@ -27,6 +27,53 @@ export { TRANSCEND_BUFFS as TRANSEND_BUFFS }
 /** @deprecated 旧拼写别名，保留向后兼容；新代码请用 `TRANSCEND_BUFF_MAP` */
 export const TRANSEND_BUFF_MAP = TRANSCEND_BUFF_MAP
 
+/** 手写 BUFF 的技能字段名展示口径：剥掉正则锚点与转义反斜杠（`^\[速射模式\]伤害$` → `[速射模式]伤害`） */
+function displayFieldName(pattern: string): string {
+    return pattern.replace(/^\^+|\$+$/g, "").replace(/\\(.)/g, "$1")
+}
+
+/**
+ * 从手写 BUFF 属性表推导展示数值行：剥 `@` 前缀、按属性名去重，
+ * 生效范围标注（scope）取 BUFF 的 `技能` / `tag` 字段。
+ * 手写 BUFF 不用等级数组，故这里不做档位取值（数组原样保留并视为非法数据）。
+ * @param buffNames 手写 BUFF 名称（按映射顺序）
+ * @returns 展示数值行（未折算 coverage）
+ */
+export function deriveTranscendDisplayValues(buffNames: readonly string[]): TranscendAffixDisplayValue[] {
+    const seen = new Set<string>()
+    const rows: TranscendAffixDisplayValue[] = []
+
+    for (const buffName of buffNames) {
+        const buff = TRANSCEND_BUFF_MAP.get(buffName)
+
+        if (!buff?.attr) {
+            continue
+        }
+
+        const scope: TranscendAffixValueScope = {}
+
+        if (buff.技能) {
+            scope.field = displayFieldName(buff.技能)
+        }
+        if (buff.tag?.length) {
+            scope.tag = buff.tag.join("/")
+        }
+
+        for (const [key, raw] of Object.entries(buff.attr)) {
+            const name = key.startsWith("@") ? key.slice(1) : key
+
+            if (seen.has(name) || Array.isArray(raw)) {
+                continue
+            }
+
+            seen.add(name)
+            rows.push({ name, value: raw, ...(scope.field || scope.tag ? { scope: { ...scope } } : {}) })
+        }
+    }
+
+    return rows
+}
+
 /** 展示数值单位：percent 为比例（0.175 = 17.5%），flat 为绝对值 */
 export type TranscendAffixValueUnit = "percent" | "flat"
 
@@ -38,7 +85,7 @@ export interface TranscendAffixValueScope {
     tag?: string
 }
 
-/** 权威展示数值：来自上游 PE/Buff/Affix，独立于本地计算 BUFF；string 为表达式原文 */
+/** 展示数值行：string 为表达式原文；除覆写行外由 `deriveTranscendDisplayValues` 从手写 BUFF 推导 */
 export interface TranscendAffixDisplayValue {
     name: string
     /** percent 时为比例（0.175 = 17.5%）；flat 为绝对值 */
@@ -96,15 +143,16 @@ export interface TranscendTeammateMeta {
  * Plan 4 专属词条的本地建模口径。
  *
  * - `status` 与上游 `affixes[].mappingStatus` 对齐：`exact` 自动映射引擎属性，`handwritten` 手写建模。
- * - `values` 是权威展示数值（来自上游），与本地计算 BUFF 解耦；`effect` / `team` 登记事件事实。
- * - `partial` 表示手写口径只覆盖了效果的一部分，`excluded` 只保留精确的计算缺口。
+ * - 展示数值默认由 `buffs` 引用的手写 BUFF 属性表推导（`deriveTranscendDisplayValues`）；
+ *   `values` 是推导不出来的覆写行（labelKey / flat 单位 / display 文本），存在时整体替换推导结果。
+ * - `effect` 登记事件事实；`partial` 表示手写口径只覆盖了效果的一部分，`excluded` 只保留精确的计算缺口。
  * - 带 `addAttrs` 的词条（生命回复）仍由属性映射产出 BUFF，`buffs` 留空，只登记建模口径。
  */
 export interface TranscendAffixMapping {
     /** 引用的手写 BUFF 名称（`TRANSCEND_BUFFS`）；属性映射词条为空 */
     buffs: string[]
     status: "exact" | "handwritten"
-    /** 权威展示数值（未折算 coverage） */
+    /** 展示覆写行（未折算 coverage）；存在时整体替换推导，空数组表示不展示 */
     values?: TranscendAffixDisplayValue[]
     /** 效果事件参数 */
     effect?: TranscendAffixEffectMeta

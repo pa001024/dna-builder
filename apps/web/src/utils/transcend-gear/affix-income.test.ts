@@ -785,8 +785,11 @@ describe("U130-fix：建模组件与脏数据 key 对齐", () => {
 
     it("建模候选只按实际挂载的 BUFF attr 键产出：名称不对齐的展示行不产出候选", () => {
         const mapping = UNIQUE_AFFIX_MAP[2008]
-        const values = mapping.values ?? []
-        mapping.values = [...values, { name: "未挂载展示行", value: 1 }]
+        const saved = mapping.values
+        mapping.values = [
+            { name: "火属性弱点", value: 0.54, unit: "flat" },
+            { name: "未挂载展示行", value: 1, unit: "flat" },
+        ]
         try {
             const item = uniqueItemOf(2008)
             const keys = createAffixIncomeCandidates(item).map(candidate => candidate.key)
@@ -796,7 +799,8 @@ describe("U130-fix：建模组件与脏数据 key 对齐", () => {
             expect(keys).toContain("unique-component:2008:modeled:0:火属性弱点")
             expect(keys.some(key => key.includes("未挂载展示行"))).toBe(false)
         } finally {
-            mapping.values = values
+            if (saved === undefined) delete mapping.values
+            else mapping.values = saved
         }
     })
 

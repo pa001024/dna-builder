@@ -19,7 +19,7 @@ import type {
     TranscendAffixValueUnit,
     TranscendTeammateMeta,
 } from "@/data/transcendBuffs"
-import { TRANSCEND_BUFF_MAP, UNIQUE_AFFIX_MAP } from "@/data/transcendBuffs"
+import { deriveTranscendDisplayValues, TRANSCEND_BUFF_MAP, UNIQUE_AFFIX_MAP } from "@/data/transcendBuffs"
 import type { TranscendGearEntry } from "@/data/transcendGear"
 import { flattenEquippedGear, getTranscendSideGearGroup, type TranscendSlotGroup } from "@/data/transcendGear"
 import type { TranscendSettings } from "@/data/transcendSettings"
@@ -259,7 +259,7 @@ export function getAffixTriggerLabelKey(trigger: TranscendAffixTrigger): string 
 /** 界面文案翻译函数（i18next 可选插值参数） */
 export type TranscendTranslate = (key: string, options?: Record<string, unknown>) => string
 
-/** 手写建模数值行：优先取 `UNIQUE_AFFIX_MAP.values`，与普通属性同一区块展示 */
+/** 手写建模数值行：由手写 BUFF 属性表推导（或 `values` 覆写），与普通属性同一区块展示 */
 export interface TranscendAffixModeledValue {
     /** 属性规范名（调用方过 `gt`） */
     name: string
@@ -275,73 +275,9 @@ export interface TranscendAffixModeledValue {
     scope?: TranscendAffixValueScope
 }
 
-/** 手写 BUFF 的最小查询形状（测试可注入） */
-export interface ModeledBuffLike {
-    attr?: Record<string, number | number[] | string>
-    lx?: number
-    mx?: number
-    dx?: number
-}
-
 /**
- * 按 `LeveledBuff` 的默认等级从等级数组中取值：
- * 默认等级为 `dx || mx || 1`，下标按 `lx` 起算并封顶到数组末位。
- * @param buff BUFF 数据
- * @param values 等级数组
- * @returns 默认等级对应的值；越界时 undefined
- */
-function pickDefaultLevelValue(buff: ModeledBuffLike, values: number[]): number | undefined {
-    const level = buff.dx || buff.mx || 1
-
-    return values[Math.min(level, values.length) - (buff.lx ?? 1)]
-}
-
-/**
- * 展开手写 BUFF 的属性表：剥 `@` 前缀、按属性名去重、数组取默认等级值。
- * 返回的是原始建模值，未折算 coverage。
- * @param buffNames 手写 BUFF 名称（按映射顺序）
- * @param lookup BUFF 查询函数
- * @returns 建模数值行
- * @internal
- */
-export function collectModeledValues(
-    buffNames: string[],
-    lookup: (name: string) => ModeledBuffLike | undefined
-): TranscendAffixModeledValue[] {
-    const seen = new Set<string>()
-    const rows: TranscendAffixModeledValue[] = []
-
-    for (const buffName of buffNames) {
-        const buff = lookup(buffName)
-
-        if (!buff?.attr) {
-            continue
-        }
-
-        for (const [key, raw] of Object.entries(buff.attr)) {
-            const name = key.startsWith("@") ? key.slice(1) : key
-
-            if (seen.has(name)) {
-                continue
-            }
-
-            const value = Array.isArray(raw) ? pickDefaultLevelValue(buff, raw) : raw
-
-            if (value === undefined) {
-                continue
-            }
-
-            seen.add(name)
-            rows.push({ name, value })
-        }
-    }
-
-    return rows
-}
-
-/**
- * 读取词缀的手写建模数值行：优先取 `UNIQUE_AFFIX_MAP.values`（权威展示数值），
- * 无 `values` 时回退按 `buffs` 展开手写 BUFF 属性表。
+ * 读取词缀的手写建模数值行：默认由 `buffs` 引用的手写 BUFF 属性表推导（scope 取 BUFF 的 `技能` / `tag`），
+ * `values` 覆写存在时整体替换推导结果（空数组表示不展示）。
  * @param affixId 词缀 id
  * @returns 建模数值行（未折算 coverage）；无映射或无数值时为空数组
  */
@@ -352,10 +288,8 @@ export function getAffixModeledValues(affixId: number): TranscendAffixModeledVal
         return []
     }
 
-    if (mapping.values) {
-        return mapping.values.map(item => ({ ...item, unit: item.unit ?? "percent" }))
-    }
-    return collectModeledValues(mapping.buffs, name => TRANSCEND_BUFF_MAP.get(name)).map(row => ({ ...row, unit: "percent" }))
+    const rows = mapping.values ?? deriveTranscendDisplayValues(mapping.buffs)
+    return rows.map(item => ({ ...item, unit: item.unit ?? "percent" }))
 }
 
 /**
@@ -401,7 +335,17 @@ export function getModeledValueScopeText(
     }
 
     if (item.scope.tag) {
-        parts.push(translate("db-transcendence.gear.modeled_scope_tag", { value: gameText(item.scope.tag) }))
+        // 实体 tag（如 Shotgun20406 / KajiaPaotai）的展示名收在界面文案表（与 db-locale 的
+        // translateTagText 同模式）；未收录时回退游戏原文翻译（中文 tag 如 召唤物/战技）
+        const tagText = item.scope.tag
+            .split("/")
+            .map(tag => {
+                const ui = translate(tag)
+
+                return ui === tag ? gameText(tag) : ui
+            })
+            .join("/")
+        parts.push(translate("db-transcendence.gear.modeled_scope_tag", { value: tagText }))
     }
 
     return parts.join(" + ")

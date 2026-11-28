@@ -36,6 +36,7 @@ use super::config::{
     resolve_skill_level,
 };
 use super::dynamic::{self, CodeEnv};
+use super::limits;
 use super::models::{
     AttrMap, BuffFieldConditional, LeveledBuff, LeveledChar, LeveledMod, LeveledMonster,
     LeveledSkill, LeveledSkillWeapon, LeveledWeapon, is_multiplicative_attr, to_expr_identifier,
@@ -2087,7 +2088,9 @@ impl<'a> BuildContext<'a> {
     ///
     /// 返回是否发生变更。`attr` 里的表达式按**完整构筑上下文**求值
     /// （上游即 `this.evaluateAST(expression, {...attrs})`）。
-    pub fn apply_buff_attr(&mut self, attrs: &AttrMap) -> bool {
+    /// 每个 BUFF 的表达式按「不含该 BUFF 自身贡献」的属性求值：封顶属性回放后重新取上限，
+    /// `原技能范围` 等标识符则回放到未截断合计（见 TS `applyBuffAttrValue`）。
+    pub fn apply_buff_attr(&mut self, attrs: &AttrMap, uncapped_attrs: &[f64; 4]) -> bool {
         crate::prof!("context::apply_buff_attr");
         if self
             .buffs
@@ -2104,6 +2107,12 @@ impl<'a> BuildContext<'a> {
             .enumerate()
             .filter(|(_, buff)| Self::in_plain_slot(buff) && !buff.attr_expressions.is_empty())
             .map(|(index, buff)| (index, buff.attr_expressions.clone()))
+            .collect();
+        // 各 BUFF 自身在封顶属性上的当前贡献（求值时从基线中扣除）
+        let own_values: Vec<[f64; 4]> = self
+            .buffs
+            .iter()
+            .map(|buff| limits::CAPPED_SKILL_ATTRS.map(|(key, _)| buff.props.get(key).copied().unwrap_or(0.0)))
             .collect();
         let mut namespaces: Vec<&str> = Vec::new();
         for (_, list) in &expressions {
@@ -2146,6 +2155,17 @@ impl<'a> BuildContext<'a> {
         let mut evaluator = crate::ast_eval::Evaluator::with_panels(self, attrs_owned, panels);
         let mut computed: Vec<(usize, String, f64)> = Vec::new();
         for (index, list) in &expressions {
+            let own = own_values[*index];
+            for (i, (key, limit)) in limits::CAPPED_SKILL_ATTRS.iter().enumerate() {
+                // 面板键：扣除该 BUFF 自身贡献后重新取上限；`原*`：未截断合计
+                let current = attrs.get(*key).copied().unwrap_or(0.0);
+                evaluator
+                    .attrs
+                    .insert((*key).to_string(), (current - own[i]).min(*limit));
+                evaluator
+                    .attrs
+                    .insert(format!("原{key}"), uncapped_attrs[i] - own[i]);
+            }
             for (key, expression) in list {
                 let value = evaluator.evaluate(expression).unwrap_or(0.0);
                 computed.push((*index, key.clone(), value));

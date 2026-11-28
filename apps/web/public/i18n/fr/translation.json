@@ -4416,6 +4416,7 @@
     "iron-ticket-list": {
         "title": "Liste des tickets de fer"
     },
+    "KajiaPaotai": "Tourette Miaou",
     "KamiCrack": "Blessure écarlate",
     "levelup": {
         "desc": "Calculer les besoins en ressources pour la culture des personnages, armes et wedges magiques",
@@ -5895,6 +5896,7 @@
         "quantity": "Qté :",
         "shop_purchase": "Achat en boutique"
     },
+    "Shotgun20406": "Engrenage déchiqueté",
     "skill-cd-overlay": {
         "add_key": "Ajouter une touche",
         "advanced_section": "Avancé",

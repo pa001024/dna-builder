@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { affixes } from "../d/dnaseasonequip.data"
-import { TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
-
-/** 手写 BUFF 名 → 可承载的属性键集合 */
-const BUFF_ATTR_KEYS = new Map(TRANSCEND_BUFFS.map(buff => [buff.名称, new Set(Object.keys(buff.attr ?? {}))]))
-/** 词条 id → `addAttrs` 属性键集合（生命回复宝石等属性映射词条的合法展示来源） */
-const AFFIX_ADD_ATTR_KEYS = new Map(affixes.map(affix => [affix.id, new Set((affix.addAttrs ?? []).map(item => item.attr))]))
+import { deriveTranscendDisplayValues, TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
 
 /**
  * 批次 E（U129）范围的存量缺口：note 已自认未建模 / 上界但尚未登记 excluded。
@@ -14,16 +8,29 @@ const AFFIX_ADD_ATTR_KEYS = new Map(affixes.map(affix => [affix.id, new Set((aff
 const PENDING_BATCH_E = new Set<number>()
 
 describe("U127 UNIQUE_AFFIX_MAP 机械不变量", () => {
-    it("values 展示行必须可归属：labelKey / 被引用 BUFF 的同名 attr / 词条 addAttrs", () => {
+    it("values 覆写行必须携带推导不出来的信息：labelKey / unit / display（否则属冗余）", () => {
         for (const [rawId, mapping] of Object.entries(UNIQUE_AFFIX_MAP)) {
             const affixId = Number(rawId)
             for (const value of mapping.values ?? []) {
-                const attributable =
-                    !!value.labelKey ||
-                    mapping.buffs.some(name => BUFF_ATTR_KEYS.get(name)?.has(value.name)) ||
-                    !!AFFIX_ADD_ATTR_KEYS.get(affixId)?.has(value.name)
-                expect(attributable, `${affixId}:${value.name} 既无 labelKey，也不在被引用 BUFF 的 attr / 词条 addAttrs 中`).toBe(true)
+                const overrideOnly = !!value.labelKey || !!value.unit || !!value.display
+                expect(overrideOnly, `${affixId}:${value.name} 无 labelKey / unit / display，与 BUFF attr 推导冗余，应删除`).toBe(true)
             }
+        }
+    })
+
+    it("手写 BUFF 不用等级数组，推导行必须是 number 或表达式", () => {
+        for (const buff of TRANSCEND_BUFFS) {
+            for (const [key, raw] of Object.entries(buff.attr ?? {})) {
+                expect(Array.isArray(raw), `${buff.名称}:${key} 用了等级数组，推导无法取值`).toBe(false)
+            }
+        }
+    })
+
+    it("推导行数不超过被引用 BUFF 的去重 attr 键数（无悬空/重复）", () => {
+        for (const [rawId, mapping] of Object.entries(UNIQUE_AFFIX_MAP)) {
+            const rows = deriveTranscendDisplayValues(mapping.buffs)
+            const names = new Set(rows.map(row => row.name))
+            expect(rows.length, `${rawId}`).toBe(names.size)
         }
     })
 

@@ -11,6 +11,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import type { SafeModeVaultStatus } from "@/api/safe-mode"
 import { getSafeModeVaultStatus, verifySafeModeVaultPassword } from "@/api/safe-mode"
 import { env } from "@/env"
+import { copyText } from "@/util"
 import { createQrCode, createQrCodePath } from "@/utils/qr-code"
 import type { SafeModeQuestion } from "@/utils/safe-mode-questions"
 import { checkSafeModeAnswers, pickSafeModeQuestions, SAFE_MODE_REQUIRED_COUNT } from "@/utils/safe-mode-questions"
@@ -240,7 +241,7 @@ const vaultUploadedText = computed(() => {
 })
 
 /** 网盘分享链接（服务端当期下发优先，缺失时回退静态配置 env.quarkShareUrl） */
-const shareUrl = computed(() => vaultStatus.value?.shareUrl?.trim() || env.quarkShareUrl.trim())
+const shareUrl = computed(() => env.quarkShareUrl.trim())
 /** 是否配置了分享链接 */
 const hasShareLink = computed(() => shareUrl.value !== "")
 /** 分享链接的二维码（边长模块数 + SVG path），编码失败时为 null，供 hover 浮层渲染 */
@@ -264,16 +265,7 @@ async function handleCopyShareLink() {
     if (!url) {
         return
     }
-    try {
-        await navigator.clipboard.writeText(url)
-    } catch {
-        const textarea = document.createElement("textarea")
-        textarea.value = url
-        document.body.appendChild(textarea)
-        textarea.select()
-        document.execCommand("copy")
-        textarea.remove()
-    }
+    await copyText(url)
     linkCopied.value = true
     if (linkCopiedTimer) {
         clearTimeout(linkCopiedTimer)

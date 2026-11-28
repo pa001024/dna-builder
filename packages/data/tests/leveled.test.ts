@@ -128,7 +128,11 @@ describe("LeveledMod类测试", () => {
 })
 describe("DynamicBuff", () => {
     it("applyDynamicAttr", () => {
-        const buff = new LeveledBuff("妮弗尔夫人Q")
+        const buff = new LeveledBuff({
+            名称: "测试范围转威力",
+            描述: "范围超过100%的部分转威力",
+            code: "if(技能范围>1)技能威力+=技能范围-1,技能范围=1",
+        })
         const char = new LeveledChar("妮弗尔夫人")
         let attrs: CharAttr = {
             // 基础属性

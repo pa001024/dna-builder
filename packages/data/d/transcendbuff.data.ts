@@ -11,6 +11,8 @@ import type { TranscendAffixMapping } from "../transcendBuffs"
  *
  * 口径：每条专属词条要么自动映射引擎属性（exact），要么在手写表里登记（handwritten）；
  * 手写表必须显式给出 `partial` 与 `included` / `excluded`，不允许用覆盖率假设含糊带过。
+ * 展示数值默认由 `buffs` 引用的手写 BUFF 属性表推导（scope 取 BUFF 的 `技能` / `tag`），
+ * `values` 只保留推导不出来的覆写行（labelKey 展示文案 / flat 单位 / display 文本 / 空数组抑制推导）。
  */
 
 /** Plan 4 手写词条：属性值支持表达式（随构筑属性求值，见 LeveledBuff.applyAttr） */
@@ -38,21 +40,24 @@ export const TRANSCEND_BUFFS: Buff[] = [
         名称: "升华·耐久转化",
         描述: "技能耐久超过 100% 的部分按 2.373% 转化为独立增伤。",
         attr: {
-            独立增伤: "0.02373*max(0,技能耐久-1)",
+            技能耐久: "min(0,1-min(原技能耐久,4))",
+            独立增伤: "0.02373*max(0,技能耐久!-1)",
         },
     },
     {
         名称: "升华·范围转化",
         描述: "技能范围超过 100% 的部分按 4.858% 转化为独立增伤。",
         attr: {
-            独立增伤: "0.04858*max(0,技能范围-1)",
+            技能范围: "min(0,1-min(原技能范围,2.8))",
+            独立增伤: "0.04858*max(0,技能范围!-1)",
         },
     },
     {
         名称: "升华·效益转化",
         描述: "技能效益超过 100% 的部分按 5.6417% 转化为独立增伤。",
         attr: {
-            独立增伤: "0.056417*max(0,技能效益-1)",
+            技能效益: "min(0,1-min(原技能效益,1.75))",
+            独立增伤: "0.056417*max(0,技能效益!-1)",
         },
     },
     {
@@ -320,13 +325,14 @@ export const TRANSCEND_BUFFS: Buff[] = [
 
 /**
  * Plan 4 手写词条（affixId）→ 本地建模口径。
- * 覆盖全部 38 条 handwritten 词条：属性词条（生命回复）只登记口径，其余引用手写 BUFF。
+ * 覆盖全部 38 条 handwritten 词条：展示数值由 `buffs` 引用的手写 BUFF 属性表推导；
+ * 属性词条（生命回复）与展示-only 行（320301 / 320302 / 210101）用 `values` 登记覆写，
+ * 240101 用空数组覆写抑制推导（跨角色占位符表达式只参与计算）。
  */
 export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2001: {
         buffs: ["升华·螺旋跃击"],
         status: "handwritten",
-        values: [{ name: "下落增伤", value: 9 }],
         effect: { target: "self", trigger: "spiral-leap", duration: 20 },
         included: ["下落攻击增伤"],
         note: "Zone Normal 仅 FallAttack tag",
@@ -334,7 +340,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2002: {
         buffs: ["升华·连击暴击"],
         status: "handwritten",
-        values: [{ name: "近战普攻独立增伤", value: 0.32 }],
         effect: { target: "self", trigger: "combo", chance: 0.32 },
         partial: true,
         included: ["普攻独立增伤"],
@@ -344,7 +349,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2003: {
         buffs: ["升华·弹药补给箱"],
         status: "handwritten",
-        values: [],
         effect: { target: "self", trigger: "passive" },
         partial: true,
         excluded: ["弹药补给箱"],
@@ -353,28 +357,24 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2004: {
         buffs: ["升华·耐久转化"],
         status: "handwritten",
-        values: [{ name: "独立增伤", value: "0.02373*max(0,技能耐久-1)" }],
         effect: { target: "self", trigger: "passive" },
         included: ["独立增伤"],
     },
     2005: {
         buffs: ["升华·范围转化"],
         status: "handwritten",
-        values: [{ name: "独立增伤", value: "0.04858*max(0,技能范围-1)" }],
         effect: { target: "self", trigger: "passive" },
         included: ["独立增伤"],
     },
     2006: {
         buffs: ["升华·效益转化"],
         status: "handwritten",
-        values: [{ name: "独立增伤", value: "0.056417*max(0,技能效益-1)" }],
         effect: { target: "self", trigger: "passive" },
         included: ["独立增伤"],
     },
     2007: {
         buffs: ["升华·召唤破防"],
         status: "handwritten",
-        values: [{ name: "技能无视防御", value: 0.175, scope: { tag: "召唤物" } }],
         effect: { target: "summon", trigger: "passive" },
         included: ["技能无视防御"],
         note: "水属性角色的召唤物伤害字段无视 17.5% 防御（技能无视防御按 tag 召唤物 限定）",
@@ -382,7 +382,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2008: {
         buffs: ["升华·火属性弱点"],
         status: "handwritten",
-        values: [{ name: "火属性弱点", value: 0.54 }],
         effect: { target: "enemy", trigger: "skill-hit", chance: 0.25, duration: 8 },
         partial: true,
         included: ["火属性弱点"],
@@ -392,14 +391,12 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2009: {
         buffs: ["升华·充盈转武伤"],
         status: "handwritten",
-        values: [{ name: "武器伤害", value: "0.111*max(0,充盈威力-1)" }],
         effect: { target: "self", trigger: "passive" },
         included: ["武器伤害"],
     },
     2010: {
         buffs: ["升华·雷鸣重复"],
         status: "handwritten",
-        values: [{ name: "技能独立增伤", value: 0.333 }],
         effect: { target: "self", trigger: "skill-hit", chance: 0.333 },
         included: ["技能独立增伤"],
         note: "按 33.3% 重复概率折算计入；MaxRepeat=1 已覆盖重复上限",
@@ -407,7 +404,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2011: {
         buffs: ["升华·光耀紊乱"],
         status: "handwritten",
-        values: [{ name: "技能伤害", value: 5.15 }],
         effect: { target: "self", trigger: "disorder", duration: 10 },
         partial: true,
         included: ["技能伤害"],
@@ -417,7 +413,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2012: {
         buffs: ["升华·暗属性追伤"],
         status: "handwritten",
-        values: [{ name: "暗属性追伤", value: 0.64 }],
         effect: { target: "self", trigger: "weapon-hit", chance: 0.25, duration: 12, maxLayers: 10 },
         partial: true,
         included: ["暗属性追伤"],
@@ -427,7 +422,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2013: {
         buffs: ["升华·闪避移速"],
         status: "handwritten",
-        values: [{ name: "移动速度", value: 0.3 }],
         effect: { target: "self", trigger: "dodge", duration: 5 },
         included: ["移动速度"],
         note: "移动速度只作展示，不参与伤害",
@@ -435,7 +429,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2014: {
         buffs: ["升华·净疗穿透"],
         status: "handwritten",
-        values: [{ name: "属性穿透", value: 0.75 }],
         effect: { target: "other", trigger: "heal", duration: 8 },
         partial: true,
         included: ["属性穿透"],
@@ -445,10 +438,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2015: {
         buffs: ["升华·激昂号令"],
         status: "handwritten",
-        values: [
-            { name: "昂扬", value: 4.3 },
-            { name: "技能速度", value: 0.8 },
-        ],
         effect: { target: "other", trigger: "ultimate", duration: -1 },
         included: ["昂扬", "技能速度"],
         note: "仅其他构筑位；每名装备者各提供一份，不同来源可叠加，自身不获得",
@@ -456,7 +445,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     110201: {
         buffs: ["升华·芙罗拉重奏"],
         status: "handwritten",
-        values: [],
         effect: { target: "self", trigger: "passive" },
         partial: true,
         excluded: ["连击点数", "技能效果替换"],
@@ -465,7 +453,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     150201: {
         buffs: ["升华·妮弗尔送葬"],
         status: "handwritten",
-        values: [{ name: "技能倍率乘数", value: 0.6, scope: { field: "月猎|日食" } }],
         effect: { target: "self", trigger: "passive", chance: 0.6 },
         partial: true,
         included: ["技能倍率乘数"],
@@ -475,7 +462,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     150202: {
         buffs: ["升华·妮弗尔固化"],
         status: "handwritten",
-        values: [],
         effect: { target: "self", trigger: "passive" },
         partial: true,
         excluded: ["技能效果替换"],
@@ -484,7 +470,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     150203: {
         buffs: ["升华·月猎强化"],
         status: "handwritten",
-        values: [{ name: "技能伤害", value: 1.5, scope: { field: "月猎" } }],
         effect: { target: "self", trigger: "passive" },
         partial: true,
         included: ["技能伤害"],
@@ -494,7 +479,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     150401: {
         buffs: ["升华·遨游永续"],
         status: "handwritten",
-        values: [{ name: "技能速度", value: 1.2 }],
         effect: { target: "self", trigger: "passive", maxLayers: 10 },
         partial: true,
         included: ["技能速度"],
@@ -504,7 +488,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     180101: {
         buffs: ["升华·午后独立"],
         status: "handwritten",
-        values: [{ name: "技能独立增伤", value: 0.3, scope: { tag: "战技" } }],
         effect: { target: "self", trigger: "skill-hit", maxLayers: 10 },
         partial: true,
         included: ["技能替换", "技能独立增伤"],
@@ -514,12 +497,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     180102: {
         buffs: ["升华·下午茶追伤", "升华·下午茶领域"],
         status: "handwritten",
-        values: [
-            { name: "水属性追伤", value: 0.2 },
-            { name: "火属性追伤", value: 0.2 },
-            { name: "雷属性追伤", value: 0.2 },
-            { name: "风属性追伤", value: 0.2 },
-        ],
         effect: { target: "all", trigger: "passive" },
         partial: true,
         included: ["技能替换", "水属性追伤", "火属性追伤", "雷属性追伤", "风属性追伤", "四属性追伤", "四属性领域伤害"],
@@ -528,7 +505,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2040601: {
         buffs: ["升华·切割齿轮"],
         status: "handwritten",
-        values: [{ name: "技能倍率乘数", value: 1.2, scope: { field: "子弹伤害" } }],
         effect: { target: "self", trigger: "weapon-hit" },
         partial: true,
         included: ["技能替换", "子弹攻击倍率"],
@@ -546,6 +522,7 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     240101: {
         buffs: ["升华·九针无上限"],
         status: "handwritten",
+        // 空数组覆写：跨角色占位符表达式（扶疏::技能威力 / 形与神俱::…）只参与计算，不作展示
         values: [],
         effect: { target: "other", trigger: "passive" },
         included: ["九针层数上限"],
@@ -554,7 +531,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     240102: {
         buffs: ["升华·形神穿透"],
         status: "handwritten",
-        values: [{ name: "属性穿透", value: "0.0336*技能威力" }],
         effect: { target: "self", trigger: "passive" },
         partial: true,
         included: ["属性穿透"],
@@ -564,12 +540,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     240103: {
         buffs: ["升华·四属追伤"],
         status: "handwritten",
-        values: [
-            { name: "水属性追伤", value: 1.0 },
-            { name: "火属性追伤", value: 1.0 },
-            { name: "风属性追伤", value: 1.0 },
-            { name: "雷属性追伤", value: 1.0 },
-        ],
         effect: { target: "self", trigger: "passive" },
         partial: true,
         included: ["水属性追伤", "火属性追伤", "风属性追伤", "雷属性追伤", "四属性追伤"],
@@ -588,7 +558,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     310202: {
         buffs: ["升华·优雅怒意"],
         status: "handwritten",
-        values: [{ name: "增伤", value: 2 }],
         effect: { target: "self", trigger: "passive" },
         partial: true,
         included: ["增伤"],
@@ -670,7 +639,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     420101: {
         buffs: ["升华·星河破防"],
         status: "handwritten",
-        values: [{ name: "无视防御", value: 1.0, scope: { field: "星河寥落", tag: "下落攻击" } }],
         effect: { target: "enemy", trigger: "combo" },
         partial: true,
         included: ["无视防御"],
@@ -680,7 +648,6 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2030301: {
         buffs: ["升华·花宴独立"],
         status: "handwritten",
-        values: [{ name: "独立增伤", value: "0.0584488560441114*技能威力", scope: { tag: "武器" } }],
         effect: { target: "self", trigger: "weapon-hit" },
         partial: true,
         included: ["独立增伤"],

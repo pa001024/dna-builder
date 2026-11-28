@@ -75,6 +75,27 @@ const EXPECTED_ATTR_NAMES: Record<string, Record<PackLocale, string>> = {
         kr: "스킬 속도",
         fr: "Vitesse de compétence",
     },
+    技能耐久: {
+        tc: "技能耐久",
+        en: "Skill Duration",
+        jp: "スキル耐久",
+        kr: "스킬 지속",
+        fr: "Durée de compétence",
+    },
+    技能范围: {
+        tc: "技能範圍",
+        en: "Skill Range",
+        jp: "スキル範囲",
+        kr: "스킬 범위",
+        fr: "Portée de compétence",
+    },
+    技能效益: {
+        tc: "技能效益",
+        en: "Skill Efficiency",
+        jp: "スキル効率",
+        kr: "스킬 효율",
+        fr: "Efficacité de compétence",
+    },
     技能威力: {
         tc: "技能威力",
         en: "Skill Intensity",
@@ -275,7 +296,7 @@ const SUMMARY_CASES: Array<[number, string[]]> = [
     [2001, ["下落增伤"]],
     [2002, ["近战普攻独立增伤"]],
     [2015, ["昂扬", "技能速度"]],
-    [2004, ["独立增伤"]],
+    [2004, ["技能耐久", "独立增伤"]],
     [240102, ["属性穿透"]],
 ]
 
@@ -637,15 +658,16 @@ describe("手写词缀规范名 6 语言解析", () => {
         }
     })
 
-    it("规范名逐语言定值（22 个手写 attr + 2 个追伤 / 6 个元素弱点补充）", () => {
+    it("规范名逐语言定值（25 个手写 attr + 2 个追伤 / 6 个元素弱点补充）", () => {
         const handwritten = new Set(handwrittenAttrNames())
         const expected = new Set([...Object.keys(EXPECTED_ATTR_NAMES), ...Object.keys(UI_COINED_ATTR_NAMES)])
 
         // 手写 buff 实际引用的 21 个名字必须是期望表的子集；期望表额外锁两个未被手写引用的追伤键与六个元素弱点键
         // （2009 由 `近战/远程独立增伤` 迁回引擎键 `武器伤害` 后，本地构词少 2、引擎键多 1，净 21 → 19；
         // 240101 移除九针上限补足 `技能威力` 后 +1 → 20；320301 三模式倍率以 `技能倍率乘数` 条件计入后 +1 → 21；
-        // 210101 / 320302 追击由 `额外一击` 迁到 `技能倍率加数` 后 +1 → 22）
-        expect(handwritten.size).toBe(22)
+        // 210101 / 320302 追击由 `额外一击` 迁到 `技能倍率加数` 后 +1 → 22；
+        // 界限转化系列补上被扣减的源属性行（耐久 / 范围 / 效益）后 +3 → 25）
+        expect(handwritten.size).toBe(25)
         expect(expected.size).toBe(handwritten.size + 8)
         for (const name of handwritten) {
             expect([...expected], `未登记期望值：${name}`).toContain(name)

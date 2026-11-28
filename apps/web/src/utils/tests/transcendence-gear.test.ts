@@ -3,10 +3,10 @@ import { translateGameText } from "@/composables/useGameText"
 import { resolveAffixValue, type TranscendSettings } from "@/data"
 import type { DnaSeasonAffix, DnaSeasonAffixAttr } from "@/data/d/dnaseasonequip.data"
 import { affixes, uniqueEquips } from "@/data/d/dnaseasonequip.data"
+import { deriveTranscendDisplayValues, TRANSCEND_BUFF_MAP } from "@/data/transcendBuffs"
 import {
     calculateAffixValue,
     collectGearEffectConditions,
-    collectModeledValues,
     formatAffixDisplayValue,
     formatAffixRange,
     formatModeledAffixValue,
@@ -25,7 +25,6 @@ import {
     getAffixValueHint,
     getModeledValueName,
     isEffectOnlyAffix,
-    type ModeledBuffLike,
 } from "@/utils/transcendence-gear"
 
 /** 百分比属性 */
@@ -38,9 +37,14 @@ function makeAffix(patch: Partial<DnaSeasonAffix>): DnaSeasonAffix {
     return { id: 999998, plan: 1, minValue: 1, maxValue: 1, totalValueLevel: 1, ...patch }
 }
 
-/** 按名称查 BUFF 的注入式查询 */
-function lookupBuffs(buffs: Record<string, ModeledBuffLike>): (name: string) => ModeledBuffLike | undefined {
-    return name => buffs[name]
+/** 临时向手写 BUFF 索引注入合成 BUFF，回调结束后清理 */
+function withSyntheticBuff<T>(name: string, buff: Parameters<typeof TRANSCEND_BUFF_MAP.set>[1], run: () => T): T {
+    TRANSCEND_BUFF_MAP.set(name, buff)
+    try {
+        return run()
+    } finally {
+        TRANSCEND_BUFF_MAP.delete(name)
+    }
 }
 
 describe("formatAffixRange 单值折叠", () => {
@@ -86,52 +90,47 @@ describe("formatPlainRange 单值折叠", () => {
     })
 })
 
-describe("collectModeledValues 手写建模数值展开", () => {
+describe("deriveTranscendDisplayValues 手写建模数值推导", () => {
     it("空 buff 列表或 BUFF 无数值表时为空", () => {
-        expect(collectModeledValues([], lookupBuffs({}))).toEqual([])
-        expect(collectModeledValues(["missing"], lookupBuffs({}))).toEqual([])
-        expect(collectModeledValues(["empty"], lookupBuffs({ empty: {} }))).toEqual([])
-    })
-
-    it("数组值按 LeveledBuff 默认等级取值", () => {
-        const values = lookupBuffs({
-            byMax: { attr: { 攻击: [1, 2, 3] }, mx: 3 },
-            byDefault: { attr: { 攻击: [1, 2, 3] }, dx: 2, mx: 3 },
-            byLx: { attr: { 攻击: [10, 20, 30] }, lx: 2, mx: 3 },
-            noLevel: { attr: { 攻击: [1, 2] } },
-        })
-
-        expect(collectModeledValues(["byMax"], values)).toEqual([{ name: "攻击", value: 3 }])
-        expect(collectModeledValues(["byDefault"], values)).toEqual([{ name: "攻击", value: 2 }])
-        expect(collectModeledValues(["byLx"], values)).toEqual([{ name: "攻击", value: 20 }])
-        expect(collectModeledValues(["noLevel"], values)).toEqual([{ name: "攻击", value: 1 }])
-    })
-
-    it("数组越界时跳过该行", () => {
-        expect(collectModeledValues(["empty"], lookupBuffs({ empty: { attr: { 攻击: [] } } }))).toEqual([])
+        expect(deriveTranscendDisplayValues([])).toEqual([])
+        expect(deriveTranscendDisplayValues(["missing"])).toEqual([])
     })
 
     it("剥掉 @ 前缀并按属性名去重", () => {
-        const rows = collectModeledValues(
-            ["first", "second"],
-            lookupBuffs({
-                first: { attr: { "@攻击": 1, 防御: 2 } },
-                second: { attr: { 攻击: 9 } },
+        withSyntheticBuff("测试·first", { 名称: "测试·first", attr: { "@攻击": 1, 防御: 2 } }, () =>
+            withSyntheticBuff("测试·second", { 名称: "测试·second", attr: { 攻击: 9 } }, () => {
+                expect(deriveTranscendDisplayValues(["测试·first", "测试·second"])).toEqual([
+                    { name: "攻击", value: 1 },
+                    { name: "防御", value: 2 },
+                ])
             })
         )
-
-        expect(rows).toEqual([
-            { name: "攻击", value: 1 },
-            { name: "防御", value: 2 },
-        ])
     })
 
     it("字符串表达式原样保留", () => {
         const expression = "0.02373*max(0,技能耐久-1)"
 
-        expect(collectModeledValues(["expr"], lookupBuffs({ expr: { attr: { 元素增伤: expression } } }))).toEqual([
-            { name: "元素增伤", value: expression },
-        ])
+        withSyntheticBuff("测试·expr", { 名称: "测试·expr", attr: { 元素增伤: expression } }, () => {
+            expect(deriveTranscendDisplayValues(["测试·expr"])).toEqual([{ name: "元素增伤", value: expression }])
+        })
+    })
+
+    it("scope 取 BUFF 的技能 / tag 字段，技能名剥正则锚点与转义", () => {
+        withSyntheticBuff(
+            "测试·scope",
+            { 名称: "测试·scope", 技能: "^\\[速射模式\\]伤害$", tag: ["炮台"], attr: { 技能倍率乘数: 1 } },
+            () => {
+                expect(deriveTranscendDisplayValues(["测试·scope"])).toEqual([
+                    { name: "技能倍率乘数", value: 1, scope: { field: "[速射模式]伤害", tag: "炮台" } },
+                ])
+            }
+        )
+    })
+
+    it("等级数组视为非法数据跳过", () => {
+        withSyntheticBuff("测试·array", { 名称: "测试·array", attr: { 攻击: [1, 2] } }, () => {
+            expect(deriveTranscendDisplayValues(["测试·array"])).toEqual([])
+        })
     })
 })
 
@@ -312,7 +311,7 @@ describe("values 行作用域标注（字段 / 标签限定）", () => {
             },
         ])
         expect(getAffixModeledValues(2040601)).toEqual([
-            { name: "技能倍率乘数", value: 1.2, unit: "percent", scope: { field: "子弹伤害" } },
+            { name: "技能倍率乘数", value: 1.2, unit: "percent", scope: { field: "子弹伤害", tag: "Shotgun20406" } },
         ])
         expect(getAffixModeledValues(420101)).toEqual([
             { name: "无视防御", value: 1, unit: "percent", scope: { field: "星河寥落", tag: "下落攻击" } },
@@ -333,6 +332,20 @@ describe("values 行作用域标注（字段 / 标签限定）", () => {
 
         expect(getModeledValueName(item, translate, gameText)).toBe("无视防御（FieldLimit(星河寥落) + TagLimit(下落攻击)）")
         expect(getAffixValueHint(byId(420101), translate, gameText)).toBe("无视防御（FieldLimit(星河寥落) + TagLimit(下落攻击)） +100%")
+    })
+
+    it("实体 tag 走界面文案表翻译，中文 tag 回退游戏原文（2040601）", () => {
+        const item = getAffixModeledValues(2040601)[0]
+        const uiTranslate = (key: string, options?: Record<string, unknown>) => {
+            if (key === "Shotgun20406") return "切割齿轮"
+            if (key === "db-transcendence.gear.modeled_scope_field") return `FieldLimit(${options?.value})`
+            if (key === "db-transcendence.gear.modeled_scope_tag") return `TagLimit(${options?.value})`
+            return key
+        }
+
+        expect(getModeledValueName(item, uiTranslate, gameText)).toBe("技能倍率乘数（FieldLimit(子弹伤害) + TagLimit(切割齿轮)）")
+        // 界面文案表未收录时仍回退原文（替身 translate 未收录 Shotgun20406 返回键本身）
+        expect(getModeledValueName(item, translate, gameText)).toBe("技能倍率乘数（FieldLimit(子弹伤害) + TagLimit(Shotgun20406)）")
     })
 
     it("不传翻译函数时数值提示保持旧口径（scope 不泄漏中文）", () => {

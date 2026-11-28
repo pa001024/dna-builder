@@ -22,7 +22,7 @@ import {
     type TranscendAttrMeta,
     type TranscendResolveOptions,
 } from "../transcend"
-import { TRANSCEND_BUFF_MAP, TRANSCEND_BUFFS, TRANSEND_BUFFS, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
+import { deriveTranscendDisplayValues, TRANSCEND_BUFF_MAP, TRANSCEND_BUFFS, TRANSEND_BUFFS, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
 import {
     createDefaultTranscendSettings,
     getTranscendGearGroupKey,
@@ -1064,7 +1064,8 @@ describe("Plan 4 手写词条", () => {
 
     it("动态属性词条保留表达式，覆盖率不再硬编码", () => {
         const durability = resolveGearEffects([gear({ slotId: 5, affixId: 2004 })], "main")
-        expect(durability.buffs[0].buff.attr?.独立增伤).toBe("0.02373*max(0,技能耐久-1)")
+        expect(durability.buffs[0].buff.attr?.独立增伤).toBe("0.02373*max(0,技能耐久!-1)")
+        expect(durability.buffs[0].buff.attr?.技能耐久).toBe("min(0,1-min(原技能耐久,4))")
 
         const weakness = resolveGearEffects([gear({ slotId: 8, affixId: 2008 })], "main", { charElement: "火" })
         expect(weakness.buffs[0].coverage).toBeUndefined()
@@ -1534,7 +1535,7 @@ describe("Plan 4 角色限定（上游精确 charIds）", () => {
         expect(mapping.partial).toBe(true)
         expect(mapping.included).toEqual(["技能速度"])
         expect(mapping.excluded).toEqual(["遨游永续", "剑如虹弹药"])
-        expect(mapping.values).toEqual([{ name: "技能速度", value: 1.2 }])
+        expect(deriveTranscendDisplayValues(mapping.buffs)).toEqual([{ name: "技能速度", value: 1.2 }])
         const entry = resolveGearEffects([gear({ slotId: 1, affixId: 150401 })], "main", { charId: 1504 }).entries[0]
         expect(entry).toMatchObject({ status: "handwritten", included: ["技能速度"], partial: true })
         expect(entry.excluded).toEqual(["遨游永续", "剑如虹弹药"])
@@ -1561,7 +1562,8 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
         const ids = Object.keys(UNIQUE_AFFIX_MAP).map(Number)
         expect(ids).toHaveLength(38)
         for (const id of ids) {
-            const values = UNIQUE_AFFIX_MAP[id].values ?? []
+            const mapping = UNIQUE_AFFIX_MAP[id]
+            const values = mapping.values ?? deriveTranscendDisplayValues(mapping.buffs)
             if (MECH_ONLY.includes(id)) {
                 expect(values, `${id}`).toEqual([])
                 continue
@@ -1572,7 +1574,7 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
 
     it("2015 激昂号令：昂扬 4.3 / 技能速度 0.8，仅其他队友、终结技、无限", () => {
         const mapping = UNIQUE_AFFIX_MAP[2015]
-        expect(mapping.values).toEqual([
+        expect(deriveTranscendDisplayValues(mapping.buffs)).toEqual([
             { name: "昂扬", value: 4.3 },
             { name: "技能速度", value: 0.8 },
         ])
@@ -1583,35 +1585,52 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
     })
 
     it("审计表抽查：数值 / 表达式与目标触发", () => {
-        expect(UNIQUE_AFFIX_MAP[2004].values).toEqual([{ name: "独立增伤", value: "0.02373*max(0,技能耐久-1)" }])
-        expect(UNIQUE_AFFIX_MAP[2007].values).toEqual([{ name: "技能无视防御", value: 0.175, scope: { tag: "召唤物" } }])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2004].buffs)).toEqual([
+            { name: "技能耐久", value: "min(0,1-min(原技能耐久,4))" },
+            { name: "独立增伤", value: "0.02373*max(0,技能耐久!-1)" },
+        ])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2007].buffs)).toEqual([
+            { name: "技能无视防御", value: 0.175, scope: { tag: "召唤物" } },
+        ])
         expect(UNIQUE_AFFIX_MAP[2007].effect).toMatchObject({ target: "summon" })
-        expect(UNIQUE_AFFIX_MAP[2014].values).toEqual([{ name: "属性穿透", value: 0.75 }])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2014].buffs)).toEqual([{ name: "属性穿透", value: 0.75 }])
         expect(UNIQUE_AFFIX_MAP[2014].effect).toEqual({ target: "other", trigger: "heal", duration: 8 })
         expect(TRANSCEND_BUFF_MAP.get("升华·净疗穿透")?.条件).toEqual({ 队友: "other", 属性: "all", 叠加: "single" })
-        expect(UNIQUE_AFFIX_MAP[150401].values).toEqual([{ name: "技能速度", value: 1.2 }])
-        expect(UNIQUE_AFFIX_MAP[180102].values).toHaveLength(4)
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[150401].buffs)).toEqual([{ name: "技能速度", value: 1.2 }])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[180102].buffs)).toHaveLength(5)
         expect(UNIQUE_AFFIX_MAP[180102].effect).toMatchObject({ target: "all" })
-        expect(UNIQUE_AFFIX_MAP[240102].values).toEqual([{ name: "属性穿透", value: "0.0336*技能威力" }])
-        expect(UNIQUE_AFFIX_MAP[310202].values).toEqual([{ name: "增伤", value: 2 }])
-        expect(UNIQUE_AFFIX_MAP[420101].values).toEqual([{ name: "无视防御", value: 1, scope: { field: "星河寥落", tag: "下落攻击" } }])
-        expect(UNIQUE_AFFIX_MAP[2030301].values).toEqual([
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[240102].buffs)).toEqual([{ name: "属性穿透", value: "0.0336*技能威力" }])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[310202].buffs)).toEqual([{ name: "增伤", value: 2 }])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[420101].buffs)).toEqual([
+            { name: "无视防御", value: 1, scope: { field: "星河寥落", tag: "下落攻击" } },
+        ])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2030301].buffs)).toEqual([
             { name: "独立增伤", value: "0.0584488560441114*技能威力", scope: { tag: "武器" } },
         ])
     })
 
-    it("条件词条的 values 行带 scope：2007 / 180101 / 150203 / 2030301 / 2040601 / 420101", () => {
-        expect(UNIQUE_AFFIX_MAP[2007].values).toEqual([{ name: "技能无视防御", value: 0.175, scope: { tag: "召唤物" } }])
-        expect(UNIQUE_AFFIX_MAP[180101].values).toEqual([{ name: "技能独立增伤", value: 0.3, scope: { tag: "战技" } }])
-        expect(UNIQUE_AFFIX_MAP[150203].values).toEqual([{ name: "技能伤害", value: 1.5, scope: { field: "月猎" } }])
-        expect(UNIQUE_AFFIX_MAP[2030301].values).toEqual([
+    it("条件词条的推导行带 scope：2007 / 180101 / 150203 / 2030301 / 2040601 / 420101", () => {
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2007].buffs)).toEqual([
+            { name: "技能无视防御", value: 0.175, scope: { tag: "召唤物" } },
+        ])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[180101].buffs)).toEqual([
+            { name: "技能独立增伤", value: 0.3, scope: { tag: "战技" } },
+        ])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[150203].buffs)).toEqual([
+            { name: "技能伤害", value: 1.5, scope: { field: "月猎" } },
+        ])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2030301].buffs)).toEqual([
             { name: "独立增伤", value: "0.0584488560441114*技能威力", scope: { tag: "武器" } },
         ])
-        expect(UNIQUE_AFFIX_MAP[2040601].values).toEqual([{ name: "技能倍率乘数", value: 1.2, scope: { field: "子弹伤害" } }])
-        expect(UNIQUE_AFFIX_MAP[420101].values).toEqual([{ name: "无视防御", value: 1, scope: { field: "星河寥落", tag: "下落攻击" } }])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2040601].buffs)).toEqual([
+            { name: "技能倍率乘数", value: 1.2, scope: { field: "子弹伤害", tag: "Shotgun20406" } },
+        ])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[420101].buffs)).toEqual([
+            { name: "无视防御", value: 1, scope: { field: "星河寥落", tag: "下落攻击" } },
+        ])
     })
 
-    it("scope 只作展示：移除 scope 后 resolveGearEffects 的 buffs / attrs 不变", () => {
+    it("展示数值不参与结算：仅推导行带 scope 的词条，计算与 scope 无关", () => {
         const cases: Array<{ affixId: number; slotId: number; options: TranscendResolveOptions }> = [
             { affixId: 2007, slotId: 7, options: { charElement: "水" } },
             { affixId: 180101, slotId: 1, options: { charId: 1801 } },
@@ -1626,14 +1645,8 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
             const resolve = () => resolveGearEffects([gear({ slotId, affixId })], "main", options)
             const before = resolve()
 
-            UNIQUE_AFFIX_MAP[affixId] = {
-                ...saved,
-                values: saved.values?.map(value => {
-                    const clone = { ...value }
-                    delete clone.scope
-                    return clone
-                }),
-            }
+            // 覆写任意展示行（甚至清空 scope 语义），结算结果必须不变
+            UNIQUE_AFFIX_MAP[affixId] = { ...saved, values: [{ name: "占位展示行", value: 1 }] }
 
             try {
                 const after = resolve()

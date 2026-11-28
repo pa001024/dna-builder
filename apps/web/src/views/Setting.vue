@@ -1576,7 +1576,9 @@ onUnmounted(() => {
                                     <span
                                         v-for="i in 8"
                                         :key="i"
+                                        class="cursor-pointer hover:text-secondary"
                                         :class="{ 'text-secondary': setting.uiScale.toFixed(1) === (0.7 + i / 10).toFixed(1) }"
+                                        @click="setting.uiScale = +(0.7 + i / 10).toFixed(1)"
                                         >{{
                                             (0.7 + i / 10).toFixed(1)
                                         }}</span

@@ -6,7 +6,7 @@ import type { BuffAttrValue } from "../d/buff.data"
 import { LeveledBuff, LeveledChar, LeveledWeapon } from "../leveled"
 import { LeveledCharHelper, LeveledWeaponHelper } from "../leveled/LeveledHelpers"
 import { isAffixCompatibleWithSlot, resolveGearEffects } from "../transcend"
-import { TRANSCEND_BUFF_MAP, TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
+import { deriveTranscendDisplayValues, TRANSCEND_BUFF_MAP, TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
 import {
     buildTranscendTeam,
     compactTranscendBuildSettings,
@@ -191,7 +191,7 @@ describe("U83c 手写 BUFF 语义修复", () => {
 
     it("2008 触发 / 持续 / 概率迁入 effect，excluded 只留精确缺口", () => {
         expect(UNIQUE_AFFIX_MAP[2008].coverage).toBeUndefined()
-        expect(UNIQUE_AFFIX_MAP[2008].values).toEqual([{ name: "火属性弱点", value: 0.54 }])
+        expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2008].buffs)).toEqual([{ name: "火属性弱点", value: 0.54 }])
         expect(UNIQUE_AFFIX_MAP[2008].included).toEqual(["火属性弱点"])
         expect(UNIQUE_AFFIX_MAP[2008].excluded).toEqual(["目标减益", "覆盖率"])
         expect(UNIQUE_AFFIX_MAP[2008].effect).toEqual({ target: "enemy", trigger: "skill-hit", chance: 0.25, duration: 8 })

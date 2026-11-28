@@ -15,9 +15,24 @@ use super::additional_damage::{
     LEGACY_KEY as LEGACY_ADDITIONAL_DAMAGE_KEY, SELF_KEY as SELF_ADDITIONAL_DAMAGE_KEY,
 };
 use super::context::{BuildContext, WeaponRef, base_map, prefix_scope, run_dynamic_buff};
+use super::limits;
 use super::models::{
     AttrMap, BuffFieldConditional, EffectCodeBuff, is_multiplicative_attr, round2, round3,
 };
+
+/// 面板属性上限（与 TS `applyAttributeCaps` 同口径）。
+fn apply_skill_attr_caps(attrs: &mut AttrMap) {
+    for (key, limit) in limits::CAPPED_SKILL_ATTRS {
+        if let Some(value) = attrs.get_mut(key) {
+            *value = value.min(limit);
+        }
+    }
+}
+
+/// 上限前合计（顺序与 `limits::CAPPED_SKILL_ATTRS` 一致）：供 `原技能范围` 等标识符求值。
+fn uncapped_skill_attrs(attrs: &AttrMap) -> [f64; 4] {
+    limits::CAPPED_SKILL_ATTRS.map(|(key, _)| attrs.get(key).copied().unwrap_or(0.0))
+}
 
 /// 武器属性汇总结果；对应上游 `CharAttr & { weapon?: WeaponAttr }`。
 ///
@@ -188,7 +203,12 @@ impl<'a> BuildContext<'a> {
         {
             return hit.clone();
         }
-        let attrs = self.base_attributes();
+        let raw_attrs = self.base_attributes();
+        // 上限前合计（`原技能范围` 等）：attr 表达式需要读到未截断的真实合计
+        let uncapped_attrs = uncapped_skill_attrs(&raw_attrs);
+        let mut attrs = raw_attrs;
+        // 现有表达式语义不变：先按上限钳制，再跑条件 / attr 表达式
+        apply_skill_attr_caps(&mut attrs);
         // 条件 MOD：命中则整体重算（`applyCondition` 内部已改写 MOD 属性并重建来源表）
         if self.apply_conditions(&attrs) {
             return self.base_attributes_cached(attr_applied);
@@ -198,7 +218,7 @@ impl<'a> BuildContext<'a> {
         // 此时本帧的 `attrs` 是刷新前快照，必须按版本变化重算，不能返回旧值。
         if !attr_applied {
             let version_before_buff = self.memo.version;
-            let applied = self.apply_buff_attr(&attrs);
+            let applied = self.apply_buff_attr(&attrs, &uncapped_attrs);
             if applied || self.memo.version != version_before_buff {
                 return self.base_attributes_cached(true);
             }
@@ -383,11 +403,7 @@ impl<'a> BuildContext<'a> {
         let sanity = sanity.round();
         attack = round2(attack);
 
-        // 属性上限
-        efficiency = efficiency.min(1.75);
-        range = range.min(2.8);
-        durability = durability.min(4.0);
-        skill_speed = skill_speed.min(2.8);
+        // 属性上限在 base_attributes_cached 中统一钳制（见 apply_skill_attr_caps）
 
         let damage_reduce = damage_reduce.clamp(0.0, 1.0);
         let ignore_defense = ignore_defense.clamp(0.0, 1.0);
@@ -1318,8 +1334,8 @@ impl<'a> BuildContext<'a> {
         }
         let _ = scope;
 
-        // 攻速上限 200%
-        speed_bonus = speed_bonus.min(2.0);
+        // 攻速上限（面板 1 起始，加成部分上限 = 上限值 - 1）
+        speed_bonus = speed_bonus.min(limits::MAX_ATTACK_SPEED - 1.0);
         let _ = is_skill;
 
         // 精通倍率：同律武器 1.4，普通武器 1.2
@@ -1358,7 +1374,7 @@ impl<'a> BuildContext<'a> {
         };
         let magazine = magazine_base * (1.0 + magazine_bonus);
         let ammo = ammo_base * (1.0 + ammo_bonus);
-        let multi_shot = 1.0 + multi_bonus;
+        let multi_shot = (1.0 + multi_bonus).min(limits::MAX_MULTI_SHOT);
 
         attack *= 1.0 + physical_bonus;
 
@@ -1591,7 +1607,7 @@ impl<'a> BuildContext<'a> {
             speed_bonus += self.total_bonus(&prefixed(&lower, "攻速"), &lower, false);
         }
         let (_, _, _, _, base_speed, _, _, _) = self.weapon_bases_of(target);
-        let attack_speed = base_speed * (1.0 + speed_bonus.min(2.0));
+        let attack_speed = base_speed * (1.0 + speed_bonus.min(limits::MAX_ATTACK_SPEED - 1.0));
         let conversion = self.total_bonus("召唤物攻击速度转化", prefix, true);
         (attack_speed, conversion)
     }

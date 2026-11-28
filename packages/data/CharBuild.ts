@@ -1,5 +1,6 @@
 import { groupBy } from "lodash-es"
 import { type ASTNode, parseAST } from "./ast"
+import { ATTR_LIMITS, CAPPED_SKILL_ATTRS } from "./attr-limits"
 import type { CharBuildSettingsInput } from "./CharBuildHelper"
 import { type CharSkillLevels, normalizeCharSkillLevels, resolveCharSkillLevel } from "./charSettings"
 import type { AbstractMod, Buff, DmgType, HpType, Skill, WeaponSkill } from "./data-types"
@@ -298,6 +299,19 @@ function isFieldConditionalBuff(buff: Buff): boolean {
 function getBuffFieldTags(buff: Buff): string[] | undefined {
     const tag = Array.isArray(buff.tag) ? buff.tag.filter((t): t is string => typeof t === "string") : []
     return tag.length ? tag : undefined
+}
+
+/**
+ * 属性上限：按 `ATTR_LIMITS` 表在属性刷新（attr 表达式）与动态 code 生效前统一钳制。
+ *
+ * 现有表达式语义按面板口径（上限内）求值；转化类词条需要未截断合计时读取 `原技能范围` 等标识符。
+ * @param attrs 待钳制的角色属性（原地修改）
+ */
+function applyAttributeCaps(attrs: CharAttr) {
+    for (const key of CAPPED_SKILL_ATTRS) {
+        const value = attrs[key]
+        if (typeof value === "number") attrs[key] = Math.min(value, ATTR_LIMITS[key])
+    }
 }
 
 const weaponAttributeBaseMap = {
@@ -1649,6 +1663,11 @@ export class CharBuild {
     }
 
     // 计算角色所有属性（基础属性和其他属性）
+    /**
+     * 计算角色所有属性。
+     * @param nocode 跳过 code 型动态 BUFF
+     * @param attrApplied 属性刷新是否已应用（内部递归标记）
+     */
     public calculateAttributes(nocode = false, attrApplied = false): CharAttr {
         // 属性求值前先让技能等级跟上三键属性池（BUFF / MOD 变化后无需手动刷新）
         this.ensureSkillLevels()
@@ -1696,7 +1715,7 @@ export class CharBuild {
         let skillDamage = bonuses[characterBonusIndex.技能伤害]
         // 技能追伤（0 起始）：技能伤害的独立乘区，效果与武器的追加伤害类似
         let skillAdditionalDamage = bonuses[characterBonusIndex.技能追伤]
-        let skillSpeed = bonuses[characterBonusIndex.技能速度]
+        let skillSpeed = 1 + bonuses[characterBonusIndex.技能速度]
         let penetration = bonuses[characterBonusIndex.属性穿透]
         // 赛季增伤（0 起始）：赛季专属伤害率分区，自身累加后作为独立乘区
         let seasonDamageIncrease = bonuses[characterBonusIndex.赛季增伤]
@@ -1803,11 +1822,6 @@ export class CharBuild {
         sanity = Math.round(sanity)
         attack = Math.round(attack * 100) / 100
 
-        // 应用属性上限
-        efficiency = Math.min(efficiency, 1.75) // 175%
-        range = Math.min(range, 2.8) // 280%
-        durability = Math.min(durability, 4) // 400%
-
         let attrs: CharAttr = {
             // 基础属性
             攻击: attack,
@@ -1842,7 +1856,7 @@ export class CharBuild {
             赛季增伤: seasonDamageIncrease,
             无视防御: ignoreDefense,
             技能无视防御: skillIgnoreDefense,
-            技能速度: Math.min(1 + skillSpeed, 2.8), // 技速上限 280%
+            技能速度: skillSpeed,
             失衡易伤: imbalanceDamageBonus,
             歧视: discriminationBonus,
             秽兽增伤: beastBonus,
@@ -1882,15 +1896,25 @@ export class CharBuild {
             Q技能等级: bonuses[characterBonusIndex.Q技能等级],
             P技能等级: bonuses[characterBonusIndex.P技能等级],
         }
+        // 上限前合计（`原技能范围` 等特殊标识符）：转化类 attr 表达式可读取未截断的真实合计，
+        // 现有 `技能范围` 等标识符仍保持上限内的面板语义。
+        const uncappedAttrs = {
+            原技能效益: efficiency,
+            原技能耐久: durability,
+            原技能范围: range,
+            原技能速度: attrs.技能速度,
+        }
+        // 现有表达式语义不变：先按上限钳制，再跑条件 / attr 表达式 / code；
+        // 需要未截断合计的转化类词条改读 `原技能范围` 等标识符。
+        applyAttributeCaps(attrs)
         // 应用MOD条件 如果有变化就再计算一次
         const condMods = this.charModsWithAura.filter(mod => mod.生效?.条件)
         if (this.applyCondition(attrs, condMods)) {
             return this.calculateAttributes(nocode)
         }
-        if (!attrApplied && this.applyBuffAttr(attrs)) {
+        if (!attrApplied && this.applyBuffAttr(attrs, uncappedAttrs)) {
             return this.calculateAttributes(nocode, true)
         }
-        // 应用MOD条件
         if (nocode) return attrs
         const effectCodeBuffs = this.getEffectCodeBuffs()
         if (this.dynamicBuffs.length > 0 || effectCodeBuffs.length > 0) {
@@ -1911,13 +1935,14 @@ export class CharBuild {
 
     /**
      * 根据当前最终角色属性刷新 BUFF 的动态属性字段。
-     * @param attrs 当前角色属性
+     * @param attrs 当前角色属性（已套上限）
+     * @param uncappedAttrs 上限前合计（`原技能范围` 等标识符的取值来源）
      * @returns 是否发生字段变更
      */
-    private applyBuffAttr(attrs: CharAttr) {
+    private applyBuffAttr(attrs: CharAttr, uncappedAttrs: Record<string, number>) {
         let changed = false
         this.buffs.forEach(buff => {
-            changed = this.applyBuffAttrValue(buff, attrs) || changed
+            changed = this.applyBuffAttrValue(buff, attrs, uncappedAttrs) || changed
         })
         return changed
     }
@@ -1925,11 +1950,42 @@ export class CharBuild {
     /**
      * 按当前构筑上下文刷新单个 BUFF 的动态属性字段。
      * @param buff 目标BUFF
-     * @param attrs 当前角色属性
+     * @param attrs 当前角色属性（已套上限）
+     * @param uncappedAttrs 上限前合计；缺省时按当前构筑重算
      * @returns 是否发生字段变更
      */
-    public applyBuffAttrValue(buff: LeveledBuff, attrs = this.calculateAttributes(true)) {
-        return buff.applyAttr(attrs, expression => this.evaluateAST(expression, { ...attrs }))
+    public applyBuffAttrValue(buff: LeveledBuff, attrs = this.calculateAttributes(true), uncappedAttrs = this.getUncappedAttrValues()) {
+        // attr 表达式按「不含该 BUFF 自身贡献」的属性求值：转化类词条（范围→威力）需要在同一轮
+        // 读到自身生效前的面板值；封顶属性回放后重新取上限，`原*` 则直接回放到未截断合计。
+        const context: Record<string, number> = { ...attrs, ...uncappedAttrs }
+        for (const key of CAPPED_SKILL_ATTRS) {
+            const ownValue = buff.getAttrValue(key)
+            if (typeof ownValue === "number" && typeof context[key] === "number") {
+                context[key] = Math.min(ATTR_LIMITS[key], context[key] - ownValue)
+            }
+        }
+        for (const [rawKey, rawValue] of Object.entries(uncappedAttrs)) {
+            const ownValue = buff.getAttrValue(rawKey.slice(1))
+            if (typeof ownValue === "number") context[rawKey] = rawValue - ownValue
+        }
+        return buff.applyAttr(attrs, expression => this.evaluateAST(expression, context as unknown as CharAttr))
+    }
+
+    /**
+     * 上限前合计（基准 1）：供 `原技能效益` / `原技能耐久` / `原技能范围` / `原技能速度` 标识符求值。
+     * 与 calculateAttributes 的「公共加成 + MOD属性加权」口径一致。
+     * @returns 四个封顶属性的未截断合计
+     */
+    public getUncappedAttrValues(): Record<string, number> {
+        const modAttributeBonus = this.getTotalBonus(`${this.char.属性}MOD属性`)
+        const modsBySeries =
+            modAttributeBonus > 0
+                ? this.charMods.filter((mod): mod is LeveledMod => mod !== null && CharBuild.elmSeries.includes(mod.系列))
+                : []
+        const weighted = (key: string) => (modAttributeBonus > 0 ? modAttributeBonus * this.getModsBonus(modsBySeries, key) : 0)
+        const values: Record<string, number> = {}
+        for (const key of CAPPED_SKILL_ATTRS) values[`原${key}`] = 1 + this.getTotalBonus(key) + weighted(key)
+        return values
     }
 
     /**
@@ -2062,7 +2118,7 @@ export class CharBuild {
             // 前缀降级仅对 BUFF/武器效果生效；近战/远程 MOD 不随降级穿透到同律武器
             attackSpeedBonus += this.getTotalBonus(`${lowerPrefix}攻速`, lowerPrefix, { includeMods: false })
         }
-        const attackSpeed = (weapon.射速 || 1) * (1 + Math.min(attackSpeedBonus, 2))
+        const attackSpeed = (weapon.射速 || 1) * (1 + Math.min(attackSpeedBonus, ATTR_LIMITS.攻速 - 1))
         const conversionRate = this.getTotalBonus("召唤物攻击速度转化", prefix)
         return { attackSpeed, conversionRate }
     }
@@ -2160,8 +2216,8 @@ export class CharBuild {
                     (1 + independentDamageIncrease) * (1 + this.getTotalBonusMul(`${lowerPrefix}独立增伤`, lowerPrefix, excludeMods)) - 1
             }
 
-            // 攻速上限
-            attackSpeedBonus = Math.min(attackSpeedBonus, 2)
+            // 攻速上限（面板 1 起始，加成部分上限 = 上限值 - 1）
+            attackSpeedBonus = Math.min(attackSpeedBonus, ATTR_LIMITS.攻速 - 1)
 
             let atkRatio = 1
             // 角色精通
@@ -2179,7 +2235,7 @@ export class CharBuild {
             const magazine = (weapon.基础弹匣 || 0) * (1 + magazineBonus)
             const ammo = ((weapon as LeveledWeapon).基础弹药 || 0) * (1 + ammoBonus)
 
-            let multiShot = 1 + multiShotBonus
+            let multiShot = Math.min(1 + multiShotBonus, ATTR_LIMITS.多重)
 
             // 应用武器物理加成
             attack *= 1 + physicalBonus
@@ -2274,6 +2330,8 @@ export class CharBuild {
                 attrs = b.applyDynamicAttr(char, attrs, this.getAllWeapons(weapon), all, this.enemy, modAttrs)
             }
         }
+        // 与 calculateAttributes 同口径：code 全部生效后再套属性上限
+        applyAttributeCaps(attrs)
         // 动态 code 可能改写面板分量：返回前只重算武器面板的只读聚合
         if (attrs.weapon) recomputeAdditionalDamage(attrs.weapon)
         return attrs

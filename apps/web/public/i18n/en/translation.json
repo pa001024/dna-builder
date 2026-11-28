@@ -4398,6 +4398,7 @@
     "iron-ticket-list": {
         "title": "Iron Ticket List"
     },
+    "KajiaPaotai": "Meow Turret",
     "KamiCrack": "Crimson Wound",
     "levelup": {
         "desc": "Calculate character, weapon and magic wedge cultivation resource requirements",
@@ -5877,6 +5878,7 @@
         "quantity": "Qty:",
         "shop_purchase": "Shop Purchase"
     },
+    "Shotgun20406": "Jagged Growl",
     "skill-cd-overlay": {
         "add_key": "Add Key",
         "advanced_section": "Advanced",

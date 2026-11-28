@@ -79,12 +79,14 @@ describe("getUniqueAffixDetailRows：技能等级专属（标准属性）", () =
         expect(rows[0].value).toBe("+10")
     })
 
-    it("180102（菲娜终结技专属）：name 为「Q技能等级」；skillIds 同槽归并不重复成行", () => {
+    it("180102（菲娜终结技专属）：name 为「Q技能等级」；领域技能倍率加数按字段级单独成行", () => {
         const rows = getUniqueAffixDetailRows(affixById(180102), roll(180102, { rollLevel: 1 }), 2, translate, gameText)
 
-        expect(rows).toHaveLength(1)
+        expect(rows).toHaveLength(2)
         expect(rows[0].name).toBe("Q技能等级")
         expect(rows[0].value).toBe("+10")
+        expect(rows[1].name).toBe("技能倍率加数（字段名限定：持续伤害）")
+        expect(rows[1].key).toBe("modeled:4:技能倍率加数")
     })
 
     it("多技能类型 → 多行标准属性（Skill1 + Skill2）", () => {

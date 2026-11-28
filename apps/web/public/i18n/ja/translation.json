@@ -4376,6 +4376,7 @@
     "iron-ticket-list": {
         "title": "鉄チケット一覧"
     },
+    "KajiaPaotai": "ニャンコ砲台",
     "KamiCrack": "クリムゾン・ワウンド",
     "levelup": {
         "desc": "キャラクター、武器、マジックウェッジの育成資源要件を計算",
@@ -5855,6 +5856,7 @@
         "quantity": "数量：",
         "shop_purchase": "ショップ購入"
     },
+    "Shotgun20406": "ジャギッドギア",
     "skill-cd-overlay": {
         "add_key": "キーを追加",
         "advanced_section": "詳細",
