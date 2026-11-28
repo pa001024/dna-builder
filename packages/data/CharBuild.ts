@@ -4574,8 +4574,7 @@ export class CharBuild {
                     baseDamage = value1 * baseValue + value2
                 }
 
-                if (field.名称.endsWith("治疗"))
-                    return baseDamage // 治疗不考虑防御
+                if (field.名称.endsWith("治疗")) return baseDamage // 治疗不考虑防御
                 return baseDamage * getDef(ns, fieldName, temporaryAttributes, skillContext)
             }
             return typeof field.值 === "number" ? field.值 : 0
@@ -5229,7 +5228,6 @@ export class CharBuild {
         if (!removedValue) {
             return 0
         }
-        // console.log(JSON.stringify(this), JSON.stringify(copyBuild))
         return base / removedValue - 1
     }
 
@@ -6174,7 +6172,6 @@ export class CharBuild {
                 options = options.filter(v => v.类别 === localBuild.meleeWeapon.类别)
             }
             return options.reduce((a, b) => {
-                // console.log(a.名称, localBuild.calcIncome(a))
                 return localBuild.calcIncome(b) > localBuild.calcIncome(a) ? b : a
             })
         }

@@ -207,10 +207,6 @@ function getSoloTreasureRewardText(): string {
                 return t("monster.killScore", { score: reward.KillScore })
             }
 
-            // if (reward.DropMechanismId !== undefined) {
-            //     return `机制 ${reward.DropMechanismId}`
-            // }
-
             if (reward.BoxDropRate !== undefined) {
                 return t("monster.dropRate", { rate: Math.round(reward.BoxDropRate * 100) })
             }

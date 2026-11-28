@@ -37,7 +37,6 @@ export function formatBigNumber(n: number, d = 3) {
     } else {
         if (n >= 1e9) return `${+(n / 1e9).toFixed(d)}B`
         if (n >= 1e6) return `${+(n / 1e6).toFixed(3)}M`
-        // if (n >= 1e3) return `${+(n / 1e3).toFixed(2)}K`
     }
     return `${+n.toFixed(2)}`
 }

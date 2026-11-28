@@ -171,11 +171,6 @@ export class AIClient {
         if (!this.config.api_key || this.config.api_key.trim() === "") {
             throw new Error("API密钥不能为空")
         }
-
-        // 验证MCP服务器配置
-        // if (!this.config.mcp_server_url || !this.config.mcp_server_port) {
-        //     throw new Error("MCP服务器配置不完整")
-        // }
     }
 
     /**

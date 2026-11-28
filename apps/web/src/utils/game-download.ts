@@ -826,7 +826,6 @@ export async function downloadAssets(
         // 如果提供了进度回调，则监听下载进度事件
         if (onProgress) {
             unlistenFn = await listen<DownloadProgress>("download_progress", event => {
-                // console.debug(event)
                 // 只处理当前文件的进度事件
                 if (event.payload.filename === fullFilePath) {
                     onProgress({

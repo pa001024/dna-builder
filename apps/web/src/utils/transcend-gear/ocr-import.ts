@@ -729,10 +729,10 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
     if (baseAffix) candidateMap.set(baseAffix.id, { affix: baseAffix, source: "base", inPool: true })
     if (uniqueAffix) candidateMap.set(uniqueAffix.id, { affix: uniqueAffix, source: "unique", inPool: true })
     const candidates = [...candidateMap.values()]
-    // 单件详情卡的实测词条可能跨出本地「槽位淬炼池」映射（如护胸出现背水）；
+    // 单件详情卡的实测词条仍可能跨出本地随机池（实测表未收录的组合）；
     // 仅在主候选池无法可信匹配时，回退到全部有池的 Plan 2 词条再试一次，避免静默丢词条。
     // 技能等级词条按已知部位映射（手套/护符=战技、耳环/印章=终结技、项链/典籍=被动），
-    // 经 `getGearRandomAffixPool` 的 `slotTypes` 候选进入主池，不从 fallback 跨槽回退
+    // 经随机池的 `slotTypes` 候选进入主池，不从 fallback 跨槽回退
     // （1039 / 1511 描述相同但不互为跨部位候选）。
     const gemAffixIds = getGemAffixIds()
     const uniqueAffixIds = getUniqueAffixIds()

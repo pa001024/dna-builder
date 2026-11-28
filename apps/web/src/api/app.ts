@@ -19,10 +19,6 @@ export async function setWindowStyle(hwnd: number, style: number | string, exSty
     return await invoke("set_window_style", { hwnd, style, exStyle })
 }
 
-/**
- * 根据进程名获取窗口句柄。
- * @param processName 进程名
- */
 export async function getWindowByProcessName(processName: string) {
     return await invoke<number>("get_window_by_process_name", { processName })
 }
@@ -35,11 +31,6 @@ export async function getGameInstall() {
     return await invoke<string>("get_game_install")
 }
 
-/**
- * 判断路径是否存在。
- * @param path 文件或目录路径
- * @returns 是否存在
- */
 export async function pathExists(path: string) {
     return await invoke<boolean>("path_exists", { path })
 }
@@ -53,11 +44,6 @@ export async function appDataFile(...segments: string[]) {
     return await invoke<string>("app_data_file", { segments })
 }
 
-/**
- * 递归删除指定目录。
- * @param path 目录路径
- * @returns 成功消息
- */
 export async function removeDirAll(path: string) {
     return await invoke<string>("remove_dir_all", { path })
 }
@@ -119,21 +105,10 @@ export async function importPic(path: string) {
     return await invoke<string>("import_pic", { path })
 }
 
-/**
- * 通过文件内容生成 MOD 预览图 Data URL。
- * @param data 图片字节
- * @param mime 图片 MIME 类型
- */
 export async function importPicData(data: Uint8Array, mime: string) {
     return await invoke<string>("import_pic_data", { data, mime })
 }
 
-/**
- * 启动心跳
- * @param url The url of the websocket server
- * @param token The token of the user
- * @param userId The userId of the user
- */
 export async function startHeartbeat(url: string, token: string, userId: string) {
     return await invoke<string>("start_heartbeat", {
         url,
@@ -143,17 +118,10 @@ export async function startHeartbeat(url: string, token: string, userId: string)
     })
 }
 
-/**
- * 停止心跳
- */
 export async function stopHeartbeat() {
     return await invoke("stop_heartbeat")
 }
 
-/**
- * 获取当前是否启用了开机启动。
- * @returns 当前开机启动开关状态
- */
 export async function isLaunchAtStartupEnabled() {
     return await invoke<boolean>("is_launch_at_startup_enabled")
 }

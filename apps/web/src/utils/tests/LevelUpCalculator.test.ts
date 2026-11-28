@@ -69,7 +69,6 @@ describe("LevelUpCalculator", () => {
     it("test estimateTime", () => {
         const modMap = createModMap()
         const result = estimateTime(mockResourceNeeds, Object.fromEntries(modMap))
-        // console.log(result)
         // 检查天数必须大于0
         expect(result.days).toBeGreaterThan(0)
     })

@@ -201,7 +201,8 @@ describe("parseGearOcrLines — 附图两卡", () => {
         expect(backwater?.displayValue).toBe(17.9)
         expect(backwater?.error).toBe(0)
         expect(backwater?.rollLevel).toBe(498)
-        expect(warningCodes(result)).toContain("affix_out_of_pool")
+        // 实测随机表已收录护胸背水：不再标记池外
+        expect(warningCodes(result)).not.toContain("affix_out_of_pool")
         expect(result.item?.affixes.some(affix => affix.affixId === 1018)).toBe(true)
 
         for (const affix of random) {
@@ -288,7 +289,8 @@ describe("parseGearOcrLines — U90a 实拍 21 行（按 x 拆成左右两卡）
         expect(backwater?.displayValue).toBe(17.9)
         expect(backwater?.error).toBe(0)
         expect(backwater?.rollLevel).toBe(498)
-        expect(warningCodes(result)).toContain("affix_out_of_pool")
+        // 实测随机表已收录护胸背水：不再标记池外
+        expect(warningCodes(result)).not.toContain("affix_out_of_pool")
         expect(result.item?.affixes.some(affix => affix.affixId === 1018)).toBe(true)
 
         expect(result.unmatchedLines).toEqual(["福8000"])
@@ -306,7 +308,7 @@ describe("parseGearOcrLines — U90a 实拍 21 行（按 x 拆成左右两卡）
         expect(randomAffixes(results[0])).toHaveLength(4)
         expect(randomAffixes(results[1])).toHaveLength(4)
         expect(results[1].affixes.some(affix => affix.affixId === 1018)).toBe(true)
-        expect(warningCodes(results[1])).toContain("affix_out_of_pool")
+        expect(warningCodes(results[1])).not.toContain("affix_out_of_pool")
         expect(results[0].unmatchedLines).toEqual(["8000", "装备中"])
         expect(results[1].unmatchedLines).toEqual(["福8000"])
     })
@@ -406,12 +408,12 @@ describe("parseGearOcrLines — 边界用例", () => {
     })
 
     it("主候选池外 Plan 2 词条只经 fallback 命中并标记池外（行为不变）", () => {
-        // 背水 1018（池 201）不在护胸池 [202,203,204]：主候选不可信时由 fallback 兜底
-        expect(getGearRandomAffixPool(2).some(affix => affix.id === 1018)).toBe(false)
-        const texts = ["精致海蚀护胸", "强度 50", "升华装备·护胸", "生命 +262%", "背水 +17.9% [17.7-17.95]%"]
+        // 移速 1012（池 204）在护胸淬炼池内但不在护胸随机池：主候选不可信时由 fallback 兜底
+        expect(getGearRandomAffixPool(2).some(affix => affix.id === 1012)).toBe(false)
+        const texts = ["精致海蚀护胸", "强度 50", "升华装备·护胸", "生命 +262%", "移动速度 +5.4% [5.3-5.5]%"]
         const result = parseGearOcrLines(makeCard(texts))
-        const backwater = randomAffixes(result).find(affix => affix.affixId === 1018)
-        expect(backwater).toBeDefined()
+        const speed = randomAffixes(result).find(affix => affix.affixId === 1012)
+        expect(speed).toBeDefined()
         expect(warningCodes(result)).toContain("affix_out_of_pool")
         expect(warningCodes(result)).not.toContain("affix_unmatched")
     })

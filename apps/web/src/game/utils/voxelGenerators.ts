@@ -14,7 +14,6 @@ export const Generators = {
     // 默认
     Default: (): VoxelData[] => {
         const map = new Map<string, VoxelData>()
-        // const OX = 0, OY = 0, OZ = 0;
 
         // Boots (Dark w/ Lightning trim)
         for (let y = 0; y < 3; y++) {

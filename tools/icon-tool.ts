@@ -41,8 +41,6 @@ type IconifyCollection = {
     aliases?: Record<string, { parent?: string }>
 }
 
-// type IconDataEntry = [string, number] | [string, number, Record<string, any>]
-
 async function loadIgnoreList(): Promise<Set<string>> {
     try {
         const content = await readFile(IGNORE_LIST_FILE, "utf-8")

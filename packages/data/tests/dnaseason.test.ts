@@ -1279,12 +1279,12 @@ describe("升华派生：最小源端到端（不依赖上游仓库）", () => {
         expect(() => deriveDnaSeasonModules({ ...base, spawnUnits: {} } as any)).toThrow(/MonsterSpawn 刷怪组索引为空/)
     })
 
-    it("无池 Plan 3 技能等级词条按「技能类型 × 家族」派生部位 slotTypes（§138 补正）", () => {
+    it("技能等级词条按实测部位表派生 slotTypes / randomSlotTypes（1038-1040 / 1510-1512）", () => {
         const base = minimalSource()
-        const skillLevel = (id: number, skillTypes: string[], patch: Record<string, unknown> = {}) => ({
+        const skillLevel = (id: number, patch: Record<string, unknown> = {}) => ({
             id,
             plan: 3,
-            addSkillLevel: { skillTypes },
+            addSkillLevel: { skillTypes: ["Skill1"] },
             minValue: 1,
             maxValue: 5,
             totalValueLevel: 5,
@@ -1296,49 +1296,39 @@ describe("升华派生：最小源端到端（不依赖上游仓库）", () => {
                 ...base.equip,
                 affixPools: [{ id: 211, name: "协战" }],
                 affixes: [
-                    skillLevel(1038, ["Skill1"]),
-                    skillLevel(1039, ["Skill2"]),
-                    skillLevel(1040, ["Passive"]),
-                    skillLevel(1499, ["Skill1"]),
-                    skillLevel(1500, ["Skill2"]),
-                    skillLevel(1510, ["Skill1"]),
-                    skillLevel(1511, ["Skill2"]),
-                    skillLevel(1512, ["Passive"]),
-                    skillLevel(1520, ["Skill2"], { pool: 211 }),
-                    skillLevel(1540, ["Skill2"], { addSkillLevel: { skillIds: [2040601] } }),
-                    skillLevel(1550, []),
-                    skillLevel(1598, ["Skill1", "Passive", "Unknown"]),
-                    skillLevel(1599, ["Skill2"]),
-                    skillLevel(1600, ["Skill2"]),
+                    skillLevel(1038),
+                    skillLevel(1039),
+                    skillLevel(1040),
+                    skillLevel(1510),
+                    skillLevel(1511),
+                    skillLevel(1512),
+                    // 表外 id / 带 pool / 只给 skillIds / 无 addSkillLevel：都不臆造部位
+                    skillLevel(1499),
+                    skillLevel(1520, { pool: 211 }),
+                    skillLevel(1540, { addSkillLevel: { skillIds: [2040601] } }),
                     { id: 1530, plan: 3, minValue: 1, maxValue: 5, totalValueLevel: 5 },
                 ],
             },
         }
         const rows = deriveDnaSeasonModules(source as any).dnaseasonequip.rawAffixes as any[]
-        const slotTypesOf = (id: number) => rows.find(row => row.id === id)?.slotTypes
+        const rowOf = (id: number) => rows.find(row => row.id === id)
         // 主控：战技 → 手套(3)，终结技 → 耳环(5)，被动 → 项链(6)
-        expect(slotTypesOf(1038)).toEqual([3])
-        expect(slotTypesOf(1039)).toEqual([5])
-        expect(slotTypesOf(1040)).toEqual([6])
+        expect(rowOf(1038)?.slotTypes).toEqual([3])
+        expect(rowOf(1039)?.slotTypes).toEqual([5])
+        expect(rowOf(1040)?.slotTypes).toEqual([6])
         // 协战：战技 → 护符(8)，终结技 → 印章(9)，被动 → 典籍(10)
-        expect(slotTypesOf(1510)).toEqual([8])
-        expect(slotTypesOf(1511)).toEqual([9])
-        expect(slotTypesOf(1512)).toEqual([10])
-        // 多 skillTypes 取并集，未知类型忽略
-        expect(slotTypesOf(1598)).toEqual([8, 10])
-        // 家族边界：1499 主控 / 1500 协战 / 1599 协战 / 1600 不命中
-        expect(slotTypesOf(1499)).toEqual([3])
-        expect(slotTypesOf(1500)).toEqual([9])
-        expect(slotTypesOf(1599)).toEqual([9])
-        expect(slotTypesOf(1600)).toBeUndefined()
-        // 带 pool / 仅 skillIds / 空 skillTypes / 无 addSkillLevel 均不命中
-        expect(slotTypesOf(1520)).toBeUndefined()
-        expect(slotTypesOf(1540)).toBeUndefined()
-        expect(slotTypesOf(1550)).toBeUndefined()
-        expect(slotTypesOf(1530)).toBeUndefined()
+        expect(rowOf(1510)?.slotTypes).toEqual([8])
+        expect(rowOf(1511)?.slotTypes).toEqual([9])
+        expect(rowOf(1512)?.slotTypes).toEqual([10])
+        expect(rowOf(1510)?.randomSlotTypes).toEqual([8])
+        expect(rowOf(1512)?.randomSlotTypes).toEqual([10])
+        for (const id of [1499, 1520, 1540, 1530]) {
+            expect(rowOf(id)?.slotTypes, `${id}`).toBeUndefined()
+            expect(rowOf(id)?.randomSlotTypes, `${id}`).toBeUndefined()
+        }
     })
 
-    it("无池 Plan 2 随机词条按手写部位表派生 slotTypes（1030 靴子 / 项链 / 戒指，1031 戒指）", () => {
+    it("无池随机词条按实测部位表派生 slotTypes（1030 靴子 / 项链 / 戒指，1031 戒指）", () => {
         const base = minimalSource()
         const randomAffix = (id: number, patch: Record<string, unknown> = {}) => ({
             id,
@@ -1353,16 +1343,54 @@ describe("升华派生：最小源端到端（不依赖上游仓库）", () => {
             equip: {
                 ...base.equip,
                 affixPools: [{ id: 204, name: "技巧" }],
-                affixes: [randomAffix(1030), randomAffix(1031), randomAffix(1032, { pool: 204 }), randomAffix(1033)],
+                affixes: [randomAffix(1030), randomAffix(1031), randomAffix(1032, { pool: 204 }), randomAffix(1999)],
             },
         }
         const rows = deriveDnaSeasonModules(source as any).dnaseasonequip.rawAffixes as any[]
         const slotTypesOf = (id: number) => rows.find(row => row.id === id)?.slotTypes
         expect(slotTypesOf(1030)).toEqual([4, 6, 7])
         expect(slotTypesOf(1031)).toEqual([7])
-        // 有池词条仍按池推导，未登记的无池词条不臆造
+        // 有池词条仍按池推导，表外词条不臆造
         expect(slotTypesOf(1032)).toBeUndefined()
-        expect(slotTypesOf(1033)).toBeUndefined()
+        expect(slotTypesOf(1999)).toBeUndefined()
+    })
+
+    it("实测随机词条部位表派生 randomSlotTypes（独立于淬炼池；未列出部位不输出）", () => {
+        const base = minimalSource()
+        const affixOf = (id: number, patch: Record<string, unknown> = {}) => ({
+            id,
+            plan: 2,
+            minValue: 0,
+            maxValue: 1,
+            totalValueLevel: 500,
+            ...patch,
+        })
+        const source = {
+            ...base,
+            equip: {
+                ...base.equip,
+                affixPools: [{ id: 201, name: "进攻" }],
+                affixes: [
+                    affixOf(1001),
+                    affixOf(1002, { pool: 201 }),
+                    affixOf(1030),
+                    { id: 1038, plan: 3, addSkillLevel: { skillTypes: ["Skill1"] }, minValue: 1, maxValue: 5, totalValueLevel: 5 },
+                    { id: 1510, plan: 3, addSkillLevel: { skillTypes: ["Skill1"] }, minValue: 1, maxValue: 5, totalValueLevel: 5 },
+                    affixOf(1501, { pool: 201 }),
+                ],
+            },
+        }
+        const rows = deriveDnaSeasonModules(source as any).dnaseasonequip.rawAffixes as any[]
+        const randomSlotTypesOf = (id: number) => rows.find(row => row.id === id)?.randomSlotTypes
+        expect(randomSlotTypesOf(1001)).toEqual([3, 4, 6, 7])
+        expect(randomSlotTypesOf(1002)).toEqual([1, 2, 3, 4, 5])
+        expect(randomSlotTypesOf(1030)).toEqual([4, 6, 7])
+        expect(randomSlotTypesOf(1038)).toEqual([3])
+        expect(randomSlotTypesOf(1510)).toEqual([8])
+        // 表外协战词条不输出，避免按淬炼池推断
+        expect(randomSlotTypesOf(1501)).toBeUndefined()
+        // randomSlotTypes 不改变淬炼池字段
+        expect(rows.find(row => row.id === 1002)?.pool).toBe(201)
     })
 
     it("非法 charIds 不落盘并告警", () => {

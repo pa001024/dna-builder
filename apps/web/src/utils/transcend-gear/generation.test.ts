@@ -85,41 +85,44 @@ describe("品质与生成规则", () => {
         expect(canUseUniqueRarity(11)).toBe(false)
     })
 
-    it("Plan 2 池仅含槽位淬炼池内的随机词缀，排除宝石 / 专属 / Plan 1/3 / 无池词缀", () => {
+    it("随机池按实测部位表（与淬炼池独立），排除宝石 / 专属 / Plan 1", () => {
         const pool = getRandomAffixPool(1)
         expect(pool.length).toBeGreaterThan(0)
         const gemAffixIds = new Set(inlays.flatMap(inlay => Object.keys(inlay.affixIdsBySlot).map(Number)))
         const uniqueAffixIds = new Set(uniqueEquips.map(equip => equip.affixId))
         for (const affix of pool) {
-            expect(affix.plan).toBe(2)
-            expect([202, 203, 204]).toContain(affix.pool)
+            expect(affix.plan === 2 || affix.plan === 3).toBe(true)
+            expect(affix.randomSlotTypes).toContain(1)
             expect(gemAffixIds.has(affix.id)).toBe(false)
             expect(uniqueAffixIds.has(affix.id)).toBe(false)
         }
         expect(pool.some(affix => affix.id === 1030 || affix.id === 1031)).toBe(false)
-        expect(pool.some(affix => affix.plan !== 2)).toBe(false)
+        // 分离口径：移速 1012 在头盔淬炼池 204 内，但不在头盔随机池
+        const temperIds = getGearTemperingAffixPool(1).map(affix => affix.id)
+        expect(temperIds).toContain(1012)
+        expect(pool.some(affix => affix.id === 1012)).toBe(false)
+        // 分离口径：神智回复 1058 可随机出现在戒指，但戒指淬炼池不含 205
+        expect(getRandomAffixPool(7).some(affix => affix.id === 1058)).toBe(true)
+        expect(getGearTemperingAffixPool(7).map(affix => affix.id)).not.toContain(1058)
     })
 
-    it("辅助槽型使用 211 池", () => {
+    it("协战槽：211 池按需求回退 + 实测技能等级部位", () => {
         const pool = getRandomAffixPool(8)
         expect(pool.length).toBeGreaterThan(0)
-        expect(pool.every(affix => affix.pool === 211)).toBe(true)
+        expect(pool.some(affix => affix.id === 1510)).toBe(true)
+        expect(pool.some(affix => affix.id === 1511)).toBe(false)
+        expect(pool.every(affix => affix.pool === 211 || affix.randomSlotTypes?.includes(8))).toBe(true)
     })
 
-    it("无池随机词条按显式 slotTypes 进入候选：1030 靴子 / 项链 / 戒指，1031 只戒指，且不进淬炼池", () => {
+    it("无池随机词条按实测部位进入随机池：1030 靴子 / 项链 / 戒指，1031 只戒指，且不进淬炼池", () => {
         const seasonSlots = [4, 6, 7]
         for (const slot of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
-            const ids = getGearRandomAffixPool(slot).map(affix => affix.id)
+            const ids = getRandomAffixPool(slot).map(affix => affix.id)
             expect(ids.includes(1030), `槽型 ${slot}`).toBe(seasonSlots.includes(slot))
             expect(ids.includes(1031), `槽型 ${slot}`).toBe(slot === 7)
             const temperIds = getGearTemperingAffixPool(slot).map(affix => affix.id)
             expect(temperIds, `槽型 ${slot}`).not.toContain(1030)
             expect(temperIds, `槽型 ${slot}`).not.toContain(1031)
-            // Plan 2 语义的旧池（附魔 / 洗练池展示）仍不含无池词条
-            expect(
-                getRandomAffixPool(slot).some(affix => affix.id === 1030 || affix.id === 1031),
-                `槽型 ${slot}`
-            ).toBe(false)
         }
         const byId = (id: number) => affixes.find(affix => affix.id === id)!
         const draft = (slotType: number, ids: number[]) => ({
@@ -141,8 +144,8 @@ describe("品质与生成规则", () => {
         }
     })
 
-    it("随机候选池按 slotTypes 追加技能等级词条：只进各自部位", () => {
-        const poolOf = (slot: number) => getGearRandomAffixPool(slot).map(affix => affix.id)
+    it("随机池包含技能等级 / 神智回复 Plan 3 词条：只进各自部位", () => {
+        const poolOf = (slot: number) => getRandomAffixPool(slot).map(affix => affix.id)
         expect(poolOf(3)).toContain(1038)
         expect(poolOf(3)).not.toContain(1510)
         expect(poolOf(3)).not.toContain(1511)
@@ -153,6 +156,11 @@ describe("品质与生成规则", () => {
         expect(poolOf(9)).toContain(1511)
         expect(poolOf(10)).toContain(1512)
         expect(poolOf(1)).not.toContain(1038)
+        // 神智回复（Plan 3）：戒指 / 耳环 / 项链随机出，其它部位不可
+        expect(poolOf(7)).toContain(1058)
+        expect(poolOf(5)).toContain(1058)
+        expect(poolOf(6)).toContain(1058)
+        for (const slot of [1, 2, 3, 4, 8, 9, 10, 11]) expect(poolOf(slot)).not.toContain(1058)
         // 槽型 11（纹饰）无技能等级词条：六条均不出现
         const slot11 = poolOf(11)
         for (const id of [1038, 1039, 1040, 1510, 1511, 1512]) {
@@ -164,12 +172,11 @@ describe("品质与生成规则", () => {
         expect(poolOf(8)).not.toContain(1511)
         expect(poolOf(9)).not.toContain(1512)
         // 主候选全部是 Plan 2 或命中该槽型的显式 Plan 3
-        const assistPool = getGearRandomAffixPool(9)
+        const assistPool = getRandomAffixPool(9)
         expect(assistPool.some(affix => affix.id === 1039)).toBe(false)
         expect(assistPool.every(affix => affix.plan === 2 || affix.slotTypes?.includes(9))).toBe(true)
-        // Plan 2 语义的旧池不变（附魔 / 洗练池展示仍用它）
-        expect(getRandomAffixPool(9).some(affix => affix.id === 1511)).toBe(false)
-        expect(getRandomAffixPool(3).some(affix => affix.id === 1038)).toBe(false)
+        // 两个入口同源
+        expect(getGearRandomAffixPool(3).map(affix => affix.id)).toEqual(poolOf(3))
     })
 
     it("草稿校验：技能等级词条只接受各自部位", () => {
@@ -246,6 +253,19 @@ describe("品质与生成规则", () => {
         )
         expect(next.find(roll => roll.affixId === 102)?.rollLevel).toBe(10)
         expect(next.find(roll => roll.affixId === 1024)?.rollLevel).toBe(100)
+    })
+
+    it("强度变化同时钳制随机 Plan 3 词条（技能等级 / 神智回复）", () => {
+        const next = applyStrengthToAffixes(
+            [
+                { affixId: 1038, rollLevel: 5, masterworkLevel: 0, ancient: false, finalMasterwork: false, source: "random" },
+                { affixId: 1058, rollLevel: 5, masterworkLevel: 0, ancient: false, finalMasterwork: false, source: "random" },
+            ],
+            3,
+            1
+        )
+        expect(next.find(roll => roll.affixId === 1038)).toMatchObject({ source: "random", rollLevel: 1 })
+        expect(next.find(roll => roll.affixId === 1058)).toMatchObject({ source: "random", rollLevel: 1 })
     })
 })
 
@@ -438,15 +458,15 @@ describe("新建物品组装", () => {
             equipBaseScore: 50,
             iconId: getBaseNameOptions(1)[0].id,
             masterworkLevel: 10,
-            finalMasterworkAffixId: 1024,
+            finalMasterworkAffixId: 1013,
             temperingCount: 3,
             enchantCount: 2,
-            randomAffixes: [craftRoll(1024, "random"), craftRoll(1012, "tempering"), craftRoll(1013, "enchant")],
+            randomAffixes: [craftRoll(1013, "random"), craftRoll(1012, "tempering"), craftRoll(1014, "enchant")],
         })
         expect(built.craft).toMatchObject({ masterworkLevel: 10, temperingCount: 3, enchantCount: 2 })
-        expect(built.affixes[built.craft!.finalMasterworkAffixIndex!].affixId).toBe(1024)
+        expect(built.affixes[built.craft!.finalMasterworkAffixIndex!].affixId).toBe(1013)
         expect(built.affixes[built.craft!.temperingAffixIndex!]).toMatchObject({ affixId: 1012, source: "tempering" })
-        expect(built.affixes[built.craft!.enchantAffixIndex!]).toMatchObject({ affixId: 1013, source: "enchant" })
+        expect(built.affixes[built.craft!.enchantAffixIndex!]).toMatchObject({ affixId: 1014, source: "enchant" })
         // 显式目标不可承载（基础 / 专属）时清空，不回退到其它词条
         const invalid = buildGearItem(1, {
             rarityId: 5,
@@ -482,13 +502,13 @@ describe("新建物品组装", () => {
         // 附魔占掉一个名额：再加一条随机（4 随机 + 1 附魔）即超出上限，应判非法
         const overLimit: TranscendGearDraft = {
             ...threePlusEnchant,
-            randomAffixes: [...threePlusEnchant.randomAffixes, craftRoll(1024, "random")],
+            randomAffixes: [...threePlusEnchant.randomAffixes, craftRoll(1014, "random")],
         }
         expect(isGearDraftValid(1, overLimit)).toBe(false)
         expect(
             isGearDraftValid(1, {
                 ...threePlusEnchant,
-                randomAffixes: [...threePlusEnchant.randomAffixes.slice(0, 3), craftRoll(1024, "random")],
+                randomAffixes: [...threePlusEnchant.randomAffixes.slice(0, 3), craftRoll(1014, "random")],
             })
         ).toBe(true)
         // 4 随机 + 附魔（无第三条随机名额）同样非法
@@ -501,7 +521,7 @@ describe("新建物品组装", () => {
                     craftRoll(1002, "random"),
                     craftRoll(1003, "random"),
                     craftRoll(1004, "random"),
-                    craftRoll(1024, "random"),
+                    craftRoll(1014, "random"),
                     craftRoll(1013, "enchant"),
                 ],
             })
@@ -610,7 +630,7 @@ describe("新建物品组装", () => {
                 craftRoll(1002, "random"),
                 craftRoll(1003, "random"),
                 craftRoll(1004, "random"),
-                craftRoll(1024, "random"),
+                craftRoll(1013, "random"),
                 craftRoll(1012, "tempering"),
             ],
         }
@@ -625,8 +645,7 @@ describe("新建物品组装", () => {
 
     it("总词条上限：其它词条硬上限 4 不依赖品质名额，4 其它 + 淬炼 + 基础合法且归一化等价", () => {
         const iconId = getBaseNameOptions(1)[0].id
-        const pool = getRandomAffixPool(1)
-        const byId = (id: number) => pool.find(affix => affix.id === id)!
+        const byId = (id: number) => affixes.find(affix => affix.id === id)!
         // 注入合成品质（随机名额 7）验证「其它 4 条」硬上限优先于数据 minAffixCount
         const index = rarities.findIndex(rarity => rarity.id === 5)
         const original = rarities[index]
@@ -634,7 +653,7 @@ describe("新建物品组装", () => {
         rarities.splice(index, 1, synthetic)
         try {
             const four = [1002, 1003, 1004, 1061].map(id => createAffixRoll(byId(id), "random", 50))
-            const five = [...four, createAffixRoll(byId(1041), "random", 50)]
+            const five = [...four, createAffixRoll(byId(1014), "random", 50)]
             const tempering = createAffixRoll(byId(1012), "tempering", 50)
             const draft = (randomAffixes: TranscendGearAffixRoll[]): TranscendGearDraft => ({
                 rarityId: 5,
@@ -671,22 +690,22 @@ describe("新建物品组装", () => {
             equipBaseScore: 50,
             iconId,
             masterworkLevel: 10,
-            finalMasterworkAffixId: 1024,
+            finalMasterworkAffixId: 1013,
             temperingCount: 3,
             enchantCount: 2,
             randomAffixes: [
-                craftRoll(1024, "random", true),
+                craftRoll(1013, "random", true),
                 craftRoll(1002, "random"),
                 craftRoll(1003, "random"),
                 craftRoll(1012, "tempering"),
-                craftRoll(1013, "enchant"),
+                craftRoll(1014, "enchant"),
             ],
         }
         expect(isGearDraftValid(1, draft)).toBe(true)
         const built = buildGearItem(1, draft)
-        expect(built.affixes.map(roll => roll.affixId)).toEqual([102, 1024, 1002, 1003, 1012, 1013])
+        expect(built.affixes.map(roll => roll.affixId)).toEqual([102, 1013, 1002, 1003, 1012, 1014])
         expect(built.craft).toMatchObject({ masterworkLevel: 10, temperingCount: 3, enchantCount: 2 })
-        expect(built.affixes[built.craft!.finalMasterworkAffixIndex!].affixId).toBe(1024)
+        expect(built.affixes[built.craft!.finalMasterworkAffixIndex!].affixId).toBe(1013)
         expect(normalizeGearItem(built)).toEqual(built)
     })
 
@@ -947,9 +966,10 @@ describe("新建物品组装", () => {
         expect(valid([999999, ...pool.slice(0, 4).map(affix => affix.id)])).toBe(false)
     })
 
-    it("草稿校验：allowOutOfPool 仅放宽槽位池，重复 / 超条数仍非法", () => {
-        // 背水（1018，pool 201）不在护胸池 [202,203,204]，OCR 导入需要原样保留
-        expect(getRandomAffixPool(2).some(affix => affix.id === 1018)).toBe(false)
+    it("草稿校验：allowOutOfPool 仅放宽随机池，重复 / 超条数仍非法", () => {
+        // 攻击力（1001）不在护胸随机池；背水（1018）已按实测表进入护胸随机池
+        expect(getRandomAffixPool(2).some(affix => affix.id === 1001)).toBe(false)
+        expect(getRandomAffixPool(2).some(affix => affix.id === 1018)).toBe(true)
         const byId = (id: number) => affixes.find(affix => affix.id === id)!
         const roll = (affixId: number) => createAffixRoll(byId(affixId), "random", 50)
         const draft = (ids: number[]) => ({
@@ -959,18 +979,18 @@ describe("新建物品组装", () => {
             randomAffixes: ids.map(roll),
         })
 
-        expect(isGearDraftValid(2, draft([1018]))).toBe(false)
-        expect(isGearDraftValid(2, draft([1018]), 0, { allowOutOfPool: true })).toBe(true)
+        expect(isGearDraftValid(2, draft([1001]))).toBe(false)
+        expect(isGearDraftValid(2, draft([1001]), 0, { allowOutOfPool: true })).toBe(true)
         // 开关只管池：重复仍然非法
-        expect(isGearDraftValid(2, draft([1018, 1018]), 0, { allowOutOfPool: true })).toBe(false)
+        expect(isGearDraftValid(2, draft([1001, 1001]), 0, { allowOutOfPool: true })).toBe(false)
         // 开关不放开品质名额：4 条池内 + 1 条池外 = 5 > 4
         const fourPool = getRandomAffixPool(2)
             .slice(0, 4)
             .map(affix => affix.id)
         expect(fourPool).toHaveLength(4)
-        expect(isGearDraftValid(2, draft([...fourPool, 1018]), 0, { allowOutOfPool: true })).toBe(false)
+        expect(isGearDraftValid(2, draft([...fourPool, 1001]), 0, { allowOutOfPool: true })).toBe(false)
         // undefined 与原调用方口径一致
-        expect(isGearDraftValid(2, draft([1018]), 0, {})).toBe(false)
+        expect(isGearDraftValid(2, draft([1001]), 0, {})).toBe(false)
     })
 })
 

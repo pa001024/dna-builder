@@ -131,43 +131,33 @@ export function getUniqueAffixIds(): Set<number> {
 }
 
 /**
- * 某槽型可用于新建的随机词缀池：仅 Plan 2、有池且池在槽位淬炼池内；
- * 排除宝石、专属、Plan 1/3 与无池词缀（1030/1031 等，按显式 `slotTypes` 另走候选）。
+ * 槽型随机词缀池：优先读实测 `randomSlotTypes`；未实测的协战槽按 Plan 2 淬炼池回退。
+ * 宝石 / 专属不进入随机池。
  * @param slotType 槽型 id
- * @returns 按池 / id 排序的词缀
+ * @returns 按 id 升序的词缀
  */
 export function getRandomAffixPool(slotType: number): DnaSeasonAffix[] {
-    const slot = getGearSlot(slotType)
-    const poolIds = new Set(slot?.temperAffixPoolIds ?? [])
-    if (!poolIds.size) return []
+    const slot = Math.round(slotType)
+    const slotData = getGearSlot(slot)
+    const poolIds = new Set(slotData?.temperAffixPoolIds ?? [])
     const gemIds = getGemAffixIds()
     const uniqueIds = getUniqueAffixIds()
     return affixes
         .filter(affix => {
-            if (affix.plan !== 2) return false
-            if (affix.pool === undefined || !poolIds.has(affix.pool)) return false
+            if (affix.plan !== 2 && affix.plan !== 3) return false
             if (gemIds.has(affix.id) || uniqueIds.has(affix.id)) return false
-            return true
+            if (affix.randomSlotTypes?.length) return affix.randomSlotTypes.includes(slot)
+            if (affix.slotTypes?.length) return affix.slotTypes.includes(slot)
+            // 未实测槽位的回退：只认 Plan 2 池内词条（Plan 3 需显式部位，不按池猜）
+            if (affix.plan === 2 && affix.pool !== undefined && poolIds.has(affix.pool)) return true
+            return false
         })
-        .sort((left, right) => (left.pool ?? 0) - (right.pool ?? 0) || left.id - right.id)
+        .sort((left, right) => left.id - right.id)
 }
 
-/**
- * 某槽型的随机词缀候选（做装 / OCR 用）：`getRandomAffixPool` 的 Plan 2 池 + 带 `slotTypes` 且命中该槽型的
- * Plan 2/3 词条（导入期本地建模：1030/1031 靴子 / 项链 / 戒指，技能等级 1038-1040 / 1510-1512 按已知部位）。
- * 附魔候选与洗练池展示复用 `getRandomAffixPool`。
- * @param slotType 槽型 id
- * @returns 池内词缀（按池 / id）+ 显式槽型词条（按 id）
- */
+/** `getRandomAffixPool` 的同源别名（做装 / 附魔 / OCR 共用同一随机池）。 */
 export function getGearRandomAffixPool(slotType: number): DnaSeasonAffix[] {
-    const slot = Math.round(slotType)
-    const pool = getRandomAffixPool(slot)
-    const poolIds = new Set(pool.map(affix => affix.id))
-    const explicit = affixes
-        .filter(affix => (affix.plan === 2 || affix.plan === 3) && affix.slotTypes?.includes(slot) && !poolIds.has(affix.id))
-        .sort((left, right) => left.id - right.id)
-    if (!explicit.length) return pool
-    return [...pool, ...explicit]
+    return getRandomAffixPool(slotType)
 }
 
 /**
@@ -320,7 +310,8 @@ export function applyStrengthToAffixes(
         if (roll.source === "tempering" || roll.source === "enchant") {
             return { ...roll, rollLevel: clampAffixRoll(affix, equipBaseScore, roll.rollLevel) }
         }
-        if (affix.plan === 2) {
+        // 随机词条含 Plan 2 百分比与 Plan 3 技能等级 / 神智回复：一并按新强度钳制
+        if (affix.plan === 2 || affix.plan === 3) {
             return { ...roll, rollLevel: clampAffixRoll(affix, equipBaseScore, roll.rollLevel), source: "random" }
         }
         return { ...roll }
@@ -518,18 +509,18 @@ export function isAffixAllowedForChar(affix: DnaSeasonAffix, charId: number): bo
 }
 
 /**
- * 判断随机词缀是否合法：条数不超过品质上限、Plan 2 且在槽位池内（或带 `slotTypes` 命中该槽型的 Plan 2/3）、
+ * 判断随机词缀是否合法：条数不超过品质上限、位于槽位随机池（或带 `slotTypes` 命中该槽型的词条）、
  * 角色专属词缀匹配当前角色、无重复、无排斥。淬炼不占随机条数；附魔替换随机词条，因此占用随机名额并计入总词条上限
  * （基础 + 其它 + 淬炼 ≤ `TRANSCEND_MAX_ITEM_AFFIXES`，与归一化裁剪口径一致）。
  * 「其它」词条另受数据层单件 4 条硬上限约束，不依赖品质 `minAffixCount`，避免归一化静默截断。
  * 数据表缺失的未知词条允许保留（编辑旧物品），但仍占用随机条数。
- * `allowOutOfPool` 只放宽 Plan 2 的「必须在槽位池」一条（OCR 导入的池外词缀按截图保留），
- * 不放宽显式 `slotTypes` 归属（未命中 `slotTypes` 的 Plan 2/3 仍被拒），其余规则不变。
+ * `allowOutOfPool` 只放宽「必须在随机池」一条（OCR 导入的池外词缀按截图保留），
+ * 不放宽显式 `slotTypes` 归属（未命中 `slotTypes` 的无池 / 技能等级词条仍被拒），其余规则不变。
  * @param slotType 槽型 id
  * @param rolls 随机词缀
  * @param maxRandom 条数上限
  * @param charId 当前角色 id（0 表示未指定，不做角色过滤）
- * @param allowOutOfPool 是否允许池外 Plan 2 词缀
+ * @param allowOutOfPool 是否允许随机池外词缀
  * @returns 是否合法
  */
 function isValidRandomAffixes(
@@ -548,20 +539,16 @@ function isValidRandomAffixes(
     const temperingCount = rolls.filter(roll => roll.source === "tempering").length
     if (temperingCount > 1) return false
     if (baseCount + plain.length + temperingCount > TRANSCEND_MAX_ITEM_AFFIXES) return false
-    const poolIds = new Set(getGearRandomAffixPool(slotType).map(affix => affix.id))
+    const poolIds = new Set(getRandomAffixPool(slotType).map(affix => affix.id))
     const slot = Math.round(slotType)
     const ids = plain.map(roll => Math.round(roll.affixId))
     if (new Set(ids).size !== ids.length) return false
     for (const id of ids) {
         const affix = affixes.find(item => item.id === id)
         if (!affix) continue
-        if (affix.slotTypes?.length) {
-            if (affix.plan !== 2 && affix.plan !== 3) return false
-            if (!affix.slotTypes.includes(slot)) return false
-        } else {
-            if (affix.plan !== 2) return false
-            if (!allowOutOfPool && !poolIds.has(id)) return false
-        }
+        if (!allowOutOfPool && !poolIds.has(id)) return false
+        if (affix.plan !== 2 && affix.plan !== 3) return false
+        if (affix.slotTypes?.length && !affix.slotTypes.includes(slot)) return false
         if (!isAffixAllowedForChar(affix, charId)) return false
         const others = new Set(ids.filter(other => other !== id))
         if (isAffixConflicting(affix, others)) return false

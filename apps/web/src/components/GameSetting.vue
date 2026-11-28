@@ -305,7 +305,6 @@ async function saveConfigs() {
         await writeConfigFile(engineIniPath.value, engineContent)
 
         const gameUserSettingsContent = stringify(gameUserSettingsIni.value)
-        // console.log("保存 GameUserSettings.ini:", gameUserSettingsContent)
         await writeConfigFile(gameUserSettingsIniPath.value, gameUserSettingsContent)
     } catch (error) {
         console.error("保存配置文件失败:", error)

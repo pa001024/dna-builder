@@ -178,18 +178,6 @@ pub fn predict_rotation(img_bgr: &Mat) -> Result<i32, PredictRotationError> {
     }
     let scale = 1i32;
 
-    // BGR -> YUV, take V channel
-    // let mut yuv = Mat::default();
-    // imgproc::cvt_color(img_bgr, &mut yuv, imgproc::COLOR_BGR2YUV, 0)
-    //     .map_err(|e| cv_error("cvt_color", e))?;
-    // let mut yuv_channels = Vector::<Mat>::new();
-    // core::split(&yuv, &mut yuv_channels).map_err(|e| cv_error("split", e))?;
-    // if yuv_channels.len() != 3 {
-    //     return Err(PredictRotationError::InvalidYuvChannels(yuv_channels.len()));
-    // }
-    // let v = yuv_channels
-    //     .get(2)
-    //     .map_err(|e| cv_error("get channel 2", e))?;
     let mut v = Mat::default();
     imgproc::cvt_color(img_bgr, &mut v, imgproc::COLOR_BGR2GRAY, 0)
         .map_err(|e| cv_error("cvt_color", e))?;

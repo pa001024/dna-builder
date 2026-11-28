@@ -105,7 +105,6 @@ migrateLegacyAiMaxTokens()
 
 export const useSettingStore = defineStore("setting", {
     state: () => {
-        // const isDarkMode = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
         return {
             theme: useLocalStorage("setting_theme", "dark"),
             uiScale: useLocalStorage("setting_ui_scale", 1),

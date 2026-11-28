@@ -3372,7 +3372,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         >
                             <div class="space-y-2">
                                 <CharTraceShow :char="charBuild.char" />
-                                <CharSkillShow :char="charBuild.char" :model-value="SKILL_LEVEL_UI_MAX" :max="SKILL_LEVEL_UI_MAX" />
+                                <CharSkillShow :char="charBuild.char" />
                                 <CharCalamityWeaponShow :weapons="calamityWeaponCandidates" />
                             </div>
                         </CollapsibleSection>

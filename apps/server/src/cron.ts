@@ -55,8 +55,6 @@ export const cronPlugin = () => {
             } catch (e: any) {
                 if (e.message === "duplicate missions") {
                     console.error(`${new Date().toLocaleString()} 重复值 - server: ${server}`)
-                } else {
-                    // console.log(`${new Date().toLocaleString()} 同步失败: ${e} retry: ${i}`)
                 }
             }
             if (is_success) {

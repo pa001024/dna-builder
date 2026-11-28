@@ -128,7 +128,7 @@ export function pairRecycleItems(itemIds: readonly number[], itemCounts: readonl
 
 /** 附魔候选生成参数 */
 export interface EnchantCandidateRequest {
-    /** 槽型 id（池 = 该槽的 Plan 2 随机词缀池） */
+    /** 槽型 id（池 = 该槽的随机词缀池，与淬炼池独立） */
     slotType: number
     /** 当前角色（过滤角色专属词缀） */
     charId?: number
@@ -143,7 +143,7 @@ export interface EnchantCandidateRequest {
 }
 
 /**
- * 附魔可 roll 词缀池：槽位 Plan 2 池内、排除目标与现有词缀、排除附魔快照原词缀、
+ * 附魔可 roll 词缀池：槽位随机词缀池内、排除目标与现有词缀、排除附魔快照原词缀、
  * 角色匹配且不与现有词缀互斥。随机 / 候选 / 自定义共用同一过滤口径。
  * @param request 候选参数
  * @returns 过滤后的词缀

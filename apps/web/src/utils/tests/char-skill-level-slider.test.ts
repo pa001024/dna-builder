@@ -93,7 +93,7 @@ describe("U132 角色详情技能等级滑杆（数据预览 1–30 / 构筑基�
         expect(html).toContain('data-skill-level="17"')
     })
 
-    it("构筑页 PROFILE 宿主等价入参（10 / max=10）：可交互但上限 10", async () => {
+    it("组件能力：传入（10 / max=10）时可交互但上限 10", async () => {
         const html = await renderSkillShow({ modelValue: SKILL_LEVEL_UI_MAX, max: SKILL_LEVEL_UI_MAX })
         expect(html).toContain('min="1"')
         expect(html).toContain(`max="${SKILL_LEVEL_UI_MAX}"`)
@@ -141,12 +141,11 @@ describe("U132 角色详情技能等级滑杆（数据预览 1–30 / 构筑基�
         expect(tag).toContain('v-model="currentSkillLevel"')
     })
 
-    it("构筑页 PROFILE 宿主属性级锁定 10（max 与初始值），编辑器滑杆仍为 10", () => {
+    it("构筑页 PROFILE 预览与 DB 一致（默认 30），仅编辑器滑杆钳制 10", () => {
         const build = componentSource("../../views/CharBuildView.vue")
         const tag = charSkillShowTag(build)
         expect(tag, "未找到 CharSkillShow 宿主标签").not.toBe("")
-        expect(tag).toContain(':model-value="SKILL_LEVEL_UI_MAX"')
-        expect(tag).toContain(':max="SKILL_LEVEL_UI_MAX"')
+        expect(tag).not.toContain("SKILL_LEVEL_UI_MAX")
         expect(build).toContain(':max="SKILL_LEVEL_UI_MAX"')
         expect(build).toContain("Math.min(SKILL_LEVEL_UI_MAX, Math.round(value))")
 

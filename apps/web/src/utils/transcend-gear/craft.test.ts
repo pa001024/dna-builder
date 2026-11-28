@@ -72,7 +72,7 @@ describe("随机抽取与附魔候选", () => {
         expect(ids).not.toContain(101)
         expect(ids).not.toContain(1001)
         expect(ids).not.toContain(1005)
-        expect(candidates.every(affix => affix.plan === 2)).toBe(true)
+        expect(candidates.every(affix => affix.plan === 2 || affix.plan === 3)).toBe(true)
     })
 
     it("附魔候选排除与现有词缀互斥的词条", () => {
@@ -152,7 +152,7 @@ describe("附魔随机档位与随机模式", () => {
     it("随机附魔只挑 1 条并 roll，排除已有词缀 / 当前目标 / 快照原词缀", () => {
         const picked = pickRandomEnchantRoll({ ...request, count: 1 }, 50, seeded([0, 0.5]))
         expect(picked).toBeDefined()
-        expect(picked?.affix.plan).toBe(2)
+        expect([2, 3]).toContain(picked?.affix.plan)
         expect([101, 1001, 1005]).not.toContain(picked?.affix.id)
         const range = getAffixRollRange(picked!.affix, 50)
         expect(picked!.rollLevel).toBeGreaterThanOrEqual(range.min)
@@ -185,7 +185,7 @@ describe("附魔随机档位与随机模式", () => {
         const pool = getEnchantAffixPool(request)
         expect(pool.length).toBeGreaterThan(0)
         for (const affix of pool) {
-            expect(affix.plan).toBe(2)
+            expect([2, 3]).toContain(affix.plan)
             expect([101, 1001, 1005]).not.toContain(affix.id)
         }
     })

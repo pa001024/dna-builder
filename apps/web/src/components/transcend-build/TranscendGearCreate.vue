@@ -248,7 +248,7 @@ function toggleSocket(index: number): void {
     applySocketCount(toggleGearSocketCount(socketCount.value, index, minSocketCount.value, maxInlay.value))
 }
 
-/** 可选择的随机词缀池（Plan 2 + 槽位淬炼池 + slotTypes 命中该槽型的 Plan 3；宝石 / 专属除外） */
+/** 可选择的随机词缀池（实测部位表；与淬炼池独立；宝石 / 专属除外） */
 /** 词条行门控角色：缺省跟随 `charId`，库存编辑显式传 0（无确定构筑位，不划线） */
 const rowCharId = computed(() => props.gatingCharId ?? props.charId)
 
@@ -284,13 +284,13 @@ const previewItem = computed<TranscendGearItemConfig>(() =>
 const randomPoolIds = computed(() => new Set(getGearRandomAffixPool(props.slotType).map(affix => affix.id)))
 
 /**
- * 初值是否自带池外 Plan 2 词缀：已入库的 OCR 导入物品（如背水 1018）再编辑时放行保存。
- * 只统计 `initial` 带入的词缀；用户后续新增仍只能从池内选，未知词缀不算池外。
+ * 初值是否自带池外随机词缀：已入库的 OCR 导入物品再编辑时放行保存。
+ * 只统计 `initial` 带入的 Plan 2/3 词缀；用户后续新增仍只能从池内选，未知词缀不算池外。
  */
 const initialHasOutOfPoolAffix = computed(() =>
     initialRandomAffixes(seedItem).some(roll => {
         const affix = getAffixById(roll.affixId)
-        return affix?.plan === 2 && !randomPoolIds.value.has(affix.id)
+        return (affix?.plan === 2 || affix?.plan === 3) && !randomPoolIds.value.has(affix.id)
     })
 )
 

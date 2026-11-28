@@ -3,8 +3,8 @@ import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { TRANSCEND_EQUIP_BASE_SCORE_MAX, TRANSCEND_EQUIP_BASE_SCORE_MIN } from "@/data"
-import { affixPools, type DnaSeasonBaseName } from "@/data/d/dnaseasonequip.data"
-import { getBaseNameAffixProfile } from "@/utils/transcend-gear/base-profile"
+import { affixPools, type DnaSeasonAffix, type DnaSeasonBaseName } from "@/data/d/dnaseasonequip.data"
+import { type BaseNameExclusionRelation, getBaseNameAffixProfile } from "@/utils/transcend-gear/base-profile"
 import { getGearRarity, getGearShowRarityId, getShowRarityClass } from "@/utils/transcend-gear/catalog"
 import { getAffixStrengthRangeText } from "@/utils/transcend-gear/display"
 import { getAffixRollRange } from "@/utils/transcend-gear/generation"
@@ -17,10 +17,7 @@ import {
     getSlotName,
 } from "@/utils/transcendence-gear"
 
-/**
- * 基础名档案：槽位固定词条（恒 1 条）+ 洗练池随机词条 + 强度 1–50 + 品质条数。
- * 固定 / 随机数值与区间全部走数据层公式，品质不进入取值链；暗金不走基础名页面。
- */
+/** 基础名档案：固定词条 + 随机池（独立于淬炼池）+ 淬炼池分组 + 强度 / 品质条数。 */
 
 const props = defineProps<{
     /** 当前基础名 */
@@ -49,39 +46,89 @@ const fixedValueText = computed(() => {
     return attr ? formatAffixValue(attr, value) : `${+value.toFixed(4)}`
 })
 
-/** 洗练池分组：池名 + 随机词条（当前强度档位 / 数值区间）+ 精确成对排斥关系 */
-const poolRows = computed(() =>
-    (profile.value?.poolGroups ?? []).map(group => {
-        const pool = affixPools.find(item => item.id === group.poolId)
-        const poolKey = getPoolLabelKey(group.poolId)
-        const nameOf = new Map(group.affixes.map(affix => [affix.id, getAffixSummaryParts(affix).map(part => gt(part)).join(" · ")]))
-        const exclusionRelations = group.exclusionRelations.map(relation => ({
-            affixId: relation.affixId,
-            name: nameOf.get(relation.affixId) ?? "—",
-            excludedText: relation.excludedAffixIds.map(affixId => nameOf.get(affixId) ?? "—").join(" / "),
-        }))
+/** 词条表格行：名称 + 当前强度档位 + 数值区间 */
+function toAffixRows(list: readonly DnaSeasonAffix[]) {
+    return list.map(affix => {
+        const range = getAffixRollRange(affix, power.value)
         return {
-            id: group.poolId,
-            label: poolKey ? t(poolKey) : gt(pool?.name),
-            exclusionRelations,
-            rows: group.affixes.map(affix => {
-                const range = getAffixRollRange(affix, power.value)
-                return {
-                    id: affix.id,
-                    name: getAffixSummaryParts(affix).map(part => gt(part)).join(" · "),
-                    rollText: range.min === range.max ? `${range.min}` : `${range.min}–${range.max}`,
-                    valueText: getAffixStrengthRangeText(affix, power.value),
-                }
-            }),
+            id: affix.id,
+            name: getAffixSummaryParts(affix).map(part => gt(part)).join(" · "),
+            rollText: range.min === range.max ? `${range.min}` : `${range.min}–${range.max}`,
+            valueText: getAffixStrengthRangeText(affix, power.value),
         }
     })
-)
+}
 
-const poolTotal = computed(() => poolRows.value.reduce((sum, group) => sum + group.rows.length, 0))
+/** 排斥关系行：词条名 + 不可共存的词条名（名称取自同一分组） */
+function toRelationRows(relations: readonly BaseNameExclusionRelation[], list: readonly DnaSeasonAffix[]) {
+    const nameOf = new Map(list.map(affix => [affix.id, getAffixSummaryParts(affix).map(part => gt(part)).join(" · ")]))
+    return relations.map(relation => ({
+        affixId: relation.affixId,
+        name: nameOf.get(relation.affixId) ?? "—",
+        excludedText: relation.excludedAffixIds.map(affixId => nameOf.get(affixId) ?? "—").join(" / "),
+    }))
+}
 
-/** 词缀组 tab：一次只展示一个洗练池；切换基础名时组件带 key 重挂载，默认落到第一组 */
-const activePoolId = ref<number | null>(null)
-const activePool = computed(() => poolRows.value.find(group => group.id === activePoolId.value) ?? poolRows.value[0] ?? null)
+/** 词缀池分组视图：随机池为单组（无 tab），淬炼池按槽位池分 tab */
+interface AffixPoolGroupView {
+    id: number
+    label: string
+    rows: ReturnType<typeof toAffixRows>
+    exclusionRelations: ReturnType<typeof toRelationRows>
+}
+
+/** 每个分区的当前 tab（默认落到第一组）；随机 / 淬炼分区各自独立 */
+const activePoolBySection = ref<Record<string, number>>({})
+
+const poolSections = computed(() => {
+    const current = profile.value
+    if (!current) return []
+    const sections: Array<{
+        key: "random" | "temper"
+        kicker: string
+        titleKey: string
+        total: number
+        groups: AffixPoolGroupView[]
+    }> = []
+    if (current.randomAffixes.length) {
+        sections.push({
+            key: "random",
+            kicker: "RANDOM",
+            titleKey: "db-transcendence.gear.random_pool",
+            total: current.randomAffixes.length,
+            groups: [
+                {
+                    id: 0,
+                    label: "",
+                    rows: toAffixRows(current.randomAffixes),
+                    exclusionRelations: toRelationRows(current.randomExclusionRelations, current.randomAffixes),
+                },
+            ],
+        })
+    }
+    if (current.temperPoolGroups.length) {
+        sections.push({
+            key: "temper",
+            kicker: "TEMPER",
+            titleKey: "db-transcendence.gear.slot_temper_pools",
+            total: current.temperPoolGroups.reduce((sum, group) => sum + group.affixes.length, 0),
+            groups: current.temperPoolGroups.map(group => {
+                const pool = affixPools.find(item => item.id === group.poolId)
+                const poolKey = getPoolLabelKey(group.poolId)
+                return {
+                    id: group.poolId,
+                    label: poolKey ? t(poolKey) : gt(pool?.name),
+                    rows: toAffixRows(group.affixes),
+                    exclusionRelations: toRelationRows(group.exclusionRelations, group.affixes),
+                }
+            }),
+        })
+    }
+    return sections.map(section => ({
+        ...section,
+        active: section.groups.find(group => group.id === activePoolBySection.value[section.key]) ?? section.groups[0] ?? null,
+    }))
+})
 
 /** 品质 1–5：条数取 `MinAffixCount`，颜色用展示稀有度 */
 const rarityRows = computed(() =>
@@ -194,32 +241,34 @@ const noteKeys = [
             <p class="mt-1.5 text-[11px] text-base-content/45">{{ $t("db-transcendence.gear.fixed_affix_note") }}</p>
         </section>
 
-        <!-- 随机词条池：按槽位洗练池分 tab，表格列出词条、Roll 档位与当前强度数值 -->
+        <!-- 词缀池：随机词缀池（实测部位表）与淬炼池（槽位池）分开展示 -->
         <section
-            v-if="poolRows.length"
+            v-for="section in poolSections"
+            :key="section.key"
             class="@container rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
+            :data-base-pool-section="section.key"
         >
-            <SectionHeader no-animate compact kicker="RANDOM" :title="$t('db-transcendence.gear.random_pool')" :count="poolTotal" />
+            <SectionHeader no-animate compact :kicker="section.kicker" :title="$t(section.titleKey)" :count="section.total" />
 
-            <!-- 词缀组 tab：每组一个洗练池 -->
-            <div class="flex flex-wrap items-center gap-1.5" role="tablist" :aria-label="$t('db-transcendence.gear.random_pool')">
+            <!-- 淬炼池按池分 tab；随机池单组不显示 tab -->
+            <div v-if="section.groups.length > 1" class="flex flex-wrap items-center gap-1.5" role="tablist" :aria-label="$t(section.titleKey)">
                 <button
-                    v-for="group in poolRows"
+                    v-for="group in section.groups"
                     :key="group.id"
                     type="button"
                     role="tab"
                     class="btn btn-xs whitespace-nowrap"
-                    :class="activePool?.id === group.id ? 'btn-primary' : ''"
-                    :aria-selected="activePool?.id === group.id"
+                    :class="section.active?.id === group.id ? 'btn-primary' : ''"
+                    :aria-selected="section.active?.id === group.id"
                     :data-base-pool-tab="group.id"
-                    @click="activePoolId = group.id"
+                    @click="activePoolBySection[section.key] = group.id"
                 >
                     {{ group.label }}
                     <span class="font-mono text-[10px] opacity-70">{{ group.rows.length }}</span>
                 </button>
             </div>
 
-            <template v-if="activePool">
+            <template v-if="section.active">
                 <div class="mt-2 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3" data-base-pool-table>
                     <div
                         class="hidden border-b border-base-content/10 px-2.5 py-1.5 text-[10px] tracking-wide text-base-content/40 @md:grid @md:grid-cols-[minmax(0,1fr)_5.5rem_6rem_4.5rem] @md:gap-x-4"
@@ -231,7 +280,7 @@ const noteKeys = [
                     </div>
                     <div class="divide-y divide-base-content/8">
                         <article
-                            v-for="row in activePool.rows"
+                            v-for="row in section.active.rows"
                             :key="row.id"
                             class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-2.5 py-2 transition-colors duration-150 hover:bg-base-content/3 @md:grid @md:grid-cols-[minmax(0,1fr)_5.5rem_6rem_4.5rem] @md:items-center @md:gap-x-4"
                             :data-base-affix="row.id"
@@ -257,8 +306,8 @@ const noteKeys = [
                     </div>
                 </div>
 
-                <!-- 排斥关系：只列当前词缀组，按词条给出不可共存的词缀 -->
-                <div v-if="activePool.exclusionRelations.length" class="mt-2 rounded-xs border border-warning/25 bg-warning/5 p-2.5" data-base-exclusive>
+                <!-- 排斥关系：只列当前分组，按词条给出不可共存的词缀 -->
+                <div v-if="section.active.exclusionRelations.length" class="mt-2 rounded-xs border border-warning/25 bg-warning/5 p-2.5" data-base-exclusive>
                     <div class="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <p class="text-[11px] font-semibold text-warning/80">{{ $t("db-transcendence.gear.exclusion_relations") }}</p>
                         <p class="text-[10px] text-base-content/40">{{ $t("db-transcendence.gear.exclusion_hint") }}</p>
@@ -272,7 +321,7 @@ const noteKeys = [
                         </div>
                         <div class="divide-y divide-warning/10">
                             <p
-                                v-for="relation in activePool.exclusionRelations"
+                                v-for="relation in section.active.exclusionRelations"
                                 :key="relation.affixId"
                                 class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-2.5 py-1.5 text-[11px] leading-snug @md:grid @md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] @md:gap-x-4"
                                 :data-base-exclusion="relation.affixId"
@@ -320,7 +369,7 @@ const noteKeys = [
             </p>
         </section>
 
-        <!-- 脚注：洗练池口径 / Plan 3 / 强度不改条数 / 暗金不在本页 -->
+        <!-- 脚注：随机池 / 淬炼池口径、Plan 3、强度不改条数、暗金不在本页 -->
         <section v-if="profile" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="NOTES" :title="$t('db-transcendence.gear.notes')" />
             <ul class="space-y-1 text-[11px] leading-relaxed text-base-content/55">

@@ -1,7 +1,9 @@
 import {
+    affixes,
     type DnaSeasonAffix,
     type DnaSeasonBaseName,
     type DnaSeasonSlot,
+    getGearTemperingAffixPool,
     resolveAffixValue,
     TRANSCEND_EQUIP_BASE_SCORE_MAX,
     TRANSCEND_EQUIP_BASE_SCORE_MIN,
@@ -9,10 +11,7 @@ import {
 import { getBaseNameById, getGearRarityAffixCount } from "./catalog"
 import { type AffixRollRange, getBaseAffix, getGearSlot, getPlanRollRange, getRandomAffixPool, isAffixConflicting } from "./generation"
 
-/**
- * 基础名词条画像：槽位固定词条（Plan 1）+ 洗练池随机词条（Plan 2）+ 强度 / 品质口径。
- * 固定词条恒 1 条、不参与太古；随机条数取品质 `MinAffixCount`（上限，允许更少），强度只改数值。
- */
+/** 基础名词条画像：固定词条 + 随机池（独立于淬炼池）+ 淬炼池分组 + 强度 / 品质口径。 */
 
 /** 一条词条的精确排斥关系 */
 export interface BaseNameExclusionRelation {
@@ -22,10 +21,10 @@ export interface BaseNameExclusionRelation {
     excludedAffixIds: number[]
 }
 
-/** 一个洗练池内的随机词条与排斥结构 */
+/** 一个淬炼池内的词条与排斥结构 */
 export interface BaseNamePoolGroup {
     poolId: number
-    /** 池内随机词条（槽位洗练池口径，Plan 2） */
+    /** 池内淬炼词条（槽位 TemperAffixPoolIds 口径，不按 Plan 过滤） */
     affixes: DnaSeasonAffix[]
     /** 池内成对排斥（[小 id, 大 id]，排序去重；不推断传递关系） */
     exclusionPairs: [number, number][]
@@ -39,7 +38,14 @@ export interface BaseNameAffixProfile {
     slot: DnaSeasonSlot
     /** 槽位固定词条（`BaseAffixId`，Plan 1）；数据缺失时 null */
     baseAffix: DnaSeasonAffix | null
-    poolGroups: BaseNamePoolGroup[]
+    /** 随机词条池（实测 `randomSlotTypes`；协战槽按淬炼池回退） */
+    randomAffixes: DnaSeasonAffix[]
+    /** 随机池内成对排斥 */
+    randomExclusionPairs: [number, number][]
+    /** 随机池按词条聚合的排斥关系 */
+    randomExclusionRelations: BaseNameExclusionRelation[]
+    /** 淬炼池分组（与随机池相互独立） */
+    temperPoolGroups: BaseNamePoolGroup[]
     /** 固定词条在指定强度下的最终数值（单值，不参与太古） */
     fixedAt(power: number): number | null
     /** Plan 2 随机词条在指定强度下的档位范围 */
@@ -54,7 +60,7 @@ const RARITY_IDS = [1, 2, 3, 4, 5] as const
 /**
  * 池内精确成对排斥：复用生成规则的 `isAffixConflicting`（数据只保证单向声明，读取时双向判定），
  * 归一化为 `[小 id, 大 id]` 并排序；不把传递关系包装成「互斥组」。
- * @param list 同一洗练池内的词条
+ * @param list 同一分组内的词条
  * @returns 排斥对（排序去重）
  */
 function buildExclusionPairs(list: readonly DnaSeasonAffix[]): [number, number][] {
@@ -92,8 +98,8 @@ function buildExclusionRelations(pairs: readonly (readonly [number, number])[]):
 }
 
 /**
- * 组装基础名词条画像：固定词条取槽位 `BaseAffixId`，随机池取槽位 `TemperAffixPoolIds`，
- * 不复制过滤 / 条数逻辑，全部复用生成规则函数。
+ * 组装基础名词条画像：固定词条取槽位 `BaseAffixId`；随机池取实测 `randomSlotTypes`（与淬炼池分离），
+ * 淬炼池取槽位 `TemperAffixPoolIds`；不复制过滤 / 条数逻辑，全部复用数据层与生成规则函数。
  * @param iconId 基础名 id
  * @returns 词条画像；基础名 / 槽位缺失时为 null
  */
@@ -103,10 +109,17 @@ export function getBaseNameAffixProfile(iconId: number | undefined): BaseNameAff
     const slot = getGearSlot(baseName.slot)
     if (!slot) return null
     const baseAffix = getBaseAffix(slot.id) ?? null
-    const randomPool = getRandomAffixPool(slot.id)
-    const poolGroups = (slot.temperAffixPoolIds ?? [])
+    const randomAffixes = getRandomAffixPool(slot.id)
+    const randomExclusionPairs = buildExclusionPairs(randomAffixes)
+    // craft 层只返回精简词条信息：按 id 回接完整数据，保留池定义单一来源
+    const affixById = new Map(affixes.map(affix => [affix.id, affix]))
+    const temperAffixes = getGearTemperingAffixPool(slot.id).flatMap(info => {
+        const affix = affixById.get(info.id)
+        return affix ? [affix] : []
+    })
+    const temperPoolGroups = (slot.temperAffixPoolIds ?? [])
         .map(poolId => {
-            const poolAffixes = randomPool.filter(affix => affix.pool === poolId)
+            const poolAffixes = temperAffixes.filter(affix => affix.pool === poolId)
             const exclusionPairs = buildExclusionPairs(poolAffixes)
             return { poolId, affixes: poolAffixes, exclusionPairs, exclusionRelations: buildExclusionRelations(exclusionPairs) }
         })
@@ -119,7 +132,10 @@ export function getBaseNameAffixProfile(iconId: number | undefined): BaseNameAff
         baseName,
         slot,
         baseAffix,
-        poolGroups,
+        randomAffixes,
+        randomExclusionPairs,
+        randomExclusionRelations: buildExclusionRelations(randomExclusionPairs),
+        temperPoolGroups,
         fixedAt(power) {
             if (!baseAffix) return null
             const result = resolveAffixValue(baseAffix, {

@@ -4,7 +4,6 @@ import "./guard"
 import { cors } from "@elysiajs/cors"
 import { Elysia } from "elysia"
 import { aiPlugin } from "./ai"
-// import { cronPlugin } from "./cron"
 import { yogaPlugin } from "./db"
 
 // load env

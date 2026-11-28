@@ -23,9 +23,7 @@ const code = ref("")
 const countdown = ref(0)
 // 验证码倒计时的定时器句柄
 let countdownTimer: ReturnType<typeof setInterval> | undefined
-// const captchaId = "a9d7b33f6daf81efea5e3dcea8d92bd7" // ios
 const captchaId = "114d4e96cc4536050c7efaeb7e4f3c8c" // android
-// const captchaId = "b4b05ab6ca764ef4242e87cba47df9c8" // h5
 
 const server = ref("cn" as "cn" | "global")
 

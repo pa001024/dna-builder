@@ -361,11 +361,6 @@ const cacheExchange = graphcacheExchange({
                     }
                 )
             },
-            // newMessage(result: any, args, cache, _info) {
-            //     const msg = result.newMessage
-            //     if (!msg?.id) return
-            //     updateNewMessageCache(cache, args.roomId as string, msg)
-            // },
         },
         Subscription: {
             newMessage(result: any, args, cache, _info) {

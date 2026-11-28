@@ -608,28 +608,64 @@ export function plan4MappingStatus(affix: Json, warnings: string[]): Plan4Mappin
     return "handwritten"
 }
 
-/** 技能等级词条家族分界：<1500 主控装备，1500-1599 协战装备。 */
-const ASSIST_AFFIX_ID_MIN = 1500
-const ASSIST_AFFIX_ID_MAX = 1599
-
 /**
- * 已知的技能等级词条部位映射（FEEDBACK §138 补正）：技能类型 × 家族 → 槽型。
- * 槽型 11 与 1/2/4/7 暂无技能等级词条；未给出的组合保持不可选，待现场证据补齐，不臆造。
+ * 实测随机词条部位表（客户端只有淬炼池，没有随机池表）：槽型 → 可随机出现的词条 id。
+ * 与淬炼池独立；无池词条同时用它补槽位兼容 `slotTypes`。协战槽仅登记已知技能等级部位。
  */
-const SKILL_LEVEL_SLOT_TYPES: Record<string, { main?: readonly number[]; assist?: readonly number[] }> = {
-    Skill1: { main: [3], assist: [8] },
-    Skill2: { main: [5], assist: [9] },
-    Passive: { main: [6], assist: [10] },
+const RANDOM_AFFIX_SLOT_IDS: Record<number, readonly number[]> = {
+    // 头盔：无普近四件套；有普远 / 同近 / 同远
+    1: [
+        1002, 1003, 1004, 1005, 1013, 1014, 1015, 1016, 1017, 1018, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057,
+        1059, 1060, 1061,
+    ],
+    // 护胸：无普远四件套
+    2: [
+        1002, 1003, 1004, 1005, 1013, 1014, 1015, 1016, 1017, 1018, 1042, 1043, 1044, 1045, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057,
+        1059, 1060, 1061,
+    ],
+    // 手套：四武器系全量 + 属性攻击 / 属性增伤 + 战技等级
+    3: [
+        1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1013, 1014, 1015, 1016, 1019, 1020, 1021, 1022, 1023, 1032, 1033,
+        1034, 1035, 1036, 1037, 1038, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057, 1059,
+        1060,
+    ],
+    // 靴子：无同远四件套；有梦伤 / 移速 / 属性追伤
+    4: [
+        1001, 1002, 1003, 1004, 1005, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1042, 1043, 1044,
+        1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1059, 1060,
+    ],
+    // 耳环：四武器系基攻 / 触发 + 属性增伤 + 终结技等级
+    5: [
+        1002, 1003, 1004, 1005, 1013, 1014, 1015, 1016, 1017, 1018, 1032, 1033, 1034, 1035, 1036, 1037, 1039, 1041, 1042, 1045, 1046, 1049,
+        1050, 1053, 1054, 1057, 1058,
+    ],
+    // 项链：四武器系基攻 / 触发 + 属性追伤 + 梦伤 / 移速 / 被动等级
+    6: [
+        1001, 1012, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1040, 1041, 1042, 1045, 1046, 1049, 1050, 1053,
+        1054, 1057, 1058,
+    ],
+    // 戒指：无基攻 / 触发；有穿透 / 梦伤 / 属性攻击 / 四武器系暴击暴伤
+    7: [
+        1001, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1019, 1020, 1021, 1022, 1023, 1030, 1031, 1041, 1043, 1044, 1047, 1048, 1051, 1052,
+        1055, 1056, 1058,
+    ],
+    // 协战技能等级（§138 补正）：护符=战技 / 印章=终结技 / 典籍=被动；其余协战词条暂未实测
+    8: [1510],
+    9: [1511],
+    10: [1512],
 }
 
-/**
- * 已知的无池随机词条部位映射（用户实证）：1030 赛季增伤可在靴子(4) / 项链(6) / 戒指(7) 出现，
- * 1031 属性穿透只在戒指(7)；未确认部位不输出，待现场证据补齐，不臆造。
- */
-const NO_POOL_RANDOM_AFFIX_SLOT_TYPES: Record<number, readonly number[]> = {
-    1030: [4, 6, 7],
-    1031: [7],
+/** 词条 id → 可随机出现的槽型（由部位表反转，升序去重） */
+const RANDOM_AFFIX_SLOT_TYPES = new Map<number, number[]>()
+for (const [slotKey, affixIds] of Object.entries(RANDOM_AFFIX_SLOT_IDS)) {
+    const slot = Math.round(Number(slotKey))
+    for (const affixId of affixIds) {
+        const list = RANDOM_AFFIX_SLOT_TYPES.get(affixId) ?? []
+        if (!list.includes(slot)) list.push(slot)
+        RANDOM_AFFIX_SLOT_TYPES.set(affixId, list)
+    }
 }
+for (const list of RANDOM_AFFIX_SLOT_TYPES.values()) list.sort((left, right) => left - right)
 
 function deriveEquipModule(source: Json, warnings: string[]): Record<string, unknown> {
     const pools = new Map<number, string>(source.affixPools.map((pool: Json) => [pool.id, pool.name]))
@@ -656,31 +692,13 @@ function deriveEquipModule(source: Json, warnings: string[]): Record<string, unk
         if (affix.pool !== undefined) {
             next.pool = affix.pool
         }
-        // 无池 Plan 3 技能等级词条（1038-1040 / 1510-1512）：客户端没有「随机词条池」字段
-        // （AffixPoolId 只服务淬炼页签，15xx 这 3 条的池在 1.8.7.1 被真实删除），槽位适用性只能本地建模。
-        // U102 的「协战槽 8-11」限定已被 FEEDBACK §138 及其补正推翻：技能等级词条按部位出现
-        // （如主控项链带「被动技能等级 +7」），按 skillTypes × 家族输出已知槽型，未知组合不输出。
-        // 只认 `addSkillLevel.skillTypes` 非空（skillIds / 空对象不视为技能类型词条）。
-        const skillTypes = affix.addSkillLevel?.skillTypes
-        const family =
-            affix.id >= ASSIST_AFFIX_ID_MIN && affix.id <= ASSIST_AFFIX_ID_MAX
-                ? "assist"
-                : affix.id < ASSIST_AFFIX_ID_MIN
-                  ? "main"
-                  : undefined
-        if (affix.plan === 3 && Array.isArray(skillTypes) && skillTypes.length > 0 && affix.pool === undefined && family) {
-            const slotTypes = [...new Set(skillTypes.flatMap(skillType => SKILL_LEVEL_SLOT_TYPES[skillType]?.[family] ?? []))].sort(
-                (left, right) => left - right
-            )
-            if (slotTypes.length) {
-                next.slotTypes = slotTypes
+        // 实测部位表派生：randomSlotTypes 供随机池；无池词条补 slotTypes 供槽位兼容
+        const poolSlotTypes = RANDOM_AFFIX_SLOT_TYPES.get(affix.id)
+        if (poolSlotTypes) {
+            next.randomSlotTypes = [...poolSlotTypes]
+            if (affix.pool === undefined) {
+                next.slotTypes = [...poolSlotTypes]
             }
-        }
-        // 无池 Plan 2 随机词条（1030/1031）同样没有 AffixPoolId，部位适用性只能本地手写；
-        // 目前只确认靴子 / 项链 / 戒指，未确认部位不输出。
-        const randomSlotTypes = affix.plan === 2 && affix.pool === undefined ? NO_POOL_RANDOM_AFFIX_SLOT_TYPES[affix.id] : undefined
-        if (randomSlotTypes) {
-            next.slotTypes = [...new Set(randomSlotTypes)].sort((left, right) => left - right)
         }
         const exclusionAffixIds = uniqSorted(affix.exclusionAffixIds)
         if (exclusionAffixIds) {

@@ -118,6 +118,11 @@ export interface DnaSeasonAffix {
     pool?: number
     /** 随机词条槽位适用性（本地建模）：仅用于池字段无法表达适用槽型的词条；技能等级词条按已知部位映射，未知组合不输出。 */
     slotTypes?: number[]
+    /**
+     * 随机词条部位（与淬炼池独立）：可在哪些槽型随机掉落 / 进入附魔候选。
+     * 缺省时消费侧按槽位淬炼池回退；槽位兼容仍看 `slotTypes`。
+     */
+    randomSlotTypes?: number[]
     exclusionAffixIds?: number[]
     desc?: string
     /** 适用角色 id；由上游导出器按 skillId 精确 join，导入器不得根据描述文本猜测。 */
@@ -4123,6 +4128,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 4, 6, 7],
         poolName: "进攻",
     },
     {
@@ -4147,6 +4153,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 202,
+        randomSlotTypes: [1, 2, 3, 4, 5],
         poolName: "防御",
     },
     {
@@ -4171,6 +4178,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 202,
+        randomSlotTypes: [1, 2, 3, 4, 5],
         poolName: "防御",
     },
     {
@@ -4195,6 +4203,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 202,
+        randomSlotTypes: [1, 2, 3, 4, 5],
         poolName: "防御",
     },
     {
@@ -4219,6 +4228,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 205,
+        randomSlotTypes: [1, 2, 3, 4, 5, 7],
         poolName: "治愈",
     },
     {
@@ -4243,6 +4253,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 7],
         exclusionAffixIds: [1007, 1008, 1009, 1010, 1011],
         poolName: "进攻",
     },
@@ -4268,6 +4279,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 7],
         exclusionAffixIds: [1006, 1008, 1009, 1010, 1011],
         poolName: "进攻",
     },
@@ -4293,6 +4305,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 7],
         exclusionAffixIds: [1006, 1007, 1009, 1010, 1011],
         poolName: "进攻",
     },
@@ -4318,6 +4331,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 7],
         exclusionAffixIds: [1006, 1007, 1008, 1010, 1011],
         poolName: "进攻",
     },
@@ -4343,6 +4357,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 7],
         exclusionAffixIds: [1006, 1007, 1008, 1009, 1011],
         poolName: "进攻",
     },
@@ -4368,6 +4383,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 7],
         exclusionAffixIds: [1006, 1007, 1008, 1009, 1010],
         poolName: "进攻",
     },
@@ -4394,6 +4410,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [4, 6],
         poolName: "技巧",
     },
     {
@@ -4419,6 +4436,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [1, 2, 3, 4, 5],
         poolName: "技巧",
     },
     {
@@ -4444,6 +4462,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [1, 2, 3, 4, 5],
         poolName: "技巧",
     },
     {
@@ -4469,6 +4488,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [1, 2, 3, 4, 5],
         poolName: "技巧",
     },
     {
@@ -4494,6 +4514,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [1, 2, 3, 4, 5],
         poolName: "技巧",
     },
     {
@@ -4519,6 +4540,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [1, 2, 4, 5],
         poolName: "进攻",
     },
     {
@@ -4544,6 +4566,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [1, 2, 4, 5],
         poolName: "进攻",
     },
     {
@@ -4569,6 +4592,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 6, 7],
         poolName: "进攻",
     },
     {
@@ -4594,6 +4618,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 6, 7],
         poolName: "进攻",
     },
     {
@@ -4619,6 +4644,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 6, 7],
         poolName: "进攻",
     },
     {
@@ -4644,6 +4670,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 6, 7],
         poolName: "进攻",
     },
     {
@@ -4669,6 +4696,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
+        randomSlotTypes: [3, 6, 7],
         poolName: "进攻",
     },
     {
@@ -4696,6 +4724,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [4, 6],
         exclusionAffixIds: [1025, 1026, 1027, 1028, 1029],
         poolName: "战术",
     },
@@ -4724,6 +4753,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [4, 6],
         exclusionAffixIds: [1024, 1026, 1027, 1028, 1029],
         poolName: "战术",
     },
@@ -4752,6 +4782,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [4, 6],
         exclusionAffixIds: [1024, 1025, 1027, 1028, 1029],
         poolName: "战术",
     },
@@ -4780,6 +4811,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [4, 6],
         exclusionAffixIds: [1024, 1025, 1026, 1028, 1029],
         poolName: "战术",
     },
@@ -4808,6 +4840,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [4, 6],
         exclusionAffixIds: [1024, 1025, 1026, 1027, 1029],
         poolName: "战术",
     },
@@ -4836,6 +4869,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [4, 6],
         exclusionAffixIds: [1024, 1025, 1026, 1027, 1028],
         poolName: "战术",
     },
@@ -4862,6 +4896,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxAffixUpdateFunc: {
             Multi: 1.1,
         },
+        randomSlotTypes: [4, 6, 7],
         slotTypes: [4, 6, 7],
     },
     {
@@ -4887,6 +4922,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxAffixUpdateFunc: {
             Multi: 1.1,
         },
+        randomSlotTypes: [7],
         slotTypes: [7],
     },
     {
@@ -4913,6 +4949,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [3, 5],
         poolName: "技巧",
     },
     {
@@ -4939,6 +4976,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [3, 5],
         poolName: "技巧",
     },
     {
@@ -4965,6 +5003,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [3, 5],
         poolName: "技巧",
     },
     {
@@ -4991,6 +5030,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [3, 5],
         poolName: "技巧",
     },
     {
@@ -5017,6 +5057,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [3, 5],
         poolName: "技巧",
     },
     {
@@ -5043,6 +5084,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [3, 5],
         poolName: "技巧",
     },
     {
@@ -5060,6 +5102,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxAffixUpdateFunc: {
             Add: 1,
         },
+        randomSlotTypes: [3],
         slotTypes: [3],
         desc: "战技技能等级",
         addSkillLevel: {
@@ -5081,6 +5124,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxAffixUpdateFunc: {
             Add: 1,
         },
+        randomSlotTypes: [5],
         slotTypes: [5],
         desc: "终结技技能等级",
         addSkillLevel: {
@@ -5102,6 +5146,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxAffixUpdateFunc: {
             Add: 1,
         },
+        randomSlotTypes: [6],
         slotTypes: [6],
         desc: "被动技能等级",
         addSkillLevel: {
@@ -5131,6 +5176,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
+        randomSlotTypes: [5, 6, 7],
         poolName: "技巧",
     },
     {
@@ -5157,6 +5203,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [2, 3, 4, 5, 6],
         exclusionAffixIds: [1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5184,6 +5231,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [2, 3, 4, 7],
         exclusionAffixIds: [1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5211,6 +5259,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [2, 3, 4, 7],
         exclusionAffixIds: [1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5238,6 +5287,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [2, 3, 4, 5, 6],
         exclusionAffixIds: [1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5265,6 +5315,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 3, 4, 5, 6],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5292,6 +5343,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 3, 4, 7],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5319,6 +5371,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 3, 4, 7],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5346,6 +5399,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 3, 4, 5, 6],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5373,6 +5427,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 2, 3, 4, 5, 6],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5400,6 +5455,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 2, 3, 4, 7],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5427,6 +5483,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 2, 3, 4, 7],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5454,6 +5511,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 2, 3, 4, 5, 6],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1054, 1055, 1056, 1057],
         poolName: "战术",
     },
@@ -5481,6 +5539,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 2, 3, 5, 6],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053],
         poolName: "战术",
     },
@@ -5508,6 +5567,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 2, 3, 7],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053],
         poolName: "战术",
     },
@@ -5535,6 +5595,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 2, 3, 7],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053],
         poolName: "战术",
     },
@@ -5562,6 +5623,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 203,
+        randomSlotTypes: [1, 2, 3, 5, 6],
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053],
         poolName: "战术",
     },
@@ -5587,6 +5649,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Add: 3,
         },
         pool: 205,
+        randomSlotTypes: [5, 6, 7],
         poolName: "治愈",
     },
     {
@@ -5611,6 +5674,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 205,
+        randomSlotTypes: [1, 2, 3, 4],
         poolName: "治愈",
     },
     {
@@ -5636,6 +5700,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 205,
+        randomSlotTypes: [1, 2, 3, 4],
         poolName: "治愈",
     },
     {
@@ -5661,6 +5726,7 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 202,
+        randomSlotTypes: [1, 2],
         poolName: "防御",
     },
     {
@@ -5899,6 +5965,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxAffixUpdateFunc: {
             Add: 1,
         },
+        randomSlotTypes: [8],
         slotTypes: [8],
         desc: "战技技能等级",
         addSkillLevel: {
@@ -5920,6 +5987,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxAffixUpdateFunc: {
             Add: 1,
         },
+        randomSlotTypes: [9],
         slotTypes: [9],
         desc: "终结技技能等级",
         addSkillLevel: {
@@ -5941,6 +6009,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxAffixUpdateFunc: {
             Add: 1,
         },
+        randomSlotTypes: [10],
         slotTypes: [10],
         desc: "被动技能等级",
         addSkillLevel: {
