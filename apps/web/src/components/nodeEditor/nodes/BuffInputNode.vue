@@ -1,13 +1,23 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue"
 import type { CharSettings } from "@/composables/useCharSettings"
-import { buffData, charData, charMap, LeveledBuff, LeveledChar, LeveledWeapon, weaponData } from "@/data"
+import { buffData, buildTranscendTeamSides, charData, charMap, LeveledBuff, LeveledChar, LeveledWeapon, type TranscendSlotGroup, weaponData } from "@/data"
 import { createBuffSelectContext, isBuffSelectable } from "@/data/buffFilter"
-import { createBuffFromSettings } from "@/data/CharBuildHelper"
+import { createBuffFromSettings, resolveTranscendEffectsForSettings } from "@/data/CharBuildHelper"
 import { isPetRelatedBuffName } from "@/data/petTrait"
+import type { TraceSettingsSource, TraceStack } from "@/data/traceEffects"
+import {
+    applyTraceBuffOverrides,
+    isHiddenLegacyTraceBuff,
+    resolveTraceOffRoots,
+    setTraceRootActive,
+    setTraceStackCoverage,
+    setTraceStackLevel,
+} from "@/data/traceEffects"
 import { useNodeEditorStore } from "@/store/nodeEditor"
 import { clonePlain, deriveTeamBuffs, readNodeBuffEntries, reconcileTeamBuffs } from "@/utils/nodeEditorBuild"
 import BaseNode from "./BaseNode.vue"
+import TraceSideEditor from "./TraceSideEditor.vue"
 
 const props = defineProps<{
     id: string
@@ -117,6 +127,95 @@ watch(team, commitTeam, { deep: true })
 const context = computed(() => store.getBuildContext(props.id))
 const charBuild = computed(() => context.value?.charBuild)
 const mainCharId = computed(() => charBuild.value?.char.id)
+
+/** 组装出的完整配置（跨侧溯源效果与 requiresBuff 判定用；未接入核心时为 null） */
+const buildSettings = computed(() => (context.value?.settings ?? null) as TraceSettingsSource | null)
+
+/** 协战位角色 id（未配置时为 0，溯源区空态） */
+function assistCharId(side: "assist1" | "assist2"): number {
+    const id = Number(side === "assist1" ? team.team1 : team.team2)
+    return Number.isFinite(id) && id > 0 ? id : 0
+}
+const assist1CharId = computed(() => assistCharId("assist1"))
+const assist2CharId = computed(() => assistCharId("assist2"))
+
+/** 协战位溯源状态（节点静态数据；连入构筑覆盖时编辑器锁定） */
+function assistTrace(side: "assist1" | "assist2"): { traceLevel?: number; traceOffRoots?: number[]; traceStacks?: TraceStack[] } {
+    const assist = props.data[side] as Record<string, any> | undefined
+    if (!assist || typeof assist !== "object") return {}
+    return {
+        ...(typeof assist.traceLevel === "number" ? { traceLevel: assist.traceLevel } : null),
+        ...(Array.isArray(assist.traceOffRoots) ? { traceOffRoots: [...assist.traceOffRoots] } : null),
+        ...(Array.isArray(assist.traceStacks) ? { traceStacks: assist.traceStacks.map(entry => (Array.isArray(entry) ? [...entry] : entry)) } : null),
+    }
+}
+const assist1Trace = computed(() => assistTrace("assist1"))
+const assist2Trace = computed(() => assistTrace("assist2"))
+
+/** 协战位手动 BUFF 名称（requiresBuff 判定用，取组装后配置） */
+function assistBuffNames(side: "assist1" | "assist2"): string[] | undefined {
+    const assist = (buildSettings.value as unknown as Record<string, any> | null)?.[side]
+    return Array.isArray(assist?.buffs) ? assist.buffs.map((entry: [string, ...unknown[]]) => entry[0]) : undefined
+}
+const assist1BuffNames = computed(() => assistBuffNames("assist1"))
+const assist2BuffNames = computed(() => assistBuffNames("assist2"))
+
+/** 切换协战位某根源激活状态（写入本节点静态配置） */
+function onAssistToggleTrace(side: TranscendSlotGroup, root: number) {
+    if (side !== "assist1" && side !== "assist2") return
+    const charId = assistCharId(side)
+    if (!charId) return
+    const assist = (props.data[side] ?? {}) as Record<string, any>
+    const off = resolveTraceOffRoots(assist.traceOffRoots, assist.traceLevel, charId)
+    store.updateNodeData(props.id, {
+        [side]: {
+            ...clonePlain(assist),
+            traceOffRoots: setTraceRootActive({ traceOffRoots: assist.traceOffRoots, traceLevel: assist.traceLevel }, root, !off.includes(root), charId),
+        },
+    })
+}
+
+/** 设置协战位某根源生效等级 */
+function onAssistSetTraceLevel(side: TranscendSlotGroup, root: number, level: number) {
+    if (side !== "assist1" && side !== "assist2") return
+    const charId = assistCharId(side)
+    if (!charId) return
+    const assist = (props.data[side] ?? {}) as Record<string, any>
+    store.updateNodeData(props.id, {
+        [side]: {
+            ...clonePlain(assist),
+            traceStacks: setTraceStackLevel({ traceStacks: assist.traceStacks }, root, level, charId),
+        },
+    })
+}
+
+/** 设置协战位某根源覆盖率 */
+function onAssistSetTraceCoverage(side: TranscendSlotGroup, root: number, coverage: number) {
+    if (side !== "assist1" && side !== "assist2") return
+    const charId = assistCharId(side)
+    if (!charId) return
+    const assist = (props.data[side] ?? {}) as Record<string, any>
+    store.updateNodeData(props.id, {
+        [side]: {
+            ...clonePlain(assist),
+            traceStacks: setTraceStackCoverage({ traceStacks: assist.traceStacks }, root, coverage, charId),
+        },
+    })
+}
+
+/** 协战构筑连线状态：连入时经转换覆盖本位静态配置，未连线时沿用导入的静态配置 */
+const wiredAssist = computed(() => {
+    const result: Record<"assist1" | "assist2", string | null> = { assist1: null, assist2: null }
+    for (const side of ["assist1", "assist2"] as const) {
+        const edge = store.edges.find(item => item.target === props.id && item.targetHandle === side)
+        if (!edge) continue
+        const source = store.nodes.find(item => item.id === edge.source)
+        if (!source) continue
+        const label = typeof source.data.label === "string" && source.data.label.trim() ? source.data.label.trim() : source.id
+        result[side] = label
+    }
+    return result
+})
 const hasCustomBuff = computed(() => buffs.value.some(buff => buff[0] === "自定义BUFF"))
 
 const charOptions = computed(() =>
@@ -167,7 +266,7 @@ const groupedTeamWeaponOptions = computed(() => groupByKey(teamWeaponOptions.val
 const teamSettings = computed(() => team as unknown as CharSettings)
 
 const selectedBuffs = computed<LeveledBuff[]>(() => {
-    return buffs.value.map(buff => {
+    const list = buffs.value.map(buff => {
         try {
             return createBuffFromSettings(buff[0], buff[1], customBuff.value, buff[2])
         } catch (error) {
@@ -175,6 +274,16 @@ const selectedBuffs = computed<LeveledBuff[]>(() => {
             return new LeveledBuff({ 名称: buff[0], 等级: buff[1], mx: buff[1], lx: 1, 描述: "" } as any, buff[1])
         }
     })
+    // 溯源规则覆盖同名手动 BUFF 的字段：列表展示值与构筑实际计算值保持一致（与原版页同口径）
+    const settings = context.value?.settings
+    const charId = charBuild.value?.char.id
+    if (!settings || !charId) return list
+    const overrides = resolveTranscendEffectsForSettings(settings, "main", {
+        charId,
+        charElement: charBuild.value?.char.属性,
+        teamSides: buildTranscendTeamSides(settings, charId),
+    }).buffOverrides
+    return applyTraceBuffOverrides(list, overrides)
 })
 
 const buffOptions = computed(() => {
@@ -194,6 +303,8 @@ const buffOptions = computed(() => {
     })
     return buffData
         .filter(buff => !isPetRelatedBuffName(buff.名称))
+        // 已由溯源区接管的旧 `*溯` 条目从通用选择器隐藏（与原版页同口径）
+        .filter(buff => !isHiddenLegacyTraceBuff(buff.名称))
         .filter(buff => isBuffSelectable(buff, ctx))
         .map(buff => {
             const selected = buffs.value.find(item => item[0] === buff.名称)
@@ -271,6 +382,51 @@ function replaceCustomBuff(nextCustomBuff: [string, number][]) {
                 :team2-options="groupedTeam2Options"
                 :weapon-options="groupedTeamWeaponOptions"
             />
+            <div class="space-y-0.5 border border-base-content/10 bg-base-content/3 px-1.5 py-1 text-[10px] leading-relaxed">
+                <div class="flex items-center gap-2">
+                    <span class="shrink-0 text-base-content/45">协战一构筑</span>
+                    <span v-if="wiredAssist.assist1" class="min-w-0 flex-1 truncate text-right text-primary" :title="wiredAssist.assist1">
+                        已连入 {{ wiredAssist.assist1 }}（覆盖导入配置）
+                    </span>
+                    <span v-else class="ml-auto shrink-0 text-base-content/40">未连入（使用导入配置）</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="shrink-0 text-base-content/45">协战二构筑</span>
+                    <span v-if="wiredAssist.assist2" class="min-w-0 flex-1 truncate text-right text-primary" :title="wiredAssist.assist2">
+                        已连入 {{ wiredAssist.assist2 }}（覆盖导入配置）
+                    </span>
+                    <span v-else class="ml-auto shrink-0 text-base-content/40">未连入（使用导入配置）</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-[10px] font-semibold tracking-[0.3em] text-base-content/45 uppercase">溯源</span>
+                <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
+            </div>
+            <TraceSideEditor
+                v-if="assist1CharId > 0"
+                side="assist1"
+                :char-id="assist1CharId"
+                :settings="buildSettings"
+                :side-trace="assist1Trace"
+                :buff-names="assist1BuffNames"
+                :readonly="Boolean(wiredAssist.assist1)"
+                @toggle-trace="onAssistToggleTrace"
+                @set-trace-level="onAssistSetTraceLevel"
+                @set-trace-coverage="onAssistSetTraceCoverage"
+            />
+            <TraceSideEditor
+                v-if="assist2CharId > 0"
+                side="assist2"
+                :char-id="assist2CharId"
+                :settings="buildSettings"
+                :side-trace="assist2Trace"
+                :buff-names="assist2BuffNames"
+                :readonly="Boolean(wiredAssist.assist2)"
+                @toggle-trace="onAssistToggleTrace"
+                @set-trace-level="onAssistSetTraceLevel"
+                @set-trace-coverage="onAssistSetTraceCoverage"
+            />
+            <div v-if="assist1CharId <= 0 && assist2CharId <= 0" class="text-[10px] text-base-content/40">未配置协战队友</div>
             <div v-if="teamBuffs.length > 0" class="text-[10px] text-base-content/45">
                 计入助战 BUFF：{{ teamBuffs.map(([name]) => name).join("、") }}
             </div>

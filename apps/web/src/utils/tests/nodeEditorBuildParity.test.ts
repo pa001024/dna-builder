@@ -22,8 +22,7 @@ describe("节点编辑器与标准构筑求值口径一致", () => {
         const { charId, settings } = buildFromImportedNodes()
         expect(charId).toBe(liseFireBuildCharId)
 
-        // 目标函数改为由显式 AST 节点提供，其余配置字段归一化后必须与标准构筑逐项一致
-        // （节点图不携带溯源关闭列表：undefined = 按旧字段迁移，与夹具的空列表同义）
+        // 目标函数改为由显式 AST 节点提供，溯源三字段随角色 / 协战节点往返；其余配置字段归一化后必须与标准构筑逐项一致
         expect(normalizeCharSettings({ ...settings, targetFunction: liseFireBuildSettings.targetFunction })).toEqual(liseFireBuildSettings)
 
         const migrated = createCharBuildFromSettings(charId, settings)

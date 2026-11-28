@@ -4,6 +4,7 @@ import { nextTick } from "vue"
 import type { CharSettings } from "@/composables/useCharSettings"
 import { normalizeCharSkillLevels } from "@/composables/useCharSettings"
 import { charMap } from "@/data"
+import type { AssistCharSettings } from "@/data/charSettings"
 import { NodeType, useNodeEditorStore } from "@/store/nodeEditor"
 import { clonePlain } from "@/utils/nodeEditorBuild"
 import { CORE_INPUT } from "@/utils/nodeEditorPorts"
@@ -97,6 +98,40 @@ async function layoutImportedNodes(store: NodeEditorStore) {
         const astSize = measureNode(ast)
         ast.position = { x: Math.round(x), y: Math.round(core.position.y + (coreSize.height - astSize.height) / 2) }
     }
+    // 导入自动创建的关联协战构筑节点：堆在 BUFF 列下方，保持来源在左、消费在右的流向
+    const buffColumn = columns[1]
+    const assistSources = (store.nodes as LayoutNode[]).filter(node => node.type === NodeType.ONLINE_BUILD)
+    const lastColumnNode = buffColumn?.[buffColumn.length - 1]
+    if (lastColumnNode && assistSources.length > 0) {
+        let assistY = lastColumnNode.position.y + measureNode(lastColumnNode).height + LAYOUT_GAP_Y
+        assistSources.forEach(source => {
+            const size = measureNode(source)
+            source.position = { x: Math.round(lastColumnNode.position.x), y: Math.round(assistY) }
+            assistY += size.height + LAYOUT_GAP_Y
+        })
+    }
+}
+
+/**
+ * 判断协战 loadout 是否为空：无 MOD / BUFF / 目标函数 / 自定义变量 / 特效配置时视为无实质内容。
+ * 等级 / 技能名 / 启用位等默认值不算内容；导入时据此决定是否用关联的在线构筑自动填充。
+ * @param assist 协战配置
+ * @returns 为空时返回 true
+ */
+export function isEmptyAssistForMigration(assist: AssistCharSettings): boolean {
+    return (
+        assist.auraMod === 0 &&
+        assist.buffs.length === 0 &&
+        assist.customBuff.length === 0 &&
+        assist.targetFunction === "" &&
+        assist.customVariables.length === 0 &&
+        assist.modVariants.length === 0 &&
+        Object.keys(assist.effectConfig).length === 0 &&
+        assist.charMods.every(slot => slot === null) &&
+        assist.meleeMods.every(slot => slot === null) &&
+        assist.rangedMods.every(slot => slot === null) &&
+        assist.skillWeaponMods.every(slot => slot === null)
+    )
 }
 
 /**
@@ -155,6 +190,7 @@ export function createImportedGraphSpec(charName: string, settings: CharSettings
     }
 
     // 角色输入：只保存角色节点自身负责的字段，其余配置由各自输入节点提供
+    // 主控溯源三字段随角色节点往返：缺失（旧存档 / 全激活省略）时不写键，组装期回退默认
     nodes.push({
         id: ids.char,
         type: NodeType.CHAR_INPUT,
@@ -166,6 +202,9 @@ export function createImportedGraphSpec(charName: string, settings: CharSettings
             resonanceGain: settings.resonanceGain,
             extraMastery: settings.extraMastery,
             charSkillLevel: [...normalizeCharSkillLevels(settings.charSkillLevel)],
+            traceLevel: settings.traceLevel,
+            traceOffRoots: settings.traceOffRoots ? clonePlain(settings.traceOffRoots) : undefined,
+            traceStacks: settings.traceStacks ? clonePlain(settings.traceStacks) : undefined,
         },
     })
     nodes.push({
@@ -231,6 +270,24 @@ export function createImportedGraphSpec(charName: string, settings: CharSettings
             assist1: clonePlain(settings.assist1),
             assist2: clonePlain(settings.assist2),
         },
+    })
+    // 关联的在线协战构筑：静态 loadout 为空但留了分享关联时，自动创建在线构筑节点并连入对应协战端口；
+    // 有静态内容时以静态为准（不断开用户数据），节点挂载后按需拉取配置。
+    const assistLinks: { side: "assist1" | "assist2"; buildId: string }[] = []
+    if (typeof settings.team1Build === "string" && settings.team1Build !== "-" && isEmptyAssistForMigration(settings.assist1)) {
+        assistLinks.push({ side: "assist1", buildId: settings.team1Build })
+    }
+    if (typeof settings.team2Build === "string" && settings.team2Build !== "-" && isEmptyAssistForMigration(settings.assist2)) {
+        assistLinks.push({ side: "assist2", buildId: settings.team2Build })
+    }
+    assistLinks.forEach(({ side, buildId }) => {
+        const assistId = `online-build-${nanoid(6)}`
+        nodes.push({
+            id: assistId,
+            type: NodeType.ONLINE_BUILD,
+            data: { label: side === "assist1" ? "协战一构筑" : "协战二构筑", buildId },
+        })
+        edges.push({ source: assistId, target: ids.buff, sourceHandle: "build", targetHandle: side })
     })
     nodes.push({
         id: ids.effect,

@@ -12,7 +12,8 @@ import {
     normalizeCharSettings,
     type TranscendSlotGroup,
 } from "@/data"
-import { createAssistBuildFromSettings } from "@/data/CharBuildHelper"
+import { createAssistBuildFromSettings, createCharBuildFromSettings } from "@/data/CharBuildHelper"
+import { withCalcBuffs, withExpressionSettings } from "@/utils/nodeEditorBuild"
 import type { TranscendSideState } from "@/utils/transcend-build"
 
 /** 目标面板单侧的状态副本：逐条复制变量，避免与设置对象共享数组 */
@@ -206,6 +207,70 @@ function evaluateAssistSide(settings: CharSettings, side: AssistSide, inv?: Char
     }
     if (!build) return { result: null, status: { side, charId, state: "failed" } }
     return evaluateBuiltSide(side, charId, build, assist.targetFunction)
+}
+
+/** 队伍合计单侧结果（纯数据，可展示） */
+export interface TeamTargetSideResult {
+    damage: number | null
+    error: string | null
+}
+
+/** 队伍合计结果（纯数据，可持久化展示；构筑实例不外带） */
+export interface TeamTargetResult {
+    total: number | null
+    sides: Record<TranscendSlotGroup, TeamTargetSideResult>
+    error?: string
+}
+
+/** 空分侧结果 */
+function emptyTeamSides(): Record<TranscendSlotGroup, TeamTargetSideResult> {
+    const empty = { damage: null, error: null }
+    return { main: { ...empty }, assist1: { ...empty }, assist2: { ...empty } }
+}
+
+/**
+ * 队伍合计求值（主线程，与原版页目标卡同快照口径）：主控用给定表达式（为空时用构筑自带目标函数），
+ * 协战用各自配置的目标函数，按启用位汇总。供节点图目标函数节点的队伍合计模式调用。
+ * @param charId 主控角色 id
+ * @param settings 完整角色配置（含协战 loadout）
+ * @param mainBuild 主控构筑实例（表达式为空时复用，避免重建；为空时内部重建）
+ * @param expression 主控目标函数（可空）
+ * @returns 合计与分侧结果；主控构筑创建失败时返回 error
+ */
+export function createTeamTargetResult(
+    charId: number,
+    settings: CharSettings,
+    mainBuild: CharBuild | null,
+    expression: string
+): TeamTargetResult {
+    const trimmed = expression.trim()
+    const effective = trimmed ? withExpressionSettings(settings, trimmed) : settings
+    let main: CharBuild | null = mainBuild
+    if (trimmed || !main) {
+        try {
+            main = createCharBuildFromSettings(charId, withCalcBuffs(effective, charId))
+        } catch (error) {
+            return {
+                total: null,
+                sides: emptyTeamSides(),
+                error: `主控构筑创建失败: ${error instanceof Error ? error.message : String(error)}`,
+            }
+        }
+        if (trimmed) {
+            const validation = main.validateAST(trimmed)
+            if (validation) return { total: null, sides: emptyTeamSides(), error: validation }
+        }
+    }
+    const snapshot = computeCharTeamSnapshot({ settings: effective, charId, mainBuild: main })
+    const pick = (side: TranscendSlotGroup): TeamTargetSideResult => {
+        const result = snapshot[side]
+        return { damage: result?.damage ?? null, error: result?.error ?? null }
+    }
+    return {
+        total: snapshot.total,
+        sides: { main: pick("main"), assist1: pick("assist1"), assist2: pick("assist2") },
+        ...(snapshot.total === null ? { error: snapshot.totalError ?? "队伍合计不可用" } : null),
+    }
 }
 
 /**

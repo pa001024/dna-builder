@@ -26,6 +26,19 @@ const expression = computed({
     set: (value: string) => store.updateNodeData(props.id, { expression: value }),
 })
 
+/** 队伍合计模式：主控用本节点表达式（为空用构筑自带），协战用各自配置目标函数，按启用位汇总 */
+const teamMode = computed({
+    get: () => props.data.teamMode === true,
+    set: (value: boolean) => store.updateNodeData(props.id, { teamMode: value }),
+})
+
+/** 队伍合计明细（纯数据，主线程与原版页目标卡同口径求出） */
+const teamResult = computed(() => {
+    const result = props.data.teamResult
+    if (!result || typeof result !== "object") return null
+    return result as { total: number | null; sides: Record<string, { damage: number | null; error: string | null }> }
+})
+
 const context = computed(() => store.getInputBuildContext(props.id))
 const charBuild = computed(() => context.value?.charBuild)
 
@@ -94,6 +107,23 @@ function openAstHelp() {
             </div>
 
             <div v-if="validationError" class="text-[10px] text-red-500">{{ validationError }}</div>
+
+            <label class="flex cursor-pointer items-center gap-1.5 text-[11px] text-base-content/60">
+                <input type="checkbox" class="checkbox checkbox-xs" :checked="teamMode" @change="teamMode = ($event.target as HTMLInputElement).checked" />
+                队伍合计（主控用本表达式，协战用各自目标函数）
+            </label>
+
+            <div v-if="teamMode && teamResult" class="space-y-0.5 border border-base-content/10 bg-base-content/3 px-1.5 py-1 text-[11px]">
+                <div class="flex items-center justify-between">
+                    <span class="text-base-content/45">合计</span>
+                    <span class="font-orbitron text-[13px] font-bold text-primary">{{ teamResult.total === null ? "-" : formatDamage(teamResult.total) }}</span>
+                </div>
+                <div v-for="side in (['main', 'assist1', 'assist2'] as const)" :key="side" class="flex items-center justify-between text-[10px]">
+                    <span class="text-base-content/40">{{ side === 'main' ? '主控' : side === 'assist1' ? '协战一' : '协战二' }}</span>
+                    <span class="tabular-nums text-base-content/70">{{ teamResult.sides[side]?.damage === null || teamResult.sides[side]?.damage === undefined ? "-" : formatDamage(teamResult.sides[side].damage) }}</span>
+                </div>
+            </div>
+            <div v-if="teamMode && data.error" class="text-[10px] text-red-500">{{ data.error }}</div>
 
             <div v-if="resultValue !== null" class="flex items-center gap-2">
                 <span class="text-[10px] text-base-content/45">{{ $t("node-editor.astExpression.result") }}</span>

@@ -142,6 +142,12 @@ export const BUFF_MERGE_INPUT = {
     right: "right",
 } as const
 
+/** BUFF 节点的协战构筑输入 handle id：连入构筑经转换为协战 loadout 后覆盖本位静态配置 */
+export const BUFF_ASSIST_INPUT = {
+    assist1: "assist1",
+    assist2: "assist2",
+} as const
+
 /** 核心节点的输入 handle id：组装构筑时按这些 id 精确取值 */
 export const CORE_INPUT = {
     build: "build",
@@ -172,7 +178,13 @@ export const NODE_PORTS: Partial<Record<NodeType, NodePortSchema>> = {
         outputs: [output("weapon", PortType.RANGED_WEAPON, "远程武器")],
     },
     [NodeType.MOD_INPUT]: { inputs: [], outputs: [output("mod", PortType.MOD, "MOD")] },
-    [NodeType.BUFF_INPUT]: { inputs: [], outputs: [output("buff", PortType.BUFF, "BUFF / 队友")] },
+    [NodeType.BUFF_INPUT]: {
+        inputs: [
+            input(BUFF_ASSIST_INPUT.assist1, PortType.BUILD, "协战一构筑"),
+            input(BUFF_ASSIST_INPUT.assist2, PortType.BUILD, "协战二构筑"),
+        ],
+        outputs: [output("buff", PortType.BUFF, "BUFF / 队友")],
+    },
     [NodeType.EFFECT_INPUT]: { inputs: [], outputs: [output("effect", PortType.EFFECT, "特效设置")] },
     [NodeType.PET_INPUT]: { inputs: [], outputs: [output("pet", PortType.PET, "魔灵设置")] },
     [NodeType.ENEMY_INPUT]: { inputs: [], outputs: [output("enemy", PortType.ENEMY, "敌人设置")] },

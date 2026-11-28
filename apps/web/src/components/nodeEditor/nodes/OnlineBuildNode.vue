@@ -242,6 +242,8 @@ onMounted(() => {
     seedOptionsFromCache()
     // 已有缓存选择的节点不再自动请求列表；新节点 / 旧图缺配置时补拉
     if (!options.value.length) void loadBuilds()
+    // 导入自动创建的关联节点：只有 buildId、没有配置缓存时主动拉取一次，使连入的协战端口有构筑可用
+    if (selectedId.value && typeof props.data.charSettings !== "string") void updateSelectedBuild()
 })
 </script>
 

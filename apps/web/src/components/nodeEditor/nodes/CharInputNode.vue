@@ -5,6 +5,13 @@ import CardEntityPickerDialog from "@/components/CardEntityPickerDialog.vue"
 import { charMap, LeveledCharHelper } from "@/data"
 import { CHAR_SKILL_LEVEL_MIN, normalizeCharSkillLevels } from "@/data/charSettings"
 import { charExtraExcelWeapon } from "@/data/d/charext.data"
+import type { TraceSettingsSource } from "@/data/traceEffects"
+import {
+    resolveTraceOffRoots,
+    setTraceRootActive,
+    setTraceStackCoverage,
+    setTraceStackLevel,
+} from "@/data/traceEffects"
 import { useNodeEditorStore } from "@/store/nodeEditor"
 import { getElementAccentColor, getElementSoftBgClass } from "@/utils/element-utils"
 import { getNodePorts } from "@/utils/nodeEditorPorts"
@@ -12,6 +19,7 @@ import { SKILL_LEVEL_UI_MAX } from "@/utils/skill-level-ui"
 import BaseNode from "./BaseNode.vue"
 import NodePortRow from "./NodePortRow.vue"
 import NumberRowInput from "./NumberRowInput.vue"
+import TraceSideEditor from "./TraceSideEditor.vue"
 
 const props = defineProps<{
     id: string
@@ -108,6 +116,52 @@ const hpPercent = computed({
     get: () => props.data.hpPercent,
     set: value => store.updateNodeData(props.id, { hpPercent: value }),
 })
+
+/** 主控溯源状态（节点数据，缺失时传空对象，编辑器按默认全激活渲染） */
+const mainTrace = computed(() => ({
+    ...(typeof props.data.traceLevel === "number" ? { traceLevel: props.data.traceLevel } : null),
+    ...(Array.isArray(props.data.traceOffRoots) ? { traceOffRoots: [...props.data.traceOffRoots] } : null),
+    ...(Array.isArray(props.data.traceStacks) ? { traceStacks: props.data.traceStacks.map((entry: unknown) => (Array.isArray(entry) ? [...entry] : entry)) } : null),
+}))
+
+/** 组装出的完整配置（跨侧效果与 requiresBuff 判定用；未接入核心时为 null） */
+const buildSettings = computed(() => (store.getBuildContext(props.id)?.settings ?? null) as TraceSettingsSource | null)
+/** 主控手动 BUFF 名称（requiresBuff 判定用） */
+const mainBuffNames = computed(() =>
+    Array.isArray(buildSettings.value?.buffs) ? buildSettings.value.buffs.map(entry => entry[0]) : undefined
+)
+
+/** 当前关闭的根源序号集合 */
+function currentOffRoots(): number[] {
+    return resolveTraceOffRoots(props.data.traceOffRoots, props.data.traceLevel, charId.value || undefined)
+}
+
+/** 切换主控某根源激活状态 */
+function onToggleTrace(_side: unknown, root: number) {
+    const active = !currentOffRoots().includes(root)
+    store.updateNodeData(props.id, {
+        traceOffRoots: setTraceRootActive(
+            { traceOffRoots: props.data.traceOffRoots, traceLevel: props.data.traceLevel },
+            root,
+            !active,
+            charId.value || undefined
+        ),
+    })
+}
+
+/** 设置主控某根源生效等级 */
+function onSetTraceLevel(_side: unknown, root: number, level: number) {
+    store.updateNodeData(props.id, {
+        traceStacks: setTraceStackLevel({ traceStacks: props.data.traceStacks }, root, level, charId.value || undefined),
+    })
+}
+
+/** 设置主控某根源覆盖率 */
+function onSetTraceCoverage(_side: unknown, root: number, coverage: number) {
+    store.updateNodeData(props.id, {
+        traceStacks: setTraceStackCoverage({ traceStacks: props.data.traceStacks }, root, coverage, charId.value || undefined),
+    })
+}
 
 const resonanceGain = computed({
     get: () => props.data.resonanceGain,
@@ -256,6 +310,21 @@ const outputPort = computed(() => ports.value.outputs[0])
                         </Select>
                     </label>
                 </div>
+
+                <div class="flex items-center gap-3 pt-1">
+                    <span class="text-[10px] font-semibold tracking-[0.3em] text-base-content/45 uppercase">溯源</span>
+                    <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
+                </div>
+                <TraceSideEditor
+                    side="main"
+                    :char-id="charId"
+                    :settings="buildSettings"
+                    :side-trace="mainTrace"
+                    :buff-names="mainBuffNames"
+                    @toggle-trace="onToggleTrace"
+                    @set-trace-level="onSetTraceLevel"
+                    @set-trace-coverage="onSetTraceCoverage"
+                />
             </template>
         </div>
 

@@ -533,11 +533,7 @@ export function getModVariantAura(settings: ModVariantCarrier, variantIndex: num
  * @param auraMod 中枢魔之楔 id
  * @param variantIndex 变体索引（缺省取配置中当前激活的变体）
  */
-export function setModVariantAura(
-    settings: ModVariantCarrier,
-    auraMod: number,
-    variantIndex: number = settings.modVariantIndex
-): void {
+export function setModVariantAura(settings: ModVariantCarrier, auraMod: number, variantIndex: number = settings.modVariantIndex): void {
     if (variantIndex <= 0) {
         settings.auraMod = auraMod
         return
@@ -1016,8 +1012,14 @@ function activateMigratedTraceRoots(target: { traceOffRoots?: number[] }, grade:
  * - 迁移结束后按关闭列表重新同步溯级，保证旧字段与生效集合一致。
  * @param settings 已补齐字段的角色配置（原地修改）
  * @param explicitOffRoots 各侧输入是否显式携带 `traceOffRoots`（含空数组）
+ *
+ * 节点图组装同样复用本函数：显式标志由各输入节点数据是否携带数组决定，
+ * 连入构筑转换出的协战对象恒为数组（已在上游归一化），天然视为显式。
  */
-function migrateLegacyTraceSettings(settings: CharSettings, explicitOffRoots: { main: boolean; assist1: boolean; assist2: boolean }): void {
+export function migrateLegacyTraceSettings(
+    settings: CharSettings,
+    explicitOffRoots: { main: boolean; assist1: boolean; assist2: boolean }
+): void {
     const unmapped: string[] = []
     const main = migrateLegacyTraceBuffs(settings.buffs)
     settings.buffs = main.buffs

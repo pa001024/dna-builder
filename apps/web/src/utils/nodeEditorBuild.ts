@@ -16,6 +16,7 @@ import {
     type ModSlot,
     type ModSlotType,
     type ModVariant,
+    migrateLegacyTraceSettings,
     normalizeAssistSideSettings,
     normalizeCharSettings,
     normalizeCharSkillLevels,
@@ -23,8 +24,17 @@ import {
     serializeCharSettings,
 } from "@/data/charSettings"
 import { isPetRelatedBuffName, normalizeTraitSlots } from "@/data/petTrait"
-import { NodeType } from "@/store/nodeEditorTypes"
 import {
+    isOwnLegacyTraceBuff,
+    normalizeTraceStacks,
+    resolveHighestActiveRoot,
+    resolveTraceOffRoots,
+    TRACE_LEVEL_MAX,
+} from "@/data/traceEffects"
+import { NodeType } from "@/store/nodeEditorTypes"
+import { convertTopSettingsToAssist } from "@/utils/char-assist"
+import {
+    BUFF_ASSIST_INPUT,
     BUFF_MERGE_INPUT,
     CORE_INPUT,
     NUMERIC_PARAM_PORTS,
@@ -480,6 +490,73 @@ function createInputs(): NodeBuildInputs {
     return { modInputs: [], buffInputs: [], duplicates: [] }
 }
 
+/** BUFF 节点上可连入协战构筑的位：连线存在时覆盖本位静态 assist 配置 */
+export const BUFF_ASSIST_SIDES = [BUFF_ASSIST_INPUT.assist1, BUFF_ASSIST_INPUT.assist2] as const
+
+/** BUFF 节点协战位 */
+export type BuffAssistSide = (typeof BUFF_ASSIST_SIDES)[number]
+
+/** 连入协战构筑的解析回调：由调用方按来源节点 id 返回其构筑上下文（向量取首个），无构筑时返回 undefined */
+export type ResolveAssistBuild = (sourceId: string) => NodeBuildContext | undefined
+
+/**
+ * 把连入的顶层构筑转换为协战位 loadout。
+ * 传递口径与构筑页「导入协战构筑」一致：双武器按单武器槽类型取值，敌人环境 / 魔灵等非协战字段不导入。
+ * @param source 连入的构筑上下文
+ * @param teamId 协战位角色 id（归一化与技能校验的依据）
+ * @param teamWeaponId 协战位单武器 id（空位时按来源推荐）
+ * @param current 当前静态协战配置（启用位沿用它，缺失时按角色有效性推断）
+ * @returns 协战位配置；没有来源构筑时返回 undefined
+ */
+export function convertWiredBuildToAssist(
+    source: NodeBuildContext | undefined,
+    teamId: number | "-",
+    teamWeaponId: number | "-",
+    current?: AssistCharSettings | undefined
+): AssistCharSettings | undefined {
+    if (!source) return undefined
+    return convertTopSettingsToAssist(source.settings, teamId, teamWeaponId, current?.enabled).assist
+}
+
+/**
+ * 解析 BUFF 节点上连入的协战构筑：逐位查找 assist1 / assist2 端口的构筑输入，转换后覆盖静态配置。
+ * @param buffNodeId BUFF 节点 id
+ * @param buffData BUFF 节点数据（含队友角色 / 武器与静态 assist）
+ * @param byId 节点索引
+ * @param edges 全部边
+ * @param resolveBuild 来源构筑解析回调
+ * @returns 逐位覆盖的协战配置；无连线时为空对象
+ */
+export function resolveWiredAssists(
+    buffNodeId: string,
+    buffData: Record<string, any>,
+    byId: Map<string, BuildGraphNode>,
+    edges: BuildGraphEdge[],
+    resolveBuild: ResolveAssistBuild
+): { assist1?: AssistCharSettings; assist2?: AssistCharSettings } {
+    const result: { assist1?: AssistCharSettings; assist2?: AssistCharSettings } = {}
+    const slots: { side: BuffAssistSide; teamId: number | "-"; weaponKey: string }[] = [
+        { side: "assist1", teamId: toTeamValue(buffData.team1, "-"), weaponKey: "team1Weapon" },
+        { side: "assist2", teamId: toTeamValue(buffData.team2, "-"), weaponKey: "team2Weapon" },
+    ]
+    for (const { side, teamId, weaponKey } of slots) {
+        const edge = edges.find(item => item.target === buffNodeId && item.targetHandle === side)
+        if (!edge) continue
+        const source = byId.get(edge.source)
+        if (!source) continue
+        const sourcePort = resolvePort(source.type ?? "", edge.sourceHandle, "output", source.data)
+        if (!sourcePort || sourcePort.type !== PortType.BUILD) continue
+        const assist = convertWiredBuildToAssist(
+            resolveBuild(edge.source),
+            teamId,
+            toTeamValue(buffData[weaponKey], "-"),
+            readNodeAssistSettings(buffData[side], teamId)
+        )
+        if (assist) result[side] = assist
+    }
+    return result
+}
+
 /** BUFF 来源解析结果：BUFF 条目、自定义 BUFF 属性与队友配置 */
 interface ResolvedBuffSource {
     buffs: [string, number, number?][]
@@ -494,23 +571,32 @@ function createEmptyBuffSource(): ResolvedBuffSource {
 
 /**
  * 递归解析 BUFF 来源：合并节点按自身模式合并两路上游，其余节点直接读取节点数据。
+ * 连入 BUFF 节点的协战构筑（assist1 / assist2 端口）在本层转换后覆盖静态配置，再参与合并。
  * @param node 来源节点
  * @param byId 节点索引
  * @param edges 全部边
  * @param visited 递归路径上的合并节点，用于防止环
+ * @param resolveBuild 连入协战构筑的解析回调；缺省时只读静态配置（旧图 / 预览口径不变）
  * @returns 解析后的 BUFF 数据
  */
 function resolveBuffSourceFromNode(
     node: BuildGraphNode,
     byId: Map<string, BuildGraphNode>,
     edges: BuildGraphEdge[],
-    visited: Set<string>
+    visited: Set<string>,
+    resolveBuild?: ResolveAssistBuild
 ): ResolvedBuffSource {
     if (node.type !== NodeType.BUFF_MERGE) {
+        const team = readNodeTeamSettings(node.data)
+        if (team && resolveBuild) {
+            const wired = resolveWiredAssists(node.id, node.data, byId, edges, resolveBuild)
+            if (wired.assist1) team.assist1 = wired.assist1
+            if (wired.assist2) team.assist2 = wired.assist2
+        }
         return {
             buffs: readNodeBuffEntries(node.data),
             customBuff: readNodeCustomBuff(node.data),
-            team: readNodeTeamSettings(node.data),
+            team,
         }
     }
     if (visited.has(node.id)) return createEmptyBuffSource()
@@ -521,8 +607,8 @@ function resolveBuffSourceFromNode(
         if (edge.target !== node.id) return
         const source = byId.get(edge.source)
         if (!source) return
-        if (edge.targetHandle === BUFF_MERGE_INPUT.left) left = resolveBuffSourceFromNode(source, byId, edges, visited)
-        else if (edge.targetHandle === BUFF_MERGE_INPUT.right) right = resolveBuffSourceFromNode(source, byId, edges, visited)
+        if (edge.targetHandle === BUFF_MERGE_INPUT.left) left = resolveBuffSourceFromNode(source, byId, edges, visited, resolveBuild)
+        else if (edge.targetHandle === BUFF_MERGE_INPUT.right) right = resolveBuffSourceFromNode(source, byId, edges, visited, resolveBuild)
     })
     visited.delete(node.id)
     return {
@@ -539,11 +625,29 @@ function resolveBuffSourceFromNode(
  * @param node 来源节点
  * @param nodes 全部节点
  * @param edges 全部边
+ * @param resolveBuild 连入协战构筑的解析回调；缺省时只读静态配置
  * @returns 可供构筑组装读取的节点
  */
-export function resolveBuffSourceNode(node: BuildGraphNode, nodes: BuildGraphNode[], edges: BuildGraphEdge[]): BuildGraphNode {
-    if (node.type !== NodeType.BUFF_MERGE) return node
-    const resolved = resolveBuffSourceFromNode(node, new Map(nodes.map(item => [item.id, item])), edges, new Set())
+export function resolveBuffSourceNode(
+    node: BuildGraphNode,
+    nodes: BuildGraphNode[],
+    edges: BuildGraphEdge[],
+    resolveBuild?: ResolveAssistBuild
+): BuildGraphNode {
+    if (node.type !== NodeType.BUFF_MERGE) {
+        if (!resolveBuild) return node
+        const wired = resolveWiredAssists(node.id, node.data, new Map(nodes.map(item => [item.id, item])), edges, resolveBuild)
+        if (!wired.assist1 && !wired.assist2) return node
+        return {
+            ...node,
+            data: {
+                ...node.data,
+                ...(wired.assist1 ? { assist1: wired.assist1 } : null),
+                ...(wired.assist2 ? { assist2: wired.assist2 } : null),
+            },
+        }
+    }
+    const resolved = resolveBuffSourceFromNode(node, new Map(nodes.map(item => [item.id, item])), edges, new Set(), resolveBuild)
     return {
         ...node,
         data: {
@@ -573,9 +677,15 @@ const CORE_HANDLE_FIELDS: Record<string, keyof NodeBuildInputs> = {
  * @param nodes 全部节点
  * @param edges 全部边
  * @param coreId 核心节点 id
+ * @param resolveBuild 连入 BUFF 节点的协战构筑解析回调；缺省时只读静态配置
  * @returns 输入节点集合
  */
-export function collectCoreInputNodes(nodes: BuildGraphNode[], edges: BuildGraphEdge[], coreId: string): NodeBuildInputs {
+export function collectCoreInputNodes(
+    nodes: BuildGraphNode[],
+    edges: BuildGraphEdge[],
+    coreId: string,
+    resolveBuild?: ResolveAssistBuild
+): NodeBuildInputs {
     const byId = new Map(nodes.map(node => [node.id, node]))
     const inputs = createInputs()
     edges.forEach(edge => {
@@ -589,7 +699,7 @@ export function collectCoreInputNodes(nodes: BuildGraphNode[], edges: BuildGraph
         }
         if (handle === CORE_INPUT.buff) {
             // BUFF 合并节点在此展开为合并后的数据，核心节点仍按“一路 BUFF 输入”读取
-            inputs.buffInputs.push(resolveBuffSourceNode(source, nodes, edges))
+            inputs.buffInputs.push(resolveBuffSourceNode(source, nodes, edges, resolveBuild))
             return
         }
         const field = CORE_HANDLE_FIELDS[handle]
@@ -853,6 +963,24 @@ export function createSettingsFromNodeInputs(
     const resolvedCharId = toFiniteNumber(data.charId, 0)
     const charId = resolvedCharId > 0 ? resolvedCharId : options.fallbackChar ? (charData[0]?.id ?? 0) : (options.baseBuild?.charId ?? 0)
     if (charId <= 0) missing.push("角色")
+    /** 溯源收集期钳制用角色 id；缺失时传 undefined（按通用上限处理，与标准构筑载入期一致） */
+    const traceCharId = charId > 0 ? charId : undefined
+    // 旧 `*溯` 手写 BUFF 迁移的显式标志：以最终生效的队友配置携带为准；
+    // 连入构筑转换出的协战恒为数组（上游已归一化），天然视为显式；有构筑基底时沿用基底（上游已迁移）。
+    const explicitAssistTrace = { assist1: false, assist2: false }
+
+    // 主控溯源三字段由角色节点提供：显式携带（数组 / 有限数）时覆盖基底，否则保留基底；
+    // 新图无基底时默认全激活，旧图缺键时行为不变。显式标志决定旧 `*溯` 手写 BUFF 是否只消费不激活。
+    const explicitMainTrace = Array.isArray(data.traceOffRoots)
+    if (explicitMainTrace || data.traceStacks !== undefined || Number.isFinite(toFiniteNumber(data.traceLevel, NaN))) {
+        const carriedLevel = toFiniteNumber(data.traceLevel, NaN)
+        if (Number.isFinite(carriedLevel)) base.traceLevel = Math.max(0, Math.min(TRACE_LEVEL_MAX, Math.round(carriedLevel)))
+        if (data.traceOffRoots !== undefined) {
+            base.traceOffRoots = resolveTraceOffRoots(data.traceOffRoots, data.traceLevel ?? base.traceLevel, traceCharId)
+            base.traceLevel = resolveHighestActiveRoot(base.traceOffRoots, traceCharId)
+        }
+        if (data.traceStacks !== undefined) base.traceStacks = normalizeTraceStacks(data.traceStacks, traceCharId)
+    }
 
     const melee = inputs.meleeWeapon?.data
     if (melee) {
@@ -891,6 +1019,8 @@ export function createSettingsFromNodeInputs(
     if (inputs.buffInputs.length > 0) {
         const buffs: [string, number, number?][] = []
         let customBuff: [string, number][] = []
+        explicitAssistTrace.assist1 = options.baseBuild ? true : false
+        explicitAssistTrace.assist2 = options.baseBuild ? true : false
         inputs.buffInputs.forEach(node => {
             buffs.push(...readNodeBuffEntries(node.data))
             const nodeCustomBuff = readNodeCustomBuff(node.data)
@@ -907,8 +1037,14 @@ export function createSettingsFromNodeInputs(
                 base.team2Build = team.team2Build
                 base.team2BuildVariant = team.team2BuildVariant
                 // 协战完整 loadout 只在节点携带对象时覆盖；旧节点图缺这两个键时保留基底值
-                if (team.assist1) base.assist1 = team.assist1
-                if (team.assist2) base.assist2 = team.assist2
+                if (team.assist1) {
+                    base.assist1 = team.assist1
+                    explicitAssistTrace.assist1 = Array.isArray(team.assist1.traceOffRoots)
+                }
+                if (team.assist2) {
+                    base.assist2 = team.assist2
+                    explicitAssistTrace.assist2 = Array.isArray(team.assist2.traceOffRoots)
+                }
             }
         })
         // 助战 BUFF 已由节点在队友变化时写入 buffs；旧图的 teamBuffs 派生字段不再作为隐藏覆盖层参与求值
@@ -955,7 +1091,26 @@ export function createSettingsFromNodeInputs(
     if (inputs.duplicates.length > 0) {
         missing.push(`重复输入: ${[...new Set(inputs.duplicates)].join("、")}`)
     }
+    // 旧 `*溯` 手写 BUFF 迁移：与标准构筑载入同口径消费为溯级，避免溯源自动注入与手动条目双计；
+    // 未显式配置溯源的侧按迁移 grade 激活对应根源，显式携带关闭列表的侧只消费不激活。
+    migrateLegacyTraceSettings(base, {
+        main: options.baseBuild ? true : explicitMainTrace,
+        assist1: explicitAssistTrace.assist1,
+        assist2: explicitAssistTrace.assist2,
+    })
     return { charId, settings: base, missing }
+}
+
+/**
+ * 计算用配置：本侧角色已由溯源区接管的旧 `*溯` 条目不再进入计算（溯源自动注入）；
+ * 配置本身保留条目，导出 / 迁移口径与标准构筑一致（对标原版页 `selectedBuffs` 的过滤）。
+ * @param settings 组装出的完整配置
+ * @param charId 主控角色 id
+ * @returns 传入构筑工厂的配置（无命中时返回原对象，避免多余拷贝）
+ */
+export function withCalcBuffs(settings: CharSettings, charId: number): CharSettings {
+    if (!(charId > 0) || !settings.buffs.some(([name]) => isOwnLegacyTraceBuff(name, charId))) return settings
+    return { ...settings, buffs: settings.buffs.filter(([name]) => !isOwnLegacyTraceBuff(name, charId)) }
 }
 
 /**
@@ -975,7 +1130,7 @@ export function createBuildContextFromInputs(
         return { missing }
     }
     try {
-        const charBuild = createCharBuildFromSettings(charId, settings)
+        const charBuild = createCharBuildFromSettings(charId, withCalcBuffs(settings, charId))
         return { context: { charId, settings, charBuild, missing }, missing }
     } catch (error) {
         console.error("节点图构筑创建失败", error)
@@ -1528,7 +1683,7 @@ function createContextForCombo(
         if (position >= 0) settings.customVariables[position] = [definition.vector.variable, String(value)]
     })
     try {
-        const charBuild = createCharBuildFromSettings(charId, settings)
+        const charBuild = createCharBuildFromSettings(charId, withCalcBuffs(settings, charId))
         return { context: { charId, settings, charBuild, missing }, label, missing }
     } catch (error) {
         return { label, missing, error: error instanceof Error ? error.message : String(error) }
@@ -1682,7 +1837,7 @@ export function createBuildContextFromSettings(charId: number, rawSettings: unkn
     if (!rawSettings || typeof rawSettings !== "object") return { error: "缺少构筑配置（charSettings）" }
     try {
         const settings = normalizeCharSettings(clonePlain(rawSettings) as Partial<CharSettings>)
-        const charBuild = createCharBuildFromSettings(charId, settings)
+        const charBuild = createCharBuildFromSettings(charId, withCalcBuffs(settings, charId))
         return { context: { charId, settings, charBuild, missing: [] } }
     } catch (error) {
         return { error: `构筑创建失败: ${error instanceof Error ? error.message : String(error)}` }

@@ -170,6 +170,19 @@ describe("nodeEditorPorts", () => {
         expect(canConnectPorts(ports.outputs[0], getNodePorts(NodeType.ADD_CALC).inputs[0])).toBe(true)
     })
 
+    it("BUFF 节点可连入两路协战构筑并输出一路 BUFF", () => {
+        const ports = getNodePorts(NodeType.BUFF_INPUT)
+        expect(ports.inputs).toEqual([
+            { id: "assist1", type: PortType.BUILD, label: "协战一构筑", multiple: false },
+            { id: "assist2", type: PortType.BUILD, label: "协战二构筑", multiple: false },
+        ])
+        expect(ports.outputs).toEqual([{ id: "buff", type: PortType.BUFF, label: "BUFF / 队友" }])
+        // 构筑输出可连入协战端口，单连线端口不可多路复用由连线校验保证
+        expect(canConnectPorts(getNodePorts(NodeType.JSON_BUILD).outputs[0], ports.inputs[0])).toBe(true)
+        expect(canConnectPorts(getNodePorts(NodeType.ONLINE_BUILD).outputs[0], ports.inputs[1])).toBe(true)
+        expect(canConnectPorts(getNodePorts(NodeType.CORE_CALC).outputs[0], ports.inputs[0])).toBe(true)
+    })
+
     it("BUFF 合并节点接收两路 BUFF 并输出一路 BUFF", () => {
         const ports = getNodePorts(NodeType.BUFF_MERGE)
         expect(ports.inputs).toEqual([

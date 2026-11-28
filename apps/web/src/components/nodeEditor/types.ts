@@ -171,7 +171,7 @@ export const PALETTE_ITEMS: PaletteItem[] = [
         label: "BUFF与队友",
         category: NodeCategory.INPUT,
         icon: "ri:flashlight-line",
-        description: "添加 Buff 并设置协战队友（队友用于过滤 Buff）",
+        description: "添加 Buff 并设置协战队友（队友用于过滤 Buff）；协战一 / 协战二构筑可连线传入，覆盖导入配置",
     },
     {
         type: NodeType.EFFECT_INPUT,
@@ -299,7 +299,7 @@ export const PALETTE_ITEMS: PaletteItem[] = [
         label: "目标函数",
         category: NodeCategory.SPECIAL,
         icon: "ri:function-line",
-        description: "自定义表达式计算",
+        description: "自定义表达式计算；队伍合计模式按三侧目标函数汇总（与原版页目标卡同口径）",
     },
     {
         type: NodeType.CUSTOM_EXPRESSION,

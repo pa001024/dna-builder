@@ -8,6 +8,7 @@ import type { CalcBuildEvaluation } from "@/data/Calc.worker"
 import type { CharBuild } from "@/data/CharBuild"
 import { env } from "@/env"
 import { requestBuildEvaluation, requestBuildPanels } from "@/utils/calc-worker"
+import { createTeamTargetResult } from "@/utils/char-team"
 import {
     createMindMapTree,
     DEFAULT_FONT_SIZE,
@@ -143,6 +144,8 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
 
     // 计算缓存（防止重复计算）
     const calculationCache = new Map<string, any>()
+    // 求值栈：协战构筑连线可能让求值重入同一节点（旧图环路），重入时直接返回空，避免无限递归
+    const calculatingNodes = new Set<string>()
 
     // 图数据版本号：节点/边变化时递增，用于失效 MOD/BUFF 编辑器的构筑上下文
     const graphRevision = ref(0)
@@ -276,6 +279,10 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
                 if (data.resonanceGain === undefined) data.resonanceGain = legacy.resonanceGain
                 if (data.extraMastery === undefined) data.extraMastery = legacy.extraMastery
                 if (data.charSkillLevel === undefined) data.charSkillLevel = legacy.charSkillLevel
+                // 主控溯源三字段随角色快照迁移：组装期按数组显式性决定旧 `*溯` 迁移是否激活
+                if (data.traceLevel === undefined) data.traceLevel = legacy.traceLevel
+                if (data.traceOffRoots === undefined) data.traceOffRoots = legacy.traceOffRoots
+                if (data.traceStacks === undefined) data.traceStacks = legacy.traceStacks
                 delete data.settings
             }
             delete data.baseName
@@ -285,6 +292,15 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
         if (node.type === NodeType.BUFF_INPUT && Array.isArray(data.teamBuffs)) {
             data.buffs = migrateLegacyTeamBuffs(readNodeBuffEntries(data), data.teamBuffs)
             delete data.teamBuffs
+        }
+        // 协战 loadout 迁移：非对象脏数据（旧手工 JSON / 残缺写入）直接丢弃，求值期按队友 id 归一化补默认
+        if (node.type === NodeType.BUFF_INPUT) {
+            for (const key of ["assist1", "assist2"] as const) {
+                const value = data[key]
+                if (value !== undefined && (!value || typeof value !== "object" || Array.isArray(value))) {
+                    delete data[key]
+                }
+            }
         }
         // 思维导图节点：补齐树结构与布局默认值，保证旧图 / 手工 JSON 也能渲染
         if (node.type === NodeType.MIND_MAP) {
@@ -751,6 +767,9 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
         "team2Weapon",
         "team2Build",
         "team2BuildVariant",
+        // 协战完整 loadout 随队友配置一起迁移；新图连入构筑时会按连线覆盖
+        "assist1",
+        "assist2",
     ] as const
 
     /**
@@ -1228,6 +1247,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
                     buildVector: undefined, // 构筑向量（含 CharBuild 实例），不需要保存
                     vectorDimensions: undefined, // 构筑向量维度，重新计算即可
                     vectorResult: undefined, // 向量求值结果，不需要保存
+                    teamResult: undefined, // 队伍合计明细（纯派生数据），重新计算即可
                     chartVector: undefined, // 图表节点归一化后的输入向量，重新计算即可
                     evaluation: undefined, // worker 求值结果，不需要保存
                     evalSignature: undefined, // 求值签名，不需要保存
@@ -1637,13 +1657,14 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
 
     /**
      * 解析核心节点的构筑上下文，不修改节点数据。
+     * BUFF 节点上连入的协战构筑（assist1 / assist2 端口）经转换后覆盖静态配置，随队友配置一起参与组装。
      * @param coreNode 核心计算节点
      * @param options `readStoredBuildInput` 为 true 时只读上游缓存，供渲染期调用
      * @returns 构筑上下文、向量与缺失信息
      */
     function resolveCoreBuild(coreNode: EditorNode, options: { readStoredBuildInput?: boolean } = {}): CoreBuildResolution {
         // 只读取核心节点端口上直接相连的输入；下游节点永远不会反向并入构筑
-        const inputs = collectCoreInputNodes(nodes.value, edges.value, coreNode.id)
+        const inputs = collectCoreInputNodes(nodes.value, edges.value, coreNode.id, resolveAssistSourceContext)
         const variableVectors = collectVariableVectors(nodes.value, edges.value, inputs.customVarsInput?.id)
         const paramVectors = collectNumericParamVectors(nodes.value, edges.value, inputs)
         const incoming = resolveIncomingBuild(coreNode.id, options.readStoredBuildInput === true)
@@ -1766,6 +1787,19 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
         if (vector) return vector
         const context = output?.build as NodeBuildContext | undefined
         return context ? { dimensions: [], labels: [""], contexts: [context] } : null
+    }
+
+    /**
+     * 解析 BUFF 节点协战端口连入的构筑：来源为构筑输出节点时取其首个构筑上下文。
+     * 环路中的重入由 calculateNode 的求值守卫截断，返回 undefined 时保留静态配置。
+     * @param sourceId 协战构筑来源节点 id
+     * @returns 来源构筑上下文；无构筑输出时返回 undefined
+     */
+    function resolveAssistSourceContext(sourceId: string): NodeBuildContext | undefined {
+        const output = calculateNode(sourceId)
+        const vector = output?.buildVector as BuildVector | undefined
+        if (vector && vector.contexts.length > 0) return vector.contexts[0]
+        return (output?.build as NodeBuildContext | undefined) ?? undefined
     }
 
     /**
@@ -2377,6 +2411,31 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
     }
 
     /**
+     * 队伍合计求值（主线程，与原版页目标卡同口径）：主控用节点表达式（为空时用构筑自带目标函数），
+     * 协战用各自配置的目标函数，按启用位汇总。向量构筑不支持。
+     * @param node 目标函数节点
+     * @param context 上游构筑上下文
+     * @returns 数值结果 `{ value: 合计 }`；不可用时返回错误结果
+     */
+    function calculateTeamTarget(node: EditorNode, context: NodeBuildContext) {
+        node.data.astOutputVector = false
+        const teamStartedAt = performance.now()
+        try {
+            const expression = typeof node.data.expression === "string" ? node.data.expression : ""
+            const result = createTeamTargetResult(context.charId, context.settings, context.charBuild, expression)
+            // 只存纯数据：快照含 CharBuild 实例，不可持久化 / 不可跨节点传递
+            node.data.teamResult = { total: result.total, sides: result.sides }
+            if (result.total === null) {
+                return storeError(node, result.error ?? "队伍合计不可用")
+            }
+            calculationCache.set(node.id, { value: result.total })
+            return storeResult(node, { value: result.total })
+        } finally {
+            recordSyncPhase("队伍合计", performance.now() - teamStartedAt, { nodeId: node.id, nodeType: node.type })
+        }
+    }
+
+    /**
      * 写入节点错误结果。
      * @param node 目标节点
      * @param message 错误信息
@@ -2492,6 +2551,11 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
                 return attributeOutputs(node)
             }
             case NodeType.AST_EXPRESSION_CALC: {
+                // 队伍合计模式：主线程按三侧配置求和（与原版页目标卡同口径），不支持向量构筑
+                if (node.data.teamMode === true) {
+                    if (hasVector) return storeError(node, "队伍合计不支持向量构筑")
+                    return calculateTeamTarget(node, context)
+                }
                 // 输出端口随构筑维度切换：向量构筑只出向量，标量构筑只出数值
                 node.data.astOutputVector = hasVector
                 const expression = typeof node.data.expression === "string" ? node.data.expression.trim() : ""
@@ -2521,8 +2585,11 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
         if (useCache && calculationCache.has(nodeId)) {
             return calculationCache.get(nodeId)
         }
+        // 协战构筑连线与构筑输入边构成环路时（仅旧图可能），重入直接返回空，调用方回退静态配置
+        if (calculatingNodes.has(nodeId)) return null
         const node = nodes.value.find(n => n.id === nodeId)
         if (!node) return null
+        calculatingNodes.add(nodeId)
         const nodeType = node.type ?? ""
         const startedAt = performance.now()
         try {
@@ -2658,8 +2725,9 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
             }
 
             // BUFF 合并节点：按模式合并两路上游，输出结果供核心节点读取
+            // 连入各 BUFF 节点的协战构筑同样参与合并（right 优先、缺失回退 left）
             if (nodeType === NodeType.BUFF_MERGE) {
-                const data = resolveBuffSourceNode(node, nodes.value, edges.value).data
+                const data = resolveBuffSourceNode(node, nodes.value, edges.value, resolveAssistSourceContext).data
                 node.data.result = data
                 node.data.error = undefined
                 calculationCache.set(nodeId, data)
@@ -2689,6 +2757,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
             node.data.result = null
             return null
         } finally {
+            calculatingNodes.delete(nodeId)
             recordSyncPhase("节点计算", performance.now() - startedAt, { nodeId: node.id, nodeType })
         }
     }

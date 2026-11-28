@@ -8,7 +8,13 @@ import {
     normalizeCharSettings,
 } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
-import { applyCharTargetPatch, computeCharTeamSnapshot, createAssistTargetSide, createMainTargetSide } from "@/utils/char-team"
+import {
+    applyCharTargetPatch,
+    computeCharTeamSnapshot,
+    createAssistTargetSide,
+    createMainTargetSide,
+    createTeamTargetResult,
+} from "@/utils/char-team"
 import { getSingleParticipatingSide, getSingleParticipatingSkillName } from "@/utils/transcend-build"
 
 const MAIN_ID = 1101
@@ -443,5 +449,47 @@ describe("目标面板写回 applyCharTargetPatch", () => {
         dotSettings.skill = 9
         expect(settings.customVariables).toEqual([["攻击力", "1"]])
         expect(settings.dotSettings.skill).toBe(1)
+    })
+})
+
+describe("队伍合计 createTeamTargetResult", () => {
+    /** 构造主控构筑实例（表达式为空时复用，避免重建） */
+    function mainBuildOf(settings: CharSettings) {
+        return createCharBuildFromSettings(MAIN_ID, normalizeCharSettings(settings))
+    }
+
+    it("主控用给定表达式，协战用各自配置，按启用位汇总", () => {
+        const settings = withAssist(createBaseSettings(), "assist1", { targetFunction: "2" })
+        settings.targetFunction = "1"
+        const result = createTeamTargetResult(MAIN_ID, settings, mainBuildOf(settings), "10")
+        expect(result.total).toBe(12)
+        expect(result.sides.main).toEqual({ damage: 10, error: null })
+        expect(result.sides.assist1).toEqual({ damage: 2, error: null })
+        expect(result.error).toBeUndefined()
+    })
+
+    it("表达式为空时用构筑自带目标函数", () => {
+        const settings = withAssist(createBaseSettings(), "assist1", { targetFunction: "2" })
+        settings.targetFunction = "1"
+        const result = createTeamTargetResult(MAIN_ID, settings, mainBuildOf(settings), "")
+        expect(result.total).toBe(3)
+        expect(result.sides.main.damage).toBe(1)
+    })
+
+    it("非法表达式返回错误且合计不可用", () => {
+        const settings = createBaseSettings()
+        settings.targetFunction = "1"
+        const result = createTeamTargetResult(MAIN_ID, settings, mainBuildOf(settings), "1+")
+        expect(result.total).toBeNull()
+        expect(result.error).toBeTruthy()
+        expect(result.sides.main.damage).toBeNull()
+    })
+
+    it("禁用段不计入合计", () => {
+        const settings = withAssist(createBaseSettings(), "assist1", { targetFunction: "2", enabled: false })
+        settings.targetFunction = "1"
+        const result = createTeamTargetResult(MAIN_ID, settings, mainBuildOf(settings), "")
+        expect(result.total).toBe(1)
+        expect(result.sides.assist1.damage).toBeNull()
     })
 })
