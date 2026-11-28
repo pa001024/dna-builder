@@ -214,7 +214,8 @@ describe("U93a 精确缺口 token 与展示键", () => {
 
     it("新 token 挂在对应词条且已登记界面键", () => {
         expect(UNIQUE_AFFIX_MAP[2012].excluded).toEqual(["随机属性仅暗", "武器命中覆盖率"])
-        expect(UNIQUE_AFFIX_MAP[210101].excluded).toEqual(["12000% 水属性伤害", "召唤物攻击频率覆盖率"])
+        expect(UNIQUE_AFFIX_MAP[210101].included).toEqual(["12000% 水属性伤害", "召唤物攻击频率覆盖率"])
+        expect(UNIQUE_AFFIX_MAP[210101].excluded).toBeUndefined()
         expect(UNIQUE_AFFIX_MAP[180101].excluded).toEqual(["弹药消耗", "夜莺重复"])
 
         for (const token of TOKENS) {
@@ -340,8 +341,8 @@ describe("U101c 追伤覆盖口径", () => {
 
     it("旧「非匹配元素分量不计」已从数据与映射移除", () => {
         expect(getCoverageTokenKey("非匹配元素分量不计")).toBeUndefined()
-        expect(UNIQUE_AFFIX_MAP[180102].excluded).not.toContain("非匹配元素分量不计")
-        expect(UNIQUE_AFFIX_MAP[240103].excluded).not.toContain("非匹配元素分量不计")
+        expect(UNIQUE_AFFIX_MAP[180102].excluded ?? []).not.toContain("非匹配元素分量不计")
+        expect(UNIQUE_AFFIX_MAP[240103].excluded ?? []).not.toContain("非匹配元素分量不计")
     })
 })
 

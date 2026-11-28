@@ -535,15 +535,25 @@ describe("buff 栏只读派生条目（U93b / U98）", () => {
         expect(collectDerivedBuffEntries([gearBuff], []).map(entry => entry.sourceName)).toEqual([undefined])
     })
 
+    it("resolveDisplayName 只改展示名，分组与份数仍按数据层名称", () => {
+        const [entry] = collectDerivedBuffEntries([derivedBuff(), derivedBuff()], [], {
+            resolveDisplayName: buff => `本地化·${buff.名称}`,
+        })
+
+        expect(entry.name).toBe("本地化·升华·激昂号令")
+        expect(entry.stacks).toBe(2)
+        expect(collectDerivedBuffEntries([derivedBuff()], []).map(item => item.name)).toEqual(["升华·激昂号令"])
+    })
+
     it("填充加成属性 / 效果参数 / 建模备注 / 限定", () => {
         const buff = derivedBuff()
-        buff.限定 = "火"
+        buff.条件 = { 属性: "火" }
         buff.技能 = "月猎|日食"
         buff.tag = ["充盈"]
 
         const [entry] = collectDerivedBuffEntries([buff], [])
         expect(entry.attributes).toEqual([{ name: "昂扬", value: 4.3 }])
-        expect(entry.effect).toEqual({ target: "other-teammates", trigger: "ultimate", duration: -1 })
+        expect(entry.effect).toEqual({ target: "other", trigger: "ultimate", duration: -1 })
         expect(entry.note).toContain("仅其他构筑位")
         expect([entry.limited, entry.skill, entry.tags]).toEqual(["火", "月猎|日食", ["充盈"]])
     })
@@ -642,14 +652,17 @@ describe("buff 栏只读派生条目（U93b / U98）", () => {
                 stacks: 1,
                 coverage: 0.5,
                 sourceKind: "gear",
+                sourceId: 2015,
+                effectIndex: undefined,
                 affixId: 2015,
                 sourceSlotId: undefined,
                 sourceSocketIndex: undefined,
+                affixSourceClass: undefined,
                 sourceName: undefined,
                 attributes: [{ name: "昂扬", value: 2.15 }],
                 description: undefined,
                 note: "仅其他构筑位；每名装备者各提供一份，不同来源可叠加，自身不获得",
-                effect: { target: "other-teammates", trigger: "ultimate", duration: -1 },
+                effect: { target: "other", trigger: "ultimate", duration: -1 },
                 limited: undefined,
                 skill: undefined,
                 tags: undefined,

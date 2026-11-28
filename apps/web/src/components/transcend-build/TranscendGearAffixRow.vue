@@ -15,8 +15,8 @@ import { formatRelativeGain } from "@/utils/transcend-gear/gain"
 import { isAffixAllowedForChar } from "@/utils/transcend-gear/generation"
 import { cleanGameMarkup } from "@/utils/transcendence-display"
 import { TRANSCEND_MARK_PADDING_TOP_EM, TRANSCEND_MARK_SLOT_EM, TRANSCEND_MARK_TEXT_PULL_EM } from "@/utils/transcendence-icon"
+import RichText from "../RichText.vue"
 import TranscendGearLineMark from "./TranscendGearLineMark.vue"
-import TranscendRichText from "./TranscendRichText.vue"
 
 /**
  * 词缀行（官方 tips 口径）：非基础行固定 1.6em 标记槽（上游 `SizeBox_Point` 24 设计单位），随宿主字号缩放，
@@ -26,7 +26,7 @@ import TranscendRichText from "./TranscendRichText.vue"
  * 专属行不再内联裸数值：在文本列下方纵向逐行展示属性键值对（`getUniqueAffixDetailRows`），
  * 预览时默认抑制，宿主传入 `show-unique-details`（按住 Shift）时展开。
  * Shift 详情态下普通词条行尾与专属行整体收益（`income`）同格式展示；
- * 专属明细行按行 key（`skill:<type>` / `modeled:<index>:<name>`）叠加可隔离组件的单独收益（`detailIncomes`）。
+ * 专属明细行按行 key（`attr:<index>:<name>` / `modeled:<index>:<name>`）叠加可隔离组件的单独收益（`detailIncomes`）。
  * 角色门控：词条 `charIds` 与宿主传入的构筑位角色不匹配时整行划删除线（`data-affix-gated`），不改布局与交互。
  */
 
@@ -133,7 +133,7 @@ const textStyle = computed(() => ({
             :data-affix-title="plainTitle"
             :title="preview ? undefined : plainTitle"
         >
-            <span :class="titleClass"><TranscendRichText :text="displayTitle" /></span>
+            <span :class="titleClass"><RichText :text="displayTitle" /></span>
             <template v-if="!isUnique && line.valueText">{{ " " }}<span class="font-orbitron font-semibold whitespace-nowrap" :class="isGoldValue ? 'text-affix-highlight' : 'text-base-content'" :data-affix-value="line.valueText" :data-affix-value-highlight="isGoldValue ? '' : undefined">{{ line.valueText }}</span></template>
             <template v-if="line.rangeText">{{ " " }}<span class="whitespace-nowrap text-base-content/60" :data-affix-range="line.rangeText">{{ line.rangeText }}</span></template>
             <template v-if="showRoll && line.rollText">{{ " " }}<span class="text-base-content/40">{{ $t("transcend-build.gear_roll_short") }} {{ line.rollText }}</span></template>

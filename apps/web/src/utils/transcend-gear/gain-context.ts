@@ -3,6 +3,7 @@ import { cloneDeep } from "lodash-es"
 import {
     type AssistSide,
     type BuffSource,
+    type CarriedBuffSide,
     type CharBuildInvSnapshot,
     type CharBuildTimeline,
     type CharSettings,
@@ -251,14 +252,27 @@ export function resolveMainTranscendInjection(args: {
     buffs: LeveledBuff[]
     /** 队友限定 BUFF 的跨侧上下文；缺省时不跨侧收集 */
     teamSides?: readonly TranscendTeamSideContext[]
+    /** 三侧武器 / 魔之楔来源（装备来源 BUFF 自动派生用） */
+    carriedSides?: readonly CarriedBuffSide[]
     /** 溯源设置（每侧关闭的根源 + 手动 BUFF 列表）；缺省时不注入溯源 */
     traceSettings?: TraceSettingsSource | null
+    /** 特效条件勾选（暗金词条二次勾选）：缺省全部勾选 */
+    effectConfig?: Record<string, number>
 }): MainTranscendInjection {
-    const effects = resolveTranscendEffectsForSettings({ transcend: args.transcend, ...(args.traceSettings ?? {}) }, "main", {
-        charId: args.charId,
-        charElement: args.charElement,
-        teamSides: args.teamSides,
-    })
+    const effects = resolveTranscendEffectsForSettings(
+        {
+            transcend: args.transcend,
+            ...(args.traceSettings ?? {}),
+            ...(args.effectConfig ? { effectConfig: args.effectConfig } : {}),
+        },
+        "main",
+        {
+            charId: args.charId,
+            charElement: args.charElement,
+            teamSides: args.teamSides,
+            carriedSides: args.carriedSides,
+        }
+    )
     // 溯源规则的字段覆盖作用于同名手动 BUFF（与工厂同口径）
     const buffs = applyTraceBuffOverrides(args.buffs, effects.buffOverrides)
     return {
@@ -298,8 +312,8 @@ export interface DerivedBuffEntry {
     stacks: number
     coverage?: number
     /** 来源类型：天赋节点 / 装备（含宝石）/ 溯源（溯源条目由独立溯源区展示，不进本列表） */
-    sourceKind?: "talent" | "gear" | "trace"
-    /** 天赋节点 id（`source.kind === "talent"`）：节点名可能重名，渲染 key 必须带上它 */
+    sourceKind?: "talent" | "gear" | "trace" | "mod" | "weapon"
+    /** 来源 id（天赋节点 / MOD / 武器）：来源名可能重名，渲染 key 必须带上它 */
     sourceId?: number
     /** 天赋效果下标：同一节点多条同名效果不合并 */
     effectIndex?: number
@@ -363,6 +377,8 @@ export function getDerivedBuffRenderKey(entry: DerivedBuffKeySource): string {
 export interface CollectDerivedBuffOptions {
     /** 解析来源身份的显示名；缺省不解析，视图回退来源标签文案 */
     resolveSourceName?: (source: BuffSource, ownerSide?: DerivedBuffEntry["sourceSide"]) => string | undefined
+    /** 解析本地化展示名（合成 `升华装备·槽型·属性` 名称按当前语言重建）；缺省用数据层名称 */
+    resolveDisplayName?: (buff: LeveledBuff) => string | undefined
 }
 
 /**
@@ -437,7 +453,7 @@ export function collectDerivedBuffEntries(
         const sourceKind = source?.kind
         const affixId = sourceKind === "gear" ? source?.id : undefined
         grouped.set(key, {
-            name: buff.名称,
+            name: options.resolveDisplayName?.(buff) ?? buff.名称,
             labelKey: sourceSide
                 ? DERIVED_BUFF_SIDE_LABEL_KEYS[sourceSide]
                 : sourceKind === "talent"
@@ -447,7 +463,7 @@ export function collectDerivedBuffEntries(
             stacks: 1,
             coverage: buff.coverage,
             sourceKind,
-            sourceId: sourceKind === "talent" ? source?.id : undefined,
+            sourceId: source?.id,
             effectIndex: sourceKind === "talent" ? source?.effectIndex : undefined,
             affixId,
             sourceSlotId: source?.slotId,
@@ -458,7 +474,7 @@ export function collectDerivedBuffEntries(
             description: buff.描述 || undefined,
             note: affixId === undefined ? undefined : getAffixModeling(affixId)?.note,
             effect: affixId === undefined ? undefined : resolveAffixEffect(affixId),
-            limited: buff.限定,
+            limited: buff.条件?.角色 ?? buff.条件?.属性,
             skill: buff.技能,
             tags: buff.tag,
         })

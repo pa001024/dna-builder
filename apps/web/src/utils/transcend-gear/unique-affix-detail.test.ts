@@ -7,7 +7,6 @@ import { createSSRApp, defineComponent, h } from "vue"
 import { renderToString } from "vue/server-renderer"
 import TranscendGearAffixRow from "@/components/transcend-build/TranscendGearAffixRow.vue"
 import { affixes, resolveAffixValue, type TranscendGearAffixRoll, type TranscendGearItemConfig, uniqueEquips } from "@/data"
-import { translationsEn, translationsTc } from "@/data/d/translations.data"
 import { formatModeledAffixValue, getAffixModeledValues } from "@/utils/transcendence-gear"
 import { type GearAffixLine, getItemAffixLines, getUniqueAffixDetailRows } from "./display"
 
@@ -25,8 +24,6 @@ const translate = (key: string, options?: Record<string, unknown>) => {
     return key
 }
 const gameText = (text: string) => text
-/** 官方 TextMap 译名夹具：按语言包反查，未收录回退原文 */
-const packText = (pack: Record<string, string>) => (text: string) => pack[text] ?? text
 const affixById = (id: number) => affixes.find(affix => affix.id === id)!
 
 function roll(affixId: number, patch: Partial<TranscendGearAffixRoll> = {}): TranscendGearAffixRoll {
@@ -71,59 +68,47 @@ describe("getUniqueAffixDetailRows：建模行作用域标注", () => {
     })
 })
 
-describe("getUniqueAffixDetailRows：技能等级专属", () => {
-    it("180101（菲娜战技专属）：单行「战技技能等级 +N」，与 resolve 值一致（本词条无太古公式，正确值 +10）", () => {
+describe("getUniqueAffixDetailRows：技能等级专属（标准属性）", () => {
+    it("180101（菲娜战技专属）：单行「E技能等级 +10」，与 resolve 值一致（本词条无太古公式）", () => {
         const rows = getUniqueAffixDetailRows(affixById(180101), roll(180101, { rollLevel: 1 }), 2, translate, gameText)
 
         expect(rows).toHaveLength(1)
-        expect(rows[0].name).toBe("战技技能等级")
+        expect(rows[0].name).toBe("E技能等级")
+        expect(rows[0].key).toBe("attr:0:E技能等级")
         expect(rows[0].value).toBe(resolvedText(180101, { rollLevel: 1 }, 2))
         expect(rows[0].value).toBe("+10")
     })
 
-    it("180102（菲娜终结技专属）：name 为「终结技技能等级」；skillIds 同槽归并不重复成行", () => {
+    it("180102（菲娜终结技专属）：name 为「Q技能等级」；skillIds 同槽归并不重复成行", () => {
         const rows = getUniqueAffixDetailRows(affixById(180102), roll(180102, { rollLevel: 1 }), 2, translate, gameText)
 
         expect(rows).toHaveLength(1)
-        expect(rows[0].name).toBe("终结技技能等级")
+        expect(rows[0].name).toBe("Q技能等级")
         expect(rows[0].value).toBe("+10")
     })
 
-    it("多技能类型 → 多行（合成 skillTypes：Skill1 + Skill2）", () => {
+    it("多技能类型 → 多行标准属性（Skill1 + Skill2）", () => {
         const multi = { ...affixById(180101), addSkillLevel: { skillTypes: ["Skill1", "Skill2"] } }
         const rows = getUniqueAffixDetailRows(multi, roll(180101, { rollLevel: 1 }), 2, translate, gameText)
 
-        expect(rows.map(row => row.name)).toEqual(["战技技能等级", "终结技技能等级"])
+        expect(rows.map(row => row.name)).toEqual(["E技能等级", "Q技能等级"])
     })
 
-    it("技能等级名称取官方 TextMap 译名：zh-CN / zh-TW / en 与官方一致，不手写「战技」标签", () => {
+    it("名称取标准属性键：界面统一走 translation.json 的 E/Q/P技能等级 译名", () => {
         const zh = getUniqueAffixDetailRows(affixById(180101), roll(180101, { rollLevel: 1 }), 2, translate, gameText)
-        expect(zh[0].name).toBe("战技技能等级")
-        expect(zh[0].name).not.toBe("战技")
-
-        const tw = getUniqueAffixDetailRows(affixById(180101), roll(180101, { rollLevel: 1 }), 2, translate, packText(translationsTc))
-        expect(tw[0].name).toBe("戰技技能等級")
-
-        const en = getUniqueAffixDetailRows(affixById(180102), roll(180102, { rollLevel: 1 }), 2, translate, packText(translationsEn))
-        expect(en[0].name).toBe("Ultimate Skill Level")
+        expect(zh[0].name).toBe("E技能等级")
 
         const passive = { ...affixById(180101), addSkillLevel: { skillTypes: ["Passive"] } }
-        const enPassive = getUniqueAffixDetailRows(passive, roll(180101, { rollLevel: 1 }), 2, translate, packText(translationsEn))
-        expect(enPassive[0].name).toBe("Passive Skill Level")
+        const passiveRows = getUniqueAffixDetailRows(passive, roll(180101, { rollLevel: 1 }), 2, translate, gameText)
+        expect(passiveRows[0].name).toBe("P技能等级")
     })
 
-    it("未知技能类型回退原始类型名（不走手写标签）", () => {
-        const unknown = { ...affixById(180101), addSkillLevel: { skillTypes: ["Unknown"] } }
-        const rows = getUniqueAffixDetailRows(unknown, roll(180101, { rollLevel: 1 }), 2, translate, gameText)
-
-        expect(rows[0].name).toBe("Unknown")
-    })
-
-    it("skillIds 全部无法映射：输出「技能等级 +N」兜底行，不静默丢值", () => {
+    it("技能等级目标无法解析：不产出属性行，回退建模值", () => {
         const unresolved = { ...affixById(180101), addSkillLevel: { skillIds: [999999] } }
         const rows = getUniqueAffixDetailRows(unresolved, roll(180101, { rollLevel: 1 }), 2, translate, gameText)
 
-        expect(rows).toEqual([{ key: "skill:unresolved", name: "技能等级 +10", value: "" }])
+        expect(rows.map(row => row.name)).not.toContain("E技能等级")
+        expect(rows[0].name).toBe("技能独立增伤（字段标签限定：战技）")
     })
 
     it("技能等级优先于手写建模值：180101 不再输出「技能独立增伤」建模行", () => {
@@ -214,6 +199,7 @@ describe("TranscendGearAffixRow：专属行行为级断言（SSR 挂载）", () 
                 "zh-CN": {
                     translation: {
                         common: { effect_label: "效果:" },
+                        E技能等级: "战技技能等级",
                         "transcend-build": {
                             gear_unknown: "未知词条",
                             gear_roll_short: "档位",

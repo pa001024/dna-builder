@@ -2,9 +2,8 @@
 import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useGameText } from "@/composables/useGameText"
-import { getSkillLevelName } from "@/data"
+import { SKILL_LEVEL_ATTR_KEYS } from "@/data"
 import type { DnaSeasonAffix } from "@/data/d/dnaseasonequip.data"
-import { getAffixSkillLevelInfo } from "@/utils/transcend-gear/display"
 import { calculateAffixValue, formatCalcValue, getAffixAttrs } from "@/utils/transcendence-gear"
 
 const props = defineProps<{
@@ -20,12 +19,11 @@ const MAX_MASTERWORK = 10
 
 const totalLevel = computed(() => Math.max(props.affix.totalValueLevel, 1))
 const attrs = computed(() => getAffixAttrs(props.affix))
-/** 技能等级目标：Plan 3 `skillTypes`，Plan 4 `skillIds` 统一解析为展示用技能类型 */
-const skillInfo = computed(() => getAffixSkillLevelInfo(props.affix))
-const skillTypes = computed(() => skillInfo.value.skillTypes)
-const hasSkillLevel = computed(() => skillInfo.value.isSkillLevel)
 const hasNumericValue = computed(() => attrs.value.length > 0)
-const canCalculate = computed(() => hasNumericValue.value || hasSkillLevel.value)
+const canCalculate = computed(() => hasNumericValue.value)
+/** 技能等级三键是标准属性：仅用于补充最终等级的汇总钳制说明 */
+const SKILL_LEVEL_ATTR_KEY_SET = new Set<string>(SKILL_LEVEL_ATTR_KEYS)
+const hasSkillLevelAttr = computed(() => attrs.value.some(attr => SKILL_LEVEL_ATTR_KEY_SET.has(attr.attr)))
 
 const rollLevel = ref(totalLevel.value)
 const masterworkLevel = ref(0)
@@ -54,7 +52,7 @@ const result = computed(() =>
     })
 )
 
-/** 公式逐步输出；没有属性块时只用「技能等级 +N」表达 */
+/** 公式逐步输出；属性块统一按第一条属性格式化 */
 const steps = computed(() => {
     const attr = attrs.value[0]
     const format = (value: number) => (attr ? formatCalcValue(attr, value) : `${+value.toFixed(4)}`)
@@ -81,14 +79,7 @@ const steps = computed(() => {
     ]
 })
 
-/** 技能等级增量：太古取上限、最终精造再加，按整数展示 */
-const skillDelta = computed(() => Math.round(result.value.final))
-
 const finalText = computed(() => {
-    if (hasSkillLevel.value) {
-        return `+${skillDelta.value}`
-    }
-
     const attr = attrs.value[0]
 
     if (!attr) {
@@ -187,15 +178,8 @@ function reset(): void {
                 <span class="font-orbitron text-lg font-bold text-primary">{{ finalText }}</span>
             </div>
 
-            <p v-if="hasSkillLevel" class="text-[11px] leading-relaxed text-base-content/50" data-skill-level-note>
-                {{ $t("db-transcendence.gear.calc_skill_level", { value: skillDelta }) }}
-                <template v-if="skillTypes.length"> · {{ skillTypes.map(type => gt(getSkillLevelName(type) || type)).join(" / ") }}</template>
-            </p>
-            <p v-if="hasSkillLevel" class="text-[11px] leading-relaxed text-base-content/40">
+            <p v-if="hasSkillLevelAttr" class="text-[11px] leading-relaxed text-base-content/40">
                 {{ $t("db-transcendence.gear.calc_skill_clamp") }}
-            </p>
-            <p v-if="hasSkillLevel && !hasNumericValue" class="text-[11px] leading-relaxed text-base-content/40">
-                {{ $t("db-transcendence.gear.calc_plan3_note") }}
             </p>
             <p v-if="attrs.length" class="text-[11px] leading-relaxed text-base-content/40">
                 {{ attrs.map(attr => gt(attr.attr)).join(" · ") }}

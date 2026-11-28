@@ -7,6 +7,9 @@ import type {
     DnaSeasonUniqueEquip,
 } from "@/data/d/dnaseasonequip.data"
 import { affixes, craftTypes, inlays, slots, uniqueEquips } from "@/data/d/dnaseasonequip.data"
+import { isGearEffectToggleOn } from "@/data/effectLv"
+import { LeveledBuff } from "@/data/leveled"
+import { getAffixAttrEntries, resolveGearEffects } from "@/data/transcend"
 import type {
     TranscendAffixEffectMeta,
     TranscendAffixMapping,
@@ -18,9 +21,11 @@ import type {
 } from "@/data/transcendBuffs"
 import { TRANSCEND_BUFF_MAP, UNIQUE_AFFIX_MAP } from "@/data/transcendBuffs"
 import type { TranscendGearEntry } from "@/data/transcendGear"
+import { flattenEquippedGear, getTranscendSideGearGroup, type TranscendSlotGroup } from "@/data/transcendGear"
+import type { TranscendSettings } from "@/data/transcendSettings"
 import { cleanGameMarkup } from "@/utils/transcendence-display"
 
-/** 词缀分类 id → 界面文案键；上游 planName 是本地派生的中文字面值，不能直接渲染 */
+/** 词缀分类 id → 界面文案键（数据只存 plan id，文案走 i18n） */
 const PLAN_LABEL_KEYS: Record<number, string> = {
     1: "db-transcendence.gear.plan_1",
     2: "db-transcendence.gear.plan_2",
@@ -57,11 +62,6 @@ export const CRAFT_LABEL_KEYS: Record<number, string> = Object.fromEntries(
 )
 
 /** 技能类型 → 界面文案键 */
-const SKILL_TYPE_KEYS: Record<string, string> = {
-    Skill1: "db-transcendence.gear.skill_type_skill1",
-    Skill2: "db-transcendence.gear.skill_type_skill2",
-    Passive: "db-transcendence.gear.skill_type_passive",
-}
 
 /**
  * 槽型 → 装备位。上游 `CommonConst.DNASeasonEquipSlotIndex` 固定 16 位：
@@ -136,6 +136,57 @@ export function getAffixNote(affixId: number): string {
     return UNIQUE_AFFIX_MAP[affixId]?.note?.trim() ?? ""
 }
 
+/** 装备特效条件勾选项（Effect 二次勾选链路） */
+export interface GearEffectConditionOption {
+    /** 稳定键：词条 id + 效果下标 */
+    key: string
+    affixId: number
+    effectIndex: number
+    buff: LeveledBuff
+    checked: boolean
+}
+
+/**
+ * 收集某构筑位装备词条上带 `条件勾选` 的 BUFF，供 EFFECTS 区渲染二次勾选。
+ * 解析时忽略勾选状态，保证取消勾选后条目仍可见、可重新勾选。
+ * @param args 升华配置、条件勾选配置、构筑位与角色上下文
+ * @returns 可渲染的条件勾选项（按词条 / 效果下标去重）
+ */
+export function collectGearEffectConditions(args: {
+    transcend: TranscendSettings | null | undefined
+    effectConfig?: Record<string, number>
+    side?: TranscendSlotGroup
+    charId?: number
+    charElement?: string
+}): GearEffectConditionOption[] {
+    if (!args.transcend?.enabled) return []
+    const side = args.side ?? "main"
+    const gear = getTranscendSideGearGroup(args.transcend, side)
+    const flattened = flattenEquippedGear(Array.isArray(gear) ? gear : [])
+    const resolved = resolveGearEffects(flattened.entries, side, {
+        charId: args.charId,
+        charElement: args.charElement,
+        ignoreEffectToggles: true,
+    })
+    const seen = new Set<string>()
+    const options: GearEffectConditionOption[] = []
+    for (const sourced of resolved.buffs) {
+        if (!sourced.buff.条件勾选) continue
+        const effectIndex = sourced.buff.source?.effectIndex ?? sourced.effectIndex ?? 0
+        const key = `${sourced.id}:${effectIndex}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        options.push({
+            key,
+            affixId: sourced.id,
+            effectIndex,
+            buff: new LeveledBuff(sourced.buff, 1),
+            checked: isGearEffectToggleOn(args.effectConfig, sourced.id, effectIndex),
+        })
+    }
+    return options
+}
+
 /**
  * 读取词缀的效果事件参数（目标 / 触发 / 概率 / 持续 / 层数）。
  * @param affixId 词缀 id
@@ -146,21 +197,30 @@ export function getAffixEffectMeta(affixId: number): TranscendAffixEffectMeta | 
 }
 
 /**
- * 读取词缀的队友限定增益范式（跨侧注入由构筑层消费）。
+ * 读取词缀的队友限定增益范式：由被引用 BUFF 的 `条件.队友` 推导，配合词条的 `effect` 展示触发 / 持续。
  * @param affixId 词缀 id
- * @returns 未登记时为 undefined
+ * @returns 未登记 / 非队友 BUFF 时为 undefined
  */
 export function getAffixTeammateMeta(affixId: number): TranscendTeammateMeta | undefined {
-    return UNIQUE_AFFIX_MAP[affixId]?.team
+    const mapping = UNIQUE_AFFIX_MAP[affixId]
+    if (!mapping) return undefined
+    const condition = mapping.buffs.map(name => TRANSCEND_BUFF_MAP.get(name)?.条件).find(item => item?.队友 !== undefined)
+    if (!condition?.队友 || condition.队友 === "self") return undefined
+    return {
+        target: condition.队友,
+        trigger: mapping.effect?.trigger,
+        duration: mapping.effect?.duration,
+        stackScope: condition.叠加 ?? "per-source",
+        maxStacksPerSource: condition.每源上限 ?? 1,
+    }
 }
 
 /** 效果目标 → 界面文案键 */
 const AFFIX_TARGET_LABEL_KEYS: Record<TranscendAffixTarget, string> = {
     self: "db-transcendence.gear.target_self",
     summon: "db-transcendence.gear.target_summon",
-    "other-teammates": "db-transcendence.gear.target_other_teammates",
-    "all-teammates": "db-transcendence.gear.target_all_teammates",
-    "heal-target": "db-transcendence.gear.target_heal_target",
+    other: "db-transcendence.gear.target_other_teammates",
+    all: "db-transcendence.gear.target_all_teammates",
     enemy: "db-transcendence.gear.target_enemy",
 }
 
@@ -366,21 +426,18 @@ export function getModeledValueName(
 }
 
 /**
- * 词缀的建模数值摘要（仅无数据属性的词条）：名称按 labelKey / 游戏原文本地化。
+ * 词缀的建模数值摘要：名称按 labelKey / 游戏原文本地化。
+ * 属性词条同时带建模值时仍返回建模摘要（列表标题优先展示可读的效果口径）。
  * @param affix 词缀
  * @param translate 界面文案翻译函数（`$t`）
  * @param gameText 游戏原文翻译函数（`gt`）
- * @returns 展示文本；有数据属性或无建模数值时为空串
+ * @returns 展示文本；无建模数值时为空串
  */
 export function getAffixModeledSummary(
     affix: DnaSeasonAffix,
     translate: (key: string) => string,
     gameText: (text: string) => string
 ): string {
-    if (getAffixAttrs(affix).length) {
-        return ""
-    }
-
     return getAffixModeledValues(affix.id)
         .map(item => getModeledValueName(item, translate, gameText))
         .join(" · ")
@@ -414,6 +471,7 @@ const COVERAGE_TOKEN_KEYS: Record<string, string> = {
     增伤: "db-transcendence.gear.coverage.dmg_boost",
     属性穿透: "db-transcendence.gear.coverage.pen",
     技能伤害: "db-transcendence.gear.coverage.skill_dmg",
+    技能倍率乘数: "db-transcendence.gear.coverage.skill_multiplier",
     技能无视防御: "db-transcendence.gear.coverage.skill_def_ignore",
     无视防御: "db-transcendence.gear.coverage.def_ignore",
     技能独立增伤: "db-transcendence.gear.coverage.skill_indep_dmg",
@@ -489,7 +547,7 @@ const COVERAGE_TOKEN_KEYS: Record<string, string> = {
     "60% 概率": "db-transcendence.gear.coverage.chance_60",
     武器限定: "db-transcendence.gear.coverage.weapon_exclusive",
     "每轮 1 弹": "db-transcendence.gear.coverage.one_bullet_per_round",
-    技能系数改写未建模: "db-transcendence.gear.coverage.skill_coeff_not_additive",
+    子弹攻击倍率: "db-transcendence.gear.coverage.bullet_rate",
     炮台形态改动: "db-transcendence.gear.coverage.turret_form_changes",
 }
 
@@ -531,15 +589,6 @@ export function getPoolLabelKey(poolId: number | undefined): string {
  */
 export function getCraftLabelKey(craftId: number): string {
     return CRAFT_LABEL_KEYS[craftId] ?? ""
-}
-
-/**
- * 取技能类型的界面文案键。
- * @param skillType 上游技能类型（Skill1 / Skill2 / Passive）
- * @returns i18n 键
- */
-export function getSkillTypeLabelKey(skillType: string): string {
-    return SKILL_TYPE_KEYS[skillType] ?? skillType
 }
 
 /**
@@ -718,7 +767,8 @@ export function formatPlainRange(minValue: number, maxValue: number): string {
 }
 
 /**
- * 词缀的数值摘要：优先数据属性区间（exact 映射），无属性时回退权威建模数值；多行用 ` · ` 连接。
+ * 词缀的数值摘要：权威建模数值优先（专属词条的效果口径，与属性同名的镜像值除外），
+ * 无独立建模值时回退标准属性区间（含技能等级三键）；多行用 ` · ` 连接。
  * 传入翻译函数时，建模行输出「属性名（含 scope）+ 数值」，列表卡片可直接阅读；缺翻译函数时保持纯数值口径。
  * @param affix 词缀
  * @param translate 可选的界面文案翻译函数（`$t`）
@@ -727,22 +777,25 @@ export function formatPlainRange(minValue: number, maxValue: number): string {
  */
 export function getAffixValueHint(affix: DnaSeasonAffix, translate?: TranscendTranslate, gameText?: (text: string) => string): string {
     const attrs = getAffixAttrs(affix)
+    // 与属性同名的手写建模值只是同一数值的展示镜像，不重复占位
+    const attrNames = new Set(attrs.map(attr => attr.attr))
+    const modeled = getAffixModeledValues(affix.id).filter(item => !attrNames.has(item.name))
 
-    if (attrs.length) {
-        return attrs.map(attr => formatAffixRange(attr, affix.minValue, affix.maxValue)).join(" · ")
+    if (modeled.length) {
+        return modeled
+            .map(item => {
+                const value = formatModeledAffixValue(item)
+
+                if (!translate || !gameText) {
+                    return value
+                }
+
+                return `${getModeledValueName(item, translate, gameText)} ${value}`
+            })
+            .join(" · ")
     }
 
-    return getAffixModeledValues(affix.id)
-        .map(item => {
-            const value = formatModeledAffixValue(item)
-
-            if (!translate || !gameText) {
-                return value
-            }
-
-            return `${getModeledValueName(item, translate, gameText)} ${value}`
-        })
-        .join(" · ")
+    return attrs.map(attr => formatAffixRange(attr, affix.minValue, affix.maxValue)).join(" · ")
 }
 
 /**
@@ -983,11 +1036,12 @@ export function getGearSourceAffixType(
 
 /**
  * 词条的固定属性块（Plan 4 被动多为空）。
+ * 技能等级在数据层已归一化为 `E/Q/P技能等级`，与导出属性同口径返回。
  * @param affix 词条
  * @returns 属性列表
  */
 export function getAffixAttrs(affix: DnaSeasonAffix): DnaSeasonAffixAttr[] {
-    return affix.addAttrs ?? []
+    return getAffixAttrEntries(affix)
 }
 
 /**
@@ -1009,7 +1063,8 @@ export function getAffixInlays(affixId: number): DnaSeasonInlay[] {
 }
 
 /**
- * 专属 desc-only 词条：Plan 4 且只有描述、没有固定属性块，对应上游专属词缀的「效果」行。
+ * 专属 desc-only 词条：Plan 4 且只有描述、没有导出的固定属性块，对应上游专属词缀的「效果」行。
+ * 技能等级三键是展示侧标准属性（由 `addSkillLevel` 归一化），不改变本词条以效果文本作为标题的身份；
  * attr-only Plan 4（有属性、无描述）不在此列，仍展示官方属性摘要。
  * @param affix 词条
  * @returns 是描述型专属词条为 true

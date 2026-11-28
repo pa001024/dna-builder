@@ -38,7 +38,13 @@ import {
     weaponData,
     weaponMap,
 } from "@/data"
-import { createBuffSelectContext, isBuffSelectable, isModProvidedBuff, unionBuffSelectContexts } from "@/data/buffFilter"
+import {
+    createBuffSelectContext,
+    isAutoProvidedBuff,
+    isBuffSelectable,
+    isModProvidedBuff,
+    unionBuffSelectContexts,
+} from "@/data/buffFilter"
 import { isPetRelatedBuffName } from "@/data/petTrait"
 import { getSlotName, type TranscendAffixUiType } from "@/utils/transcendence-gear"
 
@@ -721,9 +727,9 @@ export interface TranscendBuffOption {
     description?: string
 }
 
-/** 是否是可进入选择器的手动 BUFF（排除魔灵 / 潜质相关与魔之楔提供） */
+/** 是否是可进入选择器的手动 BUFF（排除魔灵 / 潜质相关、魔之楔提供与装备自动提供的条目） */
 function isSelectableBuffData(buff: Buff): boolean {
-    return !isPetRelatedBuffName(buff.名称) && !isModProvidedBuff(buff)
+    return !isPetRelatedBuffName(buff.名称) && !isModProvidedBuff(buff) && !isAutoProvidedBuff(buff)
 }
 
 /**
@@ -739,7 +745,7 @@ function toBuffOption(buff: Buff, selected: Map<string, [string, number, number?
         buff,
         lv: saved?.[1] ?? Math.max(1, Math.round(buff.mx || 1)),
         coverage: saved?.[2] ?? 1,
-        limit: buff.限定,
+        limit: buff.条件?.角色,
         description: buff.描述,
     }
 }
@@ -779,16 +785,20 @@ export interface TranscendAssistBuffSource {
  */
 function getAssistBuffSourceSides(buff: Buff, settings: TranscendBuildSettings): TranscendSlotGroup[] {
     const sides: TranscendSlotGroup[] = []
+    const condition = buff.条件
     for (const side of ["assist1", "assist2"] as const) {
         const loadout = settings[side]
         const char = charMap.get(loadout.charId)
-        if (buff.限定) {
-            if (typeof buff.限定 === "number") {
-                if (loadout.charId === buff.限定) sides.push(side)
-                continue
-            }
-            const limitChar = charMap.get(buff.限定)
-            if (limitChar ? loadout.charId === limitChar.id : char?.属性 === buff.限定) sides.push(side)
+        if (condition?.角色 !== undefined) {
+            if (loadout.charId === condition.角色) sides.push(side)
+            continue
+        }
+        if (condition?.武器 !== undefined) {
+            if ([loadout.meleeWeapon, loadout.rangedWeapon].includes(condition.武器)) sides.push(side)
+            continue
+        }
+        if (condition?.属性 !== undefined) {
+            if (condition.属性 === "all" || char?.属性 === condition.属性) sides.push(side)
             continue
         }
         if (buff.id === undefined) continue
@@ -1120,10 +1130,7 @@ export function areAllTargetTalentsMaxed(levels: readonly [number, number][], in
  * @param includeUnreleasedStages 是否包含未开放阶段（理论值）
  * @returns 切换后的等级表（按节点 id 升序）
  */
-export function toggleAllTalentLevels(
-    levels: readonly [number, number][],
-    includeUnreleasedStages: boolean
-): [number, number][] {
+export function toggleAllTalentLevels(levels: readonly [number, number][], includeUnreleasedStages: boolean): [number, number][] {
     return areAllTargetTalentsMaxed(levels, includeUnreleasedStages) ? [] : getUnlockAllTalentLevels(levels, includeUnreleasedStages)
 }
 

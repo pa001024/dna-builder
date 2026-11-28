@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { cleanGameMarkup } from "../transcendence-display"
+import { cleanGameMarkup, getBuffDisplayName } from "../transcendence-display"
 
 describe("cleanGameMarkup 纯文本出口", () => {
     it("剥离白名单标签并保留文本", () => {
@@ -31,5 +31,45 @@ describe("cleanGameMarkup 纯文本出口", () => {
         expect(cleanGameMarkup(undefined)).toBe("")
         expect(cleanGameMarkup("")).toBe("")
         expect(cleanGameMarkup("普通文本 123")).toBe("普通文本 123")
+    })
+})
+
+describe("getBuffDisplayName 合成 BUFF 名称本地化", () => {
+    const gameText: Record<string, string> = {
+        项链: "Necklace",
+        典籍: "Tome",
+        P技能等级: "Passive Skill Level",
+        E技能等级: "Combat Skill Level",
+        攻击力: "ATK",
+        昂扬: "Ardor",
+    }
+    const sections: Record<string, string> = {
+        "transcend-build.section_gear": "Transcendence Gear",
+        "transcend-build.section_talent": "Transcendence Talents",
+    }
+    const gt = (text: string | undefined | null) => (text ? (gameText[text] ?? "") : "")
+    const section = (key: string) => sections[key] ?? key
+
+    it("升华装备：前缀走区块文案，槽型 / 属性名逐段翻译", () => {
+        expect(getBuffDisplayName("升华装备·项链·P技能等级", gt, section)).toBe("Transcendence Gear·Necklace·Passive Skill Level")
+        expect(getBuffDisplayName("升华装备·典籍·P技能等级", gt, section)).toBe("Transcendence Gear·Tome·Passive Skill Level")
+    })
+
+    it("多属性与升华天赋同口径", () => {
+        expect(getBuffDisplayName("升华装备·项链·E技能等级·P技能等级", gt, section)).toBe(
+            "Transcendence Gear·Necklace·Combat Skill Level·Passive Skill Level"
+        )
+        expect(getBuffDisplayName("升华天赋·攻击力", gt, section)).toBe("Transcendence Talents·ATK")
+    })
+
+    it("手写 / 普通名称：整体按游戏原文翻译，未收录原样返回", () => {
+        expect(getBuffDisplayName("升华·午后独立", gt, section)).toBe("升华·午后独立")
+        expect(getBuffDisplayName("昂扬", gt, section)).toBe("Ardor")
+        expect(getBuffDisplayName("未知文案", gt, section)).toBe("未知文案")
+        expect(getBuffDisplayName("", gt, section)).toBe("")
+    })
+
+    it("分段译文缺失时保留该段原文", () => {
+        expect(getBuffDisplayName("升华装备·未知槽位·P技能等级", gt, section)).toBe("Transcendence Gear·未知槽位·Passive Skill Level")
     })
 })

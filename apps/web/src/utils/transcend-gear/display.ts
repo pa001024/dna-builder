@@ -4,13 +4,10 @@ import {
     getCraftCosts,
     getGearCraftState,
     getMasterworkMax,
-    getSkillLevelIndex,
-    getSkillLevelName,
     getSlotBaseAffixId,
     resolveAffixValue,
     resolveInlayAffixId,
     resourceMap,
-    SKILL_LEVEL_SLOT_TYPES,
     type TranscendGearAffixRoll,
     type TranscendGearAffixSource,
     type TranscendGearCraftState,
@@ -31,6 +28,10 @@ import {
     quantizeAffixRangeValues,
 } from "@/utils/transcendence-gear"
 import { getBaseNameById, getCurrentSeasonId, getGearIconSrc, getUniqueEquipById } from "./catalog"
+
+/** 字段级倍率的建模行名称：不落面板属性，即使词条带固定属性也单独成行 */
+export const FIELD_RATE_VALUE_NAMES: ReadonlySet<string> = new Set(["技能倍率加数"])
+
 import { getAffixRollRange } from "./generation"
 
 /**
@@ -146,40 +147,6 @@ export interface AffixValuePresentation {
     gold: boolean
 }
 
-/** 技能等级词条解析结果：`skillTypes` 与 `skillIds` 统一判定（U58-fix） */
-export interface AffixSkillLevelInfo {
-    /** `skillTypes` 或 `skillIds` 任一非空 */
-    isSkillLevel: boolean
-    /** 展示用技能类型（去重）：显式类型在前，`skillIds` 按技能树槽位补 Skill1 / Skill2 / Passive */
-    skillTypes: string[]
-    /** 无法映射到技能槽位的 `skillIds`（不进入 chips，不影响其他 id 落槽） */
-    unresolvedSkillIds: number[]
-}
-
-/**
- * 解析词条的技能等级目标：Plan 3 用 `skillTypes`，1.8.7.1 起的 Plan 4 用 `skillIds`。
- * `skillIds` 复用数据层 `getSkillLevelIndex`（角色技能树顺序 + 子技能继承 + 协战排除），不维护第二套映射。
- * @param affix 词缀
- * @returns 统一判定、展示用技能类型与未映射 id
- */
-export function getAffixSkillLevelInfo(affix: DnaSeasonAffix): AffixSkillLevelInfo {
-    const skillIds = affix.addSkillLevel?.skillIds ?? []
-    const skillTypes: string[] = []
-    const addType = (type: string) => {
-        if (!skillTypes.includes(type)) skillTypes.push(type)
-    }
-    for (const type of affix.addSkillLevel?.skillTypes ?? []) addType(type)
-    const slotIndexes = new Set<number>()
-    const unresolvedSkillIds: number[] = []
-    for (const skillId of skillIds) {
-        const index = getSkillLevelIndex(skillId)
-        if (index === undefined) unresolvedSkillIds.push(skillId)
-        else slotIndexes.add(index)
-    }
-    for (const index of [...slotIndexes].sort((left, right) => left - right)) addType(SKILL_LEVEL_SLOT_TYPES[index])
-    return { isSkillLevel: skillTypes.length > 0 || skillIds.length > 0, skillTypes, unresolvedSkillIds }
-}
-
 /**
  * 计算一条词缀的最终值文本与金色判定。
  * `Base` 取太古基数（MaxValue × AncientFunc，缺公式时为 MaxValue）或档位基础值，`Value` 为精锻 / 最终精锻后的最终值；
@@ -197,17 +164,16 @@ export function getAffixValuePresentation(
     fine = false
 ): AffixValuePresentation {
     const attrs = getAffixAttrs(affix)
-    const skillLevel = getAffixSkillLevelInfo(affix)
-    if (!attrs.length && !skillLevel.isSkillLevel) return { valueText: "", gold: false }
+    if (!attrs.length) return { valueText: "", gold: false }
     const result = resolveAffixValue(affix, { slotId, ...roll })
-    const valueText = skillLevel.isSkillLevel ? `+${Math.round(result.final)}` : formatAffixDisplayValue(attrs[0], result.final, { fine })
+    const valueText = formatAffixDisplayValue(attrs[0], result.final, { fine })
     // 太古基数 = MaxValue × AncientFunc；缺 AncientFunc 时仍是 MaxValue（上游 `ApplyFunc(nil, MaxValue)`）
     const baseValue = roll.ancient ? result.afterAncient : result.rolled
     return { valueText, gold: result.final !== baseValue }
 }
 
 /**
- * 按属性 / 技能类型格式化一条词缀的最终值。
+ * 按属性格式化一条词缀的最终值。
  * @param affix 词缀
  * @param roll 词缀 roll
  * @param slotId 装备位（解析器需要，纯展示不影响数值）
@@ -229,15 +195,16 @@ export interface GearAffixDetailRow {
 }
 
 /**
- * 暗金专属词条的属性明细行：技能等级按规范名（战技技能等级 / 终结技技能等级 / 被动技能等级）的官方译名 + `+N`，
- * 数据属性按属性名 + 结算值，无数据属性时按手写建模行名称 + 值。
+ * 暗金专属词条的属性明细行：固定属性（含技能等级三键）按标准属性名 + 结算值，
+ * 无数据属性时按手写建模行名称 + 值。
+ * 技能等级已归一化为 `E/Q/P技能等级`，不再按技能类型单开行。
  * 仅服务被 `uniqueEquips` 引用的 Plan 4 专属词条：宝石等非专属 Plan 4 词条直接返回空数组。
  * `slotId` 仅为解析器入参前向兼容，数据层 `resolveAffixValue` 当前不读取，默认 0 不产生数值偏差。
  * @param affix 词缀（专属行）
  * @param roll 词缀 roll（太古 / 精锻 / 最终精锻已含在结算值内）
  * @param slotId 装备位（前向兼容，不参与当前结算）
- * @param translate 界面文案翻译函数（技能等级兜底文案，支持插值参数）
- * @param gameText 游戏原文翻译函数（属性名 / 规范名 / 建模行名）
+ * @param translate 界面文案翻译函数（建模行名称，支持插值参数）
+ * @param gameText 游戏原文翻译函数（属性名 / 建模行名）
  * @returns 明细行；非专属或无展示内容时为空数组
  */
 export function getUniqueAffixDetailRows(
@@ -248,27 +215,27 @@ export function getUniqueAffixDetailRows(
     gameText: (text: string) => string
 ): GearAffixDetailRow[] {
     if (affix.plan !== 4 || !getAffixUniqueEquips(affix.id).length) return []
-    const skillLevel = getAffixSkillLevelInfo(affix)
     const attrs = getAffixAttrs(affix)
     const modeled = getAffixModeledValues(affix.id)
-    if (!skillLevel.isSkillLevel && !attrs.length && !modeled.length) return []
+    if (!attrs.length && !modeled.length) return []
     const resolved = resolveAffixValue(affix, { slotId, ...roll })
-    if (skillLevel.isSkillLevel) {
-        const final = Math.round(resolved.final)
-        // 技能 id 全部无法映射时仍要出值：复用手写计算器的「技能等级 +N」兜底文案
-        if (!skillLevel.skillTypes.length) {
-            return [{ key: "skill:unresolved", name: translate("db-transcendence.gear.calc_skill_level", { value: final }), value: "" }]
-        }
-        const value = `+${final}`
-        // 名称走数据层唯一规范名 → 官方译名；未知类型回退原始类型名，不发明文案
-        return skillLevel.skillTypes.map(type => ({ key: `skill:${type}`, name: gameText(getSkillLevelName(type) || type), value }))
-    }
     if (attrs.length) {
-        return attrs.map((attr, index) => ({
+        const rows: GearAffixDetailRow[] = attrs.map((attr, index) => ({
             key: `attr:${index}:${attr.attr}`,
             name: gameText(attr.attr),
             value: formatAffixValue(attr, resolved.final),
         }))
+        // 字段级倍率是独立的伤害机制（非面板属性），即使词条带技能等级也单独成行；
+        // 其余建模属性仍遵循「固定属性优先，技能等级存在时不重复展示」的既有口径。
+        for (const [index, item] of modeled.entries()) {
+            if (!FIELD_RATE_VALUE_NAMES.has(item.name)) continue
+            rows.push({
+                key: `modeled:${index}:${item.name}`,
+                name: getModeledValueName(item, translate, gameText),
+                value: formatModeledAffixValue(item),
+            })
+        }
+        return rows
     }
     return modeled.map((item, index) => ({
         key: `modeled:${index}:${item.name}`,
@@ -282,8 +249,7 @@ export function getUniqueAffixDetailRows(
  * 官方 tips 的方括号内不带 `+` 前缀，`%` 落在括号外。
  * 区间两端由数据层 `resolveAffixValue` 解析，再按上游 `FormatAffixAttrRangeValue` 量化
  * （先 0.5 步进；百分比两端同桶时才切 0.05 细精度）。
- * 强度缺失、区间塌缩或无可展示属性时为空串；
- * 固定值技能等级词条（Plan 4 `min === max`，强度不改变数值）按上游 AddSkillLevel 口径输出 `[v~v]`。
+ * 强度缺失、区间塌缩或无可展示属性时为空串（技能等级三键与普通固定属性同口径）。
  * @param affix 词缀
  * @param equipBaseScore 强度 1-50
  * @param slotId 装备位（解析器需要，纯展示不影响数值）
@@ -293,21 +259,12 @@ export function getAffixStrengthRangeText(affix: DnaSeasonAffix, equipBaseScore:
     const strength = Math.round(Number(equipBaseScore) || 0)
     if (strength <= 0) return ""
     const attrs = getAffixAttrs(affix)
-    const skillLevel = getAffixSkillLevelInfo(affix)
-    if (!attrs.length && !skillLevel.isSkillLevel) return ""
+    if (!attrs.length) return ""
     const range = getAffixRollRange(affix, strength)
     const entry = { affixId: affix.id, slotId, masterworkLevel: 0, ancient: false, finalMasterwork: false }
-    if (range.min === range.max) {
-        // 固定值技能等级词条：强度档位塌缩但数值本身固定，上游 `FormatEquipmentAffixRangeValueText` 仍输出 [v~v]
-        if (!attrs.length && affix.minValue === affix.maxValue) {
-            const value = Math.round(resolveAffixValue(affix, { ...entry, rollLevel: range.min }).final)
-            return `[${value}~${value}]`
-        }
-        return ""
-    }
+    if (range.min === range.max) return ""
     const lower = resolveAffixValue(affix, { ...entry, rollLevel: range.min }).final
     const upper = resolveAffixValue(affix, { ...entry, rollLevel: range.max }).final
-    if (!attrs.length) return `[${Math.round(lower)}~${Math.round(upper)}]`
     const rangeValues = quantizeAffixRangeValues(attrs[0], lower, upper)
     const unit = rangeValues.percent ? "%" : ""
 
@@ -607,7 +564,7 @@ export function getGearSocketPointStyle(gemId: number | undefined): 3 | 4 {
 }
 
 /**
- * 词缀行标题（保留富文本标签，调用方用 `TranscendRichText` 渲染）。
+ * 词缀行标题（保留富文本标签，调用方用 `RichText` 渲染）。
  * 专属 desc-only 显示「效果:」+ 原文；其余按摘要分段，最后回退描述原文；未知词条用未知文案。
  * @param affix 词缀；数据缺失时 undefined
  * @param summaryParts 词缀摘要分段（待翻译原文）

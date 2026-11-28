@@ -4,8 +4,11 @@
  * versions.json 条目与包内 manifest.json 都带 major；改动数据包格式（读包侧按旧结构解析会崩）
  * 时把这个值加一。抓取侧只接受 major <= 当前值的包，新格式包由新版应用/SDK 消费，老版本自动
  * 跳过，从而向前兼容。加字段是纯 additive，老版本读包忽略未知字段，不受影响。
+ *
+ * 5：升华手写 BUFF 改为条件型语义（`条件.队友 / 条件.属性 / 条件.叠加`），
+ *    移除旧的 `限定` 元素门控与 `UNIQUE_AFFIX_MAP.team` 元数据。
  */
-export const DATA_PACK_FORMAT_MAJOR = 4
+export const DATA_PACK_FORMAT_MAJOR = 5
 
 /**
  * 历史分割线：1.6.208.7 把 MOD 数值挪进 `加成`（dict），旧读包侧会把 dict 当数值除而崩溃。

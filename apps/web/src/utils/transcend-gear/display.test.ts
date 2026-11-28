@@ -9,11 +9,11 @@ import {
     type TranscendGearItemConfig,
     uniqueEquips,
 } from "@/data"
+import { getAffixAttrs } from "@/utils/transcendence-gear"
 import { getCurrentSeasonId } from "./catalog"
 import {
     GEAR_LINE_MARK_COLORS,
     getAffixFinalValueText,
-    getAffixSkillLevelInfo,
     getAffixStrengthRangeText,
     getAffixValuePresentation,
     getAncientGearLineCount,
@@ -515,8 +515,8 @@ describe("全档位标签条件 hasTierRange", () => {
         expect(hasTierRange(affixById(2001))).toBe(false)
     })
 
-    it("手写建模（Plan 3 技能等级无属性块）不显示", () => {
-        expect(hasTierRange(affixById(1038))).toBe(false)
+    it("技能等级三键按标准属性计入：Plan 3 档位区间显示", () => {
+        expect(hasTierRange(affixById(1038))).toBe(true)
     })
 
     it("非 Plan 2/3 且区间塌缩为单值时不显示", () => {
@@ -524,40 +524,47 @@ describe("全档位标签条件 hasTierRange", () => {
     })
 })
 
-describe("技能等级词条展示（U58-fix：skillTypes / skillIds 统一口径）", () => {
+describe("技能等级词条展示（标准属性：E/Q/P技能等级）", () => {
     const affixById = (id: number) => affixes.find(entry => entry.id === id)!
+    const skillAttrKey = (type: string) => ({ Skill1: "E技能等级", Skill2: "Q技能等级", Passive: "P技能等级" })[type]!
 
-    it("Plan 4 skillIds：+10、槽位正确、固定值强度区间 [10~10]", () => {
+    it("Plan 4 skillIds：归一化为标准属性、值 +10，固定值不生成强度区间", () => {
         const cases = [
-            { id: 110201, type: "Skill1", unresolved: [] as number[] },
-            { id: 180101, type: "Skill1", unresolved: [180112] },
-            { id: 310201, type: "Skill2", unresolved: [] as number[] },
-            { id: 310202, type: "Passive", unresolved: [] as number[] },
+            { id: 110201, type: "Skill1" },
+            { id: 180101, type: "Skill1" },
+            { id: 310201, type: "Skill2" },
+            { id: 310202, type: "Passive" },
         ]
         for (const item of cases) {
             const affix = affixById(item.id)
-            const info = getAffixSkillLevelInfo(affix)
-            expect(info.isSkillLevel, `${item.id}`).toBe(true)
-            expect(info.skillTypes, `${item.id}`).toEqual([item.type])
-            expect(info.unresolvedSkillIds, `${item.id}`).toEqual(item.unresolved)
+            // 与角色属性面板同口径的标准属性键
+            expect(
+                getAffixAttrs(affix).map(attr => attr.attr),
+                `${item.id}`
+            ).toEqual([skillAttrKey(item.type)])
             expect(getAffixFinalValueText(affix, roll(item.id, { rollLevel: 1 })), `${item.id}`).toBe("+10")
-            expect(getAffixStrengthRangeText(affix, 50), `${item.id}`).toBe("[10~10]")
-            expect(getAffixStrengthRangeText(affix, 10), `${item.id}`).toBe("[10~10]")
+            // 固定值属性与普通 addAttrs 同口径：强度塌缩不显示区间
+            expect(getAffixStrengthRangeText(affix, 50), `${item.id}`).toBe("")
+            expect(getAffixStrengthRangeText(affix, 10), `${item.id}`).toBe("")
         }
     })
 
-    it("1.8.7.1 全部 14 条 Plan 4 skillIds 词条：至少映射一个槽位、+10、区间非空", () => {
+    it("1.8.7.1 全部 14 条 Plan 4 skillIds 词条：都产出标准技能等级属性且值 +10", () => {
+        const skillAttrKeys = new Set(["E技能等级", "Q技能等级", "P技能等级"])
         const plan4Skill = affixes.filter(affix => affix.plan === 4 && (affix.addSkillLevel?.skillIds?.length ?? 0) > 0)
         expect(plan4Skill).toHaveLength(14)
         for (const affix of plan4Skill) {
-            const info = getAffixSkillLevelInfo(affix)
-            expect(info.skillTypes.length, `${affix.id}`).toBeGreaterThan(0)
+            const attrs = getAffixAttrs(affix)
+            expect(attrs.length, `${affix.id}`).toBeGreaterThan(0)
+            expect(
+                attrs.every(attr => skillAttrKeys.has(attr.attr)),
+                `${affix.id}`
+            ).toBe(true)
             expect(getAffixFinalValueText(affix, roll(affix.id)), `${affix.id}`).toBe("+10")
-            expect(getAffixStrengthRangeText(affix, 50), `${affix.id}`).toBe("[10~10]")
         }
     })
 
-    it("Plan 3 skillTypes 不回归：Skill1 / Skill2 / Passive、+N、档位区间保持原口径", () => {
+    it("Plan 3 skillTypes：标准属性 +N，档位区间与普通属性同口径", () => {
         const cases = [
             { id: 1038, type: "Skill1" },
             { id: 1039, type: "Skill2" },
@@ -565,10 +572,7 @@ describe("技能等级词条展示（U58-fix：skillTypes / skillIds 统一口�
         ]
         for (const item of cases) {
             const affix = affixById(item.id)
-            const info = getAffixSkillLevelInfo(affix)
-            expect(info.isSkillLevel).toBe(true)
-            expect(info.skillTypes).toEqual([item.type])
-            expect(info.unresolvedSkillIds).toEqual([])
+            expect(getAffixAttrs(affix).map(attr => attr.attr)).toEqual([skillAttrKey(item.type)])
             expect(getAffixFinalValueText(affix, roll(item.id, { rollLevel: 1 }))).toBe("+1")
             expect(getAffixFinalValueText(affix, roll(item.id, { rollLevel: 5 }))).toBe("+5")
             expect(getAffixStrengthRangeText(affix, 10)).toBe("[1~2]")
@@ -577,27 +581,21 @@ describe("技能等级词条展示（U58-fix：skillTypes / skillIds 统一口�
         }
     })
 
-    it("两者都缺：不算技能等级词条，不显示 +N / 区间", () => {
+    it("无技能等级目标：不算标准属性，不显示 +N / 区间", () => {
         const affix = affixById(150401)
-        expect(getAffixSkillLevelInfo(affix)).toEqual({ isSkillLevel: false, skillTypes: [], unresolvedSkillIds: [] })
+        expect(getAffixAttrs(affix)).toEqual([])
         expect(getAffixFinalValueText(affix, roll(affix.id))).toBe("")
         expect(getAffixStrengthRangeText(affix, 50)).toBe("")
     })
 
-    it("两者并存：类型去重合并；全部 id 无法映射时仍显示 +N", () => {
+    it("skillTypes 与 skillIds 并存：同槽只产出一个标准属性；无法映射的目标不臆造槽位", () => {
         const base = affixById(110201)
-        const merged = getAffixSkillLevelInfo({ ...base, addSkillLevel: { skillTypes: ["Skill2", "Skill1"], skillIds: [110201, 999999] } })
-        expect(merged.isSkillLevel).toBe(true)
-        expect(merged.skillTypes).toEqual(["Skill2", "Skill1"])
-        expect(merged.unresolvedSkillIds).toEqual([999999])
+        const merged = getAffixAttrs({ ...base, addSkillLevel: { skillTypes: ["Skill2", "Skill1"], skillIds: [110201, 999999] } })
+        expect(merged.map(attr => attr.attr)).toEqual(["E技能等级", "Q技能等级"])
 
         const noneMapped = { ...base, id: 999998, addSkillLevel: { skillIds: [999999] } }
-        const info = getAffixSkillLevelInfo(noneMapped)
-        expect(info.isSkillLevel).toBe(true)
-        expect(info.skillTypes).toEqual([])
-        expect(info.unresolvedSkillIds).toEqual([999999])
-        expect(getAffixFinalValueText(noneMapped, roll(999998))).toBe("+10")
-        expect(getAffixStrengthRangeText(noneMapped, 50)).toBe("[10~10]")
+        expect(getAffixAttrs(noneMapped)).toEqual([])
+        expect(getAffixFinalValueText(noneMapped, roll(999998))).toBe("")
     })
 
     it("构筑词缀行（专属来源）：unique 行 valueText = +10，专属行不生成强度区间", () => {

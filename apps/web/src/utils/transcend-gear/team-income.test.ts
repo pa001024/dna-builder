@@ -255,7 +255,7 @@ function totalOfSnapshot(
 
 /**
  * synthetic 纯队友词条：临时注册词条 / 映射 / BUFF，结束后逐项恢复。
- * 真实数据里可装的 other-teammates 词条只有 2015（协战槽），主控侧规则用本夹具验证。
+ * 真实数据里可装的 other 词条只有 2015（协战槽），主控侧规则用本夹具验证。
  * @param run 使用注入数据的回调
  * @returns 回调结果
  */
@@ -267,7 +267,6 @@ function withSyntheticTeammateAffix<T>(run: () => T): T {
         maxValue: 1,
         totalValueLevel: 1,
         desc: "测试：释放终结技后使其他队友获得昂扬",
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     } as (typeof affixes)[number]
     const buffName = "测试·合成队友昂扬"
@@ -276,9 +275,12 @@ function withSyntheticTeammateAffix<T>(run: () => T): T {
     UNIQUE_AFFIX_MAP[SYNTH_TEAMMATE_ID] = {
         buffs: [buffName],
         status: "handwritten",
-        team: { target: "other-teammates", trigger: "ultimate", duration: -1, stackScope: "per-source", maxStacksPerSource: 1 },
     }
-    TRANSCEND_BUFF_MAP.set(buffName, { 名称: buffName, attr: { 昂扬: 1 } })
+    TRANSCEND_BUFF_MAP.set(buffName, {
+        名称: buffName,
+        attr: { 昂扬: 1 },
+        条件: { 队友: "other", 属性: "all", 叠加: "per-source" },
+    })
     try {
         return run()
     } finally {
@@ -522,7 +524,7 @@ describe("U137 专属组件抑制在团队快照路径生效", () => {
         setGear(settings, { assist1Gear: gear })
         const context = createTranscendGainContext({ settings, charId: MAIN_ID })
         const candidates = createAffixIncomeCandidates(item, { charId: FU_SHU_ID })
-        const componentKey = "unique-component:240101:skill:Skill2"
+        const componentKey = "unique-component:240101:attr:0:Q技能等级"
 
         expect(candidates.map(candidate => candidate.key)).toContain(componentKey)
         const result = await requestAffixIncomes({
@@ -542,7 +544,7 @@ describe("U137 专属组件抑制在团队快照路径生效", () => {
 
         // suppress 透传到协战自身构筑：技能等级被隔离后该侧伤害下降
         const plain = totalOfSnapshot(context, "assist1", gear)
-        const team = context.buildTeamSnapshots!("assist1", gear, { suppress: { affixId: 240101, skillLevel: true } })!
+        const team = context.buildTeamSnapshots!("assist1", gear, { suppress: { affixId: 240101, attrs: ["Q技能等级"] } })!
         const suppressed = calculateTeamSnapshotDamage(team.sides.map(entry => entry.build)).damage!
         expect(plain).toBeGreaterThan(suppressed)
     })

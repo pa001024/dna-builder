@@ -7,20 +7,17 @@ import {
     LeveledChar,
     LeveledSkill,
     mergeTranscendSkillReplacement,
-    resolveAffixValue,
     type Skill,
     TRANSCEND_SKILL_REPLACEMENTS,
 } from "@/data"
 import { charMap, resourceMap, weaponMap } from "@/data/d"
 import type { DnaSeasonAffix, DnaSeasonUniqueEquip } from "@/data/d/dnaseasonequip.data"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
-import { getAffixSkillLevelInfo } from "@/utils/transcend-gear/display"
 import { cleanGameMarkup } from "@/utils/transcendence-display"
 import {
     ASSIST_SLOT_IDS,
     formatAffixRange,
     formatModeledAffixValue,
-    formatPlainRange,
     getAffixAttrs,
     getAffixEffectMeta,
     getAffixEffectText,
@@ -38,12 +35,11 @@ import {
     getModeledValueName,
     getPlanLabelKey,
     getPoolLabelKey,
-    getSkillTypeLabelKey,
     getSlotName,
     isEffectOnlyAffix,
 } from "@/utils/transcendence-gear"
+import RichText from "./RichText.vue"
 import SkillFields from "./SkillFields.vue"
-import TranscendRichText from "./transcend-build/TranscendRichText.vue"
 
 const props = defineProps<{
     /** 当前词条 */
@@ -57,15 +53,6 @@ const { gt } = useGameText()
 
 const attrs = computed(() => getAffixAttrs(props.affix))
 const hasAttrs = computed(() => attrs.value.length > 0)
-/** 显式技能类型（Plan 3）：标题口径保持 Skill1 / Skill2 / Passive */
-const explicitSkillTypes = computed(() => props.affix.addSkillLevel?.skillTypes ?? [])
-const explicitSkillTypeText = computed(() => explicitSkillTypes.value.map(type => t(getSkillTypeLabelKey(type))).join(" / "))
-/** 技能等级目标：`skillTypes` 或 `skillIds` 统一解析（U58-fix），`skillIds` 复用数据层技能树映射 */
-const skillInfo = computed(() => getAffixSkillLevelInfo(props.affix))
-const skillTypes = computed(() => skillInfo.value.skillTypes)
-const hasSkillLevel = computed(() => skillInfo.value.isSkillLevel)
-/** 技能类型文案；标题已包含时不在效果区重复 */
-const skillTypeText = computed(() => skillTypes.value.map(type => t(getSkillTypeLabelKey(type))).join(" / "))
 
 /** 技能 id → 官方名称（角色技能表反查；取不到时模板回退 CopyID） */
 const skillNameMap = computed(() => {
@@ -200,7 +187,7 @@ const effectText = computed(() => getAffixEffectText(props.affix, gt))
 const effectMarkup = computed(() => (isEffectOnlyAffix(props.affix) ? gt(props.affix.desc) : ""))
 const isEffectOnly = computed(() => isEffectOnlyAffix(props.affix))
 
-/** 标题：唯一装名 > 专属效果文本 > 属性 / 建模属性 / 技能类型 > 方案名 */
+/** 标题：唯一装名 > 专属效果文本 > 属性 / 建模属性 > 方案名 */
 const title = computed(() => {
     if (props.unique) {
         return gt(props.unique.name)
@@ -218,22 +205,15 @@ const title = computed(() => {
         return modeledValues.value.map(item => getModeledValueName(item, t, gt)).join(" · ")
     }
 
-    if (explicitSkillTypes.value.length) {
-        return explicitSkillTypeText.value
-    }
-
     return t(getPlanLabelKey(props.affix.plan))
 })
-
-/** 标题已用技能类型时，效果区不再重复 */
-const showSkillTypes = computed(() => skillTypes.value.length > 0 && title.value !== skillTypeText.value)
 
 const desc = computed(() => cleanGameMarkup(gt(props.affix.desc)))
 /** 描述区富文本（保留白名单标签） */
 const descMarkup = computed(() => gt(props.affix.desc))
 
-/** 描述区与标题二选一：affix 路由的 desc-only 标题已承载效果文本，不再重复描述 */
-const showDesc = computed(() => Boolean(desc.value) && (!isEffectOnly.value || Boolean(props.unique)))
+/** 描述区与标题去重：标题已承载同一标准属性名时不再重复；affix 路由的 desc-only 标题已承载效果文本 */
+const showDesc = computed(() => Boolean(desc.value) && desc.value !== title.value && (!isEffectOnly.value || Boolean(props.unique)))
 
 const planLabel = computed(() => t(getPlanLabelKey(props.affix.plan)))
 
@@ -251,8 +231,8 @@ const poolLabel = computed(() => {
     return key ? t(key) : ""
 })
 
-/** 可计算入口：有数据属性或技能等级词条 */
-const canCalculate = computed(() => hasAttrs.value || hasSkillLevel.value)
+/** 可计算入口：有标准属性（技能等级三键同口径） */
+const canCalculate = computed(() => hasAttrs.value)
 
 /** 计算器可编辑项：没有档位与倍率函数时滑条/勾选框全部无效，数值已在属性区展示 */
 const calculatorEditable = computed(
@@ -265,24 +245,6 @@ const calculatorEditable = computed(
 
 /** 固定值词条不展示计算器 */
 const showCalculator = computed(() => canCalculate.value && calculatorEditable.value)
-
-/** 技能等级最终值（满档）：固定值词条没有计算器时在效果区直接展示 +N */
-const skillLevelValue = computed(() =>
-    Math.round(
-        resolveAffixValue(props.affix, {
-            affixId: props.affix.id,
-            slotId: 0,
-            rollLevel: Math.max(1, Math.round(props.affix.totalValueLevel || 1)),
-            masterworkLevel: 0,
-            ancient: false,
-            finalMasterwork: false,
-        }).final
-    )
-)
-const showSkillLevelValue = computed(() => hasSkillLevel.value && !calculatorEditable.value)
-
-/** 无属性块时（Plan 3 技能等级）直接展示原始下限/上限，非随机值只显示单值 */
-const rawRangeText = computed(() => formatPlainRange(props.affix.minValue, props.affix.maxValue))
 
 /** 手写建模口径：partial / included / excluded 均由手写 BUFF 表给出 */
 const modeling = computed(() => getAffixModeling(props.affix.id))
@@ -450,7 +412,7 @@ const inlaySources = computed(() =>
     }),
 )
 
-/** 数值公式行：属性区已展示范围时不重复；技能等级的数值范围与 Roll 档位同值，只保留一行 */
+/** 数值公式行：属性区已展示范围时不重复；技能等级三键与普通属性同口径 */
 const formulaRows = computed(() => {
     if (!canCalculate.value) {
         return []
@@ -458,9 +420,7 @@ const formulaRows = computed(() => {
 
     const rows: { key: string; labelKey: string; value: string; mono?: boolean }[] = []
 
-    if (!hasAttrs.value) {
-        rows.push({ key: "range", labelKey: "db-transcendence.gear.value_range", value: rawRangeText.value })
-    } else if (props.affix.totalValueLevel > 1) {
+    if (props.affix.totalValueLevel > 1) {
         rows.push({ key: "roll", labelKey: "db-transcendence.gear.roll_range", value: `1–${props.affix.totalValueLevel}` })
     }
 
@@ -545,7 +505,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                             class="group inline-flex min-w-0 items-center gap-1.5 text-xl leading-tight font-bold tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
                             <span class="wrap-break-word">
-                                <TranscendRichText v-if="effectMarkup && !unique" :text="`${t('common.effect_label')}${effectMarkup}`" />
+                                <RichText v-if="effectMarkup && !unique" :text="`${t('common.effect_label')}${effectMarkup}`" />
                                 <template v-else>{{ title }}</template>
                             </span>
                         </SRouterLink>
@@ -572,7 +532,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
         <!-- 描述：Plan 4 被动与技能等级词条都有文案；desc-only 标题已承载效果文本时不再重复 -->
         <section v-if="showDesc" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('common.description')" />
-            <p class="text-sm leading-relaxed text-base-content/80"><TranscendRichText :text="descMarkup" /></p>
+            <p class="text-sm leading-relaxed text-base-content/80"><RichText :text="descMarkup" /></p>
         </section>
 
         <!-- 固定属性块：无属性数值与手写建模数值时不渲染 -->
@@ -633,25 +593,13 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             <span class="text-base-content/45">{{ $t("db-transcendence.gear.notes") }}：</span>{{ noteText }}
         </p>
 
-        <!-- 被动信息：Plan 4 专属 -->
+        <!-- 效果信息：激活技能 / 技能替换（技能等级已归入属性数值的标准属性） -->
         <section
-            v-if="(isPlan4 && (affix.passiveEffectId || activateRows.length || replacementRows.length)) || showSkillTypes || showSkillLevelValue"
+            v-if="isPlan4 && (activateRows.length || replacementRows.length)"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
             <SectionHeader no-animate compact kicker="EFFECT" :title="$t('db-transcendence.gear.effect_info')" />
             <div class="space-y-1.5">
-                <div
-                    v-if="showSkillLevelValue"
-                    class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
-                    data-skill-level
-                >
-                    <span class="text-[11px] text-base-content/60">{{ $t("db-transcendence.gear.skill_level") }}</span>
-                    <span class="font-orbitron text-[13px] font-semibold text-primary" data-skill-level-value>+{{ skillLevelValue }}</span>
-                </div>
-                <div v-if="affix.passiveEffectId" class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5">
-                    <span class="text-[11px] text-base-content/60">{{ $t("db-transcendence.gear.passive_effect") }}</span>
-                    <CopyID :id="affix.passiveEffectId" />
-                </div>
                 <div
                     v-for="row in activateRows"
                     :key="row.fromId"
@@ -700,22 +648,6 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                     </p>
                     <SkillFields v-if="row.skill" :skill="row.skill" />
                 </div>
-                <div
-                    v-if="showSkillTypes"
-                    class="flex flex-wrap items-center gap-1.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
-                    data-skill-types
-                >
-                    <span class="mr-1 text-[11px] text-base-content/60">{{ $t("db-transcendence.gear.skill_types") }}</span>
-                    <span
-                        v-for="type in skillTypes"
-                        :key="type"
-                        class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[11px] text-base-content/70"
-                        data-skill-type-chip
-                        :data-skill-type="type"
-                    >
-                        {{ $t(getSkillTypeLabelKey(type)) }}
-                    </span>
-                </div>
             </div>
         </section>
 
@@ -731,7 +663,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                 >
                     <span class="size-6 shrink-0 overflow-hidden rounded-xs bg-linear-15" :class="getRarityGradientClass(5)">
                         <ImageFallback :src="char.iconUrl" :alt="char.name" class="size-6 object-cover object-top">
-                            <img src="/imgs/webp/T_Head_Empty.webp" :alt="char.name" class="size-6 object-cover object-top" />
+                            <img :src="'/imgs/webp/T_Head_Empty.webp'" :alt="char.name" class="size-6 object-cover object-top" />
                         </ImageFallback>
                     </span>
                     <span v-if="char.name" class="text-[12px] text-base-content/75 transition-colors duration-150 group-hover:text-primary">{{ char.name }}</span>

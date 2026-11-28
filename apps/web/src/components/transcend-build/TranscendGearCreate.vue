@@ -721,10 +721,7 @@ const hasAncientCapable = computed(() => randomOnlyAffixes.value.some(roll => ca
                         </div>
                         <p v-else class="text-[11px] text-base-content/40">{{ $t("transcend-build.gear_no_unique_for_slot") }}</p>
                         <div v-if="uniqueAffix" class="space-y-1 rounded-xs border border-warning/30 bg-warning/5 p-2.5" data-create-unique-affix>
-                            <div class="flex flex-wrap items-center">
-                                <TranscendGearAffixRow v-if="uniqueEditorLine" :line="uniqueEditorLine" :slot-id="slotId" :char-id="rowCharId" :show-roll="false" class="min-w-0 flex-1" />
-                                <span v-if="uniqueAffix.passiveEffectId" class="ml-auto"><CopyID :id="uniqueAffix.passiveEffectId" compact /></span>
-                            </div>
+                            <TranscendGearAffixRow v-if="uniqueEditorLine" :line="uniqueEditorLine" :slot-id="slotId" :char-id="rowCharId" :show-roll="false" class="min-w-0" />
                         </div>
                         <p v-else-if="!uniqueId" class="text-[10px] text-warning/80">{{ $t("transcend-build.gear_unique_required") }}</p>
                     </template>

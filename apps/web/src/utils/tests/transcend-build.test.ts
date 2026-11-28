@@ -409,19 +409,15 @@ describe("词条条目钳制 / 去重 / 兼容过滤", () => {
         expect(again).toHaveLength(next.length)
     })
 
-    it("协战武器 (队友) BUFF 作为队伍来源参与增删", () => {
+    it("装备来源 (队友) BUFF 由装备自动派生，不进入手动选择与队伍来源调和", () => {
         const settings = createDefaultTranscendBuildSettings(1101)
-        settings.assist1 = { ...settings.assist1, enabled: true, charId: 1102, meleeWeapon: 10502, rangedWeapon: 0 }
+        settings.assist1 = { ...settings.assist1, enabled: true, charId: 2401, meleeWeapon: 10502, rangedWeapon: 0 }
         const name = "泽世的慈雨(队友)"
-        expect(getTranscendBuffOptions(settings).map(option => option.name)).toContain(name)
-
-        const source = getTranscendAssistBuffSources(settings).find(item => item.option.name === name)
-        expect(source?.sides).toEqual(["assist1"])
-
-        const withWeapon = reconcileTranscendTeamBuffs([], [], getTranscendTeamBuffSourceIds(settings))
-        expect(withWeapon.some(([buffName]) => buffName === name)).toBe(true)
-        const withoutWeapon = reconcileTranscendTeamBuffs(withWeapon, [1102, 10502], [1102])
-        expect(withoutWeapon.some(([buffName]) => buffName === name)).toBe(false)
+        expect(getTranscendBuffOptions(settings).map(option => option.name)).not.toContain(name)
+        expect(getTranscendAssistBuffSources(settings).some(item => item.option.name === name)).toBe(false)
+        // 队伍来源调和只处理角色来源 BUFF；装备来源由构筑计算层自动注入
+        const reconciled = reconcileTranscendTeamBuffs([], [], getTranscendTeamBuffSourceIds(settings))
+        expect(reconciled.some(([buffName]) => buffName === name)).toBe(false)
     })
 
     it("候选口径：协战限定 BUFF 与自定义 BUFF 可选，魔灵相关 BUFF 由 joint 字段接管", () => {

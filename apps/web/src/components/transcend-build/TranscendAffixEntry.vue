@@ -2,21 +2,20 @@
 import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
-import { type DnaSeasonAffix, getSkillLevelName, resolveAffixValue, TRANSCEND_MASTERWORK_MAX, type TranscendGearEntry } from "@/data"
-import { getAffixSkillLevelInfo } from "@/utils/transcend-gear/display"
+import { type DnaSeasonAffix, resolveAffixValue, TRANSCEND_MASTERWORK_MAX, type TranscendGearEntry } from "@/data"
 import { cleanGameMarkup } from "@/utils/transcendence-display"
 import {
     formatAffixValue,
     formatModeledAffixValue,
     getAffixAttrs,
     getAffixCapabilities,
-    getAffixModeledSummary,
     getAffixModeledValues,
     getAffixModeling,
     getAffixNote,
     getAffixSummaryParts,
     getMappingLabelKey,
     getMappingPartialLabelKey,
+    getModeledValueName,
     getPlanLabelKey,
     resolveCoverageTokenLabel,
 } from "@/utils/transcendence-gear"
@@ -49,14 +48,10 @@ const { gt } = useGameText()
 
 const totalLevel = computed(() => Math.max(1, Math.round(props.affix.totalValueLevel || 1)))
 const attrs = computed(() => getAffixAttrs(props.affix))
-/** 技能等级目标：Plan 3 `skillTypes`，Plan 4 `skillIds` 统一解析为展示用技能类型 */
-const skillInfo = computed(() => getAffixSkillLevelInfo(props.affix))
-const skillTypes = computed(() => skillInfo.value.skillTypes)
-const hasSkillLevel = computed(() => skillInfo.value.isSkillLevel)
-/** 手写建模数值：无数据属性时作为词条数值展示 */
+/** 手写建模数值：与标准属性同区块展示 */
 const modeledValues = computed(() => getAffixModeledValues(props.affix.id))
 const modeledText = computed(() => modeledValues.value.map(formatModeledAffixValue).join(" · "))
-const hasValue = computed(() => attrs.value.length > 0 || hasSkillLevel.value || modeledValues.value.length > 0)
+const hasValue = computed(() => attrs.value.length > 0 || modeledValues.value.length > 0)
 
 /** 词缀分类文案：plan 4 已由类型徽章（专属 / 宝石）表达，不重复展示 */
 const planLabel = computed(() => (props.affix.plan === 4 ? "" : t(getPlanLabelKey(props.affix.plan))))
@@ -79,10 +74,16 @@ const partialLabel = computed(() => (modeling.value?.partial ? t(getMappingParti
 const isReadonly = computed(() => props.readonly === true || capabilities.value.type === "gem" || capabilities.value.type === "unique")
 const canRemove = computed(() => props.removable !== false && !isReadonly.value)
 
-/** 摘要逐段翻译：建模数值优先走 labelKey，其余每段都是游戏原文，不能整体套 `gt` */
+/** 摘要：标准属性名 + 手写建模值（同一词条可同时带技能等级与效果建模） */
 const summary = computed(() => {
-    const modeled = getAffixModeledSummary(props.affix, t, gt)
-    return modeled || getAffixSummaryParts(props.affix).map(part => gt(part)).join(" · ")
+    const parts = getAffixSummaryParts(props.affix).map(part => gt(part))
+    if (attrs.value.length) {
+        for (const item of modeledValues.value) {
+            const name = getModeledValueName(item, t, gt)
+            if (!parts.includes(name)) parts.push(name)
+        }
+    }
+    return parts.filter(Boolean).join(" · ")
 })
 
 /** 覆盖项 token：界面文案键优先，未登记时走游戏原文（数据包对照表） */
@@ -95,11 +96,9 @@ const excludedTokens = computed(() => (modeling.value?.excluded ?? []).map(token
 /** 本地建模说明：只读展示，不参与计算 */
 const noteText = computed(() => getAffixNote(props.affix.id))
 
-/** 结算值：技能等级词条显示 `+N`，属性词条按百分比/绝对值格式化 */
+/** 结算值：标准属性按百分比/绝对值格式化，建模值兜底 */
 const resolvedValue = computed(() => resolveAffixValue(props.affix, props.entry).final)
-const skillLevelValue = computed(() => Math.round(resolvedValue.value))
 const valueText = computed(() => {
-    if (hasSkillLevel.value) return `+${skillLevelValue.value}`
     const attr = attrs.value[0]
     if (attr) return formatAffixValue(attr, resolvedValue.value)
     if (modeledText.value) return modeledText.value
@@ -130,13 +129,7 @@ const valueText = computed(() => {
                         {{ partialLabel }}
                     </span>
                 </div>
-                <p v-if="skillTypes.length" class="text-[11px] text-base-content/50">
-                    {{ skillTypes.map(type => gt(getSkillLevelName(type) || type)).join(" / ") }}
-                </p>
-                <p v-else-if="hasSkillLevel" class="text-[11px] text-base-content/50" data-skill-level>
-                    {{ $t("db-transcendence.gear.calc_skill_level", { value: skillLevelValue }) }}
-                </p>
-                <p v-else-if="!attrs.length" class="line-clamp-2 text-[11px] leading-relaxed text-base-content/45">
+                <p v-if="!attrs.length" class="line-clamp-2 text-[11px] leading-relaxed text-base-content/45">
                     {{ cleanGameMarkup(gt(affix.desc)) }}
                 </p>
             </div>

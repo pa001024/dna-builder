@@ -122,9 +122,9 @@ describe("createAffixIncomeCandidates：专属整体候选与组件抑制（U130
 
         expect(candidates.map(candidate => candidate.key)).toEqual([
             getUniqueAffixIncomeKey(180101),
-            "unique-component:180101:skill:Skill1",
+            "unique-component:180101:attr:0:E技能等级",
         ])
-        expect(candidates[1].suppress).toEqual({ affixId: 180101, skillLevel: true })
+        expect(candidates[1].suppress).toEqual({ affixId: 180101, attrs: ["E技能等级"] })
     })
 
     it("角色门控不匹配：整体与组件候选都不产出（界面无收益可显示）；无角色上下文不判定", () => {
@@ -282,14 +282,17 @@ describe("resolveGearEffects：收益快照专用 suppress（U130，不写物品
     it("技能等级组件：抑制后三键属性与合成 BUFF 消失，手写被动仍计入", () => {
         const { entries } = entryOf(180101)
         const plain = resolveGearEffects(entries, "main", { charId: 1801 })
-        const suppressed = resolveGearEffects(entries, "main", { charId: 1801, suppress: { affixId: 180101, skillLevel: true } })
+        const suppressed = resolveGearEffects(entries, "main", {
+            charId: 1801,
+            suppress: { affixId: 180101, attrs: ["E技能等级"] },
+        })
 
         expect(plain.attrs[SKILL_LEVEL_ATTR_KEYS[0]]).toBe(10)
-        expect(plain.buffs.some(sourced => sourced.key.endsWith(":skill"))).toBe(true)
+        expect(plain.buffs.some(sourced => sourced.buff.attr?.[SKILL_LEVEL_ATTR_KEYS[0]] === 10)).toBe(true)
         expect(plain.buffs.some(sourced => sourced.buff.名称 === "升华·午后独立")).toBe(true)
 
         expect(suppressed.attrs[SKILL_LEVEL_ATTR_KEYS[0]]).toBeUndefined()
-        expect(suppressed.buffs.some(sourced => sourced.key.endsWith(":skill"))).toBe(false)
+        expect(suppressed.buffs.some(sourced => sourced.buff.attr?.[SKILL_LEVEL_ATTR_KEYS[0]] !== undefined)).toBe(false)
         expect(suppressed.buffs.some(sourced => sourced.buff.名称 === "升华·午后独立")).toBe(true)
     })
 
@@ -557,7 +560,7 @@ describe("TranscendGearAffixRow：普通词条单条收益渲染（SSR）", () =
         ).map(row => row.key)
         const html = await renderRow(line, 0.123, {
             incomeKey: getUniqueAffixIncomeKey(180101),
-            detailIncomes: { [rowKeys[0]]: 0.045, "skill:unresolved": 0.02 },
+            detailIncomes: { [rowKeys[0]]: 0.045, "attr:9:未知属性": 0.02 },
         })
 
         // 一行一个：明细容器纵向排列，每行带行 key
@@ -573,7 +576,7 @@ describe("TranscendGearAffixRow：普通词条单条收益渲染（SSR）", () =
 
     it("明细行收益同样按 0.0% 阈值隐藏", async () => {
         const line = uniqueLine()
-        const rowKey = "skill:Skill1"
+        const rowKey = "attr:0:E技能等级"
         const html = await renderRow(line, undefined, { detailIncomes: { [rowKey]: 0.0004 } })
 
         expect(html).toContain(`data-affix-detail-key="${rowKey}"`)
@@ -695,7 +698,7 @@ describe("U130-fix：真实 gain-context 转发 { suppress }（P0 回归）", ()
         const gear = [{ slotId, item }]
 
         const plain = context.buildSnapshot("main", gear)!
-        const suppressed = context.buildSnapshot("main", gear, { suppress: { affixId: 180101, skillLevel: true } })!
+        const suppressed = context.buildSnapshot("main", gear, { suppress: { affixId: 180101, attrs: ["E技能等级"] } })!
 
         expect(hasSkillLevelAttr(plain)).toBe(true)
         expect(hasSkillLevelAttr(suppressed)).toBe(false)
@@ -713,7 +716,7 @@ describe("U130-fix：真实 gain-context 转发 { suppress }（P0 回归）", ()
         const context = createTranscendGainContext({ settings, charId: 1801 })
         const gear = [{ slotId, item }]
 
-        const suppressed = context.buildSnapshot("main", gear, { suppress: { affixId: 180101, skillLevel: true } })!
+        const suppressed = context.buildSnapshot("main", gear, { suppress: { affixId: 180101, attrs: ["E技能等级"] } })!
         expect(JSON.stringify(suppressed)).not.toContain("suppress")
         expect(serializeCharSettingsForShare(settings)).not.toContain("suppress")
 
@@ -746,7 +749,7 @@ describe("U130-fix：真实 gain-context 转发 { suppress }（P0 回归）", ()
         })
 
         const overall = result.incomes[getUniqueAffixIncomeKey(180101)]
-        const component = result.incomes["unique-component:180101:skill:Skill1"]
+        const component = result.incomes["unique-component:180101:attr:0:E技能等级"]
         expect(overall).toBeGreaterThan(0)
         expect(component).toBeGreaterThan(0)
         expect(component!).toBeLessThan(overall!)

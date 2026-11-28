@@ -15,7 +15,7 @@ import {
 import { type CharBuildWorkerSnapshot, createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { isDataAvailable } from "@/utils/data-pack/data-pack-bridge"
 import { getAffixAttrs, getAffixById, getAffixModeledValues, getAffixUniqueEquips } from "@/utils/transcendence-gear"
-import { type GearAffixLine, getAffixSkillLevelInfo, isUniqueGearLine } from "./display"
+import { FIELD_RATE_VALUE_NAMES, type GearAffixLine, isUniqueGearLine } from "./display"
 import { relativeGain } from "./gain"
 import { isAffixAllowedForChar } from "./generation"
 import type { GearIncomeFailure, GearIncomeRequest, GearIncomeResponse } from "./income.worker"
@@ -48,7 +48,7 @@ export type GearIncomeTarget = "team" | "owner"
  * 收益快照的组装选项：只由收益链路传入，不写入物品 / 设置 / 存档 / 分享。
  */
 export interface GearIncomeBuildOptions {
-    /** 专属词条组件的解析抑制（技能等级 / 建模属性隔离） */
+    /** 专属词条组件的解析抑制（固定属性 / 建模属性隔离） */
     suppress?: TranscendGearSuppress
 }
 
@@ -346,7 +346,7 @@ export function getUniqueComponentIncomePrefix(affixId: number): string {
 }
 
 /**
- * 从收益表里取出某专属词条的组件收益，按行 key（`skill:<type>` / `modeled:<index>:<name>`）索引。
+ * 从收益表里取出某专属词条的组件收益，按行 key（`attr:<index>:<name>` / `modeled:<index>:<name>`）索引。
  * @param incomes 收益表
  * @param affixId 专属词条 id
  * @returns 行 key → 收益比例
@@ -433,7 +433,7 @@ export function withoutUniqueAffix(item: TranscendGearItemConfig, affixId: numbe
 export interface AffixIncomeCandidate {
     key: string
     item: TranscendGearItemConfig
-    /** 组件候选的解析抑制（技能等级 / 建模属性）；整体候选不传 */
+    /** 组件候选的解析抑制（固定属性 / 建模属性）；整体候选不传 */
     suppress?: TranscendGearSuppress
 }
 
@@ -466,9 +466,8 @@ export function getUniqueAffixMountedAttrKeys(affixId: number): ReadonlySet<stri
 }
 
 /**
- * 专属词条的组件候选：只覆盖界面上实际渲染的明细分支（技能等级优先，其次数据属性，最后建模值）。
- * 数据属性分支（`attr:<index>:<name>`）暂未提供隔离手段，不产出候选（界面不显示该行收益）；
- * 建模行只在该展示名命中实际挂载的 BUFF 属性键时产出候选。
+ * 专属词条的组件候选：与 `getUniqueAffixDetailRows` 同分支（固定属性优先，字段级倍率单独成行，其余建模值按属性键）。
+ * 固定属性按标准属性键抑制（技能等级三键同口径），建模行只在该展示名命中实际挂载的 BUFF 属性键时产出候选。
  * @param affixId 专属词条 id
  * @returns 行 key 对齐的组件候选；无可隔离组件时为空数组
  */
@@ -477,15 +476,24 @@ function createUniqueComponentCandidates(affixId: number): { key: string; suppre
     // 与 `getUniqueAffixDetailRows` 同判定：只有被唯一装引用的 Plan 4 词条才有明细行
     if (affix?.plan !== 4 || !getAffixUniqueEquips(affixId).length) return []
     const prefix = getUniqueComponentIncomePrefix(affixId)
-    const skillLevel = getAffixSkillLevelInfo(affix)
-    if (skillLevel.isSkillLevel) {
-        // 技能等级行按类型分行；抑制选项是词条级，多个类型行共享同一候选值（任务口径）
-        return skillLevel.skillTypes.map(type => ({
-            key: `${prefix}skill:${type}`,
-            suppress: { affixId, skillLevel: true },
-        }))
+    const attrs = getAffixAttrs(affix)
+    // 字段级倍率不落面板属性：按建模行名称识别，用 `attrs` 抑制对应属性键单独求差；
+    // 即使词条带技能等级也单独成行（与 `getUniqueAffixDetailRows` 同口径）。
+    const fieldRateComponents = (): { key: string; suppress: TranscendGearSuppress }[] =>
+        getAffixModeledValues(affixId).flatMap((value, index) =>
+            FIELD_RATE_VALUE_NAMES.has(value.name)
+                ? [{ key: `${prefix}modeled:${index}:${value.name}`, suppress: { affixId, attrs: [value.name] } }]
+                : []
+        )
+    if (attrs.length) {
+        return [
+            ...attrs.map((attr, index) => ({
+                key: `${prefix}attr:${index}:${attr.attr}`,
+                suppress: { affixId, attrs: [attr.attr] },
+            })),
+            ...fieldRateComponents(),
+        ]
     }
-    if (getAffixAttrs(affix).length) return []
     const mounted = getUniqueAffixMountedAttrKeys(affixId)
     const modeled: { key: string; suppress: TranscendGearSuppress }[] = []
     for (const [index, value] of getAffixModeledValues(affixId).entries()) {

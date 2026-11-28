@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { translateGameText } from "@/composables/useGameText"
-import { resolveAffixValue } from "@/data"
+import { resolveAffixValue, type TranscendSettings } from "@/data"
 import type { DnaSeasonAffix, DnaSeasonAffixAttr } from "@/data/d/dnaseasonequip.data"
 import { affixes, uniqueEquips } from "@/data/d/dnaseasonequip.data"
 import {
     calculateAffixValue,
+    collectGearEffectConditions,
     collectModeledValues,
     formatAffixDisplayValue,
     formatAffixRange,
@@ -176,9 +177,9 @@ describe("formatModeledAffixValue 三态", () => {
 
 describe("效果事件元数据", () => {
     it("2015：仅其他队友 / 终结技 / 无限 / 每来源一份", () => {
-        expect(getAffixEffectMeta(2015)).toEqual({ target: "other-teammates", trigger: "ultimate", duration: -1 })
+        expect(getAffixEffectMeta(2015)).toEqual({ target: "other", trigger: "ultimate", duration: -1 })
         expect(getAffixTeammateMeta(2015)).toEqual({
-            target: "other-teammates",
+            target: "other",
             trigger: "ultimate",
             duration: -1,
             stackScope: "per-source",
@@ -199,16 +200,56 @@ describe("效果事件元数据", () => {
 
 describe("U93a 展示数值抽查（DISPLAY 条目）", () => {
     it("210101 / 310201 / 320301 / 320302 / 2012", () => {
-        // 210101 / 320302 的额外一击倍率不是面板属性（U127），只登记 excluded token
-        expect(getAffixModeledValues(210101)).toEqual([])
+        // 210101 的追击已是可计算收益（30% × 12000% 按技能倍率加数 36 折算）；320302 仍受紊乱层数限制，只登记 excluded token
+        expect(getAffixModeledValues(210101)).toEqual([
+            {
+                name: "技能倍率加数",
+                value: 36,
+                unit: "flat",
+                display: "30% × 12000% = 36",
+                scope: { field: "召唤物伤害" },
+            },
+        ])
         expect(getAffixModeledValues(310201)).toEqual([])
         expect(getAffixModeledValues(320301)).toEqual([
             { name: "速射模式倍率", value: 3.193, unit: "percent", labelKey: "db-transcendence.gear.mode_rapid" },
             { name: "贯穿模式倍率", value: 4.089, unit: "percent", labelKey: "db-transcendence.gear.mode_pierce" },
             { name: "轰炸模式倍率", value: 5.082, unit: "percent", labelKey: "db-transcendence.gear.mode_bombard" },
         ])
-        expect(getAffixModeledValues(320302)).toEqual([])
+        expect(getAffixModeledValues(320302)).toEqual([
+            {
+                name: "700% 追加伤害",
+                labelKey: "db-transcendence.gear.coverage.bonus_dmg_700",
+                value: 7,
+                unit: "flat",
+                display: "700%",
+            },
+        ])
+        expect(getAffixModeledValues(150201)).toEqual([
+            { name: "技能倍率乘数", value: 0.6, unit: "percent", scope: { field: "月猎|日食" } },
+        ])
         expect(getAffixModeledValues(2012)).toEqual([{ name: "暗属性追伤", value: 0.64, unit: "percent" }])
+    })
+})
+
+describe("装备词条条件勾选列表（EFFECTS 区）", () => {
+    const transcend = { enabled: true, mainGear: [{ slotId: 6, affixId: 320302 }] } as unknown as TranscendSettings
+
+    it("列出主控装备中带条件勾选的暗金 BUFF，并按 effectConfig 回显状态", () => {
+        const on = collectGearEffectConditions({ transcend, side: "main", charId: 3203, charElement: "火" })
+        expect(on).toHaveLength(1)
+        expect(on[0]).toMatchObject({ affixId: 320302, effectIndex: 0, checked: true })
+        expect(on[0].buff.条件勾选).toBe("目标有火属性紊乱（毁灭灵感 > 300）")
+
+        const off = collectGearEffectConditions({
+            transcend,
+            effectConfig: { "t:g:320302:0": 0 },
+            side: "main",
+            charId: 3203,
+            charElement: "火",
+        })
+        expect(off).toHaveLength(1)
+        expect(off[0].checked).toBe(false)
     })
 })
 
@@ -243,7 +284,8 @@ describe("建模徽章与展示名", () => {
 
         expect(getAffixModeledSummary(byId(320301), translate, gameText)).toBe("Rapid · Pierce · Bombard")
         expect(getAffixModeledSummary(byId(2008), translate, gameText)).toBe("火属性弱点")
-        expect(getAffixModeledSummary(byId(3202), translate, gameText)).toBe("")
+        // 属性 + 建模值并存时仍返回建模摘要（列表标题优先展示效果口径）
+        expect(getAffixModeledSummary(byId(3202), translate, gameText)).toBe("生命回复")
     })
 })
 
@@ -269,7 +311,9 @@ describe("values 行作用域标注（字段 / 标签限定）", () => {
                 scope: { tag: "武器" },
             },
         ])
-        expect(getAffixModeledValues(2040601)).toEqual([{ name: "武器伤害", value: 1.2, unit: "percent", scope: { field: "子弹伤害" } }])
+        expect(getAffixModeledValues(2040601)).toEqual([
+            { name: "技能倍率乘数", value: 1.2, unit: "percent", scope: { field: "子弹伤害" } },
+        ])
         expect(getAffixModeledValues(420101)).toEqual([
             { name: "无视防御", value: 1, unit: "percent", scope: { field: "星河寥落", tag: "下落攻击" } },
         ])
@@ -384,11 +428,11 @@ describe("getAffixSummaryParts 摘要分段", () => {
         expect(getAffixSummaryParts({ id: 2002 } as DnaSeasonAffix)).toEqual(["近战普攻独立增伤"])
     })
 
-    it("无属性块时回退描述，空描述返回空数组", () => {
+    it("技能等级三键按标准属性返回；无属性块回退描述，空描述返回空数组", () => {
         const affix = affixes.find(item => item.id === 1038)
 
         expect(affix).toBeDefined()
-        expect(getAffixSummaryParts(affix!)).toEqual(["战技技能等级"])
+        expect(getAffixSummaryParts(affix!)).toEqual(["E技能等级"])
         expect(getAffixSummaryParts(makeAffix({ id: 999999 }))).toEqual([])
     })
 
@@ -466,9 +510,9 @@ describe("列表数值提示：数据属性优先，手写词条回退展示值"
         expect(getAffixValueHint(byId(2015))).toBe("+430% · +80%")
     })
 
-    it("效果词条没有建模值时数值与徽章都没有（240101）", () => {
+    it("效果词条没有独立建模值时回退标准属性值（240101 终结技技能等级）", () => {
         expect(isEffectOnlyAffix(byId(240101))).toBe(true)
-        expect(getAffixValueHint(byId(240101))).toBe("")
+        expect(getAffixValueHint(byId(240101))).toBe("+10")
         expect(getAffixModeledValues(240101)).toEqual([])
     })
 
