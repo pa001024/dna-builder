@@ -35,15 +35,16 @@ fn dobapp_second_corpus_archived() {
     // 含 DOT / 充盈字段的构筑不再与旧存档相等，差值即语义修正量（见 fixtures README）。
     // U112（追伤分池）：`菲娜Q` 四元素追伤只进武器池 Σ 因子（不再按元素结算），
     // shardBuild1 target 由 10472549917.063034 变为 5635352346.508682。
+    // 2026-11-28 扶疏Q 改为来源面板光环后，含扶疏协战的用例按新 TS 基准重采。
     let cases = [
-        ("dobapp_shardBuild1", 5823675267.58358, 5824161240.76358),
-        ("dobapp_vy", 1767082952.0447142, 600408004.9286922),
+        ("dobapp_shardBuild1", 5823675267.58358, 2600532069.4659395),
+        ("dobapp_vy", 1767082952.0447142, 383713684.5489722),
         (
             "dobapp_lieseBathfire1",
             27281810428.826473,
-            6310636931.0765295,
+            3897433051.123464,
         ),
-        ("dobapp_OkdnBN3OlC", 1123660945.245696, 1123739234.8087647),
+        ("dobapp_OkdnBN3OlC", 1123660945.245696, 781414181.7326175),
     ];
     for (name, dob_total, ts_calculate) in cases {
         let fixture = load_fixture(name);

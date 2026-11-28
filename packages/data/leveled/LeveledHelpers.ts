@@ -223,7 +223,8 @@ export function getWBuffLvFromSnapshot(inv: CharBuildInvSnapshot | undefined, we
     if (!level) return 0
     const weapon = weaponMap.get(weaponId)
     const effect = weapon ? weaponEffectMap.get(weapon.id) : undefined
-    if (typeof effect?.限定 === "string" && effect.限定 !== elm && elm !== "any") {
+    const scope = effect?.条件?.属性
+    if (scope !== undefined && scope !== "all" && scope !== elm && elm !== "any") {
         return 0
     }
     return level

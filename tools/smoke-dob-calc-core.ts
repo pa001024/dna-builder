@@ -337,21 +337,21 @@ if (!elementMode && !teamMode && !incomeMode) {
         ["暗", 1101],
     ]
     const TS_REMOTE_BASE = [
-        394196.71130158554, 488584.44065064553, 378470.38952747936, 246555.45037374197, 826821.31751830759, 347005.55285091547,
+        473819.94675380766, 942632.0065049301, 454917.08751625445, 332904.6648441033, 993829.7844948607, 648574.4968542123,
     ]
     const TS_REMOTE_HIT = [
-        460635.00423439825, 571111.73219960171, 442212.74158473086, 287346.06354837451, 967286.52125468198, 405353.93290647032,
+        553678.0163858375, 1061489.5119346671, 531534.666993275, 388199.85818699846, 1162667.3558063388, 741765.1731427395,
     ]
     // 相邻元素键（U112：追伤整段只进 Σ 因子，错配键不影响目标 → 等于基线）
     const TS_REMOTE_MISS = TS_REMOTE_BASE
-    const TS_REMOTE_LEGACY = 967286.52125468198
-    const TS_REMOTE_STACK = 1060929.9904122648
-    const TS_REMOTE_MULTI = 967286.52125468198
-    const TS_REMOTE_AST_MISS = 826821.31751830759
-    const TS_DAMAGE_BASE = 253470358.58469152
-    const TS_DAMAGE_HIT = 278120613.8931094
-    const TS_DAMAGE_STACK = 294554117.4320547
-    const TS_DOT_BASE = 26046437.57793317
+    const TS_REMOTE_LEGACY = 1162667.3558063388
+    const TS_REMOTE_STACK = 1275225.7366806578
+    const TS_REMOTE_MULTI = 1162667.3558063388
+    const TS_REMOTE_AST_MISS = 993829.7844948607
+    const TS_DAMAGE_BASE = 258067781.18787968
+    const TS_DAMAGE_HIT = 283165140.6135682
+    const TS_DAMAGE_STACK = 299896713.5640272
+    const TS_DOT_BASE = 29745339.95586451
 
     function request(
         charId: number,
@@ -361,7 +361,17 @@ if (!elementMode && !teamMode && !incomeMode) {
         dot?: Record<string, number>,
         modId?: number
     ): string {
-        const settings = structuredClone(fixture.request.settings) as Record<string, unknown>
+        // 与 `parity_charbuild` 同口径：原始设置 + 该角色的溯源 / 升华载荷（替换 charId 场景）。
+        const requestRoot = fixture.request as {
+            originalSettings?: Record<string, unknown>
+            characterPayloads?: Record<string, unknown>
+        }
+        const settings = structuredClone(requestRoot.originalSettings ?? fixture.request.settings) as Record<string, unknown>
+        const payload = requestRoot.characterPayloads?.[String(charId)]
+        if (payload) {
+            settings.transcendEffects = payload
+            settings.transcendSide = "main"
+        }
         settings.customBuff = customBuff
         settings.targetFunction = target
         if (dot) settings.dotSettings = dot
@@ -453,12 +463,12 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-A 基线(MOD空)",
             request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990001),
-            expected: 125130.09040148987,
+            expected: 150404.9401517536,
         },
         {
             label: "U62-A MOD雷属性增伤0.3",
             request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990002),
-            expected: 156247.80897416227,
+            expected: 187808.08262983317,
             attrs: [
                 ["元素增伤", 0],
                 ["雷属性增伤", 0.44999999999999996],
@@ -467,7 +477,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-A MOD火属性增伤0.3(相邻元素)",
             request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990003),
-            expected: 125130.09040148987,
+            expected: 150404.9401517536,
             attrs: [
                 ["元素增伤", 0],
                 ["火属性增伤", 0.44999999999999996],
@@ -476,7 +486,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-A 叠加 MOD元素0.2+雷0.3",
             request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990004),
-            expected: 176992.95468927716,
+            expected: 212743.51094855287,
             attrs: [
                 ["元素增伤", 0.30000000000000004],
                 ["雷属性增伤", 0.44999999999999996],
@@ -485,7 +495,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-A MOD仅元素增伤0.2(旧路径)",
             request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990005),
-            expected: 145875.23611660476,
+            expected: 175340.36847047324,
             attrs: [
                 ["元素增伤", 0.30000000000000004],
                 ["雷属性增伤", 0],
@@ -505,7 +515,7 @@ if (!elementMode && !teamMode && !incomeMode) {
                 undefined,
                 990001
             ),
-            expected: 159705.33326001471,
+            expected: 191963.98734961974,
             attrs: [
                 ["元素增伤", 0.2],
                 ["雷属性增伤", 0.3],
@@ -514,18 +524,18 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-A DOT 基线",
             request: request(4101, U62_MOD_ATTR_A, "melee::DOT伤害", 0, DOT, 990001),
-            expected: 8359132.467952507,
+            expected: 9546228.203046355,
         },
         {
             label: "U62-A DOT +MOD雷",
             request: request(4101, U62_MOD_ATTR_A, "melee::DOT伤害", 0, DOT, 990002),
-            expected: 8359132.467952507,
+            expected: 9546228.203046355,
         },
-        { label: "U62-B 基线(MOD空)", request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990001), expected: 26661135.540486883 },
+        { label: "U62-B 基线(MOD空)", request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990001), expected: 23173679.7212647 },
         {
             label: "U62-B MOD光属性增伤0.3",
             request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990006),
-            expected: 31167727.483459506,
+            expected: 27090779.13221396,
             attrs: [
                 ["元素增伤", 0],
                 ["光属性增伤", 0.47159999999999996],
@@ -534,7 +544,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-B MOD雷属性增伤0.3(不匹配)",
             request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990002),
-            expected: 26661135.540486883,
+            expected: 23173679.7212647,
             attrs: [
                 ["元素增伤", 0],
                 ["雷属性增伤", 0.47159999999999996],
@@ -543,7 +553,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-B 叠加 MOD元素0.2+光0.3",
             request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990007),
-            expected: 34172122.11210791,
+            expected: 29702178.739513464,
             attrs: [
                 ["元素增伤", 0.3144],
                 ["光属性增伤", 0.47159999999999996],
@@ -552,7 +562,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-B MOD仅元素增伤0.2(旧路径)",
             request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990005),
-            expected: 29665530.169135295,
+            expected: 25785079.32856421,
             attrs: [
                 ["元素增伤", 0.3144],
                 ["雷属性增伤", 0],
@@ -626,12 +636,13 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U112 技能池 技能追伤0.5",
             request: chaseRequest([["技能追伤", 0.5]], "伤害", "涡旋电场"),
-            expected: 12643.430232558141,
+            // 锚点含黎瑟默认溯源技能等级加成（3/5 溯 +2/+1）
+            expected: 14524.77265116279,
         },
         {
             label: "U112 技能池 武器追伤0.5（不交叉）",
             request: chaseRequest([["火属性追伤", 0.5]], "伤害", "涡旋电场"),
-            expected: 8428.953488372093,
+            expected: 9683.18176744186,
         }
     )
 

@@ -45,6 +45,14 @@
 //! 装配期重新叠加）。5 个 e2e 夹具与 `e2e_shard` 的 request 同步刷新为
 //! `withWasmTranscendPayload` 全量（补齐溯源 BUFF / 技能等级增量，与 app wasm 请求同形），
 //! `target_value` 与 attributes / weapon 面板哈希按新口径重采。
+//!
+//! 2026-11-28（扶疏Q 来源面板光环）：`扶疏Q` 由静态 `+1.2` 改为
+//! `min(扶疏::技能威力 × 形与神俱九针比例, 120%)`，并叠加 240101 移除上限的补足词条。
+//! 含扶疏协战的 3 个 e2e 用例 `target_value` 随来源面板下降（如 lise_fire
+//! 66.74 亿 → 61.76 亿）；全部 attributes / weapon 面板哈希重采。
+//!
+//! 2026-11-28（条件型 BUFF / 装备自动提供重构）：夹具与 `modules.json` 全量重生成，
+//! `lise_fire` 按补全扶疏威力 MOD 后的构筑重建（71.67 亿）；全部锚点按新口径重采。
 
 mod common;
 
@@ -84,32 +92,32 @@ fn tables() -> BuildTables {
 const CASES: &[(&str, u64, u64, u64)] = &[
     (
         "dobapp_shardBuild1",
-        0x41f5b25a5d8c37a0,
-        0x016440a4dada5ade,
-        0x65c81ca58caf4507,
+        0x41e3601f0caee8fa,
+        0x99c4f25daadb3249,
+        0x4ac1b907b0f459eb,
     ),
     (
         "lise_fire",
-        0x41f8dd2e555bf74c,
-        0x89a39e92781c67d7,
+        0x41fab3628c4fd8dd,
+        0x53923245b94d6074,
         0xafd70e4afecca1e2,
     ),
     (
         "dobapp_vy",
-        0x41c1e4bfe276df63,
-        0xf1874eab2b31b8c8,
+        0x41b6df01948c8971,
+        0xd1cab75c48f7f46e,
         0x9e3779b97f4a7c15,
     ),
     (
         "dobapp_lieseBathfire1",
-        0x41f7824ad8313977,
-        0x31b9783f22530c92,
-        0xfc6d465298e3aa48,
+        0x41ed09c37b63f36b,
+        0xc1424ecf4c7c3bdb,
+        0x097bb89e31f9fcc2,
     ),
     (
         "dobapp_OkdnBN3OlC",
-        0x41d0beb998b3c2cd,
-        0x54ed9f9e996a79c1,
+        0x41c749b792ddc669,
+        0xb2025571d4871550,
         0x9e3779b97f4a7c15,
     ),
 ];

@@ -350,6 +350,9 @@ fn panels_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
             Ok(request) => request,
             Err(error) => return error_envelope(error),
         };
+        if request.settings.missing_transcend_payload() {
+            return error_envelope("缺少升华载荷：wasm 尚未支持直接解析 transcend 配置");
+        }
         let Some(panels) = crate::evaluate::evaluate_panels(&payload, &request) else {
             return error_envelope("角色未在数据表中找到");
         };

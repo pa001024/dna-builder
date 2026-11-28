@@ -1,6 +1,7 @@
 // 导出所有模块
 
 export * from "./CharBuild"
+export * from "./carriedBuffs"
 export * from "./charSettings"
 export * from "./expr-name"
 export * from "./leveled"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createCharBuildFromSettings } from "../CharBuildHelper"
+import { createAssistBuildFromSettings, createCharBuildFromSettings } from "../CharBuildHelper"
 import { type CharSettings, createDefaultAssistSideSettings, createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import buffData from "../d/buff.data"
 import { withWasmTranscendPayload } from "../transcend-wasm"
@@ -157,7 +157,7 @@ describe("等级来源联动（主控 / 协战）", () => {
 })
 
 describe("wasm 请求副本", () => {
-    it("请求副本按来源侧有效等级写入 BUFF 等级，且不改写存档", () => {
+    it("请求副本保留存档等级，有效等级由装配期按来源侧解析", () => {
         const gear = (affixId: number): TranscendGearEntry => ({
             slotId: 5,
             affixId,
@@ -166,13 +166,14 @@ describe("wasm 请求副本", () => {
             ancient: true,
             finalMasterwork: false,
         })
-        // 主控菲娜 + Q 词条：请求副本 12 → 17；存档保持 12
+        // 主控菲娜 + Q 词条：有效等级 17；请求副本与存档都保持 12（Rust 装配期解析）
         const mainSettings = feinaSettings(10, { transcend: { enabled: true, mainGear: [gear(1039)] } as CharSettings["transcend"] })
         const mainRequest = withWasmTranscendPayload(1801, mainSettings)
-        expect(mainRequest.buffs[0]?.slice(0, 2)).toEqual(["菲娜Q", 17])
+        expect(mainRequest.buffs[0]?.slice(0, 2)).toEqual(["菲娜Q", 12])
         expect(mainSettings.buffs[0]?.slice(0, 2)).toEqual(["菲娜Q", 12])
+        expect(createCharBuildFromSettings(1801, mainSettings)!.getSkillLevel(1)).toBe(17)
 
-        // 协战菲娜：主控 buff 等级取协战侧有效 Q（10），协战自身 buff 同步
+        // 协战菲娜：主控 buff 等级取协战侧有效 Q（20），协战自身 buff 取 10；请求副本不改写
         const assistSettings = createSettings({
             buffs: [["菲娜Q", 12]],
             team1: 1801,
@@ -189,8 +190,12 @@ describe("wasm 请求副本", () => {
             },
         })
         const assistRequest = withWasmTranscendPayload(1501, assistSettings)
-        expect(assistRequest.buffs[0]?.slice(0, 2)).toEqual(["菲娜Q", 20])
-        expect(assistRequest.assist1?.buffs[0]?.slice(0, 2)).toEqual(["菲娜被动(自身)", 10])
+        expect(assistRequest.buffs[0]?.slice(0, 2)).toEqual(["菲娜Q", 12])
+        expect(assistRequest.assist1?.buffs[0]?.slice(0, 2)).toEqual(["菲娜被动(自身)", 1])
+        const assistBuild = createCharBuildFromSettings(1501, assistSettings)!
+        expect(assistBuild.buffs.find(buff => buff.名称 === "菲娜Q")!.等级).toBe(20)
+        const peerBuild = createAssistBuildFromSettings(assistSettings, "assist1")!
+        expect(peerBuild.buffs.find(buff => buff.名称 === "菲娜被动(自身)")!.等级).toBe(10)
         expect(assistSettings.buffs[0]?.slice(0, 2)).toEqual(["菲娜Q", 12])
         expect(assistSettings.assist1.buffs[0]?.slice(0, 2)).toEqual(["菲娜被动(自身)", 1])
     })

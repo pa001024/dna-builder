@@ -75,6 +75,27 @@ const EXPECTED_ATTR_NAMES: Record<string, Record<PackLocale, string>> = {
         kr: "스킬 속도",
         fr: "Vitesse de compétence",
     },
+    技能威力: {
+        tc: "技能威力",
+        en: "Skill Intensity",
+        jp: "スキル威力",
+        kr: "스킬 위력",
+        fr: "Puissance de compétence",
+    },
+    技能倍率乘数: {
+        tc: "技能倍率乘數",
+        en: "Multiplicative Skill Multiplier",
+        jp: "スキル倍率乗算",
+        kr: "스킬 배율 승산",
+        fr: "Multiplicateur de compétence (multiplicatif)",
+    },
+    技能倍率加数: {
+        tc: "技能倍率加數",
+        en: "Additive Skill Multiplier",
+        jp: "スキル倍率加算",
+        kr: "스킬 배율 가산",
+        fr: "Multiplicateur de compétence (additif)",
+    },
     昂扬: {
         tc: "昂揚",
         en: "Morale",
@@ -366,7 +387,6 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             totalValueLevel: 1,
             charIds: [1102],
             addSkillLevel: { skillIds: [110201] },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         150203: {
@@ -377,7 +397,6 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             totalValueLevel: 1,
             charIds: [1502],
             addSkillLevel: { skillIds: [150201] },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         150401: {
@@ -387,8 +406,6 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             maxValue: 1,
             totalValueLevel: 1,
             charIds: [1504],
-            passiveEffectId: 150411,
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         180101: {
@@ -403,7 +420,6 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             skillReplacements: {
                 "180101": { id: 180112, 名称: "“在一个暖和的午后”", 类型: "伤害" },
             },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         180102: {
@@ -418,7 +434,6 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             skillReplacements: {
                 "180102": { id: 180123, 名称: "“下午茶开始了！”", 类型: "增益" },
             },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         210101: {
@@ -429,7 +444,6 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             totalValueLevel: 1,
             charIds: [2101],
             addSkillLevel: { skillIds: [210101] },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         240102: {
@@ -440,7 +454,6 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             totalValueLevel: 1,
             charIds: [2401],
             addSkillLevel: { skillIds: [240102] },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         240103: {
@@ -450,7 +463,6 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             maxValue: 1,
             totalValueLevel: 1,
             charIds: [2401],
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         310201: {
@@ -460,12 +472,10 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             maxValue: 10,
             totalValueLevel: 1,
             charIds: [3102],
-            passiveEffectId: 310211,
             addSkillLevel: { skillIds: [310202] },
             skillReplacements: {
                 "310201": { id: 310212, 名称: "高温清扫", 类型: "伤害" },
             },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         310202: {
@@ -475,9 +485,7 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             maxValue: 10,
             totalValueLevel: 1,
             charIds: [3102],
-            passiveEffectId: 310212,
             addSkillLevel: { skillIds: [310203] },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         320301: {
@@ -492,7 +500,6 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             skillReplacements: {
                 "320302": { id: 320312, 名称: "猫猫头出击！", 类型: "伤害" },
             },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         320302: {
@@ -502,9 +509,7 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             maxValue: 10,
             totalValueLevel: 1,
             charIds: [3203],
-            passiveEffectId: 320311,
             addSkillLevel: { skillIds: [320303] },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         420101: {
@@ -514,9 +519,7 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             maxValue: 10,
             totalValueLevel: 1,
             charIds: [4201],
-            passiveEffectId: 420111,
             addSkillLevel: { skillIds: [420101] },
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
         2030301: {
@@ -525,8 +528,6 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
             minValue: 1,
             maxValue: 1,
             totalValueLevel: 1,
-            passiveEffectId: 2030201,
-            planName: "专属词缀",
             mappingStatus: "handwritten",
         },
     }
@@ -636,13 +637,15 @@ describe("手写词缀规范名 6 语言解析", () => {
         }
     })
 
-    it("规范名逐语言定值（19 个手写 attr + 2 个追伤 / 6 个元素弱点补充）", () => {
+    it("规范名逐语言定值（22 个手写 attr + 2 个追伤 / 6 个元素弱点补充）", () => {
         const handwritten = new Set(handwrittenAttrNames())
         const expected = new Set([...Object.keys(EXPECTED_ATTR_NAMES), ...Object.keys(UI_COINED_ATTR_NAMES)])
 
-        // 手写 buff 实际引用的 19 个名字必须是期望表的子集；期望表额外锁两个核心分量与六个未被手写引用的元素弱点键
-        // （2009 由 `近战/远程独立增伤` 迁回引擎键 `武器伤害` 后，本地构词少 2、引擎键多 1，净 21 → 19）
-        expect(handwritten.size).toBe(19)
+        // 手写 buff 实际引用的 21 个名字必须是期望表的子集；期望表额外锁两个未被手写引用的追伤键与六个元素弱点键
+        // （2009 由 `近战/远程独立增伤` 迁回引擎键 `武器伤害` 后，本地构词少 2、引擎键多 1，净 21 → 19；
+        // 240101 移除九针上限补足 `技能威力` 后 +1 → 20；320301 三模式倍率以 `技能倍率乘数` 条件计入后 +1 → 21；
+        // 210101 / 320302 追击由 `额外一击` 迁到 `技能倍率加数` 后 +1 → 22）
+        expect(handwritten.size).toBe(22)
         expect(expected.size).toBe(handwritten.size + 8)
         for (const name of handwritten) {
             expect([...expected], `未登记期望值：${name}`).toContain(name)

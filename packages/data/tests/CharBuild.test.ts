@@ -14,7 +14,7 @@ import { LeveledModHelper, weaponData } from "../index"
 import { LeveledBuff, LeveledChar, LeveledMod, LeveledSkill, type LeveledSkillWeapon, LeveledWeapon } from "../leveled"
 import { ADDITIONAL_DAMAGE_KEYS, LEGACY_ADDITIONAL_DAMAGE_KEY, resetAdditionalDamageWarnings } from "../leveled/additionalDamage"
 import { LeveledModWithCount } from "../leveled/LeveledMod"
-import { isTranscendBuffElementAllowed, resolveGearEffects } from "../transcend"
+import { isTranscendBuffAllowed, resolveGearEffects } from "../transcend"
 import { TRANSCEND_BUFF_MAP } from "../transcendBuffs"
 import { flattenEquippedGear } from "../transcendGear"
 import type { TranscendGearAffixRoll, TranscendGearEntry, TranscendGearItemConfig } from "../transcendSettings"
@@ -138,8 +138,8 @@ describe("作用域属性表失效", () => {
         const reference = createShardBuild1()
         const untouched = createShardBuild1()
 
-        const target = build.buffs.find(buff => buff.名称 === "色散成霓")!
-        const mirror = reference.buffs.find(buff => buff.名称 === "色散成霓")!
+        const target = build.buffs.find(buff => buff.名称 === "连击蓄力攻击加成")!
+        const mirror = reference.buffs.find(buff => buff.名称 === "连击蓄力攻击加成")!
         expect(target).toBeDefined()
         target.等级 = 1
         mirror.等级 = 1
@@ -3670,17 +3670,21 @@ describe("条件BUFF（字段级作用域）- 月猎强化 / 花宴独立 / 切�
         })
 
         expect(withAffix.calculateAttributes().武器伤害).toBe(0)
+        expect(withAffix.calculateAttributes().技能倍率乘数).toBe(0)
         const conditional = withAffix.getConditionalBuffPropsList()
         expect(conditional).toHaveLength(1)
         expect(conditional[0].技能).toBe("子弹伤害")
-        expect(conditional[0].props.武器伤害).toBeCloseTo(1.2, 6)
+        expect(conditional[0].tag).toEqual(["Shotgun20406"])
+        expect(conditional[0].props.技能倍率乘数).toBeCloseTo(1.2, 6)
 
         // 切割齿轮两条武器字段名不同、标签相同
         expect(LeveledSkill.matchesFieldConditional(conditional[0], "子弹伤害", ["远程", "武器", "Shotgun20406"])).toBe(true)
         expect(LeveledSkill.matchesFieldConditional(conditional[0], "射击伤害", ["远程", "武器", "Shotgun20406"])).toBe(false)
+        // 其他武器的同名字段不命中
+        expect(LeveledSkill.matchesFieldConditional(conditional[0], "子弹伤害", ["远程", "武器", "Shotgun20401"])).toBe(false)
 
-        // 加算武器伤害 1.2 进入武器增伤池；射击伤害保持原值
-        expect(ratioOf(without, withAffix, "射击::子弹伤害")).toBeCloseTo(1.7059, 3)
+        // 子弹倍率 +120% 按字段系数 ×2.2；射击伤害保持原值
+        expect(ratioOf(without, withAffix, "射击::子弹伤害")).toBeCloseTo(2.2, 9)
         expect(ratioOf(without, withAffix, "射击::射击伤害")).toBeCloseTo(1, 9)
     })
 })
@@ -4020,7 +4024,7 @@ describe("条件BUFF（tag限定）- 莉莉蔻2溯(充盈)/4溯", () => {
                 target: "Q::[狙击子弹]伤害",
                 codeBuff: new LeveledBuff({
                     名称: "黎瑟·浴火被动2(code)",
-                    限定: 4103,
+                    条件: { 角色: 4103 },
                     技能: "狙击子弹|^伤害$",
                     code: "if(rangedWeaponAttr)技能独立增伤+=Math.max(0,rangedWeaponAttr.暴击*(rangedWeaponAttr.暴伤-1))",
                 }),
@@ -5443,18 +5447,19 @@ describe("升华技能替换（U83b）", () => {
         expect(restored.calculate()).toBeCloseTo(build.calculate(), 9)
     })
 
-    it("元素限定谓词：未限定 / 未提供角色元素时放行", () => {
-        expect(isTranscendBuffElementAllowed("火", "火")).toBe(true)
-        expect(isTranscendBuffElementAllowed("火", "水")).toBe(false)
-        expect(isTranscendBuffElementAllowed("火", undefined)).toBe(true)
-        expect(isTranscendBuffElementAllowed(undefined, "水")).toBe(true)
+    it("条件型 BUFF 属性谓词：未限定 / 未提供角色元素时放行", () => {
+        expect(isTranscendBuffAllowed({ 条件: { 属性: "火" } }, "火")).toBe(true)
+        expect(isTranscendBuffAllowed({ 条件: { 属性: "火" } }, "水")).toBe(false)
+        expect(isTranscendBuffAllowed({ 条件: { 属性: "火" } }, undefined)).toBe(true)
+        expect(isTranscendBuffAllowed({ 条件: { 属性: "all" } }, "水")).toBe(true)
+        expect(isTranscendBuffAllowed({}, "水")).toBe(true)
     })
 
     it("元素限定词条的替换与手写 BUFF 同门控", () => {
         const table = TRANSCEND_SKILL_REPLACEMENTS as Record<number, Record<string, { id: number; 名称: string; 类型: string }>>
         table[2008] = { "310201": { id: 310212, 名称: "高温清扫", 类型: "伤害" } }
         try {
-            // 2008 的手写 BUFF 限定「火」：水元素下 BUFF 与替换同时被排除
+            // 2008 的手写 BUFF 属性范围「火」：水元素下 BUFF 与替换同时被排除
             const blocked = resolveGearEffects([gear({ slotId: 8, affixId: 2008 })], "main", { charElement: "水", charId: 3102 })
             expect(blocked.skillReplacements).toEqual({})
             expect(blocked.buffs).toHaveLength(0)

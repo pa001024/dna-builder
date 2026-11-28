@@ -84,8 +84,8 @@ describe("升华 wasm 载荷（U91e）", () => {
         expect(payload.main.buffs.map(buff => buff.data.名称)).toEqual([
             "升华天赋·攻击",
             "升华装备·手套·攻击",
-            "升华装备·手套·技能等级",
-            "升华装备·头盔·技能等级",
+            "升华装备·手套·E技能等级",
+            "升华装备·头盔·Q技能等级",
             "升华·高温清扫",
         ])
         expect(payload.assist1?.buffs.map(buff => buff.data.名称)).toEqual(["升华装备·护符·技能威力"])
@@ -256,13 +256,14 @@ describe("升华 wasm 载荷（U91e）", () => {
         expect(settings.transcend.assist1Gear).toHaveLength(1)
     })
 
-    it("U93b 协战停用：该侧载荷不含任何队友限定 BUFF（既非来源也非受益方）", () => {
+    it("U93b 协战停用：只影响合计，该侧载荷仍提供队友限定 BUFF", () => {
         const settings = createTranscendSettings({ assist1Gear: [gear({ slotId: 9, affixId: 2015 })] })
         settings.assist1.enabled = false
         const payload = buildWasmTranscendPayload(MAIN_ID, settings)!
         const hasTeamBuff = (side: { buffs: { data: { 名称: string } }[] } | undefined) =>
             (side?.buffs ?? []).some(buff => buff.data.名称 === "升华·激昂号令")
-        expect(hasTeamBuff(payload.main)).toBe(false)
+        expect(hasTeamBuff(payload.main)).toBe(true)
+        // 来源侧自身不吃自己的 other 条目
         expect(hasTeamBuff(payload.assist1)).toBe(false)
     })
 })

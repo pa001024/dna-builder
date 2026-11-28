@@ -96,8 +96,6 @@ export interface DnaSeasonAffixAttr {
     /** 上游 U14b：元素限定属性（元素增伤 / 元素追伤）的机读元素枚举（Fire/Water/…）。 */
     element?: string
     isPercent?: boolean
-    individualRateZone?: number
-    tag?: string
     type?: string
     rateZone?: string
 }
@@ -124,16 +122,17 @@ export interface DnaSeasonAffix {
     desc?: string
     /** 适用角色 id；由上游导出器按 skillId 精确 join，导入器不得根据描述文本猜测。 */
     charIds?: number[]
-    passiveEffectId?: number
-    /** 技能等级提升：Plan 3 用 `skillTypes`（Skill1/Skill2/Passive），1.8.7.1 起 Plan 4 用 `skillIds`（上游 `AddSkillLevel.SkillID`）。 */
+    /**
+     * 技能等级提升（上游 AddSkillLevel）：Plan 3 用 `skillTypes`（Skill1/Skill2/Passive），
+     * 1.8.7.1 起 Plan 4 用 `skillIds`（上游 `AddSkillLevel.SkillID`）。
+     * 数据层归一化为 `E/Q/P技能等级` 标准属性（`getAffixAttrEntries`），展示 / 计算 / 收益不再直接消费本字段。
+     */
     addSkillLevel?: { skillTypes?: string[]; skillIds?: number[] }
     activateSkills?: Record<string, number>
     /** 技能替换：原技能 id → 替换技能（上游 skillReplacements，与 MOD `技能替换` 同形）。
      * `字段` 是目标技能自身 SkillDesc 展示值，不是词条改写后的伤害：2040601→2040603 的字段与源技能
      * 2040601 逐值相同，官方「子弹倍率 +120%」在未导出的 SkillEffects/CreateSkillCreature 链上。 */
     skillReplacements?: Record<string, WeaponSkill>
-    /** 词条方案名，上游无文本，导入期本地派生。 */
-    planName?: string
     /** 词条池名（affixPools.name），仅带 pool 的词条存在。 */
     poolName?: string
     /** 伤害建模映射状态，仅 Plan 4 标注：exact 自动映射引擎属性，handwritten 本地手写建模。 */
@@ -149,7 +148,6 @@ export interface DnaSeasonInlayBreakdown {
 
 export interface DnaSeasonInlay {
     id: number
-    inlayType: number
     affixIdsBySlot: Record<string, number[]>
     breakdown: DnaSeasonInlayBreakdown
 }
@@ -3938,7 +3936,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 102,
@@ -3955,7 +3952,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 103,
@@ -3972,7 +3968,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 104,
@@ -3989,7 +3984,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 105,
@@ -4007,7 +4001,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 106,
@@ -4016,7 +4009,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "减伤",
                 addType: "Value",
-                individualRateZone: 1,
                 isPercent: true,
             },
         ],
@@ -4026,7 +4018,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 107,
@@ -4043,7 +4034,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 108,
@@ -4060,7 +4050,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 109,
@@ -4077,7 +4066,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 110,
@@ -4086,7 +4074,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "减伤",
                 addType: "Value",
-                individualRateZone: 1,
                 isPercent: true,
             },
         ],
@@ -4096,7 +4083,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 111,
@@ -4114,7 +4100,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         affixUpdatePerLvFunc: {
             Multi: 1.01,
         },
-        planName: "基础词缀",
     },
     {
         id: 1001,
@@ -4138,7 +4123,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4163,7 +4147,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 202,
-        planName: "随机词缀",
         poolName: "防御",
     },
     {
@@ -4188,7 +4171,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 202,
-        planName: "随机词缀",
         poolName: "防御",
     },
     {
@@ -4213,7 +4195,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 202,
-        planName: "随机词缀",
         poolName: "防御",
     },
     {
@@ -4238,7 +4219,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 205,
-        planName: "随机词缀",
         poolName: "治愈",
     },
     {
@@ -4264,7 +4244,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 201,
         exclusionAffixIds: [1007, 1008, 1009, 1010, 1011],
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4290,7 +4269,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 201,
         exclusionAffixIds: [1006, 1008, 1009, 1010, 1011],
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4316,7 +4294,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 201,
         exclusionAffixIds: [1006, 1007, 1009, 1010, 1011],
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4342,7 +4319,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 201,
         exclusionAffixIds: [1006, 1007, 1008, 1010, 1011],
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4368,7 +4344,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 201,
         exclusionAffixIds: [1006, 1007, 1008, 1009, 1011],
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4394,7 +4369,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 201,
         exclusionAffixIds: [1006, 1007, 1008, 1009, 1010],
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4420,7 +4394,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -4446,7 +4419,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -4472,7 +4444,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -4498,7 +4469,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -4524,7 +4494,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -4550,7 +4519,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4576,7 +4544,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4586,7 +4553,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "近战增伤",
                 addType: "Value",
-                tag: "Melee",
                 isPercent: true,
             },
         ],
@@ -4603,7 +4569,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4613,7 +4578,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "远程增伤",
                 addType: "Value",
-                tag: "Ranged",
                 isPercent: true,
             },
         ],
@@ -4630,7 +4594,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4640,7 +4603,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "技能伤害",
                 addType: "Value",
-                tag: "Skill",
                 isPercent: true,
             },
         ],
@@ -4657,7 +4619,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4667,7 +4628,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "召唤物伤害",
                 addType: "Value",
-                tag: "Summon",
                 isPercent: true,
             },
         ],
@@ -4684,7 +4644,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4710,7 +4669,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 201,
-        planName: "随机词缀",
         poolName: "进攻",
     },
     {
@@ -4739,7 +4697,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1025, 1026, 1027, 1028, 1029],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -4768,7 +4725,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1024, 1026, 1027, 1028, 1029],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -4797,7 +4753,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1024, 1025, 1027, 1028, 1029],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -4826,7 +4781,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1024, 1025, 1026, 1028, 1029],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -4855,7 +4809,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1024, 1025, 1026, 1027, 1029],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -4884,7 +4837,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1024, 1025, 1026, 1027, 1028],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -4911,7 +4863,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         slotTypes: [4, 6, 7],
-        planName: "随机词缀",
     },
     {
         id: 1031,
@@ -4937,7 +4888,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         slotTypes: [7],
-        planName: "随机词缀",
     },
     {
         id: 1032,
@@ -4963,7 +4913,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -4990,7 +4939,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -5017,7 +4965,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -5044,7 +4991,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -5071,7 +5017,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -5098,7 +5043,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -5121,7 +5065,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillTypes: ["Skill1"],
         },
-        planName: "技能等级",
     },
     {
         id: 1039,
@@ -5143,7 +5086,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillTypes: ["Skill2"],
         },
-        planName: "技能等级",
     },
     {
         id: 1040,
@@ -5165,7 +5107,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillTypes: ["Passive"],
         },
-        planName: "技能等级",
     },
     {
         id: 1041,
@@ -5190,7 +5131,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 204,
-        planName: "随机词缀",
         poolName: "技巧",
     },
     {
@@ -5218,7 +5158,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5246,7 +5185,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5274,7 +5212,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5302,7 +5239,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5330,7 +5266,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5358,7 +5293,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5386,7 +5320,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5414,7 +5347,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1050, 1051, 1052, 1053, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5442,7 +5374,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5470,7 +5401,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5498,7 +5428,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5526,7 +5455,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1054, 1055, 1056, 1057],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5554,7 +5482,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5582,7 +5509,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5610,7 +5536,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5638,7 +5563,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         },
         pool: 203,
         exclusionAffixIds: [1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1053],
-        planName: "随机词缀",
         poolName: "战术",
     },
     {
@@ -5663,7 +5587,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Add: 3,
         },
         pool: 205,
-        planName: "技能等级",
         poolName: "治愈",
     },
     {
@@ -5688,7 +5611,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 205,
-        planName: "随机词缀",
         poolName: "治愈",
     },
     {
@@ -5714,7 +5636,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 205,
-        planName: "随机词缀",
         poolName: "治愈",
     },
     {
@@ -5724,7 +5645,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "减伤",
                 addType: "Value",
-                individualRateZone: 1,
                 isPercent: true,
             },
         ],
@@ -5741,7 +5661,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 202,
-        planName: "随机词缀",
         poolName: "防御",
     },
     {
@@ -5766,7 +5685,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -5791,7 +5709,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -5816,7 +5733,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -5841,7 +5757,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -5867,7 +5782,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -5893,7 +5807,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -5919,7 +5832,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -5945,7 +5857,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -5971,7 +5882,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -5994,7 +5904,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillTypes: ["Skill1"],
         },
-        planName: "技能等级",
     },
     {
         id: 1511,
@@ -6016,7 +5925,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillTypes: ["Skill2"],
         },
-        planName: "技能等级",
     },
     {
         id: 1512,
@@ -6038,7 +5946,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillTypes: ["Passive"],
         },
-        planName: "技能等级",
     },
     {
         id: 1513,
@@ -6063,7 +5970,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -6088,7 +5994,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Add: 3,
         },
         pool: 211,
-        planName: "技能等级",
         poolName: "协战",
     },
     {
@@ -6113,7 +6018,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -6139,7 +6043,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -6149,7 +6052,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "减伤",
                 addType: "Value",
-                individualRateZone: 1,
                 isPercent: true,
             },
         ],
@@ -6166,7 +6068,6 @@ const rawAffixes: DnaSeasonAffix[] = [
             Multi: 1.1,
         },
         pool: 211,
-        planName: "随机词缀",
         poolName: "协战",
     },
     {
@@ -6176,8 +6077,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "螺旋飞跃后，下落攻击造成的伤害提高900.0%，持续20.0秒。",
-        passiveEffectId: 9001,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6187,8 +6086,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "普通攻击造成伤害时，若连击点数已满，本次伤害额外附加100.0%暴击率；若自身生命值高于80.0%，有32.0%概率使本次伤害翻倍。",
-        passiveEffectId: 9002,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6198,8 +6095,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "每累计消耗50.0点神智，在自身附近掉落1个弹药补给箱。",
-        passiveEffectId: 9003,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6209,8 +6104,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "技能耐久超过100.0%时，溢出部分转化为独立的伤害提高效果，转化比例为2.4%。",
-        passiveEffectId: 9004,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6220,8 +6113,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "技能范围超过100.0%时，溢出部分转化为独立的伤害提高效果，转化比例为4.9%。",
-        passiveEffectId: 9005,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6231,8 +6122,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "技能效益超过100.0%时，溢出部分转化为独立的伤害提高效果，转化比例为5.6%。",
-        passiveEffectId: 9006,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6242,8 +6131,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "水属性角色的召唤物造成伤害时，无视目标17.5%防御。",
-        passiveEffectId: 9007,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6253,8 +6140,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "火属性角色造成技能伤害时，25.0%概率为目标附加54.0%火属性弱点（受到的火属性伤害提升），持续8.0秒。",
-        passiveEffectId: 9008,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6264,8 +6149,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "风属性角色造成的武器伤害提高，数值为充盈威力超过100%部分的11.1%。",
-        passiveEffectId: 9009,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6275,8 +6158,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "雷属性角色造成技能伤害时，33.3%概率重复此次伤害。",
-        passiveEffectId: 9010,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6286,8 +6167,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "光属性角色触发紊乱后，造成的技能伤害提高515.0%，持续10.0秒。",
-        passiveEffectId: 9011,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6297,8 +6176,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "暗属性角色造成武器伤害时，有25.0%概率获得一层随机属性追伤，每层追伤6.4%，持续12.0秒；每种属性最多叠加10层。",
-        passiveEffectId: 9012,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6308,8 +6185,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "闪避后，移动速度提高30.0%，持续5.0秒。",
-        passiveEffectId: 9013,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6319,8 +6194,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "造成治疗效果时，使目标获得75.0%全属性穿透，持续8.0秒。",
-        passiveEffectId: 9014,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6330,8 +6203,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "释放终结技后，使其他队友获得430.0%昂扬和80.0%技能速度，持续时间无限。",
-        passiveEffectId: 9015,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6346,7 +6217,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.01,
         maxValue: 0.01,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6361,7 +6231,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.12,
         maxValue: 0.12,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6377,7 +6246,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.15,
         maxValue: 0.15,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6392,7 +6260,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.02,
         maxValue: 0.02,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6407,7 +6274,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.24,
         maxValue: 0.24,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6423,7 +6289,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.3,
         maxValue: 0.3,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6438,7 +6303,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.03,
         maxValue: 0.03,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6453,7 +6317,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.36,
         maxValue: 0.36,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6469,7 +6332,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.45,
         maxValue: 0.45,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6484,7 +6346,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.04,
         maxValue: 0.04,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6499,7 +6360,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.48,
         maxValue: 0.48,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6515,7 +6375,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.6,
         maxValue: 0.6,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6530,7 +6389,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.05,
         maxValue: 0.05,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6545,7 +6403,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.6,
         maxValue: 0.6,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6561,7 +6418,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.75,
         maxValue: 0.75,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6576,7 +6432,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.01,
         maxValue: 0.01,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6591,7 +6446,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 12,
         maxValue: 12,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6601,14 +6455,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "召唤物伤害",
                 addType: "Value",
-                tag: "Summon",
                 isPercent: true,
             },
         ],
         minValue: 0.05,
         maxValue: 0.05,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6623,7 +6475,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.02,
         maxValue: 0.02,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6638,7 +6489,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 24,
         maxValue: 24,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6648,14 +6498,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "召唤物伤害",
                 addType: "Value",
-                tag: "Summon",
                 isPercent: true,
             },
         ],
         minValue: 0.1,
         maxValue: 0.1,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6670,7 +6518,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.03,
         maxValue: 0.03,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6685,7 +6532,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 36,
         maxValue: 36,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6695,14 +6541,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "召唤物伤害",
                 addType: "Value",
-                tag: "Summon",
                 isPercent: true,
             },
         ],
         minValue: 0.15,
         maxValue: 0.15,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6717,7 +6561,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.04,
         maxValue: 0.04,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6732,7 +6575,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 48,
         maxValue: 48,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6742,14 +6584,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "召唤物伤害",
                 addType: "Value",
-                tag: "Summon",
                 isPercent: true,
             },
         ],
         minValue: 0.2,
         maxValue: 0.2,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6764,7 +6604,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.05,
         maxValue: 0.05,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6779,7 +6618,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 60,
         maxValue: 60,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -6789,14 +6627,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "召唤物伤害",
                 addType: "Value",
-                tag: "Summon",
                 isPercent: true,
             },
         ],
         minValue: 0.25,
         maxValue: 0.25,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6811,7 +6647,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.01,
         maxValue: 0.01,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6826,7 +6661,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 1,
         maxValue: 1,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6836,14 +6670,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "远程增伤",
                 addType: "Value",
-                tag: "Ranged",
                 isPercent: true,
             },
         ],
         minValue: 0.05,
         maxValue: 0.05,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6858,7 +6690,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.02,
         maxValue: 0.02,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6873,7 +6704,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 2,
         maxValue: 2,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6883,14 +6713,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "远程增伤",
                 addType: "Value",
-                tag: "Ranged",
                 isPercent: true,
             },
         ],
         minValue: 0.1,
         maxValue: 0.1,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6905,7 +6733,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.03,
         maxValue: 0.03,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6920,7 +6747,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 3,
         maxValue: 3,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6930,14 +6756,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "远程增伤",
                 addType: "Value",
-                tag: "Ranged",
                 isPercent: true,
             },
         ],
         minValue: 0.15,
         maxValue: 0.15,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6952,7 +6776,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.04,
         maxValue: 0.04,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6967,7 +6790,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 4,
         maxValue: 4,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6977,14 +6799,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "远程增伤",
                 addType: "Value",
-                tag: "Ranged",
                 isPercent: true,
             },
         ],
         minValue: 0.2,
         maxValue: 0.2,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -6999,7 +6819,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.05,
         maxValue: 0.05,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7014,7 +6833,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 5,
         maxValue: 5,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7024,14 +6842,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "远程增伤",
                 addType: "Value",
-                tag: "Ranged",
                 isPercent: true,
             },
         ],
         minValue: 0.25,
         maxValue: 0.25,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7046,7 +6862,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.01,
         maxValue: 0.01,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7061,7 +6876,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.12,
         maxValue: 0.12,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7071,14 +6885,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "技能伤害",
                 addType: "Value",
-                tag: "Skill",
                 isPercent: true,
             },
         ],
         minValue: 0.05,
         maxValue: 0.05,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7093,7 +6905,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.02,
         maxValue: 0.02,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7108,7 +6919,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.24,
         maxValue: 0.24,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7118,14 +6928,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "技能伤害",
                 addType: "Value",
-                tag: "Skill",
                 isPercent: true,
             },
         ],
         minValue: 0.1,
         maxValue: 0.1,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7140,7 +6948,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.03,
         maxValue: 0.03,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7155,7 +6962,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.36,
         maxValue: 0.36,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7165,14 +6971,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "技能伤害",
                 addType: "Value",
-                tag: "Skill",
                 isPercent: true,
             },
         ],
         minValue: 0.15,
         maxValue: 0.15,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7187,7 +6991,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.04,
         maxValue: 0.04,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7202,7 +7005,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.48,
         maxValue: 0.48,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7212,14 +7014,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "技能伤害",
                 addType: "Value",
-                tag: "Skill",
                 isPercent: true,
             },
         ],
         minValue: 0.2,
         maxValue: 0.2,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7234,7 +7034,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.05,
         maxValue: 0.05,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7249,7 +7048,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.6,
         maxValue: 0.6,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7259,14 +7057,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "技能伤害",
                 addType: "Value",
-                tag: "Skill",
                 isPercent: true,
             },
         ],
         minValue: 0.25,
         maxValue: 0.25,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7281,7 +7077,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.01,
         maxValue: 0.01,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7296,7 +7091,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.12,
         maxValue: 0.12,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7312,7 +7106,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.08,
         maxValue: 0.08,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7327,7 +7120,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.02,
         maxValue: 0.02,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7342,7 +7134,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.24,
         maxValue: 0.24,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7358,7 +7149,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.16,
         maxValue: 0.16,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7373,7 +7163,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.03,
         maxValue: 0.03,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7388,7 +7177,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.36,
         maxValue: 0.36,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7404,7 +7192,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.24,
         maxValue: 0.24,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7419,7 +7206,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.04,
         maxValue: 0.04,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7434,7 +7220,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.48,
         maxValue: 0.48,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7450,7 +7235,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.32,
         maxValue: 0.32,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7465,7 +7249,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.05,
         maxValue: 0.05,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7480,7 +7263,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.6,
         maxValue: 0.6,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7496,7 +7278,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.4,
         maxValue: 0.4,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7511,7 +7292,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.01,
         maxValue: 0.01,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7526,7 +7306,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.12,
         maxValue: 0.12,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7536,14 +7315,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "近战增伤",
                 addType: "Value",
-                tag: "Melee",
                 isPercent: true,
             },
         ],
         minValue: 0.05,
         maxValue: 0.05,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7558,7 +7335,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.02,
         maxValue: 0.02,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7573,7 +7349,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.24,
         maxValue: 0.24,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7583,14 +7358,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "近战增伤",
                 addType: "Value",
-                tag: "Melee",
                 isPercent: true,
             },
         ],
         minValue: 0.1,
         maxValue: 0.1,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7605,7 +7378,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.03,
         maxValue: 0.03,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7620,7 +7392,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.36,
         maxValue: 0.36,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7630,14 +7401,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "近战增伤",
                 addType: "Value",
-                tag: "Melee",
                 isPercent: true,
             },
         ],
         minValue: 0.15,
         maxValue: 0.15,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7652,7 +7421,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.04,
         maxValue: 0.04,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7667,7 +7435,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.48,
         maxValue: 0.48,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7677,14 +7444,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "近战增伤",
                 addType: "Value",
-                tag: "Melee",
                 isPercent: true,
             },
         ],
         minValue: 0.2,
         maxValue: 0.2,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7699,7 +7464,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.05,
         maxValue: 0.05,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7714,7 +7478,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 0.6,
         maxValue: 0.6,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7724,14 +7487,12 @@ const rawAffixes: DnaSeasonAffix[] = [
             {
                 attr: "近战增伤",
                 addType: "Value",
-                tag: "Melee",
                 isPercent: true,
             },
         ],
         minValue: 0.25,
         maxValue: 0.25,
         totalValueLevel: 1,
-        planName: "专属词缀",
         mappingStatus: "exact",
     },
     {
@@ -7745,7 +7506,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillIds: [110201],
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7759,7 +7519,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillIds: [150203],
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7773,7 +7532,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillIds: [150201],
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7787,7 +7545,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillIds: [150201],
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7798,8 +7555,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         totalValueLevel: 1,
         desc: "<H>苏乙</>[遨游]持续时间变为永续，达10层时,自身获得技能速度提高120.0%效果，[剑如虹]每次攻击消耗弹药变为3枚。",
         charIds: [1504],
-        passiveEffectId: 150411,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7823,7 +7578,6 @@ const rawAffixes: DnaSeasonAffix[] = [
                 类型: "伤害",
             },
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7847,7 +7601,6 @@ const rawAffixes: DnaSeasonAffix[] = [
                 类型: "增益",
             },
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7861,7 +7614,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillIds: [210101],
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7875,7 +7627,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillIds: [240102],
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7889,7 +7640,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         addSkillLevel: {
             skillIds: [240102],
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7900,7 +7650,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         totalValueLevel: 1,
         desc: "<H>扶疏</>第六根源的效果修正为：[形与神俱]的攻击速度提高效果持续期间，自身获得水、火、风、雷四属性追加伤害，每种100.0%。",
         charIds: [2401],
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7911,7 +7660,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         totalValueLevel: 1,
         desc: "<H>希尔妲</>终结技等级+10，[高温清扫]不再命令[清扫机]在自身周围持续旋转并发射[高温祛污焰束]，转而使[清扫机]自动射击间隔变为0.2，伤害倍率为903.6%。",
         charIds: [3102],
-        passiveEffectId: 310211,
         addSkillLevel: {
             skillIds: [310202],
         },
@@ -7922,7 +7670,6 @@ const rawAffixes: DnaSeasonAffix[] = [
                 类型: "伤害",
             },
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7933,11 +7680,9 @@ const rawAffixes: DnaSeasonAffix[] = [
         totalValueLevel: 1,
         desc: "<H>希尔妲</>被动等级+10，[优雅怒意]持续期间，造成的伤害提高200.0%，远程武器弹夹清空时自动装填。",
         charIds: [3102],
-        passiveEffectId: 310212,
         addSkillLevel: {
             skillIds: [310203],
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7961,7 +7706,6 @@ const rawAffixes: DnaSeasonAffix[] = [
                 类型: "伤害",
             },
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7972,11 +7716,9 @@ const rawAffixes: DnaSeasonAffix[] = [
         totalValueLevel: 1,
         desc: "<H>卡嘉</>被动等级+10，[猫猫头炮台]效果强化：[毁灭灵感]大于300.0时，[猫猫头炮台]造成伤害时，消耗目标1.0层[火属性紊乱]对其追加1次700.0%火属性充盈伤害。",
         charIds: [3203],
-        passiveEffectId: 320311,
         addSkillLevel: {
             skillIds: [320303],
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -7987,11 +7729,9 @@ const rawAffixes: DnaSeasonAffix[] = [
         totalValueLevel: 1,
         desc: "<H>煜明</>战技等级+10，释放[疑星落]及[星河寥落]时，需消耗24点神智，并在释放后回到空中，视为释放了1次[玉山崩]。\n连击等级S释放[星河寥落]时，造成的伤害无视目标100.0%防御，并消耗所有连击点数。",
         charIds: [4201],
-        passiveEffectId: 420111,
         addSkillLevel: {
             skillIds: [420101],
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -8001,8 +7741,6 @@ const rawAffixes: DnaSeasonAffix[] = [
         maxValue: 1,
         totalValueLevel: 1,
         desc: "<H>炽枪的花宴</>每轮射击仅消耗1枚子弹，且造成的伤害提高（独立），提高倍率为[5.8%×自身技能威力属性值]。",
-        passiveEffectId: 2030201,
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
     {
@@ -8036,7 +7774,6 @@ const rawAffixes: DnaSeasonAffix[] = [
                 ],
             },
         },
-        planName: "专属词缀",
         mappingStatus: "handwritten",
     },
 ]
@@ -8044,7 +7781,6 @@ const rawAffixes: DnaSeasonAffix[] = [
 const rawInlays: DnaSeasonInlay[] = [
     {
         id: 7001101,
-        inlayType: 0,
         affixIdsBySlot: {
             "3101": [1, 3],
             "3102": [2, 4],
@@ -8059,7 +7795,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001102,
-        inlayType: 0,
         affixIdsBySlot: {
             "3111": [1, 3],
             "3112": [2, 4],
@@ -8074,7 +7809,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001103,
-        inlayType: 0,
         affixIdsBySlot: {
             "3121": [1, 3],
             "3122": [2, 4],
@@ -8089,7 +7823,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001104,
-        inlayType: 0,
         affixIdsBySlot: {
             "3131": [1, 3],
             "3132": [2, 4],
@@ -8104,7 +7837,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001105,
-        inlayType: 0,
         affixIdsBySlot: {
             "3141": [1, 3],
             "3142": [2, 4],
@@ -8119,7 +7851,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001201,
-        inlayType: 0,
         affixIdsBySlot: {
             "3201": [1, 3],
             "3202": [2, 4],
@@ -8134,7 +7865,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001202,
-        inlayType: 0,
         affixIdsBySlot: {
             "3211": [1, 3],
             "3212": [2, 4],
@@ -8149,7 +7879,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001203,
-        inlayType: 0,
         affixIdsBySlot: {
             "3221": [1, 3],
             "3222": [2, 4],
@@ -8164,7 +7893,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001204,
-        inlayType: 0,
         affixIdsBySlot: {
             "3231": [1, 3],
             "3232": [2, 4],
@@ -8179,7 +7907,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001205,
-        inlayType: 0,
         affixIdsBySlot: {
             "3241": [1, 3],
             "3242": [2, 4],
@@ -8194,7 +7921,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001301,
-        inlayType: 0,
         affixIdsBySlot: {
             "3301": [1, 3],
             "3302": [2, 4],
@@ -8209,7 +7935,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001302,
-        inlayType: 0,
         affixIdsBySlot: {
             "3311": [1, 3],
             "3312": [2, 4],
@@ -8224,7 +7949,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001303,
-        inlayType: 0,
         affixIdsBySlot: {
             "3321": [1, 3],
             "3322": [2, 4],
@@ -8239,7 +7963,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001304,
-        inlayType: 0,
         affixIdsBySlot: {
             "3331": [1, 3],
             "3332": [2, 4],
@@ -8254,7 +7977,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001305,
-        inlayType: 0,
         affixIdsBySlot: {
             "3341": [1, 3],
             "3342": [2, 4],
@@ -8269,7 +7991,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001401,
-        inlayType: 0,
         affixIdsBySlot: {
             "3401": [1, 3],
             "3402": [2, 4],
@@ -8284,7 +8005,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001402,
-        inlayType: 0,
         affixIdsBySlot: {
             "3411": [1, 3],
             "3412": [2, 4],
@@ -8299,7 +8019,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001403,
-        inlayType: 0,
         affixIdsBySlot: {
             "3421": [1, 3],
             "3422": [2, 4],
@@ -8314,7 +8033,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001404,
-        inlayType: 0,
         affixIdsBySlot: {
             "3431": [1, 3],
             "3432": [2, 4],
@@ -8329,7 +8047,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001405,
-        inlayType: 0,
         affixIdsBySlot: {
             "3441": [1, 3],
             "3442": [2, 4],
@@ -8344,7 +8061,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001501,
-        inlayType: 0,
         affixIdsBySlot: {
             "3501": [1, 3],
             "3502": [2, 4],
@@ -8359,7 +8075,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001502,
-        inlayType: 0,
         affixIdsBySlot: {
             "3511": [1, 3],
             "3512": [2, 4],
@@ -8374,7 +8089,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001503,
-        inlayType: 0,
         affixIdsBySlot: {
             "3521": [1, 3],
             "3522": [2, 4],
@@ -8389,7 +8103,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001504,
-        inlayType: 0,
         affixIdsBySlot: {
             "3531": [1, 3],
             "3532": [2, 4],
@@ -8404,7 +8117,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001505,
-        inlayType: 0,
         affixIdsBySlot: {
             "3541": [1, 3],
             "3542": [2, 4],
@@ -8419,7 +8131,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001601,
-        inlayType: 0,
         affixIdsBySlot: {
             "3601": [1, 3],
             "3602": [2, 4],
@@ -8434,7 +8145,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001602,
-        inlayType: 0,
         affixIdsBySlot: {
             "3611": [1, 3],
             "3612": [2, 4],
@@ -8449,7 +8159,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001603,
-        inlayType: 0,
         affixIdsBySlot: {
             "3621": [1, 3],
             "3622": [2, 4],
@@ -8464,7 +8173,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001604,
-        inlayType: 0,
         affixIdsBySlot: {
             "3631": [1, 3],
             "3632": [2, 4],
@@ -8479,7 +8187,6 @@ const rawInlays: DnaSeasonInlay[] = [
     },
     {
         id: 7001605,
-        inlayType: 0,
         affixIdsBySlot: {
             "3641": [1, 3],
             "3642": [2, 4],

@@ -156,7 +156,7 @@ describe("溯源结构化（U99d/U116）", () => {
         expect(fullBuild.prepareBuff(qBuff).values.水属性追伤).toBeCloseTo(0.172, 10)
     })
 
-    it("队友注入：协战菲娜的团队溯源进入主控且 ownerSide 正确；停用协战不注入", () => {
+    it("队友注入：协战菲娜的团队溯源进入主控且 ownerSide 正确；停用协战只影响合计不拦截注入", () => {
         const settings = feinaSettings({
             traceLevel: 0,
             buffs: [["菲娜Q", 12]],
@@ -179,7 +179,7 @@ describe("溯源结构化（U99d/U116）", () => {
         expect(effects.buffs.some(buff => buff.名称 === "菲娜6溯")).toBe(false)
 
         const disabled = { ...settings, assist1: { ...settings.assist1, enabled: false } }
-        expect(collectTraceEffects(disabled, "main", { charId: LISE_ID }).buffs.some(buff => buff.名称 === "菲娜1溯")).toBe(false)
+        expect(collectTraceEffects(disabled, "main", { charId: LISE_ID }).buffs.some(buff => buff.名称 === "菲娜1溯")).toBe(true)
     })
 
     it("每侧溯级独立：主控 0 溯不产生自身效果，协战满溯照常注入队友", () => {
@@ -303,26 +303,19 @@ describe("溯源结构化（U99d/U116）", () => {
         expect(build.buffs.some(buff => buff.名称.includes("旧"))).toBe(false)
     })
 
-    it("wasm 载荷与 TS 同值：溯源 BUFF 与技能等级增量随请求下发", () => {
+    it("溯源不再进入 wasm 载荷：由 Rust 按完整 settings 直接派生", () => {
         const settings = feinaSettings({ buffs: [["菲娜Q", 10]] })
-        const payload = buildWasmTranscendPayload(FEINA_ID, settings)!
-        const names = payload.main.buffs.map(buff => buff.data.名称)
-        expect(names).toContain("菲娜1溯")
-        expect(names).toContain("菲娜4溯")
-        expect(names).toContain("溯源技能等级")
-        // U126b：三键随溯源合成 BUFF 原样下发（Rust 标准属性管线二次装配等级）
-        expect(payload.main).not.toHaveProperty("skillLevelBonus")
-        const skillLevelBuff = payload.main.buffs.find(buff => buff.data.名称 === "溯源技能等级")!
-        expect(skillLevelBuff.data.attr).toEqual({ E技能等级: 2, Q技能等级: 2, P技能等级: 2 })
-        const penetration = payload.main.buffs.find(buff => buff.data.名称 === "菲娜1溯")!
-        expect(penetration.data.attr?.属性穿透).toBeCloseTo(0.24, 10)
-        expect(penetration.level).toBe(1)
+        // 只有溯源效果时载荷为空：Rust 装配期从 settings 派生溯源 BUFF 与三键
+        expect(buildWasmTranscendPayload(FEINA_ID, settings)).toBeUndefined()
 
-        // TS 侧同值（属性穿透 0.24 / 技能威力 0.9）
+        // TS 侧溯源仍按原口径收集（Rust 同值由 cargo / wasm-artifact parity 覆盖）
         const build = createCharBuildFromSettings(FEINA_ID, settings)
-        const tsPenetration = build.buffs.find(buff => buff.名称 === "菲娜1溯")!
-        const wasmLeveled = new LeveledBuff(penetration.data, penetration.level)
-        expect(tsPenetration.values).toEqual(wasmLeveled.values)
+        expect(build.buffs.find(buff => buff.名称 === "菲娜1溯")!.values.属性穿透).toBeCloseTo(0.24, 10)
+        expect(build.buffs.find(buff => buff.名称 === "溯源技能等级")!.values).toEqual({
+            E技能等级: 2,
+            Q技能等级: 2,
+            P技能等级: 2,
+        })
     })
 })
 

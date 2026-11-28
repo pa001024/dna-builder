@@ -25,6 +25,7 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·连击暴击",
         描述: "普通攻击连击点数满且生命值高于 80% 时，有 32% 概率使本次伤害翻倍（按期望折算）。",
+        条件勾选: "生命值高于 80%（32% 概率翻倍）",
         attr: {
             近战普攻独立增伤: 0.32,
         },
@@ -57,8 +58,8 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·召唤破防",
         描述: "水属性角色的召唤物造成伤害时无视目标部分防御。",
-        限定: "水",
-        // 条件 BUFF：官方只作用于召唤物伤害字段，按字段标签「召唤物」限定
+        // 条件 BUFF：只对水属性角色生效；官方只作用于召唤物伤害字段，按字段标签「召唤物」限定
+        条件: { 属性: "水" },
         tag: ["召唤物"],
         attr: {
             技能无视防御: 0.175,
@@ -67,7 +68,8 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·火属性弱点",
         描述: "技能伤害命中时概率为目标附加火属性弱点（与敌人抗性同区加算），按高频技能满覆盖的上界计入。",
-        限定: "火",
+        条件勾选: "目标已挂火属性弱点（8 秒）",
+        条件: { 属性: "火" },
         attr: {
             火属性弱点: 0.54,
         },
@@ -75,7 +77,7 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·充盈转武伤",
         描述: "风属性角色充盈威力超过 100% 的部分按 11.1% 转化为武器伤害。",
-        限定: "风",
+        条件: { 属性: "风" },
         attr: {
             // 上游 LuaPassive S1_C07_WindWeaponOverload：Bonus=(HyperTriggerRate-BaseSubtract 1)×BonusCoefficient 0.111，
             // 仅 Weapon tag 命中时 AddGlobalDamageRate(1+Bonus, RateZone="Normal") —— Normal 区即普通增伤池，非独立倍率
@@ -85,7 +87,7 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·雷鸣重复",
         描述: "雷属性角色技能伤害有 33.3% 概率重复结算，按重复概率折算计入。",
-        限定: "雷",
+        条件: { 属性: "雷" },
         attr: {
             技能独立增伤: 0.333,
         },
@@ -93,7 +95,8 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·光耀紊乱",
         描述: "触发紊乱后的技能伤害提高，按 10 秒持续期内全覆盖计入。",
-        限定: "光",
+        条件勾选: "已触发紊乱（10 秒内）",
+        条件: { 属性: "光" },
         attr: {
             技能伤害: 5.15,
         },
@@ -101,7 +104,8 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·暗属性追伤",
         描述: "暗属性角色武器伤害命中时叠随机属性追伤，按每种属性满 10 层计入。",
-        限定: "暗",
+        条件勾选: "追伤已满 10 层（12 秒内）",
+        条件: { 属性: "暗" },
         attr: {
             暗属性追伤: 0.64,
         },
@@ -115,7 +119,10 @@ export const TRANSCEND_BUFFS: Buff[] = [
     },
     {
         名称: "升华·净疗穿透",
-        描述: "造成治疗效果时使目标获得全属性穿透（按自身计入）。",
+        描述: "造成治疗效果时使其他队友获得全属性穿透。",
+        条件勾选: "治疗覆盖中（8 秒）",
+        // 治疗目标按其他队友建模；Buff 9014 挂在目标身上是同一实例，多来源只刷新不叠加
+        条件: { 队友: "other", 属性: "all", 叠加: "single" },
         attr: {
             属性穿透: 0.75,
         },
@@ -123,6 +130,7 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·激昂号令",
         描述: "释放终结技后使其他构筑位获得昂扬与技能速度（自身不获得）。",
+        条件: { 队友: "other", 属性: "all" },
         attr: {
             昂扬: 4.3,
             技能速度: 0.8,
@@ -131,10 +139,17 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·芙罗拉重奏",
         描述: "芙罗拉[重奏]超高时自动叠[交响]，[交响]命中少目标时额外获得连击点，根源改为消耗[交响]叠[花刺]。",
+        条件勾选: "重奏 > 36 层",
     },
     {
         名称: "升华·妮弗尔送葬",
         描述: "妮弗尔夫人[啼鸣交织]触发的[月猎]/[日食]可被雾海安魂提升，并按概率增加[送葬]次数与持续时间。",
+        条件勾选: "送葬状态（啼鸣交织触发）",
+        // 条件 BUFF：每次啼鸣交织按 60% 概率额外释放 1 次月猎/日食；按期望折算为技能倍率乘数
+        技能: "月猎|日食",
+        attr: {
+            技能倍率乘数: 0.6,
+        },
     },
     {
         名称: "升华·妮弗尔固化",
@@ -168,6 +183,7 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·下午茶追伤",
         描述: "菲娜[喧闹下午茶]为自身与队友附加四属性 20% 追加伤害（单一增益）。",
+        条件: { 队友: "all", 属性: "all" },
         attr: {
             水属性追伤: 0.2,
             火属性追伤: 0.2,
@@ -176,21 +192,42 @@ export const TRANSCEND_BUFFS: Buff[] = [
         },
     },
     {
+        名称: "升华·下午茶领域",
+        描述: "四召唤兽同时出场，每 2 秒各造成一次 267% 对应属性伤害（与领域持续伤害同跳，每跳合计 4×267%）。",
+        // 条件 BUFF：只作用于[喧闹下午茶]领域的持续伤害字段；每跳追加 4×267% = 1068% 按技能倍率加数计入
+        技能: "持续伤害",
+        attr: {
+            技能倍率加数: 10.68,
+        },
+    },
+    {
         名称: "升华·切割齿轮",
         描述: "[切割齿轮]子弹攻击倍率提升 120%，多重射击转为延长主弹片持续时间。",
-        // 条件 BUFF：官方只提升子弹字段倍率，按字段名限定，不参与全局属性汇总
+        // 条件 BUFF：只提升切割齿轮的子弹字段系数；tag 限定武器，避免命中其他霰弹枪的同名字段
         技能: "子弹伤害",
+        tag: ["Shotgun20406"],
         attr: {
-            武器伤害: 1.2,
+            技能倍率乘数: 1.2,
         },
     },
     {
         名称: "升华·海月水母追击",
-        描述: "丽蓓卡[海月水母]攻击时概率追加一次高倍率水属性伤害（触发依赖攻击频率）。",
+        描述: "丽蓓卡[海月水母]攻击时概率追加一次高倍率水属性伤害（按每次攻击的期望折算）。",
+        // 条件 BUFF：只作用于海月水母的攻击字段；30% × 12000% 的期望 3600% 按技能倍率加数计入
+        技能: "召唤物伤害",
+        tag: ["召唤物"],
+        attr: {
+            技能倍率加数: 36,
+        },
     },
     {
         名称: "升华·九针无上限",
         描述: "扶疏[九针治未]提供的技能威力提高移除上限（实际收益取决于叠层）。",
+        条件: { 队友: "other", 属性: "all" },
+        // 与「扶疏Q」的 min(…, 120%) 模型互补：只补超出上限的部分，合计等于未封顶值
+        attr: {
+            技能威力: "max(0, 扶疏::技能威力 * 形与神俱::[九针治未]技能威力提高 - 形与神俱::[九针治未]技能威力提高上限)",
+        },
     },
     {
         名称: "升华·形神穿透",
@@ -212,6 +249,7 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·高温清扫",
         描述: "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
+        条件勾选: "0.2 秒自动射击（替换后技能）",
     },
     {
         名称: "升华·优雅怒意",
@@ -225,8 +263,39 @@ export const TRANSCEND_BUFFS: Buff[] = [
         描述: "卡嘉[猫猫头出击！]改为自身操控[猫猫头炮台]，速射/贯穿/轰炸模式伤害倍率分别提高。",
     },
     {
+        名称: "升华·猫猫头速射",
+        描述: "自身操控的[速射模式]相对小型炮台伤害倍率提高 319.3%。",
+        技能: "^\\[速射模式\\]伤害$",
+        attr: {
+            技能倍率乘数: 3.193,
+        },
+    },
+    {
+        名称: "升华·猫猫头贯穿",
+        描述: "自身操控的[贯穿模式]相对小型炮台伤害倍率提高 408.9%。",
+        技能: "^\\[贯穿模式\\]伤害$",
+        attr: {
+            技能倍率乘数: 4.089,
+        },
+    },
+    {
+        名称: "升华·猫猫头轰炸",
+        描述: "自身操控的[轰炸模式]相对小型炮台伤害倍率提高 508.2%。",
+        技能: "^\\[轰炸模式\\]伤害$",
+        attr: {
+            技能倍率乘数: 5.082,
+        },
+    },
+    {
         名称: "升华·火紊乱追击",
         描述: "卡嘉[毁灭灵感]高于 300 时，[猫猫头炮台]消耗目标火属性紊乱追加一次火属性充盈伤害。",
+        条件勾选: "目标有火属性紊乱（毁灭灵感 > 300）",
+        // 条件 BUFF：炮台每次命中消耗 1 层火属性紊乱追加 700% 火属性充盈伤害；
+        // 充盈伤害另吃充盈威力乘区（字段 tag 不含「充盈」），故加数 = 7 × 充盈威力
+        tag: ["KajiaPaotai"],
+        attr: {
+            技能倍率加数: "7*充盈威力",
+        },
     },
     {
         名称: "升华·星河破防",
@@ -270,7 +339,7 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
         partial: true,
         included: ["普攻独立增伤"],
         excluded: ["单次命中暴击率"],
-        note: "0.32 已含 32% 概率 ×2 的期望（含生命值高于 80% 的翻倍概率）；官方 +100 个百分点暴击率只作用于单次命中，面板暴击无法表达",
+        note: "0.32 已含 32% 概率 ×2 的期望（含生命值高于 80% 的翻倍概率）；条件可在特效设置取消勾选；官方 +100 个百分点暴击率只作用于单次命中，面板暴击无法表达",
     },
     2003: {
         buffs: ["升华·弹药补给箱"],
@@ -318,7 +387,7 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
         partial: true,
         included: ["火属性弱点"],
         excluded: ["目标减益", "覆盖率"],
-        note: "官方为 25% 概率施加 8 秒目标火属性弱点（FireDamagedRate，与敌人抗性同区加算）；覆盖率缺口仍在，当前按 100% 覆盖上界计入",
+        note: "官方为 25% 概率施加 8 秒目标火属性弱点（FireDamagedRate，与敌人抗性同区加算）；当前按 100% 覆盖上界计入，可在特效设置取消勾选",
     },
     2009: {
         buffs: ["升华·充盈转武伤"],
@@ -343,7 +412,7 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
         partial: true,
         included: ["技能伤害"],
         excluded: ["紊乱触发覆盖率"],
-        note: "按 10 秒持续期内全覆盖计入（上界）",
+        note: "按 10 秒持续期内全覆盖计入（上界），可在特效设置取消勾选",
     },
     2012: {
         buffs: ["升华·暗属性追伤"],
@@ -353,7 +422,7 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
         partial: true,
         included: ["暗属性追伤"],
         excluded: ["随机属性仅暗", "武器命中覆盖率"],
-        note: "按暗属性追伤满 10 层 × 6.4% 计入（上界）",
+        note: "按暗属性追伤满 10 层 × 6.4% 计入（上界），可在特效设置取消勾选",
     },
     2013: {
         buffs: ["升华·闪避移速"],
@@ -367,11 +436,11 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
         buffs: ["升华·净疗穿透"],
         status: "handwritten",
         values: [{ name: "属性穿透", value: 0.75 }],
-        effect: { target: "heal-target", trigger: "heal", duration: 8 },
+        effect: { target: "other", trigger: "heal", duration: 8 },
         partial: true,
         included: ["属性穿透"],
-        excluded: ["治疗目标范围", "覆盖率"],
-        note: "官方在治疗时给治疗目标挂 8 秒全属性穿透；本地按自身满覆盖计入，偏高",
+        excluded: ["覆盖率"],
+        note: "官方在治疗时给其他队友挂 8 秒全属性穿透；本地按 8 秒内满覆盖计入（偏高），可在特效设置取消勾选",
     },
     2015: {
         buffs: ["升华·激昂号令"],
@@ -380,8 +449,7 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
             { name: "昂扬", value: 4.3 },
             { name: "技能速度", value: 0.8 },
         ],
-        effect: { target: "other-teammates", trigger: "ultimate", duration: -1 },
-        team: { target: "other-teammates", trigger: "ultimate", duration: -1, stackScope: "per-source", maxStacksPerSource: 1 },
+        effect: { target: "other", trigger: "ultimate", duration: -1 },
         included: ["昂扬", "技能速度"],
         note: "仅其他构筑位；每名装备者各提供一份，不同来源可叠加，自身不获得",
     },
@@ -392,16 +460,17 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
         effect: { target: "self", trigger: "passive" },
         partial: true,
         excluded: ["连击点数", "技能效果替换"],
-        note: "机制类效果，未建模",
+        note: "[重奏]大于 36 层时的[交响]生成、连击点数与[花刺]为资源/循环机制，未直接计入伤害；可在特效设置取消勾选",
     },
     150201: {
         buffs: ["升华·妮弗尔送葬"],
         status: "handwritten",
-        values: [],
+        values: [{ name: "技能倍率乘数", value: 0.6, scope: { field: "月猎|日食" } }],
         effect: { target: "self", trigger: "passive", chance: 0.6 },
         partial: true,
+        included: ["技能倍率乘数"],
         excluded: ["雾海安魂", "送葬"],
-        note: "机制类效果，未建模",
+        note: "每次[啼鸣交织]有 60% 概率额外释放 1 次[月猎]/[日食]；按期望 +60% 技能倍率计入（字段名 月猎|日食 限定），送葬持续时间延长 0.5 秒未建模；可在特效设置取消勾选",
     },
     150202: {
         buffs: ["升华·妮弗尔固化"],
@@ -443,7 +512,7 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
         note: "按 3% × 10 层、仅战技字段（tag 战技）计入；技能替换按上游目标技能应用",
     },
     180102: {
-        buffs: ["升华·下午茶追伤"],
+        buffs: ["升华·下午茶追伤", "升华·下午茶领域"],
         status: "handwritten",
         values: [
             { name: "水属性追伤", value: 0.2 },
@@ -451,39 +520,36 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
             { name: "雷属性追伤", value: 0.2 },
             { name: "风属性追伤", value: 0.2 },
         ],
-        effect: { target: "all-teammates", trigger: "passive" },
-        team: { target: "all-teammates", trigger: "passive", duration: -1, stackScope: "per-source", maxStacksPerSource: 1 },
+        effect: { target: "all", trigger: "passive" },
         partial: true,
-        included: ["技能替换", "水属性追伤", "火属性追伤", "雷属性追伤", "风属性追伤", "四属性追伤"],
-        excluded: ["四属性领域伤害"],
-        note: "四属性各额外造成一段可触发额外效果的属性伤害；自身与队友各一份（每名装备者一份）",
+        included: ["技能替换", "水属性追伤", "火属性追伤", "雷属性追伤", "风属性追伤", "四属性追伤", "四属性领域伤害"],
+        note: "四属性各额外造成一段可触发额外效果的属性伤害；自身与队友各一份（每名装备者一份）；四召唤兽领域每 2 秒各 267% 伤害按持续伤害字段的期望追加计入",
     },
     2040601: {
         buffs: ["升华·切割齿轮"],
         status: "handwritten",
-        values: [{ name: "武器伤害", value: 1.2, scope: { field: "子弹伤害" } }],
+        values: [{ name: "技能倍率乘数", value: 1.2, scope: { field: "子弹伤害" } }],
         effect: { target: "self", trigger: "weapon-hit" },
         partial: true,
-        included: ["技能替换", "武器伤害"],
-        excluded: ["多重射击机制", "主弹片持续时间", "主弹片最多 3 枚", "武器限定", "技能系数改写未建模"],
-        note: "切割齿轮武器专属（上游无 charIds，本地无武器门槛）；子弹倍率 120% 按加算武器伤害计入，仅命中[子弹伤害]字段（字段名限定），加算语义与 SE 改写仍缺；技能系数改写与主弹片机制未建模；替换技能保留源字段",
+        included: ["技能替换", "子弹攻击倍率"],
+        excluded: ["多重射击机制", "主弹片持续时间", "主弹片最多 3 枚", "武器限定"],
+        note: "切割齿轮武器专属；子弹攻击倍率 +120% 按字段系数 ×2.2 计入（tag Shotgun20406 限定，仅命中[子弹伤害]）；多重射击改为主弹片持续时间与同时最多 3 枚的机制未建模",
     },
     210101: {
         buffs: ["升华·海月水母追击"],
         status: "handwritten",
-        effect: { target: "summon", trigger: "weapon-hit", chance: 0.3 },
-        partial: true,
-        excluded: ["12000% 水属性伤害", "召唤物攻击频率覆盖率"],
-        note: "30% 概率追加一次 12000% 水属性伤害的额外一击（非面板增伤）；触发依赖召唤物攻击频率，未建模",
+        values: [{ name: "技能倍率加数", value: 36, unit: "flat", display: "30% × 12000% = 36", scope: { field: "召唤物伤害" } }],
+        effect: { target: "summon", trigger: "skill-hit", chance: 0.3 },
+        included: ["12000% 水属性伤害", "召唤物攻击频率覆盖率"],
+        note: "30% 概率追加一次 12000% 水属性伤害：按每次海月水母攻击的期望折算（30% × 120）计入召唤物伤害字段的技能倍率加数，与字段同享技能威力 / 召唤物 / 技能乘区",
     },
     240101: {
         buffs: ["升华·九针无上限"],
         status: "handwritten",
         values: [],
-        effect: { target: "other-teammates", trigger: "passive" },
-        partial: true,
-        excluded: ["九针层数上限"],
-        note: "收益取决于叠层，未建模",
+        effect: { target: "other", trigger: "passive" },
+        included: ["九针层数上限"],
+        note: "按扶疏最终技能威力 × [九针治未]比例计算；本词条补足超过 120% 上限的部分，随叠层与来源面板变化",
     },
     240102: {
         buffs: ["升华·形神穿透"],
@@ -517,7 +583,7 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
         partial: true,
         included: ["技能替换"],
         excluded: ["0.2 射击间隔", "技能效果替换"],
-        note: "技能替换：替换后技能伤害倍率 903.552%（上游 SkillEffects 310234）经技能替换结算，不计入属性数值；0.2 射击间隔与命中频率未建模",
+        note: "技能替换：替换后技能伤害倍率 903.552%（上游 SkillEffects 310234）经技能替换结算，不计入属性数值；0.2 射击间隔与命中频率未建模；可在特效设置取消勾选（取消后回到原[高温清扫]）",
     },
     310202: {
         buffs: ["升华·优雅怒意"],
@@ -570,7 +636,7 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
         note: "生命回复由属性映射产出，只作展示",
     },
     320301: {
-        buffs: ["升华·猫猫头模式"],
+        buffs: ["升华·猫猫头模式", "升华·猫猫头速射", "升华·猫猫头贯穿", "升华·猫猫头轰炸"],
         status: "handwritten",
         values: [
             { name: "速射模式倍率", value: 3.193, labelKey: "db-transcendence.gear.mode_rapid" },
@@ -579,17 +645,27 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
         ],
         effect: { target: "self", trigger: "passive" },
         partial: true,
-        included: ["技能替换"],
-        excluded: ["速射/贯穿/轰炸模式倍率", "炮台形态改动"],
-        note: "技能替换按上游目标技能应用；三种模式倍率只作展示、未参与计算，炮台不再消耗毁灭灵感 / 生成小型炮台 / 提供增益",
+        included: ["技能替换", "速射/贯穿/轰炸模式倍率"],
+        excluded: ["炮台形态改动"],
+        note: "技能替换按上游目标技能应用；三种模式按字段名条件倍率计入（速射×4.193 / 贯穿×5.089 / 轰炸×6.082），炮台不再消耗毁灭灵感 / 生成小型炮台 / 提供增益",
     },
     320302: {
         buffs: ["升华·火紊乱追击"],
         status: "handwritten",
+        values: [
+            {
+                name: "700% 追加伤害",
+                labelKey: "db-transcendence.gear.coverage.bonus_dmg_700",
+                value: 7,
+                unit: "flat",
+                display: "700%",
+            },
+        ],
         effect: { target: "enemy", trigger: "disorder" },
         partial: true,
-        excluded: ["700% 追加伤害", "火属性紊乱层数"],
-        note: "消耗 1 层火属性紊乱追加一次 700% 火属性充盈伤害（非面板追伤）；紊乱层数未建模",
+        included: ["700% 追加伤害"],
+        excluded: ["火属性紊乱层数"],
+        note: "消耗 1 层火属性紊乱追加一次 700% 火属性充盈伤害；按每次炮台命中均可触发（技能倍率加数 7，tag KajiaPaotai），紊乱层数供给未建模；可在特效设置取消勾选",
     },
     420101: {
         buffs: ["升华·星河破防"],

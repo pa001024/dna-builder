@@ -52,6 +52,14 @@ import {
     resolvePetCoverage,
 } from "../packages/data/petTrait"
 import { createShardBuild1, shardBuild1, shardBuild1CharId } from "../packages/data/tests/fixtures/shardBuild1"
+import { liseFireBuild, liseFireBuildCharId } from "../packages/data/tests/fixtures/liseFireBuild"
+import {
+    withWasmTranscendPayload,
+    buildWasmTranscendPayload,
+    type WasmTranscendEffectSet,
+    type WasmTranscendPayload,
+} from "../packages/data/transcend-wasm"
+import { buildLegacyTraceBuffNames, buildTraceEffectTable } from "../packages/data/traceEffects"
 import { AST_VECTORS, createAstBuild } from "./ast-vectors"
 
 const TS_BASELINE: string = packageJson.version
@@ -91,6 +99,81 @@ function writeFixture(name: string, doc: FixtureDoc): void {
 
 function fullSettings(settings: CharSettings): Record<string, unknown> {
     return toJson(settings)
+}
+
+/**
+ * 含协战的请求配置：附加 TS 解析后的三侧升华 / 溯源载荷（生产 wasm 请求同形）。
+ * Rust 不读原始溯源配置，peer 的技能等级增量只能从载荷取得；缺载荷会让
+ * `形与神俱::[九针治未]技能威力提高` 之类的跨侧技能字段按基础等级求值，与 TS 分叉。
+ * @param charId 主控角色 id
+ * @param settings 归一化后的完整配置
+ * @returns 可直接写入夹具 request 的设置
+ */
+function wasmSettings(charId: number, settings: CharSettings): Record<string, unknown> {
+    return fullSettings(withWasmTranscendPayload(charId, settings))
+}
+
+/**
+ * 单角色请求的升华载荷：以该角色 id 重新解析主控侧溯源 / 升华效果，
+ * 供 Rust 测试在替换 charId 的合成用例中取得与 TS 相同的溯源 BUFF 与技能等级。
+ * 手动 BUFF 列表已覆盖的同名条目剔除（Rust 直接读取手动条目，重复下发会双计）。
+ * @param charId 主控角色 id
+ * @param settings 归一化后的完整配置
+ * @returns 三侧载荷；无效果时为 undefined
+ */
+function characterPayload(charId: number, settings: CharSettings): WasmTranscendPayload | undefined {
+    const payload = buildWasmTranscendPayload(charId, settings)
+    if (!payload) return undefined
+    const filterSide = (set: WasmTranscendEffectSet | undefined, manual: readonly (readonly [string, number, number?])[] | undefined) => {
+        if (!set) return undefined
+        const names = new Set((manual ?? []).map(entry => entry[0]))
+        return { ...set, buffs: set.buffs.filter(buff => !names.has(buff.data.名称)) }
+    }
+    return {
+        main: filterSide(payload.main, settings.buffs)!,
+        assist1: filterSide(payload.assist1, settings.assist1?.buffs),
+        assist2: filterSide(payload.assist2, settings.assist2?.buffs),
+    }
+}
+
+/** 合成用例会替换 charId 的角色集合（元素六人 + 夹具角色）。 */
+const CHARACTER_PAYLOAD_IDS = [3101, 2101, 4101, 5101, 1504, 1101]
+
+/**
+ * 合成用例的原始设置（`request.originalSettings`）：保留手动 BUFF 原样，供测试自行替换
+ * customBuff / 目标函数。只补一份**协战侧**升华载荷：Rust 不读原始溯源配置，
+ * peer 的技能等级增量 / 条件增益只能从载荷取得；主控侧载荷清空，避免与手动 `*溯` 条目双计。
+ * @param charId 主控角色 id
+ * @param settings 归一化后的完整配置
+ * @returns 夹具 `originalSettings` 对象
+ */
+function originalSettings(charId: number, settings: CharSettings): Record<string, unknown> {
+    const next = fullSettings(settings)
+    // 归一化把旧档合并条目 `菲娜被动+1溯` 拆成 `菲娜被动(团队)` + 溯源规则；
+    // Rust 不执行溯源规则，这里换回合并条目（45% 增伤 + 24% 穿透），保持双端同值。
+    const buffs = next.buffs as [string, number, number?][] | undefined
+    if (Array.isArray(buffs)) {
+        next.buffs = buffs.map(entry => (entry[0] === "菲娜被动(团队)" ? (["菲娜被动+1溯", 1] as [string, number]) : entry))
+    }
+    const payload = characterPayload(charId, settings)
+    if (!payload) return next
+    next.transcendEffects = payload
+    next.transcendSide = "main"
+    return next
+}
+
+/**
+ * 合成用例可替换角色的载荷表：key 为目标 charId。
+ * @param settings 归一化后的完整配置
+ * @returns charId → 三侧载荷
+ */
+function characterPayloads(settings: CharSettings): Record<string, WasmTranscendPayload> {
+    const table: Record<string, WasmTranscendPayload> = {}
+    for (const charId of CHARACTER_PAYLOAD_IDS) {
+        const payload = characterPayload(charId, settings)
+        if (payload) table[String(charId)] = payload
+    }
+    return table
 }
 
 // ── P0-1: dot 零数据闭环 ──────────────────────────────────────────────
@@ -559,7 +642,12 @@ function extractShardE2E(): void {
             tsBaseline: TS_BASELINE,
             kind: "e2e",
         },
-        request: { charId: shardBuild1CharId, settings: fullSettings(settings) },
+        request: {
+            charId: shardBuild1CharId,
+            settings: wasmSettings(shardBuild1CharId, settings),
+            originalSettings: originalSettings(shardBuild1CharId, settings),
+            characterPayloads: characterPayloads(settings),
+        },
         expected: {
             snapshot: toJson(createWorkerSnapshot(build)),
             ...triple(build),
@@ -567,6 +655,17 @@ function extractShardE2E(): void {
             dotDamage: build.calculateDotDamage(),
             oneTime: build.calculateOneTime(attrs),
         },
+    })
+}
+
+/** 线上构筑 `liseFireBuild.ts` 的 Rust 端快照（含扶疏协战 MOD 与升华载荷）。 */
+function extractLiseFire(): void {
+    const settings = normalizeCharSettings(liseFireBuild as unknown as Partial<CharSettings>)
+    const build = createCharBuildFromSettings(liseFireBuildCharId, settings)
+    writeFixture("lise_fire", {
+        meta: { source: "liseFireBuild.ts" },
+        request: { charId: liseFireBuildCharId, settings: wasmSettings(liseFireBuildCharId, settings) },
+        expected: { calculate: build.calculate() },
     })
 }
 
@@ -658,7 +757,12 @@ function extractDobApp(): void {
                 tsBaseline: TS_BASELINE,
                 kind: "dobapp-import",
             },
-            request: { charId: raw.charId, settings: fullSettings(settings) },
+            request: {
+                charId: raw.charId,
+                settings: wasmSettings(raw.charId, settings),
+                originalSettings: originalSettings(raw.charId, settings),
+                characterPayloads: characterPayloads(settings),
+            },
             expected: {
                 dobTotal: raw.expected.total,
                 calculate: build.calculate(),
@@ -753,7 +857,7 @@ function extractOrdinaryPrefix(): void {
             const panels = createCharBuildFromSettings(charId, settings).getAllWeaponSkillsAttrs()
             return {
                 name,
-                request: { charId, settings: fullSettings(settings) },
+                request: { charId, settings: wasmSettings(charId, settings) },
                 expected: {
                     melee: toJson(panels.get("近战") ?? null),
                     ranged: toJson(panels.get("远程") ?? null),
@@ -794,7 +898,7 @@ function ordinaryPanels(charId: number, baseName: string, meleeWeapon: number, r
     const settings = ordinarySettings(baseName, meleeWeapon, rangedWeapon, customBuff)
     const panels = createCharBuildFromSettings(charId, settings).getAllWeaponSkillsAttrs()
     return {
-        request: { charId, settings: fullSettings(settings) },
+        request: { charId, settings: wasmSettings(charId, settings) },
         expected: {
             melee: toJson(panels.get("近战") ?? null),
             ranged: toJson(panels.get("远程") ?? null),
@@ -870,7 +974,7 @@ function extractOrdinaryAttackType(): void {
         const build = createCharBuildFromSettings(charId, settings)
         return {
             name,
-            request: { charId, settings: fullSettings(settings) },
+            request: { charId, settings: wasmSettings(charId, settings) },
             expected: {
                 value: build.evaluateAST(expr, build.calculateWeaponAttributes()),
                 snapshot: toJson(createWorkerSnapshot(build)),
@@ -917,7 +1021,7 @@ function extractOrdinaryInheritCode(): void {
         const panels = build.getAllWeaponSkillsAttrs()
         return {
             name,
-            request: { charId, settings: fullSettings(settings) },
+            request: { charId, settings: wasmSettings(charId, settings) },
             expected: {
                 snapshot: toJson(createWorkerSnapshot(build)),
                 ...triple(build),
@@ -951,6 +1055,8 @@ function extractModules(): void {
         "monster.data": monsterData,
         "pet.data": [...petMap.values()],
         petTraits: petEntrys,
+        traceEffects: buildTraceEffectTable(),
+        legacyTraceBuffNames: buildLegacyTraceBuffNames(),
     }
     writeFileSync(join(FIXTURE_DIR, "modules.json"), JSON.stringify(modules))
     console.log("wrote modules.json")
@@ -966,6 +1072,7 @@ extractTimeline()
 extractWeaponIncome()
 extractCharBuildFixed()
 extractShardE2E()
+extractLiseFire()
 extractEffectCode()
 extractDobApp()
 extractOrdinaryPrefix()

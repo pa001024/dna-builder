@@ -37,6 +37,10 @@ pub struct ModulesJson {
     pub pet_data: Vec<Value>,
     /// 潜质档位数组（`petTraits`，缺失时回落到 `petEntrys`）。
     pub pet_traits: Vec<Value>,
+    /// 静态溯源表 `{ charId: [effect] }`（TS 数据层导出；Rust 只做选择与求值）。
+    pub trace_effects: Value,
+    /// 已由结构化溯源接管的旧 `*溯` BUFF 名称（本侧手动条目需跳过注入）。
+    pub legacy_trace_buff_names: Vec<String>,
 }
 
 impl ModulesJson {
@@ -68,6 +72,18 @@ impl ModulesJson {
                 .and_then(Value::as_array)
                 .cloned()
                 .unwrap_or_else(|| get("petEntrys")),
+            trace_effects: obj.get("traceEffects").cloned().unwrap_or(Value::Null),
+            legacy_trace_buff_names: obj
+                .get("legacyTraceBuffNames")
+                .and_then(Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default(),
         })
     }
 }

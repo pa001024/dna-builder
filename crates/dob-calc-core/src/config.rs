@@ -43,6 +43,51 @@ pub struct DotSettings {
     pub force_own_additional_damage: bool,
 }
 
+/// 溯源溯级 / 关闭根源 / 层数设置（缺省 = 满溯、全部激活、按 `mx` 满层）。
+///
+/// `trace_level` 为 `None` 表示未写旧字段（按该角色最大溯级）；
+/// `trace_off_roots` 为 `None` 表示未写新字段（由 `trace_level` 迁移）。
+pub type TraceStacks = Vec<[f64; 3]>;
+
+/// 解析 `traceLevel`：非法值保持 `None`（= 满溯）。
+fn parse_trace_level(value: Option<&Value>) -> Option<f64> {
+    value.and_then(Value::as_f64).filter(|number| number.is_finite())
+}
+
+/// 解析 `traceOffRoots`：数组存在即为新字段（空数组 = 全部激活）。
+fn parse_trace_off_roots(value: Option<&Value>) -> Option<Vec<i64>> {
+    let items = value?.as_array()?;
+    Some(
+        items
+            .iter()
+            .filter_map(Value::as_f64)
+            .filter(|number| number.is_finite())
+            .map(|number| number.round() as i64)
+            .collect(),
+    )
+}
+
+/// 解析 `traceStacks`：`[根源, 等级, 覆盖率?]`，覆盖率缺省 1。
+fn parse_trace_stacks(value: Option<&Value>) -> TraceStacks {
+    let Some(items) = value.and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut stacks: TraceStacks = Vec::new();
+    for item in items {
+        let Some(entry) = item.as_array() else { continue };
+        let (Some(root), Some(level)) = (
+            entry.first().and_then(Value::as_f64),
+            entry.get(1).and_then(Value::as_f64),
+        ) else {
+            continue;
+        };
+        let coverage = entry.get(2).and_then(Value::as_f64).unwrap_or(1.0);
+        stacks.push([root, level, coverage]);
+    }
+    stacks.sort_by(|left, right| left[0].total_cmp(&right[0]));
+    stacks
+}
+
 /// 协战位完整 loadout；与 TS `AssistCharSettings` 逐字段对齐（驼峰 JSON）。
 ///
 /// **纯 JSON 原始解析**：本结构拿不到 `BuildTables`，因此 TS `normalizeAssistSideSettings`
@@ -68,6 +113,12 @@ pub struct AssistSettings {
     pub target_function: String,
     pub custom_variables: Vec<(String, String)>,
     pub dot_settings: DotSettings,
+    /// 旧溯级（缺省 = 该角色最大溯级）；仅用于迁移为 `trace_off_roots`。
+    pub trace_level: Option<f64>,
+    /// 关闭的根源序号（缺省 = 全部激活）。
+    pub trace_off_roots: Option<Vec<i64>>,
+    /// 层数 / 覆盖率设置 `[根源, 等级, 覆盖率]`；缺省 = 按 `mx` 满层、覆盖率 1。
+    pub trace_stacks: TraceStacks,
     /// 是否参与合计；缺失时按 `teamN` 是否为非零数字推断（角色存在性由 peer 构建校验）。
     pub enabled: bool,
     pub aura_mod: i64,
@@ -96,6 +147,9 @@ impl Default for AssistSettings {
             target_function: String::new(),
             custom_variables: Vec::new(),
             dot_settings: DotSettings::default(),
+            trace_level: None,
+            trace_off_roots: None,
+            trace_stacks: Vec::new(),
             enabled: true,
             aura_mod: 0,
             char_mods: vec![None; 8],
@@ -171,6 +225,9 @@ impl AssistSettings {
             object.get("dotSettings"),
             &settings.dot_settings,
         );
+        settings.trace_level = parse_trace_level(object.get("traceLevel"));
+        settings.trace_off_roots = parse_trace_off_roots(object.get("traceOffRoots"));
+        settings.trace_stacks = parse_trace_stacks(object.get("traceStacks"));
 
         // 中枢只接受非负 id（`0` 表示未设置）
         settings.aura_mod = object
@@ -246,7 +303,7 @@ impl AssistSettings {
                 })
                 .collect::<Vec<_>>()
         };
-        serde_json::json!({
+        let mut value = serde_json::json!({
             "charLevel": self.char_level,
             "charSkillLevel": [self.char_skill_level[0], self.char_skill_level[1], self.char_skill_level[2]],
             "baseName": self.base_name,
@@ -283,7 +340,21 @@ impl AssistSettings {
             "customBuff": self.custom_buff.iter().map(|(property, value)| serde_json::json!([property, value])).collect::<Vec<_>>(),
             "useGlobal": self.use_global,
             "effectConfig": self.effect_config.iter().cloned().collect::<std::collections::BTreeMap<_, _>>(),
-        })
+        });
+        // 溯源设置：缺省不写键，与 TS `stripEmptyTraceFields` 的紧凑形状一致
+        let object = value.as_object_mut().expect("JSON 对象字面量");
+        if let Some(level) = self.trace_level {
+            object.insert("traceLevel".to_string(), serde_json::json!(level));
+        }
+        if let Some(roots) = &self.trace_off_roots {
+            if !roots.is_empty() {
+                object.insert("traceOffRoots".to_string(), serde_json::json!(roots));
+            }
+        }
+        if !self.trace_stacks.is_empty() {
+            object.insert("traceStacks".to_string(), serde_json::json!(self.trace_stacks));
+        }
+        value
     }
 }
 
@@ -474,6 +545,11 @@ pub struct TranscendPayload {
     pub main: TranscendEffectSet,
     pub assist1: Option<TranscendEffectSet>,
     pub assist2: Option<TranscendEffectSet>,
+    /// 载荷不含装备来源 BUFF（U145）：Rust 需从完整 settings 派生。
+    /// 缺省 `false` 兼容旧载荷（旧载荷已由 TS 合成 carried，不再派生以免双计）。
+    pub excludes_carried: bool,
+    /// 载荷不含溯源 BUFF / 规则覆盖（U145）：Rust 需从完整 settings 派生。
+    pub excludes_trace: bool,
 }
 
 impl TranscendPayload {
@@ -490,6 +566,14 @@ impl TranscendPayload {
                 .get("assist2")
                 .and_then(Value::as_object)
                 .map(|_| TranscendEffectSet::from_json(object.get("assist2"))),
+            excludes_carried: object
+                .get("excludesCarried")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            excludes_trace: object
+                .get("excludesTrace")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
         })
     }
 
@@ -565,6 +649,12 @@ pub struct CharSettings {
     /// 特效等级配置（`m:<id>` / `w:<id>` → 等级）。
     pub effect_config: Vec<(String, f64)>,
     pub dot_settings: DotSettings,
+    /// 主控旧溯级（缺省 = 该角色最大溯级）；仅用于迁移为 `trace_off_roots`。
+    pub trace_level: Option<f64>,
+    /// 主控关闭的根源序号（缺省 = 全部激活）。
+    pub trace_off_roots: Option<Vec<i64>>,
+    /// 主控层数 / 覆盖率设置 `[根源, 等级, 覆盖率]`。
+    pub trace_stacks: TraceStacks,
     /// 升华效果载荷（仅 wasm 请求携带；不写入 `to_json_value`，避免自动配装回填时重复叠加）。
     pub transcend_effects: Option<TranscendPayload>,
     /// 当前构筑位：主控请求恒 `Main`，`peer_settings` 切到协战侧。
@@ -572,6 +662,8 @@ pub struct CharSettings {
     /// 原始 `transcend` 配置（Rust 不解析语义，只在 `to_json_value` 原样回填）：
     /// 自动配装结果要带回用户的天赋 / 装备配置，否则前端预览会丢升华效果。
     pub transcend_raw: Option<Value>,
+    /// 收益计算临时注入 BUFF 时跳过「装备自动提供 / 旧溯源」手动过滤（仅进程内，不参与序列化）。
+    pub bypass_buff_filters: bool,
 }
 
 impl Default for CharSettings {
@@ -621,9 +713,13 @@ impl Default for CharSettings {
             use_global: false,
             effect_config: Vec::new(),
             dot_settings: DotSettings::default(),
+            trace_level: None,
+            trace_off_roots: None,
+            trace_stacks: Vec::new(),
             transcend_effects: None,
             transcend_side: TranscendSide::Main,
             transcend_raw: None,
+            bypass_buff_filters: false,
         }
     }
 }
@@ -817,6 +913,9 @@ impl CharSettings {
                     .unwrap_or(false),
             };
         }
+        settings.trace_level = parse_trace_level(object.get("traceLevel"));
+        settings.trace_off_roots = parse_trace_off_roots(object.get("traceOffRoots"));
+        settings.trace_stacks = parse_trace_stacks(object.get("traceStacks"));
 
         // hpPercent 钳制（上游构造时也做一次；`set_num!` 不滤 NaN，
         // NaN 经 `.clamp()` 传播为 NaN——非法输入的诚实口径，有限值与旧链一致）。
@@ -834,6 +933,30 @@ impl CharSettings {
         // 原样保留 `transcend`：Rust 不解析其语义，仅用于自动配装结果回填
         settings.transcend_raw = object.get("transcend").cloned();
         settings
+    }
+
+    /// 未携带 `transcendEffects` 但 `transcend` 配置含天赋 / 装备：
+    /// 当前 Rust 仍未下沉升华映射，调用方应返回明确错误而不是静默少算（§110）。
+    pub fn missing_transcend_payload(&self) -> bool {
+        if self.transcend_effects.is_some() {
+            return false;
+        }
+        let Some(raw) = self.transcend_raw.as_ref() else {
+            return false;
+        };
+        if !raw.get("enabled").and_then(Value::as_bool).unwrap_or(false) {
+            return false;
+        }
+        let non_empty = |key: &str| {
+            raw.get(key)
+                .and_then(Value::as_array)
+                .is_some_and(|items| !items.is_empty())
+        };
+        non_empty("talentLevels")
+            || non_empty("mainGear")
+            || non_empty("assist1Gear")
+            || non_empty("assist2Gear")
+            || non_empty("gearVariants")
     }
 
     /// 序列化回 TS `CharSettings` 交换格式（键名与 `from_json` 一一对应）。
@@ -908,6 +1031,17 @@ impl CharSettings {
             "effectConfig": self.effect_config.iter().cloned().collect::<std::collections::BTreeMap<_, _>>(),
             "dotSettings": dot_settings,
         });
+        // 溯源设置：缺省不写键，保持旧输出形状
+        let object = value.as_object_mut().expect("JSON 对象字面量");
+        if let Some(level) = self.trace_level {
+            object.insert("traceLevel".to_string(), serde_json::json!(level));
+        }
+        if let Some(offsets) = &self.trace_off_roots {
+            object.insert("traceOffRoots".to_string(), serde_json::json!(offsets));
+        }
+        if !self.trace_stacks.is_empty() {
+            object.insert("traceStacks".to_string(), serde_json::json!(self.trace_stacks));
+        }
         // 协战 loadout 单独插入：两个大对象会让 `json!` 触发递归上限。
         let object = value.as_object_mut().expect("JSON 对象字面量");
         object.insert(
@@ -1030,8 +1164,19 @@ impl CharSettings {
         }
     }
 
-    /// 读取 MOD 特效等级；对应上游 `getModBuffLvFromSetting`（无配置时返回 `None`）。
+    /// 特效条件勾选：`t:<kind>:<id>` 为 0 表示未勾选，等级按 0 计（缺省视为勾选）。
+    pub fn effect_toggle_off(&self, kind: &str, id: i64) -> bool {
+        let key = format!("t:{kind}:{id}");
+        self.effect_config
+            .iter()
+            .any(|(name, value)| *name == key && *value == 0.0)
+    }
+
+    /// 读取 MOD 特效等级；对应上游 `getModBuffLvFromSetting`（含 `t:m:` 条件勾选）。
     pub fn mod_effect_level(&self, mod_id: i64) -> Option<f64> {
+        if self.effect_toggle_off("m", mod_id) {
+            return Some(0.0);
+        }
         let key = format!("m:{mod_id}");
         self.effect_config
             .iter()
@@ -1039,8 +1184,11 @@ impl CharSettings {
             .map(|(_, value)| *value)
     }
 
-    /// 读取武器特效等级；对应上游 `getWBuffLvFromSetting`。
+    /// 读取武器特效等级；对应上游 `getWBuffLvFromSetting`（含 `t:w:` 条件勾选）。
     pub fn weapon_effect_level(&self, weapon_id: i64) -> Option<f64> {
+        if self.effect_toggle_off("w", weapon_id) {
+            return Some(0.0);
+        }
         let key = format!("w:{weapon_id}");
         self.effect_config
             .iter()

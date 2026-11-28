@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createBuffSelectContext, isBuffSelectable, isModProvidedBuff, unionBuffSelectContexts } from "../buffFilter"
+import { createBuffSelectContext, isAutoProvidedBuff, isBuffSelectable, isModProvidedBuff, unionBuffSelectContexts } from "../buffFilter"
 import { buffMap, charMap } from "../d"
 import type { Buff } from "../data-types"
 
@@ -69,23 +69,17 @@ describe("isBuffSelectable 按助战/助战武器过滤", () => {
         expect(isBuffSelectable(buff, makeCtx({ charName: "法露茜", teamChars: ["扶疏", "-"] }))).toBe(false)
     })
 
-    it("(队友)武器BUFF：仅当助战选择该武器时可选", () => {
-        const buff = getBuff("泽世的慈雨(队友)") // id=10502
-        // 助战武器=10502 → 可选
-        expect(isBuffSelectable(buff, makeCtx({ charName: "法露茜", teamWeapons: [10502, "-"] }))).toBe(true)
-        // 未选该武器 → 不可选
-        expect(isBuffSelectable(buff, makeCtx({ charName: "法露茜" }))).toBe(false)
-        // 仅当前角色装备 10502、助战未选 → 不可选（只看助战武器）
+    it("(队友)武器BUFF：装备自动提供，不进入手动选择器", () => {
+        const buff = getBuff("泽世的慈雨(队友)") // 武器 10502
+        expect(isAutoProvidedBuff(buff)).toBe(true)
+        expect(isBuffSelectable(buff, makeCtx({ charName: "法露茜", teamWeapons: [10502, "-"] }))).toBe(false)
         expect(isBuffSelectable(buff, makeCtx({ charName: "法露茜", currentWeaponIds: [10502] }))).toBe(false)
     })
 
-    it("5熔武器BUFF：仅看当前角色装备的武器", () => {
-        const buff = getBuff("权火将熄5熔") // id=10399
-        // 当前角色装备 10399 → 可选
-        expect(isBuffSelectable(buff, makeCtx({ charName: "法露茜", currentWeaponIds: [10399] }))).toBe(true)
-        // 仅助战装备 10399、当前未装备 → 不可选（只看当前角色）
-        expect(isBuffSelectable(buff, makeCtx({ charName: "法露茜", teamWeapons: [10399] }))).toBe(false)
-        // 都未装备 → 不可选
+    it("5熔武器BUFF：装备自动提供，不进入手动选择器", () => {
+        const buff = getBuff("权火将熄5熔") // 武器 10399
+        expect(isAutoProvidedBuff(buff)).toBe(true)
+        expect(isBuffSelectable(buff, makeCtx({ charName: "法露茜", currentWeaponIds: [10399] }))).toBe(false)
         expect(isBuffSelectable(buff, makeCtx({ charName: "法露茜" }))).toBe(false)
     })
 
@@ -97,9 +91,12 @@ describe("isBuffSelectable 按助战/助战武器过滤", () => {
 })
 
 describe("MOD 提供判定", () => {
-    it("禁用非空即由魔之楔提供（含全盛·振奋）", () => {
-        expect(isModProvidedBuff(getBuff("全盛·振奋"))).toBe(true)
+    it("互斥魔之楔与装备自动提供是两类口径", () => {
+        expect(isModProvidedBuff(getBuff("乘势"))).toBe(true)
+        expect(isAutoProvidedBuff(getBuff("全盛·振奋"))).toBe(true)
+        expect(isModProvidedBuff(getBuff("全盛·振奋"))).toBe(false)
         expect(isModProvidedBuff(getBuff("菲娜Q"))).toBe(false)
+        expect(isAutoProvidedBuff(getBuff("菲娜Q"))).toBe(false)
         expect(isModProvidedBuff({})).toBe(false)
         expect(isModProvidedBuff({ 禁用: [] })).toBe(false)
     })
@@ -114,7 +111,7 @@ describe("三侧合并上下文", () => {
     })
 
     it("限定元素按 context.elements 判定（多构筑位元素集合）", () => {
-        const fire: Buff = { 名称: "测试火", 限定: "火" }
+        const fire: Buff = { 名称: "测试火", 条件: { 属性: "火" } }
         const main = createBuffSelectContext({ charElm: "雷", mainIds: [], phantomIds: [] })
         const assist = createBuffSelectContext({ charElm: "火", mainIds: [], phantomIds: [] })
         expect(isBuffSelectable(fire, main)).toBe(false)
@@ -124,9 +121,9 @@ describe("三侧合并上下文", () => {
         expect(isBuffSelectable(fire, union)).toBe(true)
     })
 
-    it("旧格式角色名限定仍按角色 id 判定", () => {
-        const legacy: Buff = { 名称: "测试角色", 限定: "黎瑟" }
-        expect(isBuffSelectable(legacy, makeCtx({ charName: "黎瑟" }))).toBe(true)
-        expect(isBuffSelectable(legacy, makeCtx({ charName: "法露茜" }))).toBe(false)
+    it("角色来源按角色 id 判定", () => {
+        const liSe = getBuff("黎瑟E")
+        expect(isBuffSelectable(liSe, makeCtx({ charName: "黎瑟" }))).toBe(true)
+        expect(isBuffSelectable(liSe, makeCtx({ charName: "法露茜" }))).toBe(false)
     })
 })

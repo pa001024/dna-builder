@@ -25,26 +25,12 @@ fn full_tables() -> Option<BuildTables> {
 }
 
 fn fixture_request() -> BuildRequest {
+    // 与 `parity_e2e` 同一份生产形态设置（已烘焙溯源 / 升华载荷），
+    // 收益锚点直接取自当前 TS 全模型同配置。
     let fixture = load_fixture("dobapp_lieseBathfire1");
-    // 收益锚点按旧夹具口径（基础 12 = 基础 10 + 三层 +2）录制；用合成载荷把有效等级补回 12，
-    // 不引入溯源属性，保持锚点不变（夹具主设置已带溯源载荷，见 golden_bits 注释）。
-    let mut settings = fixture["request"]["originalSettings"].clone();
-    settings["transcendEffects"] = serde_json::json!({
-        "main": {
-            "buffs": [{
-                "data": {
-                    "名称": "测试技能等级",
-                    "attr": {"E技能等级": 2, "Q技能等级": 2, "P技能等级": 2}
-                },
-                "level": 1
-            }],
-            "skillReplacements": {}
-        }
-    });
-    settings["transcendSide"] = serde_json::Value::String("main".to_string());
     BuildRequest::from_json(&serde_json::json!({
         "charId": fixture["request"]["charId"],
-        "settings": settings,
+        "settings": fixture["request"]["settings"],
     }))
     .expect("夹具 request 形状非法")
 }
@@ -58,11 +44,9 @@ fn effect_removal_income_matches_ts() {
     let request = fixture_request();
     let base = build_value(&tables, request.char_id, &request.settings, None);
     let cases = [
-        ("m", 51942, 0.2866230033406101, "不动万钧"),
-        // `无解谜题` 移除后目标受条件 BUFF 命中影响：TS 首次 `calculate()` 冷缓存会漏条件池
-        // （见 `CharBuild.ts` 的 `applyBuffAttr` 重入注释），热缓存 / 完整重建为 0.582874…
-        ("w", 10199, 0.5828742768887012, "无解谜题"),
-        ("w", 20306, 0.23435778338690794, "活着的重量"),
+        ("m", 51942, 0.3207966029044851, "不动万钧"),
+        ("w", 10199, 0.5567684971255371, "无解谜题"),
+        ("w", 20306, 0.2610356117121566, "活着的重量"),
     ];
     for (prefix, id, expected, name) in cases {
         let income = calc_effect_income(
@@ -92,7 +76,6 @@ fn effect_add_income_respects_level() {
         .effect_config
         .push(("m:51942".to_string(), 0.0));
     let base = build_value(&tables, request.char_id, &request.settings, None);
-    // 附加到 5 级 → 5607721739.337771 / 4904806547.599011 - 1
     let income = calc_effect_income(
         &tables,
         request.char_id,
@@ -103,7 +86,7 @@ fn effect_add_income_respects_level() {
         None,
         Some(base),
     );
-    assert_close(income, 0.14331150167030526, "不动万钧@5");
+    assert_close(income, 0.16039830145224276, "不动万钧@5");
     // 附加到满级即还原当前构筑：与移除口径同值（比值只差分子分母互换）
     let income_max = calc_effect_income(
         &tables,
@@ -115,5 +98,5 @@ fn effect_add_income_respects_level() {
         None,
         Some(base),
     );
-    assert_close(income_max, 0.2866230033406101, "不动万钧@max");
+    assert_close(income_max, 0.3207966029044851, "不动万钧@max");
 }

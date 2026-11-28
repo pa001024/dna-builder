@@ -14,7 +14,7 @@
  *   2. 属性说明（AttrDesc → ATTR_DESC_*）——写入 `attrDesc` 命名空间，键同上。
  *      读取入口：src/composables/useAttrDesc.ts。
  *
- * 键名与组件拼法（CharAttrShow / WeaponTab）保持一致：
+ * 键名与组件拼法（构筑属性面板 / WeaponTab）保持一致：
  *   - 攻击行按元素/伤害类型区分，如「火属性攻击」（角色属性 + 属性攻击）与「切割攻击」（武器伤害类型 + 攻击）
  *   - 其余属性直接用属性键，个别键与上游中文名不同（见 ATTR_KEY_OVERRIDES）
  *
@@ -328,7 +328,7 @@ const FRONTEND_ATTR_NAMES = new Set<string>([
     "充盈转化",
     "召唤物攻击速度转化",
     "召唤物范围转化",
-    // 攻击行展示名：角色元素（CharAttrShow / 同律继承攻击）+ 武器伤害类型（WeaponTab）
+    // 攻击行展示名：角色元素（构筑属性面板 / 同律继承攻击）+ 武器伤害类型（WeaponTab）
     "火属性攻击",
     "水属性攻击",
     "雷属性攻击",

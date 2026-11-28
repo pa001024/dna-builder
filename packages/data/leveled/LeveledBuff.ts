@@ -1,5 +1,5 @@
 import type { CharAttr, CharBuild, WeaponAttr } from "../CharBuild"
-import type { Buff, BuffSource } from "../data-types"
+import type { Buff, BuffCondition, BuffSource } from "../data-types"
 import {
     LEGACY_ADDITIONAL_DAMAGE_KEY,
     migrateAggregateAdditionalDamage,
@@ -65,7 +65,8 @@ export class LeveledBuff implements Buff {
     id?: number
     名称: string
     描述: string
-    限定?: string | number
+    条件?: BuffCondition
+    条件勾选?: string
     a?: number
     b?: number
     dx?: number
@@ -144,7 +145,8 @@ export class LeveledBuff implements Buff {
         this.描述 = buffData.描述 ?? ""
         if (buffData.id !== undefined) this.id = buffData.id
         if (buffData.source !== undefined) this.source = buffData.source
-        if (buffData.限定 !== undefined) this.限定 = buffData.限定
+        if (buffData.条件) this.条件 = { ...buffData.条件 }
+        if (buffData.条件勾选 !== undefined) this.条件勾选 = buffData.条件勾选
         if (buffData.display !== undefined) this.display = buffData.display
         if (buffData.a !== undefined && buffData.a !== 1) this.a = buffData.a
         if (buffData.b !== undefined && buffData.b !== 1) this.b = buffData.b

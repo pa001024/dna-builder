@@ -215,6 +215,8 @@ fn dot_value(
             "meleeWeapon": 10302,
             "rangedWeapon": 10302,
             "auraMod": 0,
+            // 受控比值只反映追伤元素种数：关闭双方溯源，排除菲娜1溯的元素数穿透
+            "traceOffRoots": [1, 2, 3, 4, 5, 6, 7],
             "baseName": base_name,
             "enemyId": 130,
             "enemyLevel": 80,
@@ -228,7 +230,8 @@ fn dot_value(
                 "baseName": "“下午茶开始了！”",
                 "weaponLevel": 80,
                 "weaponRefine": 5,
-                "enabled": true
+                "enabled": true,
+                "traceOffRoots": [1, 2, 3, 4, 5, 6, 7]
             },
             "buffs": buffs,
             "customBuff": custom,

@@ -18,6 +18,8 @@ mod attributes;
 pub mod attrmap;
 pub mod autobuild;
 pub mod capi;
+pub mod carried;
+pub mod buff_level;
 pub mod config;
 mod const_tables;
 pub mod context;
@@ -33,6 +35,7 @@ pub mod session;
 pub mod tables;
 pub(crate) mod templates;
 pub mod timeline;
+pub mod trace_effects;
 pub mod transcend;
 
 pub use ast_eval::Evaluator;

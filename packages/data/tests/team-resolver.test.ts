@@ -590,9 +590,20 @@ describe("U99b E/Q/P 技能等级加成属性", () => {
 })
 
 describe("旧 fixture 回归", () => {
-    /** 去掉等级来源 BUFF（其表达式按技能字段求值，必须依赖协战解析器），只比较静态 BUFF 路径 */
-    const withoutSkillLevelBuffs = (settings: typeof liseFireBuildSettings) =>
-        normalizeCharSettings({ ...settings, buffs: settings.buffs.filter(([name]) => !buffMap.get(name)?.等级来源) })
+    /**
+     * 去掉必须依赖协战解析器的条目，只比较静态 BUFF 路径：
+     * 手动「等级来源」BUFF，以及持有者面板 MOD（51922 激扬寒波 = min(扶疏::攻击 × 0.209, 275)）。
+     */
+    const withoutSkillLevelBuffs = (settings: typeof liseFireBuildSettings) => {
+        const normalized = normalizeCharSettings({
+            ...settings,
+            buffs: settings.buffs.filter(([name]) => !buffMap.get(name)?.等级来源),
+        })
+        normalized.assist1.charMods = normalized.assist1.charMods.map(slot =>
+            slot && (slot[0] === 51922 || slot[0] === 41922) ? null : slot
+        )
+        return normalized
+    }
 
     it("已配置协战但手动 BUFF 不含技能字段表达式时，数值与未启用解析器完全一致", () => {
         const shardSettings = withoutSkillLevelBuffs(shardBuild1Settings)
@@ -619,9 +630,11 @@ describe("旧 fixture 回归", () => {
 
     it("liseFireBuild golden：技能威力与目标值锁定（P1/P2 前后一致）", () => {
         const lise = createCharBuildFromSettings(liseFireBuildCharId, liseFireBuildSettings)
+        // 扶疏Q 为来源面板光环：fixture 已补全扶疏自身威力 MOD（威力 3.58 / Q12 比例 0.34），
+        // 3.58×0.34=1.2172 触及 1.2 上限，替代旧静态 +1.2 模型
         expect(lise.calculateAttributes().技能威力).toBeCloseTo(8.77376, 6)
         // U99c：扶疏被动 / 煜明被动 改为技能字段表达式，按来源侧有效等级取值
         // U114：3/5 根源原文解析出 E/Q/P +2；基础等级上限修正为 10（旧 fixture 的 12 = 10 基础 + 2 溯源）
-        expect(lise.calculate()).toBeCloseTo(6674376021.747875, 3)
+        expect(lise.calculate()).toBeCloseTo(7167420612.990445, 3)
     })
 })

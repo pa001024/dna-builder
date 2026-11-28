@@ -2,9 +2,10 @@ import { ALL_ELEMENT_WEAKNESS_KEY, ELEMENT_WEAKNESS_KEYS } from "./CharBuild"
 import type { CharSkillLevels } from "./charSettings"
 import { affixes, charMap, inlays, slots, talents, uniqueEquips } from "./d"
 import charData from "./d/char.data"
-import type { DnaSeasonAffix } from "./d/dnaseasonequip.data"
+import type { DnaSeasonAffix, DnaSeasonAffixAttr } from "./d/dnaseasonequip.data"
 import type { DnaSeasonTalent } from "./d/dnaseasonprogress.data"
-import type { Buff } from "./data-types"
+import type { Buff, BuffTeammateScope } from "./data-types"
+import { isGearEffectToggleOn } from "./effectLv"
 import {
     ADDITIONAL_DAMAGE_ELEMENT_KEYS,
     SELF_ADDITIONAL_DAMAGE_KEY,
@@ -13,7 +14,7 @@ import {
 } from "./leveled/additionalDamage"
 import { LeveledBuff } from "./leveled/LeveledBuff"
 import { resolveEffectiveSkillLevels, SKILL_LEVEL_ATTR_KEYS } from "./skillLevels"
-import { TRANSCEND_BUFF_MAP, type TranscendAffixMapping, type TranscendTeammateMeta, UNIQUE_AFFIX_MAP } from "./transcendBuffs"
+import { TRANSCEND_BUFF_MAP, type TranscendAffixMapping, UNIQUE_AFFIX_MAP } from "./transcendBuffs"
 import {
     flattenEquippedGear,
     getTranscendAffixDedupeClass,
@@ -192,6 +193,7 @@ const CANONICAL_ATTR_KEYS = new Set<string>([
     SELF_ADDITIONAL_DAMAGE_KEY,
     ...Object.values(RATE_ZONE_ATTR_KEYS),
     "神智回复",
+    ...SKILL_LEVEL_ATTR_KEYS,
 ])
 
 for (const prefix of Object.values(WEAPON_SCOPE_PREFIX)) {
@@ -199,6 +201,9 @@ for (const prefix of Object.values(WEAPON_SCOPE_PREFIX)) {
         CANONICAL_ATTR_KEYS.add(`${prefix}${suffix}`)
     }
 }
+
+/** 技能等级三键：等级加成按整数计，逐条词条先取整再聚合（与角色属性面板同口径） */
+const SKILL_LEVEL_ATTR_KEY_SET = new Set<string>(SKILL_LEVEL_ATTR_KEYS)
 
 /** 规范名里的元素：`火属性攻击` → 火 */
 function canonicalElementAttack(attr: string): string | undefined {
@@ -261,6 +266,44 @@ export function getSkillLevelIndex(skillId: number): number | undefined {
     return skillLevelIndexCache.get(skillId)
 }
 
+/**
+ * 词条技能等级目标换算成标准属性键：`skillTypes` 与 `skillIds` 统一映射到 `E/Q/P技能等级`，同槽去重。
+ * 未解析的技能 id 不产出属性键（由解析侧告警，不臆造槽位）。
+ * @param affix 词条
+ * @returns 按 E / Q / 被动顺序排列的标准属性键
+ */
+export function getAffixSkillLevelAttrKeys(affix: DnaSeasonAffix): string[] {
+    if (!affix.addSkillLevel) return []
+    const indexes = new Set<number>()
+    for (const skillType of affix.addSkillLevel.skillTypes ?? []) {
+        const index = SKILL_TYPE_INDEX[skillType]
+        if (index !== undefined) indexes.add(index)
+    }
+    for (const skillId of affix.addSkillLevel.skillIds ?? []) {
+        const index = getSkillLevelIndex(skillId)
+        if (index !== undefined) indexes.add(index)
+    }
+    return [...indexes].sort((left, right) => left - right).map(index => SKILL_LEVEL_ATTR_KEYS[index])
+}
+
+/**
+ * 词条的标准属性块：导出的 `addAttrs` + 技能等级三键。
+ * 技能等级在此归一化为 `E/Q/P技能等级`，展示 / 计算 / 收益全部复用同一条标准属性管线，不再单开特例分支。
+ * @param affix 词条
+ * @returns 标准属性条目（技能等级追加在导出属性之后，重复键不重复追加）
+ */
+export function getAffixAttrEntries(affix: DnaSeasonAffix): DnaSeasonAffixAttr[] {
+    const skillKeys = getAffixSkillLevelAttrKeys(affix)
+    if (!skillKeys.length) return affix.addAttrs ?? []
+    const attrs = [...(affix.addAttrs ?? [])]
+    const keys = new Set(attrs.map(attr => attr.attr))
+    for (const key of skillKeys) {
+        if (keys.has(key)) continue
+        attrs.push({ attr: key, addType: "Value", isPercent: false })
+    }
+    return attrs
+}
+
 /** 升华 BUFF 的来源挂载类型（与 `LeveledBuff.pt` 对齐） */
 export const TRANSCEND_BUFF_SOURCE = "Transcend"
 
@@ -319,8 +362,6 @@ export interface SourcedBuff {
     coverage?: number
     /** 同词条多效果时的效果下标（`single` 分组等结构化消费，不解析 key 字符串） */
     effectIndex?: number
-    /** 队友限定增益口径（来源词条的 `team` 元数据，跨侧注入时消费） */
-    team?: TranscendTeammateMeta
 }
 
 /** 天赋 BUFF 的稳定 key：节点 id + 效果下标 */
@@ -360,14 +401,12 @@ export interface ResolvedGearEntry {
     plan: number
     /** 词条来源类（展平条目携带；决定同 id 双行的行身份） */
     source?: TranscendGearAffixSource
-    /** 数值词条的最终数值（Plan 1/2/4 固定属性、Plan 3 技能等级） */
+    /** 数值词条的最终数值（Plan 1/2/4 固定属性、技能等级三键） */
     value?: number
     /** 数值词条映射出的属性 */
     attrs: Record<string, number>
     /** 引用的手写 BUFF 名称（Plan 4 被动） */
     buffs: string[]
-    /** Plan 3 技能等级增量 */
-    skillLevel?: number
     status: TranscendMappingStatus
     /** 手写口径是否只覆盖一部分效果 */
     partial?: boolean
@@ -376,16 +415,14 @@ export interface ResolvedGearEntry {
     /** 未覆盖的机械可读 token */
     excluded?: string[]
     note?: string
-    /** 队友限定增益口径（来源词条） */
-    team?: TranscendTeammateMeta
 }
 
 /** 装备解析结果 */
 export interface GearResolveResult {
     entries: ResolvedGearEntry[]
-    /** 手写 BUFF（Plan 4）与数值 / 技能等级词条合成的 BUFF */
+    /** 手写 BUFF（Plan 4）与固定属性词条合成的 BUFF */
     buffs: SourcedBuff[]
-    /** 合并后的属性表（数值词条与技能等级三键） */
+    /** 合并后的属性表（固定属性与技能等级三键） */
     attrs: Record<string, number>
     /** 技能替换（原技能 id → 载荷）：导出身份/名称 + 手写字段兜底，同 source 冲突按 slotId 高者胜，同槽保持收集顺序 */
     skillReplacements: Record<number, TranscendSkillReplacement>
@@ -404,10 +441,11 @@ export interface TranscendTeamSideContext {
     side: TranscendSlotGroup
     charId?: number
     charElement?: string
+    /** 该侧角色是否已配置；目标函数「启用」开关只影响合计，不影响队友 BUFF 收发 */
     active: boolean
 }
 
-/** 团队上下文来源：兼容 `CharSettings`（team1/team2 + assistN.enabled）与升华构筑设置（main/assistN.charId） */
+/** 团队上下文来源：兼容 `CharSettings`（team1/team2）与升华构筑设置（main/assistN.charId） */
 export interface TranscendTeamSidesSource {
     /** 主控侧（升华构筑设置有该字段；`CharSettings` 用下方 `charId` 传入） */
     main?: { charId?: number; enabled?: boolean } | null
@@ -415,6 +453,7 @@ export interface TranscendTeamSidesSource {
     charId?: number
     team1?: string | number
     team2?: string | number
+    /** `enabled` 只为兼容 `CharSettings` / 升华构筑设置的结构，不参与解析（只影响合计） */
     assist1?: { charId?: number; enabled?: boolean } | null
     assist2?: { charId?: number; enabled?: boolean } | null
 }
@@ -443,7 +482,9 @@ function charElementOfCharId(charId: number | undefined): string | undefined {
 }
 
 /**
- * 构造三侧团队上下文：角色无效或协战未启用时该侧不参与来源与受益。
+ * 构造三侧团队上下文：角色无效时该侧不参与来源与受益。
+ * 目标函数「启用」开关不参与（`CharSettings.assistN.enabled` / 升华构筑的 `main|assistN.enabled`
+ * 只决定是否计入合计，停用的构筑位仍照常收发队友 BUFF）。
  * @param source 角色配置或升华构筑设置（可缺失 / 脏数据）
  * @param mainCharId 主控角色 id（`CharSettings` 不存主控 id）
  * @returns 三侧上下文（顺序恒为 main → assist1 → assist2）
@@ -460,19 +501,19 @@ export function buildTranscendTeamSides(
             side: "main",
             charId: mainId,
             charElement: charElementOfCharId(mainId),
-            active: mainId !== undefined && source?.main?.enabled !== false,
+            active: mainId !== undefined,
         },
         {
             side: "assist1",
             charId: assist1Id,
             charElement: charElementOfCharId(assist1Id),
-            active: assist1Id !== undefined && source?.assist1?.enabled !== false,
+            active: assist1Id !== undefined,
         },
         {
             side: "assist2",
             charId: assist2Id,
             charElement: charElementOfCharId(assist2Id),
-            active: assist2Id !== undefined && source?.assist2?.enabled !== false,
+            active: assist2Id !== undefined,
         },
     ]
 }
@@ -488,9 +529,7 @@ export interface TranscendGearSuppress {
     ownerSide?: TranscendSlotGroup
     /** 只抑制该装备位的副本（同一侧同词条多件时进一步收敛）；缺省 = 该侧全部槽位 */
     slotId?: number
-    /** 抑制该词条的全部技能等级贡献（三键属性与合成 BUFF） */
-    skillLevel?: boolean
-    /** 抑制该词条手写 BUFF 中命中的属性键（建模明细行隔离） */
+    /** 抑制该词条手写 BUFF / 固定属性中命中的属性键（建模明细行隔离） */
     attrs?: readonly string[]
 }
 
@@ -504,6 +543,12 @@ export interface TranscendResolveOptions {
     tables?: TranscendDataTables
     /** 三侧团队上下文：缺省时不跨侧收集（保持独立构筑 / 直接调用的旧行为） */
     teamSides?: readonly TranscendTeamSideContext[]
+    /** 装备词条特效条件勾选配置（`t:g:<affixId>:<effectIndex>` = 0 关闭）；缺省全部勾选 */
+    effectConfig?: Record<string, number>
+    /** 按构筑位取条件勾选配置：队友装备来源按来源侧配置判定（缺省回退 `effectConfig`） */
+    effectConfigOf?: (side: TranscendSlotGroup) => Record<string, number> | undefined
+    /** 忽略条件勾选：特效设置列表需要展示已关闭项时传入 */
+    ignoreEffectToggles?: boolean
     /** 装备解析抑制：只由 TS 收益快照专用路径传入（不写存档 / 分享） */
     suppress?: TranscendGearSuppress
 }
@@ -863,22 +908,39 @@ export function resolveTalentEffects(
 }
 
 /**
- * 手写 BUFF 的元素限定是否允许当前角色元素：未限定或未提供角色元素时放行。
- * BUFF 挂载与技能替换收集共用此谓词，避免两者门控口径分叉。
- * @param limit 手写 BUFF 的 `限定`
+ * 条件型 BUFF 是否允许在该角色属性上生效：`条件.属性` 为 `all` 或与当前角色元素相同时生效。
+ * 未提供角色元素（来源侧解析）时放行，由受益侧再判定。
+ * @param buff BUFF（读取 `条件.属性`）
  * @param charElement 当前角色元素
  * @returns 是否生效
  */
-export function isTranscendBuffElementAllowed(limit: string | undefined, charElement: string | undefined): boolean {
-    return !limit || !charElement || limit === charElement
+export function isTranscendBuffAllowed(buff: Pick<Buff, "条件">, charElement: string | undefined): boolean {
+    const scope = buff.条件?.属性
+    return scope === undefined || scope === "all" || !charElement || scope === charElement
+}
+
+/** BUFF 的队友范围（`条件.队友`）：缺省 / `self` 为本侧 BUFF */
+function buffTeamScope(buff: Buff): BuffTeammateScope | undefined {
+    return buff.条件?.队友
+}
+
+/** BUFF 的多来源叠加口径：缺省每个来源侧一份 */
+function buffStackScope(buff: Buff): "per-source" | "single" {
+    return buff.条件?.叠加 ?? "per-source"
+}
+
+/** 同一来源侧最多计入份数，缺省 1 */
+function buffMaxStacksPerSource(buff: Buff): number {
+    return buff.条件?.每源上限 ?? 1
 }
 
 /**
- * 解析一组装备词条：数值词条（Plan 1/2/4 固定属性）、技能等级（Plan 3）、手写被动（Plan 4）。
+ * 解析一组装备词条：固定属性（含技能等级三键）、手写被动（Plan 4）。
+ * 技能等级统一归一化为 `E/Q/P技能等级`，与普通属性共用同一条映射 / 抑制管线。
  * @param entries 装备词条配置
  * @param side 装备分组（决定装备位范围）
  * @param options 解析选项
- * @returns 逐条结果、属性、手写 BUFF、技能等级增量与警告
+ * @returns 逐条结果、属性、手写 BUFF 与警告
  */
 export function resolveGearEffects(
     entries: readonly TranscendGearEntry[],
@@ -896,6 +958,8 @@ export function resolveGearEffects(
         warnings: [],
     }
     const seen = new Set<string>()
+    /** 当前构筑位的条件勾选配置：队友装备来源按来源侧配置判定 */
+    const effectConfigFor = (targetSide: TranscendSlotGroup) => options.effectConfigOf?.(targetSide) ?? options.effectConfig
     /**
      * 抑制是否命中该侧 / 该装备位的条目：owner side / slotId 缺省时不限制，
      * 避免同一专属词条装在多个构筑位时把其它副本一并抑制。
@@ -929,9 +993,8 @@ export function resolveGearEffects(
         const suppressedAttrs = suppressedAttrsOf(affix.id, slotId)
         resolved.status = special?.status ?? affix.mappingStatus ?? "handwritten"
         resolved.note = special?.note
-        // 队友限定口径随词条透传：跨侧收集按它区分目标，本地侧据此屏蔽「只给其他队友」的 BUFF
-        resolved.team = special?.team
-        if (!special) {
+        // 已由固定属性机械落地的词条不再要求手写映射；仅无属性的专属词条才告警
+        if (!special && !Object.keys(resolved.attrs).length) {
             result.warnings.push(`专属词缀 ${affix.id} 缺少手写映射（UNIQUE_AFFIX_MAP），未计入`)
         }
         for (const [buffIndex, name] of (special?.buffs ?? []).entries()) {
@@ -940,10 +1003,11 @@ export function resolveGearEffects(
                 result.warnings.push(`手写 BUFF「${name}」不存在（词条 ${affix.id}）`)
                 continue
             }
-            const limited = typeof buff.限定 === "string" ? buff.限定 : ""
-            if (!isTranscendBuffElementAllowed(limited, options.charElement)) continue
+            if (!options.ignoreEffectToggles && !isGearEffectToggleOn(effectConfigFor(side), affix.id, buffIndex)) continue
+            if (!isTranscendBuffAllowed(buff, options.charElement)) continue
             // 建模明细行隔离：只去掉被抑制的属性键；全部被抑制的 BUFF 不再挂载（等价于该组件不存在）
             let applied = buff
+            let suppressedSomething = false
             if (suppressedAttrs && buff.attr) {
                 const attr: NonNullable<typeof buff.attr> = {}
                 let hit = false
@@ -956,10 +1020,11 @@ export function resolveGearEffects(
                     attr[key] = value
                 }
                 if (hit) {
-                    if (!Object.keys(attr).length) continue
+                    suppressedSomething = true
                     applied = { ...buff, attr }
                 }
             }
+            if (suppressedSomething && !Object.keys(applied.attr ?? {}).length) continue
             resolved.buffs.push(name)
             // 名称保留手写表原文，来源改由结构化字段承载（slotId / socketIndex / affixId / 来源类）
             result.buffs.push({
@@ -969,10 +1034,9 @@ export function resolveGearEffects(
                 buff: {
                     ...applied,
                     id: applied.id ?? affix.id,
-                    source: { kind: "gear", id: affix.id, slotId, socketIndex, affixSourceClass: affixClass },
+                    source: { kind: "gear", id: affix.id, slotId, socketIndex, affixSourceClass: affixClass, effectIndex: buffIndex },
                 },
                 coverage: special?.coverage,
-                team: special?.team,
             })
         }
     }
@@ -987,11 +1051,13 @@ export function resolveGearEffects(
     const collectSkillReplacements = (affix: DnaSeasonAffix, special: TranscendAffixMapping | undefined, slotId: number) => {
         const manualBuffs = (special?.buffs ?? []).map(name => TRANSCEND_BUFF_MAP.get(name)).filter((buff): buff is Buff => Boolean(buff))
         // 生效的手写 BUFF 全部因元素限定被排除时，替换同样不生效
-        if (
-            manualBuffs.length > 0 &&
-            manualBuffs.every(buff => !isTranscendBuffElementAllowed(typeof buff.限定 === "string" ? buff.限定 : "", options.charElement))
-        ) {
+        if (manualBuffs.length > 0 && manualBuffs.every(buff => !isTranscendBuffAllowed(buff, options.charElement))) {
             return
+        }
+        // 词条的首个条件勾选 BUFF 关闭时，整条技能替换也不生效（如 310201 自动射击）
+        if (!options.ignoreEffectToggles) {
+            const conditionalIndex = (special?.buffs ?? []).findIndex(name => TRANSCEND_BUFF_MAP.get(name)?.条件勾选)
+            if (conditionalIndex >= 0 && !isGearEffectToggleOn(effectConfigFor(side), affix.id, conditionalIndex)) return
         }
         const exported = affix.skillReplacements
         const handwritten = TRANSCEND_SKILL_REPLACEMENTS[affix.id]
@@ -1054,56 +1120,22 @@ export function resolveGearEffects(
             excluded: special?.excluded,
         }
 
-        if (affix.addSkillLevel) {
-            const value = resolveAffixValue(affix, entry).final
-            const level = Math.round(value)
-            resolved.value = value
-            resolved.skillLevel = level
-            // 收益快照抑制：只去掉技能等级组件（三键 + 合成 BUFF），其余被动照常计入
-            const suppressedSkillLevel =
-                options.suppress?.affixId === affixId && options.suppress.skillLevel === true && suppressAppliesTo(slotId)
-            if (!suppressedSkillLevel) {
-                // `skillTypes` 与 `skillIds` 命中同槽只计一次（技能与其子技能常同属一个槽位）
-                const skillIndexes = new Set<number>()
-                for (const skillType of affix.addSkillLevel.skillTypes ?? []) {
-                    const index = SKILL_TYPE_INDEX[skillType]
-                    if (index !== undefined) skillIndexes.add(index)
-                }
-                for (const skillId of affix.addSkillLevel.skillIds ?? []) {
-                    const index = getSkillLevelIndex(skillId)
-                    if (index !== undefined) skillIndexes.add(index)
-                }
-                if (!skillIndexes.size) result.warnings.push(`词条 ${affixId} 的技能等级目标无法解析，未计入`)
-                // 技能等级走标准属性管线：三键 attr 与合成 BUFF 同时产出（属性面板 / 引擎二次解析同源）
-                const skillAttrs: Record<string, number> = {}
-                for (const index of skillIndexes) {
-                    const key = SKILL_LEVEL_ATTR_KEYS[index]
-                    skillAttrs[key] = level
-                    resolved.attrs[key] = (resolved.attrs[key] ?? 0) + level
-                    result.attrs[key] = (result.attrs[key] ?? 0) + level
-                }
-                if (skillIndexes.size) {
-                    const slotName = slots.find(slot => slot.id === slotType)?.name ?? `槽型${slotType}`
-                    result.buffs.push({
-                        key: `${buffKey}:skill`,
-                        id: affixId,
-                        buff: {
-                            id: affixId,
-                            source: { kind: "gear", id: affixId, slotId, socketIndex, affixSourceClass: affixClass },
-                            名称: `升华装备·${slotName}·技能等级`,
-                            描述: affix.desc ?? "",
-                            attr: skillAttrs,
-                        },
-                    })
-                }
-            }
-            // 专属词条除技能等级外仍带被动 / 机制效果，继续按本地手写映射计入
-            if (affix.plan === 4) applyUniqueAffixMapping(affix, special, resolved, slotId, socketIndex, buffKey, affixClass)
-        } else if (affix.addAttrs?.length) {
+        const attrEntries = getAffixAttrEntries(affix)
+        if (affix.addSkillLevel && !getAffixSkillLevelAttrKeys(affix).length) {
+            result.warnings.push(`词条 ${affixId} 的技能等级目标无法解析，未计入`)
+        }
+        if (attrEntries.length) {
             const value = resolveAffixValue(affix, entry).final
             resolved.value = value
+            // 技能等级与固定属性同管线：收益快照按属性键抑制单个组件
+            const suppressedAttrs = suppressedAttrsOf(affixId, slotId)
             let handwritten = false
-            for (const addAttr of affix.addAttrs) {
+            let suppressedCount = 0
+            for (const addAttr of attrEntries) {
+                if (suppressedAttrs?.has(addAttr.attr)) {
+                    suppressedCount += 1
+                    continue
+                }
                 const mapping = mapTranscendAttr(addAttr.attr, addAttr)
                 if (!mapping.key) {
                     resolved.note ??= mapping.note
@@ -1116,8 +1148,9 @@ export function resolveGearEffects(
                     resolved.note ??= "减伤数值为正，按原符号计入"
                 }
                 const raw = resolveSignedValue(value, mapping.negate)
-                resolved.attrs[mapping.key] = (resolved.attrs[mapping.key] ?? 0) + raw
-                result.attrs[mapping.key] = (result.attrs[mapping.key] ?? 0) + raw
+                const amount = SKILL_LEVEL_ATTR_KEY_SET.has(mapping.key) ? Math.round(raw) : raw
+                resolved.attrs[mapping.key] = (resolved.attrs[mapping.key] ?? 0) + amount
+                result.attrs[mapping.key] = (result.attrs[mapping.key] ?? 0) + amount
                 if (mapping.status === "handwritten") {
                     handwritten = true
                     resolved.note ??= mapping.note
@@ -1125,11 +1158,13 @@ export function resolveGearEffects(
                 if (mapping.partial) resolved.partial = true
             }
             const counted = Object.keys(resolved.attrs).length > 0
-            if (handwritten || !counted) resolved.status = "handwritten"
+            // 全部属性被收益快照抑制时保持原状态，不误报「不可映射」
+            const hasUnsuppressed = suppressedCount < attrEntries.length
+            if (handwritten || (!counted && hasUnsuppressed)) resolved.status = "handwritten"
             else if (affix.plan === 4) resolved.status = special?.status ?? affix.mappingStatus ?? "handwritten"
-            if (!counted) resolved.note ??= "属性不可映射"
+            if (!counted && hasUnsuppressed) resolved.note ??= "属性不可映射"
             if (counted) {
-                const attrNames = affix.addAttrs.map(addAttr => addAttr.attr).join("·")
+                const attrNames = attrEntries.map(addAttr => addAttr.attr).join("·")
                 const slotName = slots.find(slot => slot.id === slotType)?.name ?? `槽型${slotType}`
                 result.buffs.push({
                     key: buffKey,
@@ -1143,6 +1178,8 @@ export function resolveGearEffects(
                     },
                 })
             }
+            // 专属词条除固定属性外仍带被动 / 机制效果，继续按本地手写映射计入
+            if (affix.plan === 4) applyUniqueAffixMapping(affix, special, resolved, slotId, socketIndex, buffKey, affixClass)
         } else if (affix.plan === 4) {
             applyUniqueAffixMapping(affix, special, resolved, slotId, socketIndex, buffKey, affixClass)
         } else {
@@ -1182,12 +1219,13 @@ export function resolveGearEffects(
 }
 
 /**
- * 跨侧收集队友限定 BUFF：遍历其他已启用构筑位的装备组，只取 `other-teammates` / `all-teammates`
- * 词条，克隆为收益侧的派生 BUFF（不改来源构筑、不写持久化设置）。
+ * 跨侧收集队友限定 BUFF：遍历其他已配置构筑位的装备组，按 BUFF `条件.队友`
+ * （`other` / `all`）克隆为收益侧的派生 BUFF（不改来源构筑、不写持久化设置）。
+ * 旧数据包没有 `条件` 时回退到 `team` 元数据。
  * @param settings 升华配置
  * @param targetSide 受益构筑位
- * @param options 解析选项（受益侧 `charElement` 用于过滤 BUFF `限定`）
- * @returns 派生 BUFF；key 以 `team:` 前缀区分，来源侧自身永不获得 `other-teammates`
+ * @param options 解析选项（受益侧 `charElement` 用于过滤 BUFF `条件.属性`）
+ * @returns 派生 BUFF；key 以 `team:` 前缀区分，来源侧自身永不获得 `other`
  */
 function collectTeammateBuffs(
     settings: TranscendSettings,
@@ -1209,22 +1247,23 @@ function collectTeammateBuffs(
             charId: source.charId,
             charElement: undefined,
             tables: options.tables,
+            effectConfig: options.effectConfigOf?.(source.side) ?? options.effectConfig,
+            ignoreEffectToggles: options.ignoreEffectToggles,
             // 收益快照的组件抑制必须作用于来源侧副本，否则团队合计口径下队友词条组件收益恒 0
             suppress: options.suppress,
         })
         for (const sourced of sourceResult.buffs) {
-            const team = sourced.team
-            if (!team) continue
-            if (team.target !== "other-teammates" && team.target !== "all-teammates") continue
-            const limited = typeof sourced.buff.限定 === "string" ? sourced.buff.限定 : ""
-            if (!isTranscendBuffElementAllowed(limited, options.charElement)) continue
-            if ((team.stackScope ?? "per-source") !== "single") {
-                const countKey = `${source.side}:${sourced.id}`
+            const target = buffTeamScope(sourced.buff)
+            if (target !== "other" && target !== "all") continue
+            if (!isTranscendBuffAllowed(sourced.buff, options.charElement)) continue
+            if (buffStackScope(sourced.buff) !== "single") {
+                const maxStacks = buffMaxStacksPerSource(sourced.buff)
+                const countKey = `${source.side}:${sourced.id}:${sourced.effectIndex ?? 0}`
                 const instanceKey = `${sourced.buff.source?.slotId ?? "-"}:${sourced.buff.source?.socketIndex ?? "-"}`
                 const instances = perSourceInstances.get(countKey) ?? new Set<string>()
                 perSourceInstances.set(countKey, instances)
                 if (!instances.has(instanceKey)) {
-                    if (instances.size >= (team.maxStacksPerSource ?? 1)) continue
+                    if (instances.size >= maxStacks) continue
                     instances.add(instanceKey)
                 }
             }
@@ -1238,6 +1277,7 @@ function collectTeammateBuffs(
                     source: {
                         kind: "gear",
                         id: sourced.buff.source?.id ?? sourced.id,
+                        effectIndex: sourced.buff.source?.effectIndex ?? sourced.effectIndex,
                         slotId: sourced.buff.source?.slotId,
                         socketIndex: sourced.buff.source?.socketIndex,
                         affixSourceClass: sourced.buff.source?.affixSourceClass,
@@ -1246,7 +1286,6 @@ function collectTeammateBuffs(
                     },
                 },
                 coverage: sourced.coverage,
-                team,
             })
         }
     }
@@ -1282,14 +1321,16 @@ export function collectTranscendEffects(
     // v1 平铺词条与 v2 物品统一展平：物品含专属 / 普通词条与按槽型解析的宝石词条
     const flattened = flattenEquippedGear(Array.isArray(gearEntries) ? gearEntries : [])
     const gearResult = resolveGearEffects(flattened.entries, side, options)
-    // 协战停用时既不做来源也不做受益方（主控在 CharSettings 没有启用位，不据此屏蔽）
+    // 协战未配置角色时既不做来源也不做受益方（目标函数「启用」开关不参与，停用仍照常收发队友 BUFF）
     const targetContext = options.teamSides?.find(context => context.side === side)
     const teammateBuffs = targetContext && side !== "main" && !targetContext.active ? [] : collectTeammateBuffs(settings, side, options)
 
     const buffs: LeveledBuff[] = []
     const seenKeys = new Set<string>()
     // 只给其他构筑位的 BUFF 不注入装备者自己（受益侧会从来源侧收集），跨侧派生条目不再过滤
-    const localBuffs = [...(talentsResult?.buffs ?? []), ...gearResult.buffs].filter(sourced => sourced.team?.target !== "other-teammates")
+    const localBuffs = [...(talentsResult?.buffs ?? []), ...gearResult.buffs].filter(
+        sourced => buffTeamScope(sourced.buff) !== "other"
+    )
     // 候选来源顺序：本地副本按受益侧自身，跨侧副本按 `ownerSide`；`single` 全队去重按此稳定顺序取最早一份
     const candidates = [
         ...localBuffs.map(sourced => ({ sourced, order: teamSideOrder(side) })),
@@ -1297,7 +1338,7 @@ export function collectTranscendEffects(
     ]
     const singleBest = new Map<string, number>()
     candidates.forEach((candidate, index) => {
-        if ((candidate.sourced.team?.stackScope ?? "per-source") !== "single") return
+        if (buffStackScope(candidate.sourced.buff) !== "single") return
         const group = singleBuffGroup(candidate.sourced)
         const best = singleBest.get(group)
         if (best === undefined || candidate.order < candidates[best].order) singleBest.set(group, index)
@@ -1305,7 +1346,7 @@ export function collectTranscendEffects(
     for (const [index, candidate] of candidates.entries()) {
         const sourced = candidate.sourced
         // `single`：local + cross 统一按词条 + 效果下标只保留最早来源（同序保留先出现的一份）
-        if ((sourced.team?.stackScope ?? "per-source") === "single" && singleBest.get(singleBuffGroup(sourced)) !== index) continue
+        if (buffStackScope(sourced.buff) === "single" && singleBest.get(singleBuffGroup(sourced)) !== index) continue
         // 去重按稳定来源 key：同名 BUFF（不同节点 / 不同装备位）互不吞并
         if (seenKeys.has(sourced.key)) continue
         seenKeys.add(sourced.key)

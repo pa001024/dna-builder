@@ -1,4 +1,5 @@
-import { type BuffSelectContext, isBuffSelectable, isModProvidedBuff } from "./buffFilter"
+import { type BuffSelectContext, isAutoProvidedBuff, isBuffSelectable, isModProvidedBuff } from "./buffFilter"
+import { type CarriedBuffSide, collectCarriedBuffs } from "./carriedBuffs"
 import { CharBuild, type DotFrequencySettings, defaultDotFrequencySettings } from "./CharBuild"
 import { createCustomBuff } from "./CharBuildHelper"
 import { type CharSkillLevels, normalizeCharSkillLevels, type SignatureWeapon } from "./charSettings"
@@ -33,7 +34,13 @@ import {
     TRACE_LEVEL_MAX,
     type TraceStack,
 } from "./traceEffects"
-import { buildTranscendTeamSides, collectTranscendEffects, resolveTranscendSkillLevelAttrs, type TranscendModelingNote } from "./transcend"
+import {
+    buildTranscendTeamSides,
+    collectTranscendEffects,
+    resolveTranscendSkillLevelAttrs,
+    TRANSCEND_BUFF_SOURCE,
+    type TranscendModelingNote,
+} from "./transcend"
 import { isEquippedGear, type TranscendGearGroup, toStoredGearItem } from "./transcendGear"
 import {
     createDefaultTranscendSettings,
@@ -86,7 +93,7 @@ export interface TranscendSideLoadout {
     customVariables: [string, string][]
     /** 本位 DOT 频率设置（每秒各来源触发次数，缺省全 0） */
     dotSettings: DotFrequencySettings
-    /** 构筑位是否参与合计（三段均可禁用；角色无效时为 false） */
+    /** 是否计入合计（三段均可禁用；角色无效时为 false）；不影响本位的 BUFF / 装备来源 */
     enabled: boolean
 }
 
@@ -597,7 +604,7 @@ function createSideBuffContexts(settings: TranscendBuildSettings, side: Transcen
 function resolveManualBuff(name: string, contexts: SideBuffContexts): Buff | null {
     if (isPetRelatedBuffName(name)) return null
     const buff = buffMap.get(name)
-    if (!buff || isModProvidedBuff(buff)) return null
+    if (!buff || isModProvidedBuff(buff) || isAutoProvidedBuff(buff)) return null
     return isBuffSelectable(buff, contexts.own) ? buff : null
 }
 
@@ -956,10 +963,37 @@ export function createTranscendBuild(
     if (loadout.rangedWeapon > 0 && !weaponMap.has(loadout.rangedWeapon)) return null
     const char = LeveledCharHelper.fromId(loadout.charId, loadout.charLevel)
     // 队友限定增益按三侧上下文跨位注入：三侧统一走 `sanitizeSideLoadout`（数字字符串 charId 与当前侧同口径）
-    const teamSides = buildTranscendTeamSides({
+    const sideLoadouts = {
         main: side === "main" ? loadout : sanitizeSideLoadout(settings.main, legacy),
         assist1: side === "assist1" ? loadout : sanitizeSideLoadout(settings.assist1, legacy),
         assist2: side === "assist2" ? loadout : sanitizeSideLoadout(settings.assist2, legacy),
+    }
+    const teamSides = buildTranscendTeamSides(sideLoadouts)
+    // 武器来源 BUFF 按三侧装备派生（升华玩法没有 MOD，mods 恒为空）
+    const carriedSides: CarriedBuffSide[] = (["main", "assist1", "assist2"] as const).map(key => {
+        const item = sideLoadouts[key]
+        const charId = item?.charId
+        return {
+            side: key,
+            charId,
+            charElement: charId === undefined ? undefined : charMap.get(charId)?.属性,
+            // 「启用」开关只决定该侧是否计入合计，停用的构筑位仍提供装备来源 BUFF
+            active: charId !== undefined && charId > 0,
+            weapons: item
+                ? [
+                      { id: item.meleeWeapon, refine: item.meleeWeaponRefine },
+                      { id: item.rangedWeapon, refine: item.rangedWeaponRefine },
+                  ].filter(weapon => weapon.id > 0)
+                : [],
+            mods: [],
+            mastery: [...(charId === undefined ? [] : (charMap.get(charId)?.精通 ?? [])), ...(item?.extraMastery ? [item.extraMastery] : [])],
+        }
+    })
+    const carriedBuffs = collectCarriedBuffs(carriedSides, side, char.属性).map(item => {
+        const buff = new LeveledBuff(item.buff, item.level)
+        buff.pt = TRANSCEND_BUFF_SOURCE
+        buff.source = { kind: item.sourceKind, id: item.sourceId, ownerSide: item.ownerSide, stackKey: item.key }
+        return buff
     })
     // 天赋只给主控，协战只吃自己组装备（由 collectTranscendEffects 保证）
     const effects = collectTranscendEffects(settings.transcend, side, {
@@ -994,7 +1028,7 @@ export function createTranscendBuild(
         ranged: LeveledWeaponHelper.fromId(loadout.rangedWeapon, loadout.rangedWeaponRefine, loadout.rangedWeaponLevel),
         // 只传基础等级：装备 / 溯源技能等级随各自合成 BUFF 进入属性池，由 CharBuild 二次解析
         skillLevel: loadout.charSkillLevel,
-        buffs: [...manualBuffs, ...(joint?.buffs ?? []), ...trace.buffs, ...effects.buffs],
+        buffs: [...carriedBuffs, ...manualBuffs, ...(joint?.buffs ?? []), ...trace.buffs, ...effects.buffs],
         skillReplacements: effects.skillReplacements,
         customBuff: joint?.customBuff ?? [],
         petBaseCd: joint?.petBaseCd ?? 0,

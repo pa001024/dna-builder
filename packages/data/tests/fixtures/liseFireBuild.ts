@@ -10,7 +10,7 @@ import { charData } from "../../index"
  * 供 autoBuild 性能基准（tools/benchmark-autobuild.ts）与真实构筑回归测试共用，避免两处副本漂移。
  * 该构筑特征：综合DPS 目标函数 + 25 个自定义变量 + 22 条 BUFF（含 6 溯 / 灾厄 5 熔 / 双队友助战），
  * 是 autoBuild 全量候选搜索（角色 343 + 近战 92 + 远程 75 + 同律 88）下 calculate() 热路径的真实压力样本。
- * 本地复算 target：6674376021.747875（约 66.74 亿；求索改角色链路且灾厄不吃抗性后较作者标注回落）。
+ * 本地复算 target：7167420612.990445（约 71.67 亿；扶疏补全自身威力 MOD 后扶疏Q 吃满 120% 上限）。
  */
 export const liseFireBuild = {
     charLevel: 80,
@@ -149,13 +149,11 @@ export const liseFireBuild = {
         ["扶疏1溯", 1],
         ["扶疏被动", 12],
         ["扶疏被动(4溯)", 12],
-        ["羽翼·鼓舞·昂扬(水)", 10],
         ["无解谜题5熔", 1],
         ["煜明助战", 1],
         ["煜明被动", 12],
         ["煜明1溯", 1],
         ["罪愆的逆鳞(队友)", 5],
-        ["羽翼·鼓舞·昂扬(雷)", 10],
         ["黎瑟·浴火E", 1],
         ["煜明7溯", 2],
         ["自定义BUFF", 1],
@@ -178,10 +176,31 @@ export const liseFireBuild = {
     team1Weapon: 10502,
     team1Build: "h8YeFTULlY",
     team1BuildVariant: "A",
+    assist1: {
+        charMods: [
+            [51425, 10],
+            [51332, 10],
+            [56124, 10],
+            [51922, 10],
+            [51728, 10],
+            [51728, 10],
+            [51727, 10],
+            [51727, 10],
+        ],
+        modVariants: [],
+        modVariantIndex: 0,
+        auraMod: 0,
+    },
     team2: 4201,
     team2Weapon: 10203,
     team2Build: "OEH0TIqVkt",
     team2BuildVariant: "A",
+    assist2: {
+        charMods: [[56144, 10], null, null, null, null, null, null, null, null],
+        modVariants: [],
+        modVariantIndex: 0,
+        auraMod: 0,
+    },
     timelineDPS: false,
     useGlobal: false,
     effectConfig: {},

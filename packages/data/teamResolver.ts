@@ -100,10 +100,39 @@ export function createTeamResolver(
     if (role !== "main") {
         // 协战侧不区分是否配置：任意角色名与槽位别名都识别为团队命名空间，属性恒不可用
         const restricted = new Set([...getCharacterNamespaces(), ...SIDE_ALIASES.assist1, ...SIDE_ALIASES.assist2])
+        // 技能命名空间同样「已注册但不可解析」：跨侧表达式（如光环按来源角色技能字段求值）在协战内求值 0，
+        // 不得退化为无效命名空间报错（与角色名命名空间的干净 0 口径一致）
+        let skillIndex: Map<string, { exprName: string; safeName: string; 名称: string }[]> | undefined
+        const getSkillIndex = () => {
+            if (skillIndex) return skillIndex
+            const index = new Map<string, { exprName: string; safeName: string; 名称: string }[]>()
+            for (const char of charMap.values()) {
+                for (const skill of char.技能 ?? []) {
+                    const name = skill.名称
+                    if (!name) continue
+                    const fields = (skill.字段 ?? []).map(field => ({
+                        exprName: toExprIdentifier(field.名称),
+                        safeName: field.名称.replace(/\//g, "_"),
+                        名称: field.名称,
+                    }))
+                    for (const key of [name, name.replace(/\//g, "_"), toExprIdentifier(name)]) {
+                        if (!index.has(key)) index.set(key, fields)
+                    }
+                }
+            }
+            skillIndex = index
+            return index
+        }
         return {
             namespaces: () => [...restricted],
             isTeamNamespace: ns => restricted.has(ns),
             attrOf: () => undefined,
+            hasSkillNamespace: ns => getSkillIndex().has(ns),
+            hasSkillField: (ns, fieldName) =>
+                (getSkillIndex().get(ns) ?? []).some(
+                    field => field.exprName.includes(fieldName) || field.safeName.includes(fieldName) || field.名称.includes(fieldName)
+                ),
+            skillFieldOf: () => undefined,
         }
     }
 

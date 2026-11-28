@@ -56,6 +56,9 @@ fn tables_with_skill_buff() -> BuildTables {
 
 fn settings(q: f64) -> Value {
     let mut value: Value = serde_json::from_str(SETTINGS).expect("SETTINGS 应为合法 JSON");
+    // 溯源技能等级会改写本文件锚点的有效 Q 等级：命名空间求值用例统一关闭溯源
+    value["traceOffRoots"] = serde_json::json!([1, 2, 3, 4, 5, 6, 7]);
+    value["assist1"]["traceOffRoots"] = serde_json::json!([1, 2, 3, 4, 5, 6, 7]);
     // 基础技能等级上限 10：超过 10 的部分用该侧自定义 BUFF 的三键加成补，
     // 保持锚点里的有效 Q 等级（10 / 12 / 30）不变。
     value["assist1"]["charSkillLevel"] = serde_json::json!([10, 10, 10]);

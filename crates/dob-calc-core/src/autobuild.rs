@@ -279,6 +279,10 @@ fn candidate_buff_level(
     settings: &CharSettings,
     candidate: &ModCandidate,
 ) -> Option<f64> {
+    // 条件勾选优先于显式 buffLv：取消勾选时按 0 级计入
+    if settings.effect_toggle_off("m", candidate.id) {
+        return Some(0.0);
+    }
     if let Some(level) = candidate.buff_level {
         return Some(level);
     }

@@ -34,6 +34,13 @@ const SUMMON_BREAK: &str =
 const STAR_BREAK: &str =
     r#"{"id": 6, "名称": "星河破防", "技能": "星河寥落", "tag": ["下落攻击"], "无视防御": 1.0}"#;
 
+/// 技能倍率加数：命中「海月」字段时追加 0.3 × 120 = 36 的技能倍率（与字段倍率同单位）。
+const RATE_ADD: &str =
+    r#"{"id": 7, "名称": "海月追击", "技能": "海月", "tag": ["召唤物"], "attr": {"技能倍率加数": 36}}"#;
+
+/// 切割齿轮：技能倍率乘数 1.2 只作用于 tag 含 `Shotgun20406` 的无 `影响` 武器字段。
+const WEAPON_RATE: &str = r#"{"id": 8, "名称": "切割齿轮", "技能": "子弹伤害", "tag": ["Shotgun20406"], "技能倍率乘数": 1.2}"#;
+
 /// 测试角色：一个技能带 6 个伤害字段（分别被上面各条件 BUFF 命中 / 不命中）。
 fn char_record() -> serde_json::Value {
     json!({
@@ -50,8 +57,11 @@ fn char_record() -> serde_json::Value {
                 {"名称": "[奔雷]伤害", "影响": "技能威力", "值": 1.0, "tag": ["技能", "战技"]},
                 {"名称": "[星河寥落]技能伤害", "影响": "技能威力", "值": 1.0, "tag": ["技能", "战技"]},
                 {"名称": "[召唤物·战车]技能伤害", "影响": "技能威力", "值": 1.0, "tag": ["技能", "召唤物"]},
+                {"名称": "[召唤物·海月]技能伤害", "影响": "技能威力", "值": 2.0, "tag": ["技能", "召唤物"]},
                 {"名称": "[月猎]伤害", "影响": "技能威力", "值": 1.0},
-                {"名称": "[裂伤]伤害", "影响": "技能威力", "值": 1.0}
+                {"名称": "[裂伤]伤害", "影响": "技能威力", "值": 1.0},
+                {"名称": "子弹伤害", "值": 0.17, "tag": ["远程", "武器", "Shotgun20406"]},
+                {"名称": "射击伤害", "值": 0.05, "tag": ["远程", "武器", "Shotgun20406"]}
             ]
         }]
     })
@@ -200,6 +210,50 @@ fn conditional_ignore_defense_only_applies_to_matching_fields() {
     ] {
         crate::common::assert_close(evaluate_with(&mut with, expr), temp_hit + plain_hit, expr);
     }
+}
+
+/// 条件 `技能倍率加数`：命中字段按加算抬高倍率；未命中字段不变。
+#[test]
+fn conditional_rate_add_scales_by_field_value() {
+    let with_tables = build_tables(&[buff_record(RATE_ADD)]);
+    let without_tables = build_tables(&[]);
+    let with_settings = settings(&[("海月追击", 1.0)]);
+    let without_settings = settings(&[]);
+    let mut without = BuildContext::new(&without_tables, 1, &without_settings).expect("装配");
+    let mut with = BuildContext::new(&with_tables, 1, &with_settings).expect("装配");
+    // 字段倍率 2.0 + 加数 36 = 38 → 相对基线 ×19
+    let ratio = evaluate_with(&mut with, "E::[召唤物·海月]技能伤害")
+        / evaluate_with(&mut without, "E::[召唤物·海月]技能伤害");
+    crate::common::assert_close(ratio, 19.0, "技能倍率加数");
+    // 同 tag 但字段名不匹配「海月」的召唤物字段不受影响
+    let ratio = evaluate_with(&mut with, "E::[召唤物·战车]技能伤害")
+        / evaluate_with(&mut without, "E::[召唤物·战车]技能伤害");
+    crate::common::assert_close(ratio, 1.0, "未命中字段");
+}
+
+/// 无 `影响` 武器字段：条件 `技能倍率乘数` 直接改写字段系数，tag 不匹配的同名/邻名字段不变。
+#[test]
+fn conditional_rate_rewrites_weapon_field_without_influence() {
+    let with_tables = build_tables(&[buff_record(WEAPON_RATE)]);
+    let without_tables = build_tables(&[]);
+    let with_settings = settings(&[("切割齿轮", 1.0)]);
+    let without_settings = settings(&[]);
+    let mut without = BuildContext::new(&without_tables, 1, &without_settings).expect("装配");
+    let mut with = BuildContext::new(&with_tables, 1, &with_settings).expect("装配");
+    // 子弹伤害 0.17 × (1 + 1.2) = 0.374；tag 命中且字段名命中
+    let ratio =
+        evaluate_with(&mut with, "E::子弹伤害") / evaluate_with(&mut without, "E::子弹伤害");
+    crate::common::assert_close(ratio, 2.2, "子弹字段条件倍率");
+    // 同一 tag、字段名不命中的射击伤害保持原值
+    let ratio =
+        evaluate_with(&mut with, "E::射击伤害") / evaluate_with(&mut without, "E::射击伤害");
+    crate::common::assert_close(ratio, 1.0, "射击伤害未命中");
+    // 条件倍率不进全局属性池
+    crate::common::assert_close(
+        with.attrs().get("技能倍率乘数").copied().unwrap_or(f64::NAN),
+        0.0,
+        "全局技能倍率乘数",
+    );
 }
 
 /// 自拼构筑的属性自洽：`attr` 缺键按 0、`assert_attrs_close` 全字段容差。

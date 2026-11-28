@@ -738,6 +738,35 @@ fn merge_field_conditional_attrs(
     merged.unwrap_or_else(|| attrs.clone())
 }
 
+/// 无 `影响` 伤害字段的条件倍率改写：`值 × Π(1+技能倍率乘数) + Σ技能倍率加数`。
+/// 只统计命中该字段的条件 BUFF（武器字段不吃全局技能倍率）；对应上游 `LeveledSkill.getConditionalRate`。
+fn field_conditional_rate(
+    conditional_props: &[BuffFieldConditional],
+    field_name: &str,
+    field_tags: &[String],
+    base_value: f64,
+) -> Option<f64> {
+    if !field_name.ends_with("伤害") {
+        return None;
+    }
+    let mut multiplier = 1.0;
+    let mut addition = 0.0;
+    let mut matched = false;
+    for conditional in conditional_props {
+        if !conditional.matches(field_name, field_tags) {
+            continue;
+        }
+        matched = true;
+        multiplier *= 1.0 + conditional.props.get("技能倍率乘数").copied().unwrap_or(0.0);
+        addition += conditional.props.get("技能倍率加数").copied().unwrap_or(0.0);
+    }
+    if !matched || (multiplier == 1.0 && addition == 0.0) {
+        return None;
+    }
+    let value = base_value * multiplier + addition;
+    value.is_finite().then_some(value)
+}
+
 /// 名称 → 表达式标识符；镜像 TS `toExprIdentifier`。
 ///
 /// `/` 换 `_`，词法器不接受的字符剔除（保留字母 / 数字 / 下划线 / 汉字 / `·` / `[]`），
@@ -972,6 +1001,14 @@ impl LeveledSkill {
                     return next;
                 }
                 if field.influence.is_empty() {
+                    if let Some(value) = field_conditional_rate(
+                        conditional_props,
+                        &field.name,
+                        &field.tags,
+                        field.value,
+                    ) {
+                        next.value = value;
+                    }
                     return next;
                 }
                 let mut value = field.value;

@@ -63,52 +63,59 @@ export function unionBuffSelectContexts(contexts: readonly BuffSelectContext[]):
 }
 
 /**
- * 判断 BUFF 是否由魔之楔（MOD）提供：数据 `禁用` 非空即表示同名增益来自 MOD，
- * 升华玩法不使用 MOD，此类 BUFF 必须从可选列表与注入中排除（如「全盛·振奋」）。
+ * 判断 BUFF 是否由魔之楔（MOD）提供且与手动条目互斥：数据 `禁用` 非空即表示同名增益来自 MOD，
+ * 此类 BUFF 必须从可选列表与注入中排除（如「乘势」「磐石」）。
+ * 团队型 MOD 增益走 `条件.魔之楔` 自动派生，不使用该字段。
  * @param buff BUFF 数据
- * @returns 是否魔之楔提供
+ * @returns 是否互斥于魔之楔
  */
-export function isModProvidedBuff(buff: { 禁用?: number[] }): boolean {
+export function isModProvidedBuff(buff: { 禁用?: readonly number[] }): boolean {
     return (buff.禁用?.length ?? 0) > 0
+}
+
+/**
+ * 判断 BUFF 是否由装备（武器 / 魔之楔）自动提供：这类条目按携带者自动注入，不进入手动选择器。
+ * @param buff BUFF 数据
+ * @returns 是否装备自动提供
+ */
+export function isAutoProvidedBuff(buff: Pick<Buff, "条件">): boolean {
+    return buff.条件?.武器 !== undefined || (buff.条件?.魔之楔?.length ?? 0) > 0
 }
 
 /**
  * 判断 BUFF 是否应在当前构筑中可选（前端呈现过滤）。
  *
  * 规则：
- * 1. 「限定」按 id 匹配当前主控角色（原有限定行为不变，助战不生效）；旧格式角色名/属性兜底。
- * 2. 无来源 id 的通用 BUFF 始终可选。
- * 3. 角色来源（id 属于角色表）：当前主控角色 或 助战角色。
- * 4. 武器来源（id 属于武器表）：
- *    - 「5熔」（武器熔炼）BUFF：只看当前角色装备的武器；
- *    - 「(队友)」等其余武器 BUFF：只看助战武器。
+ * 1. 装备来源（`条件.武器` / `条件.魔之楔`）自动注入，不进入手动选择器。
+ * 2. `条件.角色`：本源角色可选；带 `队友` 的团队 BUFF 也认助战角色。
+ * 3. `条件.属性`：按当前元素（或合并上下文的元素集合）过滤。
+ * 4. 无来源条件的通用 BUFF 始终可选。
  *
  * @param buff BUFF 数据
  * @param ctx 过滤上下文
  * @returns 是否可选
  */
 export function isBuffSelectable(buff: Buff, ctx: BuffSelectContext): boolean {
-    // 0. 已由溯源区接管 / 旧存档兼容的 `*溯` 条目：由溯源区与存档迁移生成，通用选择器不再提供
+    // 已由溯源区接管 / 旧存档兼容的 `*溯` 条目：由溯源区与存档迁移生成，通用选择器不再提供
     if (isHiddenLegacyTraceBuff(buff.名称)) return false
-    // 1. 限定行为不变：仅过滤当前角色（限定已是角色 id）
-    if (buff.限定) {
-        if (typeof buff.限定 === "number") return ctx.mainIds.has(buff.限定)
-        // 旧格式兜底：角色名 → 主控角色；属性 → 可选元素集合
-        const char = charMap.get(buff.限定)
-        if (char) return ctx.mainIds.has(char.id)
-        return ctx.elements ? ctx.elements.has(buff.限定) : buff.限定 === ctx.charElm
+    if (isAutoProvidedBuff(buff)) return false
+    const condition = buff.条件
+    if (condition?.角色 !== undefined) {
+        if (ctx.mainIds.has(condition.角色)) return true
+        const team = condition.队友 === "all" || condition.队友 === "other"
+        return team && ctx.phantomIds.has(condition.角色)
     }
-    // 2. 无来源 id 的通用 BUFF 始终可选
+    if (condition?.属性 !== undefined && condition.属性 !== "all") {
+        return ctx.elements ? ctx.elements.has(condition.属性) : condition.属性 === ctx.charElm
+    }
+    // 无来源 id 的通用 BUFF 始终可选
     if (buff.id === undefined) return true
-    // 3. 角色来源：当前角色 或 助战角色
+    // 角色来源：当前角色 或 助战角色
     if (charMap.has(buff.id)) {
         return ctx.mainIds.has(buff.id) || ctx.phantomIds.has(buff.id)
     }
-    // 4. 武器来源：5熔看当前角色武器；(队友)等看助战武器
-    if (weaponMap.has(buff.id)) {
-        if (buff.名称.endsWith("5熔")) return ctx.mainIds.has(buff.id)
-        return ctx.phantomIds.has(buff.id)
-    }
+    // 武器来源：武器 BUFF 只看助战武器
+    if (weaponMap.has(buff.id)) return ctx.phantomIds.has(buff.id)
     // 未知来源 id：仅在助战集合中才显示
     return ctx.phantomIds.has(buff.id)
 }

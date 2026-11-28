@@ -3,7 +3,7 @@ import { createAssistBuildFromSettings, createCharBuildFromSettings } from "../C
 import { type CharSettings, createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import { charMap } from "../d"
 import type { DnaSeasonAffix } from "../d/dnaseasonequip.data"
-import type { Buff } from "../data-types"
+import type { Buff, BuffCondition } from "../data-types"
 import {
     buildTranscendTeamSides,
     collectTranscendEffects,
@@ -13,7 +13,7 @@ import {
     type TranscendEffects,
     type TranscendTeamSideContext,
 } from "../transcend"
-import { TRANSCEND_BUFF_MAP, type TranscendTeammateMeta, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
+import { TRANSCEND_BUFF_MAP, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
 import { createDefaultTranscendBuildSettings, createTranscendBuild } from "../transcendBuild"
 import { addTranscendGearVariant, switchTranscendGearVariant, type TranscendGearEntry, type TranscendSlotGroup } from "../transcendSettings"
 
@@ -106,7 +106,7 @@ function collectSide(
 /** synthetic 队友词条：注册映射与 BUFF，测试结束后恢复（不改持久化数据） */
 interface SyntheticAffixSpec {
     id: number
-    team: TranscendTeammateMeta
+    condition: BuffCondition
     buff?: Partial<Buff>
     /** `addSkillLevel` 等词条级覆盖 */
     affix?: Partial<DnaSeasonAffix>
@@ -114,7 +114,7 @@ interface SyntheticAffixSpec {
 
 /**
  * 在内存里临时注册 synthetic 队友词条（`UNIQUE_AFFIX_MAP` + `TRANSCEND_BUFF_MAP` + `tables.affixes`），
- * 回调结束后逐项恢复；用于覆盖 `all-teammates` / `single` / `maxStacksPerSource` 等当前数据不可达的分支。
+ * 回调结束后逐项恢复；用于覆盖 `条件.队友` / `single` / `每源上限` 等分支。
  * @param specs 词条定义
  * @param run 使用注入数据表的回调
  * @returns 回调结果
@@ -127,8 +127,8 @@ function withSyntheticAffixes<T>(specs: readonly SyntheticAffixSpec[], run: (tab
         const savedMapping = UNIQUE_AFFIX_MAP[spec.id]
         const savedBuff = TRANSCEND_BUFF_MAP.get(buffName)
         affixOverrides.push({ id: spec.id, plan: 4, minValue: 1, maxValue: 1, totalValueLevel: 1, ...spec.affix })
-        UNIQUE_AFFIX_MAP[spec.id] = { buffs: [buffName], status: "handwritten", team: spec.team }
-        TRANSCEND_BUFF_MAP.set(buffName, { 名称: buffName, attr: { 昂扬: 1 }, ...spec.buff })
+        UNIQUE_AFFIX_MAP[spec.id] = { buffs: [buffName], status: "handwritten" }
+        TRANSCEND_BUFF_MAP.set(buffName, { 名称: buffName, attr: { 昂扬: 1 }, 条件: spec.condition, ...spec.buff })
         cleanups.push(() => {
             if (savedMapping) UNIQUE_AFFIX_MAP[spec.id] = savedMapping
             else delete UNIQUE_AFFIX_MAP[spec.id]
@@ -215,7 +215,7 @@ describe("U93b 队友限定升华 BUFF（2015 跨侧注入）", () => {
             [
                 {
                     id: SYNTH_A,
-                    team: { target: "all-teammates", trigger: "passive", duration: -1, stackScope: "single" },
+                    condition: { 队友: "all", 属性: "all", 叠加: "single" },
                 },
             ],
             tables => {
@@ -237,22 +237,23 @@ describe("U93b 队友限定升华 BUFF（2015 跨侧注入）", () => {
         )
     })
 
-    it("协战一 enabled=false：既不做来源也不做受益方", () => {
+    it("协战一 enabled=false：只影响合计，仍作为来源与受益方", () => {
         const settings = enableGear(createTeamSettings(), { assist1Gear: [gear(9)], assist2Gear: [gear(13)] })
         settings.assist1.enabled = false
         const sides = buildTranscendTeamSides(settings, MAIN_ID)
-        expect(sides.find(side => side.side === "assist1")?.active).toBe(false)
+        expect(sides.find(side => side.side === "assist1")?.active).toBe(true)
 
         const main = collectSide(settings, "main")
-        expect(main.buffs.map(buff => buff.source?.ownerSide)).toEqual(["assist2"])
+        expect(main.buffs.map(buff => buff.source?.ownerSide)).toEqual(["assist1", "assist2"])
         const assist1 = collectTranscendEffects(settings.transcend, "assist1", {
             charId: ASSIST1_ID,
             charElement: "光",
             teamSides: sides,
         })
-        expect(assist1.buffs).toEqual([])
-        // 协战二只装备了自己：停用的协战一不作为来源，因此协战二自身 0 份
-        expect(collectSide(settings, "assist2").buffs).toEqual([])
+        // 停用的协战一仍是受益方：吃到协战二的队友 BUFF
+        expect(assist1.buffs.map(buff => buff.source?.ownerSide)).toEqual(["assist2"])
+        // 协战二同样吃停用协战一的 BUFF
+        expect(collectSide(settings, "assist2").buffs.map(buff => buff.source?.ownerSide)).toEqual(["assist1"])
     })
 
     it("升华总开关关闭：不产生任何派生 BUFF", () => {
@@ -263,7 +264,7 @@ describe("U93b 队友限定升华 BUFF（2015 跨侧注入）", () => {
         }
     })
 
-    it("有意行为：无 teamSides 时不跨侧，本地 other-teammates 仍被屏蔽（不再自注入）", () => {
+    it("有意行为：无 teamSides 时不跨侧，本地 other 仍被屏蔽（不再自注入）", () => {
         // TASKS §2 / RESEARCH §Computation：2015 只给其他构筑位，不存在「旧的自身注入」兼容
         const settings = enableGear(createTeamSettings(), { assist1Gear: [gear(9)] })
         const main = collectTranscendEffects(settings.transcend, "main", { charId: MAIN_ID, charElement: "光" })
@@ -329,7 +330,7 @@ describe("U93b 队友限定升华 BUFF（2015 跨侧注入）", () => {
     })
 })
 
-describe("U127 180102 下午茶追伤：自身与队友各一份（all-teammates）", () => {
+describe("U127 180102 下午茶追伤：自身与队友各一份（all）", () => {
     const FEINA_ID = charMap.get("菲娜")!.id
 
     it("main 装备 → main 本地 1 份 + 协战一 / 协战二各 1 份（owner=main），不重复计数", () => {
@@ -340,13 +341,7 @@ describe("U127 180102 下午茶追伤：自身与队友各一份（all-teammates
         const chaseBuffs = (side: TranscendSlotGroup, charId: number) =>
             context(side, charId).buffs.filter(buff => buff.名称 === "升华·下午茶追伤")
 
-        expect(UNIQUE_AFFIX_MAP[180102].team).toEqual({
-            target: "all-teammates",
-            trigger: "passive",
-            duration: -1,
-            stackScope: "per-source",
-            maxStacksPerSource: 1,
-        })
+        expect(TRANSCEND_BUFF_MAP.get("升华·下午茶追伤")?.条件).toEqual({ 队友: "all", 属性: "all" })
 
         // 来源侧只保留本地一份（不被跨侧自注入），四属性各 20%
         const main = chaseBuffs("main", FEINA_ID)
@@ -405,7 +400,7 @@ describe("U137 收益快照 suppress 透传到跨侧来源", () => {
         ])
     })
 
-    it("180102 all-teammates：跨侧副本同样按 suppress 去掉命中的属性键", () => {
+    it("180102 all：跨侧副本同样按 suppress 去掉命中的属性键", () => {
         const FEINA_ID = charMap.get("菲娜")!.id
         const settings = enableGear(createTeamSettings(FEINA_ID), { mainGear: [gear(5, 180102)] })
         const teamSides = buildTranscendTeamSides(settings, FEINA_ID)
@@ -427,8 +422,8 @@ describe("U137 收益快照 suppress 透传到跨侧来源", () => {
 })
 
 describe("U93b-fix 队友限定范式分支（synthetic 词条）", () => {
-    it("all-teammates：受益侧本地副本与跨侧副本并存（per-source）", () => {
-        withSyntheticAffixes([{ id: SYNTH_A, team: { target: "all-teammates", stackScope: "per-source" } }], tables => {
+    it("all：受益侧本地副本与跨侧副本并存（per-source）", () => {
+        withSyntheticAffixes([{ id: SYNTH_A, condition: { 队友: "all", 属性: "all", 叠加: "per-source" } }], tables => {
             const settings = enableGear(createTeamSettings(), {
                 mainGear: [gear(1, SYNTH_A)],
                 assist1Gear: [gear(9, SYNTH_A)],
@@ -441,7 +436,7 @@ describe("U93b-fix 队友限定范式分支（synthetic 词条）", () => {
     })
 
     it("single：local + cross 统一按 affixId 只保留稳定顺序最早一份", () => {
-        withSyntheticAffixes([{ id: SYNTH_A, team: { target: "all-teammates", stackScope: "single" } }], tables => {
+        withSyntheticAffixes([{ id: SYNTH_A, condition: { 队友: "all", 属性: "all", 叠加: "single" } }], tables => {
             const settings = enableGear(createTeamSettings(), {
                 assist1Gear: [gear(9, SYNTH_A)],
                 assist2Gear: [gear(13, SYNTH_A)],
@@ -468,9 +463,9 @@ describe("U93b-fix 队友限定范式分支（synthetic 词条）", () => {
     it("maxStacksPerSource：同来源同 affix 多件按上限注入；不同 affix 各自成层", () => {
         withSyntheticAffixes(
             [
-                { id: SYNTH_A, team: { target: "all-teammates", stackScope: "per-source", maxStacksPerSource: 2 } },
-                { id: SYNTH_B, team: { target: "all-teammates", stackScope: "per-source" } },
-                { id: SYNTH_C, team: { target: "all-teammates", stackScope: "per-source" } },
+                { id: SYNTH_A, condition: { 队友: "all", 属性: "all", 叠加: "per-source", 每源上限: 2 } },
+                { id: SYNTH_B, condition: { 队友: "all", 属性: "all", 叠加: "per-source" } },
+                { id: SYNTH_C, condition: { 队友: "all", 属性: "all", 叠加: "per-source" } },
             ],
             tables => {
                 const settings = enableGear(createTeamSettings(), {
@@ -484,7 +479,7 @@ describe("U93b-fix 队友限定范式分支（synthetic 词条）", () => {
 
     it("来源侧不按来源元素丢弃队友 BUFF：`限定` 只按受益侧判定", () => {
         withSyntheticAffixes(
-            [{ id: SYNTH_A, team: { target: "all-teammates", stackScope: "per-source" }, buff: { 限定: "光" } }],
+            [{ id: SYNTH_A, condition: { 队友: "all", 属性: "all", 叠加: "per-source" }, buff: { 条件: { 队友: "all", 属性: "光" } } }],
             tables => {
                 const settings = enableGear(createTeamSettings(), { assist1Gear: [gear(9, SYNTH_A)] })
                 const sides: TranscendTeamSideContext[] = [
@@ -516,7 +511,7 @@ describe("U93b-fix 队友限定范式分支（synthetic 词条）", () => {
             [
                 {
                     id: SYNTH_A,
-                    team: { target: "all-teammates", stackScope: "per-source" },
+                    condition: { 队友: "all", 属性: "all", 叠加: "per-source" },
                     affix: {
                         addSkillLevel: { skillTypes: ["Skill2"] },
                         skillReplacements: { 310201: { id: 310212, 名称: "测试替换", 类型: "测试" } },
@@ -546,10 +541,11 @@ describe("U93b-fix 队友限定范式分支（synthetic 词条）", () => {
     })
 
     it("懒团队解析器：主控来源的队友 BUFF 经 `角色名::属性` 进入协战 build", () => {
-        // 150401 仅对主控 1504 生效且可装 1 号位；临时把它登记为 all-teammates
+        // 150401 仅对主控 1504 生效且可装 1 号位；临时把其 BUFF 登记为 all
         const resolverMainId = charMap.get("苏乙")!.id
-        const saved = UNIQUE_AFFIX_MAP[150401]
-        UNIQUE_AFFIX_MAP[150401] = { ...saved, team: { target: "all-teammates", stackScope: "per-source" } }
+        const buff = TRANSCEND_BUFF_MAP.get("升华·遨游永续")!
+        const savedCondition = buff.条件
+        buff.条件 = { 队友: "all", 属性: "all", 叠加: "per-source" }
         try {
             const assistName = charMap.get(ASSIST1_ID)!.名称
             const baseline = createTeamSettings(resolverMainId)
@@ -561,7 +557,7 @@ describe("U93b-fix 队友限定范式分支（synthetic 词条）", () => {
             // 主控 +120% 技能速度通过懒解析器进入协战 build（缺 mainCharId 时为 1）
             expect(createCharBuildFromSettings(resolverMainId, settings).evaluateAST(`${assistName}::技能速度`)).toBeCloseTo(2.2, 6)
         } finally {
-            UNIQUE_AFFIX_MAP[150401] = saved
+            buff.条件 = savedCondition
         }
     })
 
@@ -590,5 +586,40 @@ describe("U93b-fix 队友限定范式分支（synthetic 词条）", () => {
 
         const assist1 = createTranscendBuild(settings, "assist1")
         expect(assist1?.build.buffs.map(buff => buff.source?.ownerSide)).toEqual(["assist2"])
+    })
+})
+
+describe("U2014 净化涤荡护符：条件 other 跨侧注入", () => {
+    const HEAL_BUFF = "升华·净疗穿透"
+
+    it("协战一装备：主控 / 协战二各 1 份 75% 属性穿透，协战一自身 0 份", () => {
+        const settings = enableGear(createTeamSettings(), { assist1Gear: [gear(9, 2014)] })
+        const main = collectSide(settings, "main")
+        expect(main.buffs.map(buff => buff.名称)).toEqual([HEAL_BUFF])
+        expect(main.buffs[0].values).toEqual({ 属性穿透: 0.75 })
+        expect(main.buffs[0].source).toMatchObject({ id: 2014, slotId: 9, ownerSide: "assist1" })
+
+        expect(collectSide(settings, "assist1").buffs).toEqual([])
+        expect(collectSide(settings, "assist2").buffs.map(buff => buff.source?.ownerSide)).toEqual(["assist1"])
+    })
+
+    it("主控属性穿透按跨侧 BUFF 增加 75%（相对无装备基线）", () => {
+        const baseline = createCharBuildFromSettings(MAIN_ID, createTeamSettings()).calculateAttributes().属性穿透 ?? 0
+        const settings = enableGear(createTeamSettings(), { assist1Gear: [gear(9, 2014)] })
+        const attributes = createCharBuildFromSettings(MAIN_ID, settings).calculateAttributes()
+        expect(attributes.属性穿透 - baseline).toBeCloseTo(0.75, 6)
+    })
+
+    it("条件.叠加=single：两个协战都装备仍只保留最早来源一份", () => {
+        const settings = enableGear(createTeamSettings(), { assist1Gear: [gear(9, 2014)], assist2Gear: [gear(13, 2014)] })
+        const main = collectSide(settings, "main")
+        expect(main.buffs).toHaveLength(1)
+        expect(main.buffs[0].source?.ownerSide).toBe("assist1")
+    })
+
+    it("主控 8 号位不可装 2014（槽型 7 vs 8）", () => {
+        const result = resolveGearEffects([gear(8, 2014)], "main", { charId: MAIN_ID })
+        expect(result.entries).toEqual([])
+        expect(result.warnings.join()).toContain("不能装备")
     })
 })

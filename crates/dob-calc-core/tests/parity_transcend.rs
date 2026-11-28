@@ -79,16 +79,17 @@ fn assert_case(tables: &BuildTables, label: &str, section: &Value) -> f64 {
     );
     let attrs = result.attributes.to_btree();
     assert_attrs_close(&attrs, &expected["attributes"], label);
-    // U99b：E/Q/P 属性 = 技能等级加成（不是最终等级），主控 / 协战各自一面
+    // U99b：E/Q/P 属性 = 技能等级加成（不是最终等级），主控 / 协战各自一面。
+    // 夹具记录优先（含溯源加成）；夹具未记录时回退载荷三键合计。
     let bonus = expected_skill_level_bonus(&request.settings);
-    for (key, value) in [
-        ("E技能等级", bonus[0]),
-        ("Q技能等级", bonus[1]),
-        ("P技能等级", bonus[2]),
-    ] {
+    for (slot, key) in ["E技能等级", "Q技能等级", "P技能等级"].into_iter().enumerate() {
+        let target = expected["attributes"]
+            .get(key)
+            .and_then(Value::as_f64)
+            .unwrap_or(bonus[slot]);
         assert_close(
             attrs.get(key).copied().unwrap_or(f64::NAN),
-            value,
+            target,
             &format!("{label} {key}"),
         );
     }
@@ -523,6 +524,8 @@ fn transcend_skill_weapon_level_uses_boosted_levels() {
 
     let mut settings = CharSettings::default();
     settings.char_skill_level = [10.0, 10.0, 10.0];
+    // 本用例只验证同律武器吃升华三键：关闭溯源，避免角色自身溯源等级叠加进来
+    settings.trace_off_roots = Some(vec![1, 2, 3, 4, 5, 6, 7]);
     let baseline = BuildContext::new(&tables, char_id, &settings).expect("基础装配");
     let base_level = baseline
         .skill_weapon
@@ -538,6 +541,8 @@ fn transcend_skill_weapon_level_uses_boosted_levels() {
         main: bonus,
         assist1: None,
         assist2: None,
+        excludes_carried: false,
+        excludes_trace: false,
     });
     let boosted = BuildContext::new(&tables, char_id, &settings).expect("升华装配");
     let boosted_level = boosted
@@ -592,6 +597,8 @@ fn with_payload(settings: &CharSettings, main: TranscendEffectSet) -> CharSettin
         main,
         assist1: None,
         assist2: None,
+        excludes_carried: false,
+        excludes_trace: false,
     });
     next.transcend_side = TranscendSide::Main;
     next
@@ -718,6 +725,8 @@ fn transcend_skill_level_returns_to_base_after_last_source_removed() {
     let request = request_of(&fixture["skillLevelBase"]);
     let mut settings = request.settings.clone();
     settings.transcend_effects = None;
+    // 基线只含基础等级：关闭溯源，避免角色溯源的三键加成被当作基线
+    settings.trace_off_roots = Some(vec![1, 2, 3, 4, 5, 6, 7]);
     let mut context = BuildContext::new(&tables, request.char_id, &settings).expect("基线装配");
     assert_eq!(context.char_skill_levels, [10.0, 10.0, 10.0]);
     // 注入唯一的三键来源并二次装配

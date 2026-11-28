@@ -52,6 +52,12 @@ pub struct BuildTables {
     pub weapons: HashMap<i64, WeaponSource>,
     /// BUFF / 特效：名称 → 记录（上游 `buffMap`）。
     pub buffs: HashMap<String, Record>,
+    /// 装备来源 BUFF 候选（`条件.武器` / `条件.魔之楔`）：建表时一次筛好，避免每次装配全表扫描。
+    pub carried_buffs: Vec<Record>,
+    /// 静态溯源表：charId → 效果列表（TS 数据层导出）。
+    pub trace_effects: HashMap<i64, Vec<crate::trace_effects::TraceEffect>>,
+    /// 已由结构化溯源接管的旧 `*溯` BUFF 名称（本侧手动条目跳过注入，避免双计）。
+    pub legacy_trace_buff_names: std::collections::HashSet<String>,
     /// 怪物：id → 记录。
     pub monsters: HashMap<i64, Record>,
     /// 魔灵：id → 记录（`pet.data`，被动物与主动技的 BUFF 名称由这里拼）。
@@ -115,7 +121,11 @@ impl TableBuilder {
             let record = Record::from_value(value);
             let name = record.text("名称");
             if !name.is_empty() {
-                tables.buffs.insert(name, record);
+                tables.buffs.insert(name, record.clone());
+            }
+            let condition = record.obj("条件");
+            if condition.num("武器").is_some() || !condition.nums("魔之楔").is_empty() {
+                tables.carried_buffs.push(record);
             }
         }
         for value in &modules.monster_data {
@@ -138,6 +148,8 @@ impl TableBuilder {
         }
 
         tables = Self::with_pets(tables, &modules.pet_data, &modules.pet_traits);
+        tables.trace_effects = crate::trace_effects::parse_trace_table(Some(&modules.trace_effects));
+        tables.legacy_trace_buff_names = modules.legacy_trace_buff_names.iter().cloned().collect();
         Ok(tables)
     }
 

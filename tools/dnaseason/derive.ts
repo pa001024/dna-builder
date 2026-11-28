@@ -151,14 +151,6 @@ function validateSource(source: DnaSeasonSource): void {
     }
 }
 
-/** 词条方案名：上游只给 PlanId，没有官方文本，按词条语义在本地派生。 */
-const PLAN_NAMES: Record<number, string> = {
-    1: "基础词缀",
-    2: "随机词缀",
-    3: "技能等级",
-    4: "专属词缀",
-}
-
 /** 按数值字段升序排序（返回新数组，不修改输入）。 */
 function sortByNumber<T>(rows: T[], key: (row: T) => number): T[] {
     return [...rows].sort((left, right) => key(left) - key(right))
@@ -196,6 +188,44 @@ function sortKeyedRecord<T>(input: Record<string, T> | undefined): Record<string
 /** 去重后升序。 */
 function uniqSorted(values: number[] | undefined): number[] | undefined {
     return values ? [...new Set(values)].sort((left, right) => left - right) : undefined
+}
+
+/** 词缀属性落盘白名单：只保留映射 / 展示消费的字段。 */
+const AFFIX_ATTR_FIELDS = ["attr", "element", "addType", "type", "rateZone", "isPercent"] as const
+const AFFIX_ATTR_FIELD_SET = new Set<string>(AFFIX_ATTR_FIELDS)
+/** 上游调试字段（不参与计算与展示），出现时直接丢弃。 */
+const AFFIX_ATTR_DROPPED_FIELDS = new Set(["tag", "individualRateZone"])
+
+/**
+ * 词缀属性按白名单裁剪：上游新增的调试字段不得进入落盘数据。
+ * @param value 上游 addAttrs
+ * @param affixId 词条 id（告警定位）
+ * @param unknownFields 整表未登记字段集合（调用方统一告警一次）
+ * @param warnings 告警收集器
+ */
+function normalizeAffixAttrs(value: unknown, affixId: number, unknownFields: Set<string>, warnings: string[]): Json[] | undefined {
+    if (value === undefined) {
+        return undefined
+    }
+    if (!Array.isArray(value)) {
+        warnings.push(`词条 ${affixId} 的 addAttrs 不是数组，已忽略`)
+        return undefined
+    }
+    return value.map(attr => {
+        const source = attr && typeof attr === "object" && !Array.isArray(attr) ? (attr as Json) : {}
+        for (const key of Object.keys(source)) {
+            if (!AFFIX_ATTR_FIELD_SET.has(key) && !AFFIX_ATTR_DROPPED_FIELDS.has(key)) {
+                unknownFields.add(key)
+            }
+        }
+        const out: Json = {}
+        for (const key of AFFIX_ATTR_FIELDS) {
+            if (source[key] !== undefined) {
+                out[key] = source[key]
+            }
+        }
+        return out
+    })
 }
 
 /**
@@ -603,14 +633,16 @@ const NO_POOL_RANDOM_AFFIX_SLOT_TYPES: Record<number, readonly number[]> = {
 
 function deriveEquipModule(source: Json, warnings: string[]): Record<string, unknown> {
     const pools = new Map<number, string>(source.affixPools.map((pool: Json) => [pool.id, pool.name]))
+    const unknownAttrFields = new Set<string>()
 
     const affixes = sortByNumber(source.affixes, (row: Json) => row.id).map((affix: Json) => {
         const next: Json = {
             id: affix.id,
             plan: affix.plan,
         }
-        if (affix.addAttrs) {
-            next.addAttrs = affix.addAttrs
+        const addAttrs = normalizeAffixAttrs(affix.addAttrs, affix.id, unknownAttrFields, warnings)
+        if (addAttrs) {
+            next.addAttrs = addAttrs
         }
         next.minValue = affix.minValue
         next.maxValue = affix.maxValue
@@ -665,9 +697,6 @@ function deriveEquipModule(source: Json, warnings: string[]): Record<string, unk
                 warnings.push(`词条 ${affix.id} 的 charIds 非法（${charIds.error}），已忽略`)
             }
         }
-        if (affix.passiveEffectId !== undefined) {
-            next.passiveEffectId = affix.passiveEffectId
-        }
         if (affix.addSkillLevel) {
             next.addSkillLevel = affix.addSkillLevel
         }
@@ -678,11 +707,9 @@ function deriveEquipModule(source: Json, warnings: string[]): Record<string, unk
         if (skillReplacements) {
             next.skillReplacements = skillReplacements
         }
-        const planName = PLAN_NAMES[affix.plan]
-        if (!planName) {
+        if (affix.plan !== 1 && affix.plan !== 2 && affix.plan !== 3 && affix.plan !== 4) {
             throw new Error(`未知词条方案 Plan ${affix.plan}（词条 ${affix.id}）`)
         }
-        next.planName = planName
         if (affix.pool !== undefined) {
             const poolName = pools.get(affix.pool)
             if (!poolName) {
@@ -702,7 +729,11 @@ function deriveEquipModule(source: Json, warnings: string[]): Record<string, unk
         for (const key of Object.keys(slots)) {
             affixIdsBySlot[key] = [...slots[key]].sort((left, right) => left - right)
         }
-        return { ...inlay, affixIdsBySlot }
+        const next: Json = { id: inlay.id, affixIdsBySlot }
+        if (inlay.breakdown !== undefined) {
+            next.breakdown = inlay.breakdown
+        }
+        return next
     })
 
     const crafts = sortByNumber(source.crafts, (row: Json) => row.id).map((craft: Json) => {
@@ -729,6 +760,10 @@ function deriveEquipModule(source: Json, warnings: string[]): Record<string, unk
     }
 
     const uniqueEquips = sortByNumber(rest.uniqueEquips, (row: Json) => row.id)
+
+    for (const key of [...unknownAttrFields].sort()) {
+        warnings.push(`词缀 addAttrs 出现未登记字段 ${key}，已忽略`)
+    }
 
     return {
         rawSlotTypes: sortNumericRecord(slotTypes) ?? {},

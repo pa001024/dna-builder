@@ -1,5 +1,5 @@
 import { TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "./d/transcendbuff.data"
-import type { Buff } from "./data-types"
+import type { Buff, BuffTeammateScope } from "./data-types"
 
 /** 数据本体在 `d/transcendbuff.data.ts`（进数据包），这里重导出以保持既有导入方零改动 */
 export { TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP }
@@ -44,14 +44,16 @@ export interface TranscendAffixDisplayValue {
     /** percent 时为比例（0.175 = 17.5%）；flat 为绝对值 */
     value: number | string
     unit?: TranscendAffixValueUnit
+    /** 预格式化展示文本（优先于 value；用于「30% × 12000%」这类非单一数值口径） */
+    display?: string
     /** 界面文案键；存在时优先于 name（name 仅作检索/兜底） */
     labelKey?: string
     /** 生效范围标注（只作展示，不参与计算） */
     scope?: TranscendAffixValueScope
 }
 
-/** 效果作用目标 */
-export type TranscendAffixTarget = "self" | "summon" | "other-teammates" | "all-teammates" | "heal-target" | "enemy"
+/** 效果作用目标：`other` / `all` 为队友范围，其余为本侧字段目标 */
+export type TranscendAffixTarget = "self" | "summon" | "other" | "all" | "enemy"
 
 /** 效果触发事件 */
 export type TranscendAffixTrigger =
@@ -76,10 +78,10 @@ export interface TranscendAffixEffectMeta {
     maxLayers?: number
 }
 
-/** 队友限定增益的目标口径 */
-export type TranscendTeammateTarget = "other-teammates" | "all-teammates" | "heal-target"
+/** 队友限定增益的目标口径：全队 / 其他队友 / 自身 */
+export type TranscendTeammateTarget = BuffTeammateScope
 
-/** 队友限定增益范式：跨侧注入由 `collectTranscendEffects` 的 `teamSides` 消费 */
+/** 队友限定增益范式：由 BUFF `条件` 推导的只读展示视图 */
 export interface TranscendTeammateMeta {
     target: TranscendTeammateTarget
     trigger?: TranscendAffixTrigger
@@ -106,8 +108,6 @@ export interface TranscendAffixMapping {
     values?: TranscendAffixDisplayValue[]
     /** 效果事件参数 */
     effect?: TranscendAffixEffectMeta
-    /** 队友限定增益范式 */
-    team?: TranscendTeammateMeta
     /** 只覆盖部分效果 */
     partial?: boolean
     /** 已计入的机械可读 token（UI 本地化） */

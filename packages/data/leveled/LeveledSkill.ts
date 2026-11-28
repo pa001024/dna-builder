@@ -488,6 +488,31 @@ export class LeveledSkill {
         return merged
     }
 
+    /**
+     * 计算无 `影响` 伤害字段的条件倍率改写：`值 × Π(1+技能倍率乘数) + Σ技能倍率加数`。
+     * 武器技能字段（如 `子弹伤害`）不带 `影响`，全局技能倍率不参与；仅条件 BUFF 按字段名/tag 命中后改写系数。
+     * @param baseValue 字段原始倍率
+     * @param fieldName 字段名
+     * @param matched 命中该字段的条件条目
+     * @returns 改写后的值；无倍率条件或字段不是伤害量时为 undefined
+     */
+    static getConditionalRate(
+        baseValue: number,
+        fieldName: string,
+        matched: readonly BuffFieldConditional[]
+    ): number | undefined {
+        if (!fieldName.endsWith("伤害") || !matched.length) return undefined
+        let mul = 1
+        let add = 0
+        for (const conditional of matched) {
+            mul *= 1 + (conditional.props.技能倍率乘数 ?? 0)
+            add += conditional.props.技能倍率加数 ?? 0
+        }
+        if (mul === 1 && add === 0) return undefined
+        const value = baseValue * mul + add
+        return Number.isFinite(value) ? value : undefined
+    }
+
     getFieldsWithAttr(
         attrs?: CharAttr & { weapon?: WeaponAttr; rangedWeapon?: WeaponAttr },
         conditionalProps?: BuffFieldConditional[],
@@ -504,12 +529,12 @@ export class LeveledSkill {
         }
         const normalFields = this.字段.map(field => {
             // 条件BUFF：字段名/tag命中时把属性增量合并进该字段的独立求值上下文
+            const matched = conditionalProps?.length
+                ? conditionalProps.filter(c => LeveledSkill.matchesFieldConditional(c, field.名称, field.tag))
+                : []
             let fieldAttrs = attrs
-            if (attrs && conditionalProps?.length) {
-                const matched = conditionalProps.filter(c => LeveledSkill.matchesFieldConditional(c, field.名称, field.tag))
-                if (matched.length) {
-                    fieldAttrs = matched.reduce((current, c) => LeveledSkill.mergeConditionalProps(current, c.props), attrs)
-                }
+            if (attrs && matched.length) {
+                fieldAttrs = matched.reduce((current, c) => LeveledSkill.mergeConditionalProps(current, c.props), attrs)
             }
             if (fieldAttrs?.技能倍率赋值 && field.名称.includes("伤害")) {
                 return {
@@ -563,7 +588,10 @@ export class LeveledSkill {
                     值2: val2,
                 }
             } else {
-                return field
+                // 无 `影响` 的伤害字段（如武器 `子弹伤害`）：仍允许条件 BUFF 改写字段倍率
+                const rate = LeveledSkill.getConditionalRate(field.值, field.名称, matched)
+                if (rate === undefined) return field
+                return { ...field, 值: rate }
             }
         })
         if (this.召唤物) {

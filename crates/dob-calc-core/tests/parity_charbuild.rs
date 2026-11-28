@@ -74,10 +74,10 @@ fn e2e_shard_anchors() {
     let expected = &fixture["expected"];
     // 黄金构筑总量：U112 追伤分池后 `菲娜Q` 四元素追伤只进武器池 Σ 因子
     // （旧逐元素结算 10472063943.883034 → 5634866373.328682）。
-    // U114 溯源 / 2026-11-24 基础等级 10 + 溯源 +2：当前 TS 重算 5823675267.58358。
+    // 2026-11-28 条件型 BUFF / 装备自动提供重构后按当前 TS 重采。
     assert_close(
         expected["calculate"].as_f64().unwrap_or(-1.0),
-        5823675267.58358,
+        2600063421.2859397,
         "shard总量",
     );
     // 全链路输出有限。
@@ -128,6 +128,31 @@ fn inject_skill_level_payload(settings: &mut serde_json::Value) {
     );
 }
 
+/// 替换 charId 的合成用例：从夹具的 `characterPayloads` 取出该角色对应的溯源 / 升华载荷，
+/// 让 Rust 与 TS 对同一角色的技能等级与溯源 BUFF 同值（Rust 不执行原始溯源规则）。
+fn apply_character_payload(
+    fixture: &serde_json::Value,
+    char_id: &serde_json::Value,
+    settings: &mut serde_json::Value,
+) {
+    let Some(table) = fixture["request"]["characterPayloads"].as_object() else {
+        return;
+    };
+    let Some(key) = char_id.as_i64().map(|id| id.to_string()) else {
+        return;
+    };
+    let Some(payload) = table.get(&key) else {
+        return;
+    };
+    if let Some(object) = settings.as_object_mut() {
+        object.insert("transcendEffects".to_string(), payload.clone());
+        object.insert(
+            "transcendSide".to_string(),
+            serde_json::Value::String("main".to_string()),
+        );
+    }
+}
+
 fn custom_request(
     fixture: &serde_json::Value,
     char_id: serde_json::Value,
@@ -140,6 +165,7 @@ fn custom_request(
         .as_object()
         .map(|_| fixture["request"]["originalSettings"].clone())
         .unwrap_or_else(|| fixture["request"]["settings"].clone());
+    apply_character_payload(fixture, &char_id, &mut settings);
     inject_skill_level_payload(&mut settings);
     let object = settings.as_object_mut().expect("settings 对象");
     object.insert("customBuff".to_string(), custom_buff);
@@ -198,10 +224,10 @@ fn season_request(
 /// 断言固化为 TS 黄金锚点（2026-11-20，`bun .tmp/u44fix-anchors.ts` 实跑，fixture 同源）。
 #[test]
 fn season_damage_zone() {
-    const TS_DAMAGE_BASE: f64 = 253_470_358.584_691_52;
-    const TS_DAMAGE_SEASON_03: f64 = 329_511_466.160_099;
-    const TS_DAMAGE_NORMAL_03: f64 = 278_120_613.893_109_4;
-    const TS_DAMAGE_TWO_SOURCES: f64 = 304_164_430.301_629_84;
+    const TS_DAMAGE_BASE: f64 = 258_067_781.187_879_68;
+    const TS_DAMAGE_SEASON_03: f64 = 335_488_115.544_243_6;
+    const TS_DAMAGE_NORMAL_03: f64 = 283_165_140.613_568_2;
+    const TS_DAMAGE_TWO_SOURCES: f64 = 309_681_337.425_455_6;
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
     // 单次伤害口径：DPS 宏含整数除法，不适合断言线性
     let evaluate = |custom: serde_json::Value, extra: usize| {
@@ -274,9 +300,9 @@ fn season_damage_zone() {
 /// U44-fix：DOT 与单次伤害同口径（TS 黄金锚点 + ×1.3 + 多来源累加）。
 #[test]
 fn season_damage_dot_zone() {
-    const TS_DOT_BASE: f64 = 26_046_437.577_933_17;
-    const TS_DOT_SEASON_03: f64 = 33_860_368.851_313_12;
-    const TS_DOT_TWO_SOURCES: f64 = 31_255_725.093_519_803;
+    const TS_DOT_BASE: f64 = 29_745_339.955_864_51;
+    const TS_DOT_SEASON_03: f64 = 38_668_941.942_623_87;
+    const TS_DOT_TWO_SOURCES: f64 = 35_694_407.947_037_41;
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
     let dot = r#"{"skill":0,"melee":1,"ranged":0,"skillweapon":0}"#;
     let evaluate = |custom: serde_json::Value, extra: usize| {
@@ -336,31 +362,31 @@ fn element_damage_zone() {
     ];
     // TS 锚点：[远程] 武器池（U112：`菲娜Q` 追伤只进 Σ 因子）
     const TS_REMOTE_BASE: [f64; 6] = [
-        394_196.711_301_585_54,
-        488_584.440_650_645_53,
-        378_470.389_527_479_36,
-        246_555.450_373_741_97,
-        826_821.317_518_307_59,
-        347_005.552_850_915_47,
+        473_819.946_753_807_66,
+        942_632.006_504_930_1,
+        454_917.087_516_254_45,
+        332_904.664_844_103_3,
+        993_829.784_494_860_7,
+        648_574.496_854_212_3,
     ];
     const TS_REMOTE_HIT: [f64; 6] = [
-        460_635.004_234_398_25,
-        571_111.732_199_601_71,
-        442_212.741_584_730_86,
-        287_346.063_548_374_51,
-        967_286.521_254_681_98,
-        405_353.932_906_470_32,
+        553_678.016_385_837_5,
+        1_061_489.511_934_667_1,
+        531_534.666_993_275,
+        388_199.858_186_998_46,
+        1_162_667.355_806_338_8,
+        741_765.173_142_739_5,
     ];
     // TS 锚点：1504/光
-    const TS_REMOTE_LEGACY: f64 = 967_286.521_254_681_98;
-    const TS_REMOTE_STACK: f64 = 1_060_929.990_412_264_8;
-    const TS_REMOTE_MULTI: f64 = 967_286.521_254_681_98;
+    const TS_REMOTE_LEGACY: f64 = 1_162_667.355_806_338_8;
+    const TS_REMOTE_STACK: f64 = 1_275_225.736_680_657_8;
+    const TS_REMOTE_MULTI: f64 = 1_162_667.355_806_338_8;
     // TS 锚点：技能池 `伤害`
-    const TS_DAMAGE_BASE: f64 = 253_470_358.584_691_52;
-    const TS_DAMAGE_HIT: f64 = 278_120_613.893_109_4;
-    const TS_DAMAGE_STACK: f64 = 294_554_117.432_054_7;
+    const TS_DAMAGE_BASE: f64 = 258_067_781.187_879_68;
+    const TS_DAMAGE_HIT: f64 = 283_165_140.613_568_2;
+    const TS_DAMAGE_STACK: f64 = 299_896_713.564_027_2;
     // TS 锚点：AST 字段临时属性 + DOT
-    const TS_DOT_BASE: f64 = 26_046_437.577_933_17;
+    const TS_DOT_BASE: f64 = 29_745_339.955_864_51;
 
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
     let evaluate = |char_id: i64, custom: serde_json::Value, target: &str, extra: usize| {
@@ -632,6 +658,7 @@ fn u62_request(
         .as_object()
         .map(|_| fixture["request"]["originalSettings"].clone())
         .unwrap_or_else(|| fixture["request"]["settings"].clone());
+    apply_character_payload(fixture, &serde_json::json!(char_id), &mut settings);
     inject_skill_level_payload(&mut settings);
     let object = settings.as_object_mut().expect("settings 对象");
     object.insert(
@@ -676,19 +703,19 @@ fn u62_request(
 /// B 组 = 苏乙 1504 / 光 / 技能池 `伤害`，`光MOD属性 0.5`。
 #[test]
 fn element_damage_mod_weight() {
-    // A 组 TS 锚点（`[远程]`；U112 追伤分池）
-    const TS_REMOTE_BASE: f64 = 125_130.090_401_489_87;
-    const TS_REMOTE_HIT: f64 = 156_247.808_974_162_27;
-    const TS_REMOTE_MISS: f64 = 125_130.090_401_489_87;
-    const TS_REMOTE_STACK: f64 = 176_992.954_689_277_16;
-    const TS_REMOTE_LEGACY_MOD: f64 = 145_875.236_116_604_76;
-    const TS_REMOTE_BUFF_STACK: f64 = 159_705.333_260_014_71;
-    const TS_DOT_BASE: f64 = 8_359_132.467_952_507;
+    // A 组 TS 锚点（`[远程]`；U112 追伤分池；2026-11-28 扶疏Q 光环化后重采）
+    const TS_REMOTE_BASE: f64 = 150_404.940_151_753_6;
+    const TS_REMOTE_HIT: f64 = 187_808.082_629_833_17;
+    const TS_REMOTE_MISS: f64 = 150_404.940_151_753_6;
+    const TS_REMOTE_STACK: f64 = 212_743.510_948_552_87;
+    const TS_REMOTE_LEGACY_MOD: f64 = 175_340.368_470_473_24;
+    const TS_REMOTE_BUFF_STACK: f64 = 191_963.987_349_619_74;
+    const TS_DOT_BASE: f64 = 9_546_228.203_046_355;
     // B 组 TS 锚点（`伤害` 技能池）
-    const TS_DAMAGE_BASE: f64 = 26_661_135.540_486_883;
-    const TS_DAMAGE_HIT: f64 = 31_167_727.483_459_506;
-    const TS_DAMAGE_STACK: f64 = 34_172_122.112_107_91;
-    const TS_DAMAGE_LEGACY_MOD: f64 = 29_665_530.169_135_295;
+    const TS_DAMAGE_BASE: f64 = 23_173_679.721_264_7;
+    const TS_DAMAGE_HIT: f64 = 27_090_779.132_213_96;
+    const TS_DAMAGE_STACK: f64 = 29_702_178.739_513_464;
+    const TS_DAMAGE_LEGACY_MOD: f64 = 25_785_079.328_564_21;
 
     let tables = u62_tables();
     let fixture = load_fixture("dobapp_OkdnBN3OlC");

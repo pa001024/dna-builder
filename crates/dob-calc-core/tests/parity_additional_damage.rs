@@ -992,10 +992,10 @@ fn chase_factor_is_not_split_by_conversion() {
 fn skill_pool_factor_uses_skill_chase_only() {
     let tables = tables();
     let base = skill_chase_target(&tables, serde_json::json!([]));
-    assert_close(base, 8428.953488372093, "技能池基线");
+    assert_close(base, 9683.18176744186, "技能池基线");
     assert_close(
         skill_chase_target(&tables, serde_json::json!([["技能追伤", 0.5]])),
-        12643.430232558141,
+        14524.77265116279,
         "技能追伤进入技能池",
     );
     assert_close(

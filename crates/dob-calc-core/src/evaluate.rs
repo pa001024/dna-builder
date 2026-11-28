@@ -381,6 +381,12 @@ fn evaluate_on_context(
 
 /// 求值一份构筑（内部实现：装配失败时按缺失资源返回对应 CalcError 文案）。
 fn evaluate_build_inner(tables: &BuildTables, request: &BuildRequest) -> BuildResult {
+    if request.settings.missing_transcend_payload() {
+        return BuildResult {
+            error: Some("缺少升华载荷：wasm 尚未支持直接解析 transcend 配置".to_string()),
+            ..Default::default()
+        };
+    }
     let mut context = match BuildContext::new(tables, request.char_id, &request.settings) {
         Some(context) => context,
         None => {
@@ -429,6 +435,15 @@ pub fn evaluate_expressions(
     request: &BuildRequest,
     expressions: &[String],
 ) -> Vec<ExpressionResult> {
+    if request.settings.missing_transcend_payload() {
+        return expressions
+            .iter()
+            .map(|_| ExpressionResult {
+                value: None,
+                error: Some("缺少升华载荷：wasm 尚未支持直接解析 transcend 配置".to_string()),
+            })
+            .collect();
+    }
     let Some(mut context) = BuildContext::new(tables, request.char_id, &request.settings) else {
         return expressions
             .iter()
@@ -530,6 +545,38 @@ fn fnv1a(mut hash: u64, bytes: &[u8]) -> u64 {
 /// 协战 loadout 指纹：逐字段混入；`None` 与 `Some(默认)` 用首字节区分。
 ///
 /// 字符串与集合都带长度前缀，避免相邻字段的字节拼接产生歧义。
+/// 溯源设置（溯级 / 关闭根源 / 层数覆盖率）混入指纹：三者都改变装配结果。
+fn mix_trace_settings(
+    mix: &mut impl FnMut(&[u8]),
+    trace_level: Option<f64>,
+    trace_off_roots: Option<&[i64]>,
+    trace_stacks: &[[f64; 3]],
+) {
+    match trace_level {
+        Some(value) => {
+            mix(&[1]);
+            mix(&value.to_bits().to_le_bytes());
+        }
+        None => mix(&[0]),
+    }
+    match trace_off_roots {
+        Some(roots) => {
+            mix(&[1]);
+            mix(&(roots.len() as u64).to_le_bytes());
+            for root in roots {
+                mix(&root.to_le_bytes());
+            }
+        }
+        None => mix(&[0]),
+    }
+    mix(&(trace_stacks.len() as u64).to_le_bytes());
+    for entry in trace_stacks {
+        for value in entry {
+            mix(&value.to_bits().to_le_bytes());
+        }
+    }
+}
+
 fn fingerprint_assist(hash: &mut u64, assist: &Option<AssistSettings>) {
     macro_rules! mix {
         ($bytes:expr) => {
@@ -640,6 +687,7 @@ fn fingerprint_assist(hash: &mut u64, assist: &Option<AssistSettings>) {
         text!(key.as_str());
         num!(*value);
     }
+    mix_trace_settings(&mut |bytes: &[u8]| *hash = fnv1a(*hash, bytes), assist.trace_level, assist.trace_off_roots.as_deref(), &assist.trace_stacks);
 }
 
 /// 升华效果集内容指纹：BUFF 按载荷顺序、技能替换按 `BTreeMap` 键序，字节确定。
@@ -692,6 +740,14 @@ fn fingerprint_transcend(hash: &mut u64, settings: &CharSettings) {
         return;
     }
     let mix = |hash: &mut u64, bytes: &[u8]| *hash = fnv1a(*hash, bytes);
+    // 载荷口径（是否已含 carried / trace）改变 Rust 的派生行为，必须进指纹
+    mix(
+        hash,
+        &[
+            u8::from(payload.excludes_carried),
+            u8::from(payload.excludes_trace),
+        ],
+    );
     // 侧别仍参与指纹：同一载荷下主控 / 协战装配结果不同
     mix(
         hash,
@@ -878,6 +934,12 @@ pub fn fingerprint_settings(
     num!(settings.dot_settings.ranged);
     num!(settings.dot_settings.skillweapon);
     mix!(&[u8::from(settings.dot_settings.force_own_additional_damage)]);
+    mix_trace_settings(
+        &mut |bytes: &[u8]| hash = fnv1a(hash, bytes),
+        settings.trace_level,
+        settings.trace_off_roots.as_deref(),
+        &settings.trace_stacks,
+    );
     fingerprint_transcend(&mut hash, settings);
     hash
 }

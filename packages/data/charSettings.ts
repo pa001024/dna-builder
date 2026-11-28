@@ -150,6 +150,15 @@ const MOD_VARIANT_LEGACY_KEYS = {
     同律: "skillWeaponMods",
 } as const
 
+/**
+ * MOD 变体读写所需的字段集合：主控配置与协战配置都满足该形状，
+ * 变体工具据此对两侧共用同一套 A/B/C 逻辑（协战位各自持有独立变体）。
+ */
+export type ModVariantCarrier = Pick<
+    CharSettings,
+    "auraMod" | "charMods" | "meleeMods" | "rangedMods" | "skillWeaponMods" | "modVariantIndex" | "modVariants"
+>
+
 export interface NormalActions {
     /** 表达式 */
     s: string
@@ -295,7 +304,7 @@ export interface AssistCharSettings {
     customVariables: [string, string][]
     /** DOT 频率设置 */
     dotSettings: DotFrequencySettings
-    /** 是否参与合计（未配置角色时默认不参与） */
+    /** 是否计入目标函数合计（未配置角色时默认不参与）；不影响本位的 BUFF / 装备来源 */
     enabled: boolean
     /** 中枢魔之楔（光环）id，0 表示未设置 */
     auraMod: number
@@ -477,12 +486,16 @@ export function createEmptyModVariant(): ModVariant {
  * 变体 A（索引 0）直接使用 charMods / meleeMods / rangedMods / skillWeaponMods 等既有字段，
  * 变体 B/C（索引 1/2）取自 modVariants；索引越界或数据缺失（旧存档、脏数据）时回退为配置 A，
  * 保证 UI 与计算永远能拿到一份可用的槽位数组。
- * @param settings 角色配置
+ * @param settings 主控 / 协战配置
  * @param type 槽位类型
  * @param variantIndex 变体索引（缺省取配置中当前激活的变体）
  * @returns 该变体的槽位数组
  */
-export function getModVariantSlots(settings: CharSettings, type: ModSlotType, variantIndex: number = settings.modVariantIndex): ModSlot[] {
+export function getModVariantSlots(
+    settings: ModVariantCarrier,
+    type: ModSlotType,
+    variantIndex: number = settings.modVariantIndex
+): ModSlot[] {
     if (variantIndex <= 0) {
         return settings[MOD_VARIANT_LEGACY_KEYS[type]] ?? []
     }
@@ -491,10 +504,10 @@ export function getModVariantSlots(settings: CharSettings, type: ModSlotType, va
 
 /**
  * 读取当前已有的变体数量（配置 A 恒存在，B/C 需手动添加）。
- * @param settings 角色配置
+ * @param settings 主控 / 协战配置
  * @returns 变体数量（1-3）
  */
-export function getModVariantCount(settings: CharSettings): number {
+export function getModVariantCount(settings: ModVariantCarrier): number {
     return Math.max(1, Math.min(MOD_VARIANT_MAX_COUNT, 1 + (settings.modVariants?.length ?? 0)))
 }
 
@@ -502,11 +515,11 @@ export function getModVariantCount(settings: CharSettings): number {
  * 读取指定变体的中枢魔之楔（光环）id。
  * 变体 A（索引 0）使用既有的 auraMod 字段，变体 B/C 使用变体自身的值；
  * 变体未设置中枢（旧存档、脏数据）时沿用配置 A 的中枢，保证计算不会凭空丢掉光环。
- * @param settings 角色配置
+ * @param settings 主控 / 协战配置
  * @param variantIndex 变体索引（缺省取配置中当前激活的变体）
  * @returns 中枢魔之楔 id
  */
-export function getModVariantAura(settings: CharSettings, variantIndex: number = settings.modVariantIndex): number {
+export function getModVariantAura(settings: ModVariantCarrier, variantIndex: number = settings.modVariantIndex): number {
     if (variantIndex <= 0) {
         return settings.auraMod
     }
@@ -520,7 +533,11 @@ export function getModVariantAura(settings: CharSettings, variantIndex: number =
  * @param auraMod 中枢魔之楔 id
  * @param variantIndex 变体索引（缺省取配置中当前激活的变体）
  */
-export function setModVariantAura(settings: CharSettings, auraMod: number, variantIndex: number = settings.modVariantIndex): void {
+export function setModVariantAura(
+    settings: ModVariantCarrier,
+    auraMod: number,
+    variantIndex: number = settings.modVariantIndex
+): void {
     if (variantIndex <= 0) {
         settings.auraMod = auraMod
         return
@@ -533,11 +550,11 @@ export function setModVariantAura(settings: CharSettings, auraMod: number, varia
 
 /**
  * 以指定变体为模板创建新变体（槽位与中枢都深拷贝，避免变体之间共享同一数组或状态）。
- * @param settings 角色配置
+ * @param settings 主控 / 协战配置
  * @param variantIndex 模板变体索引
  * @returns 新变体
  */
-export function createModVariantFrom(settings: CharSettings, variantIndex: number): ModVariant {
+export function createModVariantFrom(settings: ModVariantCarrier, variantIndex: number): ModVariant {
     const variant = createEmptyModVariant()
     variant.中枢 = getModVariantAura(settings, variantIndex)
     MOD_SLOT_TYPES.forEach(type => {
@@ -549,10 +566,10 @@ export function createModVariantFrom(settings: CharSettings, variantIndex: numbe
 /**
  * 在配置末尾追加一份新变体，并把激活变体切到它。
  * 新变体以当前激活的变体为模板，方便在既有配置上做局部调整。
- * @param settings 角色配置（原地修改）
+ * @param settings 主控 / 协战配置（原地修改）
  * @returns 新变体的索引；已达上限（A/B/C 三份）时返回 -1
  */
-export function addModVariant(settings: CharSettings): number {
+export function addModVariant(settings: ModVariantCarrier): number {
     if (getModVariantCount(settings) >= MOD_VARIANT_MAX_COUNT) {
         return -1
     }
@@ -564,10 +581,10 @@ export function addModVariant(settings: CharSettings): number {
 
 /**
  * 移除末尾的变体配置（仅当它正处于激活状态时允许，避免删除后变体字母错位）。
- * @param settings 角色配置（原地修改）
+ * @param settings 主控 / 协战配置（原地修改）
  * @returns 是否真的移除了
  */
-export function removeLastModVariant(settings: CharSettings): boolean {
+export function removeLastModVariant(settings: ModVariantCarrier): boolean {
     const count = getModVariantCount(settings)
     if (count <= 1 || settings.modVariantIndex !== count - 1) {
         return false

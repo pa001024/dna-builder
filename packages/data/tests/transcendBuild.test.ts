@@ -6,7 +6,7 @@ import type { BuffAttrValue } from "../d/buff.data"
 import { LeveledBuff, LeveledChar, LeveledWeapon } from "../leveled"
 import { LeveledCharHelper, LeveledWeaponHelper } from "../leveled/LeveledHelpers"
 import { isAffixCompatibleWithSlot, resolveGearEffects } from "../transcend"
-import { TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
+import { TRANSCEND_BUFF_MAP, TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
 import {
     buildTranscendTeam,
     compactTranscendBuildSettings,
@@ -197,15 +197,25 @@ describe("U83c 手写 BUFF 语义修复", () => {
         expect(UNIQUE_AFFIX_MAP[2008].effect).toEqual({ target: "enemy", trigger: "skill-hit", chance: 0.25, duration: 8 })
     })
 
-    it("320302 不再把 700% 追加伤害伪装成面板追伤，缺口 token 保留", () => {
-        expect(UNIQUE_AFFIX_MAP[320302].values).toBeUndefined()
-        expect(UNIQUE_AFFIX_MAP[320302].excluded).toEqual(["700% 追加伤害", "火属性紊乱层数"])
+    it("320302 的 700% 追加伤害按技能倍率加数建模，紊乱层数仍是缺口", () => {
+        expect(UNIQUE_AFFIX_MAP[320302].values).toEqual([
+            {
+                name: "700% 追加伤害",
+                labelKey: "db-transcendence.gear.coverage.bonus_dmg_700",
+                value: 7,
+                unit: "flat",
+                display: "700%",
+            },
+        ])
+        expect(UNIQUE_AFFIX_MAP[320302].included).toEqual(["700% 追加伤害"])
+        expect(UNIQUE_AFFIX_MAP[320302].excluded).toEqual(["火属性紊乱层数"])
+        expect(TRANSCEND_BUFF_MAP.get("升华·火紊乱追击")?.attr).toEqual({ 技能倍率加数: "7*充盈威力" })
     })
 
     it("四属性追伤 token 已登记，不再排除非匹配元素", () => {
         for (const affixId of [180102, 240103]) {
             expect(UNIQUE_AFFIX_MAP[affixId].included, String(affixId)).toContain("四属性追伤")
-            expect(UNIQUE_AFFIX_MAP[affixId].excluded, String(affixId)).not.toContain("非匹配元素分量不计")
+            expect(UNIQUE_AFFIX_MAP[affixId].excluded ?? [], String(affixId)).not.toContain("非匹配元素分量不计")
         }
     })
 
@@ -218,8 +228,8 @@ describe("U83c 手写 BUFF 语义修复", () => {
             [150201, ["雾海安魂"]],
             [150202, ["技能效果替换"]],
             [150203, ["技能效果替换"]],
-            [180102, ["四属性领域伤害"]],
-            [2040601, ["主弹片最多 3 枚", "武器限定", "技能系数改写未建模"]],
+            [180102, []],
+            [2040601, ["主弹片最多 3 枚", "武器限定"]],
             [320301, ["炮台形态改动"]],
             [2030301, ["武器限定", "每轮 1 弹"]],
         ]
@@ -656,7 +666,19 @@ describe("单段构建", () => {
         expect(off.meleeWeapon.forgeEffective).toBe(false)
         expect(on.meleeWeapon.forgeEffective).toBe(true)
         expect(on.calculateAttributes().攻击).toBeGreaterThan(off.calculateAttributes().攻击)
-        expect(on.calculateAttributes()).toEqual(createPlainBuild(mk(category)).calculateAttributes())
+        // 5 熔条目由装备自动派生，而直接构筑显式传 buffs: []：比较前剔除这些自动条目提供的属性
+        const carriedAttrs = new Set(
+            [...buffMap.values()]
+                .filter(buff => buff.条件?.武器 === forgeWeapon!.id)
+                .flatMap(buff => Object.keys(buff.attr ?? {}).map(key => (key.startsWith("@") ? key.slice(1) : key)))
+        )
+        const onAttrs = on.calculateAttributes()
+        const plainAttrs = createPlainBuild(mk(category)).calculateAttributes()
+        for (const key of carriedAttrs) {
+            delete onAttrs[key as keyof typeof onAttrs]
+            delete plainAttrs[key as keyof typeof plainAttrs]
+        }
+        expect(onAttrs).toEqual(plainAttrs)
     })
 
     it("自定义变量透传给 CharBuild 并可求值", () => {
@@ -1540,30 +1562,30 @@ describe("手动 BUFF", () => {
             baseName: charMap.get(1101)?.技能[0].名称 ?? "",
             enabled: true,
         }
-        settings.buffs = [["榛子大冲击", 1]]
+        settings.buffs = [["松露与榛子助战", 1]]
         const mainNames = createTranscendBuild(settings, "main")!.build.buffs.map(buff => buff.名称)
         const assist1Names = createTranscendBuild(settings, "assist1")!.build.buffs.map(buff => buff.名称)
         const assist2Names = createTranscendBuild(settings, "assist2")!.build.buffs.map(buff => buff.名称)
         // 主控：队友（协战一）来源计入
-        expect(mainNames).toContain("榛子大冲击")
+        expect(mainNames).toContain("松露与榛子助战")
         // 协战一：自己的角色来源计入
-        expect(assist1Names).toContain("榛子大冲击")
+        expect(assist1Names).toContain("松露与榛子助战")
         // 协战二：与松露与榛子无关，不因队友而叠加
-        expect(assist2Names).not.toContain("榛子大冲击")
+        expect(assist2Names).not.toContain("松露与榛子助战")
     })
 
-    it("「(队友)」武器 BUFF 计入主控，不计入持有武器的协战本体", () => {
+    it("「(队友)」武器 BUFF 由装备自动派生：计入主控，不计入持有武器的协战本体", () => {
         const settings = createDefaultTranscendBuildSettings(1801)
         settings.main.baseName = charMap.get(1801)?.技能[0].名称 ?? ""
         settings.assist1 = {
             ...settings.main,
-            charId: 1101,
-            baseName: charMap.get(1101)?.技能[0].名称 ?? "",
+            charId: 2401,
+            baseName: charMap.get(2401)?.技能[0].名称 ?? "",
             meleeWeapon: 10502,
             enabled: true,
         }
-        settings.buffs = [["泽世的慈雨(队友)", 1]]
-        expect(createTranscendBuild(settings, "main")!.build.buffs.map(buff => buff.名称)).toContain("泽世的慈雨(队友)")
+        const mainBuff = createTranscendBuild(settings, "main")!.build.buffs.find(buff => buff.名称 === "泽世的慈雨(队友)")
+        expect(mainBuff?.source).toMatchObject({ kind: "weapon", id: 10502, ownerSide: "assist1" })
         expect(createTranscendBuild(settings, "assist1")!.build.buffs.map(buff => buff.名称)).not.toContain("泽世的慈雨(队友)")
     })
 })

@@ -146,7 +146,7 @@ describe("R7 算例：词条数值公式", () => {
             "assist1"
         )
         expect(result.attrs.E技能等级).toBe(8)
-        expect(result.buffs.map(item => item.buff.名称)).toEqual(["升华装备·护符·技能等级"])
+        expect(result.buffs.map(item => item.buff.名称)).toEqual(["升华装备·护符·E技能等级"])
         expect(addTranscendSkillLevels([10, 10, 10], [result.attrs.E技能等级, 0, 0])).toEqual([18, 10, 10])
     })
 
@@ -1045,7 +1045,7 @@ describe("Plan 4 手写词条", () => {
         const result = resolveGearEffects([gear({ slotId: 7, affixId: 310202 })], "main", { charId: 3102 })
         expect(result.entries[0].status).toBe("handwritten")
         // 技能等级三键合成 BUFF 走标准属性管线，手写映射 BUFF 保留原文
-        expect(result.buffs.map(item => item.buff.名称)).toEqual(["升华装备·戒指·技能等级", "升华·优雅怒意"])
+        expect(result.buffs.map(item => item.buff.名称)).toEqual(["升华装备·戒指·P技能等级", "升华·优雅怒意"])
         expect(result.buffs[1].buff.source).toMatchObject({ kind: "gear", id: 310202, slotId: 7 })
     })
 
@@ -1053,7 +1053,7 @@ describe("Plan 4 手写词条", () => {
         // 110201 战技 +10，同时保留手写机制说明
         const battle = resolveGearEffects([gear({ slotId: 6, affixId: 110201 })], "main", { charId: 1102 })
         expect(battle.attrs.E技能等级).toBe(10)
-        expect(battle.buffs.map(item => item.buff.名称)).toEqual(["升华装备·项链·技能等级", "升华·芙罗拉重奏"])
+        expect(battle.buffs.map(item => item.buff.名称)).toEqual(["升华装备·项链·E技能等级", "升华·芙罗拉重奏"])
         // 180101 携带 [180101, 180112]（战技 + 子技能），同属槽位 0 → 只 +10
         const duo = resolveGearEffects([gear({ slotId: 1, affixId: 180101 })], "main", { charId: 1801 })
         expect(duo.attrs.E技能等级).toBe(10)
@@ -1554,10 +1554,10 @@ describe("Plan 4 角色限定（上游精确 charIds）", () => {
 })
 
 describe("U93a 权威展示数值与效果事件元数据", () => {
-    /** 只有机制、没有可计算数值的 8 条（310201 技能替换；210101 / 320302 的额外一击倍率不是面板属性） */
-    const MECH_ONLY = [2003, 110201, 150201, 150202, 240101, 310201, 210101, 320302]
+    /** 只有机制、没有可计算面板数值的 5 条（310201 技能替换；110201 / 150202 / 240101 / 2003 机制） */
+    const MECH_ONLY = [2003, 110201, 150202, 240101, 310201]
 
-    it("38 条专属词条除 8 条纯机制外都有展示数值", () => {
+    it("38 条专属词条除 5 条纯机制外都有展示数值", () => {
         const ids = Object.keys(UNIQUE_AFFIX_MAP).map(Number)
         expect(ids).toHaveLength(38)
         for (const id of ids) {
@@ -1576,14 +1576,8 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
             { name: "昂扬", value: 4.3 },
             { name: "技能速度", value: 0.8 },
         ])
-        expect(mapping.team).toEqual({
-            target: "other-teammates",
-            trigger: "ultimate",
-            duration: -1,
-            stackScope: "per-source",
-            maxStacksPerSource: 1,
-        })
-        expect(mapping.effect).toEqual({ target: "other-teammates", trigger: "ultimate", duration: -1 })
+        expect(TRANSCEND_BUFF_MAP.get("升华·激昂号令")?.条件).toEqual({ 队友: "other", 属性: "all" })
+        expect(mapping.effect).toEqual({ target: "other", trigger: "ultimate", duration: -1 })
         expect(mapping.partial).toBeUndefined()
         expect(mapping.excluded).toBeUndefined()
     })
@@ -1593,10 +1587,11 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
         expect(UNIQUE_AFFIX_MAP[2007].values).toEqual([{ name: "技能无视防御", value: 0.175, scope: { tag: "召唤物" } }])
         expect(UNIQUE_AFFIX_MAP[2007].effect).toMatchObject({ target: "summon" })
         expect(UNIQUE_AFFIX_MAP[2014].values).toEqual([{ name: "属性穿透", value: 0.75 }])
-        expect(UNIQUE_AFFIX_MAP[2014].effect).toEqual({ target: "heal-target", trigger: "heal", duration: 8 })
+        expect(UNIQUE_AFFIX_MAP[2014].effect).toEqual({ target: "other", trigger: "heal", duration: 8 })
+        expect(TRANSCEND_BUFF_MAP.get("升华·净疗穿透")?.条件).toEqual({ 队友: "other", 属性: "all", 叠加: "single" })
         expect(UNIQUE_AFFIX_MAP[150401].values).toEqual([{ name: "技能速度", value: 1.2 }])
         expect(UNIQUE_AFFIX_MAP[180102].values).toHaveLength(4)
-        expect(UNIQUE_AFFIX_MAP[180102].effect).toMatchObject({ target: "all-teammates" })
+        expect(UNIQUE_AFFIX_MAP[180102].effect).toMatchObject({ target: "all" })
         expect(UNIQUE_AFFIX_MAP[240102].values).toEqual([{ name: "属性穿透", value: "0.0336*技能威力" }])
         expect(UNIQUE_AFFIX_MAP[310202].values).toEqual([{ name: "增伤", value: 2 }])
         expect(UNIQUE_AFFIX_MAP[420101].values).toEqual([{ name: "无视防御", value: 1, scope: { field: "星河寥落", tag: "下落攻击" } }])
@@ -1612,7 +1607,7 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
         expect(UNIQUE_AFFIX_MAP[2030301].values).toEqual([
             { name: "独立增伤", value: "0.0584488560441114*技能威力", scope: { tag: "武器" } },
         ])
-        expect(UNIQUE_AFFIX_MAP[2040601].values).toEqual([{ name: "武器伤害", value: 1.2, scope: { field: "子弹伤害" } }])
+        expect(UNIQUE_AFFIX_MAP[2040601].values).toEqual([{ name: "技能倍率乘数", value: 1.2, scope: { field: "子弹伤害" } }])
         expect(UNIQUE_AFFIX_MAP[420101].values).toEqual([{ name: "无视防御", value: 1, scope: { field: "星河寥落", tag: "下落攻击" } }])
     })
 

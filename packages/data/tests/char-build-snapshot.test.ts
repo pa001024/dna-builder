@@ -161,7 +161,7 @@ describe("worker 快照的升华配置往返（U91a）", () => {
         // 面板读数来自随快照保留的合成 BUFF 三键属性，不再靠专用字段
         expect(restored.calculateAttributes().P技能等级).toBe(8)
         expect(restored.calculateAttributes().E技能等级).toBe(0)
-        expect(restored.buffs.some(buff => buff.名称 === "升华装备·项链·技能等级")).toBe(true)
+        expect(restored.buffs.some(buff => buff.名称 === "升华装备·项链·P技能等级")).toBe(true)
     })
 
     it("旧快照（最终等级 + skillLevelBonus）反推基础值并补合成 BUFF", () => {

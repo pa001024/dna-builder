@@ -573,7 +573,7 @@ describe("升华数据：派生字段", () => {
         expect(byId.get(320301)?.skillReplacements?.["320302"]).toMatchObject({ id: 320312, 名称: "猫猫头出击！" })
         // 310201 无 ActivateSkills，经 PassiveEffect → Buff 间接解析（全表唯一间接路径）
         expect(byId.get(310201)?.activateSkills).toBeUndefined()
-        expect(byId.get(310201)?.passiveEffectId).toBe(310211)
+        expect(byId.get(310201)).not.toHaveProperty("passiveEffectId")
         expect(byId.get(310201)?.skillReplacements?.["310201"]).toMatchObject({ id: 310212, 名称: "高温清扫" })
         expect(equipModule.affixes.filter(affix => affix.skillReplacements && !affix.activateSkills).map(affix => affix.id)).toEqual([
             310201,
@@ -709,8 +709,8 @@ describe("升华数据：派生字段", () => {
         }
     })
 
-    it("词缀分类名 / 池名覆盖", () => {
-        expect(new Set(equipModule.affixes.map(affix => affix.planName))).toEqual(new Set(["基础词缀", "随机词缀", "技能等级", "专属词缀"]))
+    it("词缀池名覆盖，方案名不落盘", () => {
+        expect(equipModule.affixes.every(affix => !Object.hasOwn(affix, "planName"))).toBe(true)
         const pooled = equipModule.affixes.filter(affix => affix.pool !== undefined)
         expect(pooled.length).toBeGreaterThan(0)
         for (const affix of pooled) {
@@ -1372,6 +1372,42 @@ describe("升华派生：最小源端到端（不依赖上游仓库）", () => {
         expect(modules.warnings.some(warning => warning.includes("150401") && warning.includes("charIds 非法"))).toBe(true)
         const row = (modules.dnaseasonequip.rawAffixes as any[]).find(affix => affix.id === 150401)
         expect(row.charIds).toBeUndefined()
+    })
+
+    it("上游调试字段不落盘：passiveEffectId / planName / inlayType / 属性 tag / individualRateZone", () => {
+        const base = minimalSource()
+        const source = {
+            ...base,
+            equip: {
+                ...base.equip,
+                affixes: [
+                    plan4Affix({
+                        id: 2001,
+                        passiveEffectId: 9001,
+                        planName: "专属词缀",
+                        addAttrs: [{ attr: "攻击", addType: "Rate", type: "CMelee", tag: "Melee", individualRateZone: 1 }],
+                    }),
+                ],
+                inlays: [
+                    {
+                        id: 7001101,
+                        inlayType: 0,
+                        affixIdsBySlot: { "3101": [1] },
+                        breakdown: { itemIds: [7001001], itemCounts: [1], priceId: 7000101, price: 200 },
+                    },
+                ],
+            },
+        }
+        const modules = deriveDnaSeasonModules(source as any)
+        const affix = (modules.dnaseasonequip.rawAffixes as any[])[0]
+        expect(affix).not.toHaveProperty("passiveEffectId")
+        expect(affix).not.toHaveProperty("planName")
+        expect(affix.addAttrs).toEqual([{ attr: "攻击", addType: "Rate", type: "CMelee" }])
+        expect((modules.dnaseasonequip.rawInlays as any[])[0]).toEqual({
+            id: 7001101,
+            affixIdsBySlot: { "3101": [1] },
+            breakdown: { itemIds: [7001001], itemCounts: [1], priceId: 7000101, price: 200 },
+        })
     })
 
     it.skipIf(!existsSync(UPSTREAM_CN))("唯一装不过滤：导入产物条数与上游导出条数一致", () => {

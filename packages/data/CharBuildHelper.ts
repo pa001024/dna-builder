@@ -9,7 +9,8 @@ import {
 } from "./charSettings"
 import { buffMap, charMap, weaponMap } from "./d"
 import type { Buff, Weapon } from "./data-types"
-import { getModBuffLvFromSetting, getWBuffLvFromSetting } from "./effectLv"
+import { isAutoProvidedBuff } from "./buffFilter"
+import { getModBuffLvFromSetting, getWBuffLvFromSetting, isEffectToggleOn } from "./effectLv"
 import { toExprIdentifier } from "./expr-name"
 import { LeveledBuff } from "./leveled/LeveledBuff"
 import {
@@ -36,10 +37,12 @@ import {
     buildTranscendTeamSides,
     collectTranscendEffects,
     resolveTranscendSkillLevelAttrs,
+    TRANSCEND_BUFF_SOURCE,
     type TranscendEffects,
     type TranscendGearSuppress,
     type TranscendTeamSideContext,
 } from "./transcend"
+import { buildCarriedBuffSides, collectCarriedBuffs, type CarriedBuffSide } from "./carriedBuffs"
 import type { TranscendSlotGroup } from "./transcendSettings"
 
 /**
@@ -66,24 +69,56 @@ export type CharBuildSettingsInput = Omit<CharSettings, "charSkillLevel" | "tran
 /** 升华 + 溯源效果集：附带规则产出的字段覆盖（不并入持久化设置） */
 export type ResolvedCharEffects = TranscendEffects & { buffOverrides: TraceBuffOverride[] }
 
+/** 解析设置中可读取的特效条件勾选来源（与 `TraceSettingsSource` 的 assist 形状解耦） */
+type EffectConfigSource = {
+    effectConfig?: Record<string, number>
+    assist1?: { effectConfig?: Record<string, number> } | null
+    assist2?: { effectConfig?: Record<string, number> } | null
+}
+
 /**
- * 把溯源效果并入升华效果：溯源 BUFF 排在升华 BUFF 之前（手动 → 潜质 → 魔灵 → 溯源 → 升华）。
- * 技能等级已随各自合成 BUFF 进入标准属性池，不再单独合并三元组；规则覆盖随结果透传。
+ * 把装备来源（武器 / 魔之楔）、溯源与升华效果并入同一结果集。
+ * 顺序固定为装备来源 → 溯源 → 升华（手动 → 潜质 → 魔灵仍在更外层）。
  * @param effects 升华效果
  * @param trace 溯源效果
+ * @param carried 装备来源自动派生的 BUFF
  * @returns 合并后的效果集
  */
-function mergeTraceEffects(effects: TranscendEffects, trace: ReturnType<typeof collectTraceEffects>): ResolvedCharEffects {
-    if (!trace.buffs.length && !trace.buffOverrides.length) {
+function mergeTraceEffects(
+    effects: TranscendEffects,
+    trace: ReturnType<typeof collectTraceEffects>,
+    carried: readonly LeveledBuff[] = []
+): ResolvedCharEffects {
+    if (!trace.buffs.length && !trace.buffOverrides.length && !carried.length) {
         return { ...effects, buffOverrides: [] }
     }
     return {
-        buffs: [...trace.buffs, ...effects.buffs],
+        buffs: [...carried, ...trace.buffs, ...effects.buffs],
         skillReplacements: effects.skillReplacements,
         modelingNotes: effects.modelingNotes,
         warnings: [...effects.warnings, ...trace.warnings],
         buffOverrides: trace.buffOverrides,
     }
+}
+
+/**
+ * 构造装备来源派生的只读 BUFF：数值按 BUFF 定义满级，来源侧写入 `source`。
+ * @param sides 三侧装备来源上下文
+ * @param side 受益构筑位
+ * @param charElement 受益角色元素
+ * @returns 等级化 BUFF
+ */
+function createCarriedBuffs(
+    sides: readonly CarriedBuffSide[] | undefined,
+    side: TranscendSlotGroup,
+    charElement: string | undefined
+): LeveledBuff[] {
+    return collectCarriedBuffs(sides, side, charElement).map(item => {
+        const leveled = new LeveledBuff(item.buff, item.level)
+        leveled.pt = TRANSCEND_BUFF_SOURCE
+        leveled.source = { kind: item.sourceKind, id: item.sourceId, ownerSide: item.ownerSide, stackKey: item.key }
+        return leveled
+    })
 }
 
 /**
@@ -179,27 +214,41 @@ function resolveSideTranscendSkillLevelBonus(
  * 工厂、页面主控与节点编辑器共用同一口径，避免 `collectTranscendEffects` 的调用参数散落。
  * @param settings 角色配置（可缺失/未归一化）
  * @param side 构筑位
- * @param options 角色 id 与元素（元素专属词条用）；`suppress` 仅收益快照专用
- * @returns 可并入 `CharBuild` 的升华与溯源效果；升华总开关关闭时仍可能带溯源效果
+ * @param options 角色 id 与元素（元素专属词条用）、三侧装备来源；`suppress` 仅收益快照专用
+ * @returns 可并入 `CharBuild` 的装备来源、溯源与升华效果
  */
 export function resolveTranscendEffectsForSettings(
-    settings: (Pick<CharBuildSettingsInput, "transcend"> & Partial<TraceSettingsSource>) | null | undefined,
+    settings:
+        | (Pick<CharBuildSettingsInput, "transcend"> & Partial<TraceSettingsSource> & EffectConfigSource)
+        | null
+        | undefined,
     side: TranscendSlotGroup,
     options: {
         charId?: number
         charElement?: string
         teamSides?: readonly TranscendTeamSideContext[]
+        /** 三侧武器 / 魔之楔来源（缺省不派生装备来源 BUFF） */
+        carriedSides?: readonly CarriedBuffSide[]
         suppress?: TranscendGearSuppress
     } = {}
 ): ResolvedCharEffects {
-    const transcend = collectTranscendEffects(settings?.transcend as CharSettings["transcend"] | null | undefined, side, options)
+    const effectConfigOf = (targetSide: TranscendSlotGroup) => {
+        if (!settings) return undefined
+        if (targetSide === "main") return settings.effectConfig
+        return targetSide === "assist1" ? settings.assist1?.effectConfig : settings.assist2?.effectConfig
+    }
+    const transcend = collectTranscendEffects(settings?.transcend as CharSettings["transcend"] | null | undefined, side, {
+        ...options,
+        effectConfig: effectConfigOf(side),
+        effectConfigOf,
+    })
     const trace = collectTraceEffects(settings as TraceSettingsSource | null | undefined, side, {
         charId: options.charId,
         teamSides: options.teamSides,
         transcendSkillLevelBonus: targetSide =>
             resolveSideTranscendSkillLevelBonus(settings, side, transcend, options.teamSides, targetSide),
     })
-    return mergeTraceEffects(transcend, trace)
+    return mergeTraceEffects(transcend, trace, createCarriedBuffs(options.carriedSides, side, options.charElement))
 }
 
 export function createCharBuildFromSettings(
@@ -209,25 +258,33 @@ export function createCharBuildFromSettings(
     timeline?: CharBuildTimeline,
     teamRole?: TeamRole,
     teamSides?: readonly TranscendTeamSideContext[],
-    options?: { transcendSuppress?: TranscendGearSuppress }
+    options?: { transcendSuppress?: TranscendGearSuppress; carriedSides?: readonly CarriedBuffSide[] }
 ) {
     const char = LeveledCharHelper.fromId(charId, charSettings.charLevel)
     const hydratedTimeline = timeline ? hydrateCharBuildTimeline(timeline) : undefined
     // 升华效果按构筑位注入：主控带天赋 + 主控装备，协战只带自己组装备；队友限定 BUFF 按三侧上下文跨位注入。
     // 协战 build 由 createAssistBuildFromSettings 显式传入上下文（清空 team 字段后无法再派生）。
     const resolvedTeamSides = teamSides ?? buildTranscendTeamSides(charSettings, (teamRole ?? "main") === "main" ? charId : undefined)
+    const carriedSides = options?.carriedSides ?? buildCarriedBuffSides(charSettings, (teamRole ?? "main") === "main" ? charId : undefined)
     const transcendEffects = resolveTranscendEffectsForSettings(charSettings, teamRole ?? "main", {
         charId,
         charElement: char.属性,
         teamSides: resolvedTeamSides,
+        carriedSides,
         // 仅收益快照路径传入：抑制只作用于本次解析，不随设置 / 快照持久化
         suppress: options?.transcendSuppress,
     })
     const useGlobal = charSettings.useGlobal
     const effectConfig = charSettings.effectConfig || {}
-    const getBuffLv = (modId: number) => (useGlobal ? getBuffLvFromSnapshot(inv, modId) : getModBuffLvFromSetting(effectConfig, modId))
-    const getWBuffLv = (weaponId: number) =>
-        useGlobal ? getWBuffLvFromSnapshot(inv, weaponId, char.属性) : getWBuffLvFromSetting(effectConfig, weaponId, char.属性)
+    const getBuffLv = (modId: number) => {
+        // 特效条件勾选（不可控触发条件）未勾选时按 0 级计入，全局背包模式同样适用
+        if (!isEffectToggleOn(effectConfig, "m", modId)) return 0
+        return useGlobal ? getBuffLvFromSnapshot(inv, modId) : getModBuffLvFromSetting(effectConfig, modId)
+    }
+    const getWBuffLv = (weaponId: number) => {
+        if (!isEffectToggleOn(effectConfig, "w", weaponId)) return 0
+        return useGlobal ? getWBuffLvFromSnapshot(inv, weaponId, char.属性) : getWBuffLvFromSetting(effectConfig, weaponId, char.属性)
+    }
     // 中枢魔之楔 id 为 0 表示未装备（节点编辑器新建 MOD 节点的默认态）
     const auraModId = getModVariantAura(charSettings as CharSettings)
     // 防御性归一化：调用方可能绕过 normalizeCharSettings 直接传老格式数字；
@@ -251,6 +308,11 @@ export function createCharBuildFromSettings(
             // 已迁入结构化溯源、且属于本侧角色的旧 `*溯` 条目不再注入（溯源区自动生成，避免双计）；
             // 其他角色的旧条目保留手选能力（历史构筑允许跨角色借用溯源数值）
             .filter(([name]) => !isOwnLegacyTraceBuff(name, charId))
+            // 武器 / 魔之楔来源的条目由装备自动派生，旧存档里的同名手动条目不再注入（避免双计）
+            .filter(([name]) => {
+                const data = buffMap.get(name)
+                return !data || !isAutoProvidedBuff(data)
+            })
             .map(v => {
                 try {
                     return createBuffFromSettings(v[0], v[1], charSettings.customBuff, v[2], resolveBuffLevel)
@@ -596,18 +658,30 @@ export function createAssistBuildFromSettings(
     settings: CharBuildSettingsInput,
     side: AssistSide,
     inv?: CharBuildInvSnapshot,
-    options: { mainCharId?: number; teamSides?: readonly TranscendTeamSideContext[]; transcendSuppress?: TranscendGearSuppress } = {}
+    options: {
+        mainCharId?: number
+        teamSides?: readonly TranscendTeamSideContext[]
+        carriedSides?: readonly CarriedBuffSide[]
+        transcendSuppress?: TranscendGearSuppress
+        /**
+         * 未装备武器也构造（空武器占位）。
+         * 仅供 MOD 编辑等预览路径使用：计算 / 属性查询仍需武器，故默认关闭。
+         */
+        allowMissingWeapon?: boolean
+    } = {}
 ): CharBuild | undefined {
     const rawCharId = side === "assist1" ? settings.team1 : settings.team2
     const charId = typeof rawCharId === "number" && Number.isFinite(rawCharId) && rawCharId > 0 ? Math.round(rawCharId) : 0
     if (!charId) return undefined
     const rawWeaponId = side === "assist1" ? settings.team1Weapon : settings.team2Weapon
     const weaponId = typeof rawWeaponId === "number" && Number.isFinite(rawWeaponId) && rawWeaponId > 0 ? Math.round(rawWeaponId) : 0
-    if (!weaponId) return undefined
+    if (!weaponId && !options.allowMissingWeapon) return undefined
     const assist = side === "assist1" ? settings.assist1 : settings.assist2
     if (!assist) return undefined
     // 队友限定 BUFF 的上下文必须在清空 team 字段之前取：显式传入优先，否则按完整配置派生
     const teamSides = options.teamSides ?? buildTranscendTeamSides(settings, options.mainCharId)
+    // 协战位自己的装备来源也在清空 team 字段之前取全（含主控 / 另一协战的武器与 MOD）
+    const carriedSides = options.carriedSides ?? buildCarriedBuffSides(settings, options.mainCharId)
 
     // 单武器按类型放入近战 / 远程槽，另一槽置空（与 teamBuild 的协战口径一致）
     const isMelee = weaponMap.get(weaponId)?.类型?.[0] === "近战"
@@ -655,6 +729,7 @@ export function createAssistBuildFromSettings(
     }
     return createCharBuildFromSettings(charId, peerSettings, inv, undefined, side, teamSides, {
         transcendSuppress: options.transcendSuppress,
+        carriedSides,
     })
 }
 

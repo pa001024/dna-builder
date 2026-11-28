@@ -1,4 +1,7 @@
-import { resolveBuffSkillLevel, resolveSideEffectiveSkillLevels, resolveTranscendEffectsForSettings } from "./CharBuildHelper"
+import { resolveBuffSkillLevel, resolveSideEffectiveSkillLevels, type ResolvedCharEffects } from "./CharBuildHelper"
+import { collectTranscendEffects } from "./transcend"
+import { collectTraceEffects } from "./traceEffects"
+import { isAutoProvidedBuff } from "./buffFilter"
 import type { CharSettings, CharSkillLevels } from "./charSettings"
 import { buffMap, charMap } from "./d"
 import type { Buff } from "./data-types"
@@ -35,6 +38,10 @@ export interface WasmTranscendPayload {
     main: WasmTranscendEffectSet
     assist1?: WasmTranscendEffectSet
     assist2?: WasmTranscendEffectSet
+    /** 载荷不含装备来源 BUFF：Rust 从完整 settings 派生（U145）；旧载荷缺省视为已含 */
+    excludesCarried: true
+    /** 载荷不含溯源 BUFF / 规则覆盖：Rust 从完整 settings 派生（U145）；旧载荷缺省视为已含 */
+    excludesTrace: true
 }
 
 export type TranscendWasmSide = TranscendSlotGroup
@@ -90,7 +97,7 @@ export function buildWasmTranscendEffectSet(
 /** 单个构筑位的 wasm 请求计划：效果集 + 手动 BUFF 副本 + 规则覆盖后的合成 BUFF */
 interface WasmSidePlan {
     side: TranscendWasmSide
-    effects: ReturnType<typeof resolveTranscendEffectsForSettings>
+    effects: ResolvedCharEffects
     /** 请求副本中的手动 BUFF（已剔除本侧旧 `*溯` 与被规则覆盖的条目） */
     buffs: CharSettings["buffs"]
     /** 规则覆盖后的合成 BUFF（同名 + 覆盖后字段，进入该侧载荷） */
@@ -99,7 +106,7 @@ interface WasmSidePlan {
 }
 
 /**
- * 把效果集转换为可序列化载荷：溯源 / 升华 BUFF + 规则覆盖合成 BUFF。
+ * 把效果集转换为可序列化载荷：升华 BUFF + 规则覆盖合成 BUFF。
  * 技能等级三键随 BUFF 原样下发（U126b 起由 Rust 标准属性管线二次装配等级）。
  */
 function toWasmEffectSet(plan: WasmSidePlan): WasmTranscendEffectSet {
@@ -124,13 +131,13 @@ function ownerBuffsOf(settings: CharSettings, side: TranscendWasmSide): CharSett
 
 /**
  * 构造某构筑位的 wasm 请求计划（不改存档）：
- * 1. `等级来源` BUFF 的等级取来源侧有效技能等级（数值仍由各自引擎按表达式求值）；
- * 2. 本侧角色已由溯源区接管的旧 `*溯` 条目剔除；
- * 3. 被溯源规则覆盖的手动 BUFF 从副本移除，并把覆盖后的合成 BUFF 加入该侧载荷（TS 同值）。
+ * 1. 本侧角色已由溯源区接管的旧 `*溯` 条目剔除；
+ * 2. 被溯源规则覆盖的手动 BUFF 从副本移除，并把覆盖后的合成 BUFF 加入该侧载荷（TS 同值）；
+ * 3. `等级来源` 的常规手动 BUFF 保留存档等级，由 Rust 按来源侧有效等级解析。
  * @param settings 完整角色配置
  * @param side 构筑位
  * @param charId 该侧角色 id
- * @param mainCharId 主控角色 id（等级来源跨侧解析用）
+ * @param mainCharId 主控角色 id（覆盖条目等级跨侧解析用）
  * @param teamSides 三侧团队上下文
  * @returns 请求计划
  */
@@ -141,11 +148,23 @@ function buildWasmSidePlan(
     mainCharId: number | undefined,
     teamSides?: readonly TranscendTeamSideContext[]
 ): WasmSidePlan {
-    const effects = resolveTranscendEffectsForSettings(settings, side, {
-        charId,
-        charElement: charElementOf(charId),
-        teamSides,
-    })
+    // 装备来源 / 溯源 BUFF 由 Rust 从完整 settings 直接派生：wasm 载荷只保留升华效果与规则覆盖
+    const effectConfigOf = (target: TranscendSlotGroup): Record<string, number> | undefined =>
+        target === "main"
+            ? settings.effectConfig
+            : target === "assist1"
+              ? settings.assist1?.effectConfig
+              : settings.assist2?.effectConfig
+    const effects: ResolvedCharEffects = {
+        ...collectTranscendEffects(settings.transcend, side, {
+            charId,
+            charElement: charElementOf(charId),
+            teamSides,
+            effectConfig: effectConfigOf(side),
+            effectConfigOf,
+        }),
+        buffOverrides: collectTraceEffects(settings, side, { charId, teamSides }).buffOverrides,
+    }
     const ownerBuffs = ownerBuffsOf(settings, side)
     const buffs: CharSettings["buffs"] = []
     const overrides: WasmTranscendBuff[] = []
@@ -176,6 +195,11 @@ function buildWasmSidePlan(
             continue
         }
         const data = buffMap.get(name)
+        // 武器 / 魔之楔来源的条目由装备自动派生，旧存档里的同名手动条目不再注入（与 TS 工厂同口径）
+        if (data && isAutoProvidedBuff(data)) {
+            changed = true
+            continue
+        }
         const attrs = overrideAttrs.get(name)
         if (attrs) {
             // 覆盖：移除手动条目，改为向该侧载荷注入同名 + 覆盖后字段的合成 BUFF
@@ -195,13 +219,8 @@ function buildWasmSidePlan(
             buffs.push(entry)
             continue
         }
-        const level = resolveBuffSkillLevel(data, settings, side, charId ?? 0, ownerLevels, sideLevels) ?? storedLevel
-        if (level === storedLevel) {
-            buffs.push(entry)
-            continue
-        }
-        buffs.push([name, level, coverage] as CharSettings["buffs"][number])
-        changed = true
+        // 请求副本保留存档等级：Rust 装配时按来源侧有效等级解析（不再由 TS 预改写）
+        buffs.push(entry)
     }
     return { side, effects, buffs, overrides, changed }
 }
@@ -215,14 +234,20 @@ function createWasmSidePlans(
     const assist1Id = sideCharId(settings.team1)
     const assist2Id = sideCharId(settings.team2)
     const plans = [buildWasmSidePlan(settings, "main", charId, charId, teamSides)]
-    if (assist1Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist1", assist1Id, charId, teamSides))
-    if (assist2Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist2", assist2Id, charId, teamSides))
+    if (assist1Id !== undefined)
+        plans.push(buildWasmSidePlan(settings, "assist1", assist1Id, charId, teamSides))
+    if (assist2Id !== undefined)
+        plans.push(buildWasmSidePlan(settings, "assist2", assist2Id, charId, teamSides))
     return plans
 }
 
 /** 由请求计划汇总载荷；三侧都没有效果时返回 undefined */
 function toWasmPayload(plans: readonly WasmSidePlan[]): WasmTranscendPayload | undefined {
-    const payload: WasmTranscendPayload = { main: toWasmEffectSet(plans[0]) }
+    const payload: WasmTranscendPayload = {
+        main: toWasmEffectSet(plans[0]),
+        excludesCarried: true,
+        excludesTrace: true,
+    }
     const assist1 = plans.find(plan => plan.side === "assist1")
     if (assist1) payload.assist1 = toWasmEffectSet(assist1)
     const assist2 = plans.find(plan => plan.side === "assist2")
@@ -234,9 +259,8 @@ function toWasmPayload(plans: readonly WasmSidePlan[]): WasmTranscendPayload | u
 }
 
 /**
- * 生成三侧合成载荷；`resolveTranscendEffectsForSettings` 已并入每侧溯源效果（按每侧关闭根源 / 激活集合），
- * 因此即使升华总开关关闭，只要该侧有溯源效果也要下发——否则 wasm 会缺少溯源 BUFF / 技能等级三键。
- * 规则覆盖后的同名 BUFF 同样作为合成 BUFF 进入载荷（请求副本里的手动条目已被剔除）。
+ * 生成三侧合成载荷：只含升华效果（装备来源 / 溯源由 Rust 从完整 settings 派生），
+ * 以及规则覆盖后的同名合成 BUFF（请求副本里的手动条目已被剔除）。
  * 三侧都没有任何效果时返回 undefined（请求不携带空载荷）。
  * 协战侧只读自己组的装备（`collectTranscendEffects` 已保证），未配置协战时该侧缺席。
  * @param charId 主控角色 id（可缺失：缺失时元素专属词条按未命中处理，不抛错）
@@ -257,9 +281,9 @@ function normalizeCharId(value: unknown): number | undefined {
 }
 
 /**
- * 给请求配置副本附加升华载荷；`等级来源` 手动 BUFF 的等级按来源侧有效等级写入副本，
- * 被溯源规则覆盖的手动 BUFF 从副本移除并改为载荷里的合成 BUFF（与 TS 构筑同值）。
- * 未启用升华且没有等级需要解析 / 条目需要覆盖时原样返回，避免无谓的克隆。
+ * 给请求配置副本附加升华载荷；被溯源规则覆盖的手动 BUFF 从副本移除并改为载荷里的合成 BUFF。
+ * `等级来源` 与特效条件勾选（`t:m:` / `t:w:`）由 Rust 装配期直接解析，不再预改写。
+ * 未启用升华且没有条目需要覆盖时原样返回，避免无谓的克隆。
  * @param charId 本次求值的角色 id
  * @param settings 完整角色配置
  * @param side Rust 装配使用的构筑位：该侧效果集会被应用（默认主控）

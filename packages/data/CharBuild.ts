@@ -1143,15 +1143,18 @@ export class CharBuild {
     }
 
     /**
-     * 判断 BUFF 是否被当前已装备 MOD 禁用（BUFF 数据 `禁用` 命中任一 MOD id 时失效）。
-     * 用于 MOD 与 BUFF 提供同一增益的场景（如 海妖 / 换生灵 系列），避免重复计算。
+     * 判断 BUFF 是否被当前已装备 MOD 禁用：数据 `禁用` 或 `条件.魔之楔` 命中任一已装备 MOD 时失效。
+     * 用于 MOD 与 BUFF 提供同一增益的场景（如 海妖 / 换生灵 / 全盛系列），避免重复计算。
      * @param buff 目标 BUFF（原始数据或实例均可）
      * @returns 是否失效
      */
-    public isBuffDisabled(buff: { 禁用?: number[] }): boolean {
-        if (!buff.禁用?.length) return false
+    public isBuffDisabled(buff: Pick<Buff, "禁用" | "条件" | "source">): boolean {
+        // 装备来源跨侧派生条目：由其他构筑位的装备提供，不受受益侧自身同名 MOD 互斥
+        if (buff.source?.stackKey?.startsWith("carry:")) return false
+        const ids = CharBuild.buffDisablingModIds(buff)
+        if (!ids.length) return false
         const equipped = this.equippedModIds
-        return buff.禁用.some(id => equipped.has(id))
+        return ids.some(id => equipped.has(id))
     }
 
     /**
@@ -1159,10 +1162,18 @@ export class CharBuild {
      * @param buff 目标 BUFF（原始数据或实例均可）
      * @returns 命中的 MOD；未失效时为 undefined
      */
-    public findBuffDisablingMod(buff: { 禁用?: number[] }): LeveledMod | undefined {
-        if (!buff.禁用?.length) return undefined
+    public findBuffDisablingMod(buff: Pick<Buff, "禁用" | "条件" | "source">): LeveledMod | undefined {
+        if (buff.source?.stackKey?.startsWith("carry:")) return undefined
+        const ids = CharBuild.buffDisablingModIds(buff)
+        if (!ids.length) return undefined
         const mods = this.mods
-        return mods.find(mod => buff.禁用!.includes(mod.id))
+        return mods.find(mod => ids.includes(mod.id))
+    }
+
+    /** BUFF 的互斥 MOD id：显式 `禁用` + 条件里的 `魔之楔` 来源 */
+    private static buffDisablingModIds(buff: Pick<Buff, "禁用" | "条件">): readonly number[] {
+        const conditional = buff.条件?.魔之楔 ?? []
+        return buff.禁用?.length ? [...buff.禁用, ...conditional] : conditional
     }
 
     /**
@@ -4565,7 +4576,7 @@ export class CharBuild {
 
                 if (field.名称.endsWith("治疗"))
                     return baseDamage // 治疗不考虑防御
-                else return baseDamage * getDef(ns, fieldName, temporaryAttributes, skillContext)
+                return baseDamage * getDef(ns, fieldName, temporaryAttributes, skillContext)
             }
             return typeof field.值 === "number" ? field.值 : 0
         }

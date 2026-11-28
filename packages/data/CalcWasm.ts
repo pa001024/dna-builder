@@ -5,6 +5,7 @@ import { petEntrys } from "./d/pet.data"
 import type { Mod, Weapon } from "./data-types"
 import { buffData, charData, modData, monsterData, weaponData } from "./index"
 import { withWasmTranscendPayload } from "./transcend-wasm"
+import { buildLegacyTraceBuffNames, buildTraceEffectTable } from "./traceEffects"
 
 export interface WasmModOption {
     data: Mod
@@ -131,6 +132,10 @@ function buildModulesJson(): string {
         "monster.data": monsterData,
         "pet.data": [...petMap.values()],
         petTraits: petEntrys,
+        // 静态溯源表：Rust 直接按 settings 求值（不解析中文原文、不依赖 TS 预组装）
+        traceEffects: buildTraceEffectTable(),
+        // 已由结构化溯源接管的旧 `*溯` 条目：Rust 跳过同名手动 BUFF
+        legacyTraceBuffNames: buildLegacyTraceBuffNames(),
     })
 }
 

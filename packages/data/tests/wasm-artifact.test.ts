@@ -270,3 +270,113 @@ describe("wasm 产物（U136 同 id 随机 + 淬炼双行）", () => {
         )
     }, 120_000)
 })
+
+describe("wasm 产物（2014 净化涤荡护符 other 跨侧注入）", () => {
+    it("协战装备 210002：主控属性穿透 +75%，wasm 与 TS 同值", async () => {
+        const mainId = charMap.get("妮弗尔夫人")!.id
+        const assistId = charMap.get("莉兹贝尔")!.id
+        const base = baseSettings(mainId, "伤害")
+        const settings = normalizeCharSettings({
+            ...base,
+            team1: assistId,
+            team1Weapon: 10302,
+            assist1: { ...base.assist1, charLevel: 80, charSkillLevel: [10, 10, 10], baseName: skillName(assistId, 1) },
+            transcend: { ...base.transcend, enabled: true, assist1Gear: [gear(9, 2014)] },
+        })
+        const tsAttributes = createCharBuildFromSettings(mainId, settings)!.calculateAttributes()
+        const baseline = createCharBuildFromSettings(mainId, {
+            ...settings,
+            transcend: { ...settings.transcend, assist1Gear: [] },
+        })!.calculateAttributes()
+        expect(tsAttributes.属性穿透 - (baseline.属性穿透 ?? 0)).toBeCloseTo(0.75, 6)
+
+        const [envelope] = await evaluateWithWasm([{ charId: mainId, settings: withWasmTranscendPayload(mainId, settings) }])
+        expect(envelope.ok, envelope.error).toBe(true)
+        expect(envelope.result?.error ?? "", "求值错误").toBe("")
+        expect(envelope.result?.attributes?.属性穿透 ?? 0).toBeCloseTo(tsAttributes.属性穿透, 6)
+    }, 120_000)
+})
+
+describe("wasm 产物（装备来源团队 BUFF 自动联动）", () => {
+    it("协战装备 51415 全盛·振奋：主控增伤 +20%，wasm 与 TS 同值", async () => {
+        const mainId = charMap.get("贝蕾妮卡")!.id
+        const assistId = charMap.get("幻景")!.id
+        const base = baseSettings(mainId, "伤害")
+        const settings = normalizeCharSettings({
+            ...base,
+            team1: assistId,
+            team1Weapon: 20601,
+            charMods: [[51415, 10], ...base.charMods.slice(1)],
+            assist1: {
+                ...base.assist1,
+                charLevel: 80,
+                charSkillLevel: [10, 10, 10],
+                baseName: skillName(assistId, 1),
+                charMods: [[51415, 10], ...base.assist1.charMods.slice(1)],
+            },
+        })
+        const baseline = normalizeCharSettings({
+            ...settings,
+            assist1: { ...settings.assist1, charMods: base.assist1.charMods },
+        })
+        const tsAttributes = createCharBuildFromSettings(mainId, settings)!.calculateAttributes()
+        const baselineAttributes = createCharBuildFromSettings(mainId, baseline)!.calculateAttributes()
+        expect((tsAttributes.增伤 ?? 0) - (baselineAttributes.增伤 ?? 0)).toBeCloseTo(0.2, 6)
+
+        const [envelope] = await evaluateWithWasm([{ charId: mainId, settings: withWasmTranscendPayload(mainId, settings) }])
+        expect(envelope.ok, envelope.error).toBe(true)
+        expect(envelope.result?.error ?? "", "求值错误").toBe("")
+        expect(envelope.result?.attributes?.增伤 ?? 0).toBeCloseTo(tsAttributes.增伤 ?? 0, 6)
+    }, 120_000)
+})
+
+describe("wasm 产物（特效条件勾选）", () => {
+    it("关闭不可控条件后 TS 与 wasm 同值", async () => {
+        const charId = charMap.get("贝蕾妮卡")!.id
+        const settings = normalizeCharSettings({
+            ...baseSettings(charId, "伤害"),
+            charMods: [[41311, 10], ...baseSettings(charId, "伤害").charMods.slice(1)],
+            effectConfig: { "t:m:41311": 0 },
+        })
+        const tsAttributes = createCharBuildFromSettings(charId, settings)!.calculateAttributes()
+        expect(createCharBuildFromSettings(charId, settings)!.charMods[0]?.buff?.等级).toBe(0)
+
+        const [envelope] = await evaluateWithWasm([{ charId, settings }])
+        expect(envelope.ok, envelope.error).toBe(true)
+        expect(envelope.result?.error ?? "", "求值错误").toBe("")
+        expect(envelope.result?.attributes?.攻击 ?? 0).toBeCloseTo(tsAttributes.攻击 ?? 0, 6)
+    }, 120_000)
+
+    it("协战侧关闭不可控条件后 TS 与 wasm 同值", async () => {
+        const mainId = charMap.get("贝蕾妮卡")!.id
+        const assistId = charMap.get("幻景")!.id
+        const base = baseSettings(mainId, "协战1::攻击")
+        const settings = normalizeCharSettings({
+            ...base,
+            team1: assistId,
+            team1Weapon: 20601,
+            assist1: {
+                ...base.assist1,
+                charLevel: 80,
+                charSkillLevel: [10, 10, 10],
+                baseName: skillName(assistId, 1),
+                charMods: [[41311, 10], ...base.assist1.charMods.slice(1)],
+                effectConfig: { "t:m:41311": 0 },
+            },
+        })
+        const enabled = normalizeCharSettings({
+            ...settings,
+            assist1: { ...settings.assist1, effectConfig: {} },
+        })
+        const tsValue = createCharBuildFromSettings(mainId, settings)!.calculate()
+        const enabledValue = createCharBuildFromSettings(mainId, enabled)!.calculate()
+        expect(enabledValue).toBeGreaterThan(tsValue)
+
+        const [envelope] = await evaluateWithWasm([{ charId: mainId, settings }])
+        expect(envelope.ok, envelope.error).toBe(true)
+        expect(envelope.result?.error ?? "", "求值错误").toBe("")
+        const wasmValue = envelope.result?.targetValue ?? Number.NaN
+        const tolerance = Math.max(Math.abs(tsValue) * 1e-9, 1e-9)
+        expect(Math.abs(wasmValue - tsValue)).toBeLessThanOrEqual(tolerance)
+    }, 120_000)
+})

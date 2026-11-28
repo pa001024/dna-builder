@@ -31,18 +31,20 @@ fn full_tables() -> Option<BuildTables> {
 }
 
 /// 在旧夹具上补 `禁用` 字段（与 `buff.data.ts` 当前标注一致）。
+///
+/// 两条 BUFF 在真实数据里是武器 / 魔之楔自动提供（`条件`），TS 工厂会过滤同名手动条目；
+/// 本文件测的是引擎层 `禁用` 互斥，因此清空 `条件` 让它们能作为普通手动 BUFF 注入。
 fn patched_tables() -> Option<BuildTables> {
     let mut tables = full_tables()?;
-    tables
-        .buffs
-        .get_mut("全盛·振奋")
-        .expect("夹具缺少 全盛·振奋")
-        .insert("禁用", json!([41415, 51445]));
-    tables
+    let futile = tables.buffs.get_mut("全盛·振奋").expect("夹具缺少 全盛·振奋");
+    futile.insert("禁用", json!([41415, 51445]));
+    futile.insert("条件", json!({}));
+    let seagull = tables
         .buffs
         .get_mut("羽翼·鼓舞·昂扬(雷)")
-        .expect("夹具缺少 羽翼·鼓舞·昂扬(雷)")
-        .insert("禁用", json!([56143, 56144]));
+        .expect("夹具缺少 羽翼·鼓舞·昂扬(雷)");
+    seagull.insert("禁用", json!([56143, 56144]));
+    seagull.insert("条件", json!({}));
     Some(tables)
 }
 

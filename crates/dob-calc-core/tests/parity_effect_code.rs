@@ -91,8 +91,9 @@ fn bare_identifier_falls_back_to_base_name_weapon_panel() {
 
     // `攻速` / `暴击` 来自 baseName（求索）对应的武器面板；`伤害` 为按角色面板结算的求索伤害
     assert_close(value(0), 1.44, "攻速");
-    assert_close(value(1), 1.65, "暴击");
-    // `伤害` 为角色链路的求索伤害（不含近战武器攻击/双爆）；`DPS` 宏取 `or(攻速,技能速度)` → 攻速
-    assert_close(value(2), 340529683.93213063, "伤害");
-    assert_close(value(3), 490362744.8622681, "DPS");
+    assert_close(value(1), 1.25, "暴击");
+    // `伤害` 为角色链路的求索伤害（不含近战武器攻击/双爆）；`DPS` 宏取 `or(攻速,技能速度)` → 攻速。
+    // 2026-11-28 条件型 BUFF / 装备自动提供重构后按当前 TS 重采。
+    assert_close(value(2), 268899383.03770983, "伤害");
+    assert_close(value(3), 387215111.57430214, "DPS");
 }

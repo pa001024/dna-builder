@@ -216,6 +216,8 @@ pub fn calc_income_buff(
         return 0.0;
     }
     let mut owned = settings.clone();
+    // 收益口径直接向已装配构筑追加 BUFF：跳过工厂期的手动来源过滤
+    owned.bypass_buff_filters = true;
     owned
         .buffs
         .push((buff.name.clone(), buff.level, Some(buff.coverage)));

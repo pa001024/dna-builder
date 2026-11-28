@@ -26,6 +26,7 @@ import { resolveTraceOffRoots } from "../traceEffects"
 import {
     addTranscendSkillLevels,
     collectTranscendEffects,
+    getAffixAttrEntries,
     resolveGearEffects,
     resolveTranscendSkillLevelAttrs,
     type TranscendEffects,
@@ -130,11 +131,28 @@ describe("技能等级：基础 1–10 / 有效 1–30", () => {
     })
 })
 
+describe("技能等级标准属性归一化", () => {
+    it("技能等级词条产出 E/Q/P技能等级，与导出的 addAttrs 合并去重", () => {
+        const plan3: DnaSeasonAffix = {
+            id: 990131,
+            plan: 3,
+            minValue: 1,
+            maxValue: 5,
+            totalValueLevel: 5,
+            addSkillLevel: { skillTypes: ["Skill1"] },
+        }
+        expect(getAffixAttrEntries(plan3)).toEqual([{ attr: "E技能等级", addType: "Value", isPercent: false }])
+
+        const duplicated: DnaSeasonAffix = { ...plan3, addAttrs: [{ attr: "E技能等级", addType: "Value", isPercent: false }] }
+        expect(getAffixAttrEntries(duplicated)).toEqual([{ attr: "E技能等级", addType: "Value", isPercent: false }])
+    })
+})
+
 describe("技能等级词条叠加", () => {
     it("单件 1512 满词条 +8：产出 P 三键属性与合成 BUFF，基础 10 级 → 18 级", () => {
         const result = resolveGearEffects([maxSkillLevelAffix(11)], "assist1")
         expect(skillAttrsOf(result)).toEqual([0, 0, 8])
-        expect(result.buffs.map(item => item.buff.名称)).toEqual(["升华装备·典籍·技能等级"])
+        expect(result.buffs.map(item => item.buff.名称)).toEqual(["升华装备·典籍·P技能等级"])
         expect(addTranscendSkillLevels([10, 10, 10], skillAttrsOf(result))).toEqual([10, 10, 18])
         expect(fieldValue(18)).toBe(99.96)
     })
@@ -228,7 +246,7 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
         settings.transcend = { ...settings.transcend, enabled: true, mainGear: [maxMainSkillLevelAffix(6)] }
         const build = createCharBuildFromSettings(1504, settings)!
         // 词条产出三键属性与合成 BUFF（属性面板 / 引擎同源）
-        expect(build.buffs.some(buff => buff.名称 === "升华装备·项链·技能等级")).toBe(true)
+        expect(build.buffs.some(buff => buff.名称 === "升华装备·项链·P技能等级")).toBe(true)
         expect(build.skillLevel).toEqual([10, 10, 18])
         const attrs = build.calculateAttributes()
         expect(attrs.E技能等级).toBe(0)

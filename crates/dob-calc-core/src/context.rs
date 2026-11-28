@@ -23,7 +23,7 @@
 //!   唯一曾被怀疑的 `baseValue`（`evaluate_format` `{}`/`{%}` 交替计数）走出现序计数，
 //!   与 map 顺序无关（见 ast_eval.rs `evaluate_format`）。
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde_json::Value;
 
@@ -209,6 +209,9 @@ pub struct BuildContext<'a> {
     peer_skill_values: HashMap<(u8, String, String), Option<f64>>,
     /// 协战技能命名空间索引（命名空间 → 协战位）：构建一次，表达式求值期零扫描。
     peer_skill_index: std::sync::OnceLock<HashMap<String, AssistSide>>,
+    /// restricted peer 的全局技能命名空间集合（全部角色，值恒不可解析）：
+    /// 与 TS restricted resolver 一致，跨侧技能引用按干净的 0 求值而不是报无效命名空间。
+    restricted_skill_names: std::sync::OnceLock<HashSet<String>>,
     /// 当前上下文是否为协战 peer：团队命名空间统一按不可解析处理（自身角色名除外）。
     pub restricted_namespaces: bool,
     /// 装配期缺失资源信息（下线 MOD/BUFF，TS 严格口径整份失败用）。
@@ -313,8 +316,21 @@ impl<'a> BuildContext<'a> {
     /// 装配一份构筑；对应上游 `createCharBuildFromSettings` + `new CharBuild(...)`。
     ///
     /// 返回 `None` 表示关键数据缺失（角色记录/武器记录查不到），调用方应提示而不是崩。
+    /// 请求未携带 `transcendEffects` 载荷时，装备来源 BUFF 由 Rust 按完整 settings 直接派生。
     pub fn new(tables: &'a BuildTables, char_id: i64, settings: &CharSettings) -> Option<Self> {
-        Self::assemble(tables, char_id, settings, &[])
+        Self::assemble(tables, char_id, settings, &[], None, None, None)
+    }
+
+    /// 带预计算装备来源 / 溯源效果的装配（协战 peer 用：上下文取主控完整 settings）。
+    pub fn new_with_extras(
+        tables: &'a BuildTables,
+        char_id: i64,
+        settings: &CharSettings,
+        carried: Vec<crate::models::LeveledBuff>,
+        trace: crate::trace_effects::TraceCollect,
+        buff_levels: Option<Vec<f64>>,
+    ) -> Option<Self> {
+        Self::assemble(tables, char_id, settings, &[], Some(carried), Some(trace), buff_levels)
     }
 
     /// 带 BUFF 排除集的装配：收益计算的移除口径用（对应上游 clone 后按名过滤合并 BUFF 表）。
@@ -327,7 +343,7 @@ impl<'a> BuildContext<'a> {
         settings: &CharSettings,
         excluded: &[String],
     ) -> Option<Self> {
-        Self::assemble(tables, char_id, settings, excluded)
+        Self::assemble(tables, char_id, settings, excluded, None, None, None)
     }
 
     /// `new` / `new_excluding` 的公共装配体。
@@ -336,6 +352,9 @@ impl<'a> BuildContext<'a> {
         char_id: i64,
         settings: &CharSettings,
         excluded: &[String],
+        carried: Option<Vec<crate::models::LeveledBuff>>,
+        trace: Option<crate::trace_effects::TraceCollect>,
+        buff_levels: Option<Vec<f64>>,
     ) -> Option<Self> {
         crate::prof!("context::new");
         // 角色：上游 `LeveledCharHelper.fromId` 支持「id > 9999 时右移两位」（皎皎角用的 6 位 id）
@@ -406,6 +425,7 @@ impl<'a> BuildContext<'a> {
             peer_contexts: [None, None],
             peer_skill_values: HashMap::new(),
             peer_skill_index: std::sync::OnceLock::new(),
+            restricted_skill_names: std::sync::OnceLock::new(),
             restricted_namespaces: false,
             missing_resource: None,
             memo: EvalMemo::default(),
@@ -415,6 +435,26 @@ impl<'a> BuildContext<'a> {
             skill_lists: std::sync::OnceLock::new(),
             eval_statics: None,
         };
+
+        // `等级来源`：手动 BUFF 等级取来源侧有效技能等级（wasm 请求不再预改写）；
+        // 协战 peer 由主控上下文预算后传入，避免 team 字段清空后无法跨侧解析。
+        let legacy_payload = settings
+            .transcend_effects
+            .as_ref()
+            .is_some_and(|payload| !payload.excludes_carried && !payload.excludes_trace);
+        if !legacy_payload {
+            let buff_levels = buff_levels.unwrap_or_else(|| {
+                crate::buff_level::resolve_side_buff_levels(
+                    tables,
+                    settings,
+                    settings.transcend_side,
+                    Some(char_id),
+                )
+            });
+            for (entry, level) in context.settings.buffs.iter_mut().zip(buff_levels) {
+                entry.1 = level;
+            }
+        }
 
         // 升华词条技能替换先于同律武器派生：同律吃替换后的字段（与 TS `set char` 同顺序）
         if let Some(effects) = transcend_effects {
@@ -490,7 +530,37 @@ impl<'a> BuildContext<'a> {
         context.sync_inherited_skill_weapon();
 
         // BUFF：配置里的 BUFF + 自定义 BUFF（下线 BUFF 整份失败，spec §6.4(2)）
-        context.build_buffs();
+        // 装备来源：载荷声明 `excludesCarried` 时从完整 settings 派生；旧载荷已含 carried，跳过避免双计。
+        // 溯源仅在未带 `transcendEffects` 载荷时派生，载荷路径已由 TS 合成（U145）。
+        let derive_carried = settings
+            .transcend_effects
+            .as_ref()
+            .map_or(true, |payload| payload.excludes_carried);
+        let carried_buffs = if derive_carried {
+            carried.unwrap_or_else(|| {
+                crate::carried::carried_buffs_for_side(tables, settings, Some(char_id), settings.transcend_side)
+            })
+        } else {
+            Vec::new()
+        };
+        // 溯源：载荷声明 `excludesTrace` 时从完整 settings 派生；旧载荷已含 trace，跳过避免双计。
+        let derive_trace = settings
+            .transcend_effects
+            .as_ref()
+            .map_or(true, |payload| payload.excludes_trace);
+        let trace_effects = if derive_trace {
+            trace.unwrap_or_else(|| {
+                crate::trace_effects::collect_trace_effects(
+                    tables,
+                    settings,
+                    settings.transcend_side,
+                    Some(char_id),
+                )
+            })
+        } else {
+            crate::trace_effects::TraceCollect::default()
+        };
+        context.build_buffs(&carried_buffs, &trace_effects.overrides, &trace_effects.buffs);
         if context.missing_resource.is_some() {
             return None;
         }
@@ -636,8 +706,30 @@ impl<'a> BuildContext<'a> {
         index
     }
 
-    /// 是否为协战技能命名空间（任一已配置协战侧）。
+    /// 是否为协战技能命名空间（任一已配置协战侧；restricted peer 认全部角色技能，恒不可解析）。
     pub fn is_peer_skill_namespace(&self, namespace: &str) -> bool {
+        if self.restricted_namespaces {
+            return self
+                .restricted_skill_names
+                .get_or_init(|| {
+                    let mut names = HashSet::new();
+                    for record in self.tables.chars.values() {
+                        for skill in record.objs_ref("技能") {
+                            let Some(name) = skill.str_ref("名称") else {
+                                continue;
+                            };
+                            if name.is_empty() {
+                                continue;
+                            }
+                            names.insert(name.to_string());
+                            names.insert(name.replace('/', "_"));
+                            names.insert(to_expr_identifier(name));
+                        }
+                    }
+                    names
+                })
+                .contains(namespace);
+        }
         self.peer_skill_side_of(namespace).is_some()
     }
 
@@ -709,7 +801,44 @@ impl<'a> BuildContext<'a> {
             AssistSide::Assist2 => self.settings.assist2.as_ref(),
         }?;
         let peer_settings = self.peer_settings(side, char_id, weapon_id, assist);
-        let mut peer = BuildContext::new(self.tables, char_id, &peer_settings)?;
+        // 装备来源始终从主控完整 settings 派生（peer_settings 已清空 team 字段）；
+        // 溯源在请求带载荷时由 TS 合成，Rust 不再派生（避免双计）。
+        let side_group = match side {
+            AssistSide::Assist1 => TranscendSide::Assist1,
+            AssistSide::Assist2 => TranscendSide::Assist2,
+        };
+        let carried =
+            crate::carried::carried_buffs_for_side(self.tables, &self.settings, Some(self.char.id), side_group);
+        // 溯源：载荷声明 `excludesTrace` 时从主控完整 settings 派生；旧载荷已由 TS 合成。
+        let derive_trace = self
+            .settings
+            .transcend_effects
+            .as_ref()
+            .map_or(true, |payload| payload.excludes_trace);
+        let trace = if derive_trace {
+            crate::trace_effects::collect_trace_effects(
+                self.tables,
+                &self.settings,
+                side_group,
+                Some(self.char.id),
+            )
+        } else {
+            crate::trace_effects::TraceCollect::default()
+        };
+        let buff_levels = crate::buff_level::resolve_side_buff_levels(
+            self.tables,
+            &self.settings,
+            side_group,
+            Some(self.char.id),
+        );
+        let mut peer = BuildContext::new_with_extras(
+            self.tables,
+            char_id,
+            &peer_settings,
+            carried,
+            trace,
+            Some(buff_levels),
+        )?;
         peer.restricted_namespaces = true;
         Some(Box::new(peer))
     }
@@ -745,6 +874,9 @@ impl<'a> BuildContext<'a> {
         peer.target_function = assist.target_function.clone();
         peer.custom_variables = assist.custom_variables.clone();
         peer.dot_settings = assist.dot_settings.clone();
+        peer.trace_level = assist.trace_level;
+        peer.trace_off_roots = assist.trace_off_roots.clone();
+        peer.trace_stacks = assist.trace_stacks.clone();
         peer.aura_mod = assist.aura_mod;
         peer.char_mods = round_mod_slots(&assist.char_mods);
         peer.melee_mods = round_mod_slots(&assist.melee_mods);
@@ -1112,8 +1244,19 @@ impl<'a> BuildContext<'a> {
     /// （记入 `missing_resource`，由 [`BuildContext::new`] 转为 `None`）；
     /// 唯二例外是**玩法潜质**（无对应 BUFF 的 trait，如拾取范围）与
     /// **无 BUFF 的魔灵**（未实装被动/主动），这两类不产生属性，跳过。
-    fn build_buffs(&mut self) {
+    fn build_buffs(
+        &mut self,
+        carried: &[crate::models::LeveledBuff],
+        overrides: &[crate::trace_effects::TraceOverride],
+        trace_buffs: &[crate::models::LeveledBuff],
+    ) {
         crate::prof!("context::build_buffs");
+        // 旧载荷（未声明 excludesCarried/Trace）由 TS 按归一化设置预组装：手动条目过滤已做，Rust 不再重复
+        let legacy_payload = self
+            .settings
+            .transcend_effects
+            .as_ref()
+            .is_some_and(|payload| !payload.excludes_carried && !payload.excludes_trace);
         let mut buffs: Vec<LeveledBuff> = Vec::new();
         for (name, level, coverage) in &self.settings.buffs {
             let coverage_value = *coverage;
@@ -1140,21 +1283,40 @@ impl<'a> BuildContext<'a> {
                     self.missing_resource = Some(format!("未知 BUFF：{name}"));
                     return;
                 };
+                // 武器 / 魔之楔自动提供的同名条目、本侧已被溯源接管的旧 `*溯` 条目：不再手动注入（TS 工厂同口径）
+                let auto_provided = raw.obj("条件").value("武器").is_some()
+                    || !raw.obj("条件").nums("魔之楔").is_empty();
+                let own_legacy_trace = self.tables.legacy_trace_buff_names.contains(name)
+                    && raw.id("id") == Some(self.char.id);
+                if !legacy_payload && !self.settings.bypass_buff_filters && (auto_provided || own_legacy_trace) {
+                    continue;
+                }
                 let buff_name = name.clone();
-                self.tables.templates.buff_cached(
-                    &buff_name,
-                    Some(level_value),
-                    None,
-                    coverage_value,
-                    || {
-                        let mut built = LeveledBuff::new(raw, Some(level_value));
-                        if let Some(value) = coverage_value {
-                            built.coverage = value;
-                            built.update_properties();
-                        }
-                        built
-                    },
-                )
+                // 溯源规则命中同名手动 BUFF：先用覆盖后的记录构造，跳过模板缓存
+                if overrides.iter().any(|item| item.target == buff_name) {
+                    let mut built =
+                        LeveledBuff::new(crate::trace_effects::apply_overrides(&raw, overrides), Some(level_value));
+                    if let Some(value) = coverage_value {
+                        built.coverage = value;
+                        built.update_properties();
+                    }
+                    built
+                } else {
+                    self.tables.templates.buff_cached(
+                        &buff_name,
+                        Some(level_value),
+                        None,
+                        coverage_value,
+                        || {
+                            let mut built = LeveledBuff::new(raw, Some(level_value));
+                            if let Some(value) = coverage_value {
+                                built.coverage = value;
+                                built.update_properties();
+                            }
+                            built
+                        },
+                    )
+                }
             };
             buffs.push(instance);
         }
@@ -1229,6 +1391,20 @@ impl<'a> BuildContext<'a> {
                     ));
                 }
             }
+        }
+
+        // 装备来源 BUFF：与 TS 同序（手动 BUFF → 潜质 → 魔灵 → 装备来源 → 溯源 / 升华）
+        for buff in carried {
+            if self.is_buff_excluded(&buff.name) {
+                continue;
+            }
+            buffs.push(buff.clone());
+        }
+        for buff in trace_buffs {
+            if self.is_buff_excluded(&buff.name) {
+                continue;
+            }
+            buffs.push(buff.clone());
         }
 
         // 升华合成 BUFF 追加在最后：与 TS 工厂同序（手动 BUFF → 潜质 → 魔灵 → 升华）

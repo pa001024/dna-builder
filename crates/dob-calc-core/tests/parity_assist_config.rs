@@ -371,6 +371,22 @@ fn buff_coverage_boundaries() {
 }
 
 #[test]
+fn trace_fields_roundtrip_in_compact_shape() {
+    let value = parse(r#"{"assist1": {"traceLevel": 5, "traceOffRoots": [1, 3], "traceStacks": [[2, 3, 0.5]]}}"#)
+        .to_json_value();
+    let assist = value["assist1"].as_object().expect("assist1 应为对象");
+    assert_eq!(assist.get("traceLevel"), Some(&json!(5.0)));
+    assert_eq!(assist.get("traceOffRoots"), Some(&json!([1, 3])));
+    assert_eq!(assist.get("traceStacks"), Some(&json!([[2.0, 3.0, 0.5]])));
+    // 空关闭列表 / 空层数不写键：与 TS 序列化的紧凑形状一致
+    let empty = parse(r#"{"assist1": {"traceOffRoots": [], "traceStacks": []}}"#).to_json_value();
+    let assist = empty["assist1"].as_object().expect("assist1 应为对象");
+    assert!(!assist.contains_key("traceOffRoots"));
+    assert!(!assist.contains_key("traceStacks"));
+    assert!(!assist.contains_key("traceLevel"));
+}
+
+#[test]
 fn invalid_variant_entries_keep_fixed_slot_shape() {
     let settings = CharSettings::from_json(&json!({"assist1": {"modVariants": [null, 5]}}));
     let assist = settings.assist1.as_ref().expect("assist1 应解析成功");

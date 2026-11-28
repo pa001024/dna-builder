@@ -41,7 +41,7 @@ const TRACE_STACK_LEVEL_MAX = 99
 export type TraceStack = [number, number, number?]
 
 /** 溯源作用目标 */
-export type TraceTarget = "self" | "all-teammates" | "other-teammates" | "heal-target" | "enemy"
+export type TraceTarget = "self" | "all-teammates" | "other-teammates" | "enemy"
 
 /** 溯源提供的技能等级增量（经 `getSkillLevelIndex` 映射到 E/Q/P 槽位） */
 export interface TraceSkillLevel {
@@ -151,7 +151,6 @@ export interface TraceSideSettings {
     traceStacks?: TraceStack[]
     /** 基础技能等级（规则判定 `skillLevel` 条件用；缺省按默认 10 级） */
     charSkillLevel?: CharSkillLevels | number | readonly number[]
-    enabled?: boolean
     buffs?: readonly [string, number, number?][]
 }
 
@@ -775,6 +774,32 @@ export function getTraceEffects(charId: number): TraceEffect[] {
 }
 
 /**
+ * 导出静态溯源表（wasm modules 的 `traceEffects` 数据）：charId → 效果列表。
+ * 只含数据（派生 + 精确表），Rust 据此做选择 / 层数 / 规则求值，不解析中文原文。
+ * @returns 非空角色映射
+ */
+export function buildTraceEffectTable(): Record<number, TraceEffect[]> {
+    const table: Record<number, TraceEffect[]> = {}
+    const seen = new Set<number>()
+    for (const char of charMap.values()) {
+        if (typeof char?.id !== "number" || seen.has(char.id)) continue
+        seen.add(char.id)
+        const list = getTraceEffects(char.id)
+        if (list.length) table[char.id] = list
+    }
+    return table
+}
+
+/**
+ * 导出已由结构化溯源接管的旧 `*溯` BUFF 名称（wasm modules 的 `legacyTraceBuffNames`）：
+ * Rust 装配手动 BUFF 时按「名称 + 本侧角色 id」跳过注入，避免与溯源区双计。
+ * @returns 旧 BUFF 名称列表
+ */
+export function buildLegacyTraceBuffNames(): string[] {
+    return [...new Set([...FEINA_EXPLICIT_LEGACY_NAMES, ...getDerivedTraceTable().names])].sort()
+}
+
+/**
  * 是否为已迁移进溯源表的旧 `*溯` BUFF（选择器隐藏 / 注入跳过 / 存档迁移）。
  * 注意：无法映射的旧条目（多变体、表达式、合并条目）仍保持 legacy 可选，不在本集合内。
  * @param name BUFF 名称
@@ -1092,6 +1117,7 @@ function countQDamageElements(buffNames: ReadonlySet<string>): number {
 interface TraceSideState {
     side: TranscendSlotGroup
     charId?: number
+    /** 该侧角色是否已配置；目标函数「启用」开关只影响合计，不影响溯源收发 */
     active: boolean
     traceLevel?: number
     offRoots: number[]
@@ -1127,12 +1153,12 @@ function readSideSettings(settings: TraceSettingsSource, side: TranscendSlotGrou
         traceStacks: assist?.traceStacks,
         charSkillLevel: assist?.charSkillLevel,
         buffs: assist?.buffs,
-        enabled: assist?.enabled,
     }
 }
 
 /**
- * 构造三侧溯源上下文（角色 id / 启用位优先取 `teamSides`，溯级与 BUFF 名称取设置）。
+ * 构造三侧溯源上下文（角色 id 优先取 `teamSides`，溯级与 BUFF 名称取设置）。
+ * `active` 只表示该侧角色是否已配置：目标函数「启用」开关不参与，停用的构筑位仍照常收发溯源 BUFF。
  * @param settings 设置投影
  * @param options 收集选项
  * @returns 三侧上下文（main → assist1 → assist2）
@@ -1146,11 +1172,10 @@ function buildTraceSides(settings: TraceSettingsSource, options: TraceCollectOpt
     const make = (side: TranscendSlotGroup, charId: number | undefined): TraceSideState => {
         const sideSettings = readSideSettings(settings, side)
         const names = new Set<string>(options.buffNames?.[side] ?? sideSettings.buffs?.map(entry => entry[0]) ?? [])
-        const contextActive = sideOf(side)?.active
         return {
             side,
             charId,
-            active: contextActive ?? (charId !== undefined && sideSettings.enabled !== false),
+            active: charId !== undefined,
             traceLevel: sideSettings.traceLevel,
             offRoots: resolveTraceOffRoots(sideSettings.traceOffRoots, sideSettings.traceLevel, charId),
             traceStacks: normalizeTraceStacks(sideSettings.traceStacks, charId),
@@ -1258,7 +1283,7 @@ function collectOwnTraceSkillBonus(source: TraceSideState, grade: number, off: R
     if (!source.charId) return bonus
     for (const effect of getTraceEffects(source.charId)) {
         if (effect.grade > grade || off.has(effect.grade)) continue
-        if (effect.target !== "self" && effect.target !== "all-teammates" && effect.target !== "heal-target") continue
+        if (effect.target !== "self" && effect.target !== "all-teammates") continue
         for (const entry of effect.skillLevel ?? []) {
             const index = resolveSkillSlotIndex(source.charId, entry.skillId)
             if (index === undefined || index > 2) continue
@@ -1281,7 +1306,7 @@ function accumulateTraceSkillLevelAttrs(source: TraceSideState, grade: number, o
     if (!source.charId) return bonus
     for (const effect of getTraceEffects(source.charId)) {
         if (effect.grade > grade || off.has(effect.grade)) continue
-        if (effect.target !== "self" && effect.target !== "all-teammates" && effect.target !== "heal-target") continue
+        if (effect.target !== "self" && effect.target !== "all-teammates") continue
         if (effect.requiresBuff && !source.buffNames.has(effect.requiresBuff)) continue
         for (const entry of effect.skillLevel ?? []) {
             const index = resolveSkillSlotIndex(source.charId, entry.skillId)
@@ -1375,7 +1400,7 @@ export function collectTraceEffects(
         const applyRule = (rule: TraceBuffRule) => {
             if (rule.grade > grade || off.has(rule.grade)) return
             const scope = rule.scope ?? "all-teammates"
-            const reachesSelf = scope === "self" || scope === "all-teammates" || scope === "heal-target"
+            const reachesSelf = scope === "self" || scope === "all-teammates"
             const reachesOthers = scope === "all-teammates" || scope === "other-teammates"
             if (own ? !reachesSelf : !reachesOthers) return
             if (!targetBuffNames.has(rule.target)) return
@@ -1409,7 +1434,7 @@ export function collectTraceEffects(
         }
         for (const effect of effects) {
             if (effect.grade > grade || off.has(effect.grade)) continue
-            const reachesSelf = effect.target === "self" || effect.target === "all-teammates" || effect.target === "heal-target"
+            const reachesSelf = effect.target === "self" || effect.target === "all-teammates"
             const reachesOthers = effect.target === "all-teammates" || effect.target === "other-teammates"
             if (own ? !reachesSelf : !reachesOthers) continue
             if (effect.requiresBuff && !targetBuffNames.has(effect.requiresBuff)) continue
