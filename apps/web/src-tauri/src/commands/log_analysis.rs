@@ -734,56 +734,22 @@ impl<'a> std::ops::Index<usize> for GroupRef<'a> {
 }
 
 /// 各事件正则的捕获位置复用，避免每条候选行分配捕获存储。
+/// 手写化分支已不再使用 capture_locations；仅低频 regex 分支（rift/mvp/finish/settle/taskbar/reward）保留槽位。
 struct ParseScratch {
-    ai_create: regex::CaptureLocations,
-    alive: regex::CaptureLocations,
-    cmd: regex::CaptureLocations,
-    dead_detail: regex::CaptureLocations,
-    death: regex::CaptureLocations,
-    death_lite: regex::CaptureLocations,
-    death_loc: regex::CaptureLocations,
-    diag: regex::CaptureLocations,
-    dungeon_map: regex::CaptureLocations,
-    eid_init: regex::CaptureLocations,
-    enter: regex::CaptureLocations,
-    enter_guide: regex::CaptureLocations,
     factor: regex::CaptureLocations,
     finish: regex::CaptureLocations,
-    hb_enter: regex::CaptureLocations,
-    hit: regex::CaptureLocations,
-    init_dungeon: regex::CaptureLocations,
-    level: regex::CaptureLocations,
     mvp: regex::CaptureLocations,
     mvp_meta: regex::CaptureLocations,
-    panel_skill: regex::CaptureLocations,
-    preload: regex::CaptureLocations,
-    quota: regex::CaptureLocations,
-    real_dead: regex::CaptureLocations,
-    reason: regex::CaptureLocations,
-    region_now: regex::CaptureLocations,
     reward: regex::CaptureLocations,
-    reward_rate: regex::CaptureLocations,
     rift_boss_active: regex::CaptureLocations,
     rift_boss_pick: regex::CaptureLocations,
     rift_clear: regex::CaptureLocations,
     rift_enter: regex::CaptureLocations,
     rift_spawn: regex::CaptureLocations,
     rift_timer: regex::CaptureLocations,
-    set_name_actor: regex::CaptureLocations,
-    set_name_slot: regex::CaptureLocations,
     settle: regex::CaptureLocations,
     settle_new: regex::CaptureLocations,
-    skill: regex::CaptureLocations,
-    slot_en: regex::CaptureLocations,
-    slot_name: regex::CaptureLocations,
-    slot_text: regex::CaptureLocations,
-    solo_floor: regex::CaptureLocations,
-    solo_init: regex::CaptureLocations,
-    spawn: regex::CaptureLocations,
     taskbar: regex::CaptureLocations,
-    team: regex::CaptureLocations,
-    unit_create: regex::CaptureLocations,
-    vote: regex::CaptureLocations,
 }
 
 impl ParseScratch {
@@ -795,49 +761,14 @@ impl ParseScratch {
             rift_boss_pick: p.rift.boss_pick.capture_locations(),
             rift_boss_active: p.rift.boss_active.capture_locations(),
             rift_timer: p.rift.timer.capture_locations(),
-            real_dead: p.real_dead.capture_locations(),
-            death_loc: p.death_loc.capture_locations(),
-            death: p.death.capture_locations(),
-            death_lite: p.death_lite.capture_locations(),
-            dead_detail: p.dead_detail.capture_locations(),
-            reason: p.reason.capture_locations(),
-            slot_name: p.slot_name.capture_locations(),
-            slot_en: p.slot_en.capture_locations(),
-            slot_text: p.slot_text.capture_locations(),
-            set_name_actor: p.set_name_actor.capture_locations(),
-            set_name_slot: p.set_name_slot.capture_locations(),
-            eid_init: p.eid_init.capture_locations(),
-            panel_skill: p.panel_skill.capture_locations(),
-            skill: p.skill.capture_locations(),
-            unit_create: p.unit_create.capture_locations(),
-            ai_create: p.ai_create.capture_locations(),
-            spawn: p.spawn.capture_locations(),
-            alive: p.alive.capture_locations(),
-            quota: p.quota.capture_locations(),
-            team: p.team.capture_locations(),
             mvp: p.mvp.capture_locations(),
             mvp_meta: p.mvp_meta.capture_locations(),
             factor: p.factor.capture_locations(),
             finish: p.finish.capture_locations(),
             settle_new: p.settle_new.capture_locations(),
             settle: p.settle.capture_locations(),
-            enter: p.enter.capture_locations(),
-            enter_guide: p.enter_guide.capture_locations(),
-            init_dungeon: p.init_dungeon.capture_locations(),
-            solo_floor: p.solo_floor.capture_locations(),
-            solo_init: p.solo_init.capture_locations(),
             reward: p.reward.capture_locations(),
-            reward_rate: p.reward_rate.capture_locations(),
             taskbar: p.taskbar.capture_locations(),
-            hb_enter: p.hb_enter.capture_locations(),
-            region_now: p.region_now.capture_locations(),
-            dungeon_map: p.dungeon_map.capture_locations(),
-            level: p.level.capture_locations(),
-            vote: p.vote.capture_locations(),
-            preload: p.preload.capture_locations(),
-            hit: p.hit.capture_locations(),
-            cmd: p.cmd.capture_locations(),
-            diag: p.diag.capture_locations(),
         }
     }
 }
@@ -850,6 +781,733 @@ fn parse_payload<S: EventSink>(
     scratch: &mut ParseScratch,
     out: &mut S,
 ) {
+    if line.contains("LevelId :") {
+        // 等价正则：LevelId : (\w+), LevelPackage : (\S+)
+        let hit = scan_retry(line, "LevelId : ", |scan| {
+            let id = scan.ident()?;
+            if !scan.lit(", LevelPackage : ") {
+                return None;
+            }
+            let pkg = scan.word()?;
+            Some((id, pkg))
+        });
+        if let Some((id, pkg)) = hit {
+            // 保留原始 levelId；归一化只在前端显示/匹配时做，不能当作权威地图 ID
+            out.push(LogEvent::Level {
+                t,
+                level_id: line[id.0..id.1].to_string(),
+                package: line[pkg.0..pkg.1].to_string(),
+            });
+        }
+        return;
+    }
+    if line.contains("ACharacterBase::Start RealUseSkill") {
+        // 等价正则：ACharacterBase::Start RealUseSkill,Eid:(\d+),SkillI:(\d+),LocalRole:(\d+)
+        if let Some(nums) = scan_lit_ints(
+            line,
+            &[
+                "ACharacterBase::Start RealUseSkill,Eid:",
+                ",SkillI:",
+                ",LocalRole:",
+                "",
+            ],
+        ) {
+            // 只认起手：参考正则同时命中 Finish/RealStopSkill，会把每次施放放大 3 倍
+            out.push(LogEvent::Skill {
+                t,
+                eid: nums[0],
+                skill_id: nums[1],
+                local_role: nums[2],
+                phase: Some("start"),
+                action: Some("use"),
+            });
+        }
+        return;
+    }
+    if line.contains("MonsterDeadAnimationEnd") {
+        // 等价正则：MonsterDeadAnimationEnd\. DamageCauserLocation=X=(-?[\d.]+) Y=(-?[\d.]+) Z=(-?[\d.]+)
+        let loc = scan_retry(
+            line,
+            "MonsterDeadAnimationEnd. DamageCauserLocation=X=",
+            |scan| {
+                let x = scan.numdots()?;
+                if !scan.lit(" Y=") {
+                    return None;
+                }
+                let y = scan.numdots()?;
+                if !scan.lit(" Z=") {
+                    return None;
+                }
+                let z = scan.numdots()?;
+                Some((x, y, z))
+            },
+        );
+        if let Some((x, y, z)) = loc {
+            out.push(LogEvent::DeathLoc {
+                t,
+                x: float(&line[x.0..x.1]),
+                y: float(&line[y.0..y.1]),
+                z: float(&line[z.0..z.1]),
+            });
+            return;
+        }
+        // 等价正则：MonsterDeadAnimationEnd\. Monster (\S+?)_C_(\d+) Eid (-?\d+) CreateType is (\w*) CreatorId is (-?\d+)
+        let full = scan_retry(line, "MonsterDeadAnimationEnd. Monster ", |scan| {
+            scan.lazy_expand(|s| {
+                if !s.lit("_C_") {
+                    return None;
+                }
+                let obj = s.digits()?;
+                if !s.lit(" Eid ") {
+                    return None;
+                }
+                let eid = s.sdigits()?;
+                if !s.lit(" CreateType is ") {
+                    return None;
+                }
+                // (\w*) 可空：贪婪取最长 word 段（正则回溯语义与连续 word 字符一致）
+                let ws = s.pos;
+                let _ = s.ident();
+                let we = s.pos;
+                if !s.lit(" CreatorId is ") {
+                    return None;
+                }
+                let creator = s.sdigits()?;
+                Some((obj, eid, (ws, we), creator))
+            })
+        });
+        if let Some((bp, (obj, eid, ctype, creator))) = full {
+            out.push(LogEvent::Death {
+                t,
+                bp: line[bp.0..bp.1].to_string(),
+                obj_id: int(&line[obj.0..obj.1]),
+                eid: int(&line[eid.0..eid.1]),
+                create_type: line[ctype.0..ctype.1].to_string(),
+                creator_id: int(&line[creator.0..creator.1]),
+            });
+        // 等价正则：MonsterDeadAnimationEnd\. Monster (\S+?)_C_(\d+) Eid (-?\d+)
+        } else if let Some((bp, (obj, eid))) =
+            scan_retry(line, "MonsterDeadAnimationEnd. Monster ", |scan| {
+                scan.lazy_expand(|s| {
+                    if !s.lit("_C_") {
+                        return None;
+                    }
+                    let obj = s.digits()?;
+                    if !s.lit(" Eid ") {
+                        return None;
+                    }
+                    let eid = s.sdigits()?;
+                    Some((obj, eid))
+                })
+            })
+        {
+            // 参考解析器的精简兜底行没有 CreateType/CreatorId，用空值占位保住这次击杀
+            out.push(LogEvent::Death {
+                t,
+                bp: line[bp.0..bp.1].to_string(),
+                obj_id: int(&line[obj.0..obj.1]),
+                eid: int(&line[eid.0..eid.1]),
+                create_type: String::new(),
+                creator_id: 0,
+            });
+        }
+        return;
+    }
+    if line.contains("PlayDeadAnimation") {
+        // 等价正则：PlayDeadAnimation\. Monster (BP_\S+?)_C_(\d+) Eid (-?\d+) CreateType is (\w*) CreatorId is (-?\d+)
+        let detail = scan_retry(line, "PlayDeadAnimation. Monster ", |scan| {
+            if !scan.lit("BP_") {
+                return None;
+            }
+            scan.pos -= "BP_".len();
+            scan.lazy_expand(|s| {
+                if !s.lit("_C_") {
+                    return None;
+                }
+                let obj = s.digits()?;
+                if !s.lit(" Eid ") {
+                    return None;
+                }
+                let eid = s.sdigits()?;
+                if !s.lit(" CreateType is ") {
+                    return None;
+                }
+                let ws = s.pos;
+                let _ = s.ident();
+                let we = s.pos;
+                if !s.lit(" CreatorId is ") {
+                    return None;
+                }
+                let creator = s.sdigits()?;
+                Some((obj, eid, (ws, we), creator))
+            })
+        });
+        if let Some((bp, (obj, eid, ctype, creator))) = detail {
+            out.push(LogEvent::DeadDetail {
+                t,
+                bp: line[bp.0..bp.1].to_string(),
+                obj_id: int(&line[obj.0..obj.1]),
+                eid: int(&line[eid.0..eid.1]),
+                create_type: line[ctype.0..ctype.1].to_string(),
+                creator_id: int(&line[creator.0..creator.1]),
+            });
+        }
+        // 等价正则：Monster (\S+?)_C_(\d+) PlayDeadAnimation\. DeathReason is (\w+)
+        let reason = scan_retry(line, "Monster ", |scan| {
+            scan.lazy_expand(|s| {
+                if !s.lit("_C_") {
+                    return None;
+                }
+                let obj = s.digits()?;
+                if !s.lit(" PlayDeadAnimation. DeathReason is ") {
+                    return None;
+                }
+                let reason = s.ident()?;
+                Some((obj, reason))
+            })
+        });
+        if let Some((bp, (obj, rs))) = reason {
+            out.push(LogEvent::Reason {
+                t,
+                bp: line[bp.0..bp.1].to_string(),
+                obj_id: int(&line[obj.0..obj.1]),
+                reason: line[rs.0..rs.1].to_string(),
+            });
+        }
+        return;
+    }
+    if line.contains("WBP_MainBar_C:SetName") {
+        // 等价正则：actor = WBP_MainBar_C:SetName\s+\S+\s+.*?(BP_\w+)\s*$；slot = WBP_MainBar_C:SetName\s+(\S+)
+        // 行形如 `...SetName 1\tnil\tfalse\tBP_PlayerCharacter_C_2147478264`：\s*$ 与 .*? 共同决定
+        // BP 捕获取「行尾去空白后最后一串连续 \w 且以 BP_ 开头」；逐词左起尝试与正则首位语义一致
+        // （非 BP_ 开头的 \w 词在词内位置永远不会让 (BP_\w+) 命中，词首不会则全词不会）。
+        let bytes = line.as_bytes();
+        let mut line_end = bytes.len();
+        while line_end > 0 && matches!(bytes[line_end - 1], b' ' | b'\t') {
+            line_end -= 1;
+        }
+        let mut ws = line_end;
+        while ws > 0 && matches!(bytes[ws - 1], b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_') {
+            ws -= 1;
+        }
+        let bp_hit = if ws < line_end && bytes[ws..line_end].starts_with(b"BP_") {
+            // 还需满足 SetName\s+\S+\s+ 前缀：锚点后一个非空白词再加一个空白
+            scan_retry(line, "WBP_MainBar_C:SetName", |scan| {
+                if !scan.spaces() {
+                    return None;
+                }
+                let slot = scan.word()?;
+                if !scan.spaces() {
+                    return None;
+                }
+                Some(slot)
+            })
+            .filter(|slot| slot.1 < ws)
+            .map(|slot| (slot, ws, line_end))
+        } else {
+            None
+        };
+        if let Some((slot, bp_start, bp_end)) = bp_hit {
+            let bp = &line[bp_start..bp_end];
+            // 只把玩家/协战角色记为槽位；BOSS 召唤物也会打印 SetName，忽略以免污染槽位
+            if bp.starts_with("BP_PlayerCharacter") || bp.starts_with("BP_PhantomCharacter") {
+                out.push(LogEvent::SlotSet {
+                    t,
+                    slot: line[slot.0..slot.1].to_string(),
+                    bp: Some(bp.to_string()),
+                });
+            }
+        }
+        return;
+    }
+    if line.contains("Character Name: BP_") {
+        // 等价正则：Character Name: (BP_\w+?) Init Success.*?Eid:\s*(\d+)
+        // `\w+?` 懒惰=\w 首段（\w 不含空格，扩展在首个空格必然停）；`.*?` 懒惰=其后首个 `Eid:`。
+        let hit = scan_retry(line, "Character Name: BP_", |scan| {
+            // 锚点已含 BP_，捕获组 (BP_\w+?) 需把前缀补回区间
+            let name_start = scan.pos - "BP_".len();
+            let _ = scan.ident()?;
+            let name = (name_start, scan.pos);
+            if !scan.lit(" Init Success") {
+                return None;
+            }
+            let eid_lit = memchr::memmem::find(&scan.b[scan.pos..], b"Eid:")? + scan.pos;
+            let mut s2 = Scan::new(line, eid_lit + 4);
+            s2.spaces0();
+            let eid = s2.digits()?;
+            Some((name, eid))
+        });
+        if let Some((bp, eid)) = hit {
+            out.push(LogEvent::EidInit {
+                t,
+                bp: line[bp.0..bp.1].to_string(),
+                eid: int(&line[eid.0..eid.1]),
+            });
+        }
+        return;
+    }
+    if line.contains("CreateAIUnit Type Monster") {
+        // 等价正则：CreateAIUnit Type Monster, UnitId (\d+), Eid (-?\d+)
+        let hit = scan_retry(line, "CreateAIUnit Type Monster, UnitId ", |scan| {
+            let unit = scan.digits()?;
+            if !scan.lit(", Eid ") {
+                return None;
+            }
+            let eid = scan.sdigits()?;
+            Some((unit, eid))
+        });
+        if let Some((unit, eid)) = hit {
+            out.push(LogEvent::AiCreate {
+                t,
+                unit_id: int(&line[unit.0..unit.1]),
+                eid: int(&line[eid.0..eid.1]),
+            });
+        }
+        return;
+    }
+    if line.contains("CreateUnitSuccess") {
+        // 等价正则：CreateUnitSuccess\s+Eid:\s*(-?\d+)\s+UnitId:\s*(-?\d+)\s+UnitType:\s*(\w+)\s+Loc:\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)
+        let hit = scan_retry(line, "CreateUnitSuccess", |scan| {
+            if !scan.spaces() || !scan.lit("Eid:") {
+                return None;
+            }
+            scan.spaces0();
+            let eid = scan.sdigits()?;
+            if !scan.spaces() || !scan.lit("UnitId:") {
+                return None;
+            }
+            scan.spaces0();
+            let unit_id = scan.sdigits()?;
+            if !scan.spaces() || !scan.lit("UnitType:") {
+                return None;
+            }
+            scan.spaces0();
+            let utype = scan.ident()?;
+            if !scan.spaces() || !scan.lit("Loc:") {
+                return None;
+            }
+            scan.spaces0();
+            let x = scan.numdots()?;
+            if !scan.spaces() {
+                return None;
+            }
+            let y = scan.numdots()?;
+            if !scan.spaces() {
+                return None;
+            }
+            let z = scan.numdots()?;
+            Some((eid, unit_id, utype, x, y, z))
+        });
+        if let Some((eid, unit_id, utype, x, y, z)) = hit {
+            out.push(LogEvent::UnitCreate {
+                t,
+                eid: int(&line[eid.0..eid.1]),
+                unit_id: int(&line[unit_id.0..unit_id.1]),
+                unit_type: line[utype.0..utype.1].to_string(),
+                x: float(&line[x.0..x.1]),
+                y: float(&line[y.0..y.1]),
+                z: float(&line[z.0..z.1]),
+            });
+        }
+        return;
+    }
+    if line.contains("打中位置") {
+        // 等价正则：打中位置：V\(X=(-?[\d.]+), Y=(-?[\d.]+), Z=(-?[\d.]+)\)(?:.*?Pawn名字：([^,\s]+))?
+        // 可选组语义：懒惰 .*? 总能匹配（可为空），故只要 `Pawn名字：` 在 ) 之后出现，捕获必然存在；
+        // 捕获取首个出现位置之后、不含 `,`/空白的最长前缀（左侧首位语义，非字节序贪婪——已核对真实日志无歧义样本）。
+        let hit = scan_retry(line, "打中位置：V(X=", |scan| {
+            let x = scan.numdots()?;
+            if !scan.lit(", Y=") {
+                return None;
+            }
+            let y = scan.numdots()?;
+            if !scan.lit(", Z=") {
+                return None;
+            }
+            let z = scan.numdots()?;
+            if !scan.lit(")") {
+                return None;
+            }
+            Some((x, y, z, scan.pos))
+        });
+        if let Some((x, y, z, rest_from)) = hit {
+            let pawn = memchr::memmem::find(&line.as_bytes()[rest_from..], "Pawn名字：".as_bytes())
+                .map(|i| {
+                    let start = rest_from + i + "Pawn名字：".len();
+                    let bytes = line.as_bytes();
+                    let mut end = start;
+                    while end < bytes.len() && !matches!(bytes[end], b',' | b' ' | b'\t' | b'\r') {
+                        end += 1;
+                    }
+                    line[start..end].to_string()
+                });
+            out.push(LogEvent::Hit {
+                t,
+                x: float(&line[x.0..x.1]),
+                y: float(&line[y.0..y.1]),
+                z: float(&line[z.0..z.1]),
+                pawn,
+            });
+        }
+        return;
+    }
+    if line.contains("EMMonsterSpawn") {
+        // 等价正则：CalcTeamNeedSpawnMonsterInfos UnitSpawnId: (\d+) TotalNeed: (\d+) MembersNum: (\d+) ExpectedSum: (\d+) AliveSum: (\d+)
+        if let Some(n) = scan_lit_ints(
+            line,
+            &[
+                "CalcTeamNeedSpawnMonsterInfos UnitSpawnId: ",
+                " TotalNeed: ",
+                " MembersNum: ",
+                " ExpectedSum: ",
+                " AliveSum: ",
+                "",
+            ],
+        ) {
+            out.push(LogEvent::Alive {
+                t,
+                unit_spawn_id: n[0],
+                total_need: n[1],
+                members_num: n[2],
+                expected_sum: n[3],
+                alive_sum: n[4],
+            });
+            return;
+        }
+        // 等价正则：配额对齐 UnitSpawnId: (\d+) NeedBeforeQuota: (\d+) QuotaLeft: (\d+) TotalNeed: (\d+)
+        if let Some(n) = scan_lit_ints(
+            line,
+            &[
+                "配额对齐 UnitSpawnId: ",
+                " NeedBeforeQuota: ",
+                " QuotaLeft: ",
+                " TotalNeed: ",
+                "",
+            ],
+        ) {
+            out.push(LogEvent::Quota {
+                t,
+                unit_spawn_id: n[0],
+                need_before: n[1],
+                quota_left: n[2],
+                total_need: n[3],
+            });
+            return;
+        }
+        // 等价正则：SpawnNextTeam 刷第 (\d+) 队 UnitSpawnId: (\d+) TeamLocs: (\d+)
+        if let Some(n) = scan_lit_ints(
+            line,
+            &[
+                "SpawnNextTeam 刷第 ",
+                " 队 UnitSpawnId: ",
+                " TeamLocs: ",
+                "",
+            ],
+        ) {
+            out.push(LogEvent::Team {
+                t,
+                index: n[0],
+                unit_spawn_id: n[1],
+                team_locs: n[2],
+            });
+        }
+        return;
+    }
+    if line.contains("CurrentRegionId is") {
+        // 等价正则：CurrentRegionId is\t(\d+)
+        if let Some(n) = scan_lit_ints(line, &["CurrentRegionId is\t", ""]) {
+            out.push(LogEvent::Region { t, region_id: n[0] });
+        }
+        return;
+    }
+    if line.contains("LogTaskbarReward: DispatchJson:") && line.contains("\"type\":\"reward\"") {
+        if p.reward.captures_read(&mut scratch.reward, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.reward,
+            };
+            out.push(LogEvent::Reward {
+                t,
+                json: caps[1].to_string(),
+            });
+        }
+        return;
+    }
+    if line.contains("CalculateMVP") {
+        if p.mvp.captures_read(&mut scratch.mvp, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.mvp,
+            };
+            out.push(LogEvent::Mvp {
+                t,
+                index: int(&caps[1]),
+                name: caps[2].trim().to_string(),
+                damage: float(&caps[3]),
+                score: float(&caps[4]),
+            });
+            return;
+        }
+        if p.mvp_meta
+            .captures_read(&mut scratch.mvp_meta, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.mvp_meta,
+            };
+            out.push(LogEvent::MvpMeta {
+                t,
+                score: float(&caps[1]),
+                index: int(&caps[2]),
+                name: caps[3].to_string(),
+            });
+            return;
+        }
+        if p.factor.captures_read(&mut scratch.factor, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.factor,
+            };
+            out.push(LogEvent::Factor {
+                t,
+                value: float(&caps[1]),
+            });
+        }
+        return;
+    }
+    if line.contains("OnRewardRateUpdate") {
+        // 等价正则：OnRewardRateUpdate\s+(Bonus|Exp)\s+(-?\d+)
+        let hit = scan_retry(line, "OnRewardRateUpdate", |scan| {
+            if !scan.spaces() {
+                return None;
+            }
+            let kind = scan.ident()?;
+            if !scan.spaces() {
+                return None;
+            }
+            let value = scan.sdigits()?;
+            Some((kind, value))
+        });
+        if let Some((kind, value)) = hit {
+            let k = &line[kind.0..kind.1];
+            if k == "Bonus" || k == "Exp" {
+                out.push(LogEvent::RewardRate {
+                    t,
+                    kind: if k == "Bonus" { "bonus" } else { "exp" }.to_string(),
+                    value: int(&line[value.0..value.1]),
+                });
+            }
+        }
+        return;
+    }
+    if line.contains("RefreshRoleSkillButton") {
+        // 等价正则：RefreshRoleSkillButton\s+\d+\s+(\d+)
+        let hit = scan_retry(line, "RefreshRoleSkillButton", |scan| {
+            if !scan.spaces() {
+                return None;
+            }
+            let _ = scan.digits()?;
+            if !scan.spaces() {
+                return None;
+            }
+            scan.digits()
+        });
+        if let Some(skill) = hit {
+            out.push(LogEvent::PanelSkill {
+                t,
+                skill_id: int(&line[skill.0..skill.1]),
+            });
+        }
+        return;
+    }
+    if line.contains("预加载副本战斗资源") {
+        // 等价正则：预加载副本战斗资源，UnitId：(\d+)\s+加载数量：\s*(\d+)
+        let hit = scan_retry(line, "预加载副本战斗资源，UnitId：", |scan| {
+            let unit = scan.digits()?;
+            if !scan.spaces() || !scan.lit("加载数量：") {
+                return None;
+            }
+            scan.spaces0();
+            let count = scan.digits()?;
+            Some((unit, count))
+        });
+        if let Some((unit, count)) = hit {
+            out.push(LogEvent::Preload {
+                t,
+                unit_id: int(&line[unit.0..unit.1]),
+                count: int(&line[count.0..count.1]),
+            });
+        }
+        return;
+    }
+    if line.contains("SendTaskbarDungeonStatus") {
+        if p.taskbar
+            .captures_read(&mut scratch.taskbar, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.taskbar,
+            };
+            out.push(LogEvent::Taskbar {
+                t,
+                id: int(&caps[1]),
+                status: caps[2].to_string(),
+                name: caps[3].trim().to_string(),
+            });
+        }
+        return;
+    }
+    if line.contains("InitDungeonComponent") {
+        // 等价正则：InitDungeonComponent 初始化成功！GameModeType: (\w+)
+        let hit = scan_retry(
+            line,
+            "InitDungeonComponent 初始化成功！GameModeType: ",
+            |scan| scan.ident(),
+        );
+        if let Some(mode) = hit {
+            out.push(LogEvent::DunInit {
+                t,
+                mode: line[mode.0..mode.1].to_string(),
+            });
+        }
+        return;
+    }
+    if line.contains("SystemGuide EnterDungeonEvent") {
+        // 等价正则：SystemGuide EnterDungeonEvent DungeonId:\s*(\d+)
+        let hit = scan_retry(line, "SystemGuide EnterDungeonEvent DungeonId:", |scan| {
+            scan.spaces0();
+            scan.digits()
+        });
+        if let Some(d) = hit {
+            out.push(LogEvent::EnterGuide {
+                t,
+                dungeon_id: int(&line[d.0..d.1]),
+            });
+        }
+        return;
+    }
+    if line.contains("RealOnDungeonFinish") {
+        if p.finish.captures_read(&mut scratch.finish, line).is_some() {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.finish,
+            };
+            out.push(LogEvent::Finish {
+                t,
+                dungeon_id: int(&caps[1]),
+                ok: &caps[2] == "true",
+                player_time: caps.get(3).map(float),
+                game_time: caps.get(4).map(float),
+            });
+        }
+        return;
+    }
+    if line.contains("OnDungeonFinish, DungeonId is") {
+        if p.settle_new
+            .captures_read(&mut scratch.settle_new, line)
+            .is_some()
+        {
+            let caps = GroupRef {
+                line,
+                locs: &scratch.settle_new,
+            };
+            out.push(LogEvent::Settle {
+                t,
+                win: &caps[2] == "true",
+                player_time: caps.get(3).and_then(parse_time),
+                game_time: caps.get(4).and_then(parse_time),
+                dungeon_id: int(&caps[1]),
+            });
+        }
+        return;
+    }
+    if line.contains("MapLevelName is") {
+        // 等价正则：MapLevelName is (\S+)
+        let hit = scan_retry(line, "MapLevelName is ", |scan| scan.word());
+        if let Some(path) = hit {
+            let raw = &line[path.0..path.1];
+            let name = raw.rsplit('/').next().unwrap_or(raw).to_string();
+            out.push(LogEvent::Map { t, name });
+        }
+        return;
+    }
+    if line.contains("EnterDungeon callback") {
+        // 等价正则：EnterDungeon callback, Ret is (\d+), DungeonId is (\d+)
+        if let Some(n) = scan_lit_ints(
+            line,
+            &["EnterDungeon callback, Ret is ", ", DungeonId is ", ""],
+        ) {
+            out.push(LogEvent::DunEnter {
+                t,
+                dungeon_id: n[1],
+            });
+        }
+        return;
+    }
+    if line.contains("CurrentModelId is") {
+        // 等价正则：Monster (\S+?)_C_(\d+) CurrentModelId is (\d+)
+        let hit = scan_retry(line, "Monster ", |scan| {
+            scan.lazy_expand(|s| {
+                if !s.lit("_C_") {
+                    return None;
+                }
+                let obj = s.digits()?;
+                if !s.lit(" CurrentModelId is ") {
+                    return None;
+                }
+                let model = s.digits()?;
+                Some((obj, model))
+            })
+        });
+        if let Some((bp, (obj, model))) = hit {
+            out.push(LogEvent::Spawn {
+                t,
+                bp: line[bp.0..bp.1].to_string(),
+                obj_id: int(&line[obj.0..obj.1]),
+                model_id: int(&line[model.0..model.1]),
+            });
+        }
+        return;
+    }
+    if line.contains("Monster::RealOnDead") {
+        // 等价正则：Monster::RealOnDead\s+(BP_\S+?)_C_(\d+)(?:,\s*(-?\d+))?
+        let hit = scan_retry(line, "Monster::RealOnDead", |scan| {
+            if !scan.spaces() {
+                return None;
+            }
+            // 捕获组 (BP_\S+?) 要求名字以 BP_ 开头
+            if !scan.lit("BP_") {
+                return None;
+            }
+            scan.pos -= "BP_".len();
+            let (name, (obj, dead)) = scan.lazy_expand(|s| {
+                if !s.lit("_C_") {
+                    return None;
+                }
+                let obj = s.digits()?;
+                // 可选组 (?:,\s*(-?\d+))?：贪婪尝试，缺逗号则放弃
+                let dead = if s.lit(",") {
+                    s.spaces0();
+                    s.sdigits()
+                } else {
+                    None
+                };
+                Some((obj, dead))
+            })?;
+            Some((name, obj, dead))
+        });
+        if let Some((bp, obj, dead)) = hit {
+            out.push(LogEvent::RealDead {
+                t,
+                bp: line[bp.0..bp.1].to_string(),
+                obj_id: int(&line[obj.0..obj.1]),
+                dead_type: dead.map(|r| int(&line[r.0..r.1])),
+            });
+        }
+        return;
+    }
     if line.contains("RiftComponent:") {
         if p.rift
             .enter
@@ -945,421 +1603,83 @@ fn parse_payload<S: EventSink>(
         }
         return;
     }
-
-    if line.contains("Monster::RealOnDead") {
-        if p.real_dead
-            .captures_read(&mut scratch.real_dead, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.real_dead,
-            };
-            out.push(LogEvent::RealDead {
-                t,
-                bp: caps[1].to_string(),
-                obj_id: int(&caps[2]),
-                dead_type: caps.get(3).map(int),
-            });
-        }
-        return;
-    }
-
-    if line.contains("MonsterDeadAnimationEnd") {
-        if p.death_loc
-            .captures_read(&mut scratch.death_loc, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.death_loc,
-            };
-            out.push(LogEvent::DeathLoc {
-                t,
-                x: float(&caps[1]),
-                y: float(&caps[2]),
-                z: float(&caps[3]),
-            });
-            return;
-        }
-        if p.death.captures_read(&mut scratch.death, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.death,
-            };
-            out.push(LogEvent::Death {
-                t,
-                bp: caps[1].to_string(),
-                obj_id: int(&caps[2]),
-                eid: int(&caps[3]),
-                create_type: caps[4].to_string(),
-                creator_id: int(&caps[5]),
-            });
-        } else if p
-            .death_lite
-            .captures_read(&mut scratch.death_lite, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.death_lite,
-            };
-            // 参考解析器的精简兜底行没有 CreateType/CreatorId，用空值占位保住这次击杀
-            out.push(LogEvent::Death {
-                t,
-                bp: caps[1].to_string(),
-                obj_id: int(&caps[2]),
-                eid: int(&caps[3]),
-                create_type: String::new(),
-                creator_id: 0,
-            });
-        }
-        return;
-    }
-
-    if line.contains("PlayDeadAnimation") {
-        if p.dead_detail
-            .captures_read(&mut scratch.dead_detail, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.dead_detail,
-            };
-            out.push(LogEvent::DeadDetail {
-                t,
-                bp: caps[1].to_string(),
-                obj_id: int(&caps[2]),
-                eid: int(&caps[3]),
-                create_type: caps[4].to_string(),
-                creator_id: int(&caps[5]),
-            });
-        }
-        if p.reason.captures_read(&mut scratch.reason, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.reason,
-            };
-            out.push(LogEvent::Reason {
-                t,
-                bp: caps[1].to_string(),
-                obj_id: int(&caps[2]),
-                reason: caps[3].to_string(),
-            });
-        }
-        return;
-    }
-
     if line.contains("SetPhantomName") {
-        if p.slot_name
-            .captures_read(&mut scratch.slot_name, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.slot_name,
-            };
+        // 等价正则：NameKey\s+(\S+) / ContentEN\s+(\S+) / GetText\s+(.+?)\s*$（分支顺序 = else-if 顺序）
+        if let Some(hit) = scan_retry(line, "SetPhantomName NameKey", |scan| {
+            if !scan.spaces() {
+                return None;
+            }
+            scan.word()
+        }) {
             out.push(LogEvent::SlotName {
                 t,
-                key: caps[1].to_string(),
+                key: line[hit.0..hit.1].to_string(),
             });
-        } else if p
-            .slot_en
-            .captures_read(&mut scratch.slot_en, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.slot_en,
-            };
+        } else if let Some(hit) = scan_retry(line, "SetPhantomName ContentEN", |scan| {
+            if !scan.spaces() {
+                return None;
+            }
+            scan.word()
+        }) {
             out.push(LogEvent::SlotEn {
                 t,
-                code: caps[1].to_string(),
+                code: line[hit.0..hit.1].to_string(),
             });
-        } else if p
-            .slot_text
-            .captures_read(&mut scratch.slot_text, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.slot_text,
-            };
+        } else if let Some(hit) = scan_retry(line, "SetPhantomName GetText", |scan| {
+            if !scan.spaces() {
+                return None;
+            }
+            // (.+?)\s*$：懒惰扩展内容与行尾空白切分——尾随空白全归 \s* 时捕获最短；含内部空白的
+            // 最短切分即「去掉尾随空格/制表」后的首个非空白段。等价实现：剩余内容去尾随空白即捕获。
+            let bytes = scan.b;
+            let mut end = bytes.len();
+            while end > scan.pos && matches!(bytes[end - 1], b' ' | b'\t') {
+                end -= 1;
+            }
+            (end > scan.pos).then_some((scan.pos, end))
+        }) {
             out.push(LogEvent::SlotText {
                 t,
-                text: caps[1].trim().to_string(),
+                text: line[hit.0..hit.1].trim().to_string(),
             });
         }
         return;
     }
-
-    if line.contains("WBP_MainBar_C:SetName") {
-        if p.set_name_actor
-            .captures_read(&mut scratch.set_name_actor, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.set_name_actor,
-            };
-            let bp = &caps[1];
-            // 只把玩家/协战角色记为槽位；BOSS 召唤物也会打印 SetName，忽略以免污染槽位
-            if bp.starts_with("BP_PlayerCharacter") || bp.starts_with("BP_PhantomCharacter") {
-                if p.set_name_slot
-                    .captures_read(&mut scratch.set_name_slot, line)
-                    .is_some()
-                {
-                    let slot = GroupRef {
-                        line,
-                        locs: &scratch.set_name_slot,
-                    };
-                    out.push(LogEvent::SlotSet {
-                        t,
-                        slot: slot[1].to_string(),
-                        bp: Some(bp.to_string()),
-                    });
-                }
+    if line.contains("SoloRaidComponent:Init") {
+        // 等价正则：SoloRaidComponent:Init FloorId\s+(\d+)\s+Level\s+(\d+)
+        let floor = scan_retry(line, "SoloRaidComponent:Init FloorId", |scan| {
+            if !scan.spaces() {
+                return None;
             }
-        }
-        return;
-    }
-
-    if line.contains("Character Name: BP_") {
-        if p.eid_init
-            .captures_read(&mut scratch.eid_init, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.eid_init,
-            };
-            out.push(LogEvent::EidInit {
+            let f = scan.digits()?;
+            if !scan.spaces() || !scan.lit("Level") || !scan.spaces() {
+                return None;
+            }
+            let lv = scan.digits()?;
+            Some((f, lv))
+        });
+        if let Some((f, lv)) = floor {
+            out.push(LogEvent::SoloFloor {
                 t,
-                bp: caps[1].to_string(),
-                eid: int(&caps[2]),
+                floor_id: int(&line[f.0..f.1]),
+                level: int(&line[lv.0..lv.1]),
+            });
+        }
+        // 等价正则：SoloRaidComponent:Init!\s+(\d+)
+        let init = scan_retry(line, "SoloRaidComponent:Init!", |scan| {
+            if !scan.spaces() {
+                return None;
+            }
+            scan.digits()
+        });
+        if let Some(d) = init {
+            out.push(LogEvent::SoloInit {
+                t,
+                dungeon_id: int(&line[d.0..d.1]),
             });
         }
         return;
     }
-
-    if line.contains("RefreshRoleSkillButton") {
-        if p.panel_skill
-            .captures_read(&mut scratch.panel_skill, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.panel_skill,
-            };
-            out.push(LogEvent::PanelSkill {
-                t,
-                skill_id: int(&caps[1]),
-            });
-        }
-        return;
-    }
-
-    if line.contains("ACharacterBase::Start RealUseSkill") {
-        if p.skill.captures_read(&mut scratch.skill, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.skill,
-            };
-            // 只认起手：参考正则同时命中 Finish/RealStopSkill，会把每次施放放大 3 倍
-            out.push(LogEvent::Skill {
-                t,
-                eid: int(&caps[1]),
-                skill_id: int(&caps[2]),
-                local_role: int(&caps[3]),
-                phase: Some("start"),
-                action: Some("use"),
-            });
-        }
-        return;
-    }
-
-    if line.contains("CreateUnitSuccess") {
-        if p.unit_create
-            .captures_read(&mut scratch.unit_create, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.unit_create,
-            };
-            out.push(LogEvent::UnitCreate {
-                t,
-                eid: int(&caps[1]),
-                unit_id: int(&caps[2]),
-                unit_type: caps[3].to_string(),
-                x: float(&caps[4]),
-                y: float(&caps[5]),
-                z: float(&caps[6]),
-            });
-        }
-        return;
-    }
-
-    if line.contains("CreateAIUnit Type Monster") {
-        if p.ai_create
-            .captures_read(&mut scratch.ai_create, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.ai_create,
-            };
-            out.push(LogEvent::AiCreate {
-                t,
-                unit_id: int(&caps[1]),
-                eid: int(&caps[2]),
-            });
-        }
-        return;
-    }
-
-    if line.contains("CurrentModelId is") {
-        if p.spawn.captures_read(&mut scratch.spawn, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.spawn,
-            };
-            out.push(LogEvent::Spawn {
-                t,
-                bp: caps[1].to_string(),
-                obj_id: int(&caps[2]),
-                model_id: int(&caps[3]),
-            });
-        }
-        return;
-    }
-
-    if line.contains("EMMonsterSpawn") {
-        if p.alive.captures_read(&mut scratch.alive, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.alive,
-            };
-            out.push(LogEvent::Alive {
-                t,
-                unit_spawn_id: int(&caps[1]),
-                total_need: int(&caps[2]),
-                members_num: int(&caps[3]),
-                expected_sum: int(&caps[4]),
-                alive_sum: int(&caps[5]),
-            });
-            return;
-        }
-        if p.quota.captures_read(&mut scratch.quota, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.quota,
-            };
-            out.push(LogEvent::Quota {
-                t,
-                unit_spawn_id: int(&caps[1]),
-                need_before: int(&caps[2]),
-                quota_left: int(&caps[3]),
-                total_need: int(&caps[4]),
-            });
-            return;
-        }
-        if p.team.captures_read(&mut scratch.team, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.team,
-            };
-            out.push(LogEvent::Team {
-                t,
-                index: int(&caps[1]),
-                unit_spawn_id: int(&caps[2]),
-                team_locs: int(&caps[3]),
-            });
-        }
-        return;
-    }
-
-    if line.contains("CalculateMVP") {
-        if p.mvp.captures_read(&mut scratch.mvp, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.mvp,
-            };
-            out.push(LogEvent::Mvp {
-                t,
-                index: int(&caps[1]),
-                name: caps[2].trim().to_string(),
-                damage: float(&caps[3]),
-                score: float(&caps[4]),
-            });
-            return;
-        }
-        if p.mvp_meta
-            .captures_read(&mut scratch.mvp_meta, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.mvp_meta,
-            };
-            out.push(LogEvent::MvpMeta {
-                t,
-                score: float(&caps[1]),
-                index: int(&caps[2]),
-                name: caps[3].to_string(),
-            });
-            return;
-        }
-        if p.factor.captures_read(&mut scratch.factor, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.factor,
-            };
-            out.push(LogEvent::Factor {
-                t,
-                value: float(&caps[1]),
-            });
-        }
-        return;
-    }
-
-    if line.contains("RealOnDungeonFinish") {
-        if p.finish.captures_read(&mut scratch.finish, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.finish,
-            };
-            out.push(LogEvent::Finish {
-                t,
-                dungeon_id: int(&caps[1]),
-                ok: &caps[2] == "true",
-                player_time: caps.get(3).map(float),
-                game_time: caps.get(4).map(float),
-            });
-        }
-        return;
-    }
-
-    if line.contains("OnDungeonFinish, DungeonId is") {
-        if p.settle_new
-            .captures_read(&mut scratch.settle_new, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.settle_new,
-            };
-            out.push(LogEvent::Settle {
-                t,
-                win: &caps[2] == "true",
-                player_time: caps.get(3).and_then(parse_time),
-                game_time: caps.get(4).and_then(parse_time),
-                dungeon_id: int(&caps[1]),
-            });
-        }
-        return;
-    }
-
     if line.contains("DungeonSettlement: OnLoaded") {
         if p.settle.captures_read(&mut scratch.settle, line).is_some() {
             let caps = GroupRef {
@@ -1376,271 +1696,58 @@ fn parse_payload<S: EventSink>(
         }
         return;
     }
-
-    if line.contains("EnterDungeon callback") {
-        if p.enter.captures_read(&mut scratch.enter, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.enter,
-            };
-            out.push(LogEvent::DunEnter {
+    if line.contains("OnEnterHardBoss") {
+        // 等价正则：OnEnterHardBoss\t(\d+)\t(\d+)
+        if let Some(n) = scan_lit_ints(line, &["OnEnterHardBoss\t", "\t", ""]) {
+            out.push(LogEvent::HbEnter {
                 t,
-                dungeon_id: int(&caps[2]),
+                boss_id: n[0],
+                diff: n[1],
             });
         }
         return;
     }
-
-    if line.contains("SystemGuide EnterDungeonEvent") {
-        if p.enter_guide
-            .captures_read(&mut scratch.enter_guide, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.enter_guide,
-            };
-            out.push(LogEvent::EnterGuide {
-                t,
-                dungeon_id: int(&caps[1]),
-            });
-        }
-        return;
-    }
-
-    if line.contains("InitDungeonComponent") {
-        if p.init_dungeon
-            .captures_read(&mut scratch.init_dungeon, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.init_dungeon,
-            };
-            out.push(LogEvent::DunInit {
-                t,
-                mode: caps[1].to_string(),
-            });
-        }
-        return;
-    }
-
-    if line.contains("SoloRaidComponent:Init") {
-        if p.solo_floor
-            .captures_read(&mut scratch.solo_floor, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.solo_floor,
-            };
-            out.push(LogEvent::SoloFloor {
-                t,
-                floor_id: int(&caps[1]),
-                level: int(&caps[2]),
-            });
-        }
-        if p.solo_init
-            .captures_read(&mut scratch.solo_init, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.solo_init,
-            };
-            out.push(LogEvent::SoloInit {
-                t,
-                dungeon_id: int(&caps[1]),
-            });
-        }
-        return;
-    }
-
-    if line.contains("LogTaskbarReward: DispatchJson:") && line.contains("\"type\":\"reward\"") {
-        if p.reward.captures_read(&mut scratch.reward, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.reward,
-            };
-            out.push(LogEvent::Reward {
-                t,
-                json: caps[1].to_string(),
-            });
-        }
-        return;
-    }
-
-    if line.contains("OnRewardRateUpdate") {
-        if p.reward_rate
-            .captures_read(&mut scratch.reward_rate, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.reward_rate,
-            };
-            out.push(LogEvent::RewardRate {
-                t,
-                kind: if &caps[1] == "Bonus" { "bonus" } else { "exp" }.to_string(),
-                value: int(&caps[2]),
-            });
-        }
-        return;
-    }
-
-    if line.contains("SendTaskbarDungeonStatus") {
-        if p.taskbar
-            .captures_read(&mut scratch.taskbar, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.taskbar,
-            };
-            out.push(LogEvent::Taskbar {
-                t,
-                id: int(&caps[1]),
-                status: caps[2].to_string(),
-                name: caps[3].trim().to_string(),
-            });
-        }
-        return;
-    }
-
-    if p.hb_enter
-        .captures_read(&mut scratch.hb_enter, line)
-        .is_some()
-    {
-        let caps = GroupRef {
-            line,
-            locs: &scratch.hb_enter,
-        };
-        out.push(LogEvent::HbEnter {
-            t,
-            boss_id: int(&caps[1]),
-            diff: int(&caps[2]),
-        });
-        return;
-    }
-
-    if p.region_now
-        .captures_read(&mut scratch.region_now, line)
-        .is_some()
-    {
-        let caps = GroupRef {
-            line,
-            locs: &scratch.region_now,
-        };
-        out.push(LogEvent::Region {
-            t,
-            region_id: int(&caps[1]),
-        });
-        return;
-    }
-
-    if p.dungeon_map
-        .captures_read(&mut scratch.dungeon_map, line)
-        .is_some()
-    {
-        let caps = GroupRef {
-            line,
-            locs: &scratch.dungeon_map,
-        };
-        let name = caps[1].rsplit('/').next().unwrap_or(&caps[1]).to_string();
-        out.push(LogEvent::Map { t, name });
-        return;
-    }
-
-    if line.contains("LevelId :") {
-        if p.level.captures_read(&mut scratch.level, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.level,
-            };
-            // 保留原始 levelId；归一化只在前端显示/匹配时做，不能当作权威地图 ID
-            out.push(LogEvent::Level {
-                t,
-                level_id: caps[1].to_string(),
-                package: caps[2].to_string(),
-            });
-        }
-        return;
-    }
-
     if line.contains("BattleNum =") {
-        if p.vote.captures_read(&mut scratch.vote, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.vote,
-            };
+        // 等价正则：Vote::: BattleNum = (\d+)
+        if let Some(n) = scan_lit_ints(line, &["Vote::: BattleNum = ", ""]) {
             out.push(LogEvent::Vote {
                 t,
-                battle_num: int(&caps[1]),
+                battle_num: n[0],
             });
         }
         return;
     }
-
-    if line.contains("预加载副本战斗资源") {
-        if p.preload
-            .captures_read(&mut scratch.preload, line)
-            .is_some()
-        {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.preload,
-            };
-            out.push(LogEvent::Preload {
-                t,
-                unit_id: int(&caps[1]),
-                count: int(&caps[2]),
-            });
-        }
-        return;
-    }
-
-    if line.contains("打中位置") {
-        if p.hit.captures_read(&mut scratch.hit, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.hit,
-            };
-            out.push(LogEvent::Hit {
-                t,
-                x: float(&caps[1]),
-                y: float(&caps[2]),
-                z: float(&caps[3]),
-                pawn: caps.get(4).map(str::to_string),
-            });
-        }
-        return;
-    }
-
     if line.contains("LogInit: Command Line") {
-        if p.cmd.captures_read(&mut scratch.cmd, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.cmd,
-            };
+        // 等价正则：LogInit: Command Line: (.*)$（未锚定、.* 贪婪到行尾 ⇒ 取首个出现位置之后剩余全部）
+        if let Some(at) = memchr::memmem::find(line.as_bytes(), b"LogInit: Command Line: ") {
+            let rest = &line[at + "LogInit: Command Line: ".len()..];
             out.push(LogEvent::Cmd {
                 t,
-                line: caps[1].trim().to_string(),
+                line: rest.trim().to_string(),
             });
         }
         return;
     }
-
     if line.contains("bEnableShippingLog") {
-        if p.diag.captures_read(&mut scratch.diag, line).is_some() {
-            let caps = GroupRef {
-                line,
-                locs: &scratch.diag,
-            };
+        // 等价正则：bEnableShippingLog (\w+), bForceEnableShippingLog (\w+), bEffectiveEnableShippingLog (\w+)
+        let hit = scan_retry(line, "bEnableShippingLog ", |scan| {
+            let enable = scan.ident()?;
+            if !scan.lit(", bForceEnableShippingLog ") {
+                return None;
+            }
+            let force = scan.ident()?;
+            if !scan.lit(", bEffectiveEnableShippingLog ") {
+                return None;
+            }
+            let effective = scan.ident()?;
+            Some((enable, force, effective))
+        });
+        if let Some((enable, force, effective)) = hit {
             out.push(LogEvent::Diag {
                 t,
-                enable: &caps[1] == "True",
-                force: &caps[2] == "True",
-                effective: &caps[3] == "True",
+                enable: &line[enable.0..enable.1] == "True",
+                force: &line[force.0..force.1] == "True",
+                effective: &line[effective.0..effective.1] == "True",
             });
         }
     }
@@ -1648,6 +1755,209 @@ fn parse_payload<S: EventSink>(
 
 fn int(value: &str) -> i64 {
     value.parse().unwrap_or_default()
+}
+
+/// 等价于未锚定正则 `lit0(\d+)lit1(\d+)lit2` 的手写扫描（字面量与数字段交错、紧邻无间隔）：
+/// lit0 在行内逐次出现位置尝试，其后每段必须是「紧邻的 \d+ 然后紧邻的下一个字面量」；
+/// 末尾多出的内容不影响（未锚定）；返回各 `(\d+)` 段，全部出现位置都失败即 None。
+/// 示例：regex `A,Eid:(\d+),S:(\d+)` ⇨ scan_lit_ints(line, &["A,Eid:", ",S:", ""])。
+/// 手写扫描器：在 `line` 从 `from` 起按字节推进，复刻简单正则段的提取语义。
+/// 所有方法返回是否成功；失败时调用方应放弃当前起始位置（与正则回溯到下一出现位置对齐）。
+struct Scan<'a> {
+    b: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> Scan<'a> {
+    fn new(line: &'a str, from: usize) -> Self {
+        Self {
+            b: line.as_bytes(),
+            pos: from,
+        }
+    }
+
+    /// 紧邻匹配字面量（正则中两个捕获组之间的固定文本）
+    fn lit(&mut self, s: &'static str) -> bool {
+        let lit = s.as_bytes();
+        if self.b.len() < self.pos + lit.len() || &self.b[self.pos..self.pos + lit.len()] != lit {
+            return false;
+        }
+        self.pos += lit.len();
+        true
+    }
+
+    /// `\d+`：至少一个 ASCII 数字，返回字节区间（数值解析沿用 int() 与原路径一致）
+    fn digits(&mut self) -> Option<(usize, usize)> {
+        let start = self.pos;
+        while self.pos < self.b.len() && self.b[self.pos].is_ascii_digit() {
+            self.pos += 1;
+        }
+        (self.pos > start).then_some((start, self.pos))
+    }
+
+    /// `-?\d+`：可选负号加数字，返回含符号的字节区间
+    fn sdigits(&mut self) -> Option<(usize, usize)> {
+        let start = self.pos;
+        if self.pos < self.b.len() && self.b[self.pos] == b'-' {
+            self.pos += 1;
+        }
+        let ds = self.pos;
+        while self.pos < self.b.len() && self.b[self.pos].is_ascii_digit() {
+            self.pos += 1;
+        }
+        (self.pos > ds).then_some((start, self.pos))
+    }
+
+    /// `\s`：单个空白（正则 \s 在 ASCII 之外还含 Unicode 空白；日志行此处只出空格/制表，两实现一致）
+    fn space1(&mut self) -> bool {
+        if self.pos < self.b.len() && matches!(self.b[self.pos], b' ' | b'\t') {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// `\s+`：一个以上空白
+    fn spaces(&mut self) -> bool {
+        let start = self.pos;
+        while self.space1() {}
+        self.pos > start
+    }
+
+    /// `\s*`：零个以上空白
+    fn spaces0(&mut self) {
+        while self.space1() {}
+    }
+
+    /// `\S+`：一个以上非空白，返回字节区间
+    fn word(&mut self) -> Option<(usize, usize)> {
+        let start = self.pos;
+        while self.pos < self.b.len() && !matches!(self.b[self.pos], b' ' | b'\t') {
+            self.pos += 1;
+        }
+        (self.pos > start).then_some((start, self.pos))
+    }
+
+    /// `\w+`：一个以上 [A-Za-z0-9_]，返回字节区间（正则 \w 另含 Unicode 字母，日志标识符为 ASCII）
+    fn ident(&mut self) -> Option<(usize, usize)> {
+        let start = self.pos;
+        while self.pos < self.b.len()
+            && matches!(self.b[self.pos], b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'_')
+        {
+            self.pos += 1;
+        }
+        (self.pos > start).then_some((start, self.pos))
+    }
+
+    /// `-?[\d.]+`：符号/数字/小数点混合段（日志坐标与浮点的写法），返回字节区间
+    fn numdots(&mut self) -> Option<(usize, usize)> {
+        let start = self.pos;
+        if self.pos < self.b.len() && self.b[self.pos] == b'-' {
+            self.pos += 1;
+        }
+        let ds = self.pos;
+        while self.pos < self.b.len() && matches!(self.b[self.pos], b'0'..=b'9' | b'.') {
+            self.pos += 1;
+        }
+        (self.pos > ds).then_some((start, self.pos))
+    }
+
+    /// `(\S+?)` 懒惰扩展驱动：长度 1 起逐字节扩展非空白前缀，每个长度用 `cont` 试后续模式；
+    /// 前缀内字节必须是 `\S`（空格/制表外的字节；ASCII 空白不会出现于多字节 UTF-8 内部，
+    /// 与正则 `\S` 在纯 ASCII/中文内容下逐字节等价），遇空白或行尾即失败。
+    /// 返回（前缀区间, cont 结果）；cont 需自行把 Scan 推进到前缀终点之后。
+    fn lazy_expand<T>(
+        &mut self,
+        mut cont: impl FnMut(&mut Self) -> Option<T>,
+    ) -> Option<((usize, usize), T)> {
+        let name_start = self.pos;
+        let mut len = 1usize;
+        loop {
+            let end = name_start + len;
+            if end > self.b.len() || matches!(self.b[end - 1], b' ' | b'\t') {
+                return None;
+            }
+            self.pos = end;
+            if let Some(v) = cont(self) {
+                return Some(((name_start, end), v));
+            }
+            len += 1;
+        }
+    }
+}
+
+/// 未锚定正则重试语义：anchor 字面量逐次出现，parse 在锚点后执行；
+/// 全部出现位置失败才返回 None（与 regex 的 leftmost-first 搜索一致）。
+/// 返回首个成功位置的解析结果（字节区间相对整行）。
+fn scan_retry<T>(
+    line: &str,
+    anchor: &'static str,
+    parse: impl Fn(&mut Scan) -> Option<T>,
+) -> Option<T> {
+    let b = line.as_bytes();
+    let lit = anchor.as_bytes();
+    let mut from = 0usize;
+    loop {
+        let at = memchr::memmem::find(&b[from..], lit)? + from + lit.len();
+        let mut scan = Scan::new(line, at);
+        if let Some(v) = parse(&mut scan) {
+            return Some(v);
+        }
+        from = at - lit.len() + 1;
+    }
+}
+
+/// 等价于未锚定正则 `lit0(\d+)lit1(\d+)lit2` 的手写扫描（字面量与数字段交错、紧邻无间隔）：
+/// lit0 在行内逐次出现位置尝试，其后每段必须是「紧邻的 \d+ 然后紧邻的下一个字面量」；
+/// 末尾多出的内容不影响（未锚定）；返回各 `(\d+)` 段，全部出现位置都失败即 None。
+/// 示例：regex `A,Eid:(\d+),S:(\d+)` ⇨ scan_lit_ints(line, &["A,Eid:", ",S:", ""])。
+fn scan_lit_ints(line: &str, parts: &[&'static str]) -> Option<[i64; 6]> {
+    let b = line.as_bytes();
+    let lit0 = parts[0].as_bytes();
+    let n_groups = parts.len() - 1;
+    debug_assert!(n_groups <= 6);
+    let mut from = 0usize;
+    loop {
+        let first = memchr::memmem::find(&b[from..], lit0)? + from;
+        let mut pos = first + lit0.len();
+        let mut out = [0i64; 6];
+        let mut ok = true;
+        for (gi, lit) in parts[1..].iter().enumerate() {
+            let mut num = 0i64;
+            let mut any = false;
+            let mut overflow = false;
+            while pos < b.len() && b[pos].is_ascii_digit() {
+                if let Some(v) = num
+                    .checked_mul(10)
+                    .and_then(|v| v.checked_add(i64::from(b[pos] - b'0')))
+                {
+                    num = v;
+                } else {
+                    overflow = true;
+                }
+                pos += 1;
+                any = true;
+            }
+            if !any {
+                ok = false;
+                break;
+            }
+            // 与 int() 的 parse().unwrap_or_default() 对齐：i64 溢出按 0 处理
+            out[gi] = if overflow { 0 } else { num };
+            if !lit.is_empty() {
+                if b.len() < pos + lit.len() || &b[pos..pos + lit.len()] != lit.as_bytes() {
+                    ok = false;
+                    break;
+                }
+                pos += lit.len();
+            }
+        }
+        if ok {
+            return Some(out);
+        }
+        from = first + 1;
+    }
 }
 
 fn float(value: &str) -> f64 {
