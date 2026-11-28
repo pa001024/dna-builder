@@ -5832,7 +5832,7 @@
         "resetConfirm": "确认重置所有设置吗？",
         "resetTheme": "重置主题",
         "resetThemeConfirm": "确定要恢复默认自定义主题吗？",
-        "resetTip": "重置会清空本地设置与缓存，操作前请先备份数据；可解决约 99% 的报错问题",
+        "resetTip": "重置会清空本地设置、登录状态、对话记录、数据包与全部离线缓存（图片 / 字体 / 壁纸 / Service Worker），操作前请先备份数据；可解决约 99% 的报错问题",
         "safeMode": "安全模式",
         "safeModeAnswerWrong": "回答错误，安全模式仍保持开启",
         "safeModeHint": "你知道的太多了",

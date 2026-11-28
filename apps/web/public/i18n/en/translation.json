@@ -5806,7 +5806,7 @@
         "resetConfirm": "Are you sure to reset all settings?",
         "resetTheme": "Reset theme",
         "resetThemeConfirm": "Reset the custom theme to its default?",
-        "resetTip": "Resetting clears local settings and caches — back up your data first. It fixes about 99% of errors.",
+        "resetTip": "Resetting wipes local settings, sign-in state, conversations, data packs and all offline caches (images, fonts, wallpapers, Service Worker). Back up your data first. It fixes about 99% of errors.",
         "safeMode": "Safe mode",
         "safeModeAnswerWrong": "Wrong answer, safe mode remains enabled",
         "safeModeHint": "You know too much",

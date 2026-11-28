@@ -14,7 +14,6 @@ import { closeSafeMode, openSafeMode } from "@/data/versionGate"
 import { env } from "@/env"
 import { i18nLanguages } from "@/i18n"
 import { useDataPackStore } from "@/store/dataPack"
-import { db } from "@/store/db"
 import { useLanSyncStore } from "@/store/lanSync"
 import {
     isMemCleanSupported,
@@ -44,6 +43,7 @@ import {
     type SidebarEntry,
 } from "@/utils/entry-util"
 import { cssQuoteFamily, customFontCssFamily } from "@/utils/font-storage"
+import { resetAppStorage } from "@/utils/reset-app-storage"
 
 /** 底部常驻路径集合：账号与设置已有底部按钮，可选列表中直接隐藏 */
 const SIDEBAR_DOCKED_PATH_SET = new Set<string>(SIDEBAR_DOCKED_PATHS)
@@ -706,16 +706,32 @@ function onSafeModeQuizCancelled() {
     setting.safeMode = true
 }
 
+/** 重置进行中：DOM 上的 btn 不是按钮，disabled 不拦点击，额外用状态守卫避免重复触发 */
+const isResettingStorage = ref(false)
+
+/**
+ * 重置全部本地存储：Service Worker、Cache Storage、OPFS、IndexedDB 与 Web Storage。
+ * 清完直接刷新，让内存里的数据包 / 设置状态一并回到初始状态。
+ */
 async function resetStorage() {
-    localStorage.clear()
-    db.delete()
-    await clearServiceWorkers()
-    location.reload()
+    isResettingStorage.value = true
+    try {
+        const report = await resetAppStorage()
+        console.info("本地存储已重置", report)
+        location.reload()
+    } catch (error) {
+        console.error("重置本地存储失败", error)
+        ui.showErrorMessage(error instanceof Error ? error.message : String(error))
+        isResettingStorage.value = false
+    }
 }
 
 async function openResetConfirmDialog() {
+    if (isResettingStorage.value) {
+        return
+    }
     if (await ui.showDialog(t("setting.reset"), t("setting.resetTip"))) {
-        resetStorage()
+        await resetStorage()
     }
 }
 
@@ -922,20 +938,6 @@ async function updateLaunchAtStartup(enabled: boolean) {
         ui.showErrorMessage(error instanceof Error ? error.message : String(error))
     } finally {
         isUpdatingLaunchAtStartup.value = false
-    }
-}
-
-async function clearServiceWorkers(): Promise<void> {
-    if ("serviceWorker" in navigator) {
-        const registrations = await navigator.serviceWorker.getRegistrations()
-        for (const registration of registrations) {
-            await registration.unregister()
-        }
-        if ("caches" in window) {
-            for (const cacheName of await caches.keys()) {
-                await caches.delete(cacheName)
-            }
-        }
     }
 }
 
@@ -2524,7 +2526,10 @@ onUnmounted(() => {
                                 {{ $t("setting.reset") }}
                                 <div class="text-xs text-base-content/50">{{ $t("setting.resetTip") }}</div>
                             </span>
-                            <div class="btn btn-secondary w-40" @click="openResetConfirmDialog">{{ $t("setting.confirm") }}</div>
+                            <div class="btn btn-secondary w-40" :disabled="isResettingStorage" @click="openResetConfirmDialog">
+                                <span v-if="isResettingStorage" class="loading loading-spinner loading-xs"></span>
+                                {{ $t("setting.confirm") }}
+                            </div>
                         </div>
                     </div>
                 </div>
