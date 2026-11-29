@@ -6244,7 +6244,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         minValue: 1,
         maxValue: 1,
         totalValueLevel: 1,
-        desc: "暗属性角色造成武器伤害时，有25.0%概率获得一层随机属性追伤，每层追伤6.4%，持续12.0秒；每种属性最多叠加10层。",
+        desc: "暗属性角色造成武器伤害时，有25.0%概率获得一层随机属性追加伤害，每层6.4%，持续12.0秒；每种属性最多叠加10层。",
         mappingStatus: "handwritten",
     },
     {

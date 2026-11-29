@@ -23282,7 +23282,7 @@ export const charVoiceTextFr: Record<string, string> = {
     "11198#text": "Oh, tu m’as démasquée ? Quel dommage... Je n’ai pas encore assez joué...",
     "11199#name": "Salutation",
     "11199#text":
-        "Bienvenue à nouveau, mon cher complice ! Une si belle journée... Ça te dirait de créer un magnifique « feu d’artifice » avec moi pour l’égayer ?",
+        "Bienvenue à nouveau, {性别:mon cher|ma chère} complice ! Une si belle journée... Ça te dirait de créer un magnifique « feu d’artifice » avec moi pour l’égayer ?",
     "11200#name": "Discussion : À propos de la mécaniqueI",
     "11200#text": "Quoi ? Tu serais {性别:jaloux|jalouse} ?",
     "11201#name": "Discussion : À propos de la mécaniqueII",
