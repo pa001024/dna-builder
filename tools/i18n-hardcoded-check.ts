@@ -176,7 +176,7 @@ async function scanVue(content: string, out: Hit[]): Promise<void> {
     const loc = makeLocator(content)
     const tplMatch = content.match(/<template[^>]*>/)
     if (tplMatch) {
-        const start = tplMatch.index + tplMatch[0].length
+        const start = (tplMatch.index ?? 0) + tplMatch[0].length
         const endIdx = content.indexOf("</template>", start)
         const tpl = content.slice(start, endIdx > 0 ? endIdx : content.length)
         // 屏蔽 HTML 注释（保持长度，便于回算偏移）

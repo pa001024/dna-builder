@@ -10,7 +10,7 @@
 
 import type { TitleFrameDef } from "@/utils/title-frame/title-frame"
 
-/** 全部称号框数据，key 为 WBP 资源名后缀（如 "07_2"）。 */
+/** 全部称号框数据，key 为 WBP 资源名后缀。 */
 export const titleFrames: Record<string, TitleFrameDef> = {
     "01": {
         key: "01",
@@ -415,7 +415,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     DissolveUV: [3, 1, -0.8, 0],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title",
             },
             {
                 key: "Img_Men",
@@ -468,7 +468,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     DissolveUV: [2, 1, -0.9, 0],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title",
             },
             {
                 key: "Img_huo",
@@ -591,7 +591,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "louti",
@@ -714,7 +714,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "Img_Waver",
@@ -745,7 +745,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Opacity: 1,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_RandomWaveTexs.0",
+                material: "/Game/UI/Materials/MM/M_RandomWaveTexs",
             },
             {
                 key: "sss",
@@ -868,7 +868,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "sss_1",
@@ -991,7 +991,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.366289, 0, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_01",
@@ -1114,7 +1114,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_02",
@@ -1237,7 +1237,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.366289, 0, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
         ],
         animations: {
@@ -1451,7 +1451,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "men",
@@ -1595,7 +1595,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.341164, 0.661656, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "bg_5",
@@ -1718,7 +1718,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "bg_3",
@@ -1841,7 +1841,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "bg_4",
@@ -1962,7 +1962,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "ss",
@@ -2085,7 +2085,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "ss2",
@@ -2208,7 +2208,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.40234, 0.723006, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_01",
@@ -2331,7 +2331,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_02",
@@ -2454,7 +2454,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.40234, 0.723006, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
         ],
         animations: {
@@ -2830,7 +2830,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [10, 1.831446, 0, 0.2],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "bg_Vx",
@@ -2951,7 +2951,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_Vx_1",
@@ -3072,7 +3072,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_Vx_2",
@@ -3193,7 +3193,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_Vx_3",
@@ -3314,7 +3314,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "VX_01",
@@ -3437,7 +3437,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_02",
@@ -3560,7 +3560,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.614499, 0, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
         ],
         animations: {
@@ -3795,7 +3795,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.341164, 0.661654, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_01",
@@ -3918,7 +3918,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_02",
@@ -4041,7 +4041,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.345749, 0.505174, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
         ],
         animations: {
@@ -5501,7 +5501,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_Vx",
@@ -5622,7 +5622,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_Vx_2",
@@ -5743,7 +5743,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [0.976347, 1, 0.664557, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_Vx_3",
@@ -5864,7 +5864,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [0.976347, 1, 0.664557, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_1",
@@ -6006,7 +6006,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [0.976347, 1, 0.664557, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "long_glow",
@@ -6127,7 +6127,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "long_BG",
@@ -6290,7 +6290,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 0.95634, 0.514422, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "long",
@@ -6432,7 +6432,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [0.976347, 1, 0.664557, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "longzhu",
@@ -6553,7 +6553,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "longwen_you",
@@ -6674,7 +6674,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "longwen_zuo",
@@ -6795,7 +6795,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "longwen_zhong",
@@ -6916,7 +6916,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
         ],
         animations: {
@@ -8393,7 +8393,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MaskUV: [1, 1, 0, 0],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title_7.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title_7",
             },
             {
                 key: "bg_vx_03",
@@ -8514,7 +8514,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "Img_bird",
@@ -8545,7 +8545,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     DistortionUV: [2, 1.5, 0.2, 0.2],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title_8.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title_8",
             },
             {
                 key: "bg_vx",
@@ -8666,7 +8666,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_vx_1",
@@ -8787,7 +8787,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_vx_star",
@@ -8908,7 +8908,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "VX_01_glow",
@@ -9031,7 +9031,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 1.06449, 0.257332, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_01",
@@ -9154,7 +9154,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_glow",
@@ -9277,7 +9277,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 1.999668, 0.917268, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_02",
@@ -10880,7 +10880,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Opacity: 1,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title_6.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title_6",
             },
             {
                 key: "bg_hua",
@@ -11001,7 +11001,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_hua_1",
@@ -11122,7 +11122,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_ren",
@@ -11243,7 +11243,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_4",
@@ -11364,7 +11364,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "Img_star",
@@ -11399,7 +11399,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Opacity: 1,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_RandomFlash.0",
+                material: "/Game/UI/Materials/MM/M_RandomFlash",
             },
             {
                 key: "VX_01_glow",
@@ -11522,7 +11522,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1.830778, 2, 0.599355, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_01",
@@ -11645,7 +11645,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_glow",
@@ -11768,7 +11768,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 1.571805, 1.023497, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
         ],
         animations: {
@@ -11921,7 +11921,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     TopOpacity2: 0,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title_6.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title_6",
             },
             {
                 key: "bg_niao_2",
@@ -12042,7 +12042,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_niao",
@@ -12163,7 +12163,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_ren",
@@ -12284,7 +12284,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_yumao",
@@ -12405,7 +12405,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "bg_4",
@@ -12526,7 +12526,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "Img_star",
@@ -12561,7 +12561,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Opacity: 1,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_RandomFlash.0",
+                material: "/Game/UI/Materials/MM/M_RandomFlash",
             },
             {
                 key: "VX_01_glow",
@@ -12684,7 +12684,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.96712, 1.79808, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_01",
@@ -12807,7 +12807,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "VX_glow",
@@ -12930,7 +12930,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1.845014, 1.163288, 2, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
         ],
         animations: {
@@ -13353,7 +13353,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     RefractionDepthBias: 0,
                     MainColor: [0.765625, 0.463644, 0.45459, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "zhong",
@@ -13401,7 +13401,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00",
             },
             {
                 key: "zhong_2",
@@ -13473,7 +13473,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
             {
                 key: "zuo",
@@ -13524,7 +13524,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
             {
                 key: "zuo2",
@@ -13572,7 +13572,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00",
             },
             {
                 key: "zuo3",
@@ -13643,7 +13643,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "zhong_star",
@@ -13693,7 +13693,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "you",
@@ -13744,7 +13744,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
             {
                 key: "you2",
@@ -13805,7 +13805,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_01_M.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_01_M",
             },
             {
                 key: "you_star",
@@ -13855,7 +13855,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "mask",
@@ -13926,7 +13926,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
         ],
         animations: {
@@ -14063,7 +14063,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00",
             },
             {
                 key: "zhong_3",
@@ -14114,7 +14114,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
             {
                 key: "zuo",
@@ -14165,7 +14165,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
             {
                 key: "zuo2",
@@ -14213,7 +14213,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00",
             },
             {
                 key: "zuo3",
@@ -14295,7 +14295,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_01_M.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_01_M",
             },
             {
                 key: "you",
@@ -14346,7 +14346,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
         ],
         animations: {
@@ -14483,7 +14483,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00",
             },
             {
                 key: "zuo",
@@ -14534,7 +14534,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
             {
                 key: "zuo2",
@@ -14582,7 +14582,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00",
             },
             {
                 key: "zuo3",
@@ -14664,7 +14664,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_01_M.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_01_M",
             },
             {
                 key: "you",
@@ -14715,7 +14715,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
         ],
         animations: {
@@ -15241,7 +15241,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "Vx_huo_you",
@@ -15312,7 +15312,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "Img_chi_zuo",
@@ -15354,7 +15354,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Distortion_RotationSpeed: 0,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title_3.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title_3",
             },
             {
                 key: "Img_chi_you",
@@ -15396,7 +15396,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Distortion_RotationSpeed: 0,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title_3.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title_3",
             },
             {
                 key: "Img_ma",
@@ -15431,7 +15431,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Distortion_RotationSpeed: 0,
                     GlowColor: [0.233614, 0.24763, 1, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title_2.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title_2",
             },
             {
                 key: "Img_bg",
@@ -15461,7 +15461,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MaskUV: [1, 1, 0, 0.2],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title_5.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title_5",
             },
             {
                 key: "Img_huakuang",
@@ -15504,7 +15504,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MaskUV: [1, 1, 0, 0.2],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_PersonalInfo_Title_4.0",
+                material: "/Game/UI/Materials/MM/M_PersonalInfo_Title_4",
             },
             {
                 key: "zuohuo",
@@ -15575,7 +15575,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "long_wenzi",
@@ -15646,7 +15646,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "zuoxuan",
@@ -15694,7 +15694,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00",
             },
             {
                 key: "bg_glow_1",
@@ -15763,7 +15763,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00",
             },
             {
                 key: "youyi",
@@ -15814,7 +15814,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
             {
                 key: "youxuan",
@@ -15862,7 +15862,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00",
             },
             {
                 key: "youhuo",
@@ -15933,7 +15933,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
         ],
         animations: {
@@ -16282,7 +16282,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     AddTexColor: [0.275761, 0.400488, 1, 1],
                     MainColor: [0.262841, 0.418989, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add",
             },
             {
                 key: "Image_3S",
@@ -16353,7 +16353,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "VX_Glow",
@@ -16476,7 +16476,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [0.358804, 0.497998, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "Image_WorldText",
@@ -16797,7 +16797,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     AddTexColor: [0.275761, 0.400488, 1, 1],
                     MainColor: [0.55362, 0.830758, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add",
             },
             {
                 key: "Image_3S",
@@ -16868,7 +16868,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "VX_Glow",
@@ -16991,7 +16991,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [0.358804, 0.497998, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "Image_WorldText",
@@ -17773,7 +17773,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     RefractionDepthBias: 0,
                     MainColor: [1.331101, 1.052083, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "Image_Smoke_1",
@@ -17844,7 +17844,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "Image_Smoke",
@@ -17955,7 +17955,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1.036883, 0.635138, 2, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add",
             },
             {
                 key: "VX_BgGlow",
@@ -18040,7 +18040,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     AddTexColor: [0.275761, 0.400488, 1, 1],
                     MainColor: [1.036883, 0.635138, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add",
             },
             {
                 key: "Image_Bg",
@@ -18096,7 +18096,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Opacity: 1,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_RandomFlash.0",
+                material: "/Game/UI/Materials/MM/M_RandomFlash",
             },
             {
                 key: "Image_3S",
@@ -18240,7 +18240,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1.845014, 1.163288, 2, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "Image_3Sroke",
@@ -18320,7 +18320,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Distortion_RotationSpeed: 0,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "Image_Sword",
@@ -18431,7 +18431,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add",
             },
             {
                 key: "Image_Starglow",
@@ -18481,7 +18481,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
         ],
         animations: {
@@ -18852,7 +18852,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     AddTexColor: [0.275761, 0.400488, 1, 1],
                     MainColor: [0.714227, 0.937092, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add",
             },
             {
                 key: "Image_Dust",
@@ -18933,7 +18933,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     RefractionDepthBias: 0,
                     MainColor: [1.083333, 1.265483, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "Image_Smoke",
@@ -19004,7 +19004,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "Image_Bg",
@@ -19169,7 +19169,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [0.401042, 0.722896, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "Image_Sword",
@@ -19280,7 +19280,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add",
             },
             {
                 key: "Image_3Sroke",
@@ -19360,7 +19360,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Distortion_RotationSpeed: 0,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "Image_Starglow",
@@ -19410,7 +19410,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "Image_Star",
@@ -19445,7 +19445,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Opacity: 1,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/M_RandomFlash.0",
+                material: "/Game/UI/Materials/MM/M_RandomFlash",
             },
         ],
         animations: {
@@ -20296,7 +20296,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_BasicVX01",
             },
             {
                 key: "eye_1",
@@ -20338,7 +20338,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Color1: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_FlipBook.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_FlipBook",
             },
             {
                 key: "bg_1",
@@ -20450,7 +20450,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     RefractionDepthBias: 0,
                     MainColor: [1, 1, 1, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_02_M2.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_02_M2",
             },
             {
                 key: "VX_Swep2",
@@ -20520,7 +20520,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     RefractionDepthBias: 0,
                     MainColor: [8.553504, 3.474808, 10, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_02_M2.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_02_M2",
             },
             {
                 key: "VX_EF4",
@@ -20591,7 +20591,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
         ],
         animations: {
@@ -20927,7 +20927,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "Image_Smoke2",
@@ -21038,7 +21038,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.216954, 0.416352, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add",
             },
             {
                 key: "Image_Dust8",
@@ -21119,7 +21119,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     RefractionDepthBias: 0,
                     MainColor: [1.331101, 1.052083, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "Image_Dust4",
@@ -21204,7 +21204,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     AddTexColor: [0.275761, 0.400488, 1, 1],
                     MainColor: [2, 2, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add",
             },
             {
                 key: "Image_3S6",
@@ -21275,7 +21275,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "Image_3S_Add5",
@@ -21355,7 +21355,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Distortion_RotationSpeed: 0,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "Image_3S_glow3",
@@ -21478,7 +21478,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1.845014, 1.163288, 2, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "Image_3Sroke",
@@ -21587,7 +21587,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
             {
                 key: "X2",
@@ -21650,7 +21650,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
             {
                 key: "X3",
@@ -21713,7 +21713,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
         ],
         animations: {
@@ -22048,7 +22048,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "Image_Smoke2",
@@ -22159,7 +22159,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.216954, 0.416352, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add",
             },
             {
                 key: "Image_Dust8",
@@ -22240,7 +22240,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     RefractionDepthBias: 0,
                     MainColor: [1.331101, 1.052083, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "Image_Dust4",
@@ -22325,7 +22325,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     AddTexColor: [0.275761, 0.400488, 1, 1],
                     MainColor: [2, 2, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add",
             },
             {
                 key: "Image_3S6",
@@ -22396,7 +22396,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_04_Dist_D",
             },
             {
                 key: "Image_3S_Add5",
@@ -22476,7 +22476,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     Distortion_RotationSpeed: 0,
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "Image_3S_glow3",
@@ -22599,7 +22599,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1.845014, 1.163288, 2, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic.0",
+                material: "/Game/UI/WBP/Common/VX/UIVX/Material/MM/M_UIBasic",
             },
             {
                 key: "Image_3Sroke",
@@ -22708,7 +22708,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
             {
                 key: "X2",
@@ -22771,7 +22771,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
             {
                 key: "X3",
@@ -22834,7 +22834,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
         ],
         animations: {
@@ -23674,7 +23674,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.216954, 0.416352, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add",
             },
             {
                 key: "Image_Dust8",
@@ -23755,7 +23755,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     RefractionDepthBias: 0,
                     MainColor: [1.331101, 1.052083, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "Image_Dust4",
@@ -23840,7 +23840,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     AddTexColor: [0.275761, 0.400488, 1, 1],
                     MainColor: [2, 2, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add",
             },
             {
                 key: "Image_Baby",
@@ -23891,7 +23891,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
             {
                 key: "Image_KATYA",
@@ -24023,7 +24023,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
             {
                 key: "Image_DoubleStar",
@@ -24095,7 +24095,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_Waver.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_Waver",
             },
             {
                 key: "Image_3S6",
@@ -24201,7 +24201,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "Image_XGlow1_1",
@@ -24251,7 +24251,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "Image_XGlow2_1",
@@ -24301,7 +24301,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "Image_XGlow2",
@@ -24351,7 +24351,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "VX_Par8",
@@ -24439,7 +24439,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
             {
                 key: "X2",
@@ -24502,7 +24502,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
             {
                 key: "X3",
@@ -24565,7 +24565,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
         ],
         animations: {
@@ -25040,7 +25040,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [2, 0.216954, 0.416352, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_09_M2_RGB_Dist_D_Add",
             },
             {
                 key: "Image_Dust8",
@@ -25121,7 +25121,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     RefractionDepthBias: 0,
                     MainColor: [1.331101, 1.052083, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_05_M_Dist_D",
             },
             {
                 key: "Image_Dust4",
@@ -25206,7 +25206,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     AddTexColor: [0.275761, 0.400488, 1, 1],
                     MainColor: [2, 2, 2, 1],
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_07_M_RGB_Dist_Add",
             },
             {
                 key: "Image_X1",
@@ -25290,7 +25290,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
             {
                 key: "Image_3S6",
@@ -25368,7 +25368,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "Image_XGlow1_1",
@@ -25418,7 +25418,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "Image_XGlow2_1",
@@ -25468,7 +25468,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "Image_XGlow2",
@@ -25518,7 +25518,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_00_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_00_SF",
             },
             {
                 key: "VX_Par8",
@@ -25606,7 +25606,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
             {
                 key: "X2",
@@ -25669,7 +25669,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
             {
                 key: "X3",
@@ -25732,7 +25732,7 @@ export const titleFrames: Record<string, TitleFrameDef> = {
                     MainColor: [1, 1, 1, 1],
                     RefractionDepthBias: 0,
                 },
-                material: "EM/Content/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF.0",
+                material: "/Game/UI/Materials/MM/UIBasic/M_UIBase_03_M_RGB_SF",
             },
         ],
         animations: {

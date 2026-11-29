@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
-import type { GlbDocument } from "../../apps/web/src/utils/skin-model-glb"
+import type { GlbDocument, GltfMaterial } from "../../apps/web/src/utils/skin-model-glb"
 import { averageAlpha, cutoutBaseNames, optimizeGlb } from "./optimize"
 
-function triangleDocument() {
+function triangleDocument(): GlbDocument {
     const vertices = 3
     const positions = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0])
     const uvs = new Float32Array(vertices * 2).fill(0.5)
@@ -57,6 +57,11 @@ function triangleDocument() {
             ],
             nodes: [],
             scenes: [{ nodes: [] }],
+            skins: [],
+            textures: [],
+            images: [],
+            samplers: [],
+            animations: [],
             scene: 0,
         },
         binary,
@@ -79,7 +84,8 @@ describe("skin GLB optimization", () => {
         expect(mask.componentType).toBe(5121)
         expect(mask.normalized).toBe(true)
         const view = document.json.bufferViews[mask.bufferView]
-        const bytes = document.binary.subarray(view.byteOffset, view.byteOffset + view.byteLength)
+        const start = view.byteOffset ?? 0
+        const bytes = document.binary.subarray(start, start + view.byteLength)
         expect(Array.from(bytes.subarray(0, 4))).toEqual([255, 128, 64, 255])
         expect(primitive.attributes.COLOR_0).not.toBe(4)
     })
@@ -249,7 +255,7 @@ describe("cutout base detection", () => {
                     },
                     { name: "MI_Shadow", extras: { dnaColorize: { kind: "shadow", textures: {} } } },
                     { name: "MI_Eye", extras: { dnaColorize: { kind: "eye", parent: "M_Player_Eye_V14.0", textures: { 颜色贴图: 4 } } } },
-                ],
+                ] as GltfMaterial[],
                 bufferViews: [],
                 accessors: [],
                 meshes: [],

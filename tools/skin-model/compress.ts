@@ -153,8 +153,8 @@ function dropWeapon(document: GlbDocument, dropMaterials: Set<string>) {
     const materialRemap = new Map<number, number>()
     const keptMaterials: GltfMaterial[] = []
     for (const [index, material] of (json.materials ?? []).entries()) {
-        if (dropMaterials.has(material.name)) {
-            removedMaterials.push(material.name)
+        if (dropMaterials.has(material.name ?? "")) {
+            removedMaterials.push(material.name ?? "")
             continue
         }
         materialRemap.set(index, keptMaterials.length)
@@ -218,7 +218,7 @@ function dropWeapon(document: GlbDocument, dropMaterials: Set<string>) {
     const keptImages: GltfImage[] = []
     for (const [index, image] of (json.images ?? []).entries()) {
         if (/Sword_Shezui/.test(image.name ?? "")) {
-            removedImages.push(image.name)
+            removedImages.push(image.name ?? "")
             droppedSources.add(index)
             continue
         }
@@ -266,7 +266,7 @@ async function reencodeTextures(
         const view = json.bufferViews[image.bufferView!]
         const start = view.byteOffset ?? 0
         const source = binary.subarray(start, start + view.byteLength)
-        const kind = kinds.get(image.name) ?? "color"
+        const kind = kinds.get(image.name ?? "") ?? "color"
         const spec = budget[kind]
         let output = source
         try {
@@ -287,7 +287,7 @@ async function reencodeTextures(
             output = source
         }
         encoded.push(output)
-        report.push({ name: image.name, kind, before: source.length, after: output.length })
+        report.push({ name: image.name ?? "", kind, before: source.length, after: output.length })
     }
     // 贴图统一放到二进制开头，bufferViews 前 N 项与 images 一一对应
     json.bufferViews = []
@@ -357,7 +357,12 @@ async function compressPrimitive(
 
     let before = indexAccessor.count * (COMPONENT_SIZE[indexAccessor.componentType] ?? 4)
     let after = 0
-    const encodedIndex = await MeshoptEncoder.encodeGltfBuffer(index, index.length, 4, "TRIANGLES")
+    const encodedIndex = await MeshoptEncoder.encodeGltfBuffer(
+        new Uint8Array(index.buffer, index.byteOffset, index.byteLength),
+        index.length,
+        4,
+        "TRIANGLES"
+    )
     after += encodedIndex.byteLength
     const indexView = pushCompressedView(document, encodedIndex, { count: index.length, byteStride: 4, mode: "TRIANGLES" })
     const attributes: Record<string, number> = {}

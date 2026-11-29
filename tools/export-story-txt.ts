@@ -452,7 +452,9 @@ function buildQuestTxt(): string {
  * @returns 剧情行
  */
 function extractPartyTopicDialogueLines(partyTopic: PartyTopic): string[] {
-    return buildDialogueChain(partyTopic.dialogues ?? []).map(chainItem => formatDialogueLine(chainItem.dialogue))
+    // 媒体标记（BGM 起止等）混排在对话列表里，不是台词，文本导出直接滤掉
+    const dialogues = (partyTopic.dialogues ?? []).filter((item): item is Dialogue => !("type" in item))
+    return buildDialogueChain(dialogues).map(chainItem => formatDialogueLine(chainItem.dialogue))
 }
 
 /**
@@ -563,7 +565,7 @@ function buildCharTxt(): string {
 function buildWeaponParagraph(weapon: Weapon): string {
     const lines: string[] = []
     const leveledWeapon = new LeveledWeaponClass(weapon, 5, 80)
-    const refineDesc = weapon.熔炼?.[5] ?? weapon.熔炼?.[weapon.熔炼.length - 1]
+    const refineDesc = formatParamText(weapon.熔炼, 5)
 
     lines.push(`武器: ${toPlainStoryText(weapon.名称)}`)
     lines.push(`简介: ${toPlainStoryText(weapon.描述)}`)
@@ -627,7 +629,9 @@ function buildModTypeText(mod: Mod): string {
         segments.push(`${toPlainStoryText(mod.属性)}属性`)
     }
     if (mod.限定) {
-        segments.push(toPlainStoryText(mod.限定))
+        // 限定为数字时是角色 id，展示角色名而不是裸 id
+        const limited = typeof mod.限定 === "number" ? (charData.find(char => char.id === mod.限定)?.名称 ?? String(mod.限定)) : mod.限定
+        segments.push(toPlainStoryText(limited))
     }
 
     return segments.join("/")

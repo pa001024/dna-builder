@@ -21,11 +21,11 @@ describe("incremental publishing", () => {
     })
 
     it("skips a model whose content is unchanged", () => {
-        expect(needsPublish(entry, { ...entry, id: "110201", file: "110201.glb", builtAt: "" })).toBe(false)
+        expect(needsPublish(entry, { ...entry, name: "110201", file: "110201.glb", builtAt: "" })).toBe(false)
     })
 
     it("republishes when the hash or the size changes", () => {
-        const previous = { ...entry, id: "110201", file: "110201.glb", builtAt: "" }
+        const previous = { ...entry, name: "110201", file: "110201.glb", builtAt: "" }
         expect(needsPublish({ ...entry, hash: "ffffffff" }, previous)).toBe(true)
         expect(needsPublish({ ...entry, bytes: 2048 }, previous)).toBe(true)
     })

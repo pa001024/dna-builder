@@ -3,12 +3,15 @@
 import { createHash } from "node:crypto"
 import { copyFile, mkdir, readdir, readFile, stat } from "node:fs/promises"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 
-const DATASET_ROOT = path.resolve("..", "dna-voice-dataset")
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+const DATASET_ROOT = process.env.AUDIO_IMPORT_DATASET ?? path.resolve(REPO_ROOT, "..", "dna-voice-dataset")
 const SOURCE_EVENT_ROOT = path.join(DATASET_ROOT, "EM/Content/Asset/Audio/FMOD/Events/bgm")
 const SOURCE_LOG_PREFIX = SOURCE_EVENT_ROOT.replaceAll("\\", "/")
-const LOG_DIRECTORY = path.resolve("..", "dna-unpack", "Fmodel", "Output", "Logs")
-const MUSIC_DATA_PATH = path.resolve("..", "DuetNightAbyssData2", "final", "i18n", "cn", "Music.json")
+const LOG_DIRECTORY = process.env.AUDIO_IMPORT_LOGS ?? path.resolve(REPO_ROOT, "..", "dna-unpack", "Fmodel", "Output", "Logs")
+const MUSIC_DATA_PATH =
+    process.env.AUDIO_IMPORT_MUSIC_JSON ?? path.resolve(REPO_ROOT, "..", "DuetNightAbyssData2", "final", "i18n", "cn", "Music.json")
 const WRITE_MODE = Bun.argv.includes("--write")
 
 interface MusicRow {

@@ -68,9 +68,10 @@ bun i18n check [--json] [--locale-gap]   # 扫描代码静态引用但 zh-CN 未
 ```
 
 写命令（`add` / `rm` / `import` / `export`）自带跨进程文件锁（`.tmp/i18n.lock`，默认 60s 超时）与
-「同目录临时文件 + rename」原子写，多个进程可并发调用；读命令（`get` / `find` / `ref` / `langs` / `check`）不加锁。
-无锁读只保证单个文件「整旧或整新」：多文件提交期间，可能读到不同 locale 的新旧混合快照。
-该锁只覆盖 `bun i18n`；其它直接写 `translation.json` 的工具（如 `tools/import-attr-i18n.ts`）暂不参与（后续项）。
+「同目录临时文件 + rename」原子写，多个进程可并发调用——并发时按锁串行执行，不需要手动错开；
+读命令（`get` / `find` / `ref` / `langs` / `check`）不加锁。无锁读只保证单个文件「整旧或整新」：
+多文件提交期间，可能读到不同 locale 的新旧混合快照。该锁只覆盖 `bun i18n`；其它直接写
+`translation.json` 的工具（如 `tools/import-attr-i18n.ts`）暂不参与（后续项）。
 
 ## 键的两种形式（决定 add 怎么写）
 

@@ -30,7 +30,17 @@ AGENTS.md 的细节展开，覆盖「增量 lint」与「SSG 预渲染」两套�
     声明扩充的普通源文件（如 CharBuildView.vue、store/db.ts）改到声明以外的代码不算变更，仍走增量；
 - mtime 指纹与依赖图缓存在 `.tmp/lint-cache.json`，**仅检查通过才写入**。文件集 = tsconfig include
   内的文件 **+ 数据文件**（它们被 tsconfig exclude，但通过 import 参与 program——旧版只改数据文件时
-  类型检查会被整体跳过、下游类型陈旧，现版本已修复：数据文件改动会真查并传播到全部引用方）；
+  类型检查会被整体跳过、下游类型陈旧，现版本已修复：数据文件改动会真查并传播到全部引用方）
+  **+ tools 下的 .ts**（仓库级脚本，见下）；
+- **tools program**：`tools/**/*.ts` 不进 Web program（口径不同：根 tsconfig 的 `types: ["bun-types"]`、
+  lib ESNext 无 DOM），任一 tools 文件的 import 前向闭包命中改动路径时与主 program **并行**检查
+  （约 4s，与主 program 的 10s 重叠）。只挂 data-mapper、不挂 vue-mapper——依赖链里的 `.vue` 无法解析
+  是已知弱化（`tools/agent-exec.ts` 引 web 模块的类型面弱化），换来 tools program 不付 vue codegen
+  成本。诊断只展示 `tools/` 根文件：主 program 排除 `tools/` 前缀（data 测试会 import tools 把它们
+  带进主 program 闭包，但没有 bun-types 时全是假错误），tools program 排除其闭包内 web/data 的范围外
+  噪音（无 DOM lib 口径下的必然产物，那些文件由主 program 负责）。纯数据值变的最小快径不触发
+  tools 检查（类型面不变）。临时配置 `tsconfig.tools.<pid>.json` 与主配置同目录同生命周期；
+  根 `tsconfig.json` 已进指纹清单，改它会整体失效缓存；
 - `--full` / `pnpm lint:full` 走真 vue-tsc CLI 全量（不裁剪任何文件），是唯一覆盖数据体错误检查的
   最终真相；`pnpm lint:tsc` 只跑真 vue-tsc 类型检查（调试/对比用）。
 
@@ -44,7 +54,8 @@ bug（新 codegen 下 vue-tsc 同样报出，旧 pin 漏报），约 26 条是 T
 `lint:full` 仍是兜底真相。全局指令的类型注册放在 `apps/web/src/types/global-directives.d.ts`
 （`declare module "vue"` 增补 `GlobalDirectives`；文件必须含顶层 `export {}` 使其成为模块，
 否则会遮蔽整个 vue 模块。另注意不能在增补内部 `import("vue")` 自引用，同理致命）。
-输出解析、根过滤与虚拟诊断识别的单测在 `tools/tsc-rs-output.test.ts`。
+输出解析、根过滤、虚拟诊断识别与 tools program 相关纯函数（`computeToolsAffected` /
+`prepareToolsTscRsConfig`）的单测在 `tools/tsc-rs-output.test.ts`。
 
 ## SSG 预渲染（仅网页版）
 

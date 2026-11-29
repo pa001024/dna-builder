@@ -237,7 +237,9 @@ export function cutoutBaseNames(document: GlbDocument): Set<string> {
         if (!silk && !eye && !(data.parent ?? "").includes("M_Player_Wing_ShopSkin")) continue
         const texture = data.textures?.时装BaseClor ?? data.textures?.颜色贴图
         if (texture === undefined) continue
-        const image = document.json.images?.[document.json.textures?.[texture]?.source]
+        const source = document.json.textures?.[texture]?.source
+        if (source === undefined) continue
+        const image = document.json.images?.[source]
         if (image?.name) names.add(image.name)
     }
     return names
@@ -318,7 +320,7 @@ export async function optimizeGlb(document: GlbDocument, options: OptimizeOption
             const triangles = primitive.indices === undefined ? 0 : indices(source, primitive.indices).length / 3
             let result: Simplification | undefined
             const meshRatio = options.simplifyRatios?.[mesh.name ?? ""] ?? ratio
-            const material = document.json.materials?.[primitive.material]?.name ?? ""
+            const material = primitive.material === undefined ? "" : (document.json.materials?.[primitive.material]?.name ?? "")
             if (meshRatio < 1 && !options.simplifySkip?.(mesh.name ?? "", material))
                 result = await simplify(source, primitive, meshRatio, options.simplifyError ?? 0.005)
             const attributes: Record<string, number> = {}
@@ -385,7 +387,7 @@ export async function optimizeGlb(document: GlbDocument, options: OptimizeOption
     }
     for (const animation of document.json.animations ?? []) {
         for (const sampler of animation.samplers) {
-            for (const key of ["input", "output"]) {
+            for (const key of ["input", "output"] as const) {
                 const accessor = sampler[key]
                 if (accessor === undefined) continue
                 const meta = accessors[accessor]

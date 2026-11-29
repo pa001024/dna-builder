@@ -1,27 +1,17 @@
 import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import path from "node:path"
-import { fileURLToPath, pathToFileURL } from "node:url"
+import { pathToFileURL } from "node:url"
+import { resolveUpstreamI18nRoot, resolveUpstreamRoot } from "../upstream"
 import { type DnaSeasonSource, normalizeCharIds } from "./derive"
 import { buildSpawnUnits } from "./spawn"
 
-const TOOLS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-const REPO_ROOT = path.resolve(TOOLS_ROOT, "..")
-
 /**
- * 上游仓库根：`--upstream` > `.env` 的 DNA_UPSTREAM > 同级 `../DuetNightAbyssData2`。
- * 与 `tools/import-i18n-data.ts` 口径一致。低于 1.8 的 `-v` 历史版本没有 DNASeason*.json，
+ * 上游仓库根（解析口径见 tools/upstream.ts）。低于 1.8 的 `-v` 历史版本没有 DNASeason*.json，
  * 这 4 个模块在 `index.ts` 里直接跳过，不会走到本模块读取最新 Lua。
  */
-function resolveUpstreamRoot(): string {
-    const argv = process.argv
-    const index = argv.indexOf("--upstream")
-    const configured = index >= 0 ? argv[index + 1] : process.env.DNA_UPSTREAM
-    return configured ? path.resolve(configured) : path.resolve(REPO_ROOT, "..", "DuetNightAbyssData2")
-}
-
-const UPSTREAM_ROOT = resolveUpstreamRoot()
-const I18N_ROOT = process.env.DNA_UPSTREAM_I18N ? path.resolve(process.env.DNA_UPSTREAM_I18N) : path.join(UPSTREAM_ROOT, "final", "i18n")
+const UPSTREAM_ROOT = resolveUpstreamRoot(process.argv)
+const I18N_ROOT = resolveUpstreamI18nRoot(UPSTREAM_ROOT)
 
 async function readJson(name: string): Promise<Record<string, any>> {
     const filePath = path.join(I18N_ROOT, "cn", `${name}.json`)

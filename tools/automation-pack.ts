@@ -301,9 +301,15 @@ export function findUnresolvedComponents(js: string): string[] {
     return [...names].sort()
 }
 
+/** @vue/compiler-sfc 的最小结构类型：pnpm 下它不作为根依赖解析，运行时从 .pnpm 定位后 require。 */
+interface CompilerSfcMinimal {
+    parse(source: string, options: { filename: string }): { descriptor: unknown; errors: unknown[] }
+    compileScript(descriptor: unknown, options: { id: string; inlineTemplate: boolean }): { content: string }
+}
+
 /** 编译 settings.vue 为可打包的 JS 模块（render 函数内联）。 */
 export function compileSettingsVue(compilerPath: string, pluginDir: string, source: string, filename: string): string {
-    const { parse, compileScript } = require(compilerPath) as typeof import("@vue/compiler-sfc")
+    const { parse, compileScript } = require(compilerPath) as CompilerSfcMinimal
     const { descriptor, errors } = parse(source, { filename })
     if (errors.length > 0) throw new Error(`SFC 解析失败: ${errors.map(e => String(e)).join("; ")}`)
     const compiled = compileScript(descriptor, { id: `dob-${filename.replace(/[^a-z0-9]/gi, "")}`, inlineTemplate: true })
@@ -366,6 +372,20 @@ export async function buildPlugin(rootDir: string, plugin: PluginInfo, workDir: 
     }
     const entryPath = path.join(pluginWorkDir, "entry.ts")
     fs.writeFileSync(entryPath, renderVirtualEntry(pluginDir, plugin, compiledSettingsPath))
+    // Bun.build 的 alias 选项在类型与运行时都不存在（1.4.x 实测被静默忽略），
+    // 别名解析必须用 BunPlugin 实现——@pa001024/mihome-api 不在 node_modules，离了它整个插件打不出包。
+    const aliasTargets: Record<string, string> = {
+        "@dob/host": path.join(rootDir, "apps", "web", "src", "automation", "host.ts"),
+        "@pa001024/mihome-api": path.join(rootDir, "packages", "mihome-api", "src", "index.ts"),
+    }
+    const aliasPlugin: Bun.BunPlugin = {
+        name: "dob-plugin-alias",
+        setup(build) {
+            for (const [spec, target] of Object.entries(aliasTargets)) {
+                build.onResolve({ filter: new RegExp(`^${escapeRegExp(spec)}$`) }, () => ({ path: target }))
+            }
+        },
+    }
     const result = await Bun.build({
         entrypoints: [entryPath],
         outdir: pluginWorkDir,
@@ -373,14 +393,11 @@ export async function buildPlugin(rootDir: string, plugin: PluginInfo, workDir: 
         target: "browser",
         minify: true,
         external: [...HOST_MODULES],
-        alias: {
-            "@dob/host": path.join(rootDir, "apps", "web", "src", "automation", "host.ts"),
-            "@pa001024/mihome-api": path.join(rootDir, "packages", "mihome-api", "src", "index.ts"),
-        },
+        plugins: [aliasPlugin],
         naming: "[name].js",
     })
     if (!result.success) {
-        const detail = result.logs.map(log => (typeof log === "string" ? log : (log.text ?? log.message ?? JSON.stringify(log)))).join("\n")
+        const detail = result.logs.map(log => (typeof log === "string" ? log : (log.message ?? JSON.stringify(log)))).join("\n")
         throw new Error(`${plugin.id}: 构建失败\n${detail}`)
     }
     let js = fs.readFileSync(path.join(pluginWorkDir, "entry.js"), "utf8")

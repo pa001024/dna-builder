@@ -10,6 +10,13 @@ function document(): GlbDocument {
             bufferViews: [],
             accessors: [],
             nodes: [{ name: "Root", rotation: [0, 0, 0, 1] }],
+            meshes: [],
+            skins: [],
+            materials: [],
+            textures: [],
+            images: [],
+            samplers: [],
+            animations: [],
             scenes: [{ nodes: [0] }],
             scene: 0,
         },
@@ -39,6 +46,7 @@ function animation(value: number[]): UeAnimation {
 /** 从生成的 accessor 读回四元数。 */
 function readRotation(doc: GlbDocument, accessor: number): number[] {
     const meta = doc.json.accessors[accessor]
+    if (meta.bufferView === undefined) throw new Error("accessor 缺 bufferView")
     const view = doc.json.bufferViews[meta.bufferView]
     const start = view.byteOffset ?? 0
     const view32 = new Float32Array(doc.binary.buffer, doc.binary.byteOffset + start, meta.count * 4)
@@ -86,8 +94,10 @@ describe("UE animation conversion", () => {
         const channels = doc.json.animations![0].channels
         const channel = channels.find((entry: any) => entry.target.path === "translation")
         expect(channel).toBeDefined()
+        if (!channel) throw new Error("translation channel 不存在")
         const accessor = doc.json.animations![0].samplers[channel.sampler].output
         const meta = doc.json.accessors[accessor]
+        if (meta.bufferView === undefined) throw new Error("accessor 缺 bufferView")
         const view = doc.json.bufferViews[meta.bufferView]
         const values = new Float32Array(doc.binary.buffer, doc.binary.byteOffset + (view.byteOffset ?? 0), 3)
         // UE 厘米 → glTF 米，且 y/z 互换：(100,200,300) → (1, 3, 2)

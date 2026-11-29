@@ -12,6 +12,7 @@ import {
     readGlb,
     writeGlb,
 } from "../../apps/web/src/utils/skin-model-glb"
+import { CliSession, resolveFmodelCli, runCliOneShot } from "../fmodel"
 import { parseArgs } from "../models-pack"
 import { appendUeAnimation, readUeAnim } from "./anim"
 import { characterDirectory, readSkinCatalog, type SkinCatalogEntry } from "./catalog"
@@ -56,7 +57,11 @@ if (flags.has("help")) {
 const assets = resolve(options.get("assets") ?? "F:/test/EM")
 const paks = resolve(options.get("paks") ?? assets)
 const lua = resolve(options.get("lua") ?? "E:/dev/DuetNightAbyssData2/Script")
-const cli = resolve(options.get("cli") ?? "D:/dev/fmodel-mcp/Cli/bin/publish/fmodel-cli.exe")
+// 共享层经 FMODEL_CLI 环境变量定位 CLI：--cli 覆盖必须钉进 env，
+// 未指定时走共享探测（env > 仓库同级 fmodel-mcp），旧默认路径与探测结果一致。
+const cliOverride = options.get("cli")
+if (cliOverride) process.env.FMODEL_CLI = resolve(cliOverride)
+const cli = resolve(cliOverride ?? resolveFmodelCli())
 const mappings = resolve(
     options.get("mappings") ?? "D:/dev/dna-unpack/4.27.2-0+++UE4+Release-4.27-EM/Mappings/4.27.2-0+++UE4+Release-4.27-EM.usmap"
 )
@@ -147,137 +152,27 @@ await Bun.write(
 const INVOKE_TIMEOUT_MS = Number(options.get("invoke-timeout") ?? 180_000)
 
 /**
- * 常驻 CLI 会话：`fmodel-cli batch` 一次建好 pak 索引（约 13 秒），
- * 之后从 stdin 逐行收命令、stdout 逐行回 JSON。逐次启动会把这份开销乘以几百倍，
- * 一个皮肤 30 多次调用就要多花 7 分钟。
+ * CLI 调用参数：临时 pak 配置经 FMODEL_MCP_CONFIG 传入，工作目录对准导出缓存。
+ * 会话与一次性调用的共享实现（超时重建、stdout 日志过滤、GBK 兜底解码）见 tools/fmodel.ts。
  */
-class CliSession {
-    private child: ReturnType<typeof Bun.spawn> | undefined
-    private pending: string[] = []
-    private buffer = ""
-    private waiting: { resolve: (line: string) => void; reject: (error: Error) => void } | undefined
+const cliInvokeOptions = { extraEnv: { FMODEL_MCP_CONFIG: config }, cwd: work, timeoutMs: INVOKE_TIMEOUT_MS }
 
-    /** 取当前会话；子进程已退出时重建（CLI 崩溃不该让整批导出失败）。 */
-    private async ensure(): Promise<ReturnType<typeof Bun.spawn>> {
-        if (this.child) return this.child
-        const child = Bun.spawn([cli, "batch"], {
-            cwd: work,
-            env: { ...process.env, FMODEL_MCP_CONFIG: config },
-            stdin: "pipe",
-            stdout: "pipe",
-            stderr: "pipe",
-        })
-        this.child = child
-        this.buffer = ""
-        // 读循环：按行切分，交给等待中的调用方
-        void (async () => {
-            const reader = (child.stdout as ReadableStream<Uint8Array>).getReader()
-            const decoder = new TextDecoder()
-            for (;;) {
-                const { done, value } = await reader.read()
-                if (done) break
-                this.buffer += decoder.decode(value, { stream: true })
-                let index: number
-                while ((index = this.buffer.indexOf("\n")) >= 0) {
-                    const line = this.buffer.slice(0, index)
-                    this.buffer = this.buffer.slice(index + 1)
-                    this.waiting?.resolve(line)
-                    this.waiting = undefined
-                }
-            }
-            this.child = undefined
-            this.waiting?.reject(new Error("fmodel-cli batch session ended"))
-            this.waiting = undefined
-        })()
-        return child
-    }
-
-    /** 在常驻会话里跑一条命令，返回 CLI 输出的那一行 JSON。 */
-    async run(args: string[]): Promise<{ stdout: Uint8Array; stderr: string; code: number }> {
-        const child = await this.ensure()
-        const line = args.join(" ")
-        // 串行化：batch 模式下 stdout 是一行一结果，并发写会错位
-        while (this.pending.length) await new Promise(resolve => setTimeout(resolve, 5))
-        this.pending.push(line)
-        let timer: ReturnType<typeof setTimeout> | undefined
-        const waiter = {
-            resolve: undefined as ((line: string) => void) | undefined,
-            reject: undefined as ((error: Error) => void) | undefined,
-        }
-        try {
-            const response = await new Promise<string>((resolve, reject) => {
-                waiter.resolve = resolve
-                waiter.reject = reject
-                this.waiting = { resolve, reject }
-                void (child.stdin as { write: (text: string) => void }).write(`${line}\n`)
-                // 定时器必须在返回时清掉：Bun 会等未到期的 timer 走完才退出进程，
-                // 漏清会让每条命令都把进程多留 3 分钟。
-                timer = setTimeout(() => {
-                    // 超时后这条命令的响应不会再回来，必须摘掉等待者，
-                    // 否则下一条命令会拿到这条迟到的结果，整个会话就此错位。
-                    if (this.waiting?.resolve === waiter.resolve) this.waiting = undefined
-                    reject(new Error(`fmodel-cli batch timeout: ${args[0]}`))
-                }, INVOKE_TIMEOUT_MS)
-            })
-            return { stdout: new TextEncoder().encode(response), stderr: "", code: 0 }
-        } finally {
-            clearTimeout(timer)
-            if (this.waiting?.resolve === waiter.resolve) this.waiting = undefined
-            this.pending.pop()
-        }
-    }
-
-    /** 关掉常驻会话。 */
-    close(): void {
-        try {
-            this.child?.kill()
-        } catch {}
-        this.child = undefined
-    }
-}
-
-const session = new CliSession()
+/**
+ * 常驻 CLI 会话：`fmodel-cli batch` 一次建好 pak 索引（约 13 秒），逐次启动会把
+ * 这份开销乘以几百倍，一个皮肤 30 多次调用就要多花 7 分钟。
+ */
+const session = new CliSession(cliInvokeOptions)
 
 /** 跑一次 fmodel-cli；常驻会话失败时退回一次性进程（保证单条命令仍能成功）。 */
-async function runCli(args: string[]): Promise<{ stdout: Uint8Array; stderr: string; code: number }> {
+async function runCliJson(commandArgs: string[]): Promise<Record<string, any>> {
     if (!flags.has("no-batch")) {
         try {
-            return await session.run(args)
+            return await session.run(commandArgs)
         } catch {
             session.close()
         }
     }
-    const child = Bun.spawn([cli, ...args], {
-        cwd: work,
-        env: { ...process.env, FMODEL_MCP_CONFIG: config },
-        stdout: "pipe",
-        stderr: "pipe",
-    })
-    const timer = setTimeout(() => {
-        // 卡住的 CLI 必须杀掉，否则整个批量导出会被一个文件拖死
-        try {
-            child.kill("SIGKILL")
-        } catch {}
-    }, INVOKE_TIMEOUT_MS)
-    try {
-        const [stdout, stderr, code] = await Promise.all([
-            new Response(child.stdout).arrayBuffer(),
-            new Response(child.stderr).text(),
-            child.exited,
-        ])
-        return { stdout: new Uint8Array(stdout), stderr, code }
-    } finally {
-        clearTimeout(timer)
-    }
-}
-
-/** 把 CLI 输出解码成字符串：正常情况下是 UTF-8，个别环境下是 GBK，按严格模式依次试。 */
-function decodeOutput(bytes: Uint8Array): string {
-    try {
-        return new TextDecoder("utf-8", { fatal: true }).decode(bytes)
-    } catch {
-        return new TextDecoder("gbk", { fatal: false }).decode(bytes)
-    }
+    return runCliOneShot(commandArgs, cliInvokeOptions)
 }
 
 const CACHED_EXTENSIONS: Record<string, string> = {
@@ -305,15 +200,14 @@ async function invoke(command: string, path: string) {
     let lastError = ""
     // 卡死或崩溃各重试一次：这类失败多为 CLI 内部瞬时问题，重跑通常就好
     for (let attempt = 0; attempt < 2; attempt++) {
-        const { stdout, stderr, code } = await runCli([command, path])
-        const text = decodeOutput(stdout)
-        const result = JSON.parse(text.trim().split("\n").at(-1) || "{}")
-        if (!code && result.ok) {
+        try {
+            const result = await runCliJson([command, path])
             if (result.outputPath) result.outputPath = unwrapOutput(result.outputPath)
             if (result.savedPath) result.savedPath = unwrapOutput(result.savedPath)
             return result
+        } catch (error) {
+            lastError = error instanceof Error ? error.message : String(error)
         }
-        lastError = result.error ?? stderr.trim() ?? `exit ${code}`
     }
     throw new Error(`${command} ${path}: ${lastError}`)
 }
@@ -327,24 +221,23 @@ function unwrapOutput(path: string) {
     return candidates.at(-1) ?? path
 }
 
-/** 游戏数据表读取（输出是 GBK，统一转成字符串）。 */
+/** 游戏数据表读取。 */
 async function readTable(path: string): Promise<Record<string, any>> {
-    const { stdout, stderr, code } = await runCli(["read", path.replace(/^\/Game\//, "EM/Content/")])
-    if (code) throw new Error(`read ${path}: ${stderr}`)
-    const result = JSON.parse(decodeOutput(stdout).trim().split("\n").at(-1) ?? "{}")
-    if (!result.ok) throw new Error(`read ${path}: ${result.error}`)
+    const result = await runCliJson(["read", path.replace(/^\/Game\//, "EM/Content/")])
     return result.objects[0].Rows ?? {}
 }
 
-/** 用 glob 搜索资产，返回第一个匹配的 `/Game/...` 包路径。 */
 /** 按 glob 搜资产：优先匹配角色目录的结果，避免同名材质撞到别的角色。 */
 async function searchAsset(pattern: string, preferDir?: string): Promise<string | undefined> {
-    const { stdout, code } = await runCli(["search", pattern, "50"])
-    if (code) return undefined
-    const result = JSON.parse(decodeOutput(stdout).trim().split("\n").at(-1) ?? "{}")
-    const matches = (result.matches ?? []).filter((path: string) => path.endsWith(".uasset"))
+    let result: Record<string, any>
+    try {
+        result = await runCliJson(["search", pattern, "50"])
+    } catch {
+        return undefined
+    }
+    const matches = ((result.matches as string[] | undefined) ?? []).filter(path => path.endsWith(".uasset"))
     // 同名材质在不同角色下都存在，先挑落在当前角色目录里的那个
-    const match = (preferDir && matches.find((path: string) => path.includes(`/${preferDir}/`))) || matches[0]
+    const match = (preferDir && matches.find(path => path.includes(`/${preferDir}/`))) || matches[0]
     return match ? `/${match.replace(/^EM\/Content\//, "Game/").replace(/\.uasset$/, "")}` : undefined
 }
 
@@ -383,13 +276,14 @@ async function resolveMeshPaths(path: string, entry: SkinCatalogEntry): Promise<
     // 名字形如 `QNF_SP17_Body_SM`：退到同前缀的 `QNF_SP17_Part*_SM`
     const prefix = name.replace(/Body_SM$/, "")
     if (prefix !== name) {
-        const { stdout, code } = await runCli(["search", `**/${prefix}Part*_SM.uasset`, "50"])
-        if (!code) {
-            const result = JSON.parse(decodeOutput(stdout).trim().split("\n").at(-1) ?? "{}")
-            const matches = (result.matches ?? [])
-                .filter((item: string) => item.endsWith(".uasset") && (!folder || item.includes(`/${folder}/`)))
-                .map((item: string) => `/${item.replace(/^EM\/Content\//, "Game/").replace(/\.uasset$/, "")}`)
+        try {
+            const result = await runCliJson(["search", `**/${prefix}Part*_SM.uasset`, "50"])
+            const matches = ((result.matches as string[] | undefined) ?? [])
+                .filter(item => item.endsWith(".uasset") && (!folder || item.includes(`/${folder}/`)))
+                .map(item => `/${item.replace(/^EM\/Content\//, "Game/").replace(/\.uasset$/, "")}`)
             if (matches.length) return matches
+        } catch {
+            // 搜索失败按无替代处理，原样返回
         }
     }
     return [path]

@@ -14,11 +14,11 @@
  *      落到 `public/imgs/titleframe/`；
  *   5. 产出 `src/utils/title-frame/title-frame.generated.ts`。
  *
- * 前置条件（可用环境变量覆盖）：
+ * 前置条件（可用环境变量覆盖；默认按仓库同级目录盘符无关探测）：
  *   FMODEL_CLI        fmodel-cli.exe 路径
- *   TITLE_FRAME_LUA   反编译后的 TitleFrame.lua 路径
+ *   TITLE_FRAME_LUA   反编译后的 TitleFrame.lua 路径（同级 dna-unpack/lua 副本，其次上游 Script/Datas）
  *   TITLE_FRAME_CACHE CLI 原始输出的缓存目录（默认 .tmp/titleframe-cache）
- *   TITLE_FRAME_EXPORTS  FModel 导出根目录（默认 D:/dev/dna-unpack/Fmodel/Output/Exports）
+ *   TITLE_FRAME_EXPORTS  FModel 导出根目录（同级 dna-unpack/Fmodel/Output/Exports）
  *
  * 资产优先从导出目录里的本地 .uasset 读（read-file / inspect-file / export-tex-file），
  * 只有本地没有该包时才回退到 pak（read / inspect / export-tex）。新客户端资产常常
@@ -31,7 +31,6 @@
  *   bun tools/import-title-frame.ts --probe        # 只打印材质解析结果，不落盘
  */
 
-import { spawnSync } from "node:child_process"
 import fs from "node:fs"
 import path from "node:path"
 import type {
@@ -47,6 +46,7 @@ import type {
     TitleFrameTransformCurves,
 } from "../apps/web/src/utils/title-frame/title-frame"
 import { TITLE_FONT_LINE_RATIO, unionBounds } from "../apps/web/src/utils/title-frame/title-frame"
+import { collectProjectRootAliases, getArgValue, resolveDevSibling, resolveFmodelCli, runCliOneShotSync } from "./fmodel"
 import { normalizeFrameAnimationLabel, parseUiFrameEntries, type UiFrameEntry } from "./import-ui-frame-lib"
 import { additivePng } from "./ui-frame-alpha"
 
@@ -57,9 +57,21 @@ const FRAME_LABEL = IS_HEAD_FRAME ? "头像框" : "称号框"
 const FRAME_DIR = `${FRAME_KIND}frame`
 const IMAGE_DIR = IS_HEAD_FRAME ? "headframe/dynamic" : FRAME_DIR
 const ENV_PREFIX = IS_HEAD_FRAME ? "HEAD_FRAME" : "TITLE_FRAME"
-const CLI = process.env.FMODEL_CLI ?? "D:/dev/fmodel-mcp/Cli/bin/publish/fmodel-cli.exe"
-const TITLE_FRAME_LUA =
-    process.env[`${ENV_PREFIX}_LUA`] ?? `D:/dev/dna-unpack/lua/EM/Content/Script/Datas/${IS_HEAD_FRAME ? "HeadFrame" : "TitleFrame"}.lua`
+const CLI = resolveFmodelCli()
+const TITLE_FRAME_LUA = process.env[`${ENV_PREFIX}_LUA`] ?? defaultFrameLua()
+/**
+ * 默认反编译数据表位置：同级 dna-unpack 的 lua 副本优先，其次上游仓库的 Script/Datas。
+ * @returns 存在的 lua 路径；都不存在返回空串（parse 时按缺失报错）
+ */
+function defaultFrameLua(): string {
+    const file = `${IS_HEAD_FRAME ? "HeadFrame" : "TitleFrame"}.lua`
+    return (
+        resolveDevSibling("dna-unpack", "lua", "EM", "Content", "Script", "Datas", file) ??
+        (process.env.DNA_UPSTREAM ? path.join(path.resolve(process.env.DNA_UPSTREAM), "Script", "Datas", file) : undefined) ??
+        resolveDevSibling("DuetNightAbyssData2", "Script", "Datas", file) ??
+        ""
+    )
+}
 const CACHE_DIR = process.env[`${ENV_PREFIX}_CACHE`] ?? path.join(ROOT_DIR, ".tmp", `${FRAME_DIR}-cache`)
 /**
  * FModel 导出根目录：本地 .uasset 现货所在处，结构与游戏内包路径同构。
@@ -83,17 +95,7 @@ const args = process.argv.slice(2)
 const FORCE = args.includes("--force")
 const PROBE = args.includes("--probe")
 
-/**
- * 读取 `--key value` 形式的命令行参数。
- * @param key 参数名
- * @returns 参数值，缺省时 undefined
- */
-function getArgValue(key: string): string | undefined {
-    const index = args.indexOf(key)
-    return index >= 0 ? args[index + 1] : undefined
-}
-
-const onlyFrames = (getArgValue("--frames") ?? "")
+const onlyFrames = (getArgValue(args, "--frames") ?? "")
     .split(",")
     .map(item => item.trim())
     .filter(Boolean)
@@ -105,7 +107,7 @@ const onlyFrames = (getArgValue("--frames") ?? "")
 /**
  * 定位 FModel 导出根目录（其下有 `EM/Content/...`）。
  *
- * 优先级：TITLE_FRAME_EXPORTS / DNA_UNPACK_EXPORTS > 默认 D 盘解包目录 > 仓库同级 dna-unpack。
+ * 优先级：TITLE_FRAME_EXPORTS / DNA_UNPACK_EXPORTS > 同级 dna-unpack（各盘符别名都试）。
  * 都找不到时返回空串，调用方全部回退到 pak 读取。
  *
  * @returns 导出根目录，未找到时为空串
@@ -114,8 +116,7 @@ function resolveExportRoot(): string {
     const override = process.env[`${ENV_PREFIX}_EXPORTS`] ?? process.env.DNA_UNPACK_EXPORTS
     const candidates = [
         override,
-        "D:/dev/dna-unpack/Fmodel/Output/Exports",
-        path.join(ROOT_DIR, "..", "dna-unpack", "Fmodel", "Output", "Exports"),
+        ...collectProjectRootAliases(ROOT_DIR).map(alias => path.join(alias, "..", "dna-unpack", "Fmodel", "Output", "Exports")),
     ].filter((value): value is string => Boolean(value))
     return candidates.find(dir => fs.existsSync(path.join(dir, "EM", "Content"))) ?? ""
 }
@@ -129,21 +130,6 @@ function localUasset(pkg: string): string | null {
     if (!EXPORT_ROOT) return null
     const candidate = `${path.join(EXPORT_ROOT, ...pkg.split("/"))}.uasset`
     return fs.existsSync(candidate) ? candidate : null
-}
-
-/**
- * 调用 fmodel-cli 并解析其 stdout JSON。
- * @param cliArgs 子命令与参数
- * @returns 解析后的 JSON 对象
- */
-function runCli(cliArgs: string[]): Record<string, any> {
-    const result = spawnSync(CLI, cliArgs, { encoding: "utf8", maxBuffer: 512 * 1024 * 1024 })
-    if (result.error) throw result.error
-    const stdout = (result.stdout ?? "").trim()
-    if (!stdout) throw new Error(`fmodel-cli ${cliArgs.join(" ")} 无输出：${result.stderr ?? ""}`)
-    const parsed = JSON.parse(stdout) as Record<string, any>
-    if (parsed.ok !== true) throw new Error(`fmodel-cli ${cliArgs.join(" ")} 失败：${JSON.stringify(parsed).slice(0, 500)}`)
-    return parsed
 }
 
 /**
@@ -169,7 +155,7 @@ function readPackage(pkg: string): Record<string, any>[] {
         return JSON.parse(fs.readFileSync(cacheFile, "utf8"))
     }
     const local = localUasset(pkg)
-    const payload = runCli(local ? ["read-file", local] : ["read", pkg])
+    const payload = runCliOneShotSync(local ? ["read-file", local] : ["read", pkg])
     const objects = payload.objects as Record<string, any>[]
     fs.mkdirSync(CACHE_DIR, { recursive: true })
     fs.writeFileSync(cacheFile, JSON.stringify(objects), "utf8")
@@ -196,7 +182,7 @@ function inspectMaterial(pkg: string): MaterialSummary {
         return JSON.parse(fs.readFileSync(cacheFile, "utf8"))
     }
     const local = localUasset(pkg)
-    const payload = runCli(local ? ["inspect-file", local] : ["inspect", pkg])
+    const payload = runCliOneShotSync(local ? ["inspect-file", local] : ["inspect", pkg])
     const summary = (payload.objects as MaterialSummary[])[0]
     fs.mkdirSync(CACHE_DIR, { recursive: true })
     fs.writeFileSync(cacheFile, JSON.stringify(summary), "utf8")
@@ -226,7 +212,7 @@ function exportTexture(pkg: string): { pngPath: string; width: number; height: n
     let lastError: unknown
     for (const cliArgs of attempts) {
         try {
-            const payload = runCli(cliArgs)
+            const payload = runCliOneShotSync(cliArgs)
             const info = { pngPath: String(payload.outputPath), width: Number(payload.width), height: Number(payload.height) }
             fs.mkdirSync(CACHE_DIR, { recursive: true })
             fs.writeFileSync(cacheFile, JSON.stringify(info), "utf8")
@@ -254,7 +240,7 @@ let cachedExportsRoot: string | null = null
 function bakedPngFallback(pkg: string): { pngPath: string; width: number; height: number } | null {
     try {
         if (!cachedExportsRoot) {
-            cachedExportsRoot = String(runCli(["status"]).outputDir ?? "")
+            cachedExportsRoot = String(runCliOneShotSync(["status"]).outputDir ?? "")
         }
         if (!cachedExportsRoot) return null
         const pngPath = path.join(cachedExportsRoot, `${pkg}.png`)

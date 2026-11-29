@@ -37,7 +37,9 @@ describe("bindToSkeleton", () => {
         const result = bindToSkeleton(document, [bone("Root", -1, [0, 0, 0]), bone("pelvis", 0, [0, 0.8794, 0])])
         expect(result).toEqual({ skins: 1, joints: 2, nodes: 2 })
         expect(document.json.nodes[1].translation).toEqual([0, 0.8794, 0])
-        const accessor = document.json.accessors[document.json.skins[0].inverseBindMatrices]
+        const inverseBindMatrices = document.json.skins[0].inverseBindMatrices
+        if (inverseBindMatrices === undefined) throw new Error("skin 缺 inverseBindMatrices")
+        const accessor = document.json.accessors[inverseBindMatrices]
         const view = document.json.bufferViews[accessor.bufferView!]
         const matrices = new Float32Array(document.binary.buffer, document.binary.byteOffset + (view.byteOffset ?? 0), 32)
         // Root 绑定在原点：逆矩阵是单位阵

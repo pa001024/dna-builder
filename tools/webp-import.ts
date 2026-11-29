@@ -3,6 +3,24 @@
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
+import {
+    buildPakConfig,
+    buildUassetIndex,
+    collectProjectRootAliases,
+    getArgValue,
+    pickUasset,
+    resolveClientRoot,
+    resolveExportRoot,
+    resolveFmodelCli,
+    resolveFmodelConfig,
+    resolveLocalUasset,
+    runCliOneShot,
+    runCliPool,
+    runOneShotPool,
+    stripExtension,
+    toPosix,
+    walkFiles,
+} from "./fmodel"
 import { additivePng } from "./ui-frame-alpha"
 import { collectDnaSeasonImageUrls, compileFilter, matchesFilter, resolveFilterRaw, type SeasonImageSource } from "./webp-import-lib"
 
@@ -24,8 +42,9 @@ import { collectDnaSeasonImageUrls, compileFilter, matchesFilter, resolveFilterR
  * 源优先用导出目录里的本地 .uasset（fmodel-cli `export-tex-file` 直读文件，不读 pak）：
  * 包路径按同名 .uasset 索引反推，产物落回导出目录（与 FModel 界面导出同布局），复跑即命中 PNG 现货。
  * 本地没有 .uasset 时才用同名 PNG 现货；两者都没有按缺失报告。
- * 旧 pak 路径（export-tex 直读、全 pak search）只在显式 `--allow-pak` 时启用，
- * 避免旧版本客户端的 pak 覆盖新客户端资产。
+ * pak 路径（export-tex 直读、全 pak search）只在显式 `--allow-pak` 时启用，
+ * 读的是 `--client` / `.env` 的 `BUST_IMPORT_CLIENT` 指向的新客户端 pak
+ * （与 importdata / bust-import / audio-import 同口径）；没有客户端根时回退 fmodel-mcp 基地配置指向的旧 pak。
  * 编码规则：输出分辨率宽高均 <=256（即 256x256 以内）时用无损压缩，
  * 其余用有损编码（默认质量 90）；例外：bust/ 缩略图强制有损 q90（与现存一致）。
  * 缩放规则：
@@ -144,14 +163,14 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const args = process.argv.slice(2)
 const FORCE = args.includes("--force")
 const DRY_RUN = args.includes("--dry-run")
-const QUALITY = Number(getArgValue("--quality") ?? process.env.WEBP_IMPORT_QUALITY ?? "90")
+const QUALITY = Number(getArgValue(args, "--quality") ?? process.env.WEBP_IMPORT_QUALITY ?? "90")
 /** res 目录图片的最大高度：超出时等比缩小，不放大（默认 128） */
-const RES_MAX_HEIGHT = Number(getArgValue("--res-max-height") ?? process.env.WEBP_IMPORT_RES_MAX_HEIGHT ?? "128")
+const RES_MAX_HEIGHT = Number(getArgValue(args, "--res-max-height") ?? process.env.WEBP_IMPORT_RES_MAX_HEIGHT ?? "128")
 /**
  * 目标相对路径过滤器（正则）：只处理匹配的资源。
  * 数据源版本领先于本地 pak 时，全量跑会为大量尚未落地的资源做无谓的 pak 搜索，按类别导入用它收口。
  */
-const FILTER = resolveFilterRaw(getArgValue("--filter"), process.env.WEBP_IMPORT_FILTER)
+const FILTER = resolveFilterRaw(getArgValue(args, "--filter"), process.env.WEBP_IMPORT_FILTER)
 const { regex: FILTER_REGEX, error: FILTER_ERROR } = compileFilter(FILTER)
 
 /**
@@ -199,19 +218,36 @@ const ROUGE_TALENT_SOURCE_ORDER = ["/dynamic/image/rougelike/", "/dynamic/atlas/
  */
 const FULL_SIZE_RULES: RegExp[] = [/^T_Season_/i]
 
-const dataDir = getArgValue("--data") ?? process.env.WEBP_IMPORT_DATA_DIR ?? path.join(rootDir, "packages", "data")
-const publicImgsDir = getArgValue("--out") ?? process.env.WEBP_IMPORT_OUT ?? path.join(rootDir, "apps", "web", "public", "imgs")
-const sourceRoot = resolveSourceRoot(getArgValue("--source") ?? process.env.WEBP_IMPORT_SOURCE)
+const dataDir = getArgValue(args, "--data") ?? process.env.WEBP_IMPORT_DATA_DIR ?? path.join(rootDir, "packages", "data")
+const publicImgsDir = getArgValue(args, "--out") ?? process.env.WEBP_IMPORT_OUT ?? path.join(rootDir, "apps", "web", "public", "imgs")
+const sourceRoot = resolveSourceRoot(getArgValue(args, "--source") ?? process.env.WEBP_IMPORT_SOURCE)
 /** fmodel-cli 路径：本地 .uasset 解码（export-tex-file）用 */
-const FMODEL_CLI = process.env.FMODEL_CLI ?? "D:/dev/fmodel-mcp/Cli/bin/publish/fmodel-cli.exe"
+const FMODEL_CLI = resolveFmodelCli()
 /** 缺 PNG 时不调 fmodel-cli，只报缺失 */
 const NO_UASSET = args.includes("--no-uasset")
 /** 允许读 pak：export-tex 直读与全 pak search 只在显式开启时使用（默认的本地 .uasset 解码不读 pak） */
 const ALLOW_PAK = args.includes("--allow-pak")
+/**
+ * pak 直读用的临时配置（`--allow-pak` 时惰性构建）：客户端根取 `--client` > `.env` 的
+ * `BUST_IMPORT_CLIENT`（与 importdata / bust-import / audio-import 同口径，resolveClientRoot），
+ * AES key/mappings 复用 fmodel-mcp 基地配置。不指定客户端根时回退基地配置指向的 pak
+ * （通常是旧客户端，可能盖不住新版本资产）。
+ */
+let cachedPakConfig: string | null = null
+function pakConfigEnv(): Record<string, string> | undefined {
+    if (!ALLOW_PAK) return undefined
+    if (cachedPakConfig === null) {
+        const clientRoot = resolveClientRoot(args)
+        cachedPakConfig = clientRoot
+            ? buildPakConfig(path.resolve(clientRoot), resolveFmodelConfig(), path.join(rootDir, ".tmp", "webp-import", "pak-config.json"))
+            : ""
+    }
+    return cachedPakConfig ? { FMODEL_MCP_CONFIG: cachedPakConfig } : undefined
+}
 /** 本地 .uasset 优先于同名 PNG 现货；--no-uasset-first 回退旧的 PNG 优先行为 */
 const UASSET_FIRST = !args.includes("--no-uasset-first")
 /** uasset 并发导出数：batch 会话是串行的，开多个会话并行 */
-const JOBS = Math.max(1, Number(getArgValue("--jobs") ?? process.env.WEBP_IMPORT_JOBS ?? "4") || 4)
+const JOBS = Math.max(1, Number(getArgValue(args, "--jobs") ?? process.env.WEBP_IMPORT_JOBS ?? "4") || 4)
 /**
  * 称号框贴图清单（webp 文件名 → 游戏内包路径），由 tools/import-title-frame.ts 生成。
  *
@@ -219,38 +255,6 @@ const JOBS = Math.max(1, Number(getArgValue("--jobs") ?? process.env.WEBP_IMPORT
  * 必须靠这份清单按“包路径”去导出目录里定位，否则会被报成 349 条缺失里的 73 条。
  */
 const TITLE_FRAME_MANIFEST = path.join(rootDir, "apps", "web", "src", "utils", "title-frame", "title-frame-textures.json")
-
-/**
- * 收集指向项目根目录的所有路径别名。
- *
- * bun 会把 cwd 的 junction/符号链接解析成物理路径（如 D:\dev\dna-builder → E:\dev\dna-builder），
- * 而同级资源目录（dna-unpack）可能只存在于链接形式的盘上。
- * 按各盘符 + 相对路径反查：realpath 回同一物理目录的路径形式都视为项目别名。
- * @param realRoot 项目根目录（bun 解析后的物理路径）
- * @returns 所有指向同一目录的绝对路径（含 realRoot 本身）
- */
-function collectProjectRootAliases(realRoot: string): string[] {
-    const aliases = new Set<string>([realRoot])
-    if (process.platform !== "win32") {
-        return [...aliases]
-    }
-
-    const rel = path.relative(path.parse(realRoot).root, realRoot)
-    for (let code = 65; code <= 90; code++) {
-        const candidate = path.join(`${String.fromCharCode(code)}:\\`, rel)
-        if (candidate.toLowerCase() === realRoot.toLowerCase()) {
-            continue
-        }
-        try {
-            if (fs.realpathSync(candidate).toLowerCase() === realRoot.toLowerCase()) {
-                aliases.add(candidate)
-            }
-        } catch {
-            // 盘符不存在或不可访问，跳过
-        }
-    }
-    return [...aliases]
-}
 
 /**
  * 探测纹理源目录：优先用户显式指定的 1.8 客户端 uasset 树，其次按项目根的所有路径别名
@@ -277,69 +281,12 @@ function resolveSourceRoot(override?: string): string {
 }
 
 /**
- * 解析命令行参数值。
- * @param flag 参数名
- * @returns 参数值；未提供时返回 undefined
- */
-function getArgValue(flag: string): string | undefined {
-    const index = args.indexOf(flag)
-    return index >= 0 ? args[index + 1] : undefined
-}
-
-/**
  * 转义正则表达式中的文本字面量。
  * @param value 待转义文本
  * @returns 可用于正则表达式的字面量文本
  */
 function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-}
-
-/**
- * 规范化相对路径为 posix 风格。
- * @param filePath 原始路径
- * @returns posix 风格相对路径
- */
-function toPosix(filePath: string): string {
-    return filePath.replaceAll(path.sep, "/")
-}
-
-/**
- * 递归收集目录下匹配后缀的文件。
- * @param dirPath 目录路径
- * @param suffixes 后缀列表（小写）
- * @param relDir 相对目录
- * @returns 文件绝对路径列表
- */
-function walkFiles(dirPath: string, suffixes: string[], relDir = ""): string[] {
-    if (!fs.existsSync(dirPath)) {
-        return []
-    }
-
-    const files: string[] = []
-    for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
-        // 第三方依赖里没有 /imgs/** 引用，跳过（还能避开 pnpm 那种名字以 .js 结尾的目录 symlink）
-        if (entry.name === "node_modules") {
-            continue
-        }
-        const absPath = path.join(dirPath, entry.name)
-        const relPath = relDir ? path.join(relDir, entry.name) : entry.name
-        // entry.isDirectory() 对 symlink 返回 false，补一次 stat 跟随链接判断
-        let isDir = entry.isDirectory()
-        if (!isDir && entry.isSymbolicLink()) {
-            try {
-                isDir = fs.statSync(absPath).isDirectory()
-            } catch {
-                continue
-            }
-        }
-        if (isDir) {
-            files.push(...walkFiles(absPath, suffixes, relPath))
-        } else if (suffixes.some(suffix => entry.name.toLowerCase().endsWith(suffix))) {
-            files.push(absPath)
-        }
-    }
-    return files
 }
 
 /**
@@ -831,32 +778,6 @@ function buildSourceIndex(sourceRoot: string): Map<string, SourceFile[]> {
 }
 
 /**
- * 去掉文件扩展名。
- * @param relPath 相对路径
- * @returns 去掉扩展名后的路径
- */
-function stripExtension(relPath: string): string {
-    const dot = relPath.lastIndexOf(".")
-    return dot >= 0 ? relPath.slice(0, dot) : relPath
-}
-
-/**
- * 从纹理导出目录反推导出根目录。
- *
- * sourceRoot 形如 <导出根>/EM/Content/UI/Texture，而称号框贴图有一部分落在
- * EM/Content/UI/WBP/... 下（VX 的 Mask/Noise/Flare），不在 sourceRoot 内。
- * 有了导出根就能按包路径直接拼出这些文件的位置。
- *
- * @param sourceRoot 纹理导出目录
- * @returns 导出根目录
- */
-function resolveExportRoot(sourceRoot: string): string {
-    const normalized = toPosix(sourceRoot).toLowerCase()
-    const marker = normalized.lastIndexOf("/em/content/")
-    return marker >= 0 ? sourceRoot.slice(0, marker) : sourceRoot
-}
-
-/**
  * 读取称号框贴图清单（webp 文件名 → 游戏内包路径）；文件不存在时返回空表。
  * @returns 文件名 → 包路径
  */
@@ -892,51 +813,6 @@ function pickSource(entries: SourceFile[]): SourceFile | null {
 }
 
 /**
- * 递归扫描导出根目录，建立贴图 basename（小写）到游戏内包路径的索引。
- * 导出目录结构与包路径一一对应（相对路径即包路径），.uasset 在包就在，
- * 之后 export-tex 可直接读 pak 烘焙，无需 FModel 界面导出。
- * @param exportRoot 导出根目录（其下应有 EM/Content/…）
- * @returns basename → 包路径列表（不含扩展名）
- */
-function buildUassetIndex(exportRoot: string): Map<string, string[]> {
-    const index = new Map<string, string[]>()
-    const contentDir = path.join(exportRoot, "EM", "Content")
-    const scanRoot = fs.existsSync(contentDir) ? contentDir : exportRoot
-    for (const absPath of walkFiles(scanRoot, [".uasset"])) {
-        const relPath = toPosix(path.relative(exportRoot, absPath))
-        // 只有 EM/ 开头的相对路径才能还原成合法包路径，--source 指向别处时跳过
-        if (!relPath.toLowerCase().startsWith("em/")) {
-            continue
-        }
-        const pkg = stripExtension(relPath)
-        const key = path.posix.basename(pkg).toLowerCase()
-        const list = index.get(key) ?? []
-        list.push(pkg)
-        index.set(key, list)
-    }
-    return index
-}
-
-/**
- * 从同名包路径里挑选最优者：规则与 pickSource 一致（层级最浅、字典序优先）。
- * @param pkgs 同名包路径列表
- * @returns 选中的包路径；列表为空时返回 null
- */
-function pickUasset(pkgs: string[]): string | null {
-    if (!pkgs.length) {
-        return null
-    }
-    return pkgs.reduce((best, current) => {
-        const bestDepth = best.split("/").length
-        const currentDepth = current.split("/").length
-        if (currentDepth < bestDepth || (currentDepth === bestDepth && current < best)) {
-            return current
-        }
-        return best
-    })
-}
-
-/**
  * 按目标类别挑选包路径：升华天赋图标按 ROUGE_TALENT_SOURCE_ORDER 优先整图，其次图集；
  * 其余目标沿用 pickUasset 的「层级最浅、字典序优先」。
  * @param targetRelPath 目标相对路径（相对 public/imgs）
@@ -944,36 +820,10 @@ function pickUasset(pkgs: string[]): string | null {
  * @returns 选中的包路径；无候选返回 null
  */
 function pickPackageForTarget(targetRelPath: string, pkgs: string[]): string | null {
-    if (!pkgs.length) {
-        return null
-    }
     if (/^webp\/T_Rouge_Talent_/i.test(targetRelPath)) {
-        for (const marker of ROUGE_TALENT_SOURCE_ORDER) {
-            const matched = pkgs.filter(pkg => pkg.toLowerCase().includes(marker))
-            if (matched.length) {
-                return pickUasset(matched)
-            }
-        }
+        return pickUasset(pkgs, { prefer: ROUGE_TALENT_SOURCE_ORDER })
     }
     return pickUasset(pkgs)
-}
-
-/**
- * 本地 .uasset 的可解码性：CUE4Parse 解码贴图需要 `.uasset` 与 `.uexp` 同时存在。
- * @param exportRoot 导出根目录
- * @param pkg 游戏内包路径（不含扩展名）
- * @returns 可用时返回 .uasset 绝对路径，否则给出缺失的文件种类
- */
-function resolveLocalUasset(exportRoot: string, pkg: string): { absPath: string } | { reason: "uasset" | "uexp" } {
-    const base = path.join(exportRoot, ...pkg.split("/"))
-    const absPath = `${base}.uasset`
-    if (!fs.existsSync(absPath)) {
-        return { reason: "uasset" }
-    }
-    if (!fs.existsSync(`${base}.uexp`)) {
-        return { reason: "uexp" }
-    }
-    return { absPath }
 }
 
 /**
@@ -1104,222 +954,6 @@ function buildTasks(
     return { tasks: [...tasksByTarget.values()], uassetTasks: [...uassetByTarget.values()], unresolved, missing }
 }
 
-/** 单次 fmodel-cli 调用的超时（毫秒）：Oodle 解压偶尔卡住，必须有兜底 */
-const CLI_TIMEOUT_MS = 180_000
-
-/**
- * 把 CLI 输出解码成字符串：正常是 UTF-8，个别环境是 GBK，按严格模式依次试。
- */
-function decodeCliOutput(bytes: Uint8Array): string {
-    try {
-        return new TextDecoder("utf-8", { fatal: true }).decode(bytes)
-    } catch {
-        return new TextDecoder("gbk", { fatal: false }).decode(bytes)
-    }
-}
-
-/**
- * 一次性 fmodel-cli 调用（非 batch）：export-tex 在 batch 会话里不稳定
- * （成功一次后会话即死，部分新贴图直接让进程崩溃、无任何输出），
- * 改走独立进程隔离，单个崩溃不影响其他任务。
- * @returns 解析后的 JSON（取最后一个 { 开头的行，容忍日志掺杂）
- */
-async function runCliOneShot(commandArgs: string[]): Promise<Record<string, any>> {
-    const child = Bun.spawn([FMODEL_CLI, ...commandArgs], { stdout: "pipe", stderr: "pipe" })
-    const timer = setTimeout(() => {
-        try {
-            child.kill()
-        } catch {}
-    }, CLI_TIMEOUT_MS)
-    try {
-        const [stdout, stderr, exitCode] = await Promise.all([
-            new Response(child.stdout).arrayBuffer(),
-            new Response(child.stderr).text(),
-            child.exited,
-        ])
-        const text = decodeCliOutput(new Uint8Array(stdout)).trim()
-        const line = text
-            .split("\n")
-            .map(item => item.trim())
-            .filter(item => item.startsWith("{"))
-            .at(-1)
-        if (exitCode !== 0 && !line) {
-            throw new Error(`exit ${exitCode}: ${stderr.trim().slice(0, 200) || text.slice(0, 200)}`)
-        }
-        if (!line) throw new Error(`无 JSON 输出: ${text.slice(0, 200)}`)
-        const parsed = JSON.parse(line) as Record<string, any>
-        if (parsed.ok !== true) throw new Error(String(parsed.error ?? line).slice(0, 300))
-        return parsed
-    } finally {
-        clearTimeout(timer)
-        try {
-            child.kill()
-        } catch {}
-    }
-}
-
-/**
- * 常驻 CLI 会话：`fmodel-cli batch` 一次建好 pak 索引，之后 stdin 逐行收命令、stdout 逐行回 JSON。
- * 会话内串行（batch 下 stdout 一行一结果，并发写会错位），并行靠开多个会话。
- */
-class CliSession {
-    private child: ReturnType<typeof Bun.spawn> | undefined
-    private buffer = ""
-    private busy = false
-    private waiter: { resolve: (line: string) => void; reject: (error: Error) => void } | undefined
-    private lastStderr = ""
-    private exitCode: number | null = null
-
-    /** 排空 stderr：既防管道写满卡死子进程，也留作死亡诊断 */
-    private drainStderr(child: ReturnType<typeof Bun.spawn>): void {
-        void (async () => {
-            const reader = (child.stderr as ReadableStream<Uint8Array>).getReader()
-            const decoder = new TextDecoder()
-            for (;;) {
-                const { done, value } = await reader.read()
-                if (done) break
-                this.lastStderr = (this.lastStderr + decoder.decode(value, { stream: true })).slice(-2000)
-            }
-        })().catch(() => {})
-    }
-
-    private ensure(): ReturnType<typeof Bun.spawn> {
-        if (!this.child) {
-            const child = Bun.spawn([FMODEL_CLI, "batch"], { stdin: "pipe", stdout: "pipe", stderr: "pipe" })
-            this.child = child
-            this.buffer = ""
-            this.lastStderr = ""
-            this.exitCode = null
-            this.drainStderr(child)
-            void child.exited.then(code => {
-                if (this.child === child) {
-                    this.child = undefined
-                    this.exitCode = code
-                }
-            })
-            void (async () => {
-                try {
-                    const reader = (child.stdout as ReadableStream<Uint8Array>).getReader()
-                    const decoder = new TextDecoder()
-                    for (;;) {
-                        const { done, value } = await reader.read()
-                        if (done) break
-                        this.buffer += decoder.decode(value, { stream: true })
-                        let index: number
-                        while ((index = this.buffer.indexOf("\n")) >= 0) {
-                            const line = this.buffer.slice(0, index).trim()
-                            this.buffer = this.buffer.slice(index + 1)
-                            if (!line) continue
-                            // CLI 偶尔往 stdout 掺日志行：只收 JSON 响应，别的丢弃
-                            if (!line.startsWith("{")) continue
-                            this.waiter?.resolve(line)
-                            this.waiter = undefined
-                        }
-                    }
-                } finally {
-                    if (this.child === child) this.child = undefined
-                    this.waiter?.reject(
-                        new Error(
-                            `fmodel-cli batch 会话已结束(exit ${this.exitCode ?? "?"})${this.lastStderr ? ` stderr: ${this.lastStderr.slice(-300)}` : ""}`
-                        )
-                    )
-                    this.waiter = undefined
-                }
-            })().catch(() => {})
-        }
-        return this.child
-    }
-
-    /** 跑一条命令，返回解析后的 JSON；超时或崩溃时重建会话并重试一次 */
-    async run(commandArgs: string[]): Promise<Record<string, any>> {
-        for (let attempt = 0; attempt < 2; attempt++) {
-            const child = this.ensure()
-            while (this.busy) await new Promise(resolve => setTimeout(resolve, 5))
-            this.busy = true
-            let timer: ReturnType<typeof setTimeout> | undefined
-            const startTime = Date.now()
-            try {
-                const line = await new Promise<string>((resolve, reject) => {
-                    this.waiter = { resolve, reject }
-                    void (child.stdin as { write: (text: string) => void }).write(`${commandArgs.join(" ")}\n`)
-                    timer = setTimeout(() => {
-                        // 超时后迟到响应不能再要，否则整个会话错位：直接杀掉重建
-                        if (this.child === child) {
-                            try {
-                                child.kill()
-                            } catch {}
-                            this.child = undefined
-                        }
-                        if (this.waiter) {
-                            this.waiter = undefined
-                            reject(new Error(`fmodel-cli batch 超时: ${commandArgs[0]}`))
-                        }
-                    }, CLI_TIMEOUT_MS)
-                })
-                const parsed = JSON.parse(line) as Record<string, any>
-                if (parsed.ok !== true) throw new Error(String(parsed.error ?? line).slice(0, 300))
-                const elapsed = Date.now() - startTime
-                if (elapsed > 60_000) console.warn(`  ~ 慢命令 ${commandArgs.join(" ")} 用时 ${(elapsed / 1000).toFixed(0)}s`)
-                return parsed
-            } catch (error) {
-                if (this.child) {
-                    try {
-                        this.child.kill()
-                    } catch {}
-                    this.child = undefined
-                }
-                if (attempt === 1) throw error
-            } finally {
-                clearTimeout(timer)
-                // 定时器必须清掉：Bun 会等未到期的 timer 走完才退出进程
-                this.busy = false
-            }
-        }
-        throw new Error("unreachable")
-    }
-
-    close(): void {
-        try {
-            this.child?.kill()
-        } catch {}
-        this.child = undefined
-    }
-}
-
-/**
- * 并发跑一批 CLI 任务：按 JOBS 开会话分片，失败的任务记入 errors（不中断整批）。
- */
-async function runCliPool<T, R>(
-    items: T[],
-    worker: (session: CliSession, item: T, index: number) => Promise<R>,
-    onProgress?: (done: number, total: number) => void
-): Promise<{ results: R[]; errors: { item: T; error: string }[] }> {
-    const sessions = Array.from({ length: Math.min(JOBS, items.length) }, () => new CliSession())
-    const results: R[] = []
-    const errors: { item: T; error: string }[] = []
-    let done = 0
-    try {
-        await Promise.all(
-            sessions.map((session, shard) =>
-                (async () => {
-                    for (let i = shard; i < items.length; i += sessions.length) {
-                        try {
-                            results.push(await worker(session, items[i], i))
-                        } catch (error) {
-                            errors.push({ item: items[i], error: error instanceof Error ? error.message : String(error) })
-                        }
-                        done += 1
-                        onProgress?.(done, items.length)
-                    }
-                })()
-            )
-        )
-    } finally {
-        for (const session of sessions) session.close()
-    }
-    return { results, errors }
-}
-
 /**
  * search 兜底：本地 .uasset 索引没命中的名字，全 pak 按 basename 搜，优先 UI/ 下的结果。
  * 只在 `--allow-pak` 下启用：默认以本地 1.8 uasset 为唯一源，不读 pak。
@@ -1345,19 +979,17 @@ async function resolveViaSearch(unresolved: ImageRef[]): Promise<{ uassetTasks: 
         },
         (done, total) => {
             if (done % 50 === 0 || done === total) console.log(`  搜索进度 ${done}/${total}`)
-        }
+        },
+        JOBS,
+        pakConfigEnv() ? { extraEnv: pakConfigEnv() } : undefined
     )
     for (const { ref, matches } of results) {
-        const pkgs = matches.filter(m => m.endsWith(".uasset")).map(m => stripExtension(m))
-        // 同名资产散落各处时优先 UI/ 贴图，其次层级最浅
-        pkgs.sort((a, b) => {
-            const aUI = a.includes("/UI/") ? 0 : 1
-            const bUI = b.includes("/UI/") ? 0 : 1
-            if (aUI !== bUI) return aUI - bUI
-            const depth = a.split("/").length - b.split("/").length
-            return depth !== 0 ? depth : a.localeCompare(b)
-        })
-        const pkg = pkgs.find(p => p.toLowerCase().startsWith("em/"))
+        // 同名资产散落各处时优先 UI/ 贴图，其次层级最浅；非 em/ 前缀的结果无法还原包路径，先滤掉
+        const pkgs = matches
+            .filter(m => m.endsWith(".uasset"))
+            .map(m => stripExtension(m))
+            .filter(p => p.toLowerCase().startsWith("em/"))
+        const pkg = pickUasset(pkgs, { prefer: ["/ui/"] })
         if (pkg && ref.name) {
             uassetTasks.push({ targetRelPath: path.posix.join(ref.dir, `${ref.name}.webp`), uassetPkg: pkg, referencedFrom: ref.source })
         } else {
@@ -1401,10 +1033,9 @@ async function exportUassetTextures(uassetTasks: UassetTask[], exportRoot: strin
     )
     const tasks: ConvertTask[] = []
     const failed: ImageRef[] = []
-    const { results, errors } = await runCliPool(
+    const { results, errors } = await runOneShotPool(
         uassetTasks,
-        // 注意：故意不用 batch 会话（见 runCliOneShot），session 形参闲置
-        async (_session, task) => {
+        async task => {
             const finish = (parsed: Record<string, any>): { task: UassetTask; pngPath: string } => {
                 const pngPath = String(parsed.outputPath ?? "").replaceAll("\\", "/")
                 if (!pngPath || !fs.existsSync(pngPath)) throw new Error(`产物不存在: ${parsed.outputPath ?? "(空)"}`)
@@ -1412,7 +1043,9 @@ async function exportUassetTextures(uassetTasks: UassetTask[], exportRoot: strin
             }
             if (ALLOW_PAK) {
                 try {
-                    return finish(await runCliOneShot(["export-tex", task.uassetPkg]))
+                    return finish(
+                        await runCliOneShot(["export-tex", task.uassetPkg], pakConfigEnv() ? { extraEnv: pakConfigEnv() } : undefined)
+                    )
                 } catch (error) {
                     const message = error instanceof Error ? error.message : String(error)
                     // 本地 pak 没有该资产但导出目录有 .uasset：直接解本地文件
@@ -1424,7 +1057,8 @@ async function exportUassetTextures(uassetTasks: UassetTask[], exportRoot: strin
         },
         (done, total) => {
             if (done % 100 === 0 || done === total) console.log(`  烘焙进度 ${done}/${total}`)
-        }
+        },
+        JOBS
     )
     for (const { task, pngPath } of results) {
         tasks.push({
@@ -1650,7 +1284,7 @@ async function main(): Promise<void> {
     // 文本扫描: 默认覆盖数据包 + 前端 src（数据/组件/工具/视图里的静态字面量引用，如
     // /imgs/webp/T_Icon_Random_Title.webp、/imgs/tp/T_Gp_MainMission.webp）；
     // 传 --data（或 WEBP_IMPORT_DATA_DIR）时仅扫描指定目录
-    const dataDirOverridden = getArgValue("--data") !== undefined || process.env.WEBP_IMPORT_DATA_DIR !== undefined
+    const dataDirOverridden = getArgValue(args, "--data") !== undefined || process.env.WEBP_IMPORT_DATA_DIR !== undefined
     const defaultScanDirs = [path.join(rootDir, "packages", "data"), path.join(rootDir, "apps", "web", "src")]
     const refs = (dataDirOverridden ? [dataDir] : defaultScanDirs).flatMap(dir => collectRefs(dir))
     const exactRefs = refs.filter(ref => Boolean(ref.name))

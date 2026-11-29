@@ -23,9 +23,8 @@ export function pickTintRow<T>(table: Record<string, T>, materialName: string): 
     const code = suitCode(materialName)
     if (!code) return undefined
     const candidates = Object.keys(table).filter(key => suitCode(key) === code)
-    return (
-        candidates.find(key => bodyType(key) === bodyType(materialName)) ??
-        // 套装码唯一时不必再比体型：`QNF01_SP14_BodyUP` 只可能对上 `QNF_SP14_Body_SM`
-        (candidates.length === 1 ? table[candidates[0]] : undefined)
-    )
+    const hit = candidates.find(key => bodyType(key) === bodyType(materialName))
+    if (hit !== undefined) return table[hit]
+    // 套装码唯一时不必再比体型：`QNF01_SP14_BodyUP` 只可能对上 `QNF_SP14_Body_SM`
+    return candidates.length === 1 ? table[candidates[0]] : undefined
 }

@@ -5,7 +5,9 @@ import {
     buildMobLevelUp,
     collectTitlePairs,
     collectTranslationPairs,
+    correctUpstreamIconNames,
     parseVersion,
+    resolveSkinBust,
     TRANSLATION_ALIASES,
 } from "./import-i18n-data"
 
@@ -157,6 +159,63 @@ describe("-v 历史版本参数", () => {
         expect(() => parseVersion(["bun", "x", "-v"])).toThrow("-v 需要一个版本号")
         expect(() => parseVersion(["bun", "x", "-v", "-f"])).toThrow("-v 需要一个版本号")
         expect(() => parseVersion(["bun", "x", "--version="])).toThrow("-v 需要一个版本号")
+    })
+})
+
+describe("resolveSkinBust：按上游资产存在性保留 bust 并纠正大小写", () => {
+    it("资产存在时保留；无 bust 字段的行原样返回", () => {
+        const known = new Map([["t_bust_kajia", "T_Bust_Kajia"]])
+        expect(resolveSkinBust({ id: 1, icon: "T_Head_X", bust: "T_Bust_Kajia" }, known)).toEqual({
+            id: 1,
+            icon: "T_Head_X",
+            bust: "T_Bust_Kajia",
+        })
+        const bare = { id: 2, icon: "T_Head_Y" }
+        expect(resolveSkinBust(bare, known)).toBe(bare)
+    })
+
+    it("大小写按资产真实基名纠正（上游行 SpLise → 资产 SPLise）", () => {
+        const known = new Map([["t_bust_splise", "T_Bust_SPLise"]])
+        expect(resolveSkinBust({ id: 4103, icon: "T_Head_X", bust: "T_Bust_SpLise" }, known)).toEqual({
+            id: 4103,
+            icon: "T_Head_X",
+            bust: "T_Bust_SPLise",
+        })
+    })
+
+    it("资产源里不存在时丢 bust 字段（妮弗尔夫人 / 主角基础皮肤）", () => {
+        const known = new Map([["t_bust_kajia", "T_Bust_Kajia"]])
+        expect(resolveSkinBust({ id: 1, icon: "T_Head_X", bust: "T_Bust_Nanzhu" }, known)).toEqual({
+            id: 1,
+            icon: "T_Head_X",
+        })
+    })
+})
+
+describe("correctUpstreamIconNames：上游错误资源名勘误", () => {
+    it("嵌套结构里的 icon 字段按勘误表改写（子技能 Songlu01_02 → Songlu01_2）", () => {
+        const rows = [{ 技能: [{ 子技能: [{ id: 510111, icon: "Songlu01_02" }], icon: "Songlu01" }] }]
+        correctUpstreamIconNames(rows)
+        expect(rows[0].技能[0].子技能?.[0].icon).toBe("Songlu01_2")
+        expect(rows[0].技能[0].icon).toBe("Songlu01")
+    })
+
+    it("机傀头像场景贴图名改 UI 图标名（T_Jingjie → T_Head_JT_Jingjie）", () => {
+        const rows = [
+            { id: 6100115, icon: "T_Jingjie" },
+            { id: 6100124, icon: "T_Tiequan" },
+        ]
+        correctUpstreamIconNames(rows)
+        expect(rows[0].icon).toBe("T_Head_JT_Jingjie")
+        expect(rows[1].icon).toBe("T_Head_JT_Tiequan")
+    })
+
+    it("非 icon 键的同名值不动；未知值不动", () => {
+        const rows = [{ texture: "T_Jingjie", icon: "T_Other", nested: { path: "T_Tiequan" } }]
+        correctUpstreamIconNames(rows)
+        expect(rows[0].texture).toBe("T_Jingjie")
+        expect(rows[0].icon).toBe("T_Other")
+        expect(rows[0].nested.path).toBe("T_Tiequan")
     })
 })
 

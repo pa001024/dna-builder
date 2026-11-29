@@ -126,6 +126,7 @@ crates/               # Rust crates（buildhub-core 解释器+wasm ABI、buildhu
 10. put all temporary files in `.tmp` directory
 11. **Don't touch git**: Never use git for test, like add, stash, commit, push, pull, merge, rebase, cherry-pick, etc.
 12. 工作文档（任务书、调研报告、基准图等过程产物）放 `.docs/`（已被 gitignore，不入库）；`.agents/docs/` 只放稳定的项目文档
-13. JavaScript expression in vue template must be single line
+13. JavaScript expression in vue template must be single line, may use `@vue/compiler-sfc` to check
+14. use `git bash` for windows prefer over `cmd` or `powershell` if possible, and use `rg`(ripgrep) for grep instead of `find` or `grep` if possible
 
 </system_rules>

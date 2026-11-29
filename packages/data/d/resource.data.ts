@@ -16552,7 +16552,7 @@ export const resourceData: Resource[] = [
     {
         id: 6100115,
         name: "警戒机机傀I",
-        icon: "T_Jingjie",
+        icon: "T_Head_JT_Jingjie",
         rarity: 1,
         access: ["任务"],
     },
@@ -16614,7 +16614,7 @@ export const resourceData: Resource[] = [
     {
         id: 6100124,
         name: "钢拳铁卫机傀I",
-        icon: "T_Tiequan",
+        icon: "T_Head_JT_Tiequan",
         rarity: 1,
         access: ["任务"],
     },

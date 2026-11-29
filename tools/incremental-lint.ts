@@ -15,16 +15,20 @@
  *
  * 工作流程：
  * 1. 按 `apps/web/tsconfig.json` 的 include/exclude 枚举 Web 工程内源文件，
- *    另枚举数据包源码（packages/data 非数据集模块）与数据文件
+ *    另枚举数据包源码（packages/data 非数据集模块）、数据文件
  *    （数据文件被 Web tsconfig 排除，但它们通过 import 参与 program，必须纳入指纹与依赖图，
- *    且本次直接以真实源码参与检查），记录 mtime + size 指纹；
+ *    且本次直接以真实源码参与检查）与仓库级工具脚本（tools 下的 .ts），记录 mtime + size 指纹；
  * 2. 与上次「检查通过」时写入 `.tmp/lint-cache.json` 的指纹比对，得到新增 / 修改 / 删除集合；
  * 3. 用缓存的 import 关系图求反向依赖闭包：改动文件 + 所有直接/间接依赖它们的文件
  *    （改动一个导出类型时，用到它的文件同样会报错，必须一起展示）即诊断根集合；
  * 4. 环境声明文件（`*.d.ts`、含 `declare global` / `declare module` 的文件）恒在
  *    program 内参与编译，但只在根集合命中时才展示它们的诊断；
  * 5. tsc-rs 全量检查并只展示根集合的诊断；环境声明的全局类型面变更或影响面过半时
- *    展示全部诊断 —— 日常 lint 永不触发分钟级的 vue-tsc CLI 全量；
+ *    展示全部诊断 —— 日常 lint 永不触发分钟级的 vue-tsc CLI 全量。
+ *    tools 脚本不进 Web program（口径不同：根 tsconfig 的 bun-types、无 DOM lib），
+ *    其前向依赖闭包命中改动时按根 tsconfig 生成的临时配置**并行**检查，只展示 tools
+ *    根文件的诊断；主 program 反向排除 tools/ 前缀的诊断（data 测试 import tools 会把
+ *    它们带进主 program 闭包，但没有 bun-types 的口径下那些全是假错误）；
  * 6. Biome 只处理改动过的文件。
  *
  * `--full` / `pnpm lint:full` 走真 vue-tsc CLI 全量（不替换数据文件），是唯一
@@ -36,7 +40,7 @@
  *   bun tools/incremental-lint.ts [--full] [--no-biome] [--verbose] [--help]
  */
 
-import { spawnSync } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -58,7 +62,7 @@ const TMP_DIR = path.join(PROJECT_ROOT, ".tmp")
 /** 改动指纹缓存文件 */
 const CACHE_FILE = path.join(TMP_DIR, "lint-cache.json")
 /** 缓存结构版本：本脚本的判断语义变化时 +1，让旧缓存整体失效 */
-const CACHE_VERSION = 6
+const CACHE_VERSION = 7
 /** 影响闭包超过工程文件总数的该比例时，退回自研全量诊断（增量已无意义） */
 const FULL_CHECK_RATIO = 0.5
 /** 单次传给 Biome 的最大文件数，避免 Windows 命令行过长 */
@@ -82,8 +86,14 @@ const TSC_RS_TMP_DIR = path.join(WEB_ROOT, ".tmp", "tsc-rs-check")
 const TSC_RS_TMP_CONFIG = path.join(TSC_RS_TMP_DIR, `tsconfig.${process.pid}.json`)
 /** 最小 program 的临时 tsconfig 路径（数据值变动快径） */
 const TSC_RS_TMP_MIN_CONFIG = path.join(TSC_RS_TMP_DIR, `tsconfig.min.${process.pid}.json`)
+/** tools program 的临时 tsconfig 路径（仓库级工具脚本，compilerOptions 口径取自根 tsconfig） */
+const TSC_RS_TMP_TOOLS_CONFIG = path.join(TSC_RS_TMP_DIR, `tsconfig.tools.${process.pid}.json`)
 /** 残留临时配置的超时时间：早于此的无主文件才清理（毫秒） */
 const TSC_RS_TMP_STALE_MS = 10 * 60 * 1000
+/** 仓库根 tsconfig（tools 脚本的类型检查口径来源：types bun-types、lib ESNext、无 DOM） */
+const ROOT_TSCONFIG = path.join(PROJECT_ROOT, "tsconfig.json")
+/** tools 脚本判定：仓库级 Bun 脚本，独立于 Web 工程（无 DOM lib、依赖 bun-types）单独成 program */
+const TOOLS_GLOBS = ["tools/**/*.ts"]
 /** tsc-rs-vue-mapper 在 tsconfig 里的包名（contentMappers 口径） */
 const VUE_MAPPER_PACKAGE = "tsc-rs-vue-mapper"
 /** tsc-rs-data-mapper 在 tsconfig 里的包名：按 manifest 用缓存声明覆盖数据文件内容 */
@@ -140,6 +150,8 @@ const DATA_GLOBS = ["packages/data/d/**/*.data.ts"]
 const PKG_DATA_GLOBS = ["packages/data/**/*.ts"]
 /** 数据包源码枚举时跳过：数据集（走 DATA_GLOBS + 声明覆盖）、依赖与构建产物 */
 const PKG_DATA_IGNORES = ["packages/data/d/**/*.data.ts", "**/node_modules/**", "**/dist/**"]
+/** tools 枚举时跳过：tsc-rs mapper 插件目录（纯 .cjs 包，无 .ts）与依赖产物 */
+const TOOLS_IGNORES = ["**/node_modules/**", "**/dist/**"]
 /** import / export ... from / require / 动态 import 的说明符抽取（宁可多抽，不可漏抽） */
 const SPECIFIER_PATTERN = /(?:\bfrom\s*|\bimport\s*|\brequire\s*\(\s*|\bimport\s*\(\s*)["']([^"']+)["']/g
 /** 环境声明判定：`.d.ts` 或源码里的 declare global / declare module */
@@ -466,6 +478,29 @@ async function listDataFiles(): Promise<string[]> {
 }
 
 /**
+ * 枚举仓库级工具脚本（tools 下的 .ts 文件）。
+ * 它们不进 Web program（compilerOptions 口径不同：无 DOM lib、依赖 bun-types），
+ * 但必须纳入指纹与依赖图——上游（packages/data、apps/web/src）的类型变动
+ * 会把它们带进 tools program 的诊断根集合。
+ *
+ * @returns 相对工程根的 posix 路径（已排序）
+ */
+async function listToolFiles(): Promise<string[]> {
+    const files = await glob(TOOLS_GLOBS, { cwd: PROJECT_ROOT, ignore: TOOLS_IGNORES, nodir: true, posix: true })
+    return files.sort()
+}
+
+/**
+ * 判断文件是否为仓库级工具脚本（tools 下的 .ts 文件）。
+ *
+ * @param rel 相对工程根路径
+ * @returns 是工具脚本时返回 true
+ */
+function isToolFile(rel: string): boolean {
+    return rel.startsWith("tools/") && rel.endsWith(".ts")
+}
+
+/**
  * 枚举 Biome 可能处理的文件（比 tsconfig 范围更宽，用于判断 Biome 能否跳过）。
  *
  * @returns 相对工程根的 posix 路径（已排序）
@@ -489,7 +524,14 @@ async function listLintFiles(): Promise<string[]> {
 async function computeFingerprint(): Promise<string> {
     const hash = createHash("sha1")
     hash.update(`v${CACHE_VERSION}`)
-    for (const rel of ["apps/web/tsconfig.json", "apps/web/package.json", "package.json", "pnpm-lock.yaml", "biome.json"]) {
+    for (const rel of [
+        "apps/web/tsconfig.json",
+        "tsconfig.json",
+        "apps/web/package.json",
+        "package.json",
+        "pnpm-lock.yaml",
+        "biome.json",
+    ]) {
         hash.update(rel)
         hash.update((await readTextSafe(path.join(PROJECT_ROOT, rel))) ?? "<missing>")
     }
@@ -809,6 +851,26 @@ function forwardClosure(seeds: string[], graph: Record<string, GraphNode>): Set<
         }
     }
     return seen
+}
+
+/**
+ * 判断改动是否波及 tools program：任一 tools 文件的前向依赖闭包命中改动路径即受影响。
+ * 删除路径在依赖关系上按「依赖被移除」同样计为命中（前向闭包不验证存在性，方向保守）。
+ * tools 文件自身改动直接算受影响，无需闭包判断。
+ *
+ * @param changedPaths 改动路径（新增 / 修改 / 删除合并）
+ * @param toolFiles tools 文件列表
+ * @param graph 当前依赖图
+ * @returns tools program 需要检查时为 true
+ */
+export function computeToolsAffected(changedPaths: string[], toolFiles: string[], graph: Record<string, GraphNode>): boolean {
+    if (changedPaths.some(isToolFile)) return true
+    const changed = new Set(changedPaths)
+    const closure = forwardClosure(toolFiles, graph)
+    for (const rel of closure) {
+        if (changed.has(rel)) return true
+    }
+    return false
 }
 
 /**
@@ -1147,6 +1209,44 @@ async function writeTscRsConfig(pkgDataFiles: string[]): Promise<void> {
 }
 
 /**
+ * 由根 tsconfig 生成 tools program 的临时配置对象（纯函数，便于单测）：
+ * 剥离 TS 7 已移除的选项、相对路径模式按仓库根转绝对、include 只留 tools 目录的 .ts
+ * （根配置的 apps/web 与 packages/data 由 import 闭包自然带入，include 它们会
+ * 在没有 DOM lib 的口径下放大范围外噪音）、只挂 data-mapper（.vue 在 tools
+ * 依赖链里无法解析是已知弱化，不为此付出 vue codegen 成本）。
+ *
+ * @param rootConfig 根 tsconfig 解析结果
+ * @returns 临时配置对象
+ */
+export function prepareToolsTscRsConfig(rootConfig: Record<string, unknown>): Record<string, unknown> {
+    const compilerOptions = { ...((rootConfig.compilerOptions as Record<string, unknown> | undefined) ?? {}) }
+    delete compilerOptions.baseUrl
+    delete compilerOptions.esModuleInterop
+    const tmp: Record<string, unknown> = { ...rootConfig, compilerOptions }
+    delete tmp.include
+    delete tmp.files
+    for (const field of ["exclude"]) {
+        if (tmp[field] !== undefined) tmp[field] = absolutizeConfigPaths(tmp[field], PROJECT_ROOT)
+    }
+    if (compilerOptions.paths !== undefined) compilerOptions.paths = absolutizeConfigPaths(compilerOptions.paths, PROJECT_ROOT)
+    if (compilerOptions.typeRoots !== undefined) compilerOptions.typeRoots = absolutizeConfigPaths(compilerOptions.typeRoots)
+    tmp.include = [path.join(PROJECT_ROOT, "tools").split(path.sep).join("/") + "/**/*.ts"]
+    tmp.contentMappers = [{ package: DATA_MAPPER_PACKAGE, extensions: [".data.ts"] }]
+    return tmp
+}
+
+/**
+ * 生成 tools program 的临时 tsconfig（位于 .tmp 下，随主配置一同清理）。
+ */
+async function writeToolsTscRsConfig(): Promise<void> {
+    const raw = await readTextSafe(ROOT_TSCONFIG)
+    if (!raw) throw new Error(`找不到 ${path.relative(PROJECT_ROOT, ROOT_TSCONFIG)}`)
+    const tmp = prepareToolsTscRsConfig(parseJsonc(raw) as Record<string, unknown>)
+    await mkdir(TSC_RS_TMP_DIR, { recursive: true })
+    await writeFile(TSC_RS_TMP_TOOLS_CONFIG, `${JSON.stringify(tmp, null, 4)}\n`, "utf8")
+}
+
+/**
  * 清理崩溃残留的临时 tsconfig：只删「属主进程已不存在且超过超时时间」的文件，
  * 存活的并发 lint 进程的配置不受影响。
  */
@@ -1159,7 +1259,7 @@ async function cleanupStaleTscRsConfigs(): Promise<void> {
     }
     const now = Date.now()
     for (const name of entries) {
-        const match = /^tsconfig\.(?:min\.)?(\d+)\.json$/.exec(name)
+        const match = /^tsconfig\.(?:min\.|tools\.)?(\d+)\.json$/.exec(name)
         if (!match) continue
         const pid = Number(match[1])
         if (pid === process.pid) continue
@@ -1255,13 +1355,81 @@ export function isVirtualOnlyDiagnostic(diagnostic: TscRsDiagnostic): boolean {
 }
 
 /**
+ * 启动一个 tsc-rs 子进程（非阻塞，供多 program 并行）。
+ *
+ * @param configPath 临时 tsconfig 绝对路径
+ * @returns 子进程输出与启动错误
+ */
+function spawnTscRs(configPath: string): Promise<{ stdout: string; stderr: string; error: Error | null }> {
+    return new Promise(resolvePromise => {
+        const child = spawn(NODE_BIN, [TSC_RS_ENTRY, "--runExternalCode", "-p", configPath], {
+            cwd: PROJECT_ROOT,
+        })
+        let stdout = ""
+        let stderr = ""
+        child.stdout?.on("data", chunk => (stdout += chunk))
+        child.stderr?.on("data", chunk => (stderr += chunk))
+        child.on("error", error => resolvePromise({ stdout, stderr, error }))
+        child.on("close", () => resolvePromise({ stdout, stderr, error: null }))
+    })
+}
+
+/**
+ * 处理单个 program 的 tsc-rs 输出：解析、过滤虚拟合成区、按根集合裁剪展示。
+ *
+ * @param output tsc-rs 的 stdout + stderr 合并文本
+ * @param roots 增量根文件（相对路径）；null 表示全量展示
+ * @param label program 标签（用于过程信息）
+ * @param verbose 是否打印过程信息
+ * @param started 计时起点
+ * @param excludePrefixes 诊断展示排除的文件前缀（相对路径）：主 program 用 ["tools/"]——
+ *   data 测试 import tools 会把它们带进主 program 闭包，但没有 bun-types 的口径下
+ *   这些诊断全是假错误，tools 文件由 tools program 按正确口径负责
+ * @returns 是否有 error 级诊断
+ */
+function reportTscRsOutput(
+    output: string,
+    roots: string[] | null,
+    label: string,
+    verbose: boolean,
+    started: number,
+    excludePrefixes: string[] = []
+): boolean {
+    const diagnostics = parseTscRsOutput(output).filter(
+        d => d.file === null || !excludePrefixes.some(prefix => d.file?.startsWith(prefix) || d.file?.includes(`/${prefix}`))
+    )
+    const virtualOnly = diagnostics.filter(isVirtualOnlyDiagnostic)
+    const mapped = diagnostics.filter(d => !isVirtualOnlyDiagnostic(d))
+    const shown = filterDiagnosticsByRoots(mapped, roots)
+    const hidden = mapped.length - shown.length
+    if (shown.length > 0) {
+        console.log(
+            shown
+                .map(d => d.lines.join("\n"))
+                .join("\n")
+                .trimEnd()
+        )
+    }
+    if (verbose) {
+        const parts = [`诊断 ${diagnostics.length} 条`]
+        if (virtualOnly.length > 0) parts.push(`虚拟合成区 ${virtualOnly.length} 条已隐藏（无原文位置，lint:full 兜底）`)
+        if (roots !== null) parts.push(`根集合内 ${shown.length} 条、范围外隐藏 ${hidden} 条`)
+        console.log(`[lint] tsc-rs ${label}用时 ${(Date.now() - started) / 1000}s（${parts.join("，")}）`)
+    }
+    return shown.some(d => d.isError)
+}
+
+/**
  * 用 tsc-rs 子进程跑全量类型检查，再按增量口径过滤展示。
  * tsc-rs 恒检查整个 program（约 10s），增量语义体现为「只展示根集合的诊断」：
  * 上游文件的错误在它们各自被改的那次已经展示过。
+ * tools program（仓库级脚本，compilerOptions 口径取自根 tsconfig）受影响时并行检查，
+ * 只展示 tools/** 根文件的诊断——其闭包内的 web/data 文件由主 program 按自己的口径负责。
  *
- * @param roots 增量根文件（相对路径，已过滤存在性）；null 表示展示全部诊断
+ * @param roots 主 program 增量根文件（相对路径，已过滤存在性）；null 表示展示全部诊断
  * @param verbose 是否打印过程信息
  * @param pkgDataFiles 数据包非数据集源码（相对工程根），写入临时配置的 files
+ * @param toolsRoots tools program 的根文件；null 表示 tools program 本轮不检查
  * @returns 退出码（0 通过，1 有 error 级诊断或执行失败）
  */
 async function runTscRsCheck(
@@ -1269,7 +1437,8 @@ async function runTscRsCheck(
     manifest: Record<string, string>,
     verbose: boolean,
     minimalFiles: string[] | null = null,
-    pkgDataFiles: string[] = []
+    pkgDataFiles: string[] = [],
+    toolsRoots: string[] | null = null
 ): Promise<{ code: number }> {
     const started = Date.now()
     await writeTscRsConfig(pkgDataFiles)
@@ -1287,41 +1456,39 @@ async function runTscRsCheck(
         await writeFile(TSC_RS_TMP_MIN_CONFIG, `${JSON.stringify(minimal, null, 4)}\n`, "utf8")
         configPath = TSC_RS_TMP_MIN_CONFIG
     }
+    const checkTools = minimalFiles === null && toolsRoots !== null
+    if (checkTools) await writeToolsTscRsConfig()
     try {
-        const result = spawnSync(NODE_BIN, [TSC_RS_ENTRY, "--runExternalCode", "-p", configPath], {
-            cwd: PROJECT_ROOT,
-            encoding: "utf8",
-            maxBuffer: 256 * 1024 * 1024,
-        })
-        if (result.error) {
-            console.error(`[lint] 无法启动 tsc-rs（${TSC_RS_ENTRY}）：${result.error.message}，先跑 pnpm install？`)
-            return { code: 1 }
-        }
-        const output = `${result.stdout ?? ""}${result.stderr ?? ""}`
-        const diagnostics = parseTscRsOutput(output)
-        const virtualOnly = diagnostics.filter(isVirtualOnlyDiagnostic)
-        const mapped = diagnostics.filter(d => !isVirtualOnlyDiagnostic(d))
-        const shown = filterDiagnosticsByRoots(mapped, roots)
-        const hidden = mapped.length - shown.length
-        if (shown.length > 0) {
-            console.log(
-                shown
-                    .map(d => d.lines.join("\n"))
-                    .join("\n")
-                    .trimEnd()
+        const programs: { label: string; configPath: string; roots: string[] | null; excludePrefixes: string[] }[] = [
+            { label: minimalFiles !== null ? "最小 program 检查" : "全量检查", configPath, roots, excludePrefixes: ["tools/"] },
+        ]
+        if (checkTools) programs.push({ label: "tools 检查", configPath: TSC_RS_TMP_TOOLS_CONFIG, roots: toolsRoots, excludePrefixes: [] })
+        const results = await Promise.all(programs.map(program => spawnTscRs(program.configPath)))
+        let failed = false
+        for (const [index, program] of programs.entries()) {
+            const result = results[index]
+            if (result.error) {
+                console.error(`[lint] 无法启动 tsc-rs（${TSC_RS_ENTRY}）：${result.error.message}，先跑 pnpm install？`)
+                failed = true
+                continue
+            }
+            if (
+                reportTscRsOutput(
+                    `${result.stdout ?? ""}${result.stderr ?? ""}`,
+                    program.roots,
+                    program.label,
+                    verbose,
+                    started,
+                    program.excludePrefixes
+                )
             )
+                failed = true
         }
-        if (verbose) {
-            const parts = [`诊断 ${diagnostics.length} 条`]
-            if (virtualOnly.length > 0) parts.push(`虚拟合成区 ${virtualOnly.length} 条已隐藏（无原文位置，lint:full 兜底）`)
-            if (roots !== null) parts.push(`根集合内 ${shown.length} 条、范围外隐藏 ${hidden} 条`)
-            const scope = minimalFiles !== null ? "最小 program 检查" : "全量检查"
-            console.log(`[lint] tsc-rs ${scope}用时 ${(Date.now() - started) / 1000}s（${parts.join("，")}）`)
-        }
-        return { code: shown.some(d => d.isError) ? 1 : 0 }
+        return { code: failed ? 1 : 0 }
     } finally {
         await rm(TSC_RS_TMP_CONFIG, { force: true })
         await rm(TSC_RS_TMP_MIN_CONFIG, { force: true })
+        await rm(TSC_RS_TMP_TOOLS_CONFIG, { force: true })
         await rm(path.join(TSC_RS_TMP_DIR, DATA_DECL_MANIFEST), { force: true })
     }
 }
@@ -1406,7 +1573,9 @@ async function main(): Promise<void> {
     const webFiles = await listWebFiles(tsProject.include, tsProject.exclude)
     // 数据包非数据集源码：单体时代被根 tsconfig 的 src/** 覆盖，独立成包后显式并入
     const pkgDataFiles = await listPkgDataFiles()
-    const projectFiles = [...webFiles, ...pkgDataFiles].sort()
+    // 仓库级工具脚本：独立 program 检查（根 tsconfig 口径），纳入指纹与依赖图
+    const toolFiles = await listToolFiles()
+    const projectFiles = [...webFiles, ...pkgDataFiles, ...toolFiles].sort()
     const projectSet = new Set(projectFiles)
     // 数据文件被 Web tsconfig 排除但通过 import 参与 program，必须并入指纹与依赖图口径
     const dataFiles = (await listDataFiles()).filter(rel => !projectSet.has(rel))
@@ -1566,12 +1735,19 @@ async function main(): Promise<void> {
                     options
                 )
             }
+            // tools program：任一 tools 文件的依赖闭包命中改动路径即受影响。
+            // 最小 program 快径（纯数据值变动）类型面不变，tools 一并跳过；
+            // 诊断只展示 tools/** 根文件，闭包内 web/data 的范围外噪音由主 program 按自己的口径负责。
+            const changedPaths = [...tsChanges.added, ...tsChanges.modified, ...tsChanges.deleted]
+            const toolsAffected = computeToolsAffected(changedPaths, toolFiles, graph)
+            const toolsRoots = toolsAffected ? (tsMode === "custom-full" ? toolFiles : (displayRoots ?? []).filter(isToolFile)) : null
             const result = await runTscRsCheck(
                 minimalFiles !== null ? tsChanges.modified : displayRoots,
                 dataPlan?.manifest ?? {},
                 options.verbose,
                 minimalFiles,
-                pkgDataFiles
+                pkgDataFiles,
+                toolsRoots
             )
             if (result.code !== 0) {
                 console.error("[lint] 类型检查未通过（缓存不更新，下次会重新检查这些文件）")

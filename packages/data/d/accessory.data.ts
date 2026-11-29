@@ -7230,6 +7230,7 @@ export const skinData: SkinItem[] = [
         desc: "少女身上的钟表与齿轮，记录流逝过往的同时，也在细数着距离毁灭的倒计时。",
         icon: "T_Head_Kajia",
         rarity: 5,
+        bust: "T_Bust_Kajia",
         charId: 3203,
         release: "1.8",
         defaultItem: {
@@ -7969,6 +7970,7 @@ export const skinData: SkinItem[] = [
         desc: "把世界，揉成一段甜美而危险的童话吧。",
         icon: "T_Head_Kajia01",
         rarity: 5,
+        bust: "T_Bust_Kajia01",
         charId: 3203,
         tag: "Kajia01",
         release: "1.8",

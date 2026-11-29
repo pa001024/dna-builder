@@ -65,9 +65,10 @@ const STALE_INVALID_MS = 5 * 1000
 /** 抢锁重试的退避区间（毫秒），抖动避免多进程同步轮询 */
 const POLL_MIN_MS = 25
 const POLL_MAX_MS = 100
-/** Windows 上目标文件被占用时 rename / unlink 的小步重试 */
-const FS_RETRY_COUNT = 5
-const FS_RETRY_MS = 20
+/** Windows 上目标文件被占用时 rename / unlink 的重试：并发 rename 相互占文件的
+ * EPERM 窗口实测可达上百毫秒（本机 165ms/8 次），5×20ms 的预算盖不住，偶发失败 */
+const FS_RETRY_COUNT = 8
+const FS_RETRY_MS = 300
 
 interface LockSnapshot {
     /** 解析出的锁内容；空 / 非法 JSON / 缺 pid 时为 null */
@@ -157,7 +158,13 @@ async function tryCreateLock(lockPath: string, command: string | undefined): Pro
     try {
         handle = await open(lockPath, "wx")
     } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === "EEXIST") return false
+        const code = (error as NodeJS.ErrnoException).code
+        if (code === "EEXIST") return false
+        // Windows 上 unlink 完成但句柄未放尽时文件处于 delete-pending：重建报 EPERM/EACCES/EBUSY，
+        // 甚至 ENOENT；与锁被抢占等价，按未抢到处理走重试。ENOENT 需先确认父目录仍在——
+        // 目录真被删属于不可恢复错误，应直接抛出而不是空转到超时
+        if (code === "EPERM" || code === "EACCES" || code === "EBUSY") return false
+        if (code === "ENOENT" && (await stat(dirname(lockPath)).catch(() => null)) !== null) return false
         throw error
     }
     const holder: LockHolder = {
@@ -185,6 +192,7 @@ async function tryCreateLock(lockPath: string, command: string | undefined): Pro
 
 /**
  * 尝试回收陈旧锁。先复核快照未被他人替换，再删除，避免误删刚重建的活锁。
+ * Windows 上锁文件可能被短暂占用（EPERM/EBUSY），按 rename 同口径小步重试。
  *
  * @returns 锁已消失或成功删除时返回 true
  */
@@ -192,12 +200,19 @@ async function reclaimStaleLock(lockPath: string, observed: LockSnapshot): Promi
     const again = await readLockSnapshot(lockPath)
     if (again === null) return true
     if (again.mtimeMs !== observed.mtimeMs || again.holder?.pid !== observed.holder?.pid) return false
-    try {
-        await unlink(lockPath)
-        return true
-    } catch (error) {
-        return (error as NodeJS.ErrnoException).code === "ENOENT"
+    for (let attempt = 0; attempt < FS_RETRY_COUNT; attempt++) {
+        try {
+            await unlink(lockPath)
+            return true
+        } catch (error) {
+            const code = (error as NodeJS.ErrnoException).code
+            if (code === "ENOENT") return true
+            const retryable = code === "EPERM" || code === "EACCES" || code === "EBUSY"
+            if (!retryable || attempt === FS_RETRY_COUNT - 1) return false
+            await sleep(FS_RETRY_MS)
+        }
     }
+    return false
 }
 
 /** 释放锁：只删除内容 PID 仍为自己的锁，避免误删他人锁 */

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest"
 import {
+    computeToolsAffected,
     filterDataOnlySeeds,
     filterDiagnosticsByRoots,
     isVirtualOnlyDiagnostic,
     parseTscRsOutput,
     planMinimalFiles,
+    prepareToolsTscRsConfig,
     prepareTscRsConfig,
 } from "./incremental-lint.js"
 
@@ -168,5 +170,59 @@ describe("isVirtualOnlyDiagnostic", () => {
         expect(diagnostics).toHaveLength(2)
         expect(isVirtualOnlyDiagnostic(diagnostics[0]!)).toBe(true)
         expect(isVirtualOnlyDiagnostic(diagnostics[1]!)).toBe(false)
+    })
+})
+
+describe("prepareToolsTscRsConfig", () => {
+    it("include 只留 tools 目录、剥离 TS7 移除项、paths 转绝对、只挂 data-mapper", () => {
+        const tmp = prepareToolsTscRsConfig({
+            compilerOptions: {
+                baseUrl: ".",
+                esModuleInterop: false,
+                types: ["bun-types"],
+                paths: { "@/*": ["./apps/web/src/*"], "@/data/*": ["./packages/data/*"] },
+            },
+            include: ["tools/**/*.ts", "apps/web/src/**/*.ts"],
+            exclude: ["node_modules"],
+        })
+        const options = tmp.compilerOptions as Record<string, unknown>
+        expect(options.baseUrl).toBeUndefined()
+        expect(options.esModuleInterop).toBeUndefined()
+        expect(options.types).toEqual(["bun-types"])
+        const include = tmp.include as string[]
+        expect(include).toHaveLength(1)
+        expect(include[0]).toMatch(/\/tools\/\*\*\/\*\.ts$/)
+        const paths = options.paths as Record<string, string[]>
+        expect(paths["@/*"]?.[0]?.startsWith(".")).toBe(false)
+        expect(paths["@/*"]?.[0]).toContain("apps/web/src")
+        expect(tmp.contentMappers).toEqual([{ package: "tsc-rs-data-mapper", extensions: [".data.ts"] }])
+    })
+})
+
+describe("computeToolsAffected", () => {
+    const graph = {
+        "tools/foo.ts": { imports: ["packages/data/ast.ts"], ambient: false, ambientHash: "" },
+        "packages/data/ast.ts": { imports: ["packages/data/d/char.data.ts"], ambient: false, ambientHash: "" },
+        "packages/data/d/char.data.ts": { imports: [], ambient: false, ambientHash: "" },
+        "apps/web/src/main.ts": { imports: ["packages/data/ast.ts"], ambient: false, ambientHash: "" },
+    }
+    const toolFiles = ["tools/foo.ts"]
+
+    it("tools 文件自身改动直接受影响", () => {
+        expect(computeToolsAffected(["tools/foo.ts"], toolFiles, graph)).toBe(true)
+        expect(computeToolsAffected(["tools/other.ts"], toolFiles, graph)).toBe(true)
+    })
+
+    it("依赖链上游改动受影响（直接依赖与传递依赖）", () => {
+        expect(computeToolsAffected(["packages/data/ast.ts"], toolFiles, graph)).toBe(true)
+        expect(computeToolsAffected(["packages/data/d/char.data.ts"], toolFiles, graph)).toBe(true)
+    })
+
+    it("无关文件改动不受影响", () => {
+        expect(computeToolsAffected(["apps/web/src/views/Home.vue"], toolFiles, graph)).toBe(false)
+    })
+
+    it("空 tools 列表恒不受影响", () => {
+        expect(computeToolsAffected(["packages/data/ast.ts"], [], graph)).toBe(false)
     })
 })

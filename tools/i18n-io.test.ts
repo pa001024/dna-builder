@@ -68,6 +68,23 @@ async function holdLock(lockPath: string, command?: string): Promise<{ release: 
     return { release: () => release(), held }
 }
 
+/**
+ * 立刻退出的子进程（dead-pid 道具）。必须用 cmd.exe / sh 这类小体积、已被系统与杀软
+ * 扫描缓存的原生程序：process.execPath（bun.exe，体积上百 MB）首次冷启动会被 Defender
+ * 全量扫描（实测 spawn 本身耗 3.5~4s），且扫描期内 process.kill(pid, 0) 的 OpenProcess
+ * 会同步阻塞数秒，撑爆「死锁应快速回收」的时间断言——那不是锁实现的问题
+ */
+function spawnTrivialChild(): ReturnType<typeof spawnSync> {
+    return process.platform === "win32" ? spawnSync("cmd.exe", ["/c", "exit"]) : spawnSync("sh", ["-c", "exit"])
+}
+
+/** 保持挂起的子进程（活锁道具）：cmd.exe / sh 阻塞在读 stdin，父进程持管道不写即可 */
+function spawnIdleChild(): ReturnType<typeof spawn> {
+    return process.platform === "win32"
+        ? spawn("cmd.exe", [], { stdio: ["pipe", "ignore", "ignore"] })
+        : spawn("sh", [], { stdio: ["pipe", "ignore", "ignore"] })
+}
+
 describe("withFileLock", () => {
     it("同一把锁的临界区按获取顺序串行执行", async () => {
         const root = await makeRoot()
@@ -111,7 +128,7 @@ describe("withFileLock", () => {
     it("死进程持有的锁会被回收", async () => {
         const root = await makeRoot()
         const lockPath = join(root, "dead.lock")
-        const child = spawnSync(process.execPath, ["-e", "process.exit(0)"])
+        const child = spawnTrivialChild()
         expect(typeof child.pid).toBe("number")
 
         const holder: LockHolder = { pid: child.pid as number, command: "dead-proc", startedAt: new Date().toISOString() }
@@ -251,7 +268,7 @@ describe("withFileLock", () => {
     it("获取后被顶替会释放并重试，不进入临界区", async () => {
         const root = await makeRoot()
         const lockPath = join(root, "settle.lock")
-        const intruder = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore" })
+        const intruder = spawnIdleChild()
         try {
             let ran = false
             const pending = withFileLock(

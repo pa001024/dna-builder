@@ -94,7 +94,7 @@ export class AsrServeSession {
         })
         const stdout = this.proc.stdout
         if (!stdout || typeof stdout === "number") throw new Error("ASR stdout 不是 pipe")
-        this.reader = stdout.pipeThrough(new TextDecoderStream()).getReader()
+        this.reader = stdout.pipeThrough(new TextDecoderStream()).getReader() as ReadableStreamDefaultReader<string>
         this.restarts = 0
     }
 

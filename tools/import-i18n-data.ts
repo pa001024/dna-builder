@@ -5,6 +5,10 @@
  *   bun importdata -f Weapon Char     # 只导入指定模块
  *   bun importdata -v 1.1             # 先在上游跑 `bun out -v 1.1`，再从同版本快照导入（final/i18n 与 Lua 同版本）
  *   bun importdata --upstream <dir>   # 指定上游仓库根目录
+ *   bun importdata --client <客户端根>  # 皮肤 bust 按新客户端 pak 判定存在性
+ *   bun importdata --source <dir>     # 皮肤 bust 按本地 .uasset 树判定（BUST_IMPORT_SOURCE 同效，优先于 --client）
+ *                                     # 客户端根也可写进 .env 的 BUST_IMPORT_CLIENT，不带参数行为与 --client 一致；
+ *                                     # 两者都没有时回退 public/imgs/bust 落盘判断（会丢未落盘的新立绘）
  */
 
 import { existsSync, readdirSync } from "node:fs"
@@ -14,6 +18,17 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import * as ts from "typescript"
 import { srgbChannelToLinear } from "../apps/web/src/utils/color"
 import { buildDnaSeasonReplacements, DNASEASON_TARGET_STEMS } from "./dnaseason"
+import {
+    buildPakConfig,
+    buildUassetIndex,
+    getArgValue,
+    pickUasset,
+    resolveClientRoot,
+    resolveFmodelConfig,
+    searchGamePaths,
+    stripExtension,
+} from "./fmodel"
+import { resolveUpstreamI18nRoot, resolveUpstreamRoot } from "./upstream"
 
 /**
  * Bun 全局的最小声明：本工具只在 bun 下跑 CLI，但增量 lint 的 program 不带 bun-types。
@@ -29,39 +44,25 @@ declare const Bun: {
 
 /** 仓库根：本文件位于 `<root>/tools/` 下，与调用方 cwd 无关 */
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-/** 同级仓库的默认上游根（与 tools/import-attr-i18n.ts 等兄弟工具一致） */
-const DEFAULT_UPSTREAM_ROOT = path.resolve(REPO_ROOT, "..", "DuetNightAbyssData2")
 
-/** 命令行 --upstream（最高优先级，与兄弟工具对齐）；vitest（node）下无 Bun 全局时退回 process.argv，保证纯函数可被测试 import */
-const CLI_UPSTREAM = (() => {
-    const args = typeof Bun === "undefined" ? process.argv : Bun.argv
-    const index = args.indexOf("--upstream")
-    return index >= 0 ? args[index + 1] : undefined
-})()
+/** 命令行参数：vitest（node）下无 Bun 全局时退回 process.argv，保证纯函数可被测试 import */
+const CLI_ARGV = typeof Bun === "undefined" ? process.argv : Bun.argv
 
 /**
  * 命令行 -v/--version（历史版本，与上游 `bun out -v` 同口径）；缺省走最新数据。
  * 携带后 main 先在上游跑 `bun out -v <版本>` 重出 final/i18n，Lua 侧再切到同版本 git 快照，
  * 两侧版本一致；不携带时行为不变。
  */
-const CLI_VERSION = parseVersion(typeof Bun === "undefined" ? process.argv : Bun.argv)
+const CLI_VERSION = parseVersion(CLI_ARGV)
 
-/**
- * 上游仓库根目录（Lua 数据层所在）：`--upstream` > `.env` 的 DNA_UPSTREAM > 同级 `../DuetNightAbyssData2`。
- * Bun 会自动读取项目根 `.env` 并注入 process.env，无需额外加载。
- */
-function resolveUpstreamRoot(): string {
-    const configured = CLI_UPSTREAM ?? process.env.DNA_UPSTREAM
-    return configured ? path.resolve(configured) : DEFAULT_UPSTREAM_ROOT
-}
-
-/** 上游仓库根目录 */
-const UPSTREAM_ROOT = resolveUpstreamRoot()
-/**
- * 多语言数据集根目录（final/i18n）：`.env` 的 DNA_UPSTREAM_I18N > `<仓库根>/final/i18n`。
- * 允许把 i18n 产物目录指到别处（如只拿到 final 产物的机器），优先级同「.env > 默认」。
- */
-const SOURCE_ROOT = process.env.DNA_UPSTREAM_I18N ? path.resolve(process.env.DNA_UPSTREAM_I18N) : path.join(UPSTREAM_ROOT, "final", "i18n")
+/** 上游仓库根目录（Lua 数据层所在，解析口径见 tools/upstream.ts） */
+const UPSTREAM_ROOT = resolveUpstreamRoot(CLI_ARGV)
+/** 多语言数据集根目录（final/i18n），解析口径见 tools/upstream.ts */
+const SOURCE_ROOT = resolveUpstreamI18nRoot(UPSTREAM_ROOT)
+/** 立绘资产源（本地 .uasset 树）：`--source` > `BUST_IMPORT_SOURCE`；缺省走 pak 或落盘回退 */
+const CLI_ASSET_SOURCE = getArgValue(CLI_ARGV, "--source") ?? process.env.BUST_IMPORT_SOURCE
+/** 客户端根（pak 直读）：`--client` > 环境变量（BUST_IMPORT_CLIENT 可写进 .env，解析口径见 fmodel.ts） */
+const CLI_CLIENT_ROOT = resolveClientRoot(CLI_ARGV)
 const WEB_DIR = path.resolve(REPO_ROOT, "apps", "web")
 const TARGET_DIR = path.resolve(REPO_ROOT, "packages", "data", "d")
 /** 前端界面语言包目录（属性名 / attrDesc 的落地位置） */
@@ -1083,6 +1084,45 @@ export function buildMobLevelUp(table: unknown): MobLevelUpRow[] {
     })
 }
 
+/**
+ * 上游资源名勘误表：`icon` 字段里上游写错的名字 → pak 里的真实资产名。
+ * 与 bust 的大小写纠正（resolveUpstreamBusts）同一类问题，但 icon 不是整表字段、
+ * 藏在各行嵌套结构里，无法按基名批量定位，只能逐条登记：
+ * - `Songlu01_02` → `Songlu01_2`：松露 510111 子技能图标，pak 里只有 `T_Skill_Songlu01_2`（无零填充）
+ * - `T_Jingjie` / `T_Tiequan` → `T_Head_JT_*`：机傀头像，上游写的是场景贴图名，UI 图标在 Head/Monster 下
+ * 上游修复后把对应行删掉即可（改名幂等，留着也无害）。
+ */
+const UPSTREAM_ICON_CORRECTIONS: Record<string, string> = {
+    Songlu01_02: "Songlu01_2",
+    T_Jingjie: "T_Head_JT_Jingjie",
+    T_Tiequan: "T_Head_JT_Tiequan",
+}
+
+/**
+ * 递归修正数据行里 `icon` 字段的上游错误资源名（原地改写并返回原值，配合 postProcess 用）。
+ * 只处理键名为 `icon` 的字符串值，不动其他字段（如场景贴图路径里合法的 T_Jingjie 引用）。
+ * @param value 映射源解析出的 JSON 值
+ * @returns 原值（已原地修正）
+ */
+export function correctUpstreamIconNames<T>(value: T): T {
+    const visit = (node: unknown): void => {
+        if (Array.isArray(node)) {
+            for (const item of node) visit(item)
+            return
+        }
+        if (!isRecord(node)) return
+        for (const [key, entry] of Object.entries(node)) {
+            if (key === "icon" && typeof entry === "string" && entry in UPSTREAM_ICON_CORRECTIONS) {
+                node[key] = UPSTREAM_ICON_CORRECTIONS[entry]
+                continue
+            }
+            visit(entry)
+        }
+    }
+    visit(value)
+    return value
+}
+
 const MAPPINGS: Mapping[] = [
     { source: "Archive", targetStem: "archive", targetVar: "archiveData", locales: ["cn"] },
     { source: "AbyssBuff", targetStem: "abyss", targetVar: "abyssBuffs", locales: ["cn"] },
@@ -1091,7 +1131,7 @@ const MAPPINGS: Mapping[] = [
     { source: "BackpackPuzzleItem", targetStem: "backpackpuzzle", targetVar: "backpackPuzzleItems", locales: ["cn"] },
     { source: "BackpackPuzzleLevel", targetStem: "backpackpuzzle", targetVar: "backpackPuzzleLevels", locales: ["cn"] },
     { source: "BookSeriesArchive", targetStem: "book", targetVar: "booksData", locales: ["cn"] },
-    { source: "Char", targetStem: "char", targetVar: "t", locales: ["cn"] },
+    { source: "Char", targetStem: "char", targetVar: "t", locales: ["cn"], postProcess: correctUpstreamIconNames },
     { source: "CharAccessory", targetStem: "accessory", targetVar: "charAccessoryData", locales: ["cn"] },
     { source: "Clue", targetStem: "clue", targetVar: "clueData", locales: ["cn"] },
     {
@@ -1413,7 +1453,7 @@ const MAPPINGS: Mapping[] = [
         },
     },
     { source: "RegionReputation", targetStem: "reputation", targetVar: "reputationData", locales: ["cn"] },
-    { source: "Resource", targetStem: "resource", targetVar: "resourceData", locales: ["cn"] },
+    { source: "Resource", targetStem: "resource", targetVar: "resourceData", locales: ["cn"], postProcess: correctUpstreamIconNames },
     { source: "Reward", targetStem: "reward", targetVar: "t", locales: ["cn"] },
     { source: "Review", targetStem: "review", targetVar: "reviewData", locales: ["cn"] },
     { source: "RobotEquip", targetStem: "autochess", targetVar: "robotEquips", locales: ["cn"] },
@@ -1539,14 +1579,12 @@ const MAPPINGS: Mapping[] = [
         source: async () => {
             const skinText = await readFile(path.join(SOURCE_ROOT, "cn", "Skin.json"), "utf-8")
             const skinRows = JSON.parse(skinText) as SkinImportRow[]
-            const bustDir = path.resolve(WEB_DIR, "public", "imgs", "bust")
-            const bustFileNames = new Set(
-                existsSync(bustDir) ? readdirSync(bustDir).filter(name => name.toLowerCase().endsWith(".webp")) : []
-            )
+            const bustNames = [...new Set(skinRows.map(row => row.bust).filter((bust): bust is string => Boolean(bust)))]
+            const upstreamBusts = await resolveUpstreamBusts(bustNames)
             return [
                 {
                     targetVar: "skinData",
-                    value: skinRows.map(row => resolveSkinBust(row, bustFileNames)),
+                    value: skinRows.map(row => resolveSkinBust(row, upstreamBusts)),
                 },
             ]
         },
@@ -3303,34 +3341,90 @@ type SkinImportRow = {
     [key: string]: unknown
 }
 
+/** 小写 bust 基名 → 上游实际基名（大小写按上游实际纠正，对象存储区分大小写） */
+export type BustNameMap = Map<string, string>
+
 /**
- * 皮肤立绘的可 serving 判定：仅当上游给出的 bust 基名对应文件已落盘
- * （`public/imgs/bust/<基名>.webp`，即皮肤立绘缩略图的实际来源）时保留。
+ * 上游立绘存在性：按 bust 基名在资产源里定位（大小写不敏感），命中多个同名包时
+ * 与 bust-import 同口径（`/ui/` 目录优先、层级最浅），保证两边纠正出的大小写一致。
+ * `--source` 本地 .uasset 树优先（basename 索引）；否则 `--client` 新客户端 pak 直读
+ * （一次全量搜索只付一次 pak 索引开销）；两者都不给时回退 public/imgs/bust 落盘判断
+ * （旧行为，会丢未落盘的新立绘，仅作无客户端环境的兜底，运行时会打 warn）。
+ * @param names bust 基名列表
+ * @returns 小写 bust → 上游实际基名
+ */
+export async function resolveUpstreamBusts(names: string[]): Promise<BustNameMap> {
+    const known = new Map<string, string>()
+    const wanted = new Set(names.map(name => name.toLowerCase()))
+    if (!wanted.size) return known
+    if (CLI_ASSET_SOURCE) {
+        const index = buildUassetIndex(path.resolve(CLI_ASSET_SOURCE))
+        for (const [lower, pkgs] of index) {
+            if (!wanted.has(lower)) continue
+            const picked = pickUasset(pkgs, { prefer: ["/ui/"] })
+            if (picked) known.set(lower, path.posix.basename(picked))
+        }
+        return known
+    }
+    if (CLI_CLIENT_ROOT) {
+        const configPath = buildPakConfig(
+            path.resolve(CLI_CLIENT_ROOT),
+            resolveFmodelConfig(),
+            path.join(REPO_ROOT, ".tmp", "importdata-bust-config.json")
+        )
+        const matches = await searchGamePaths("**T_Bust_**", configPath, 5000)
+        const grouped = new Map<string, string[]>()
+        for (const match of matches) {
+            const pkg = stripExtension(match)
+            const base = path.posix.basename(pkg)
+            if (!wanted.has(base.toLowerCase())) continue
+            grouped.set(base.toLowerCase(), [...(grouped.get(base.toLowerCase()) ?? []), pkg])
+        }
+        for (const [lower, pkgs] of grouped) {
+            const picked = pickUasset(pkgs, { prefer: ["/ui/"] })
+            if (picked) known.set(lower, path.posix.basename(picked))
+        }
+        return known
+    }
+    console.warn("[warn] 未指定 --source/--client，bust 按 public/imgs/bust 落盘判断")
+    const bustDir = path.resolve(WEB_DIR, "public", "imgs", "bust")
+    if (!existsSync(bustDir)) return known
+    for (const file of readdirSync(bustDir)) {
+        if (!file.toLowerCase().endsWith(".webp")) continue
+        const base = file.slice(0, -".webp".length)
+        if (wanted.has(base.toLowerCase())) known.set(base.toLowerCase(), base)
+    }
+    return known
+}
+
+/**
+ * 皮肤立绘的可 serving 判定：仅当上游给出的 bust 基名在资产源里真实存在时保留，
+ * 存在即视为可 serving（bust-import 与 importdata 同口径解码，步序内一定跟上，
+ * 不再有「缩略图未落盘就丢字段」的回填环节）。
  *
  * 上游 Skin.json 的 bust 表达游戏侧引用关系（BigIcon / 基础皮肤派生），不保证资源已打包：
- * 月石皮等无 bust 的行天然没有立绘；个别 BigIcon 指向资源缺失（如妮弗尔夫人）与主角基础皮肤
- * （无对应立绘文件）的行在此过滤，避免前端拼出 404。新增立绘 webp 后重跑本导入即可带出。
- * 文件名按大小写精确匹配：Windows 开发机不区分大小写，`existsSync` 会把 `T_Bust_SpLise`
- * 误判为存在，而 Linux 对象存储区分大小写，真实文件是 `T_Bust_SPLise`。因此先读目录构造
- * 精确名集合；候选名大小写不一致但能唯一对应到真实文件时，纠正为真实文件名（如 4103）。
+ * 月石皮等无 bust 的行天然没有立绘；个别 BigIcon 指向资源缺失（如妮弗尔夫人、主角基础皮肤
+ * 的 T_Bust_Nanzhu/Nvzhu/WeitaF/WeitaM 在 pak 里根本不存在）的行在此过滤，避免前端拼出 404。
+ * 基名按大小写不敏感匹配上游资产，命中后以资产真实基名纠正写法
+ * （上游行 `T_Bust_SpLise` → 资产 `T_Bust_SPLise`；对象存储区分大小写，纠正值必须与
+ * bust-import 落盘文件名一致）。
  * @param row Skin.json 行
- * @param bustFileNames public/imgs/bust 下精确文件名集合（含 .webp 后缀）
- * @returns 保留落盘 bust 的行（无 bust 时原样返回）
+ * @param knownBusts resolveUpstreamBusts 结果（小写基名 → 上游实际基名）
+ * @returns 保留并纠正 bust 的行（无 bust 时原样返回；资产不存在时丢 bust 字段）
  */
-function resolveSkinBust(row: SkinImportRow, bustFileNames: Set<string>): SkinImportRow {
+export function resolveSkinBust(row: SkinImportRow, knownBusts: BustNameMap): SkinImportRow {
     if (!row.bust) {
         return row
     }
-    const fileName = `${row.bust}.webp`
-    if (bustFileNames.has(fileName)) {
+    const actual = knownBusts.get(row.bust.toLowerCase())
+    if (!actual) {
+        const { bust: _dropped, ...rest } = row
+        return rest as SkinImportRow
+    }
+    if (actual === row.bust) {
         return row
     }
-    const actual = [...bustFileNames].filter(name => name.toLowerCase() === fileName.toLowerCase())
-    if (actual.length === 1) {
-        return { ...row, bust: actual[0].slice(0, -".webp".length) }
-    }
-    const { bust: _dropped, ...rest } = row
-    return rest as SkinImportRow
+    return { ...row, bust: actual }
 }
 
 /**

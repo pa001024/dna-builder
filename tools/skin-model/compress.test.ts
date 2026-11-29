@@ -171,7 +171,7 @@ describe("texture budget classification", () => {
         // 剪影（腿部荆棘/蛛网细线）降采样会被 alphaTest 裁成断线与锯齿，这一档必须保持原分辨率。
         expect(DEFAULT_TEXTURE_BUDGET.cutout.scale).toBe(1)
         expect("quality" in DEFAULT_TEXTURE_BUDGET.cutout && DEFAULT_TEXTURE_BUDGET.cutout.quality).toBeGreaterThanOrEqual(90)
-        expect(DEFAULT_TEXTURE_BUDGET.mask.lossless).toBe(true)
+        expect("lossless" in DEFAULT_TEXTURE_BUDGET.mask && DEFAULT_TEXTURE_BUDGET.mask.lossless).toBe(true)
     })
 })
 

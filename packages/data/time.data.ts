@@ -1,6 +1,6 @@
 /**
- * 深渊副本时间与版本的对应关系。
- * 版本按副本开启时间分段，列表页和筛选逻辑统一复用。
+ * 版本时间与版本号的对应关系，深渊与活动列表页统一复用。
+ * 版本边界取当版首批活动开始时间（早于同期深渊开始时间），不能直接用深渊开始时间。
  */
 export const abyssDungeonVersionRanges = [
     { startTime: 1761512400, endTime: 1766437200, version: "1.0" },
@@ -10,7 +10,8 @@ export const abyssDungeonVersionRanges = [
     { startTime: 1780304400, endTime: 1785204000, version: "1.4" },
     { startTime: 1785204000, endTime: 1788746400, version: "1.5" },
     { startTime: 1788746400, endTime: 1792375200, version: "1.6" },
-    { startTime: 1792375200, endTime: Number.POSITIVE_INFINITY, version: "1.7" },
+    { startTime: 1792375200, endTime: 1796004000, version: "1.7" },
+    { startTime: 1796004000, endTime: Number.POSITIVE_INFINITY, version: "1.8" },
 ] as const
 
 /**

@@ -72,8 +72,13 @@ type FixtureCase = {
 }
 
 type FixtureDoc = {
-    meta: { sourceFile: string; caseName: string; tsBaseline: string; kind: string }
-    request?: { charId: number; settings: Record<string, unknown> }
+    meta: { sourceFile?: string; caseName?: string; tsBaseline?: string; kind?: string; source?: string }
+    request?: {
+        charId: number
+        settings: Record<string, unknown>
+        originalSettings?: Record<string, unknown>
+        characterPayloads?: unknown
+    }
     expected?: Record<string, unknown>
     cases?: FixtureCase[]
 }

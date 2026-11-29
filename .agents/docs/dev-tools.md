@@ -21,7 +21,20 @@ AGENTS.md 只列命令，这里是每个脚本的用途、输入输出与注意�
 - `bun i18n rm <key>` — 删除某键（所有语言）。
 - `bun i18n export|import` — 导出缺失翻译到 `tools/i18n-diff.json`、导入后删除该文件。
 - `bun i18n check [--json] [--locale-gap]` — 扫描代码中静态引用（`t("x")` 系列）但 zh-CN 未配置的键。
-- 不允许并发写, 如果需要添加多条 请用`&&`或`;`来分隔多条指令串行添加!!!
+- 并发写安全：写命令自带跨进程文件锁与原子写（机制见下），多进程同时 `bun i18n add` 会按锁串行化、互不覆盖。但每条命令持锁走完整批写，批量加键仍建议一条命令带齐参数或 `&&` 串行，减少锁等待。
+
+并发写机制（`tools/i18n-io.ts`）：写命令（`add`/`rm`/`import`/`export`）经
+`withFileLock`（`.tmp/i18n.lock`，`open(wx)` 抢独占锁；持锁进程崩溃后按「PID 已退出 / 锁超龄 10 分钟 /
+空锁超 5 秒」回收，回收前二次校验快照防误删他人新锁；获取后 settle 回读确认所有权，临界区可 `assertOwned()`
+复核）+ `writeFileAtomic`（同目录临时文件 + rename 覆盖）。Windows 平台坑位，均已按重试处理：
+
+- rename / unlink 在目标被并发占用时报 EPERM/EACCES/EBUSY，占用窗口实测可达上百毫秒（8 进程并发 p90 ≈ 256ms），
+  重试预算 12×40ms，低于此预算会偶发失败；
+- unlink 完成但句柄未放尽时文件处于 delete-pending：此时 `open(wx)` 重建可能报 EPERM 甚至 ENOENT，
+  按「未抢到锁」重试而不是当致命错误（ENOENT 需父目录仍在，否则是真错误直接抛）；
+- `process.kill(pid, 0)`（陈旧锁的 PID 存活判定）在目标进程处于杀软扫描期内会**同步阻塞数秒**：
+  bun.exe 体积上百 MB，冷启动触发 Defender 全量扫描（首次 spawn 本身实测 3.5~4s），扫描期内
+  OpenProcess 阻塞。属偶发一次性的短暂停顿，可自愈，等待方只是多等几秒，不影响正确性。
 
 add 的完整示例（6 种语言各用自己的语言书写，不要漏、不要 6 个都填中文）：
 
@@ -54,8 +67,8 @@ bun icon import apps/web/public/imgs/webp/T_Tab_Season_Craft_FinalForge.webp gi:
 
 - 资产**优先从 FModel 导出目录里的本地 .uasset 解码**（fmodel-cli 的 `read-file` /
   `inspect-file` / `export-tex-file`），本地没有该包时才回退到 pak（`read` / `inspect` / `export-tex`）。
-  导出根目录默认 `D:/dev/dna-unpack/Fmodel/Output/Exports`，可用 `TITLE_FRAME_EXPORTS`
-  （或 `DNA_UNPACK_EXPORTS`）覆盖；
+  导出根目录默认按仓库同级 `dna-unpack/Fmodel/Output/Exports` 盘符无关探测，可用 `TITLE_FRAME_EXPORTS`
+  （或 `DNA_UNPACK_EXPORTS`）覆盖；反编译 Lua 默认同级 `dna-unpack/lua/...`，其次上游 `Script/Datas/`（`DNA_UPSTREAM`）；
 - 产物：`apps/web/src/utils/title-frame/title-frame.generated.ts`、
   `apps/web/src/utils/title-frame/title-frame-textures.json`（webp 文件名 → 游戏内包路径的清单）、
   `public/imgs/titleframe/*.webp`；
@@ -66,9 +79,19 @@ basename 与源 PNG 对不上。`tools/webp-import.ts` 会读上面那份清单�
 因此 `bun tools/webp-import.ts` 也能覆盖它们，不会误报缺失。
 
 新客户端资源滞后（本地 pak 还没有对应 WBP，如 16_x）：直接用 FModel 把资产导出到
-`D:/dev/dna-unpack/Fmodel/Output/Exports/`（保持 `EM/Content/...` 原结构，`.uasset/.uexp/.ubulk`
-齐全即可），然后跑 `pnpm itf`——脚本会直接从这些 .uasset 解码，**不需要再打补充包**。
+同级 `dna-unpack/Fmodel/Output/Exports/`（保持 `EM/Content/...` 原结构，`.uasset/.uexp/.ubulk`
+齐全即可），然后跑 `pnpm itf`/`pnpm ihf`——脚本会直接从这些 .uasset 解码，**不需要再打补充包**。
 **不要用 `--frames`**，它会按选中子集重写生成文件并删掉其余贴图。
+
+## 音频（audio-import：pak 直解 FMOD bank）
+
+`bun tools/audio-import.ts` — 从客户端 pak 直解 `.assets.bank`（元数据 `.bank` 无音频流）→ ogg，
+替代 FModel 手工点选导出。语音子曲名与数据集文件名 1:1，全量同步缺失文件（只增不改）；
+BGM 子曲是中文工作名，解到 `.tmp/audio-import/bgm/<bank>/` 后按映射归档，`--match-existing` 按 PCM 哈希自动认出已知曲目。
+bank 查找/导出走 `tools/fmodel.ts` 公共能力；解码靠 vgmstream（缺失自动下载，`VGMSTREAM_CLI` 覆盖），
+转码靠 `FFMPEG_BIN` 或 PATH 上的 ffmpeg。详见 dob-update skill 第 4 步与 dna-voice-dataset 的 skill。
+全量语音扫描（698+ bank）的导出/列子曲阶段按 `--jobs`（默认 4，`AUDIO_IMPORT_JOBS` 覆盖）并发，
+串行跑要几十分钟会撞超时；缺口确定后解码/转码阶段仍按 bank 串行。
 
 脚本侧对新客户端的兼容（`tools/import-title-frame.ts`）：
 
@@ -77,11 +100,11 @@ basename 与源 PNG 对不上。`tools/webp-import.ts` 会读上面那份清单�
   `status.outputDir` 下同名 PNG（宽高从 IHDR 头读取），不再直接抛错中断。
 
 > fmodel-cli 的 `read-file` / `inspect-file` 与带外置 `.ubulk` 的 `export-tex-file`
-> 是为这条路径补的子命令（源码在 `D:/dev/fmodel-mcp/Cli`，`dotnet publish` 到 `bin/publish`）。
+> 是为这条路径补的子命令（源码在 fmodel-mcp 仓库的 `Cli` 目录，`dotnet publish` 到 `bin/publish`）。
 
 ## 图片（webp）
 
-`bun tools/webp-import.ts` — 把纹理解码成 WebP 落到 `public/imgs/`（增量，`--force` 重转、`--dry-run` 只统计、`--filter <正则>` 只处理匹配目标路径的资源）。
+`bun tools/webp-import.ts` — 把纹理解码成 WebP 落到 `public/imgs/`（增量，`--force` 重转、`--dry-run` 只统计、`--filter <正则>` 只处理匹配目标路径的资源）。fmodel/pak/uasset 底层能力（CLI 探测与会话、.uasset 索引、pak 临时配置）在 `tools/fmodel.ts`，与 bust-import 共用。
 
 **源是本地 1.8 客户端 uasset 树，默认不读 pak**：目标名按导出根下的 `.uasset` 索引反推包路径，
 `fmodel-cli export-tex-file <本地 .uasset>` 直接解码成 PNG（`.uasset` 与 `.uexp` 必须齐全），
@@ -129,6 +152,20 @@ bun tools/webp-import.ts --source "F:/test/uasset-1.8/EM/Content/UI/Texture" \
 
 桌面端（Tauri）的 `/imgs` 由 OPFS 提供，预缓存集合来自数据包的 `imgs.json`。本流程只保证 Web 端验收通过；
 新图片要等下一次 `pnpm dp -v <version>` 重建数据包并部署后，桌面端才会挂载。
+
+## 完整立绘（bust-import）
+
+`bun tools/bust-import.ts` — 新皮肤完整立绘链路（独立于 webp-import，见 dob-update skill 第 2 步）：
+数据 `skinData[].bust` 名单（与 webp-import 同源；不读上游 Skin.json，幻影引用已被 importdata 滤掉）→
+客户端（`--source` 本地 .uasset 树优先，否则 pak 直读；客户端根取 `--client` > `.env` 的 `BUST_IMPORT_CLIENT`，
+与 importdata / audio-import 共用 `tools/fmodel.ts` 的 `resolveClientRoot` 口径，
+临时 pak 配置经 `FMODEL_MCP_CONFIG` 传入，AES key 取 fmodel-mcp 基地配置）解出全尺寸 PNG →
+全尺寸无损 webp 落 `.tmp/bust-full/` + 128×128 有损 q90 缩略图落 `public/imgs/bust/`。
+落盘文件名按**资产真实基名**（非上游行写法，如 SpLise → SPLise），与 importdata 数据侧 bust 字段的
+纠正口径（`resolveUpstreamBusts`）一致。`--upload` 传大图到 CDN `img/res/` 双端（需用户授权，默认只落盘）。
+数据侧 bust 字段由 importdata 按上游资产存在性一次写入（`--client`/`--source`），无需事后回填。
+**bust-import 必须先于 webp-import 跑**：否则 webp-import 先把缩略图落盘，bust-import 的 diff 会把新立绘判为不缺失，大图永远不解码。
+Drive 无关：fmodel-cli 与基地配置经仓库同级 `fmodel-mcp/` 按盘符别名探测（`collectProjectRootAliases`），不写死盘符。
 
 ## 属性 i18n
 
@@ -190,6 +227,13 @@ bun tools/webp-import.ts --source "F:/test/uasset-1.8/EM/Content/UI/Texture" \
 - **保留项**：英文点号键的界面文案、角色特质、属性名与 `attrDesc`（上游没有这些文案）；
   zh-CN 整体不动（fallbackLng，不进包）；
 - 数据包未安装时界面显示中文原文，属预期降级。
+- **上游资源名勘误**：`UPSTREAM_ICON_CORRECTIONS` 修上游写错的资源引用名（与 bust 大小写
+  纠正同类问题，但错的不是大小写而是名字本身——如松露子技能写成 `Songlu01_02`、真实资产是
+  `Songlu01_2`；机傀头像写成场景贴图 `T_Jingjie`/`T_Tiequan`、UI 图标实为
+  `T_Head_JT_Jingjie`/`T_Head_JT_Tiequan`）。`correctUpstreamIconNames` 递归改写数据行里
+  `icon` 键的命中值（非 icon 键的同名值不动），经映射表条目的 `postProcess` 钩子挂在
+  Char / Resource 模块上，解析后落盘前执行。pak 里实际不存在的名字会在 webp-import 缺失
+  清单里冒出来——排查这类缺失时先确认是不是上游写错名，是则加勘误表而不是改 public 文件名。
 
 ## 数据包与图片包
 

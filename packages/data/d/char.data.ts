@@ -14280,7 +14280,7 @@ const t: Char[] = [
                     {
                         id: 510111,
                         类型: "伤害",
-                        icon: "Songlu01_02",
+                        icon: "Songlu01_2",
                         cd: 1,
                         名称: "蹄蹄大冲撞",
                     },
