@@ -43,7 +43,7 @@ function cardAt(index: number): number {
                     <div
                         v-for="(item, index) in shot.sidebar.items"
                         :key="index"
-                        class="mb-1 flex items-center gap-2 px-2 py-2 text-[11px]"
+                        class="mb-1 flex items-center gap-2 px-2 py-2 text-[0.6875em]"
                         :style="{
                             color: index === shot.sidebar.active ? 'color-mix(in oklch, var(--accent) 72%, white)' : 'rgba(222,232,250,0.48)',
                             background: index === shot.sidebar.active ? 'color-mix(in oklch, var(--accent) 10%, transparent)' : 'transparent',
@@ -93,7 +93,7 @@ function cardAt(index: number): number {
                                 <div v-if="item.subtitle" class="help-card__subtitle px-3.5">{{ tr(item.subtitle) }}</div>
                                 <div class="help-card__meta">
                                     <span>{{ tr(item.meta ?? item.tag ?? "") }}</span>
-                                    <span class="help-chip h-5! px-1.5! text-[9px]!">{{ tr(item.tag ?? "") }}</span>
+                                    <span class="help-chip h-5! px-1.5! text-[0.5625em]!">{{ tr(item.tag ?? "") }}</span>
                                 </div>
                             </template>
 
@@ -104,7 +104,7 @@ function cardAt(index: number): number {
                                     <div v-if="item.subtitle" class="help-card__subtitle mt-0.5! truncate">{{ tr(item.subtitle) }}</div>
                                 </div>
                                 <div class="help-card__meta">
-                                    <span v-if="item.tag" class="help-chip h-5! px-1.5! text-[9px]!">{{ tr(item.tag) }}</span>
+                                    <span v-if="item.tag" class="help-chip h-5! px-1.5! text-[0.5625em]!">{{ tr(item.tag) }}</span>
                                     <span>{{ tr(item.meta ?? "") }}</span>
                                 </div>
                             </template>
@@ -117,13 +117,13 @@ function cardAt(index: number): number {
                                 <div v-if="item.subtitle" class="help-card__subtitle">{{ tr(item.subtitle) }}</div>
                                 <div class="help-card__meta">
                                     <span class="truncate">{{ tr(item.meta ?? "") }}</span>
-                                    <span v-if="item.tag" class="help-chip h-5! px-1.5! text-[9px]!">{{ tr(item.tag) }}</span>
+                                    <span v-if="item.tag" class="help-chip h-5! px-1.5! text-[0.5625em]!">{{ tr(item.tag) }}</span>
                                 </div>
                             </template>
 
                             <span
                                 v-if="highlight === index && shot.highlightLabel"
-                                class="help-chip help-chip--accent absolute right-2 top-2 h-5! px-1.5! text-[9px]!"
+                                class="help-chip help-chip--accent absolute right-2 top-2 h-5! px-1.5! text-[0.5625em]!"
                             >
                                 {{ tr(shot.highlightLabel) }}
                             </span>

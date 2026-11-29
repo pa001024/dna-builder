@@ -419,8 +419,9 @@ const auraPolset = computed(
         <!-- 导入码持有者与当前选择不一致：是 = 替换选择并粘贴，否 = 保留选择只粘贴 MOD，取消 = 不粘贴 -->
         <Teleport to="body">
             <dialog class="modal" :class="{ 'modal-open': !!ownerConflict }">
-                <div class="modal-box bg-base-300 max-w-md">
-                    <h3 class="text-base font-bold">{{ t("modEditor.ownerMismatchTitle") }}</h3>
+                <div class="modal-box max-w-md">
+                    <p class="font-mono text-[0.625em] tracking-[0.2em] text-primary/70 uppercase">IMPORT</p>
+                    <h3 class="mt-0.5 text-base font-semibold">{{ t("modEditor.ownerMismatchTitle") }}</h3>
                     <p class="mt-2 text-sm leading-relaxed text-base-content/70">
                         {{
                             t("modEditor.ownerMismatchMessage", {
@@ -456,16 +457,16 @@ const auraPolset = computed(
             @update:open="mod_model_show = $event"
             @select="handleSelectMod"
         />
-        <!-- 顶部操作区：窄容器用图标替代文字，保证变体与操作按钮始终同一行 -->
-        <div class="flex flex-wrap items-center gap-2 mb-3 @lg:flex-nowrap">
-            <!-- MOD变体切换（左上角）：同一构筑可保存多份MOD配置（A/B/C），加号按顺序追加下一份；右侧中枢（光环）随变体一起切换 -->
-            <div v-if="variantCount > 0" class="flex shrink-0 flex-wrap items-center gap-1.5" :title="$t('char-build.mod_variant')">
+        <!-- 顶部操作区：变体方章（左）｜ 估算 · 中枢 ｜ 导入导出（右），窄容器换行，宽容器保持一行 -->
+        <div class="mb-3 flex flex-wrap items-center gap-2 @lg:flex-nowrap">
+            <!-- MOD变体切换：同一构筑可保存多份MOD配置（A/B/C），加号按顺序追加下一份；右侧中枢（光环）随变体一起切换 -->
+            <div v-if="variantCount > 0" class="flex shrink-0 flex-wrap items-center gap-1" :title="$t('char-build.mod_variant')">
                 <button
                     v-for="(letter, index) in MOD_VARIANT_LETTERS.slice(0, variantCount)"
                     :key="letter"
                     type="button"
-                    class="btn btn-sm btn-square"
-                    :class="index === variantIndex ? 'btn-secondary' : 'btn-ghost border border-base-content/15'"
+                    class="btn btn-sm btn-square font-semibold"
+                    :class="index === variantIndex ? 'btn-primary' : 'text-base-content/60 hover:text-primary'"
                     :title="$t('char-build.mod_variant_switch', { letter })"
                     @click="emit('variantSelect', index)"
                 >
@@ -475,7 +476,7 @@ const auraPolset = computed(
                 <button
                     v-if="variantCount < MOD_VARIANT_LETTERS.length"
                     type="button"
-                    class="btn btn-ghost btn-sm btn-square border border-dashed border-base-content/30 text-base-content/60"
+                    class="btn btn-sm btn-square border-dashed text-base-content/50 hover:text-primary"
                     :title="$t('char-build.mod_variant_add')"
                     @click="emit('variantAdd')"
                 >
@@ -485,7 +486,7 @@ const auraPolset = computed(
                 <button
                     v-if="variantIndex > 0 && variantIndex === variantCount - 1"
                     type="button"
-                    class="btn btn-ghost btn-sm btn-square border border-base-content/15 text-base-content/45"
+                    class="btn btn-sm btn-square text-base-content/45 hover:border-error/60 hover:bg-error/10 hover:text-error"
                     :title="$t('char-build.mod_variant_remove')"
                     @click="emit('variantRemove')"
                 >
@@ -494,14 +495,16 @@ const auraPolset = computed(
             </div>
             <div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 @lg:flex-nowrap">
                 <!-- 养成开销估算：点击展开/收起副本开销估算面板（默认隐藏） -->
-                <div
-                    class="btn btn-sm btn-square border"
-                    :class="showCostCalc ? 'btn-secondary' : 'btn-ghost border-base-content/15'"
+                <button
+                    type="button"
+                    class="btn btn-sm btn-square"
+                    :class="showCostCalc ? 'border-primary bg-primary/10 text-primary' : ''"
+                    :aria-pressed="showCostCalc"
                     title="估算当前魔之楔养成所需的副本次数与时间，可一键跳转完整计算器"
                     @click="showCostCalc = !showCostCalc"
                 >
                     <Icon icon="ri:calculator-line" class="size-4" />
-                </div>
+                </button>
                 <!-- 中枢（光环）槽：与其他槽位一致的卡片 + 弹窗交互，未装备时显示虚线空槽；宽度随内容自适应 -->
                 <div
                     v-if="type === '角色'"
@@ -518,31 +521,30 @@ const auraPolset = computed(
                         :noremove="true"
                     />
                 </div>
-                <!-- 导入/导出代码的三个按钮：与 A/B/C 一致使用 btn-square，文字走 title 提示 -->
-                <div class="flex items-center gap-2">
-                    <div
+                <span class="h-5 w-px shrink-0 bg-base-content/12" aria-hidden="true" />
+                <!-- 导入游戏 / 导入代码 / 复制代码：同档 btn-square，文字走 title 提示；导入游戏为常用入口，主色描边 -->
+                <div class="flex items-center gap-1.5">
+                    <button
                         v-if="type !== '同律'"
-                        class="btn btn-secondary btn-sm btn-square"
+                        type="button"
+                        class="btn btn-sm btn-square border-primary/40 text-primary hover:border-primary hover:bg-primary/10"
                         :title="$t('char-build.sync_game')"
                         @click="$emit('sync')"
                     >
                         <Icon icon="ri:download-cloud-2-line" class="size-4" />
-                    </div>
-                    <div
-                        class="btn btn-ghost btn-sm btn-square border border-base-content/15"
-                        :title="$t('char-build.import_code')"
-                        @click="handleImportCode()"
-                    >
+                    </button>
+                    <button type="button" class="btn btn-sm btn-square" :title="$t('char-build.import_code')" @click="handleImportCode()">
                         <Icon icon="ri:import-line" class="size-4" />
-                    </div>
-                    <div
-                        class="btn btn-ghost btn-sm btn-square border border-base-content/15"
-                        :class="{ 'pointer-events-none opacity-40': !canExportCode }"
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-square disabled:cursor-not-allowed disabled:opacity-40"
+                        :disabled="!canExportCode"
                         :title="$t('char-build.export_code')"
                         @click="handleExportCode()"
                     >
                         <Icon icon="ri:file-copy-line" class="size-4" />
-                    </div>
+                    </button>
                 </div>
             </div>
         </div>
@@ -558,7 +560,7 @@ const auraPolset = computed(
             :title="$t('char-build.simple_aura')"
             @select="handleSelectAuraMod($event.value)"
         />
-        <div class="grid grid-cols-2 gap-4 @xs:grid-cols-4 @6xl:grid-cols-8">
+        <div class="grid grid-cols-2 gap-3 @xs:grid-cols-4 @6xl:grid-cols-8">
             <ModItem
                 v-for="(mod, index) in mods"
                 :key="index"

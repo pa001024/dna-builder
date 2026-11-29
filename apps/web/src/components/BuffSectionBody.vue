@@ -9,6 +9,7 @@ import { getElementDisplayName } from "@/utils/element-utils"
 import { getDerivedBuffRenderKey, getDerivedBuffSlotName } from "@/utils/transcend-gear/gain-context"
 import { getAffixTargetLabelKey, getAffixTriggerLabelKey } from "@/utils/transcendence-gear"
 
+11
 /**
  * 构筑页 §BUFF 共享区：原构筑页 §06 与升华页 §04 共用同一份 markup / class，
  * 直接复用 TeamEditor / PetEditor / TraitEditer / BuffEditer / CustomBuffEditor，
@@ -17,7 +18,7 @@ import { getAffixTargetLabelKey, getAffixTriggerLabelKey } from "@/utils/transce
  * `charSettings` 是可写投影：原构筑页传完整 `CharSettings`，升华页传 joint facade。
  * 组件只读写队伍 / 魔灵 / 潜质 / 自定义 BUFF 字段，其余字段不参与。
  */
-
+20
 /** 协战选择项（TeamEditor 的分组候选项，与 CharBuildView 的构造同形） */
 export interface BuffSectionTeamOption {
     value: number | "-"
@@ -26,7 +27,7 @@ export interface BuffSectionTeamOption {
     type?: string
     icon: string
 }
-
+29
 /** BuffEditer 的候选 BUFF（label 为名称，value 为等级化实例） */
 export interface BuffSectionBuffOption {
     label: string
@@ -36,7 +37,7 @@ export interface BuffSectionBuffOption {
     limit?: string | number
     description?: string
 }
-
+39
 /** 共享 buff 区需要的可写配置投影 */
 export interface BuffSectionSettings {
     team1: number | "-"
@@ -54,7 +55,7 @@ export interface BuffSectionSettings {
     traits: TraitSlot[]
     customBuff: [string, number][]
 }
-
+57
 /** buff 栏只读派生条目（升华装备 / 天赋 / 队友来源）：来源为构筑实例，不写回 `settings.buffs` */
 export interface DerivedBuffView {
     name: string
@@ -86,7 +87,7 @@ export interface DerivedBuffView {
     skill?: string
     tags?: string[]
 }
-
+89
 /** 溯源条目（每侧每根源一行；收益取 worker 结果，未算出时为空） */
 export interface TraceCardView {
     side: "main" | "assist1" | "assist2"
@@ -114,7 +115,7 @@ export interface TraceCardView {
     /** 当前覆盖率（0-1） */
     coverage: number
 }
-
+117
 const props = defineProps<{
     charSettings: BuffSectionSettings
     /** 魔灵 / 潜质收益用的构筑实例（魔灵只挂主控，缺省时与 buffBuild 相同） */
@@ -139,7 +140,7 @@ const props = defineProps<{
     /** 潜质带来的技能等级加成 */
     petLevelBonus: number
 }>()
-
+142
 const emit = defineEmits<{
     toggleBuff: [buff: LeveledBuff]
     setBuffLv: [buff: LeveledBuff, level: number]
@@ -156,26 +157,26 @@ const emit = defineEmits<{
     removeTrait: [index: number]
     swapTraits: [fromIndex: number, toIndex: number]
 }>()
-
+159
 const TeamEditor = defineAsyncComponent(() => import("@/components/TeamEditor.vue"))
 const PetEditor = defineAsyncComponent(() => import("@/components/PetEditor.vue"))
 const TraitEditer = defineAsyncComponent(() => import("@/components/TraitEditer.vue"))
 const BuffEditer = defineAsyncComponent(() => import("@/components/BuffEditer.vue"))
 const CustomBuffEditor = defineAsyncComponent(() => import("@/components/CustomBuffEditor.vue"))
-
+165
 /**
  * TeamEditor / PetEditor 的 prop 类型是完整 `CharSettings`，两者只访问其中的队伍 / 魔灵字段；
  * 升华页传入的 joint facade 提供同形字段，因此这里做一次窄投影（节点编辑器同一先例）。
  */
 const editorSettings = computed(() => props.charSettings as unknown as CharSettings)
-
+171
 /** 魔灵 / 潜质收益基准：魔灵只挂主控，缺省与 BuffEditer 共用同一构筑 */
 const petBuildTyped = computed(() => (props.charBuild ?? props.buffBuild) as CharBuild)
 const incomeBuild = computed(() => props.buffBuild ?? props.charBuild)
-
+175
 /** 勾选「自定义BUFF」后才出现编辑区（与原版条件一致） */
 const showCustomBuff = computed(() => props.selectedBuffs.some(buff => buff.名称 === "自定义BUFF"))
-
+178
 /** 溯源列表按构筑位分组（main → assist1 → assist2），每组段首渲染角色头像与名称 */
 const traceCardGroups = computed(() =>
     (["main", "assist1", "assist2"] as const)
@@ -191,7 +192,7 @@ const traceCardGroups = computed(() =>
         })
         .filter(group => group.cards.length > 0)
 )
-
+194
 /**
  * 根源编号补零为两位（01..07，与 root 序号一致）。
  * @param root 根源序号
@@ -200,9 +201,9 @@ const traceCardGroups = computed(() =>
 function pad2(root: number): string {
     return String(root).padStart(2, "0")
 }
-
+203
 const { gt } = useGameText()
-
+205
 /**
  * 派生条目渲染 key：名称 + 来源侧 + 完整来源身份（含天赋节点 id / 效果下标）。
  * @param buff 派生条目
@@ -211,7 +212,7 @@ const { gt } = useGameText()
 function derivedKey(buff: DerivedBuffView): string {
     return getDerivedBuffRenderKey(buff)
 }
-
+214
 /**
  * 属性名展示：基础前缀单独翻译（与 ShowProps 同口径）。
  * @param name 属性名
@@ -220,7 +221,7 @@ function derivedKey(buff: DerivedBuffView): string {
 function propText(name: string): string {
     return name.startsWith("基础") ? `${gt("基础")}${gt(name.slice(2))}` : gt(name)
 }
-
+223
 /**
  * 限定（元素 / 角色）展示文本。
  * @param limited BUFF 限定字段
@@ -231,7 +232,7 @@ function limitedText(limited: string | number | undefined): string {
     if (typeof limited === "number") return gt(charMap.get(limited)?.名称 ?? String(limited))
     return gt(String(limited))
 }
-
+234
 /**
  * 装备位展示名：官方槽型名（头盔 / 护胸 / …），不渲染装备位编号。
  * @param slotId 装备位
@@ -240,7 +241,7 @@ function limitedText(limited: string | number | undefined): string {
 function slotNameText(slotId: number): string {
     return gt(getDerivedBuffSlotName(slotId))
 }
-
+243
 /**
  * 字符串型 `限定` 是否元素名：旧存档可能存角色名，不能一律按元素展示。
  * @param limited BUFF 限定字段
@@ -249,7 +250,7 @@ function slotNameText(slotId: number): string {
 function isElementLimited(limited: string | number | undefined): boolean {
     return typeof limited === "string" && getElementDisplayName(limited) !== ""
 }
-
+252
 /**
  * 技能限定展示文本（多技能以 | 分隔）。
  * @param skill BUFF 技能限定字段
@@ -262,7 +263,7 @@ function skillText(skill: string | undefined): string {
         .filter(Boolean)
         .join(" / ")
 }
-
+265
 /**
  * 条件区是否有可展示内容。
  * @param buff 派生条目
@@ -281,7 +282,7 @@ function hasConditions(buff: DerivedBuffView): boolean {
         buff.tags?.length
     )
 }
-
+284
 /**
  * 转发队友 / 武器变更。
  * @param newValue 新值
@@ -291,7 +292,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
     emit("teamChange", newValue, oldValue)
 }
 </script>
-
+294
 <template>
     <div class="my-2">
         <TeamEditor
@@ -336,7 +337,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
     />
     <template v-if="traceCards?.length">
         <div class="mt-4 mb-2 flex items-center gap-3">
-            <span class="text-[11px] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
+            <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
                 {{ gt("溯源") }}
             </span>
             <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
@@ -347,7 +348,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                     <ImageFallback
                         :src="group.charIcon"
                         :alt="group.charName"
-                        class="size-6 shrink-0 rounded-full border border-base-content/15 object-cover object-top"
+                        class="size-6 shrink-0 rounded-xs border border-base-content/15 object-cover object-top"
                     >
                         <Icon icon="ri:user-line" class="size-4 text-base-content/40" />
                     </ImageFallback>
@@ -368,11 +369,11 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                             :data-trace-side="card.side"
                             :data-trace-root="card.root"
                             :data-trace-active="card.active"
-                            class="flex min-w-0 cursor-pointer items-start gap-3 py-2 transition-opacity hover:bg-base-200/50"
+                            class="flex min-w-0 cursor-pointer items-start gap-3 py-2 transition-opacity hover:bg-primary/3"
                             :class="{ 'opacity-45': !card.active }"
                             @click="emit('toggleTrace', card.side, card.root)"
                         >
-                            <span class="w-6 shrink-0 pt-px text-right font-mono text-[11px] leading-5 tabular-nums text-base-content/35">
+                            <span class="w-6 shrink-0 pt-px text-right font-orbitron text-[0.6875em] leading-5 text-base-content/35">
                                 {{ pad2(card.root) }}
                             </span>
                             <div class="min-w-0 flex-1">
@@ -383,13 +384,13 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                             </div>
                             <div class="flex shrink-0 items-center gap-2">
                                 <div v-if="card.income" class="text-right" data-trace-income>
-                                    <div class="text-[10px] tracking-[0.12em] text-base-content/40">{{ $t("char-build.income") }}</div>
-                                    <div class="font-orbitron text-[13px] font-semibold leading-none text-primary tabular-nums">
+                                    <div class="text-[0.625em] tracking-[0.12em] text-base-content/40">{{ $t("char-build.income") }}</div>
+                                    <div class="font-orbitron text-[0.8125em] font-semibold leading-none text-primary">
                                         {{ format100r(card.income) }}
                                     </div>
                                 </div>
                                 <div v-if="card.mx > 1" class="flex items-center gap-1.5">
-                                    <span class="font-orbitron text-[10px] tracking-wide text-base-content/40">Lv.</span>
+                                    <span class="font-orbitron text-[0.625em] tracking-wide text-base-content/40">Lv.</span>
                                     <NumberInput
                                         v-if="card.active"
                                         :model-value="card.level"
@@ -399,7 +400,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                                         @keydown.stop
                                         @update:model-value="emit('setTraceLevel', card.side, card.root, $event)"
                                     />
-                                    <span v-else class="font-orbitron text-xs font-medium text-base-content/70 tabular-nums">{{ card.level }}</span>
+                                    <span v-else class="font-orbitron text-xs font-medium text-base-content/70">{{ card.level }}</span>
                                 </div>
                                 <span v-if="card.active && card.hasAttrs" class="contents" @keydown.stop>
                                     <CoverageDialog
@@ -427,7 +428,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
     </template>
     <template v-if="derivedBuffs?.length">
         <div class="mt-4 mb-2 flex items-center gap-3">
-            <span class="text-[11px] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
+            <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
                 {{ $t("char-build.derived_buffs") }}
             </span>
             <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
@@ -438,7 +439,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                     <div class="flex w-64 flex-col gap-2" data-derived-buff-tooltip>
                         <div class="text-sm font-bold">{{ buff.name }}</div>
                         <div class="flex flex-col gap-0.5" data-derived-buff-tip-source>
-                            <span class="text-[10px] tracking-wide text-base-content/45 uppercase">
+                            <span class="text-[0.625em] tracking-wide text-base-content/45 uppercase">
                                 {{ $t("char-build.derived_buffs_source") }}
                             </span>
                             <span class="text-xs text-base-content/80">
@@ -447,15 +448,15 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                                 </template>
                                 <template v-else>{{ $t(buff.labelKey) }}</template>
                             </span>
-                            <span v-if="buff.sourceSlotId && slotNameText(buff.sourceSlotId)" class="text-[11px] text-base-content/55" data-derived-buff-slot>
+                            <span v-if="buff.sourceSlotId && slotNameText(buff.sourceSlotId)" class="text-[0.6875em] text-base-content/55" data-derived-buff-slot>
                                 {{ $t("char-build.derived_buffs_slot", { slot: slotNameText(buff.sourceSlotId) }) }}
                             </span>
-                            <span v-if="buff.sourceSocketIndex !== undefined" class="text-[11px] text-base-content/55">
+                            <span v-if="buff.sourceSocketIndex !== undefined" class="text-[0.6875em] text-base-content/55">
                                 {{ $t("transcend-build.gear_socket_title") }} #{{ buff.sourceSocketIndex + 1 }}
                             </span>
                         </div>
                         <div v-if="buff.attributes?.length" class="flex flex-col gap-0.5" data-derived-buff-tip-attributes>
-                            <span class="text-[10px] tracking-wide text-base-content/45 uppercase">
+                            <span class="text-[0.625em] tracking-wide text-base-content/45 uppercase">
                                 {{ $t("char-build.derived_buffs_attributes") }}
                             </span>
                             <div
@@ -468,10 +469,10 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                             </div>
                         </div>
                         <div v-if="hasConditions(buff)" class="flex flex-col gap-0.5" data-derived-buff-tip-conditions>
-                            <span class="text-[10px] tracking-wide text-base-content/45 uppercase">
+                            <span class="text-[0.625em] tracking-wide text-base-content/45 uppercase">
                                 {{ $t("char-build.derived_buffs_conditions") }}
                             </span>
-                            <div class="flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-base-content/70">
+                            <div class="flex flex-wrap gap-x-2 gap-y-0.5 text-[0.6875em] text-base-content/70">
                                 <span v-if="buff.effect?.target">
                                     {{ $t("db-transcendence.gear.effect_target") }} · {{ $t(getAffixTargetLabelKey(buff.effect.target)) }}
                                 </span>
@@ -501,13 +502,13 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                             </div>
                         </div>
                         <div v-if="buff.description || buff.note" class="flex flex-col gap-0.5" data-derived-buff-tip-description>
-                            <span class="text-[10px] tracking-wide text-base-content/45 uppercase">
+                            <span class="text-[0.625em] tracking-wide text-base-content/45 uppercase">
                                 {{ $t("char-build.derived_buffs_description") }}
                             </span>
                             <p v-if="buff.description" class="text-xs whitespace-pre-line text-base-content/70">
                                 {{ gt(buff.description) }}
                             </p>
-                            <p v-if="buff.note" class="text-[11px] text-warning/80">{{ buff.note }}</p>
+                            <p v-if="buff.note" class="text-[0.6875em] text-warning/80">{{ buff.note }}</p>
                         </div>
                         <div v-if="(buff.coverage ?? 1) < 1" class="text-xs text-warning">
                             {{ $t("char-build.derived_buffs_coverage", { value: Math.round((buff.coverage ?? 1) * 100) }) }}
@@ -517,27 +518,27 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                 <li
                     data-derived-buff-chip
                     tabindex="0"
-                    class="flex min-w-0 items-center gap-1.5 rounded-md bg-base-200/40 px-2 py-1 text-xs transition-colors hover:bg-base-200/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                    class="flex min-w-0 items-center gap-1.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1 text-xs transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
                 >
                     <span class="min-w-0 truncate text-base-content/80">{{ buff.name }}</span>
-                    <span data-derived-buff-source class="min-w-0 shrink truncate text-[10px] text-base-content/50">
+                    <span data-derived-buff-source class="min-w-0 shrink truncate text-[0.625em] text-base-content/50">
                         {{ buff.sourceName || $t(buff.labelKey) }}
                     </span>
                     <span
                         v-if="buff.sourceName && buff.sourceSide"
                         data-derived-buff-side
-                        class="ml-auto shrink-0 rounded bg-base-content/10 px-1 text-[10px] text-base-content/60"
+                        class="ml-auto shrink-0 rounded bg-base-content/10 px-1 text-[0.625em] text-base-content/60"
                     >
                         {{ $t(buff.labelKey) }}
                     </span>
                     <span
                         v-if="(buff.coverage ?? 1) < 1"
                         data-derived-buff-coverage
-                        class="shrink-0 rounded bg-warning/15 px-1 font-mono text-[10px] text-warning"
+                        class="shrink-0 rounded-xs bg-warning/15 px-1 text-[0.625em] text-warning"
                     >
                         {{ $t("char-build.derived_buffs_coverage", { value: Math.round((buff.coverage ?? 1) * 100) }) }}
                     </span>
-                    <span v-if="(buff.stacks ?? 1) > 1" class="shrink-0 rounded bg-base-content/10 px-1 font-mono text-[10px]">
+                    <span v-if="(buff.stacks ?? 1) > 1" class="shrink-0 rounded-xs bg-base-content/10 px-1 text-[0.625em]">
                         ×{{ buff.stacks }}
                     </span>
                 </li>
@@ -546,7 +547,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
     </template>
     <template v-if="showCustomBuff">
         <div class="mt-4 mb-2 flex items-center gap-3">
-            <span class="text-[11px] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
+            <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
                 {{ $t("char-build.custom_buff") }}
             </span>
             <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
@@ -554,3 +555,4 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
         <CustomBuffEditor :buffs="charSettings.customBuff" @submit="charSettings.customBuff = $event" />
     </template>
 </template>
+557

@@ -70,7 +70,7 @@ defineExpose({ close })
             </TooltipTrigger>
             <TooltipPortal>
                 <TooltipContent
-                    class="z-10000 max-w-80 rounded-xs border border-base-content/15 bg-base-100/85 px-3 py-2 text-[13px] leading-tight text-base-content shadow-lg backdrop-blur-md select-none will-change-[transform,opacity] data-[state=delayed-open]:data-[side=top]:animate-slideDownAndFade data-[state=delayed-open]:data-[side=right]:animate-slideLeftAndFade data-[state=delayed-open]:data-[side=left]:animate-slideRightAndFade data-[state=delayed-open]:data-[side=bottom]:animate-slideUpAndFade"
+                    class="z-10000 max-w-80 rounded-xs border border-base-content/15 bg-base-100/85 px-3 py-2 text-sm leading-tight text-base-content shadow-lg backdrop-blur-md select-none will-change-[transform,opacity] data-[state=delayed-open]:data-[side=top]:animate-slideDownAndFade data-[state=delayed-open]:data-[side=right]:animate-slideLeftAndFade data-[state=delayed-open]:data-[side=left]:animate-slideRightAndFade data-[state=delayed-open]:data-[side=bottom]:animate-slideUpAndFade"
                     :side-offset="5"
                     :side="side"
                 >

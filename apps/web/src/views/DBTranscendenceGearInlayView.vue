@@ -110,7 +110,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-inlay-active" })
 
         <ScrollArea class="flex-1">
             <div class="p-3 sm:p-4">
-                <div v-if="!filteredRows.length" class="py-8 text-center text-[12px] text-base-content/45">{{ $t("db-transcendence.gear.no_match") }}</div>
+                <div v-if="!filteredRows.length" class="py-8 text-center text-xs text-base-content/45">{{ $t("db-transcendence.gear.no_match") }}</div>
                 <div v-else class="grid gap-2 lg:grid-cols-2">
                     <article
                         v-for="row in filteredRows"
@@ -128,26 +128,26 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-inlay-active" })
                                     <SRouterLink
                                         :to="`/db/resource/${row.id}`"
                                         stop
-                                        class="truncate text-[13px] font-semibold text-base-content/85 transition-colors duration-150 hover:text-primary"
+                                        class="truncate text-sm font-semibold text-base-content/85 transition-colors duration-150 hover:text-primary"
                                     >
                                         {{ row.name }}
                                     </SRouterLink>
                                     <span class="ml-auto shrink-0"><CopyID :id="row.id" /></span>
                                 </div>
-                                <p v-if="row.desc" class="mt-1 line-clamp-2 text-[11px] leading-relaxed text-base-content/50">{{ row.desc }}</p>
+                                <p v-if="row.desc" class="mt-1 line-clamp-2 text-[0.6875em] leading-relaxed text-base-content/50">{{ row.desc }}</p>
                             </div>
                         </div>
 
                         <div class="mt-2 space-y-1">
-                            <p class="text-[10px] tracking-wide text-base-content/40">{{ $t("db-transcendence.gear.inlay_affixes") }}</p>
+                            <p class="text-[0.625em] tracking-wide text-base-content/40">{{ $t("db-transcendence.gear.inlay_affixes") }}</p>
                             <div
                                 v-for="group in row.affixes"
                                 :key="group.id"
                                 class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                             >
-                                <span class="min-w-0 truncate text-[11px] text-base-content/70">{{ group.summary }}</span>
-                                <span v-if="group.valueHint" class="font-orbitron text-[10px] text-primary/70">{{ group.valueHint }}</span>
-                                <span class="text-[10px] text-base-content/40">{{ group.slotNames }}</span>
+                                <span class="min-w-0 truncate text-[0.6875em] text-base-content/70">{{ group.summary }}</span>
+                                <span v-if="group.valueHint" class="font-orbitron text-[0.625em] text-primary/70">{{ group.valueHint }}</span>
+                                <span class="text-[0.625em] text-base-content/40">{{ group.slotNames }}</span>
                                 <SRouterLink :to="`/db/transcendence/gear/affix?id=${group.id}`" stop class="btn btn-xs ml-auto whitespace-nowrap">
                                     {{ $t("db-transcendence.gear.open_affix") }}
                                 </SRouterLink>
@@ -155,7 +155,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-inlay-active" })
                         </div>
 
                         <div class="mt-2 flex flex-wrap items-center gap-2">
-                            <span class="text-[10px] tracking-wide text-base-content/40">{{ $t("db-transcendence.gear.inlay_breakdown") }}</span>
+                            <span class="text-[0.625em] tracking-wide text-base-content/40">{{ $t("db-transcendence.gear.inlay_breakdown") }}</span>
                             <span class="flex flex-wrap items-center gap-1.5">
                                 <ResourceCostItem v-for="(count, id) in row.breakdownCost" :key="id" :value="[count, id, 'Resource']" mini />
                                 <ResourceCostItem
@@ -171,7 +171,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-inlay-active" })
         </ScrollArea>
 
         <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-            <p class="text-[11px] tracking-wide text-base-content/50">
+            <p class="text-[0.6875em] tracking-wide text-base-content/50">
                 {{ $t("common.total_count") }}
                 <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredRows.length }}</b>
                 {{ $t("db-transcendence.gear.inlay_count") }}

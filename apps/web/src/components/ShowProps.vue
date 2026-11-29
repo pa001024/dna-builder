@@ -104,13 +104,13 @@ function formatDesc(): string[] {
                     <img :src="image" :alt="title" class="absolute inset-0 h-full w-full object-cover" />
                     <span
                         v-if="tag"
-                        class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-base-100"
+                        class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625em] font-semibold uppercase tracking-[0.18em] text-base-100"
                     >
                         {{ tag }}
                     </span>
                     <span
                         v-if="badge"
-                        class="absolute right-2 top-2 border border-base-content/25 bg-base-100/60 px-1.5 py-0.5 font-mono text-[9px] tabular-nums text-base-content/70 backdrop-blur-sm"
+                        class="absolute right-2 top-2 border border-base-content/25 bg-base-100/60 px-1.5 py-0.5 font-mono text-[0.5625em] tabular-nums text-base-content/70 backdrop-blur-sm"
                     >
                         {{ badge }}
                     </span>
@@ -148,7 +148,7 @@ function formatDesc(): string[] {
                         <div class="font-medium text-primary">
                             {{ formatPropValue(prop, val) }}
                         </div>
-                        <div v-if="attr?.[prop]" class="text-[11px] text-neutral-500">
+                        <div v-if="attr?.[prop]" class="text-[0.6875em] text-neutral-500">
                             {{ attr[prop] }}
                         </div>
                     </div>

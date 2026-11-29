@@ -3765,15 +3765,15 @@ onBeforeUnmount(() => {
                             :key="group.title"
                             class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                         >
-                            <h4 class="mb-2 text-[11px] tracking-wide text-base-content/55">{{ group.title }}</h4>
-                            <p v-if="group.chaseNote" class="mb-2 text-[11px] text-base-content/50">
+                            <h4 class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ group.title }}</h4>
+                            <p v-if="group.chaseNote" class="mb-2 text-[0.6875em] text-base-content/50">
                                 {{ $t("db-damage.chase_approximation_note") }}
                             </p>
                             <div v-if="group.selects && group.selects.length > 0" class="mb-2 grid grid-cols-1 gap-2 md:grid-cols-2">
                                 <label v-for="selectField in group.selects" :key="selectField.key" class="form-control">
                                     <div class="mb-1 text-xs text-base-content/70">{{ selectField.label }}</div>
                                     <select
-                                        class="w-full cursor-pointer appearance-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 focus:border-primary"
+                                        class="w-full cursor-pointer appearance-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 focus:border-primary"
                                         :value="getWeaponSelectValue(selectField.key)"
                                         @change="setWeaponSelectValue(selectField.key, ($event.target as HTMLSelectElement).value)"
                                     >
@@ -3787,7 +3787,7 @@ onBeforeUnmount(() => {
                                 <label v-for="field in group.fields" :key="field.key" class="form-control">
                                     <div class="mb-1 text-xs text-base-content/70">{{ getWeaponFieldLabel(field.key, field.label) }}</div>
                                     <input
-                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         type="number"
                                         :step="getWeaponFieldStep(field.key, field.step)"
                                         :value="getWeaponFieldValue(field.key)"
@@ -3828,12 +3828,12 @@ onBeforeUnmount(() => {
                                             >
                                                 {{ output.label }}
                                             </button>
-                                            <div class="font-orbitron text-[13px] font-semibold text-primary">
+                                            <div class="font-orbitron text-[0.8125em] font-semibold text-primary">
                                                 {{ formatNumber(getGroupOutputValue(output.stepId)) }}
                                             </div>
                                             <div class="mt-1 flex flex-wrap items-center gap-2" @mousedown.stop>
                                                 <label class="label cursor-pointer gap-1 p-0">
-                                                    <span class="label-text text-[11px]">覆盖</span>
+                                                    <span class="label-text text-[0.6875em]">覆盖</span>
                                                     <input
                                                         type="checkbox"
                                                         class="toggle toggle-xs toggle-primary"
@@ -3848,7 +3848,7 @@ onBeforeUnmount(() => {
                                                     />
                                                 </label>
                                                 <input
-                                                    class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[13px] text-base-content outline-none transition-colors duration-150 focus:border-primary disabled:border-base-content/10"
+                                                    class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] text-base-content outline-none transition-colors duration-150 focus:border-primary disabled:border-base-content/10"
                                                     type="number"
                                                     step="0.0001"
                                                     :disabled="!isStepOverridden(output.stepId)"
@@ -3880,7 +3880,7 @@ onBeforeUnmount(() => {
                                         </button>
                                     </div>
                                 </div>
-                                <div class="mt-1 text-[11px] text-base-content/55">支持块输出覆盖；按住并拖到右侧合并区，或点击 + 添加</div>
+                                <div class="mt-1 text-[0.6875em] text-base-content/55">支持块输出覆盖；按住并拖到右侧合并区，或点击 + 添加</div>
                             </div>
                             <div
                                 v-if="group.fields.length === 0 && (!group.toggles || group.toggles.length === 0) && (!group.selects || group.selects.length === 0)"
@@ -3897,12 +3897,12 @@ onBeforeUnmount(() => {
                             :key="group.title"
                             class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                         >
-                            <h4 class="mb-2 text-[11px] tracking-wide text-base-content/55">{{ group.title }}</h4>
+                            <h4 class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ group.title }}</h4>
                             <div v-if="group.fields.length > 0" class="grid grid-cols-1 gap-2 md:grid-cols-2">
                                 <label v-for="field in group.fields" :key="field.key" class="form-control">
                                     <div class="mb-1 text-xs text-base-content/70">{{ getDotFieldLabel(field.key, field.label) }}</div>
                                     <input
-                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         type="number"
                                         :step="getDotFieldStep(field.key, field.step)"
                                         :value="getDotFieldValue(field.key)"
@@ -3928,12 +3928,12 @@ onBeforeUnmount(() => {
                                             >
                                                 {{ output.label }}
                                             </button>
-                                            <div class="font-orbitron text-[13px] font-semibold text-primary">
+                                            <div class="font-orbitron text-[0.8125em] font-semibold text-primary">
                                                 {{ formatNumber(getGroupOutputValue(output.stepId)) }}
                                             </div>
                                             <div class="mt-1 flex flex-wrap items-center gap-2" @mousedown.stop>
                                                 <label class="label cursor-pointer gap-1 p-0">
-                                                    <span class="label-text text-[11px]">覆盖</span>
+                                                    <span class="label-text text-[0.6875em]">覆盖</span>
                                                     <input
                                                         type="checkbox"
                                                         class="toggle toggle-xs toggle-primary"
@@ -3948,7 +3948,7 @@ onBeforeUnmount(() => {
                                                     />
                                                 </label>
                                                 <input
-                                                    class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[13px] text-base-content outline-none transition-colors duration-150 focus:border-primary disabled:border-base-content/10"
+                                                    class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] text-base-content outline-none transition-colors duration-150 focus:border-primary disabled:border-base-content/10"
                                                     type="number"
                                                     step="0.0001"
                                                     :disabled="!isStepOverridden(output.stepId)"
@@ -3980,7 +3980,7 @@ onBeforeUnmount(() => {
                                         </button>
                                     </div>
                                 </div>
-                                <div class="mt-1 text-[11px] text-base-content/55">支持块输出覆盖；按住并拖到右侧合并区，或点击 + 添加</div>
+                                <div class="mt-1 text-[0.6875em] text-base-content/55">支持块输出覆盖；按住并拖到右侧合并区，或点击 + 添加</div>
                             </div>
                         </div>
                     </div>
@@ -3991,12 +3991,12 @@ onBeforeUnmount(() => {
                             :key="group.title"
                             class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                         >
-                            <h4 class="mb-2 text-[11px] tracking-wide text-base-content/55">{{ group.title }}</h4>
+                            <h4 class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ group.title }}</h4>
                             <div v-if="group.fields.length > 0" class="grid grid-cols-1 gap-2 md:grid-cols-2">
                                 <label v-for="field in group.fields" :key="field.key" class="form-control">
                                     <div class="mb-1 text-xs text-base-content/70">{{ getSkillFieldLabel(field.key, field.label) }}</div>
                                     <input
-                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         type="number"
                                         :step="getSkillFieldStep(field.key, field.step)"
                                         :value="getSkillFieldValue(field.key)"
@@ -4037,12 +4037,12 @@ onBeforeUnmount(() => {
                                             >
                                                 {{ output.label }}
                                             </button>
-                                            <div class="font-orbitron text-[13px] font-semibold text-primary">
+                                            <div class="font-orbitron text-[0.8125em] font-semibold text-primary">
                                                 {{ formatNumber(getGroupOutputValue(output.stepId)) }}
                                             </div>
                                             <div class="mt-1 flex flex-wrap items-center gap-2" @mousedown.stop>
                                                 <label class="label cursor-pointer gap-1 p-0">
-                                                    <span class="label-text text-[11px]">覆盖</span>
+                                                    <span class="label-text text-[0.6875em]">覆盖</span>
                                                     <input
                                                         type="checkbox"
                                                         class="toggle toggle-xs toggle-primary"
@@ -4057,7 +4057,7 @@ onBeforeUnmount(() => {
                                                     />
                                                 </label>
                                                 <input
-                                                    class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[13px] text-base-content outline-none transition-colors duration-150 focus:border-primary disabled:border-base-content/10"
+                                                    class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] text-base-content outline-none transition-colors duration-150 focus:border-primary disabled:border-base-content/10"
                                                     type="number"
                                                     step="0.0001"
                                                     :disabled="!isStepOverridden(output.stepId)"
@@ -4089,7 +4089,7 @@ onBeforeUnmount(() => {
                                         </button>
                                     </div>
                                 </div>
-                                <div class="mt-1 text-[11px] text-base-content/55">支持块输出覆盖；按住并拖到右侧合并区，或点击 + 添加</div>
+                                <div class="mt-1 text-[0.6875em] text-base-content/55">支持块输出覆盖；按住并拖到右侧合并区，或点击 + 添加</div>
                             </div>
                             <div
                                 v-if="group.fields.length === 0 && (!group.toggles || group.toggles.length === 0) && (!group.selects || group.selects.length === 0)"
@@ -4133,12 +4133,12 @@ onBeforeUnmount(() => {
                                 </button>
                             </template>
                         </SectionHeader>
-                        <p class="-mt-0.5 mb-2 text-[11px] text-base-content/45">支持从左侧块输出拖入或点击 + 快速添加</p>
+                        <p class="-mt-0.5 mb-2 text-[0.6875em] text-base-content/45">支持从左侧块输出拖入或点击 + 快速添加</p>
                         <div class="space-y-2">
                             <div v-for="(item, index) in currentMergeItems" :key="index" class="grid grid-cols-12 items-center gap-2">
                                 <Select
                                     v-model="item.operator"
-                                    class="col-span-2 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="col-span-2 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :disabled="index === 0"
                                 >
                                     <SelectItem value="+">+</SelectItem>
@@ -4148,7 +4148,7 @@ onBeforeUnmount(() => {
                                 </Select>
                                 <Select
                                     v-model="item.stepId"
-                                    class="col-span-9 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="col-span-9 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 >
                                     <SelectItem v-for="option in stepOptions" :key="option.id" :value="option.id">
                                         {{ option.label }}
@@ -4191,7 +4191,7 @@ onBeforeUnmount(() => {
                             </div>
                             <div class="text-right">
                                 <div class="text-xs text-base-content/60">最终值</div>
-                                <div class="font-orbitron text-[13px] font-semibold text-primary">
+                                <div class="font-orbitron text-[0.8125em] font-semibold text-primary">
                                     {{ formatNumber(step.finalValue) }}
                                 </div>
                             </div>

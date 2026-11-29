@@ -148,29 +148,29 @@ onBeforeUnmount(() => {
                     <div class="mx-auto flex h-12 max-w-2xl items-center gap-3 px-4 sm:px-6">
                         <button
                             type="button"
-                            class="inline-flex h-7 shrink-0 items-center gap-1 rounded-xs border border-base-content/15 px-2 text-[11px] font-medium text-base-content/60 transition-colors duration-150 hover:border-base-content/30 hover:text-base-content"
+                            class="inline-flex h-7 shrink-0 items-center gap-1 rounded-xs border border-base-content/15 px-2 text-[0.6875em] font-medium text-base-content/60 transition-colors duration-150 hover:border-base-content/30 hover:text-base-content"
                             @click="close"
                         >
                             <span aria-hidden="true">✕</span>
                             {{ t("reader.exit") }}
                         </button>
-                        <div class="min-w-0 flex-1 truncate text-[11px] tracking-wide text-base-content/45">{{ title }}</div>
+                        <div class="min-w-0 flex-1 truncate text-[0.6875em] tracking-wide text-base-content/45">{{ title }}</div>
                         <div class="flex shrink-0 items-center gap-1">
                             <button
                                 type="button"
-                                class="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-base-content/15 text-[11px] font-semibold text-base-content/60 transition-colors duration-150 hover:border-base-content/30 hover:text-base-content disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-base-content/15 disabled:hover:text-base-content/60"
+                                class="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-base-content/15 text-[0.6875em] font-semibold text-base-content/60 transition-colors duration-150 hover:border-base-content/30 hover:text-base-content disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-base-content/15 disabled:hover:text-base-content/60"
                                 :disabled="!canShrink"
                                 :aria-label="t('reader.fontSmaller')"
                                 @click="shrinkFont"
                             >
                                 A−
                             </button>
-                            <span class="w-10 text-center font-orbitron text-[11px] tabular-nums text-base-content/55">{{
+                            <span class="w-10 text-center font-orbitron text-[0.6875em] tabular-nums text-base-content/55">{{
                                 fontPercent
                             }}</span>
                             <button
                                 type="button"
-                                class="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-base-content/15 text-[11px] font-semibold text-base-content/60 transition-colors duration-150 hover:border-base-content/30 hover:text-base-content disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-base-content/15 disabled:hover:text-base-content/60"
+                                class="inline-flex h-7 w-7 items-center justify-center rounded-xs border border-base-content/15 text-[0.6875em] font-semibold text-base-content/60 transition-colors duration-150 hover:border-base-content/30 hover:text-base-content disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-base-content/15 disabled:hover:text-base-content/60"
                                 :disabled="!canGrow"
                                 :aria-label="t('reader.fontLarger')"
                                 @click="growFont"
@@ -196,19 +196,19 @@ onBeforeUnmount(() => {
                     <div class="mx-auto flex h-14 max-w-2xl items-center justify-between gap-3 px-4 sm:px-6">
                         <button
                             type="button"
-                            class="inline-flex h-8 items-center rounded-xs border border-base-content/15 px-3 text-[11px] font-medium text-base-content/60 transition-colors duration-150 hover:border-base-content/30 hover:text-base-content disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-base-content/15 disabled:hover:text-base-content/60"
+                            class="inline-flex h-8 items-center rounded-xs border border-base-content/15 px-3 text-[0.6875em] font-medium text-base-content/60 transition-colors duration-150 hover:border-base-content/30 hover:text-base-content disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-base-content/15 disabled:hover:text-base-content/60"
                             :disabled="!canGoPrev"
                             @click="goItem(-1)"
                         >
                             {{ t("reader.prev") }}
                         </button>
-                        <span class="font-orbitron text-[11px] tabular-nums text-base-content/45">
+                        <span class="font-orbitron text-[0.6875em] tabular-nums text-base-content/45">
                             {{ activeIndex + 1 }}
                             / {{ items.length }}
                         </span>
                         <button
                             type="button"
-                            class="inline-flex h-8 items-center rounded-xs border border-base-content/15 px-3 text-[11px] font-medium text-base-content/60 transition-colors duration-150 hover:border-base-content/30 hover:text-base-content disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-base-content/15 disabled:hover:text-base-content/60"
+                            class="inline-flex h-8 items-center rounded-xs border border-base-content/15 px-3 text-[0.6875em] font-medium text-base-content/60 transition-colors duration-150 hover:border-base-content/30 hover:text-base-content disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-base-content/15 disabled:hover:text-base-content/60"
                             :disabled="!canGoNext"
                             @click="goItem(1)"
                         >

@@ -907,7 +907,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
 
                                             <!-- 元信息行：章节 / 集数 / 类型 / 版本 / 印象标记 -->
                                             <div
-                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-base-content/55"
+                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
                                                 <span
                                                     >{{ $t(questChainResult.questChain.chapterName) }}
@@ -922,13 +922,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                                                 >
                                                 <span
                                                     v-if="hasQuestChainImprCheck(questChainResult.questChain.id)"
-                                                    class="rounded-xs border border-secondary/40 bg-secondary/10 px-1 text-[10px] leading-4 tracking-wide text-secondary"
+                                                    class="rounded-xs border border-secondary/40 bg-secondary/10 px-1 text-[0.625em] leading-4 tracking-wide text-secondary"
                                                 >
                                                     {{ $t("common.impression_check") }}
                                                 </span>
                                                 <span
                                                     v-if="hasQuestChainImprIncrease(questChainResult.questChain.id)"
-                                                    class="rounded-xs border border-success/40 bg-success/10 px-1 text-[10px] leading-4 tracking-wide text-success"
+                                                    class="rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625em] leading-4 tracking-wide text-success"
                                                 >
                                                     {{ $t("common.impression_increase") }}
                                                 </span>
@@ -968,7 +968,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredQuestChains.length }}</b>
                             {{ $t("questchain-list.quest_count") }}

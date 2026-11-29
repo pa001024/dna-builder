@@ -128,18 +128,18 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-craft-active" })
                                     :data-craft-type-icon="row.id"
                                     :style="craftIconMaskStyle(row.iconName)"
                                 />
-                                <span class="text-[13px] font-semibold text-base-content/85">{{ row.labelKey ? $t(row.labelKey) : `#${row.id}` }}</span>
+                                <span class="text-sm font-semibold text-base-content/85">{{ row.labelKey ? $t(row.labelKey) : `#${row.id}` }}</span>
                                 <CopyID :id="row.id" />
-                                <span v-if="row.maxCount !== undefined" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[10px] text-base-content/50">
+                                <span v-if="row.maxCount !== undefined" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/50">
                                     {{ $t("db-transcendence.overview.craft_limit", { count: row.maxCount }) }}
                                 </span>
                             </div>
-                            <p v-if="row.condition" class="mt-1 text-[11px] text-base-content/45">
+                            <p v-if="row.condition" class="mt-1 text-[0.6875em] text-base-content/45">
                                 {{ $t("db-transcendence.gear.craft_condition") }} · {{ row.condition }}
                             </p>
-                            <p v-if="row.growth" class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-base-content/45" data-craft-growth>
+                            <p v-if="row.growth" class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.6875em] text-base-content/45" data-craft-growth>
                                 <span>{{ $t("db-transcendence.overview.craft_growth", { first: row.growth.firstMultiplier, factor: row.growth.factor, cap: row.growth.capMultiplier, capAt: row.growth.capAt }) }}</span>
-                                <span class="rounded-xs border border-base-content/15 px-1 py-px text-[10px] text-base-content/35">{{ $t("db-transcendence.overview.craft_growth_note") }}</span>
+                                <span class="rounded-xs border border-base-content/15 px-1 py-px text-[0.625em] text-base-content/35">{{ $t("db-transcendence.overview.craft_growth_note") }}</span>
                             </p>
                             <div class="mt-2">
                                 <div v-if="row.hasCost" class="flex flex-wrap items-center gap-1.5">
@@ -150,10 +150,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-craft-active" })
                                         mini
                                     />
                                 </div>
-                                <p v-else class="text-[11px] text-base-content/40">{{ $t("db-transcendence.gear.craft_no_cost") }}</p>
+                                <p v-else class="text-[0.6875em] text-base-content/40">{{ $t("db-transcendence.gear.craft_no_cost") }}</p>
                             </div>
                             <div v-if="row.title || row.desc" class="mt-2 border-t border-base-content/10 pt-2">
-                                <p class="text-[11px] leading-relaxed text-base-content/55" :data-craft-id="row.id">
+                                <p class="text-[0.6875em] leading-relaxed text-base-content/55" :data-craft-id="row.id">
                                     <span v-if="row.title" class="font-medium text-base-content/75">{{ row.title }}</span>
                                     <span v-if="row.title && row.desc" class="mx-1 text-base-content/30">·</span>
                                     <span v-if="row.desc" data-craft-desc>{{ row.desc }}</span>
@@ -161,7 +161,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-craft-active" })
                             </div>
                         </article>
                     </div>
-                    <p v-else class="py-6 text-center text-[12px] text-base-content/45">{{ $t("common.no_data") }}</p>
+                    <p v-else class="py-6 text-center text-xs text-base-content/45">{{ $t("common.no_data") }}</p>
                 </section>
 
                 <!-- 分解 -->
@@ -171,14 +171,14 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-craft-active" })
                         <article v-for="row in breakdownRows" :key="row.rarity" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span :class="getRaritySwatchClass(row.rarity > 6 ? 6 : row.rarity)" />
-                                <span class="text-[13px] font-semibold text-base-content/85">{{ row.rarityName || row.rarityLabel }}</span>
-                                <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[10px] text-base-content/50">
+                                <span class="text-sm font-semibold text-base-content/85">{{ row.rarityName || row.rarityLabel }}</span>
+                                <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/50">
                                     {{ $t("db-transcendence.gear.breakdown_tiers", { count: row.tierCount }) }}
                                 </span>
-                                <span v-if="row.tierRange" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 font-mono text-[10px] text-base-content/40">{{ row.tierRange }}</span>
+                                <span v-if="row.tierRange" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 font-mono text-[0.625em] text-base-content/40">{{ row.tierRange }}</span>
                             </div>
                             <div class="mt-2 flex flex-wrap items-center gap-2">
-                                <span class="text-[10px] tracking-wide text-base-content/40">{{ $t("db-transcendence.gear.breakdown_items") }}</span>
+                                <span class="text-[0.625em] tracking-wide text-base-content/40">{{ $t("db-transcendence.gear.breakdown_items") }}</span>
                                 <span class="flex flex-wrap items-center gap-1.5">
                                     <ResourceCostItem v-for="(count, id) in row.cost" :key="id" :value="[count, id, 'Resource']" mini />
                                     <ResourceCostItem v-if="row.priceId !== undefined" :value="[row.price ?? 1, row.priceId, 'Resource']" mini />
@@ -186,13 +186,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-craft-active" })
                             </div>
                         </article>
                     </div>
-                    <p v-else class="py-6 text-center text-[12px] text-base-content/45">{{ $t("common.no_data") }}</p>
+                    <p v-else class="py-6 text-center text-xs text-base-content/45">{{ $t("common.no_data") }}</p>
                 </section>
             </div>
         </ScrollArea>
 
         <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-            <p class="text-[11px] tracking-wide text-base-content/50">
+            <p class="text-[0.6875em] tracking-wide text-base-content/50">
                 <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ craftRows.length }}</b>
                 {{ $t("db-transcendence.gear.craft_count") }} ·
                 <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ breakdownRows.length }}</b>

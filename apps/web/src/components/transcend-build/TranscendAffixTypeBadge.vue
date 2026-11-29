@@ -33,7 +33,7 @@ const toneClass = computed(() => {
     <span
         v-if="type"
         class="inline-flex shrink-0 items-center border px-1 py-px leading-none"
-        :class="[toneClass, tiny ? 'text-[8px]' : 'text-[10px]']"
+        :class="[toneClass, tiny ? 'text-[0.5em]' : 'text-[0.625em]']"
         :title="preview ? undefined : $t(labelKey)"
         :data-affix-type="type"
     >

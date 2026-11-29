@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
             <section class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                 <SectionHeader no-animate compact kicker="TARGET" title="目标颜色" class="pr-7">
                     <template #trailing>
-                        <span v-if="partLabel" class="shrink-0 text-[11px] text-base-content/45">{{ partLabel }}</span>
+                        <span v-if="partLabel" class="shrink-0 text-[0.6875em] text-base-content/45">{{ partLabel }}</span>
                     </template>
                 </SectionHeader>
                 <div class="grid gap-3 sm:grid-cols-[240px_minmax(0,1fr)]">
@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
                             <div v-else class="flex flex-col items-center gap-1.5 px-3 py-6 text-center text-xs text-base-content/45">
                                 <Icon icon="ri:image-add-line" class="size-5" />
                                 <span>上传参考图提取主色</span>
-                                <span class="text-[11px]">支持拖拽、粘贴（截图）或点击选择</span>
+                                <span class="text-[0.6875em]">支持拖拽、粘贴（截图）或点击选择</span>
                             </div>
                             <input ref="fileInputRef" type="file" accept="image/*" class="hidden" @change="handleFileInput" />
                             <div
@@ -209,9 +209,9 @@ onBeforeUnmount(() => {
                 <SectionHeader no-animate compact kicker="MATCH" title="相似色板" :count="results.length" />
 
                 <div class="mb-2 flex items-center gap-2">
-                    <span class="shrink-0 text-[11px] tracking-wide text-base-content/55">色差上限 ΔE</span>
+                    <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">色差上限 ΔE</span>
                     <input v-model.number="threshold" type="range" min="2" max="60" step="1" class="range range-primary range-xs flex-1" />
-                    <span class="w-7 shrink-0 text-right font-orbitron text-[13px] font-semibold tabular-nums text-primary">{{
+                    <span class="w-7 shrink-0 text-right font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                         threshold
                     }}</span>
                 </div>
@@ -244,9 +244,9 @@ onBeforeUnmount(() => {
                             :value="[1, dyeResourceId(item.swatch), 'Resource']"
                             class="w-9 shrink-0"
                         />
-                        <span class="flex shrink-0 items-center gap-1 text-[10px] text-base-content/45">
+                        <span class="flex shrink-0 items-center gap-1 text-[0.625em] text-base-content/45">
                             ΔE
-                            <span class="font-orbitron text-[13px] font-semibold tabular-nums text-primary">{{
+                            <span class="font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                                 item.deltaE.toFixed(1)
                             }}</span>
                         </span>

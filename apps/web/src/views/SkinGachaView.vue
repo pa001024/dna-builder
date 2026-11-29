@@ -924,7 +924,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                 :class="showGachaDrawer ? 'translate-x-0' : '-translate-x-full'"
             >
                 <header class="shrink-0 border-b border-base-content/10 px-4 pt-5 pb-4">
-                    <p class="mb-1 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-1 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Skin Gacha
                     </p>
@@ -956,12 +956,12 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                     {{ gachaMap.get(tab.gachaIds[0])?.name ?? tab.name }}
                                 </div>
                                 <div class="mt-0.5 flex items-center gap-1.5">
-                                    <span class="rounded-xs bg-primary/90 px-1.5 py-px text-[10px] font-semibold text-primary-content">{{
+                                    <span class="rounded-xs bg-primary/90 px-1.5 py-px text-[0.625em] font-semibold text-primary-content">{{
                                         tab.name
                                     }}</span>
                                     <span
                                         v-if="selectedTab?.tabId === tab.tabId"
-                                        class="rounded-xs bg-white/20 px-1.5 py-px text-[10px] font-semibold text-white"
+                                        class="rounded-xs bg-white/20 px-1.5 py-px text-[0.625em] font-semibold text-white"
                                     >
                                         {{ $t("skin-gacha.current_pool") }}
                                     </span>
@@ -1006,7 +1006,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                         >
                             <span
                                 v-if="resId === RES_LIMITED_TICKET"
-                                class="absolute -top-2 -left-1 rounded-xs bg-warning px-1 text-[9px] font-bold text-warning-content"
+                                class="absolute -top-2 -left-1 rounded-xs bg-warning px-1 text-[0.5625em] font-bold text-warning-content"
                             >
                                 {{ $t("common.limited_time") }}
                             </span>
@@ -1037,7 +1037,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                         {{ $t("skin-gacha.total_spent") }} <span class="font-bold tabular-nums text-primary">¥{{ totalSpentCny }}</span>
                     </div>
                     <!-- 卡池描述小字 -->
-                    <div v-if="selectedGacha" class="max-w-96 text-right text-[11px] leading-4 text-base-content/50">
+                    <div v-if="selectedGacha" class="max-w-96 text-right text-[0.6875em] leading-4 text-base-content/50">
                         <template v-for="(segment, index) in parseRichText(selectedGacha.desc)" :key="`desc-${index}`">
                             <span :class="{ 'text-primary font-semibold': segment.tone === 'highlight' }">{{ segment.text }}</span>
                         </template>
@@ -1045,7 +1045,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                     <button
                         v-if="selectedGacha?.warning"
                         type="button"
-                        class="cursor-pointer text-[11px] text-base-content/45 underline decoration-dotted underline-offset-2 hover:text-primary"
+                        class="cursor-pointer text-[0.6875em] text-base-content/45 underline decoration-dotted underline-offset-2 hover:text-primary"
                         @click="showWarning = true"
                     >
                         概率与规则说明
@@ -1055,7 +1055,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                 <!-- 右下角：卡池名 / 保底提示 / 累计奖励 / 抽卡按钮 -->
                 <div v-if="selectedGacha" class="absolute right-0 bottom-0 flex flex-col items-end gap-3 p-5">
                     <div class="text-right">
-                        <div class="text-[11px] font-semibold tracking-[0.3em] text-primary uppercase">{{ selectedTab?.name }}</div>
+                        <div class="text-[0.6875em] font-semibold tracking-[0.3em] text-primary uppercase">{{ selectedTab?.name }}</div>
                         <h2 class="font-orbitron text-3xl font-bold tracking-tight drop-shadow-sm sm:text-4xl">{{ selectedGacha.name }}</h2>
                         <div
                             class="mt-1 inline-flex items-center gap-1.5 rounded-xs border border-amber-500/50 bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-600 dark:text-amber-300"
@@ -1070,7 +1070,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                         v-if="currentCumulative"
                         class="flex items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-100/80 px-2.5 py-1.5 backdrop-blur-sm"
                     >
-                        <span class="mr-1 text-[11px] text-base-content/55">累计 {{ currentTotalDraws }} 抽</span>
+                        <span class="mr-1 text-[0.6875em] text-base-content/55">累计 {{ currentTotalDraws }} 抽</span>
                         <button
                             v-for="reward in currentCumulative.rewards"
                             :key="reward.rewardId"
@@ -1093,7 +1093,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                 :alt="resolveItem(reward.items[0].id, reward.items[0].t).name"
                                 class="size-5 object-contain"
                             />
-                            <span class="text-[10px] font-bold tabular-nums">{{ reward.target }}</span>
+                            <span class="text-[0.625em] font-bold tabular-nums">{{ reward.target }}</span>
                             <Icon
                                 v-if="isClaimed(reward.rewardId)"
                                 icon="ri:check-line"
@@ -1179,7 +1179,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                             </button>
                         </div>
                     </div>
-                    <div v-if="chargeEnabled && !drawCost10?.affordable" class="text-[11px] text-error">
+                    <div v-if="chargeEnabled && !drawCost10?.affordable" class="text-[0.6875em] text-error">
                         抽卡资源与月石晶胚不足，点击右上角月石晶胚前往商城充值
                     </div>
                 </div>
@@ -1204,7 +1204,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
             <!-- 奖励列表：依次从半透明模糊态往上弹入 -->
             <div v-else class="relative flex max-h-full w-full max-w-5xl flex-col items-center px-6" @click.stop>
                 <div class="mb-5 text-center">
-                    <div class="text-[11px] font-semibold tracking-[0.4em] text-white/60 uppercase">Wanhua Result</div>
+                    <div class="text-[0.6875em] font-semibold tracking-[0.4em] text-white/60 uppercase">Wanhua Result</div>
                     <div class="mt-1 font-orbitron text-2xl font-bold text-white">获得奖励</div>
                 </div>
                 <div class="flex max-w-full flex-wrap items-end justify-center gap-3 overflow-y-auto pb-2">
@@ -1222,13 +1222,13 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                 class="max-h-full max-w-full object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.35)]"
                             />
                             <span
-                                class="absolute right-1 bottom-1 rounded-xs bg-black/45 px-1 text-[10px] font-bold text-white tabular-nums"
+                                class="absolute right-1 bottom-1 rounded-xs bg-black/45 px-1 text-[0.625em] font-bold text-white tabular-nums"
                                 >×{{ result.count }}</span
                             >
                         </div>
                         <div class="bg-black/35 px-1.5 py-1.5 text-center">
                             <div class="truncate text-xs font-bold text-white">{{ result.item.name }}</div>
-                            <div class="mt-0.5 text-[10px] tracking-wider text-white/70">
+                            <div class="mt-0.5 text-[0.625em] tracking-wider text-white/70">
                                 {{ "★".repeat(result.star) }}
                             </div>
                         </div>
@@ -1305,27 +1305,27 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                     <div class="grid shrink-0 grid-cols-3 gap-2 px-5 pt-4 sm:grid-cols-6">
                         <div class="rounded-xs border border-base-content/10 bg-base-200/50 px-2 py-2 text-center">
                             <div class="text-lg font-bold tabular-nums">{{ historyStats.total }}</div>
-                            <div class="text-[10px] text-base-content/55">总抽数</div>
+                            <div class="text-[0.625em] text-base-content/55">总抽数</div>
                         </div>
                         <div class="rounded-xs border border-amber-500/25 bg-amber-500/8 px-2 py-2 text-center">
                             <div class="text-lg font-bold text-amber-500 tabular-nums dark:text-amber-300">{{ historyStats.gold }}</div>
-                            <div class="text-[10px] text-base-content/55">金色 · {{ historyStats.goldPct }}</div>
+                            <div class="text-[0.625em] text-base-content/55">金色 · {{ historyStats.goldPct }}</div>
                         </div>
                         <div class="rounded-xs border border-violet-500/25 bg-violet-500/8 px-2 py-2 text-center">
                             <div class="text-lg font-bold text-violet-500 tabular-nums dark:text-violet-300">{{ historyStats.purple }}</div>
-                            <div class="text-[10px] text-base-content/55">紫色 · {{ historyStats.purplePct }}</div>
+                            <div class="text-[0.625em] text-base-content/55">紫色 · {{ historyStats.purplePct }}</div>
                         </div>
                         <div class="rounded-xs border border-sky-500/25 bg-sky-500/8 px-2 py-2 text-center">
                             <div class="text-lg font-bold text-sky-500 tabular-nums dark:text-sky-300">{{ historyStats.blue }}</div>
-                            <div class="text-[10px] text-base-content/55">蓝色 · {{ historyStats.bluePct }}</div>
+                            <div class="text-[0.625em] text-base-content/55">蓝色 · {{ historyStats.bluePct }}</div>
                         </div>
                         <div class="rounded-xs border border-base-content/10 bg-base-200/50 px-2 py-2 text-center">
                             <div class="text-lg font-bold tabular-nums">{{ historyStats.avgGold }}</div>
-                            <div class="text-[10px] text-base-content/55">平均每金</div>
+                            <div class="text-[0.625em] text-base-content/55">平均每金</div>
                         </div>
                         <div class="rounded-xs border border-base-content/10 bg-base-200/50 px-2 py-2 text-center">
                             <div class="text-lg font-bold text-primary tabular-nums">¥{{ historyStats.spentCny }}</div>
-                            <div class="text-[10px] text-base-content/55">充值花费</div>
+                            <div class="text-[0.625em] text-base-content/55">充值花费</div>
                         </div>
                     </div>
 
@@ -1338,11 +1338,11 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                 :key="`${entry.time}-${index}`"
                                 class="flex items-center gap-2.5 rounded-xs border border-base-content/10 bg-base-200/40 px-3 py-1.5"
                             >
-                                <span class="w-24 shrink-0 text-[11px] text-base-content/50 tabular-nums">{{
+                                <span class="w-24 shrink-0 text-[0.6875em] text-base-content/50 tabular-nums">{{
                                     formatHistoryTime(entry.time)
                                 }}</span>
                                 <span
-                                    class="hidden w-28 shrink-0 truncate text-[11px] text-base-content/60 sm:block"
+                                    class="hidden w-28 shrink-0 truncate text-[0.6875em] text-base-content/60 sm:block"
                                     :title="entry.gachaName"
                                     >{{
                                         entry.gachaName
@@ -1353,7 +1353,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                 }}</span>
                                 <img :src="entry.icon" :alt="entry.itemName" loading="lazy" class="size-6 shrink-0 object-contain" />
                                 <span class="min-w-0 flex-1 truncate text-xs font-medium">{{ entry.itemName }}</span>
-                                <span v-if="entry.count > 1" class="shrink-0 text-[11px] text-base-content/60 tabular-nums"
+                                <span v-if="entry.count > 1" class="shrink-0 text-[0.6875em] text-base-content/60 tabular-nums"
                                     >×{{ entry.count }}</span
                                 >
                             </div>
@@ -1422,7 +1422,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                                 />
                                                 <div class="min-w-0 flex-1">
                                                     <div class="truncate text-xs font-bold" :title="item.typeName">{{ item.typeName }}</div>
-                                                    <div class="mt-0.5 text-[10px] text-base-content/50">
+                                                    <div class="mt-0.5 text-[0.625em] text-base-content/50">
                                                         <template v-if="item.num > 1">×{{ item.num }}</template>
                                                         <template v-if="getShopItemRemain(item) !== null">
                                                             · 剩 {{ getShopItemRemain(item) }}</template
@@ -1435,7 +1435,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                                 <span
                                                     v-for="gi in getGachaItemsInPack(item)"
                                                     :key="gi.id"
-                                                    class="inline-flex items-center gap-1 rounded-xs bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+                                                    class="inline-flex items-center gap-1 rounded-xs bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-semibold text-primary"
                                                     :title="`${gi.name} ×${gi.count}`"
                                                 >
                                                     <img :src="gi.icon" alt="" class="size-3.5 object-contain" />

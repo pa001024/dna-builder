@@ -66,7 +66,7 @@ function selectModel(id: string) {
             spellcheck="false"
             autocomplete="off"
             :placeholder="placeholder"
-            class="min-w-0 grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+            class="min-w-0 grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
         />
         <PopoverRoot v-model:open="open">
             <PopoverTrigger as-child>
@@ -93,7 +93,7 @@ function selectModel(id: string) {
                         <span class="text-xs font-semibold text-base-content/70">{{ $t("setting.aiModelPickerTitle") }}</span>
                         <button
                             type="button"
-                            class="btn btn-ghost btn-xs h-6 min-h-0 gap-1 px-1.5 text-[11px]"
+                            class="btn btn-ghost btn-xs h-6 min-h-0 gap-1 px-1.5 text-[0.6875em]"
                             :disabled="loading"
                             @click="emit('refresh')"
                         >
@@ -115,7 +115,7 @@ function selectModel(id: string) {
                             v-for="item in filteredModels"
                             :key="item.id"
                             type="button"
-                            class="flex w-full items-center gap-2 rounded-xs px-2 py-1.5 text-left text-[13px] transition-colors hover:bg-base-content/5"
+                            class="flex w-full items-center gap-2 rounded-xs px-2 py-1.5 text-left text-sm transition-colors hover:bg-base-content/5"
                             @click="selectModel(item.id)"
                         >
                             <span class="min-w-0 grow truncate">{{ item.id }}</span>

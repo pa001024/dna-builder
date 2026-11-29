@@ -1,6 +1,6 @@
+import { describe, expect, it } from "bun:test"
 import { existsSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { describe, expect, it } from "bun:test"
 
 /**
  * 迁移交付守卫：journal 里每一条登记都必须有对应 SQL 与 snapshot。

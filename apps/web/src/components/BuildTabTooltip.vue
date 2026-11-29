@@ -33,7 +33,7 @@ const skillProps = computed(() => skill.value?.getProperties() ?? {})
                 <div v-if="skillIcon" class="relative -mx-3.75 -mt-2.5 mb-1 h-24 w-64 overflow-hidden">
                     <img :src="skillIcon" :alt="skill.名称" class="absolute inset-0 h-full w-full object-cover" />
                     <span
-                        class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-base-100"
+                        class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625em] font-semibold uppercase tracking-[0.18em] text-base-100"
                     >
                         SKILL
                     </span>
@@ -51,7 +51,7 @@ const skillProps = computed(() => skill.value?.getProperties() ?? {})
             </div>
             <div v-else-if="card.kind === 'empty'" class="flex max-w-75 min-w-28 flex-col gap-2">
                 <div class="text-sm font-bold">{{ card.title }}</div>
-                <div v-if="card.isEmpty" class="whitespace-nowrap text-[11px] text-base-content/50">
+                <div v-if="card.isEmpty" class="whitespace-nowrap text-[0.6875em] text-base-content/50">
                     {{ $t("char-build.weapon_slot_not_equipped") }}
                 </div>
             </div>

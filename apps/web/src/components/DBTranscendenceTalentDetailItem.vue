@@ -110,7 +110,7 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
                     </ImageFallback>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Talent Node
                     </p>
@@ -124,13 +124,13 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
                         <CopyID :id="talent.id" />
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
+                        <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875em] font-medium text-primary">
                             {{ kindLabel }}
                         </span>
-                        <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 font-orbitron text-[11px] text-base-content/60">
+                        <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 font-orbitron text-[0.6875em] text-base-content/60">
                             {{ $t("db-transcendence.talent.max_lv", { level: talent.maxLevel }) }}
                         </span>
-                        <span v-if="stageLocked" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[11px] text-warning">
+                        <span v-if="stageLocked" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[0.6875em] text-warning">
                             {{ $t("db-transcendence.talent.stage_locked") }}
                         </span>
                     </div>
@@ -161,7 +161,7 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
                     min="1"
                     :max="maxLevel"
                     step="1"
-                    class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[13px] outline-none focus:border-primary"
+                    class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] outline-none focus:border-primary"
                 />
             </div>
         </section>
@@ -183,21 +183,21 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
                     :class="effect.value === null ? 'opacity-55' : ''"
                 >
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span class="text-[13px] font-medium text-base-content/85">{{ effect.label }}</span>
-                        <span class="rounded-xs border border-base-content/15 px-1 text-[10px] leading-4 text-base-content/45">
+                        <span class="text-sm font-medium text-base-content/85">{{ effect.label }}</span>
+                        <span class="rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/45">
                             {{ $t(effect.addTypeKey) }}
                         </span>
-                        <span v-if="effect.value !== null" class="ml-auto font-orbitron text-[13px] font-semibold text-primary">
+                        <span v-if="effect.value !== null" class="ml-auto font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ effect.value }}
                         </span>
-                        <span v-else class="ml-auto inline-flex items-center gap-1 text-[11px] text-base-content/45">
+                        <span v-else class="ml-auto inline-flex items-center gap-1 text-[0.6875em] text-base-content/45">
                             <Icon icon="ri:lock-line" class="size-3.5" />
                             {{ $t("db-transcendence.talent.locked_effect", { level: effect.unlockLevel }) }}
                         </span>
                     </div>
-                    <p v-if="effect.description" class="mt-1 text-[11px] leading-relaxed text-base-content/45">{{ effect.description }}</p>
+                    <p v-if="effect.description" class="mt-1 text-[0.6875em] leading-relaxed text-base-content/45">{{ effect.description }}</p>
                 </div>
-                <p v-if="!effectRows.length" class="text-[11px] text-base-content/45">{{ $t("common.no_data") }}</p>
+                <p v-if="!effectRows.length" class="text-[0.6875em] text-base-content/45">{{ $t("common.no_data") }}</p>
             </div>
         </section>
 
@@ -209,7 +209,7 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
                     <ResourceCostItem v-for="(count, id) in activateCost" :key="id" :value="[count, id, 'Resource']" mini />
                 </div>
                 <div>
-                    <p class="mb-1 text-[11px] text-base-content/50">
+                    <p class="mb-1 text-[0.6875em] text-base-content/50">
                         {{ level < maxLevel ? $t("db-transcendence.talent.levelup_cost", { level: level + 1 }) : $t("db-transcendence.talent.max_level_reached") }}
                     </p>
                     <div v-if="level < maxLevel" class="flex flex-wrap items-center gap-1.5">
@@ -239,9 +239,9 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
                         {{ node.name }}
                     </SRouterLink>
                 </template>
-                <span v-if="!parentRows.length" class="text-[11px] text-base-content/40">{{ $t("common.none") }}</span>
+                <span v-if="!parentRows.length" class="text-[0.6875em] text-base-content/40">{{ $t("common.none") }}</span>
             </div>
-            <p class="mt-3 mb-1.5 text-[11px] text-base-content/50">{{ $t("db-transcendence.talent.children") }}</p>
+            <p class="mt-3 mb-1.5 text-[0.6875em] text-base-content/50">{{ $t("db-transcendence.talent.children") }}</p>
             <div class="flex flex-wrap gap-1.5">
                 <template v-if="navigation === 'select'">
                     <button
@@ -259,7 +259,7 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
                         {{ node.name }}
                     </SRouterLink>
                 </template>
-                <span v-if="!childRows.length" class="text-[11px] text-base-content/40">{{ $t("common.none") }}</span>
+                <span v-if="!childRows.length" class="text-[0.6875em] text-base-content/40">{{ $t("common.none") }}</span>
             </div>
         </section>
     </div>

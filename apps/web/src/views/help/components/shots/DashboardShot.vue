@@ -39,7 +39,7 @@ const linePoints = computed(() => {
             <div class="mt-5 grid gap-2" :style="{ gridTemplateColumns: `repeat(${Math.min(4, shot.stats.length)}, minmax(0, 1fr))` }">
                 <div v-for="(stat, index) in shot.stats" :key="index" class="help-kpi" :style="enterStyle(time, 0.25 + index * 0.1, 0.5, 12)">
                     <div class="help-kpi__value" :class="{ 'help-kpi__value--accent': stat.accent }">
-                        {{ stat.value }}<span v-if="stat.unit" class="ml-1 text-[13px] text-white/40">{{ stat.unit }}</span>
+                        {{ stat.value }}<span v-if="stat.unit" class="ml-1 text-sm text-white/40">{{ stat.unit }}</span>
                     </div>
                     <div class="help-kpi__label">{{ tr(stat.label) }}</div>
                 </div>
@@ -49,7 +49,7 @@ const linePoints = computed(() => {
                 <div class="flex items-center justify-between">
                     <div class="help-build-panel__title">TREND</div>
                     <div class="flex gap-1">
-                        <span class="help-chip h-5! px-2! text-[9px]!">{{ tr(shot.chart.labels?.[0] ?? "") }}</span>
+                        <span class="help-chip h-5! px-2! text-[0.5625em]!">{{ tr(shot.chart.labels?.[0] ?? "") }}</span>
                     </div>
                 </div>
 
@@ -60,7 +60,7 @@ const linePoints = computed(() => {
                         class="flex h-full flex-1 flex-col items-center justify-end gap-1"
                     >
                         <div class="help-bars__bar w-full" :style="{ height: barHeight(value, index) }" />
-                        <span v-if="shot.chart.labels?.[index]" class="truncate text-[8px] text-white/30">{{ tr(shot.chart.labels[index]) }}</span>
+                        <span v-if="shot.chart.labels?.[index]" class="truncate text-[0.5em] text-white/30">{{ tr(shot.chart.labels[index]) }}</span>
                     </div>
                 </div>
 
@@ -73,10 +73,10 @@ const linePoints = computed(() => {
             <div v-if="shot.rows?.length" class="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5">
                 <div v-for="(row, index) in shot.rows" :key="index" class="flex items-center justify-between border-b border-white/8 py-2" :style="enterStyle(time, 0.6 + index * 0.07, 0.4, 8)">
                     <div class="min-w-0">
-                        <div class="truncate text-[12px] text-white/70">{{ tr(row.label) }}</div>
-                        <div v-if="row.meta" class="truncate text-[9px] text-white/30">{{ tr(row.meta) }}</div>
+                        <div class="truncate text-xs text-white/70">{{ tr(row.label) }}</div>
+                        <div v-if="row.meta" class="truncate text-[0.5625em] text-white/30">{{ tr(row.meta) }}</div>
                     </div>
-                    <span class="ml-3 shrink-0 font-orbitron text-[12px] text-white/80">{{ tr(row.value) }}</span>
+                    <span class="ml-3 shrink-0 font-orbitron text-xs text-white/80">{{ tr(row.value) }}</span>
                 </div>
             </div>
 

@@ -377,7 +377,7 @@ watch(
                                     <div class="min-w-0 flex-1">
                                         <div class="flex min-h-5 w-full items-center gap-1.5 text-sm text-base-content/80">
                                             <span
-                                                class="rounded-full bg-base-300/80 px-1.5 py-0.5 text-[10px] leading-none text-base-content/70"
+                                                class="rounded-full bg-base-300/80 px-1.5 py-0.5 text-[0.625em] leading-none text-base-content/70"
                                             >
                                                 LV{{ getPreviewUserLevel() }}
                                             </span>
@@ -489,7 +489,7 @@ watch(
                                                     <div class="min-w-0 flex-1">
                                                         <div class="flex min-h-5 w-full items-center gap-1.5 text-sm text-base-content/80">
                                                             <span
-                                                                class="rounded-full bg-base-300/80 px-1.5 py-0.5 text-[10px] leading-none text-base-content/70"
+                                                                class="rounded-full bg-base-300/80 px-1.5 py-0.5 text-[0.625em] leading-none text-base-content/70"
                                                             >
                                                                 LV{{ getPreviewUserLevel() }}
                                                             </span>
@@ -519,7 +519,7 @@ watch(
                                                     <div class="min-w-0 flex-1">
                                                         <div class="flex min-h-5 w-full items-center gap-1.5 text-sm text-base-content/80">
                                                             <span
-                                                                class="rounded-full bg-base-300/80 px-1.5 py-0.5 text-[10px] leading-none text-base-content/70"
+                                                                class="rounded-full bg-base-300/80 px-1.5 py-0.5 text-[0.625em] leading-none text-base-content/70"
                                                             >
                                                                 LV{{ getPreviewUserLevel() }}
                                                             </span>

@@ -142,7 +142,7 @@ onUnmounted(() => {
             <div
                 class="flex flex-wrap items-center gap-3 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm animate-ef-rise motion-reduce:animate-none"
             >
-                <span class="font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">COUNTERS</span>
+                <span class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">COUNTERS</span>
                 <div class="ml-auto flex items-center gap-2">
                     <button
                         class="cursor-pointer rounded-xs border border-primary bg-primary px-3 py-1.5 text-sm font-semibold text-primary-content transition-all duration-150 hover:bg-primary/90 active:scale-[0.97]"
@@ -249,7 +249,7 @@ onUnmounted(() => {
                                         :value="counter.maxValue ?? ''"
                                         type="number"
                                         min="1"
-                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         :placeholder="$t('counter.unlimited')"
                                         @change="
                                             counterStore.updateCounter(counter.id, {
@@ -313,7 +313,7 @@ onUnmounted(() => {
                                         />
                                         <Select
                                             v-model="trigger.action"
-                                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                             @change="counterStore.updateTrigger(counter.id, trigger.id, { action: trigger.action })"
                                         >
                                             <SelectItem value="-1">{{ $t("counter.action.count", { amount: "-1" }) }}</SelectItem>

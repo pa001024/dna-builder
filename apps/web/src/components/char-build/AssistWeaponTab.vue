@@ -317,7 +317,7 @@ const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
                 <template #title>
                     <div class="flex min-w-0 flex-col gap-1" data-tour="weapon-select">
                         <div
-                            class="flex cursor-pointer items-center gap-1.5 text-[17px] font-semibold text-base-content"
+                            class="flex cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content"
                             :title="$t('char-build.equip_weapon', { slot: $t(slot.tab) })"
                             @click="openWeaponPicker"
                         >
@@ -421,12 +421,12 @@ const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
                         </div>
                     </template>
                     <div
-                        class="flex cursor-grab select-none items-center justify-between rounded-xs p-1 px-2 transition-all duration-200 hover:bg-base-100 hover:shadow-md active:cursor-grabbing"
+                        class="flex cursor-grab select-none items-center justify-between gap-3 rounded-xs border-b border-base-content/6 px-2 py-1.5 transition-colors duration-150 hover:bg-base-content/5 active:cursor-grabbing"
                         @pointerdown="startWeaponAttrDrag(key, $event)"
                         @dblclick="handleWeaponAttrDblClick(key)"
                     >
-                        <span class="text-sm text-base-content/80">{{ $t(attrName(key)) }}</span>
-                        <span class="font-orbitron text-sm font-bold text-primary">{{ formatAttrValue(key, val) }}</span>
+                        <span class="min-w-0 truncate text-sm text-base-content/70">{{ $t(attrName(key)) }}</span>
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold whitespace-nowrap text-primary">{{ formatAttrValue(key, val) }}</span>
                     </div>
                 </FullTooltip>
             </div>

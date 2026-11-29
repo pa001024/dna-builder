@@ -192,7 +192,7 @@ onBeforeUnmount(() => {
         >
             <SectionHeader no-animate compact kicker="3D" :title="$t('skin-colorize.model_title')">
                 <template #trailing>
-                    <span class="flex shrink-0 items-center gap-1 text-[11px] text-base-content/45">
+                    <span class="flex shrink-0 items-center gap-1 text-[0.6875em] text-base-content/45">
                         {{ expanded ? $t("skin-colorize.model_collapse") : $t("skin-colorize.model_expand") }}
                         <Icon icon="ri:arrow-down-s-line" class="size-4 transition-transform duration-200" :class="{ 'rotate-180': expanded }" />
                     </span>
@@ -274,7 +274,7 @@ onBeforeUnmount(() => {
                                 :value="download.total ? percent : undefined"
                                 max="100"
                             />
-                            <div class="flex items-baseline justify-between gap-3 text-[11px] text-base-content/50">
+                            <div class="flex items-baseline justify-between gap-3 text-[0.6875em] text-base-content/50">
                                 <span>{{ $t("skin-colorize.model_size") }}：{{ formatBytes(download.total) }}</span>
                                 <span v-if="download.speedBps" class="tabular-nums">{{ formatBytes(download.speedBps) }}/s</span>
                             </div>
@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
                 </Teleport>
-                <p v-if="!fullscreen" class="mt-2 text-[11px] leading-relaxed text-base-content/50">
+                <p v-if="!fullscreen" class="mt-2 text-[0.6875em] leading-relaxed text-base-content/50">
                     {{ $t("skin-colorize.model_notice") }}
                 </p>
             </template>

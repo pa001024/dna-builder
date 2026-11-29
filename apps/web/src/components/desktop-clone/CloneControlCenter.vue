@@ -198,7 +198,7 @@ async function sendAction(action: CloneSendKeyAction) {
                         <Icon icon="ri:delete-bin-line" class="size-3.5" />
                     </button>
                 </div>
-                <p class="truncate text-[11px] text-base-content/45" :title="program.path">{{ program.path }}</p>
+                <p class="truncate text-[0.6875em] text-base-content/45" :title="program.path">{{ program.path }}</p>
                 <input
                     class="input input-xs w-full"
                     type="text"
@@ -208,7 +208,7 @@ async function sendAction(action: CloneSendKeyAction) {
                     @change="updateProgram(program.id, { args: ($event.target as HTMLInputElement).value })"
                 />
                 <label class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] text-base-content/60">{{ t("desktop_clone.control.elevated") }}</span>
+                    <span class="text-[0.6875em] text-base-content/60">{{ t("desktop_clone.control.elevated") }}</span>
                     <input
                         type="checkbox"
                         class="toggle toggle-xs toggle-secondary"
@@ -218,7 +218,7 @@ async function sendAction(action: CloneSendKeyAction) {
                 </label>
                 <p
                     v-if="launchResults[program.id]"
-                    class="rounded-xs px-2 py-1 text-[11px]"
+                    class="rounded-xs px-2 py-1 text-[0.6875em]"
                     :class="launchResults[program.id].ok ? 'bg-success/10 text-success' : 'bg-error/10 text-error'"
                 >
                     {{ launchResults[program.id].text }}
@@ -240,10 +240,10 @@ async function sendAction(action: CloneSendKeyAction) {
                         {{ t(`desktop_clone.control.${action.replace("-", "_")}`) }}
                     </button>
                 </div>
-                <p v-if="actionMessage" class="text-[11px]" :class="actionOk ? 'text-success' : 'text-warning'">{{ actionMessage }}</p>
+                <p v-if="actionMessage" class="text-[0.6875em]" :class="actionOk ? 'text-success' : 'text-warning'">{{ actionMessage }}</p>
             </div>
 
-            <p v-if="error" class="rounded-xs border border-error/30 bg-error/10 px-2 py-1 text-[11px] text-error">{{ error }}</p>
+            <p v-if="error" class="rounded-xs border border-error/30 bg-error/10 px-2 py-1 text-[0.6875em] text-error">{{ error }}</p>
         </div>
     </div>
 </template>

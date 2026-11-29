@@ -100,8 +100,9 @@ describe("品质与生成规则", () => {
         const temperIds = getGearTemperingAffixPool(1).map(affix => affix.id)
         expect(temperIds).toContain(1012)
         expect(pool.some(affix => affix.id === 1012)).toBe(false)
-        // 分离口径：神智回复 1058 可随机出现在戒指，但戒指淬炼池不含 205
-        expect(getRandomAffixPool(7).some(affix => affix.id === 1058)).toBe(true)
+        // 分离口径：神智回复 1058 可随机出现在耳环 / 项链（11.29 实测：戒指不出），但戒指淬炼池不含 205
+        expect(getRandomAffixPool(5).some(affix => affix.id === 1058)).toBe(true)
+        expect(getRandomAffixPool(7).some(affix => affix.id === 1058)).toBe(false)
         expect(getGearTemperingAffixPool(7).map(affix => affix.id)).not.toContain(1058)
     })
 
@@ -155,11 +156,10 @@ describe("品质与生成规则", () => {
         expect(poolOf(9)).toContain(1511)
         expect(poolOf(10)).toContain(1512)
         expect(poolOf(1)).not.toContain(1038)
-        // 神智回复（Plan 3）：戒指 / 耳环 / 项链随机出，其它部位不可
-        expect(poolOf(7)).toContain(1058)
+        // 神智回复（Plan 3）：耳环 / 项链随机出，其它部位不可（11.29 实测：戒指不出）
         expect(poolOf(5)).toContain(1058)
         expect(poolOf(6)).toContain(1058)
-        for (const slot of [1, 2, 3, 4, 8, 9, 10, 11]) expect(poolOf(slot)).not.toContain(1058)
+        for (const slot of [1, 2, 3, 4, 7, 8, 9, 10, 11]) expect(poolOf(slot)).not.toContain(1058)
         // 槽型 11（纹饰）无技能等级词条：六条均不出现
         const slot11 = poolOf(11)
         for (const id of [1038, 1039, 1040, 1510, 1511, 1512]) {

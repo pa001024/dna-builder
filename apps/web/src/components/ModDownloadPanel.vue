@@ -100,7 +100,7 @@ function statusIcon(task: ModDownloadTask) {
                     max="100"
                 />
 
-                <div class="flex items-center gap-1.5 text-[11px] text-base-content/70">
+                <div class="flex items-center gap-1.5 text-[0.6875em] text-base-content/70">
                     <span class="flex-1 truncate">{{ statusText(task) }}</span>
                     <span v-if="isTaskActive(task) && task.progress !== null" class="font-orbitron tabular-nums">
                         {{ task.progress }}%
@@ -121,7 +121,7 @@ function statusIcon(task: ModDownloadTask) {
                     </button>
                 </div>
 
-                <div v-if="task.status === 'error' && task.error" class="text-[11px] text-error break-all">{{ task.error }}</div>
+                <div v-if="task.status === 'error' && task.error" class="text-[0.6875em] text-error break-all">{{ task.error }}</div>
             </div>
 
             <div class="flex justify-end gap-2 pt-0.5">

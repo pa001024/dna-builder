@@ -42,7 +42,7 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
     <div class="stagger-rise space-y-3">
         <!-- 容器档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+            <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                 Container File
             </p>
@@ -50,7 +50,7 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
                 <h2 class="truncate text-xl font-bold leading-tight tracking-tight">{{ container.name }}</h2>
                 <CopyID :id="container.id" />
             </div>
-            <p class="mt-2 font-mono text-[11px] tracking-wide text-base-content/45">{{ container.bp }}</p>
+            <p class="mt-2 font-mono text-[0.6875em] tracking-wide text-base-content/45">{{ container.bp }}</p>
         </header>
 
         <!-- 基础信息 -->
@@ -67,7 +67,7 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="shrink-0 text-xs text-base-content/60">{{ stat.label }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ stat.value }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ stat.value }}</span>
                 </div>
             </div>
         </section>
@@ -81,7 +81,7 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
                     <span class="h-1.5 min-w-0 flex-1 bg-base-content/10">
                         <span class="block h-full bg-primary" :style="{ width: entry.width }" />
                     </span>
-                    <span class="w-11 shrink-0 text-right font-orbitron text-[12px] font-semibold text-primary">
+                    <span class="w-11 shrink-0 text-right font-orbitron text-xs font-semibold text-primary">
                         {{ entry.percent }}
                     </span>
                 </div>
@@ -99,7 +99,7 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span :class="getRaritySwatchClass(entry.level)" />
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         x{{ entry.count }}
                     </span>
                 </div>

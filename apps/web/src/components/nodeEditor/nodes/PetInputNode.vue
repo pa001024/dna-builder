@@ -127,7 +127,7 @@ function swapTraits(fromIndex: number, toIndex: number) {
                     @swap-traits="swapTraits"
                 />
             </template>
-            <div v-else class="text-[10px] text-base-content/45">连接核心节点后可配置魔灵与潜质</div>
+            <div v-else class="text-[0.625em] text-base-content/45">连接核心节点后可配置魔灵与潜质</div>
         </div>
     </BaseNode>
 </template>

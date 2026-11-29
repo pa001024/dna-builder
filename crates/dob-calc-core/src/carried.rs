@@ -207,10 +207,13 @@ fn find_provided_source(
         .map(|id| (id, "mod"))
 }
 
+/// 持有者占位命名空间：只在装备来源派生期替换成持有者角色名，未绑定求值为 0。
+pub const OWNER_NAMESPACE: &str = "持有者";
+
 /// 持有者命名空间：`attr` 表达式里的 `持有者::` 替换成装备持有者的角色名
 /// （持有者 = 装备该 MOD / 武器的角色；缺角色时返回 `None`，与 TS `bindOwnerNamespace` 同口径）。
 fn bind_owner_namespace(tables: &BuildTables, buff: &Record, char_id: Option<i64>) -> Option<Record> {
-    const OWNER_NAMESPACE: &str = "持有者::";
+    let token = format!("{OWNER_NAMESPACE}::");
     let owner = tables.chars.get(&char_id?)?.text("名称");
     if owner.is_empty() {
         return None;
@@ -222,10 +225,10 @@ fn bind_owner_namespace(tables: &BuildTables, buff: &Record, char_id: Option<i64
     let replacement = format!("{owner}::");
     let mut next = attr.into_map();
     let mut hit = false;
-    for value in next.values_mut() {
+     for value in next.values_mut() {
         if let Value::String(expression) = value {
-            if expression.contains(OWNER_NAMESPACE) {
-                *expression = expression.replace(OWNER_NAMESPACE, &replacement);
+            if expression.contains(&token) {
+                *expression = expression.replace(&token, &replacement);
                 hit = true;
             }
         }

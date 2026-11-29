@@ -40,7 +40,7 @@ function pick(value: string) {
             spellcheck="false"
             autocomplete="off"
             :placeholder="placeholder"
-            class="min-w-0 grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+            class="min-w-0 grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
         />
         <PopoverRoot v-model:open="open">
             <PopoverTrigger as-child>
@@ -66,7 +66,7 @@ function pick(value: string) {
                     <button
                         v-if="defaultLabel"
                         type="button"
-                        class="flex w-full items-center gap-2 rounded-xs px-2 py-1.5 text-left text-[13px] transition-colors hover:bg-base-content/5"
+                        class="flex w-full items-center gap-2 rounded-xs px-2 py-1.5 text-left text-sm transition-colors hover:bg-base-content/5"
                         @click="pick('')"
                     >
                         <span class="min-w-0 grow truncate text-base-content/70">{{ defaultLabel }}</span>
@@ -76,7 +76,7 @@ function pick(value: string) {
                         v-for="option in props.options"
                         :key="option"
                         type="button"
-                        class="flex w-full items-center gap-2 rounded-xs px-2 py-1.5 text-left text-[13px] transition-colors hover:bg-base-content/5"
+                        class="flex w-full items-center gap-2 rounded-xs px-2 py-1.5 text-left text-sm transition-colors hover:bg-base-content/5"
                         @click="pick(option)"
                     >
                         <span class="min-w-0 grow truncate">{{ option }}</span>

@@ -770,7 +770,7 @@ function getRewardTypeColor(index: number): string {
                     />
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Walnut File
                     </p>
@@ -817,10 +817,10 @@ function getRewardTypeColor(index: number): string {
                         {{ formatModName(product.mod.系列, product.mod.名称, $t) }}
                     </SRouterLink>
                     <CopyID :id="product.mod.id" />
-                    <span class="text-[11px] text-base-content/55">{{ $t(product.mod.类型) }}</span>
-                    <span v-if="product.mod.属性" class="text-[11px] text-base-content/55">{{ $t(`${product.mod.属性}属性`) }}</span>
-                    <span v-if="product.mod.限定" class="text-[11px] text-base-content/55">{{ $t(formatModLimit(product.mod.限定)) }}</span>
-                    <span v-if="product.mod.版本" class="text-[11px] text-base-content/55">v{{ product.mod.版本 }}</span>
+                    <span class="text-[0.6875em] text-base-content/55">{{ $t(product.mod.类型) }}</span>
+                    <span v-if="product.mod.属性" class="text-[0.6875em] text-base-content/55">{{ $t(`${product.mod.属性}属性`) }}</span>
+                    <span v-if="product.mod.限定" class="text-[0.6875em] text-base-content/55">{{ $t(formatModLimit(product.mod.限定)) }}</span>
+                    <span v-if="product.mod.版本" class="text-[0.6875em] text-base-content/55">v{{ product.mod.版本 }}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                     <div
@@ -829,13 +829,13 @@ function getRewardTypeColor(index: number): string {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t(key) }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                             formatProp(key, attr)
                         }}</span>
                     </div>
                 </div>
                 <template v-if="product.mod.生效">
-                    <div class="mt-2 mb-1.5 text-[11px] tracking-wide text-base-content/55">条件属性</div>
+                    <div class="mt-2 mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">条件属性</div>
                     <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                         <div
                             v-for="[key, attr] in Object.entries(product.mod.生效).filter(([k, v]) => k !== '条件' && v)"
@@ -843,7 +843,7 @@ function getRewardTypeColor(index: number): string {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ $t(key) }}</span>
-                            <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                                 formatProp(key, attr)
                             }}</span>
                         </div>
@@ -860,37 +860,37 @@ function getRewardTypeColor(index: number): string {
                         {{ $t(product.weapon.名称) }}
                     </SRouterLink>
                     <CopyID :id="product.weapon.id" />
-                    <span class="text-[11px] text-base-content/55">{{ product.weapon.类型.map(t => $t(t)).join(", ") }}</span>
-                    <span class="text-[11px] text-base-content/55">{{ $t(product.weapon.伤害类型) }}</span>
+                    <span class="text-[0.6875em] text-base-content/55">{{ product.weapon.类型.map(t => $t(t)).join(", ") }}</span>
+                    <span class="text-[0.6875em] text-base-content/55">{{ $t(product.weapon.伤害类型) }}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5 md:grid-cols-4">
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-xs text-base-content/60">{{ $t("攻击") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                             formatProp("基础攻击", product.weapon.攻击)
                         }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-xs text-base-content/60">{{ $t("暴击") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                             formatProp("基础暴击", product.weapon.暴击)
                         }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-xs text-base-content/60">{{ $t("暴伤") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                             formatProp("基础暴伤", product.weapon.暴伤)
                         }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-xs text-base-content/60">{{ $t("触发") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                             formatProp("基础触发", product.weapon.触发)
                         }}</span>
                     </div>
                 </div>
                 <template v-if="product.weapon.加成">
-                    <div class="mt-2 mb-1.5 text-[11px] tracking-wide text-base-content/55">{{ $t("char-build.bonus_attr") }}</div>
+                    <div class="mt-2 mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.bonus_attr") }}</div>
                     <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                         <div
                             v-for="[key, attr] in Object.entries(product.weapon.加成)"
@@ -898,7 +898,7 @@ function getRewardTypeColor(index: number): string {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ $t(key) }}</span>
-                            <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                                 formatProp(key, attr)
                             }}</span>
                         </div>
@@ -915,29 +915,29 @@ function getRewardTypeColor(index: number): string {
                         {{ $t(product.char.名称) }}
                     </SRouterLink>
                     <CopyID :id="product.char.id" />
-                    <span class="text-[11px] text-base-content/55">{{ $t(`${product.char.属性}属性`) }}</span>
-                    <span v-if="product.char.阵营" class="text-[11px] text-base-content/55">{{ $t(product.char.阵营) }}</span>
+                    <span class="text-[0.6875em] text-base-content/55">{{ $t(`${product.char.属性}属性`) }}</span>
+                    <span v-if="product.char.阵营" class="text-[0.6875em] text-base-content/55">{{ $t(product.char.阵营) }}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-xs text-base-content/60">{{ $t("攻击") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ product.char.基础攻击 }}</span>
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ product.char.基础攻击 }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-xs text-base-content/60">{{ $t("生命") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ product.char.基础生命 }}</span>
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ product.char.基础生命 }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-xs text-base-content/60">{{ $t("防御") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ product.char.基础防御 }}</span>
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ product.char.基础防御 }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-xs text-base-content/60">{{ $t("护盾") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ product.char.基础护盾 }}</span>
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ product.char.基础护盾 }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-xs text-base-content/60">{{ $t("最大神智") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ product.char.基础神智 }}</span>
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ product.char.基础神智 }}</span>
                     </div>
                 </div>
             </template>
@@ -959,10 +959,10 @@ function getRewardTypeColor(index: number): string {
                 <table class="w-full min-w-100">
                     <thead>
                         <tr class="border-b border-base-content/20">
-                            <th class="px-3 py-2 text-left font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">ID</th>
-                            <th class="px-3 py-2 text-left text-[10px] text-base-content/40">{{ $t("db-walnut-detail.col_name") }}</th>
-                            <th class="px-3 py-2 text-left text-[10px] text-base-content/40">{{ $t("db-walnut-detail.col_count") }}</th>
-                            <th class="px-3 py-2 text-left text-[10px] text-base-content/40">
+                            <th class="px-3 py-2 text-left font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">ID</th>
+                            <th class="px-3 py-2 text-left text-[0.625em] text-base-content/40">{{ $t("db-walnut-detail.col_name") }}</th>
+                            <th class="px-3 py-2 text-left text-[0.625em] text-base-content/40">{{ $t("db-walnut-detail.col_count") }}</th>
+                            <th class="px-3 py-2 text-left text-[0.625em] text-base-content/40">
                                 {{ $t("db-walnut-detail.col_pool_range") }}
                             </th>
                         </tr>
@@ -998,7 +998,7 @@ function getRewardTypeColor(index: number): string {
                                 </div>
                             </td>
                             <td class="px-3 py-2">
-                                <span class="font-orbitron text-[13px] font-semibold text-primary">{{
+                                <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{
                                     item.reward.count
                                 }}</span>
                             </td>
@@ -1026,15 +1026,15 @@ function getRewardTypeColor(index: number): string {
             <!-- 统计信息 -->
             <div class="mb-3 grid grid-cols-3 gap-1.5">
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <div class="mb-0.5 text-[11px] text-base-content/55">{{ $t("db-walnut-detail.total_opens") }}</div>
+                    <div class="mb-0.5 text-[0.6875em] text-base-content/55">{{ $t("db-walnut-detail.total_opens") }}</div>
                     <div class="font-orbitron text-lg font-semibold text-primary">{{ totalOpens }}</div>
                 </div>
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <div class="mb-0.5 text-[11px] text-base-content/55">{{ $t("db-walnut-detail.gold_count") }}</div>
+                    <div class="mb-0.5 text-[0.6875em] text-base-content/55">{{ $t("db-walnut-detail.gold_count") }}</div>
                     <div class="font-orbitron text-lg font-semibold text-yellow-500">{{ goldCount }}</div>
                 </div>
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <div class="mb-0.5 text-[11px] text-base-content/55">{{ $t("db-walnut-detail.gold_rate") }}</div>
+                    <div class="mb-0.5 text-[0.6875em] text-base-content/55">{{ $t("db-walnut-detail.gold_rate") }}</div>
                     <div class="font-orbitron text-lg font-semibold text-primary">
                         {{ totalOpens > 0 ? ((goldCount / totalOpens) * 100).toFixed(2) : 0 }}%
                     </div>
@@ -1093,10 +1093,10 @@ function getRewardTypeColor(index: number): string {
 
             <!-- 当前抽卡池剩余序列点阵图：队首在最左，单次开函时前三个点飞到当前奖励行 -->
             <div class="mb-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] tracking-wide text-base-content/55">
+                <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] tracking-wide text-base-content/55">
                     <span>{{ $t("db-walnut-detail.pool_sequence") }}</span>
                     <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                    <span class="font-orbitron text-[13px] font-semibold text-primary">{{ pool.length }}</span>
+                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ pool.length }}</span>
                     <span>{{ $t("db-walnut-detail.pool_opens_to_gold", { n: opensToGold }) }}</span>
                 </div>
                 <div ref="poolMatrixEl" class="max-h-32 overflow-y-auto p-px">
@@ -1124,7 +1124,7 @@ function getRewardTypeColor(index: number): string {
                         </span>
                     </TransitionGroup>
                 </div>
-                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-base-content/45">
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.625em] text-base-content/45">
                     <span
                         v-for="tier in [1, 2, 3, 4]"
                         :key="tier"
@@ -1139,7 +1139,7 @@ function getRewardTypeColor(index: number): string {
 
             <!-- 开函结果 -->
             <div class="mb-3">
-                <div class="mb-2 text-[11px] tracking-wide text-base-content/55">{{ $t("db-walnut-detail.open_results") }}</div>
+                <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("db-walnut-detail.open_results") }}</div>
                 <div ref="openResultsEl" class="max-h-48 overflow-y-auto rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <div v-if="openResults.length === 0" class="py-4 text-center text-base-content/55">
                         {{ $t("db-walnut-detail.no_open_records") }}
@@ -1173,7 +1173,7 @@ function getRewardTypeColor(index: number): string {
 
             <!-- 奖励数量统计 -->
             <div class="mb-3">
-                <div class="mb-2 text-[11px] tracking-wide text-base-content/55">{{ $t("db-walnut-detail.reward_stats") }}</div>
+                <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("db-walnut-detail.reward_stats") }}</div>
                 <div class="max-h-40 overflow-y-auto rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <div v-if="Object.keys(rewardCounts).length === 0" class="py-4 text-center text-base-content/55">
                         {{ $t("db-walnut-detail.no_stats") }}
@@ -1189,7 +1189,7 @@ function getRewardTypeColor(index: number): string {
                                     <span>{{ reward.d ? `${$t("UI_FORGING_BLUEPRINT")}${$t(reward.name)}` : $t(reward.name) }}</span></span
                                 >
                             </div>
-                            <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary"
+                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary"
                                 >*{{ reward.count }}</span
                             >
                         </div>
@@ -1198,18 +1198,18 @@ function getRewardTypeColor(index: number): string {
             </div>
 
             <div>
-                <div class="mb-2 text-[11px] tracking-wide text-base-content/55">{{ $t("db-walnut-detail.gold_probability") }}</div>
+                <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("db-walnut-detail.gold_probability") }}</div>
                 <div class="overflow-x-auto rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <table class="w-full min-w-100">
                         <thead>
                             <tr class="border-b border-base-content/20">
-                                <th class="px-3 py-2 text-left text-[10px] text-base-content/40">
+                                <th class="px-3 py-2 text-left text-[0.625em] text-base-content/40">
                                     {{ $t("db-walnut-detail.col_opens_n") }}
                                 </th>
-                                <th class="px-3 py-2 text-left text-[10px] text-base-content/40">
+                                <th class="px-3 py-2 text-left text-[0.625em] text-base-content/40">
                                     {{ $t("db-walnut-detail.col_at_least_once") }}
                                 </th>
-                                <th class="px-3 py-2 text-left text-[10px] text-base-content/40">
+                                <th class="px-3 py-2 text-left text-[0.625em] text-base-content/40">
                                     {{ $t("db-walnut-detail.col_exact_this_time") }}
                                 </th>
                             </tr>

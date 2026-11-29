@@ -132,19 +132,27 @@ bun tools/webp-import.ts --source "F:/test/uasset-1.8/EM/Content/UI/Texture" \
 
 ## 属性 i18n
 
-`pnpm iattr`（`bun tools/import-attr-i18n.ts`）— 把上游 `out/AttrConfig.json` + `out/TextMap_I18n.json` 里的：
+属性导入已并入 `pnpm importdata`（实现在 `tools/import-i18n-data.ts`，**直读上游 Lua**，
+不依赖上游 `out/` 的旧导出物）；`pnpm iattr`（`bun tools/import-attr-i18n.ts`）是单独跑的薄包装，
+`bun importdata -f attr` 是等价的模块过滤入口。导入内容：
 
-- 属性名（`Attr_*_Name`，如 `Attr_ATK_Fire_Name`）→ 补进根命名空间；
-- 属性说明（`ATTR_DESC_*`，如 `ATTR_DESC_ATK_Fire`）→ 写入 `attrDesc` 命名空间。
+- 属性名（`Attr_*_Name`，如 `Attr_ATK_Fire_Name`、`Attr_BonusDamage_Dark_Name`）→ 写入根命名空间；
+- 属性说明（`ATTR_DESC_*`，如 `ATTR_DESC_ATK_Fire`）→ 写入 `attrDesc` 命名空间（整体替换）。
 
 规则与落地位置：
 
-- 键均为属性在 zh-CN 下的展示名（攻击行按元素/伤害类型区分，如 `火属性攻击`、`切割攻击`）；
-- **只补缺失键，不覆盖已有译文**；
-- 读取入口 `apps/web/src/composables/useAttrI18n.ts`，展示在角色属性面板（`CharAttrShow.vue`）与武器面板
-  （`WeaponTab.vue`）的属性来源 tooltip 标题与说明里；
-- 上游目录默认取同级 `DuetNightAbyssData2`，缺失时回退 `D:/dev/DuetNightAbyssData2`，
-  可用 `--upstream <dir>` 或 `DNA_UPSTREAM` 覆盖；`--check` 只比对不落盘。
+- 根命名空间的键是**内部数据键**（CharAttr / WeaponAttr 的键，如 `火属性攻击`、`暗属性追伤`），
+  值是本地化展示名；`attrDesc` 的键同为内部数据键；
+- **内部键与展示名解耦**：键用上游主索引中文名（`Attr_BonusDamage_*` 的「追伤」缩写与数据键一致），
+  展示名按上游官方口径取、**TextMap 分片优先**（cn 分片里「暗属性追伤」已改名「暗属性追加伤害」，
+  主索引是旧文案）。展示名与键不同的少数属性（追伤七分量）连 zh-CN 也写根键，
+  映射表在 `ATTR_DISPLAY_NAME_OVERRIDES`；
+- **上游条目覆盖写入**（唯一权威——旧版「已存在不覆盖」曾把手工编造的 jp/tc 错译锁死）；
+  前端自造条目（`FRONTEND_COINED_ATTRS`：魔灵CD、减伤、追伤说明等）只补缺；
+  没有 `AttrDesc` 的上游属性也导入名字（`BonusDamage_*` 只有名没有说明，说明在 `FRONTEND_COINED_ATTRS`）；
+- 读取入口 `apps/web/src/composables/useAttrI18n.ts`，展示在角色属性面板与武器面板的属性行与说明 tooltip 里；
+- 上游目录取数与 importdata 同口径（`.env` 的 `DNA_UPSTREAM` / `--upstream`）；
+  `pnpm iattr --check` 只比对不落盘。
 
 ## 游戏文本包
 
@@ -177,7 +185,7 @@ bun tools/webp-import.ts --source "F:/test/uasset-1.8/EM/Content/UI/Texture" \
   界面 `$t(特质名/描述)` 经数据包注入表解析；不要再往 `public/i18n/*/translation.json` 顶层手补特质串
   （A类自创公式键如 DPS 系列只留 public，不进对照表）。
 - **属性名能进对照表的不进 public/i18n**：`昂扬/暴击/背水`等 11 个属性名数据包表逐字复现
-  （`tools/import-attr-i18n.ts` 的 `DATA_PACK_COVERED_ATTR_NAMES` 跳过写入，防复活），
+  （`tools/import-i18n-data.ts` 的 `DATA_PACK_COVERED_ATTR_NAMES` 跳过写入，防复活），
   同名不同义的（如`副本/委托密函商店/远程武器`）仍留 public（`$t` 优先 public，语境为准）。
 - **保留项**：英文点号键的界面文案、角色特质、属性名与 `attrDesc`（上游没有这些文案）；
   zh-CN 整体不动（fallbackLng，不进包）；

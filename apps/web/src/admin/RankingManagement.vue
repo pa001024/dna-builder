@@ -215,7 +215,7 @@ onMounted(loadLists)
             <div :class="ADMIN_STAT_CELL">
                 <p :class="ADMIN_STAT_LABEL">State</p>
                 <p :class="ADMIN_STAT_VALUE">
-                    <span class="text-[13px] font-semibold text-base-content">
+                    <span class="text-sm font-semibold text-base-content">
                         {{ saving ? "保存中" : loading ? "加载中" : "就绪" }}
                     </span>
                 </p>
@@ -229,8 +229,8 @@ onMounted(loadLists)
             <!-- 左：榜单索引（编号 + 名称 + 描述，选中态左侧竖条） -->
             <aside class="flex min-w-0 flex-col border-b border-base-content/10 xl:border-r xl:border-b-0">
                 <div class="flex items-center gap-2 py-2.5">
-                    <h2 class="text-[15px] font-semibold text-base-content">已有榜单</h2>
-                    <span class="font-orbitron text-[11px] tabular-nums text-base-content/40">{{ lists.length }}</span>
+                    <h2 class="text-base font-semibold text-base-content">已有榜单</h2>
+                    <span class="font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ lists.length }}</span>
                     <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 </div>
 
@@ -240,7 +240,7 @@ onMounted(loadLists)
 
                 <div v-else-if="lists.length === 0" :class="ADMIN_EMPTY">
                     <Icon icon="ri:inbox-line" class="h-5.5 w-5.5 text-base-content/20" />
-                    <p class="text-[12px] text-base-content/50">还没有榜单，点「新建榜单」开始</p>
+                    <p class="text-xs text-base-content/50">还没有榜单，点「新建榜单」开始</p>
                 </div>
 
                 <div v-else class="border-t border-base-content/10">
@@ -257,7 +257,7 @@ onMounted(loadLists)
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
                                 <div class="flex items-baseline gap-2">
-                                    <span class="font-orbitron text-[10px] tabular-nums text-base-content/30">
+                                    <span class="font-orbitron text-[0.625em] tabular-nums text-base-content/30">
                                         {{ String(index + 1).padStart(2, "0") }}
                                     </span>
                                     <span class="truncate text-[12.5px] font-semibold text-base-content">{{ item.name }}</span>
@@ -288,8 +288,8 @@ onMounted(loadLists)
                 </div>
 
                 <div class="flex items-center gap-2 py-2.5">
-                    <h2 class="text-[15px] font-semibold text-base-content">条目</h2>
-                    <span class="font-orbitron text-[11px] tabular-nums text-base-content/40">{{ rows.length }}</span>
+                    <h2 class="text-base font-semibold text-base-content">条目</h2>
+                    <span class="font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ rows.length }}</span>
                     <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                     <button :class="ADMIN_BTN" @click="addRow">
                         <Icon icon="ri:add-line" class="h-3.25 w-3.25" />
@@ -341,7 +341,7 @@ onMounted(loadLists)
 
                     <div v-if="rows.length === 0" :class="ADMIN_EMPTY">
                         <Icon icon="ri:inbox-line" class="h-5.5 w-5.5 text-base-content/20" />
-                        <p class="text-[12px] text-base-content/50">还没有条目，点「添加条目」加入一个角色构筑</p>
+                        <p class="text-xs text-base-content/50">还没有条目，点「添加条目」加入一个角色构筑</p>
                     </div>
                 </div>
 

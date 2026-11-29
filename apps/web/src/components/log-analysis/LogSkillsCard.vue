@@ -36,7 +36,7 @@ const groups = computed(() =>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
         <SectionHeader no-animate compact kicker="SKILLS" :title="$t('log-analysis.skills_title')">
             <template #trailing>
-                <span class="text-[10px] text-base-content/45">{{ $t("log-analysis.skills_total", { count: fmtInt(total) }) }}</span>
+                <span class="text-[0.625em] text-base-content/45">{{ $t("log-analysis.skills_total", { count: fmtInt(total) }) }}</span>
             </template>
         </SectionHeader>
 
@@ -45,15 +45,15 @@ const groups = computed(() =>
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                     <div class="flex min-w-0 items-center gap-2">
                         <span class="truncate text-xs font-semibold">{{ group.name }}</span>
-                        <span v-if="group.slots.length" class="truncate text-[10px] text-base-content/40">{{ group.slots.join(" / ") }}</span>
+                        <span v-if="group.slots.length" class="truncate text-[0.625em] text-base-content/40">{{ group.slots.join(" / ") }}</span>
                     </div>
-                    <span class="shrink-0 text-[10px] text-base-content/45">{{ group.meta }}</span>
+                    <span class="shrink-0 text-[0.625em] text-base-content/45">{{ group.meta }}</span>
                 </div>
                 <div class="mt-1.5 space-y-1.5">
                     <div v-for="skill in group.skills" :key="skill.key" class="min-w-0">
-                        <div class="flex items-center justify-between gap-2 text-[11px]">
+                        <div class="flex items-center justify-between gap-2 text-[0.6875em]">
                             <span class="min-w-0 truncate">{{ skill.name }}</span>
-                            <span class="shrink-0 font-orbitron text-[11px] text-primary">{{ skill.count }}</span>
+                            <span class="shrink-0 font-orbitron text-[0.6875em] text-primary">{{ skill.count }}</span>
                         </div>
                         <div class="mt-0.5 h-1 w-full bg-base-content/8">
                             <div class="h-full bg-primary/50" :style="{ width: `${skill.width}%` }" />

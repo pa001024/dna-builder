@@ -150,16 +150,16 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrv-item-active" })
                                         >
                                             {{ gt(entry.review.name) }}
                                         </div>
-                                        <div class="mt-1 truncate text-[11px] text-base-content/50">{{ gt(entry.episodeName) }}</div>
+                                        <div class="mt-1 truncate text-[0.6875em] text-base-content/50">{{ gt(entry.episodeName) }}</div>
                                     </div>
                                     <div class="flex shrink-0 flex-col items-end gap-1">
                                         <span
-                                            class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[10px] tracking-wide text-base-content/50"
+                                            class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] tracking-wide text-base-content/50"
                                         >
                                             {{ entry.isMain ? $t("review-detail.main") : $t("review-detail.side") }}
                                         </span>
                                         <span
-                                            class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[10px] font-bold tabular-nums text-primary"
+                                            class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.625em] font-bold tabular-nums text-primary"
                                         >
                                             #{{ entry.column }}
                                         </span>
@@ -171,7 +171,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrv-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("review-list.totalCount", { count: filteredEntries.length }) }}
                         </p>
                     </div>

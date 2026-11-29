@@ -500,7 +500,7 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                             {{ entry.label }}
                         </div>
                     </ScrollArea>
-                    <div class="p-2 border-t border-base-300 text-[10px] text-base-content/50 leading-4">
+                    <div class="p-2 border-t border-base-300 text-[0.625em] text-base-content/50 leading-4">
                         {{ $t("auto-script.drag_node_hint") }}<br />{{ $t("auto-script.hotkey_hint") }}
                     </div>
                 </div>
@@ -554,7 +554,7 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                     <span class="text-xs w-12">{{ $t("auto-script.key") }}</span>
                                     <Select
                                         v-model="selectedNode.button"
-                                        class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     >
                                         <SelectItem v-for="button in MOUSE_BUTTONS" :key="button.value" :value="button.value">
                                             {{ button.label }}
@@ -581,7 +581,7 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                         <Icon icon="ri:crosshair-2-line" class="w-3.5 h-3.5" />
                                     </button>
                                 </div>
-                                <div class="text-[10px] text-base-content/40 mb-2">{{ $t("auto-script.empty_click_hint") }}</div>
+                                <div class="text-[0.625em] text-base-content/40 mb-2">{{ $t("auto-script.empty_click_hint") }}</div>
                             </template>
 
                             <!-- 键盘动作 -->
@@ -691,7 +691,7 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                         placeholder="留空则 await"
                                     />
                                 </div>
-                                <div class="text-[10px] text-base-content/40 mt-1">语法：L/R/M/X1/X2(x,y)时长 按键 #等待秒 +次数(循环)</div>
+                                <div class="text-[0.625em] text-base-content/40 mt-1">语法：L/R/M/X1/X2(x,y)时长 按键 #等待秒 +次数(循环)</div>
                             </template>
 
                             <!-- 状态/配置/代码 -->
@@ -829,7 +829,7 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                         placeholder="如：刷图"
                                     />
                                 </div>
-                                <div class="text-[10px] text-base-content/40 mt-1">生成 async function fn_函数名()</div>
+                                <div class="text-[0.625em] text-base-content/40 mt-1">生成 async function fn_函数名()</div>
                             </template>
                             <template v-else-if="selectedNode.kind === 'functionCall'">
                                 <div class="flex items-center gap-1">
@@ -844,7 +844,7 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 </div>
                             </template>
 
-                            <div class="text-[10px] text-base-content/30 mt-3">ID: {{ selectedNode.id }}</div>
+                            <div class="text-[0.625em] text-base-content/30 mt-3">ID: {{ selectedNode.id }}</div>
                         </template>
                     </ScrollArea>
 

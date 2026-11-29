@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import type { CharAttr } from "../CharBuild"
 import { type BuffFieldConditional, LeveledSkill } from "../leveled/LeveledSkill"
-import type { TranscendGearItemConfig } from "../transcendGear"
 import { createDefaultTranscendBuildSettings, createTranscendBuild } from "../transcendBuild"
+import type { TranscendGearItemConfig } from "../transcendGear"
 
 /**
  * 条件「技能倍率加数」（暗金 210101 水雾增压护额）：30% 概率追加一次 12000% 水属性伤害，

@@ -1,7 +1,7 @@
 import { type BuffSelectContext, isAutoProvidedBuff, isBuffSelectable, isModProvidedBuff } from "./buffFilter"
-import { type CarriedBuffSide, collectCarriedBuffs } from "./carriedBuffs"
 import { CharBuild, type DotFrequencySettings, defaultDotFrequencySettings } from "./CharBuild"
 import { createCustomBuff } from "./CharBuildHelper"
+import { type CarriedBuffSide, collectCarriedBuffs } from "./carriedBuffs"
 import { type CharSkillLevels, normalizeCharSkillLevels, type SignatureWeapon } from "./charSettings"
 import { buffMap, charMap, monsterMap, petMap, weaponMap } from "./d"
 import type { Buff } from "./data-types"
@@ -986,7 +986,10 @@ export function createTranscendBuild(
                   ].filter(weapon => weapon.id > 0)
                 : [],
             mods: [],
-            mastery: [...(charId === undefined ? [] : (charMap.get(charId)?.精通 ?? [])), ...(item?.extraMastery ? [item.extraMastery] : [])],
+            mastery: [
+                ...(charId === undefined ? [] : (charMap.get(charId)?.精通 ?? [])),
+                ...(item?.extraMastery ? [item.extraMastery] : []),
+            ],
         }
     })
     const carriedBuffs = collectCarriedBuffs(carriedSides, side, char.属性).map(item => {

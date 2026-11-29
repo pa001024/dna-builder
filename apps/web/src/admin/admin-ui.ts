@@ -8,7 +8,7 @@
 export const ADMIN_KICKER = "text-[10px] font-semibold tracking-[0.32em] text-primary uppercase"
 
 /** 页面主标题 */
-export const ADMIN_PAGE_TITLE = "text-[26px] font-semibold leading-tight tracking-tight text-base-content"
+export const ADMIN_PAGE_TITLE = "text-[1.625rem] font-semibold leading-tight tracking-tight text-base-content"
 
 /** 页面副标题 */
 export const ADMIN_PAGE_DESC = "mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-base-content/55"
@@ -61,7 +61,7 @@ export const ADMIN_TH =
     "border-b border-base-content/15 px-3 py-2 text-left text-[9.5px] font-semibold tracking-[0.16em] whitespace-nowrap text-base-content/40 uppercase"
 
 /** 表体单元格 */
-export const ADMIN_TD = "border-b border-base-content/[0.06] px-3 py-2.5 text-[12px] text-base-content/80"
+export const ADMIN_TD = "border-b border-base-content/[0.06] px-3 py-2.5 text-xs text-base-content/80"
 
 /** 表格外壳（只做横向滚动裁切，不加卡片） */
 export const ADMIN_TABLE = "w-full min-w-[680px] border-collapse text-left"
@@ -82,7 +82,7 @@ export const ADMIN_STAT_LABEL = ADMIN_LABEL
 export const ADMIN_STAT_VALUE = "mt-1 flex items-baseline gap-1.5"
 
 /** 统计条数字字体 */
-export const ADMIN_NUM = "font-orbitron text-[17px] font-semibold leading-none tabular-nums text-base-content"
+export const ADMIN_NUM = "font-orbitron text-lg font-semibold leading-none tabular-nums text-base-content"
 
 /** 统计条数字后缀说明 */
 export const ADMIN_NUM_UNIT = "text-[10.5px] text-base-content/40"

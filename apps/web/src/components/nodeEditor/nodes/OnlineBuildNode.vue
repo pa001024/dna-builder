@@ -274,16 +274,16 @@ onMounted(() => {
                 <Icon icon="ri:user-line" class="size-3.5 shrink-0 text-base-content/40" />
                 <template v-if="filterChar">
                     <img v-if="filterIcon" :src="filterIcon" :alt="filterChar.name" class="size-4 shrink-0 object-cover object-top" />
-                    <span class="min-w-0 flex-1 truncate text-[11px] text-base-content/75">{{ filterChar.name }}</span>
-                    <span class="shrink-0 text-[10px] text-primary">仅此角色</span>
+                    <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/75">{{ filterChar.name }}</span>
+                    <span class="shrink-0 text-[0.625em] text-primary">仅此角色</span>
                 </template>
-                <span v-else class="min-w-0 flex-1 truncate text-[11px] text-base-content/40">未连接角色输入，显示全部构筑</span>
+                <span v-else class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/40">未连接角色输入，显示全部构筑</span>
             </div>
 
             <div class="flex items-center gap-1">
                 <Select
                     :model-value="selectedId"
-                    class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[12px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     placeholder="选择在线构筑"
                     :disabled="loading || options.length === 0"
                     @update:model-value="selectBuild"
@@ -313,24 +313,24 @@ onMounted(() => {
                 </button>
             </div>
 
-            <div v-if="loadError" class="break-all text-[11px] text-error">{{ loadError }}</div>
-            <div v-else-if="loading && options.length === 0" class="px-1 py-2 text-center text-[11px] text-base-content/40">正在加载在线构筑…</div>
-            <div v-else-if="options.length === 0" class="px-1 py-2 text-center text-[11px] text-base-content/40">
+            <div v-if="loadError" class="break-all text-[0.6875em] text-error">{{ loadError }}</div>
+            <div v-else-if="loading && options.length === 0" class="px-1 py-2 text-center text-[0.6875em] text-base-content/40">正在加载在线构筑…</div>
+            <div v-else-if="options.length === 0" class="px-1 py-2 text-center text-[0.6875em] text-base-content/40">
                 {{ filterChar ? "该角色暂无可选构筑" : "暂无可选构筑" }}
             </div>
 
             <div v-if="data.title" class="border border-base-content/10 bg-base-100/60 p-1.5">
-                <div class="truncate text-[12px] font-semibold text-base-content/85">{{ data.title }}</div>
-                <div v-if="data.author" class="mt-0.5 text-[10px] text-base-content/40">{{ data.author }}</div>
-                <div v-if="data.desc" class="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap wrap-break-word text-[11px] leading-4 text-base-content/55">
+                <div class="truncate text-xs font-semibold text-base-content/85">{{ data.title }}</div>
+                <div v-if="data.author" class="mt-0.5 text-[0.625em] text-base-content/40">{{ data.author }}</div>
+                <div v-if="data.desc" class="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap wrap-break-word text-[0.6875em] leading-4 text-base-content/55">
                     {{ data.desc }}
                 </div>
-                <div v-if="updatedAtText" class="mt-1 text-[10px] text-base-content/40">更新于 {{ updatedAtText }}</div>
+                <div v-if="updatedAtText" class="mt-1 text-[0.625em] text-base-content/40">更新于 {{ updatedAtText }}</div>
             </div>
-            <div v-else class="px-1 text-[11px] text-base-content/40">选择构筑后输出构筑并展示标题与描述</div>
+            <div v-else class="px-1 text-[0.6875em] text-base-content/40">选择构筑后输出构筑并展示标题与描述</div>
 
-            <div v-if="data.error" class="break-all text-[11px] text-error">{{ data.error }}</div>
-            <div v-if="data.build" class="text-[10px] text-base-content/40">构筑已就绪，可连接到计算节点</div>
+            <div v-if="data.error" class="break-all text-[0.6875em] text-error">{{ data.error }}</div>
+            <div v-if="data.build" class="text-[0.625em] text-base-content/40">构筑已就绪，可连接到计算节点</div>
         </div>
     </BaseNode>
 </template>

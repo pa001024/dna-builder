@@ -105,7 +105,7 @@ const currentMonster = computed(() => {
                     class="h-full bg-linear-to-r from-purple-600 to-fuchsia-400 transition-all duration-200"
                     :style="{ width: `${(playerStats.currentSanity / playerStats.maxSanity) * 100}%` }"
                 />
-                <div class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white/80">
+                <div class="absolute inset-0 flex items-center justify-center text-[0.625em] font-bold text-white/80">
                     {{ Math.floor(playerStats.currentSanity) }} / {{ playerStats.maxSanity }}
                 </div>
             </div>
@@ -161,7 +161,7 @@ const currentMonster = computed(() => {
                     <div
                         v-for="(effect, idx) in m.statusEffects"
                         :key="idx"
-                        class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white shadow-sm border border-white/20 relative"
+                        class="w-5 h-5 rounded-full flex items-center justify-center text-[0.625em] font-black text-white shadow-sm border border-white/20 relative"
                         :style="{ backgroundColor: effect.color }"
                     >
                         {{ effect.label }}
@@ -178,10 +178,10 @@ const currentMonster = computed(() => {
                         </svg>
                     </div>
                 </div>
-                <div class="text-[10px] font-bold text-white drop-shadow-md whitespace-nowrap">
+                <div class="text-[0.625em] font-bold text-white drop-shadow-md whitespace-nowrap">
                     {{ m.name }}
                 </div>
-                <div class="text-[10px] font-bold text-white drop-shadow-md mb-1 whitespace-nowrap">Lv. {{ m.level }}</div>
+                <div class="text-[0.625em] font-bold text-white drop-shadow-md mb-1 whitespace-nowrap">Lv. {{ m.level }}</div>
                 <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden mb-0.5">
                     <div class="h-full bg-red-500" :style="{ width: `${(m.currentHP / m.maxHP) * 100}%` }" />
                 </div>
@@ -220,7 +220,7 @@ const currentMonster = computed(() => {
                         <label class="block text-sm font-bold text-slate-400 mb-2">怪物名称</label>
                         <Select
                             :model-value="localSettings.monsterId"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             @update:modelValue="(val: number) => { localSettings.monsterId = val; updateSettings() }"
                         >
                             <SelectItem v-for="monster in monsterData" :key="monster.id" :value="monster.id">

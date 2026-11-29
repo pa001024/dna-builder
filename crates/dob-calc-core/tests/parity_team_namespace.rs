@@ -495,3 +495,14 @@ fn assist_settings_default_matches_ts_shape() {
     assert_eq!(assist.char_mods.len(), 8);
     assert_eq!(assist.skill_mods.len(), 4);
 }
+
+/// 未绑定的装备持有者占位命名空间（`持有者::`）与 TS 同口径：按 0 求值且不报错。
+#[test]
+fn unbound_owner_namespace_evaluates_zero_without_error() {
+    let tables = tables();
+    for expression in ["持有者::攻击", "min(持有者::攻击 * 0.209, 275)"] {
+        let result = evaluate_build(&tables, &make_request(&settings(), expression));
+        assert_eq!(result.target_value, 0.0, "{expression} 应按 0 求值");
+        assert!(result.error.is_none(), "{expression} 不应报错：{:?}", result.error);
+    }
+}

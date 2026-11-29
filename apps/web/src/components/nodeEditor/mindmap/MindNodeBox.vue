@@ -107,7 +107,7 @@ const boundFrameStyle = computed(() => ({ color: color.value }))
             v-if="hasChildren"
             type="button"
             class="mind-toggle nodrag nopan absolute grid cursor-pointer place-items-center rounded-full border leading-none"
-            :class="[{ 'mind-toggle--collapsed': collapsed }, collapsed ? 'size-4 text-[9px]' : 'size-3']"
+            :class="[{ 'mind-toggle--collapsed': collapsed }, collapsed ? 'size-4 text-[0.5625em]' : 'size-3']"
             :style="{ borderColor: color, color, background: 'var(--color-base-100)' }"
             :title="collapsed ? `展开 ${childCount ?? 0} 个子主题` : '折叠子主题'"
             @pointerdown.stop
@@ -159,7 +159,7 @@ const boundFrameStyle = computed(() => ({ color: color.value }))
             v-if="hasChildren"
             type="button"
             class="mind-toggle nodrag nopan absolute grid cursor-pointer place-items-center rounded-full border leading-none"
-            :class="[{ 'mind-toggle--collapsed': collapsed }, collapsed ? 'size-4 text-[9px]' : 'size-3']"
+            :class="[{ 'mind-toggle--collapsed': collapsed }, collapsed ? 'size-4 text-[0.5625em]' : 'size-3']"
             :style="{ borderColor: color, color, background: 'var(--color-base-100)' }"
             :title="collapsed ? `展开 ${childCount ?? 0} 个子主题` : '折叠子主题'"
             @pointerdown.stop

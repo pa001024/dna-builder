@@ -205,6 +205,8 @@ const cacheExchange = graphcacheExchange({
         UserDailyExperienceStatus: () => null,
         UserAbyssUsageUploadStatus: () => null,
         UserShopSummary: () => null,
+        // `Build.info` 没有可用于归一化的 id：内嵌在 Build 上，避免 urql 生成 key 时告警
+        BuildInfo: () => null,
     },
     resolvers: {
         Query: {

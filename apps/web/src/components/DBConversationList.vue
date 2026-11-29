@@ -53,10 +53,10 @@ const isEmpty = computed(() => props.conversations.length === 0)
     <!-- 会话侧栏：无背景无分隔线，仅靠留白与 hairline 边框区分 -->
     <aside class="flex h-full w-52 shrink-0 flex-col gap-3">
         <div class="flex items-center justify-between gap-2">
-            <p class="font-mono text-[10px] uppercase tracking-[0.28em] text-base-content/40">Chats</p>
+            <p class="font-mono text-[0.625em] uppercase tracking-[0.28em] text-base-content/40">Chats</p>
             <button
                 type="button"
-                class="inline-flex cursor-pointer items-center gap-1 text-[11px] text-base-content/45 transition-colors duration-200 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40"
+                class="inline-flex cursor-pointer items-center gap-1 text-[0.6875em] text-base-content/45 transition-colors duration-200 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40"
                 :disabled="busy"
                 :title="$t('dbAgent.ui.backToDatabase')"
                 @click="emit('exit')"
@@ -76,7 +76,7 @@ const isEmpty = computed(() => props.conversations.length === 0)
             {{ $t("dbAgent.ui.newConversation") }}
         </button>
 
-        <p v-if="isEmpty" class="px-1 text-[11px] leading-5 text-base-content/35">{{ $t("dbAgent.conversation.listEmpty") }}</p>
+        <p v-if="isEmpty" class="px-1 text-[0.6875em] leading-5 text-base-content/35">{{ $t("dbAgent.conversation.listEmpty") }}</p>
 
         <div v-else class="db-chat-scroll min-h-0 flex-1 overflow-y-auto pr-1">
             <ul class="flex flex-col gap-1">
@@ -97,7 +97,7 @@ const isEmpty = computed(() => props.conversations.length === 0)
                         <span
                             class="mt-0.5 flex h-4 items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
                         >
-                            <span class="font-mono text-[10px] tabular-nums text-base-content/35">
+                            <span class="font-mono text-[0.625em] tabular-nums text-base-content/35">
                                 {{ formatTime(conversation.updatedAt) }}
                             </span>
                             <Icon

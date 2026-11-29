@@ -20,7 +20,7 @@
                 aria-hidden="true"
             />
             <div class="relative mx-auto max-w-6xl px-5 pt-6 pb-5">
-                <p class="mb-3 inline-flex items-center gap-2.5 text-[11px] font-semibold tracking-[0.32em] text-primary uppercase">
+                <p class="mb-3 inline-flex items-center gap-2.5 text-[0.6875em] font-semibold tracking-[0.32em] text-primary uppercase">
                     <span class="h-px w-7 bg-primary" aria-hidden="true" />
                     MOD SHARE
                 </p>

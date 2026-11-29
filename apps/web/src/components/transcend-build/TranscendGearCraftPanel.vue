@@ -88,8 +88,8 @@ function apply(item: TranscendGearItemConfig): void {
 <template>
     <section class="space-y-2" data-create-section="craft" data-craft-panel-root>
         <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[12px] font-semibold text-base-content/80">{{ $t("transcend-build.craft_section") }}</span>
-            <span class="text-[10px] leading-relaxed text-base-content/40">{{ $t("transcend-build.craft_sim_note") }}</span>
+            <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.craft_section") }}</span>
+            <span class="text-[0.625em] leading-relaxed text-base-content/40">{{ $t("transcend-build.craft_sim_note") }}</span>
         </div>
 
         <div class="tabs tabs-box w-fit bg-transparent" data-craft-tabs>

@@ -103,7 +103,7 @@ function closeSelectedResource(): void {
                                     >
                                         {{ $t(resource.name) }}
                                     </div>
-                                    <div class="mt-1 text-[11px] tabular-nums text-base-content/45">
+                                    <div class="mt-1 text-[0.6875em] tabular-nums text-base-content/45">
                                         {{ $t("resource.id") }}: {{ resource.id }}
                                     </div>
                                 </div>
@@ -113,7 +113,7 @@ function closeSelectedResource(): void {
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredResources.length }}</b>
                             {{ $t("db-resource-list.resource_count") }}

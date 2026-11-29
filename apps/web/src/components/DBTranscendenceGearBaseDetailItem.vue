@@ -186,7 +186,7 @@ const noteKeys = [
                     </ImageFallback>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Base File
                     </p>
@@ -195,8 +195,8 @@ const noteKeys = [
                         <CopyID :id="baseName.id" />
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span v-if="slotName" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[11px] text-base-content/60">{{ slotName }}</span>
-                        <span v-if="positions.length" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[11px] text-base-content/60">
+                        <span v-if="slotName" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/60">{{ slotName }}</span>
+                        <span v-if="positions.length" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/60">
                             {{ $t("db-transcendence.gear.slot_positions") }} {{ positions.join(" / ") }}
                         </span>
                     </div>
@@ -208,7 +208,7 @@ const noteKeys = [
         <section v-if="profile" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="POWER" :title="$t('db-transcendence.gear.power')">
                 <template #trailing>
-                    <span class="font-orbitron text-[15px] font-semibold text-primary" data-base-power-value>{{ power }}</span>
+                    <span class="font-orbitron text-base font-semibold text-primary" data-base-power-value>{{ power }}</span>
                 </template>
             </SectionHeader>
             <input
@@ -220,7 +220,7 @@ const noteKeys = [
                 class="range range-primary range-sm w-full"
                 data-base-power
             />
-            <p class="mt-1.5 text-[11px] text-base-content/45">{{ $t("db-transcendence.gear.strength_plan2_formula") }}</p>
+            <p class="mt-1.5 text-[0.6875em] text-base-content/45">{{ $t("db-transcendence.gear.strength_plan2_formula") }}</p>
         </section>
 
         <!-- 固定词条：槽位 BaseAffixId（Plan 1），恒 1 条，单值 -->
@@ -230,15 +230,15 @@ const noteKeys = [
                 <SRouterLink
                     :to="`/db/transcendence/gear/affix?id=${baseAffix.id}`"
                     stop
-                    class="min-w-0 truncate text-[13px] font-medium text-base-content/85 transition-colors duration-150 hover:text-primary"
+                    class="min-w-0 truncate text-sm font-medium text-base-content/85 transition-colors duration-150 hover:text-primary"
                 >
                     {{ baseAffixName }}
                 </SRouterLink>
-                <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">{{ $t("db-transcendence.gear.fixed_affix") }}</span>
+                <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] text-primary">{{ $t("db-transcendence.gear.fixed_affix") }}</span>
                 <CopyID :id="baseAffix.id" compact />
-                <span class="ml-auto font-orbitron text-[13px] font-semibold text-primary" data-base-fixed-value>{{ fixedValueText }}</span>
+                <span class="ml-auto font-orbitron text-[0.8125em] font-semibold text-primary" data-base-fixed-value>{{ fixedValueText }}</span>
             </div>
-            <p class="mt-1.5 text-[11px] text-base-content/45">{{ $t("db-transcendence.gear.fixed_affix_note") }}</p>
+            <p class="mt-1.5 text-[0.6875em] text-base-content/45">{{ $t("db-transcendence.gear.fixed_affix_note") }}</p>
         </section>
 
         <!-- 词缀池：随机词缀池（实测部位表）与淬炼池（槽位池）分开展示 -->
@@ -264,14 +264,14 @@ const noteKeys = [
                     @click="activePoolBySection[section.key] = group.id"
                 >
                     {{ group.label }}
-                    <span class="font-mono text-[10px] opacity-70">{{ group.rows.length }}</span>
+                    <span class="font-mono text-[0.625em] opacity-70">{{ group.rows.length }}</span>
                 </button>
             </div>
 
             <template v-if="section.active">
                 <div class="mt-2 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3" data-base-pool-table>
                     <div
-                        class="hidden border-b border-base-content/10 px-2.5 py-1.5 text-[10px] tracking-wide text-base-content/40 @md:grid @md:grid-cols-[minmax(0,1fr)_5.5rem_6rem_4.5rem] @md:gap-x-4"
+                        class="hidden border-b border-base-content/10 px-2.5 py-1.5 text-[0.625em] tracking-wide text-base-content/40 @md:grid @md:grid-cols-[minmax(0,1fr)_5.5rem_6rem_4.5rem] @md:gap-x-4"
                     >
                         <span>{{ $t("db-transcendence.gear.affix_name") }}</span>
                         <span class="text-right">{{ $t("db-transcendence.gear.roll_range") }}</span>
@@ -289,17 +289,17 @@ const noteKeys = [
                                 :to="`/db/transcendence/gear/affix?id=${row.id}`"
                                 stop
                                 :title="row.name"
-                                class="min-w-0 basis-full truncate text-[12px] font-medium text-base-content/80 transition-colors duration-150 hover:text-primary @md:basis-auto"
+                                class="min-w-0 basis-full truncate text-xs font-medium text-base-content/80 transition-colors duration-150 hover:text-primary @md:basis-auto"
                             >
                                 {{ row.name }}
                             </SRouterLink>
                             <span class="inline-flex items-baseline gap-1 @md:justify-end">
-                                <span class="text-[10px] text-base-content/40 @md:hidden">{{ $t("db-transcendence.gear.roll_range") }}</span>
-                                <span class="font-mono text-[11px] text-base-content/55">{{ row.rollText }}</span>
+                                <span class="text-[0.625em] text-base-content/40 @md:hidden">{{ $t("db-transcendence.gear.roll_range") }}</span>
+                                <span class="font-mono text-[0.6875em] text-base-content/55">{{ row.rollText }}</span>
                             </span>
                             <span class="inline-flex items-baseline gap-1 @md:justify-end">
-                                <span class="text-[10px] text-base-content/40 @md:hidden">{{ $t("db-transcendence.gear.value_range") }}</span>
-                                <span class="font-orbitron text-[11px] font-semibold text-primary">{{ row.valueText || "—" }}</span>
+                                <span class="text-[0.625em] text-base-content/40 @md:hidden">{{ $t("db-transcendence.gear.value_range") }}</span>
+                                <span class="font-orbitron text-[0.6875em] font-semibold text-primary">{{ row.valueText || "—" }}</span>
                             </span>
                             <span class="justify-self-end"><CopyID :id="row.id" /></span>
                         </article>
@@ -309,12 +309,12 @@ const noteKeys = [
                 <!-- 排斥关系：只列当前分组，按词条给出不可共存的词缀 -->
                 <div v-if="section.active.exclusionRelations.length" class="mt-2 rounded-xs border border-warning/25 bg-warning/5 p-2.5" data-base-exclusive>
                     <div class="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <p class="text-[11px] font-semibold text-warning/80">{{ $t("db-transcendence.gear.exclusion_relations") }}</p>
-                        <p class="text-[10px] text-base-content/40">{{ $t("db-transcendence.gear.exclusion_hint") }}</p>
+                        <p class="text-[0.6875em] font-semibold text-warning/80">{{ $t("db-transcendence.gear.exclusion_relations") }}</p>
+                        <p class="text-[0.625em] text-base-content/40">{{ $t("db-transcendence.gear.exclusion_hint") }}</p>
                     </div>
                     <div class="overflow-hidden rounded-xs border border-warning/15 bg-base-100/30">
                         <div
-                            class="hidden border-b border-warning/15 px-2.5 py-1 text-[10px] tracking-wide text-warning/50 @md:grid @md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] @md:gap-x-4"
+                            class="hidden border-b border-warning/15 px-2.5 py-1 text-[0.625em] tracking-wide text-warning/50 @md:grid @md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] @md:gap-x-4"
                         >
                             <span>{{ $t("db-transcendence.gear.affix_name") }}</span>
                             <span>{{ $t("db-transcendence.gear.excluded_affixes") }}</span>
@@ -323,7 +323,7 @@ const noteKeys = [
                             <p
                                 v-for="relation in section.active.exclusionRelations"
                                 :key="relation.affixId"
-                                class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-2.5 py-1.5 text-[11px] leading-snug @md:grid @md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] @md:gap-x-4"
+                                class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-2.5 py-1.5 text-[0.6875em] leading-snug @md:grid @md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] @md:gap-x-4"
                                 :data-base-exclusion="relation.affixId"
                             >
                                 <span class="text-base-content/75">{{ relation.name }}</span>
@@ -341,7 +341,7 @@ const noteKeys = [
         <section v-if="profile" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="COUNT" :title="$t('db-transcendence.gear.base_count_title')">
                 <template #trailing>
-                    <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[11px] text-primary" data-base-count-badge>
+                    <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875em] text-primary" data-base-count-badge>
                         {{ $t("db-transcendence.gear.base_count_badge", { total: totalCount }) }}
                     </span>
                 </template>
@@ -358,13 +358,13 @@ const noteKeys = [
                 >
                     <span :class="row.swatch" />
                     {{ row.name }}
-                    <span class="font-mono text-[10px] opacity-70">{{ row.count }}</span>
+                    <span class="font-mono text-[0.625em] opacity-70">{{ row.count }}</span>
                 </button>
             </div>
-            <p class="mt-2 text-[11px] text-base-content/55" data-base-count-selected>
+            <p class="mt-2 text-[0.6875em] text-base-content/55" data-base-count-selected>
                 {{ $t("db-transcendence.gear.base_count_selected", { rarity: selectedRow?.name ?? "", random: selectedRandomCount, total: totalCount }) }}
             </p>
-            <p class="mt-1 text-[11px] text-base-content/45">
+            <p class="mt-1 text-[0.6875em] text-base-content/45">
                 {{ $t("db-transcendence.gear.base_count_range", { min: countRange.min, max: countRange.max, fixedMin: countRange.fixedMin, fixedMax: countRange.fixedMax }) }}
             </p>
         </section>
@@ -372,7 +372,7 @@ const noteKeys = [
         <!-- 脚注：随机池 / 淬炼池口径、Plan 3、强度不改条数、暗金不在本页 -->
         <section v-if="profile" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="NOTES" :title="$t('db-transcendence.gear.notes')" />
-            <ul class="space-y-1 text-[11px] leading-relaxed text-base-content/55">
+            <ul class="space-y-1 text-[0.6875em] leading-relaxed text-base-content/55">
                 <li v-for="key in noteKeys" :key="key">{{ $t(key) }}</li>
             </ul>
         </section>

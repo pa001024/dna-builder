@@ -296,7 +296,7 @@ async function handleCopyShareLink() {
                     <div class="shrink-0 border-b border-base-content/10 px-4 pt-3 pb-2 pr-12">
                         <SectionHeader no-animate compact kicker="SAFE MODE" :title="$t('setting.safeModeQuizTitle')">
                             <template #trailing>
-                                <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                                <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                                     {{ answeredCount }}
                                     / {{ SAFE_MODE_REQUIRED_COUNT }}
                                 </span>
@@ -306,7 +306,7 @@ async function handleCopyShareLink() {
 
                     <!-- 题目区（含下方追加的恢复密码区） -->
                     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-                        <p class="mb-3 text-[11px] tracking-wide text-base-content/55">
+                        <p class="mb-3 text-[0.6875em] tracking-wide text-base-content/55">
                             {{ $t("setting.safeModeQuizTip", { count: SAFE_MODE_REQUIRED_COUNT }) }}
                         </p>
                         <div class="flex flex-col gap-2.5">
@@ -316,10 +316,10 @@ async function handleCopyShareLink() {
                                 class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                             >
                                 <div class="mb-2 flex items-baseline justify-between gap-3">
-                                    <span class="text-[13px] leading-5 text-base-content/90 font-wt select-text">{{
+                                    <span class="text-sm leading-5 text-base-content/90 font-wt select-text">{{
                                         question.question
                                     }}</span>
-                                    <span class="shrink-0 font-orbitron text-[11px] tabular-nums text-base-content/45">
+                                    <span class="shrink-0 font-orbitron text-[0.6875em] tabular-nums text-base-content/45">
                                         #{{ index + 1 }}
                                     </span>
                                 </div>
@@ -329,7 +329,7 @@ async function handleCopyShareLink() {
                                         v-for="option in question.options"
                                         :key="option"
                                         type="button"
-                                        class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border px-2 py-1 text-[12px] transition-colors duration-150 active:scale-[0.97]"
+                                        class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border px-2 py-1 text-xs transition-colors duration-150 active:scale-[0.97]"
                                         :class="
                                             answers[index] === option
                                                 ? 'border-primary bg-primary font-semibold text-primary-content'
@@ -358,10 +358,10 @@ async function handleCopyShareLink() {
                         </p>
                         <!-- 追加：恢复密码区（打开分享链接并转存后，从压缩包查看密码填入） -->
                         <div class="mt-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                            <div class="mb-1 text-[13px] text-base-content/90 font-wt">
+                            <div class="mb-1 text-sm text-base-content/90 font-wt">
                                 {{ $t("setting.safeModeRecoveryTitle") }}
                             </div>
-                            <p class="mb-2 text-[11px] tracking-wide text-base-content/55">
+                            <p class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">
                                 {{ $t("setting.safeModeRecoveryTip") }}
                             </p>
                             <div v-if="!hasShareLink" class="py-2 text-xs text-warning">
@@ -374,7 +374,7 @@ async function handleCopyShareLink() {
                                             :href="shareUrl"
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            class="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-xs border border-primary bg-primary px-2 py-1 text-[12px] font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
+                                            class="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-xs border border-primary bg-primary px-2 py-1 text-xs font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
                                         >
                                             {{ $t("setting.safeModeRecoveryOpenLink") }}
                                         </a>
@@ -386,19 +386,19 @@ async function handleCopyShareLink() {
                                                 <rect x="-4" y="-4" :width="qrCode.size + 8" :height="qrCode.size + 8" fill="white" />
                                                 <path :d="qrCode.path" fill="black" />
                                             </svg>
-                                            <span class="mt-1 block text-center text-[11px] text-base-content/60">{{
+                                            <span class="mt-1 block text-center text-[0.6875em] text-base-content/60">{{
                                                 $t("setting.safeModeRecoveryQrCaption")
                                             }}</span>
                                         </span>
                                     </span>
                                     <button
                                         type="button"
-                                        class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-2 py-1 text-[12px] text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
+                                        class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-2 py-1 text-xs text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                                         @click="handleCopyShareLink"
                                     >
                                         {{ linkCopied ? $t("setting.safeModeRecoveryCopied") : $t("setting.safeModeRecoveryCopyLink") }}
                                     </button>
-                                    <span v-if="vaultStatus" class="shrink-0 text-[11px] tabular-nums text-base-content/45">{{
+                                    <span v-if="vaultStatus" class="shrink-0 text-[0.6875em] tabular-nums text-base-content/45">{{
                                         vaultUploadedText
                                     }}</span>
                                 </div>
@@ -425,20 +425,20 @@ async function handleCopyShareLink() {
                     <!-- 底部操作 -->
                     <div class="flex-none border-t border-base-content/10 px-4 py-2.5">
                         <div class="flex items-center justify-between gap-3">
-                            <div class="min-w-0 text-[11px] tracking-wide text-base-content/50">
+                            <div class="min-w-0 text-[0.6875em] tracking-wide text-base-content/50">
                                 {{ $t("setting.safeModeHint") }}
                             </div>
                             <div class="flex shrink-0 items-center gap-2">
                                 <button
                                     type="button"
-                                    class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-3 py-1.5 text-[12px] text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
+                                    class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-3 py-1.5 text-xs text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                                     @click="handleCancel"
                                 >
                                     {{ $t("setting.safeModeQuizCancel") }}
                                 </button>
                                 <button
                                     type="button"
-                                    class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xs border border-primary bg-primary px-4 py-1.5 text-[12px] font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+                                    class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xs border border-primary bg-primary px-4 py-1.5 text-xs font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
                                     :disabled="!canSubmit"
                                     @click="handleSubmit"
                                 >

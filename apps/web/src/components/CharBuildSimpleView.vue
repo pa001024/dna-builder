@@ -914,24 +914,24 @@ onBeforeUnmount(() => {
                     <img :src="charBuild.char.elementUrl" alt="" class="size-5.5 object-contain" />
                 </span>
                 <div class="min-w-0">
-                    <div class="sc-kicker text-[9px] tracking-[0.34em] text-(--sc-text-dim) uppercase">
+                    <div class="sc-kicker text-[0.5625em] tracking-[0.34em] text-(--sc-text-dim) uppercase">
                         {{ $t("char-build.equipment_preview") }}
                     </div>
                     <h1
-                        class="sc-name m-0 truncate text-[19px] leading-[1.15] font-bold tracking-[0.02em] text-shadow-[0_0_22px_var(--sc-accent-55)]"
+                        class="sc-name m-0 truncate text-xl leading-[1.15] font-bold tracking-[0.02em] text-shadow-[0_0_22px_var(--sc-accent-55)]"
                     >
                         {{ $t(charName) }}
                     </h1>
                 </div>
                 <span
                     v-if="elementLabel"
-                    class="sc-chip flex-none border border-(--sc-accent-38) bg-(--sc-accent-10) px-2.25 py-0.75 text-[10px] tracking-[0.14em] text-(--sc-accent-soft) [clip-path:polygon(6px_0,100%_0,100%_calc(100%-6px),calc(100%-6px)_100%,0_100%,0_6px)]"
+                    class="sc-chip flex-none border border-(--sc-accent-38) bg-(--sc-accent-10) px-2.25 py-0.75 text-[0.625em] tracking-[0.14em] text-(--sc-accent-soft) [clip-path:polygon(6px_0,100%_0,100%_calc(100%-6px),calc(100%-6px)_100%,0_100%,0_6px)]"
                 >
                     {{ elementLabel }}
                 </span>
                 <span
                     v-if="ready"
-                    class="sc-chip sc-chip--lv flex-none border border-(--sc-accent-38) bg-(--sc-accent-10) px-2.25 py-0.75 font-orbitron text-[10px] tracking-[0.14em] text-(--sc-accent-soft) tabular-nums [clip-path:polygon(6px_0,100%_0,100%_calc(100%-6px),calc(100%-6px)_100%,0_100%,0_6px)]"
+                    class="sc-chip sc-chip--lv flex-none border border-(--sc-accent-38) bg-(--sc-accent-10) px-2.25 py-0.75 font-orbitron text-[0.625em] tracking-[0.14em] text-(--sc-accent-soft) tabular-nums [clip-path:polygon(6px_0,100%_0,100%_calc(100%-6px),calc(100%-6px)_100%,0_100%,0_6px)]"
                 >
                     LV.{{ charBuild.char.等级 }}
                 </span>
@@ -940,7 +940,7 @@ onBeforeUnmount(() => {
                 <button
                     v-if="ready"
                     type="button"
-                    class="sc-browse inline-flex h-7.5 cursor-pointer items-center gap-1.25 border border-(--sc-accent-38) bg-(--sc-accent-10) px-3 text-[11px] tracking-[0.08em] text-(--sc-accent-soft) transition-colors duration-200 hover:border-(--sc-accent-70) hover:bg-(--sc-accent-20) hover:text-(--sc-text) focus-visible:border-(--sc-accent-70) focus-visible:bg-(--sc-accent-20) focus-visible:text-(--sc-text) focus-visible:outline-none"
+                    class="sc-browse inline-flex h-7.5 cursor-pointer items-center gap-1.25 border border-(--sc-accent-38) bg-(--sc-accent-10) px-3 text-[0.6875em] tracking-[0.08em] text-(--sc-accent-soft) transition-colors duration-200 hover:border-(--sc-accent-70) hover:bg-(--sc-accent-20) hover:text-(--sc-text) focus-visible:border-(--sc-accent-70) focus-visible:bg-(--sc-accent-20) focus-visible:text-(--sc-text) focus-visible:outline-none"
                     :title="$t('char-build.share_build')"
                     @click="browseBuildsShow = true"
                 >
@@ -954,13 +954,13 @@ onBeforeUnmount(() => {
                     :aria-label="$t('char-build.simple_mode')"
                 >
                     <span
-                        class="sc-mode-item is-on inline-flex h-6.5 cursor-default items-center bg-[linear-gradient(180deg,var(--sc-accent-soft),var(--sc-accent))] px-3 text-[11px] tracking-[0.08em] text-[#05070d]"
+                        class="sc-mode-item is-on inline-flex h-6.5 cursor-default items-center bg-[linear-gradient(180deg,var(--sc-accent-soft),var(--sc-accent))] px-3 text-[0.6875em] tracking-[0.08em] text-[#05070d]"
                     >
                         {{ $t("char-build.simple_mode") }}
                     </span>
                     <button
                         type="button"
-                        class="sc-mode-item inline-flex h-6.5 cursor-pointer items-center border-0 bg-transparent px-3 text-[11px] tracking-[0.08em] text-(--sc-text-dim) transition-colors duration-200 hover:bg-white/8 hover:text-(--sc-text)"
+                        class="sc-mode-item inline-flex h-6.5 cursor-pointer items-center border-0 bg-transparent px-3 text-[0.6875em] tracking-[0.08em] text-(--sc-text-dim) transition-colors duration-200 hover:bg-white/8 hover:text-(--sc-text)"
                         :title="$t('char-build.switch_to_pro')"
                         @click="emit('switchMode')"
                     >
@@ -991,7 +991,7 @@ onBeforeUnmount(() => {
             <span
                 class="sc-boot-ring size-11.5 animate-spin rounded-full border-2 border-(--sc-line) border-t-(--sc-accent) [animation-duration:1.1s] motion-reduce:animate-none"
             />
-            <span class="sc-boot-text text-[11px] tracking-[0.3em] text-(--sc-text-dim) uppercase">{{
+            <span class="sc-boot-text text-[0.6875em] tracking-[0.3em] text-(--sc-text-dim) uppercase">{{
                 $t("char-build.simple_loading")
             }}</span>
         </div>
@@ -1033,7 +1033,7 @@ onBeforeUnmount(() => {
                                 <!-- 头像下方：武器精通（自带精通 + 已解锁的额外精通武器，额外项描边强调色以区分） -->
                                 <div
                                     v-if="masteryItems.length"
-                                    class="sc-core-sub mt-1 flex flex-wrap items-baseline justify-center gap-x-1.5 gap-y-1 text-[10px] leading-[1.4] tracking-widest text-(--sc-accent-soft)"
+                                    class="sc-core-sub mt-1 flex flex-wrap items-baseline justify-center gap-x-1.5 gap-y-1 text-[0.625em] leading-[1.4] tracking-widest text-(--sc-accent-soft)"
                                     :title="$t('武器精通')"
                                 >
                                     <template v-for="(item, index) in masteryItems" :key="item.name">
@@ -1069,12 +1069,12 @@ onBeforeUnmount(() => {
                                 @keydown.space.prevent="focusWeaponSlot(slot.key)"
                             >
                                 <div class="sc-weapon-head flex items-center justify-between gap-1.5">
-                                    <span class="sc-weapon-slot text-[10px] tracking-[0.24em] text-(--sc-accent-soft) uppercase">{{
+                                    <span class="sc-weapon-slot text-[0.625em] tracking-[0.24em] text-(--sc-accent-soft) uppercase">{{
                                         slot.label
                                     }}</span>
                                     <span
                                         v-if="slot.weapon"
-                                        class="sc-weapon-lv font-orbitron text-[10px] text-(--sc-text-dim) tabular-nums"
+                                        class="sc-weapon-lv font-orbitron text-[0.625em] text-(--sc-text-dim) tabular-nums"
                                         >Lv.{{ slot.weapon.等级 }}</span
                                     >
                                 </div>
@@ -1092,17 +1092,17 @@ onBeforeUnmount(() => {
                                         <Icon v-else icon="ri:add-line" class="sc-weapon-placeholder size-4 text-(--sc-text-dim)" />
                                     </span>
                                     <span class="sc-weapon-text flex min-w-0 flex-col">
-                                        <span class="sc-weapon-name truncate text-[13px] font-semibold">{{
+                                        <span class="sc-weapon-name truncate text-sm font-semibold">{{
                                             slot.weapon ? $t(slot.weapon.名称) : $t("char-build.weapon_slot_not_equipped")
                                         }}</span>
-                                        <span class="sc-weapon-sub truncate text-[10px] text-(--sc-text-dim)">{{
+                                        <span class="sc-weapon-sub truncate text-[0.625em] text-(--sc-text-dim)">{{
                                             slot.weapon ? weaponSubtitle(slot.weapon) : $t("char-build.weapon_slot_empty_desc")
                                         }}</span>
                                     </span>
                                 </div>
                                 <div
                                     v-if="slot.weapon"
-                                    class="sc-weapon-foot flex gap-2.5 font-orbitron text-[10px] tracking-[0.12em] text-(--sc-text-dim) tabular-nums"
+                                    class="sc-weapon-foot flex gap-2.5 font-orbitron text-[0.625em] tracking-[0.12em] text-(--sc-text-dim) tabular-nums"
                                 >
                                     <span v-if="weaponRefine(slot.weapon) !== null">
                                         {{ $t("char-build.refine") }} {{ weaponRefine(slot.weapon) }}
@@ -1123,8 +1123,8 @@ onBeforeUnmount(() => {
                 data-section="identity"
             >
                 <div class="sc-panel-head flex items-baseline gap-2 border-b border-(--sc-line) pb-2">
-                    <span class="sc-panel-num font-orbitron text-[11px] font-bold text-(--sc-accent)">01</span>
-                    <span class="sc-panel-title text-[12px] tracking-[0.18em]">{{ $t("char-build.char_info") }}</span>
+                    <span class="sc-panel-num font-orbitron text-[0.6875em] font-bold text-(--sc-accent)">01</span>
+                    <span class="sc-panel-title text-xs tracking-[0.18em]">{{ $t("char-build.char_info") }}</span>
                 </div>
                 <div class="sc-ident flex gap-3">
                     <div
@@ -1132,31 +1132,31 @@ onBeforeUnmount(() => {
                     >
                         <img :src="charBuild.char.url" :alt="$t(charName)" class="size-full object-cover object-top" />
                         <span
-                            class="sc-ident-lv absolute right-0 bottom-0 bg-[linear-gradient(180deg,var(--sc-accent-soft),var(--sc-accent))] px-1.5 py-0.5 font-orbitron text-[10px] font-bold text-[#05070d] tabular-nums"
+                            class="sc-ident-lv absolute right-0 bottom-0 bg-[linear-gradient(180deg,var(--sc-accent-soft),var(--sc-accent))] px-1.5 py-0.5 font-orbitron text-[0.625em] font-bold text-[#05070d] tabular-nums"
                             >LV.{{ charBuild.char.等级 }}</span
                         >
                     </div>
                     <div class="sc-ident-rows flex min-w-0 flex-1 flex-col justify-center gap-1.5">
                         <div
-                            class="sc-row flex items-baseline justify-between gap-2 border-b border-dashed border-white/8 pb-1 text-[11px]"
+                            class="sc-row flex items-baseline justify-between gap-2 border-b border-dashed border-white/8 pb-1 text-[0.6875em]"
                         >
                             <span>{{ $t("char-build.elem") }}</span>
                             <b>{{ elementLabel || "—" }}</b>
                         </div>
                         <div
-                            class="sc-row flex items-baseline justify-between gap-2 border-b border-dashed border-white/8 pb-1 text-[11px]"
+                            class="sc-row flex items-baseline justify-between gap-2 border-b border-dashed border-white/8 pb-1 text-[0.6875em]"
                         >
                             <span>{{ $t("char-build.simple_skill") }}</span>
                             <b>{{ skillName ? $t(skillName) : "—" }}</b>
                         </div>
                         <div
-                            class="sc-row flex items-baseline justify-between gap-2 border-b border-dashed border-white/8 pb-1 text-[11px]"
+                            class="sc-row flex items-baseline justify-between gap-2 border-b border-dashed border-white/8 pb-1 text-[0.6875em]"
                         >
                             <span>{{ $t("char-build.skill_level") }}</span>
                             <b>Lv.{{ skillLevel }}</b>
                         </div>
                         <div
-                            class="sc-row flex items-baseline justify-between gap-2 border-b border-dashed border-white/8 pb-1 text-[11px]"
+                            class="sc-row flex items-baseline justify-between gap-2 border-b border-dashed border-white/8 pb-1 text-[0.6875em]"
                         >
                             <span>{{ $t("char-build.resonance_gain") }}</span>
                             <b>{{ resonanceText }}</b>
@@ -1166,7 +1166,7 @@ onBeforeUnmount(() => {
 
                 <!-- 协战：队友与队友武器（两者都未配置时整块不渲染） -->
                 <template v-if="hasTeam">
-                    <div class="sc-subhead flex items-center gap-2 text-[10px] tracking-[0.24em] text-(--sc-accent-soft) uppercase">
+                    <div class="sc-subhead flex items-center gap-2 text-[0.625em] tracking-[0.24em] text-(--sc-accent-soft) uppercase">
                         <span>{{ $t("char-build.team") }}</span>
                         <span class="sc-subhead-line h-px flex-1 bg-[linear-gradient(90deg,var(--sc-accent-45),transparent)]" />
                     </div>
@@ -1191,10 +1191,10 @@ onBeforeUnmount(() => {
                                 <Icon v-else icon="ri:user-line" class="sc-team-placeholder size-3.5 text-(--sc-text-dim)" />
                             </span>
                             <span class="sc-team-text flex min-w-0 flex-col" v-bind="teamBuildAttrs(member, 'char')">
-                                <span class="sc-team-name truncate text-[11px] font-semibold">{{
+                                <span class="sc-team-name truncate text-[0.6875em] font-semibold">{{
                                     member.charName ? $t(member.charName) : "—"
                                 }}</span>
-                                <span v-if="member.element" class="sc-team-elem truncate text-[9px] text-(--sc-text-dim)">{{
+                                <span v-if="member.element" class="sc-team-elem truncate text-[0.5625em] text-(--sc-text-dim)">{{
                                     $t(`${member.element}属性`)
                                 }}</span>
                             </span>
@@ -1213,10 +1213,10 @@ onBeforeUnmount(() => {
                                 <Icon v-else icon="ri:sword-line" class="sc-team-placeholder size-3.5 text-(--sc-text-dim)" />
                             </span>
                             <span class="sc-team-weapon-text flex min-w-0 flex-col" v-bind="teamBuildAttrs(member, 'weapon')">
-                                <span class="sc-team-name truncate text-[11px] font-semibold">{{
+                                <span class="sc-team-name truncate text-[0.6875em] font-semibold">{{
                                     member.weaponName ? $t(member.weaponName) : "—"
                                 }}</span>
-                                <span v-if="member.weaponType" class="sc-team-elem truncate text-[9px] text-(--sc-text-dim)">{{
+                                <span v-if="member.weaponType" class="sc-team-elem truncate text-[0.5625em] text-(--sc-text-dim)">{{
                                     $t(member.weaponType)
                                 }}</span>
                             </span>
@@ -1231,11 +1231,11 @@ onBeforeUnmount(() => {
                 data-section="mods"
             >
                 <div class="sc-panel-head flex items-baseline gap-2 border-b border-(--sc-line) pb-2">
-                    <span class="sc-panel-num font-orbitron text-[11px] font-bold text-(--sc-accent)">02</span>
-                    <span class="sc-panel-title text-[12px] tracking-[0.18em]">{{ $t("魔之楔") }}</span>
-                    <span class="sc-panel-tail ml-auto flex flex-none items-baseline gap-1.5 text-[10px] text-(--sc-text-dim)">
+                    <span class="sc-panel-num font-orbitron text-[0.6875em] font-bold text-(--sc-accent)">02</span>
+                    <span class="sc-panel-title text-xs tracking-[0.18em]">{{ $t("魔之楔") }}</span>
+                    <span class="sc-panel-tail ml-auto flex flex-none items-baseline gap-1.5 text-[0.625em] text-(--sc-text-dim)">
                         <span>{{ $t("移转模块") }}</span>
-                        <b class="font-orbitron text-[11px] text-(--sc-accent-soft) tabular-nums">{{ transferCost }}</b>
+                        <b class="font-orbitron text-[0.6875em] text-(--sc-accent-soft) tabular-nums">{{ transferCost }}</b>
                     </span>
                 </div>
                 <div class="sc-modtabs flex flex-wrap gap-1">
@@ -1243,12 +1243,12 @@ onBeforeUnmount(() => {
                         v-for="tab in modTabs"
                         :key="tab.key"
                         type="button"
-                        class="sc-modtab inline-flex h-6 cursor-pointer items-center gap-1.25 border px-2.25 text-[11px] transition-colors duration-200"
+                        class="sc-modtab inline-flex h-6 cursor-pointer items-center gap-1.25 border px-2.25 text-[0.6875em] transition-colors duration-200"
                         :class="modTabClass(tab.key)"
                         @click="modTab = tab.key"
                     >
                         {{ tab.label }}
-                        <span v-if="tab.count" class="sc-modtab-count font-orbitron text-[9px] text-(--sc-accent-soft) tabular-nums">{{
+                        <span v-if="tab.count" class="sc-modtab-count font-orbitron text-[0.5625em] text-(--sc-accent-soft) tabular-nums">{{
                             tab.count
                         }}</span>
                     </button>
@@ -1266,17 +1266,17 @@ onBeforeUnmount(() => {
                                 class="sc-mod-icon grid size-7.5 flex-none place-items-center overflow-hidden border border-(--sc-line) bg-black/42"
                             >
                                 <img v-if="mod" :src="mod.url" :alt="$t(mod.名称)" class="size-full object-cover" />
-                                <span v-else class="sc-mod-index font-orbitron text-[11px] text-base-content/25">{{ index + 1 }}</span>
+                                <span v-else class="sc-mod-index font-orbitron text-[0.6875em] text-base-content/25">{{ index + 1 }}</span>
                             </span>
                             <span class="sc-mod-text flex min-w-0 flex-1 flex-col">
-                                <span class="sc-mod-name truncate text-[12px] font-semibold">{{
+                                <span class="sc-mod-name truncate text-xs font-semibold">{{
                                     mod ? $t(mod.名称) : $t("char-build.simple_empty_slot")
                                 }}</span>
-                                <span v-if="mod" class="sc-mod-sub truncate text-[9px] text-(--sc-text-dim)">{{ $t(mod.系列) }}</span>
+                                <span v-if="mod" class="sc-mod-sub truncate text-[0.5625em] text-(--sc-text-dim)">{{ $t(mod.系列) }}</span>
                             </span>
                             <span
                                 v-if="mod"
-                                class="sc-mod-lv flex-none font-orbitron text-[11px] font-bold text-(--sc-text-dim) tabular-nums"
+                                class="sc-mod-lv flex-none font-orbitron text-[0.6875em] font-bold text-(--sc-text-dim) tabular-nums"
                                 >+{{ mod.等级 }}</span
                             >
                         </div>
@@ -1293,18 +1293,18 @@ onBeforeUnmount(() => {
                             <Icon v-else icon="ri:add-line" class="sc-weapon-placeholder size-4 text-(--sc-text-dim)" />
                         </span>
                         <span class="sc-mod-text flex min-w-0 flex-1 flex-col">
-                            <span class="sc-mod-name truncate text-[12px] font-semibold">{{
+                            <span class="sc-mod-name truncate text-xs font-semibold">{{
                                 auraMod ? $t(auraMod.名称) : $t("char-build.simple_empty_slot")
                             }}</span>
-                            <span v-if="auraMod" class="sc-mod-sub truncate text-[9px] text-(--sc-text-dim)">{{ $t(auraMod.系列) }}</span>
+                            <span v-if="auraMod" class="sc-mod-sub truncate text-[0.5625em] text-(--sc-text-dim)">{{ $t(auraMod.系列) }}</span>
                         </span>
                         <span
                             v-if="auraMod"
-                            class="sc-mod-lv flex-none font-orbitron text-[11px] font-bold text-(--sc-text-dim) tabular-nums"
+                            class="sc-mod-lv flex-none font-orbitron text-[0.6875em] font-bold text-(--sc-text-dim) tabular-nums"
                             >+{{ auraMod.等级 }}</span
                         >
                         <span
-                            class="sc-mod-tag ml-auto flex-none border border-(--sc-accent-45) px-1.5 py-0.5 text-[9px] tracking-[0.2em] text-(--sc-accent-soft)"
+                            class="sc-mod-tag ml-auto flex-none border border-(--sc-accent-45) px-1.5 py-0.5 text-[0.5625em] tracking-[0.2em] text-(--sc-accent-soft)"
                             >{{
                                 $t("char-build.simple_aura")
                             }}</span
@@ -1318,9 +1318,9 @@ onBeforeUnmount(() => {
                                 :style="{ width: `${capacity.percent}%` }"
                             />
                         </div>
-                        <div class="sc-cap-meta flex items-baseline justify-between text-[10px] text-(--sc-text-dim)">
+                        <div class="sc-cap-meta flex items-baseline justify-between text-[0.625em] text-(--sc-text-dim)">
                             <span>{{ $t("char-build.simple_capacity") }}</span>
-                            <b class="font-orbitron text-[11px] tabular-nums" :class="capacityValueClass()"
+                            <b class="font-orbitron text-[0.6875em] tabular-nums" :class="capacityValueClass()"
                                 >{{ capacity.load }}
                                 / {{ capacity.cap }}</b
                             >
@@ -1331,11 +1331,11 @@ onBeforeUnmount(() => {
                                 class="sc-code flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden border border-(--sc-line) bg-black/30 px-1.5 py-1"
                                 :title="modCode"
                             >
-                                <span class="flex-none text-[9px] tracking-[0.12em] text-(--sc-text-dim)">{{
+                                <span class="flex-none text-[0.5625em] tracking-[0.12em] text-(--sc-text-dim)">{{
                                     $t("char-build.simple_community_code")
                                 }}</span>
                                 <b
-                                    class="sc-code-value truncate font-orbitron text-[10px] font-normal text-(--sc-text) tracking-[0.06em]"
+                                    class="sc-code-value truncate font-orbitron text-[0.625em] font-normal text-(--sc-text) tracking-[0.06em]"
                                     >{{
                                         modCode
                                     }}</b
@@ -1353,7 +1353,7 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
                 </template>
-                <p v-else class="sc-note m-0 text-[11px] leading-[1.6] text-(--sc-text-dim)">
+                <p v-else class="sc-note m-0 text-[0.6875em] leading-[1.6] text-(--sc-text-dim)">
                     {{ $t("char-build.mods_need_weapon", { slot: currentModTab.label }) }}
                 </p>
             </section>
@@ -1364,8 +1364,8 @@ onBeforeUnmount(() => {
                 data-section="stats"
             >
                 <div class="sc-panel-head flex items-baseline gap-2 border-b border-(--sc-line) pb-2">
-                    <span class="sc-panel-num font-orbitron text-[11px] font-bold text-(--sc-accent)">03</span>
-                    <span class="sc-panel-title text-[12px] tracking-[0.18em]">{{ $t("char-build.simple_key_stats") }}</span>
+                    <span class="sc-panel-num font-orbitron text-[0.6875em] font-bold text-(--sc-accent)">03</span>
+                    <span class="sc-panel-title text-xs tracking-[0.18em]">{{ $t("char-build.simple_key_stats") }}</span>
                 </div>
                 <div v-if="charAttrRows.length" class="sc-statgrid grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-1.5">
                     <div
@@ -1373,11 +1373,11 @@ onBeforeUnmount(() => {
                         :key="row.key"
                         class="sc-stat flex flex-col gap-0.5 border border-(--sc-line) bg-white/3 px-2 py-1.5 [clip-path:polygon(7px_0,100%_0,100%_calc(100%-7px),calc(100%-7px)_100%,0_100%,0_7px)]"
                     >
-                        <span class="sc-stat-label truncate text-[10px] text-(--sc-text-dim)">{{ $t(row.label) }}</span>
+                        <span class="sc-stat-label truncate text-[0.625em] text-(--sc-text-dim)">{{ $t(row.label) }}</span>
                         <b class="sc-stat-value font-orbitron text-sm tabular-nums">{{ row.value }}</b>
                     </div>
                 </div>
-                <p v-else class="sc-note m-0 text-[11px] leading-[1.6] text-(--sc-text-dim)">—</p>
+                <p v-else class="sc-note m-0 text-[0.6875em] leading-[1.6] text-(--sc-text-dim)">—</p>
             </section>
 
             <!-- 伤害输出：标题取目标函数、数值取整按千分位，与榜单页面保持一致 -->
@@ -1387,7 +1387,7 @@ onBeforeUnmount(() => {
             >
                 <div class="sc-output-main min-w-40 flex-[1_1_200px]">
                     <div
-                        class="sc-output-label text-[10px] tracking-[0.28em] text-(--sc-text-dim) uppercase"
+                        class="sc-output-label text-[0.625em] tracking-[0.28em] text-(--sc-text-dim) uppercase"
                         :title="`${skillName ? $t(skillName) : '—'} - ${damageTitle || $t('char-build.simple_output')}`"
                     >
                         {{ damageTitle || $t("char-build.simple_output") }}
@@ -1397,7 +1397,7 @@ onBeforeUnmount(() => {
                     >
                         {{ damageText }}
                     </div>
-                    <div class="sc-output-sub truncate text-[11px] text-(--sc-text-dim)">
+                    <div class="sc-output-sub truncate text-[0.6875em] text-(--sc-text-dim)">
                         {{ skillName ? $t(skillName) : "—" }}
                         <template v-if="summonName">· {{ $t(summonName) }}</template>
                     </div>
@@ -1419,7 +1419,7 @@ onBeforeUnmount(() => {
                 @click="scrollToSection(tab.key)"
             >
                 <Icon :icon="tab.icon" class="sc-tab-icon size-4.25" />
-                <span class="sc-tab-label w-full truncate text-center text-[9px] leading-[1.2]">{{ tab.label }}</span>
+                <span class="sc-tab-label w-full truncate text-center text-[0.5625em] leading-[1.2]">{{ tab.label }}</span>
             </button>
         </nav>
 

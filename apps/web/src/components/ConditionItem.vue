@@ -375,7 +375,7 @@ const joinLogic = computed<"AND" | "OR">(() => {
             <template v-for="(clause, index) in clauses" :key="index">
                 <span
                     v-if="index > 0"
-                    class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-primary"
+                    class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625em] font-semibold uppercase tracking-wider text-primary"
                 >
                     {{ joinLogic }}
                 </span>
@@ -384,7 +384,7 @@ const joinLogic = computed<"AND" | "OR">(() => {
                         <span v-if="segment.type === 'term'" class="text-base-content/60">{{ $t(segment.text) }}</span>
                         <span
                             v-else-if="segment.type === 'op'"
-                            class="px-0.5 font-orbitron text-[11px] font-semibold"
+                            class="px-0.5 font-orbitron text-[0.6875em] font-semibold"
                             :class="segment.text === '≠' || segment.text === '>' || segment.text === '<' ? 'text-error' : 'text-primary'"
                         >
                             {{ segment.text }}

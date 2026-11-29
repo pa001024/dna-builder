@@ -84,7 +84,7 @@ const calamityWeapons = computed(() => {
                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-100/40 px-2 py-1.5"
                                 >
                                     <span class="min-w-0 wrap-break-word text-xs text-base-content/60">{{ $t(name) }}</span>
-                                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ formatProp(name, value) }}</span>
+                                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ formatProp(name, value) }}</span>
                                 </div>
                             </div>
                         </div>

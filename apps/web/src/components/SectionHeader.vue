@@ -33,14 +33,14 @@ defineProps<{
         <!-- kicker 是装饰性英文小标：本行放不下时优先让位给标题（容器宽度 < @md 448px 时隐藏） -->
         <span
             v-if="kicker"
-            class="hidden shrink-0 whitespace-nowrap text-[11px] font-semibold tracking-[0.3em] text-base-content/55 uppercase @md:inline"
+            class="hidden shrink-0 whitespace-nowrap text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase @md:inline"
         >
             {{ kicker }}
         </span>
-        <h2 v-if="title" class="shrink-0 text-[17px] font-semibold text-base-content">{{ title }}</h2>
+        <h2 v-if="title" class="shrink-0 text-lg font-semibold text-base-content">{{ title }}</h2>
         <slot name="title" />
         <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
-        <span v-if="count !== undefined && count !== ''" class="shrink-0 text-[11px] font-medium text-base-content/50 tabular-nums">
+        <span v-if="count !== undefined && count !== ''" class="shrink-0 text-[0.6875em] font-medium text-base-content/50 tabular-nums">
             {{ count }}
         </span>
         <slot name="trailing" />

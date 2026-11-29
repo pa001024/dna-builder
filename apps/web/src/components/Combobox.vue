@@ -64,7 +64,7 @@ const filteredOptions = computed(() => {
                 <ComboboxItem
                     v-for="(option, index) in filteredOptions"
                     :key="index"
-                    class="relative flex select-none items-center rounded-xs py-1.5 pl-7 pr-2 text-[13px] leading-none data-disabled:pointer-events-none data-disabled:text-base-content/35 data-highlighted:bg-base-content/5 data-highlighted:outline-none"
+                    class="relative flex select-none items-center rounded-xs py-1.5 pl-7 pr-2 text-sm leading-none data-disabled:pointer-events-none data-disabled:text-base-content/35 data-highlighted:bg-base-content/5 data-highlighted:outline-none"
                     :value="option.value"
                 >
                     <ComboboxItemIndicator class="absolute left-1.5 inline-flex items-center justify-center text-primary">

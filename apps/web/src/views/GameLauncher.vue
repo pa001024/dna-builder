@@ -381,7 +381,7 @@ onMounted(async () => {
                                         disabled
                                         :value="game[key]"
                                         :placeholder="$t('game-launcher.selectPath')"
-                                        class="w-full min-w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
+                                        class="w-full min-w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
                                     />
                                     <div
                                         class="btn btn-xs whitespace-nowrap"
@@ -404,7 +404,7 @@ onMounted(async () => {
                                     <input
                                         v-model="game.pathParams"
                                         type="text"
-                                        class="w-full min-w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="w-full min-w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     />
                                 </div>
                             </div>

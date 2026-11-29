@@ -155,9 +155,9 @@ onBeforeUnmount(() => {
                     class="size-23 shrink-0 rounded-[22px] border border-base-content/10 object-cover shadow-lg"
                 />
                 <div class="flex min-w-0 flex-1 flex-col">
-                    <h1 class="truncate text-[21px] leading-tight font-bold text-base-content">DOB Mobile</h1>
-                    <p class="mt-1 text-[13px] leading-snug text-base-content/55">{{ $t("download.subtitle") }}</p>
-                    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <h1 class="truncate text-xl leading-tight font-bold text-base-content">DOB Mobile</h1>
+                    <p class="mt-1 text-sm leading-snug text-base-content/55">{{ $t("download.subtitle") }}</p>
+                    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[0.6875em]">
                         <span class="rounded-full bg-base-content/6 px-2 py-0.5 font-medium text-base-content/60">{{
                             $t("download.tagFree")
                         }}</span>
@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
             <div class="px-4">
                 <template v-if="canInstall">
                     <button
-                        class="btn btn-primary h-11 w-full rounded-full text-[15px] font-semibold shadow-sm"
+                        class="btn btn-primary h-11 w-full rounded-full text-base font-semibold shadow-sm"
                         :disabled="loading || !release"
                         @click="startDownload"
                     >
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
                         {{ started ? $t("download.downloadAgain") : $t("download.getApp") }}
                         <span v-if="!started && sizeText !== '-'" class="font-normal opacity-80">· {{ sizeText }}</span>
                     </button>
-                    <p class="mt-2 text-center text-[12px] text-base-content/55">
+                    <p class="mt-2 text-center text-xs text-base-content/55">
                         <template v-if="started">{{ $t("download.started") }}</template>
                         <!-- 微信引导层挡在前面时倒计时不会启动，这里不显示倒计时文案，避免"倒计时没动"的误会 -->
                         <template v-else-if="release && !showWechatGuide">
@@ -198,26 +198,26 @@ onBeforeUnmount(() => {
 
                 <!-- 桌面端：强调色给"下载 APK"（手机版安装包直链），Windows 版用非强调色放在右侧 -->
                 <div v-else-if="isDesktop" class="flex flex-wrap items-center gap-2">
-                    <a v-if="release" class="btn btn-primary h-11 flex-1 rounded-full text-[15px] font-semibold shadow-sm" :href="release.url">
+                    <a v-if="release" class="btn btn-primary h-11 flex-1 rounded-full text-base font-semibold shadow-sm" :href="release.url">
                         <Icon icon="ri:download-2-line" class="text-base" />
                         {{ $t("download.getApk") }}
                         <span class="font-normal opacity-80">· {{ sizeText }}</span>
                     </a>
-                    <button v-else class="btn btn-primary h-11 flex-1 rounded-full text-[15px] font-semibold" disabled>
+                    <button v-else class="btn btn-primary h-11 flex-1 rounded-full text-base font-semibold" disabled>
                         <span v-if="loading" class="loading loading-spinner loading-sm" />
                         {{ $t("download.getApk") }}
                     </button>
-                    <a class="btn btn-outline h-11 flex-1 rounded-full text-[15px]" :href="DESKTOP_DOWNLOAD_URL">
+                    <a class="btn btn-outline h-11 flex-1 rounded-full text-base" :href="DESKTOP_DOWNLOAD_URL">
                         <Icon icon="ri:windows-fill" class="text-base" />
                         {{ $t("download.getDesktop") }}
                     </a>
                 </div>
 
-                <p v-else class="rounded-2xl bg-base-content/5 px-3 py-2.5 text-[12px] leading-relaxed text-base-content/60">
+                <p v-else class="rounded-2xl bg-base-content/5 px-3 py-2.5 text-xs leading-relaxed text-base-content/60">
                     {{ $t("download.iosHint") }}
                 </p>
 
-                <p v-if="loadFailed" class="mt-2 flex items-center justify-center gap-2 text-[12px] text-error">
+                <p v-if="loadFailed" class="mt-2 flex items-center justify-center gap-2 text-xs text-error">
                     {{ $t("download.loadFailed") }}
                     <button class="btn btn-ghost btn-xs rounded-full" @click="retry">
                         <Icon icon="ri:refresh-line" class="text-xs" />
@@ -230,15 +230,15 @@ onBeforeUnmount(() => {
 
             <!-- 应用信息 -->
             <section class="px-4">
-                <h2 class="mb-2 text-[15px] font-semibold text-base-content">{{ $t("download.infoTitle") }}</h2>
+                <h2 class="mb-2 text-base font-semibold text-base-content">{{ $t("download.infoTitle") }}</h2>
                 <dl class="overflow-hidden rounded-2xl border border-base-content/8 bg-base-100/60">
                     <div
                         v-for="row in infoRows"
                         :key="row.label"
                         class="flex items-center justify-between gap-3 border-b border-base-content/8 px-3.5 py-2.5 last:border-b-0"
                     >
-                        <dt class="text-[13px] text-base-content/55">{{ $t(row.label) }}</dt>
-                        <dd class="truncate text-[13px] font-medium text-base-content">
+                        <dt class="text-sm text-base-content/55">{{ $t(row.label) }}</dt>
+                        <dd class="truncate text-sm font-medium text-base-content">
                             {{ row.value.startsWith("download.") ? $t(row.value) : row.value }}
                         </dd>
                     </div>
@@ -247,18 +247,18 @@ onBeforeUnmount(() => {
 
             <!-- 手机扫码安装：仅桌面端（移动端在页内直接下载，不展示二维码） -->
             <section v-if="isDesktop" class="px-4 pt-4">
-                <h2 class="mb-2 text-[15px] font-semibold text-base-content">{{ $t("download.scanTitle") }}</h2>
+                <h2 class="mb-2 text-base font-semibold text-base-content">{{ $t("download.scanTitle") }}</h2>
                 <div class="flex items-center gap-4 rounded-2xl border border-base-content/8 bg-base-100/60 p-4">
                     <QrCodeStyled :value="pageUrl" :size="136" :caption="$t('download.scanCaption')" />
-                    <p class="min-w-0 flex-1 text-[12px] leading-relaxed text-base-content/60">{{ $t("download.scanDesc") }}</p>
+                    <p class="min-w-0 flex-1 text-xs leading-relaxed text-base-content/60">{{ $t("download.scanDesc") }}</p>
                 </div>
             </section>
 
             <!-- 关于此应用 -->
             <section class="px-4 pt-4">
-                <h2 class="mb-2 text-[15px] font-semibold text-base-content">{{ $t("download.aboutTitle") }}</h2>
+                <h2 class="mb-2 text-base font-semibold text-base-content">{{ $t("download.aboutTitle") }}</h2>
                 <div class="flex flex-col gap-3 rounded-2xl border border-base-content/8 bg-base-100/60 p-4">
-                    <p class="text-[13px] leading-relaxed text-base-content/70">{{ $t("download.intro") }}</p>
+                    <p class="text-sm leading-relaxed text-base-content/70">{{ $t("download.intro") }}</p>
                     <ul class="flex flex-col gap-2">
                         <li v-for="key in ['download.feature1', 'download.feature2', 'download.feature3']" :key="key" class="flex gap-2.5">
                             <Icon icon="ri:checkbox-circle-fill" class="mt-0.5 shrink-0 text-primary" />
@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
 
             <!-- 更新内容：仅在拿到发布清单后展示 -->
             <section v-if="release?.notes" class="px-4 pt-4">
-                <h2 class="mb-2 text-[15px] font-semibold text-base-content">{{ $t("download.notesTitle") }}</h2>
+                <h2 class="mb-2 text-base font-semibold text-base-content">{{ $t("download.notesTitle") }}</h2>
                 <p
                     class="rounded-2xl border border-base-content/8 bg-base-100/60 p-4 text-[12.5px] leading-relaxed whitespace-pre-line text-base-content/70"
                 >
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
 
             <!-- 安装提示 -->
             <section class="px-4 pt-4">
-                <h2 class="mb-2 text-[15px] font-semibold text-base-content">{{ $t("download.tipsTitle") }}</h2>
+                <h2 class="mb-2 text-base font-semibold text-base-content">{{ $t("download.tipsTitle") }}</h2>
                 <ul class="flex flex-col gap-2 rounded-2xl border border-base-content/8 bg-base-100/60 p-4">
                     <li v-for="key in ['download.tipUnknownSource', 'download.tipStorage', 'download.tipIos']" :key="key" class="flex gap-2.5">
                         <Icon icon="ri:information-line" class="mt-0.5 shrink-0 text-base-content/35" />
@@ -294,10 +294,10 @@ onBeforeUnmount(() => {
                 <div class="flex flex-col gap-3 rounded-2xl border border-base-content/8 bg-base-100/60 p-4">
                     <div class="flex items-center gap-2">
                         <Icon icon="ri:windows-fill" class="text-lg text-base-content/60" />
-                        <h2 class="text-[15px] font-semibold text-base-content">{{ $t("download.desktopCardTitle") }}</h2>
+                        <h2 class="text-base font-semibold text-base-content">{{ $t("download.desktopCardTitle") }}</h2>
                     </div>
                     <p class="text-[12.5px] leading-relaxed text-base-content/60">{{ $t("download.desktopCardDesc") }}</p>
-                    <a class="btn btn-outline h-10 self-start rounded-full px-5 text-[13px]" :href="DESKTOP_DOWNLOAD_URL">
+                    <a class="btn btn-outline h-10 self-start rounded-full px-5 text-sm" :href="DESKTOP_DOWNLOAD_URL">
                         {{ $t("download.desktopAction") }}
                     </a>
                 </div>
@@ -313,11 +313,11 @@ onBeforeUnmount(() => {
 
             <div class="mt-auto flex flex-col gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 text-white">
                 <p class="text-base font-semibold">{{ $t("download.wechatTitle") }}</p>
-                <ol class="flex flex-col gap-1.5 text-[13px] leading-relaxed text-white/85">
+                <ol class="flex flex-col gap-1.5 text-sm leading-relaxed text-white/85">
                     <li>1. {{ $t("download.wechatStep1") }}</li>
                     <li>2. {{ $t("download.wechatStep2") }}</li>
                 </ol>
-                <p class="text-[12px] text-white/60">{{ $t("download.wechatNote") }}</p>
+                <p class="text-xs text-white/60">{{ $t("download.wechatNote") }}</p>
                 <button class="btn btn-primary btn-sm self-start rounded-full px-5" @click="dismissWechatGuide">
                     {{ $t("download.wechatConfirm") }}
                 </button>

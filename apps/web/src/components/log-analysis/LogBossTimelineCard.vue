@@ -37,7 +37,7 @@ const rows = computed(() =>
         <div v-if="rows.length" class="overflow-x-auto">
             <table class="w-full min-w-136 text-left text-xs">
                 <thead>
-                    <tr class="border-b border-base-content/10 text-[11px] tracking-wide text-base-content/45">
+                    <tr class="border-b border-base-content/10 text-[0.6875em] tracking-wide text-base-content/45">
                         <th class="py-1.5 pr-3 font-medium">{{ $t("log-analysis.boss_col_name") }}</th>
                         <th class="py-1.5 pr-3 font-medium">{{ $t("log-analysis.boss_col_spawn") }}</th>
                         <th class="py-1.5 pr-3 font-medium">{{ $t("log-analysis.boss_col_kill") }}</th>
@@ -53,11 +53,11 @@ const rows = computed(() =>
                             </span>
                         </td>
                         <td class="py-2 pr-3">
-                            <span class="block font-orbitron text-[12px] tabular-nums text-base-content/80">{{ row.spawnTime }}</span>
-                            <span class="block text-[10px]" :class="row.spawnMetaClass">{{ row.spawnMeta }}</span>
+                            <span class="block font-orbitron text-xs tabular-nums text-base-content/80">{{ row.spawnTime }}</span>
+                            <span class="block text-[0.625em]" :class="row.spawnMetaClass">{{ row.spawnMeta }}</span>
                         </td>
-                        <td class="py-2 pr-3 font-orbitron text-[12px] tabular-nums text-base-content/80">{{ row.killTime }}</td>
-                        <td class="py-2 pr-3 font-orbitron text-[12px] tabular-nums text-primary">{{ row.lifetime }}</td>
+                        <td class="py-2 pr-3 font-orbitron text-xs tabular-nums text-base-content/80">{{ row.killTime }}</td>
+                        <td class="py-2 pr-3 font-orbitron text-xs tabular-nums text-primary">{{ row.lifetime }}</td>
                     </tr>
                 </tbody>
             </table>

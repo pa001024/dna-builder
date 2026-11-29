@@ -618,7 +618,7 @@ onMounted(() => {
                     @keyup.enter="handleSearch"
                 />
                 <kbd
-                    class="pointer-events-none absolute right-0 bottom-1.5 border border-base-content/15 px-1 text-[9px] tracking-[0.08em] text-base-content/30"
+                    class="pointer-events-none absolute right-0 bottom-1.5 border border-base-content/15 px-1 text-[0.5625em] tracking-[0.08em] text-base-content/30"
                 >
                     ENTER
                 </kbd>
@@ -657,7 +657,7 @@ onMounted(() => {
             </button>
             <button v-if="hasQuery" :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL]" @click="resetQuery">重置</button>
 
-            <span class="ml-auto font-orbitron text-[11px] tabular-nums text-base-content/40">{{ total }} 条</span>
+            <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ total }} 条</span>
         </div>
 
         <!-- 批量操作条 -->
@@ -665,7 +665,7 @@ onMounted(() => {
             v-if="config.selectable && selectedItems.length > 0"
             class="flex flex-wrap items-center gap-2 border-b border-base-content/10 bg-primary/5 px-1 py-1.5"
         >
-            <span class="font-orbitron text-[11px] tabular-nums text-primary">已选 {{ selectedItems.length }}</span>
+            <span class="font-orbitron text-[0.6875em] tabular-nums text-primary">已选 {{ selectedItems.length }}</span>
             <button :class="ADMIN_BTN" @click="toggleSelectAll">{{ selectedAll ? "取消全选" : "全选本页" }}</button>
             <button
                 v-for="bulkAction in config.bulkActions || []"
@@ -788,7 +788,7 @@ onMounted(() => {
             <template #content>
                 <div class="space-y-4 py-1">
                     <div v-for="field in config.form.fields" :key="field.key" class="space-y-1.5">
-                        <label class="block text-[11px] tracking-wide text-base-content/55">
+                        <label class="block text-[0.6875em] tracking-wide text-base-content/55">
                             {{ field.label }}
                             <span v-if="field.required" class="text-error">*</span>
                         </label>
@@ -850,7 +850,7 @@ onMounted(() => {
             <template #content>
                 <div class="space-y-4 py-1">
                     <div v-for="field in config.form.fields" :key="field.key" class="space-y-1.5">
-                        <label class="block text-[11px] tracking-wide text-base-content/55">
+                        <label class="block text-[0.6875em] tracking-wide text-base-content/55">
                             {{ field.label }}
                             <span v-if="field.required" class="text-error">*</span>
                         </label>

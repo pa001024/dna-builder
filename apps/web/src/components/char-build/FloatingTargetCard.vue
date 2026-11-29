@@ -1,4 +1,4 @@
-<script lang="ts">
+﻿<script lang="ts">
 import type { WindowRect } from "@/utils/floating-window"
 
 /** 目标函数卡的停靠状态：左栏底部 / 浮动窗口 / 吸附为右侧第三栏 */
@@ -174,7 +174,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
         <template #header-actions>
             <button
                 type="button"
-                class="btn btn-xs btn-ghost btn-circle"
+                class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-primary"
                 data-target-help
                 @click="panelRef?.openHelp()"
             >
@@ -182,7 +182,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
             </button>
             <button
                 type="button"
-                class="btn btn-xs btn-ghost btn-circle"
+                class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-primary"
                 :title="canDockRight ? $t('char-build.target_dock_right') : $t('char-build.target_dock_disabled')"
                 :disabled="!canDockRight"
                 data-target-dock-action="dock-right"
@@ -192,7 +192,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
             </button>
             <button
                 type="button"
-                class="btn btn-xs btn-ghost btn-circle"
+                class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-primary"
                 :title="$t('char-build.target_recall')"
                 data-target-dock-action="recall"
                 @click="emit('recall')"
@@ -212,11 +212,11 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
             >
                 <template #result>
                     <template v-if="!hideStaleResult">
-                        <div v-if="resultError" class="flex items-center text-xs text-red-500" data-result-error>{{ resultError }}</div>
-                        <div v-else class="flex items-center justify-between p-1" data-tour="damage-result" data-agent="damage-result">
-                            <div class="text-sm text-base-content/80" data-result-label>{{ resultLabel }}</div>
-                            <DamageShow v-if="snapshot.total !== null" :value="snapshot.total" />
-                            <span v-else class="text-sm text-base-content/50">{{
+                        <div v-if="resultError" class="flex items-center gap-2 rounded-xs border border-error/30 bg-error/10 px-3 py-2 text-xs text-error" data-result-error>{{ resultError }}</div>
+                        <div v-else class="flex items-center justify-between gap-3 rounded-xs border border-primary/30 bg-primary/10 px-3 py-2.5" data-tour="damage-result" data-agent="damage-result">
+                            <div class="min-w-0 shrink-0 text-sm text-base-content/70" data-result-label>{{ resultLabel }}</div>
+                            <DamageShow v-if="snapshot.total !== null" :value="snapshot.total" class="text-2xl!" />
+                            <span v-else class="ml-auto text-sm text-base-content/50">{{
                                 $t(unavailableKey)
                             }}</span>
                         </div>
@@ -237,11 +237,11 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
         class="target-card rounded-xs border border-base-content/10 bg-base-100/70 shadow-sm backdrop-blur-sm"
     >
         <div class="flex items-center gap-2 px-3 pt-2">
-            <span class="truncate text-[17px] font-semibold text-base-content">{{ title }}</span>
+            <span class="truncate text-lg font-semibold text-base-content">{{ title }}</span>
             <div class="ml-auto flex shrink-0 items-center gap-1">
                 <button
                     type="button"
-                    class="btn btn-xs btn-ghost btn-circle"
+                    class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-primary"
                     data-target-help
                     @click="panelRef?.openHelp()"
                 >
@@ -250,7 +250,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                 <button
                     v-if="dock === 'left' || dock === 'right'"
                     type="button"
-                    class="btn btn-xs btn-ghost btn-circle"
+                    class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-primary"
                     :title="$t('char-build.target_float')"
                     data-target-dock-action="float"
                     @click="requestDock('floating')"
@@ -260,7 +260,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                 <button
                     v-if="dock === 'right'"
                     type="button"
-                    class="btn btn-xs btn-ghost btn-circle"
+                    class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-primary"
                     :title="$t('char-build.target_recall')"
                     data-target-dock-action="recall"
                     @click="emit('recall')"

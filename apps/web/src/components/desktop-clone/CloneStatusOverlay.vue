@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
                     <button type="button" class="btn btn-sm btn-ghost" :disabled="store.busy !== ''" @click="emit('cancel')">
                         {{ t("desktop_clone.action.cancel") }}
                     </button>
-                    <span class="text-[11px] text-base-content/40">{{ t("desktop_clone.progress.cancel_hint") }}</span>
+                    <span class="text-[0.6875em] text-base-content/40">{{ t("desktop_clone.progress.cancel_hint") }}</span>
                 </div>
             </template>
 
@@ -289,10 +289,10 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="flex flex-col gap-1 rounded-xs border border-error/25 bg-error/5 p-3">
                     <span class="text-sm text-error">{{ errorHeadline }}</span>
-                    <span v-if="errorHeadline !== store.errorMessage" class="text-[11px] text-base-content/50">
+                    <span v-if="errorHeadline !== store.errorMessage" class="text-[0.6875em] text-base-content/50">
                         {{ t("desktop_clone.error.code", { code: store.error?.code || "-" }) }}
                     </span>
-                    <span v-if="errorHeadline !== store.errorMessage" class="break-all text-[11px] text-base-content/60">
+                    <span v-if="errorHeadline !== store.errorMessage" class="break-all text-[0.6875em] text-base-content/60">
                         {{ store.errorMessage }}
                     </span>
                 </div>
@@ -327,7 +327,7 @@ onBeforeUnmount(() => {
                 </div>
                 <pre
                     v-else
-                    class="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-xs bg-base-content/5 p-2 text-[11px] leading-relaxed"
+                    class="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-xs bg-base-content/5 p-2 text-[0.6875em] leading-relaxed"
                     >{{ diagnosticText }}</pre
                 >
                 <p v-if="diagnosticError" class="mt-2 text-xs text-error">{{ diagnosticError }}</p>

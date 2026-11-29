@@ -756,7 +756,7 @@ function formatShopTimeShort(timestamp: number): string {
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
             />
-            <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+            <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                 Shop File
             </p>
@@ -778,7 +778,7 @@ function formatShopTimeShort(timestamp: number): string {
             v-if="normalizedKeyword"
             class="flex flex-wrap items-center gap-1.5 rounded-xs border border-primary/25 bg-primary/6 px-3 py-2"
         >
-            <span class="inline-flex shrink-0 items-center gap-1 text-[11px] text-base-content/55">
+            <span class="inline-flex shrink-0 items-center gap-1 text-[0.6875em] text-base-content/55">
                 <Icon icon="ri:search-line" class="size-3.5 text-primary/70" />
                 {{ $t("db-shop-detail.search_hit_count", { count: searchHitMap.size }) }}
             </span>
@@ -787,16 +787,16 @@ function formatShopTimeShort(timestamp: number): string {
                     v-for="hit in Array.from(searchHitMap.values()).slice(0, 8)"
                     :key="hit.itemId"
                     type="button"
-                    class="inline-flex max-w-44 items-center gap-1 rounded-xs border border-base-content/15 bg-base-100/60 px-1.5 py-0.5 text-[11px] text-base-content/65 transition-colors duration-150 hover:border-primary/60 hover:text-primary"
+                    class="inline-flex max-w-44 items-center gap-1 rounded-xs border border-base-content/15 bg-base-100/60 px-1.5 py-0.5 text-[0.6875em] text-base-content/65 transition-colors duration-150 hover:border-primary/60 hover:text-primary"
                     :title="$t('db-shop-list.jump_to_item')"
                     :data-shop-detail-hit-item="hit.itemId"
                     @click="focusSearchHit(hit)"
                 >
                     <span class="truncate"><HighlightKeywordText :text="translateGameText(hit.itemName)" :keyword="normalizedKeyword" /></span>
                 </button>
-                <span v-if="searchHitMap.size > 8" class="text-[11px] text-base-content/40">+{{ searchHitMap.size - 8 }}</span>
+                <span v-if="searchHitMap.size > 8" class="text-[0.6875em] text-base-content/40">+{{ searchHitMap.size - 8 }}</span>
             </template>
-            <span v-else class="text-[11px] text-base-content/40">{{ $t("db-shop-detail.search_hit_none") }}</span>
+            <span v-else class="text-[0.6875em] text-base-content/40">{{ $t("db-shop-detail.search_hit_none") }}</span>
         </div>
 
         <!-- 时间过滤：工具条，不进滚动目录 -->
@@ -835,7 +835,7 @@ function formatShopTimeShort(timestamp: number): string {
                     <h2 class="truncate text-sm font-semibold">{{ $t(subTab.name) }}</h2>
                     <span
                         v-if="timeFilterEnabled"
-                        class="shrink-0 rounded-xs border border-base-content/15 bg-base-content/3 px-1.5 py-0.5 text-[11px] tabular-nums text-base-content/60"
+                        class="shrink-0 rounded-xs border border-base-content/15 bg-base-content/3 px-1.5 py-0.5 text-[0.6875em] tabular-nums text-base-content/60"
                     >
                         <template v-if="diffOnlyEnabled">
                             {{

@@ -257,7 +257,7 @@ watch(treeId, id => {
                     />
                 </template>
             </div>
-            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] leading-relaxed text-base-content/40">
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.625em] leading-relaxed text-base-content/40">
                 <span v-if="currentTree?.locked" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-warning">
                     {{ $t("db-transcendence.talent.stage_locked") }}
                 </span>
@@ -275,7 +275,7 @@ watch(treeId, id => {
                         class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                         :class="{ 'sm:border-r border-base-content/10': selectedTalent }"
                     >
-                        <div v-if="!treeTalents.length" class="flex flex-1 items-center justify-center p-6 text-[12px] text-base-content/45">
+                        <div v-if="!treeTalents.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
                             {{ $t("common.no_data") }}
                         </div>
                         <DBTranscendenceTalentTree
@@ -289,12 +289,12 @@ watch(treeId, id => {
                         />
 
                         <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
-                            <p class="text-[11px] tracking-wide text-base-content/50">
+                            <p class="text-[0.6875em] tracking-wide text-base-content/50">
                                 {{ $t("common.total_count") }}
                                 <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredTalents.length }}</b>
                                 {{ $t("db-transcendence.talent.node_count") }}
                             </p>
-                            <p v-if="!selectedTalent" class="text-[11px] text-base-content/40">{{ $t("db-transcendence.talent.select_hint") }}</p>
+                            <p v-if="!selectedTalent" class="text-[0.6875em] text-base-content/40">{{ $t("db-transcendence.talent.select_hint") }}</p>
                         </div>
                     </div>
                 </template>
@@ -313,11 +313,11 @@ watch(treeId, id => {
 
         <!-- 等级曲线：1–100 升华等级 -->
         <div v-else class="flex min-h-0 flex-1 flex-col">
-            <div v-if="!levelRows.length" class="flex flex-1 items-center justify-center p-6 text-[12px] text-base-content/45">
+            <div v-if="!levelRows.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
                 {{ $t("db-transcendence.talent.curve_missing") }}
             </div>
             <template v-else>
-                <div class="flex flex-none items-center gap-2 border-b border-base-content/15 px-4 py-2 text-[11px] text-base-content/45">
+                <div class="flex flex-none items-center gap-2 border-b border-base-content/15 px-4 py-2 text-[0.6875em] text-base-content/45">
                     <span class="w-16 shrink-0">{{ $t("common.level") }}</span>
                     <span class="w-32 shrink-0">{{ $t("db-transcendence.talent.curve_exp") }}</span>
                     <span class="min-w-0 flex-1">{{ $t("db-transcendence.talent.curve_reward") }}</span>
@@ -336,23 +336,23 @@ watch(treeId, id => {
                         :class="animate ? 'animate-ef-rise motion-reduce:animate-none' : ''"
                         :style="{ minHeight: `${LEVEL_ROW_HEIGHT - 8}px` }"
                     >
-                        <span class="w-16 shrink-0 font-orbitron text-[12px] font-semibold text-base-content/65">
+                        <span class="w-16 shrink-0 font-orbitron text-xs font-semibold text-base-content/65">
                             {{ $t("db-transcendence.talent.max_lv", { level: row.level }) }}
                         </span>
-                        <span class="w-32 shrink-0 text-[11px] text-base-content/50">
+                        <span class="w-32 shrink-0 text-[0.6875em] text-base-content/50">
                             {{ $t("db-transcendence.talent.curve_exp") }}
-                            <b class="font-orbitron text-[11px] font-semibold text-primary">{{ row.requiredExp }}</b>
+                            <b class="font-orbitron text-[0.6875em] font-semibold text-primary">{{ row.requiredExp }}</b>
                         </span>
                         <span class="flex min-w-0 items-center gap-1.5">
                             <ImageFallback :src="row.rewardIcon" :alt="row.rewardName" class="size-5 shrink-0 overflow-hidden rounded-xs">
                                 <span class="size-5 shrink-0 rounded-xs" :class="getRarityGradientClass(row.rewardRarity)" />
                             </ImageFallback>
-                            <span class="truncate text-[11px] text-base-content/65">{{ row.rewardName }}</span>
-                            <span class="font-orbitron text-[11px] font-semibold text-base-content/55">×{{ row.rewardCount }}</span>
+                            <span class="truncate text-[0.6875em] text-base-content/65">{{ row.rewardName }}</span>
+                            <span class="font-orbitron text-[0.6875em] font-semibold text-base-content/55">×{{ row.rewardCount }}</span>
                         </span>
                         <span
                             v-if="row.cap"
-                            class="ml-auto shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary"
+                            class="ml-auto shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] text-primary"
                         >
                             {{ $t("db-transcendence.talent.curve_cap") }}
                         </span>

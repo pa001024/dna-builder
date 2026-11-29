@@ -157,7 +157,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
 
                         <!-- 角色筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 text-[10px] text-base-content/40">{{ $t("db-party-topic-list.filter_char") }}</span>
+                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ $t("db-party-topic-list.filter_char") }}</span>
                             <Select
                                 v-model="selectedCharacterId"
                                 class="w-full min-w-0 flex-1 rounded-none border-b border-base-content/25 bg-transparent px-2 py-1 text-xs outline-none transition-colors duration-150 focus:border-primary"
@@ -204,7 +204,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
                                                 {{ partyTopic.name }}
                                             </div>
                                             <div
-                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-base-content/55"
+                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
                                                 <span>{{ $t(getCharacterName(partyTopic.charId)) }}</span>
                                                 <span
@@ -218,7 +218,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
                                         <CopyID :id="partyTopic.id" class="ml-auto shrink-0" />
                                     </div>
 
-                                    <div class="mt-2 flex items-center gap-2 text-[11px] text-base-content/45">
+                                    <div class="mt-2 flex items-center gap-2 text-[0.6875em] text-base-content/45">
                                         <span>
                                             {{
                                                 $t("db-party-topic-list.prerequisite_value", {
@@ -236,7 +236,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-center text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredPartyTopics.length }}</b>
                             {{ $t("db-party-topic-list.topic_count") }}

@@ -3586,12 +3586,12 @@ onUnmounted(async () => {
                         v-model="searchKeyword"
                         type="text"
                         :placeholder="$t('script-list.search_placeholder')"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         @input="handleSearch"
                     />
                     <Select
                         v-model="selectedCategory"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         @change="handleSearch"
                     >
                         <SelectItem v-for="option in categoryOptions" :key="option.value" :value="option.value">
@@ -4141,13 +4141,13 @@ onUnmounted(async () => {
                                             </button>
                                         </div>
                                         <div v-if="item.desc" class="text-xs text-base-content/70 break-all">{{ item.desc }}</div>
-                                        <div class="text-[11px] text-base-content/50">{{ $t("script-list.type") }}: {{ item.kind }}</div>
+                                        <div class="text-[0.6875em] text-base-content/50">{{ $t("script-list.type") }}: {{ item.kind }}</div>
 
                                         <input
                                             v-if="item.kind === 'string'"
                                             :value="String(item.value)"
                                             type="text"
-                                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                             @input="updateScriptConfigValue(item.name, ($event.target as HTMLInputElement).value)"
                                         />
 
@@ -4155,13 +4155,13 @@ onUnmounted(async () => {
                                             v-else-if="item.kind === 'number'"
                                             :value="Number(item.value)"
                                             type="number"
-                                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                             @input="updateScriptConfigValue(item.name, ($event.target as HTMLInputElement).value)"
                                         />
 
                                         <Select
                                             v-else-if="item.kind === 'select'"
-                                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                             :model-value="String(item.value)"
                                             @update:model-value="updateScriptConfigValue(item.name, $event)"
                                         >
@@ -4259,7 +4259,7 @@ onUnmounted(async () => {
                                                 <Icon icon="ri:close-line" class="w-3 h-3" />
                                             </button>
                                         </div>
-                                        <div class="text-[11px] text-base-content/40">
+                                        <div class="text-[0.6875em] text-base-content/40">
                                             {{ formatDateTime(item.timestamp) }}
                                         </div>
                                         <div v-if="item.text" class="text-xs text-base-content/85 whitespace-pre-wrap break-all">
@@ -4352,7 +4352,7 @@ onUnmounted(async () => {
                         </div>
                         <textarea
                             v-model="scriptHelpNote"
-                            class="h-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
+                            class="h-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
                             placeholder="可选，补充你的判断依据"
                         />
                     </label>
@@ -4381,7 +4381,7 @@ onUnmounted(async () => {
                             v-model="newScriptName"
                             type="text"
                             :placeholder="$t('script-list.enter_script_name')"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         />
                     </label>
                 </div>
@@ -4391,7 +4391,7 @@ onUnmounted(async () => {
                         <textarea
                             v-model="newScriptContent"
                             :placeholder="$t('script-list.enter_script_content')"
-                            class="w-full h-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
+                            class="w-full h-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
                         />
                     </label>
                 </div>
@@ -4442,7 +4442,7 @@ onUnmounted(async () => {
                             <input
                                 v-model="editingHotkeyValue"
                                 type="text"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="$t('script-list.hotkey_example')"
                             />
                         </template>
@@ -4464,7 +4464,7 @@ onUnmounted(async () => {
                         <input
                             v-model="editingHotkeyWinActive"
                             type="text"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :disabled="useGameWinActive"
                             :placeholder="$t('script-list.hotif_example')"
                         />
@@ -4533,7 +4533,7 @@ onUnmounted(async () => {
                             type="number"
                             min="1"
                             max="65535"
-                            class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :disabled="scriptMcpServerState.enabled"
                             @change="persistScriptMcpPortConfig"
                         />
@@ -4551,7 +4551,7 @@ onUnmounted(async () => {
                         <div class="flex items-center gap-2">
                             <input
                                 :value="scriptMcpServerState.address"
-                                class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 readonly
                             />
                             <button class="btn btn-primary" @click="copyScriptMcpAddress">复制地址</button>
@@ -4602,12 +4602,12 @@ onUnmounted(async () => {
                             <Select
                                 v-model="step.scriptName"
                                 :placeholder="$t('script-list.select_local_script')"
-                                class="min-w-52 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="min-w-52 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
                                 <SelectItem v-for="script in localScripts" :key="script" :value="script">{{ script }}</SelectItem>
                             </Select>
                             <Select
-                                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :model-value="String(step.flowControl.enabled)"
                                 @update:model-value="step.flowControl.enabled = $event === 'true'"
                             >
@@ -4638,12 +4638,12 @@ onUnmounted(async () => {
                                 <input
                                     v-model="rule.matchValue"
                                     type="text"
-                                    class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :placeholder="$t('script-list.return_value')"
                                 />
                                 <span class="text-xs">=></span>
                                 <Select
-                                    class="min-w-52 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="min-w-52 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :model-value="rule.targetStepId ?? '-'"
                                     @update:model-value="rule.targetStepId = $event === '-' ? null : $event"
                                 >
@@ -4660,7 +4660,7 @@ onUnmounted(async () => {
                                 <span class="text-xs">{{ $t("script-list.default_label") }}</span>
                                 <span class="text-xs">=></span>
                                 <Select
-                                    class="min-w-52 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="min-w-52 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :model-value="step.flowControl.defaultTargetStepId ?? '-'"
                                     @update:model-value="step.flowControl.defaultTargetStepId = $event === '-' ? null : $event"
                                 >

@@ -61,7 +61,7 @@ function getMapLocalLink(regionId: number): RouteLocationRaw {
 
 <template>
     <div v-if="mapSources.length" class="space-y-2">
-        <div class="text-[11px] tracking-wide text-base-content/55">{{ $t("database.overworld") }}</div>
+        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("database.overworld") }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2">
             <div
                 v-for="source in mapSources"
@@ -83,13 +83,13 @@ function getMapLocalLink(regionId: number): RouteLocationRaw {
                                 {{ gt(source.subRegionName) }}
                             </SRouterLink>
                         </h4>
-                        <span class="ml-auto shrink-0 border border-base-content/25 px-1 py-px text-[9px] text-base-content/70">
+                        <span class="ml-auto shrink-0 border border-base-content/25 px-1 py-px text-[0.5625em] text-base-content/70">
                             {{ source.count }} {{ $t("resource.mapPointCount") }}
                         </span>
                     </div>
-                    <div class="mt-0.5 flex items-center gap-1.5 text-[10px] text-base-content/45">
+                    <div class="mt-0.5 flex items-center gap-1.5 text-[0.625em] text-base-content/45">
                         <span
-                            class="shrink-0 rounded-xs bg-teal-500/15 px-1 py-px font-mono text-[8px] font-semibold tracking-[0.15em] uppercase text-teal-400"
+                            class="shrink-0 rounded-xs bg-teal-500/15 px-1 py-px font-mono text-[0.5em] font-semibold tracking-[0.15em] uppercase text-teal-400"
                         >
                             MAP
                         </span>

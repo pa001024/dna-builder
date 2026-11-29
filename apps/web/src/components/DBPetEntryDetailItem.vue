@@ -112,7 +112,7 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
             />
-            <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+            <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                 Entry File
             </p>
@@ -165,13 +165,13 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
             <SectionHeader no-animate compact kicker="SOURCE" :title="$t('pet_detail.corresponding_inactive')" />
             <div v-if="entryPetSources.length" class="mt-2 space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] tracking-wide text-base-content/55">{{ $t("pet_detail.group_by_weight") }}</span>
+                    <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("pet_detail.group_by_weight") }}</span>
                     <input v-model="groupSourcePetsByWeight" type="checkbox" class="toggle toggle-primary toggle-sm" />
                 </div>
 
                 <template v-if="groupSourcePetsByWeight">
                     <div v-for="group in groupedEntryPetSources" :key="group.weight" class="space-y-1">
-                        <div class="text-[11px] tabular-nums text-base-content/45 px-1">
+                        <div class="text-[0.6875em] tabular-nums text-base-content/45 px-1">
                             {{ formatWeight(group.weight) }} · {{ group.sources.length }} {{ $t("pet_detail.count_suffix") }}
                         </div>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
@@ -219,11 +219,11 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
                                     {{ $t(source.petName) }}
                                 </SRouterLink>
                             </div>
-                            <span class="shrink-0 text-[11px] text-base-content/55">{{
+                            <span class="shrink-0 text-[0.6875em] text-base-content/55">{{
                                 formatWeight(source.weight)
                             }}</span>
                         </div>
-                        <div class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-base-content/55">
+                        <div class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
                             <span>ID: {{ source.petId }}</span>
                             <span>{{ $t(getPetTypeName(source.petType)) }}</span>
                             <span class="truncate">{{ gt(source.petDesc) }}</span>

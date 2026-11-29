@@ -202,7 +202,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                                             </div>
                                             <!-- 元信息行：分类 / 伤害类型 -->
                                             <div
-                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-base-content/55"
+                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
                                                 <span>{{ weapon.类型.map(t => $t(t)).join(", ") }}</span>
                                                 <span>{{ $t(weapon.伤害类型) }}</span>
@@ -210,7 +210,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                                             </div>
                                             <!-- 数值行：攻击 / 暴击 / 暴伤 / 触发 -->
                                             <div
-                                                class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-base-content/55"
+                                                class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
                                                 <span class="inline-flex items-center gap-1">
                                                     {{ $t("攻击") }}
@@ -238,7 +238,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredWeapons.length }}</b>
                             {{ $t("db-weapon-list.weapon_count") }}

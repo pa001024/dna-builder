@@ -496,11 +496,7 @@ export class LeveledSkill {
      * @param matched 命中该字段的条件条目
      * @returns 改写后的值；无倍率条件或字段不是伤害量时为 undefined
      */
-    static getConditionalRate(
-        baseValue: number,
-        fieldName: string,
-        matched: readonly BuffFieldConditional[]
-    ): number | undefined {
+    static getConditionalRate(baseValue: number, fieldName: string, matched: readonly BuffFieldConditional[]): number | undefined {
         if (!fieldName.endsWith("伤害") || !matched.length) return undefined
         let mul = 1
         let add = 0

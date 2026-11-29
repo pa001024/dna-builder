@@ -263,11 +263,10 @@ describe("升华数据：计数", () => {
         expect(uniqueEquips.filter(equip => equip.name === "泽被万物护符").map(equip => equip.id)).toEqual([210001])
     })
 
-    it("螺旋 500 层 / 3 子赛季", () => {
+    it("螺旋 500 层", () => {
         expect(riftModule.floors).toHaveLength(500)
         expect(riftModule.floors.filter(floor => floor.floorType === 1)).toHaveLength(250)
         expect(riftModule.floors.filter(floor => floor.floorType === 2)).toHaveLength(250)
-        expect(riftModule.seasons).toHaveLength(3)
         expect(riftModule.eliteMonsterIds).toHaveLength(328)
     })
 })

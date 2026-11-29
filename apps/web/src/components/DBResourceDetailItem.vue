@@ -186,7 +186,7 @@ function getResourceIconUrl(icon: string): string {
                     </ImageFallback>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Resource File
                     </p>
@@ -203,13 +203,13 @@ function getResourceIconUrl(icon: string): string {
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span v-if="sourceCounts" class="inline-flex items-center gap-1.5">
                             {{ $t("resource.source") }}
-                            <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ sourceCounts }}</span>
+                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ sourceCounts }}</span>
                         </span>
                         <template v-if="resource.source?.length">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                             <span class="inline-flex items-center gap-1.5">
                                 {{ $t("resource.mapPoints") }}
-                                <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                                <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                                     resource.source.length
                                 }}</span>
                             </span>
@@ -340,9 +340,9 @@ function getResourceIconUrl(icon: string): string {
                             >
                                 {{ gt(item) }}
                             </h4>
-                            <div class="mt-0.5 flex items-center gap-1.5 text-[10px] text-base-content/45">
+                            <div class="mt-0.5 flex items-center gap-1.5 text-[0.625em] text-base-content/45">
                                 <span
-                                    class="shrink-0 rounded-xs bg-sky-500/15 px-1 py-px font-mono text-[8px] font-semibold tracking-[0.15em] uppercase text-sky-400"
+                                    class="shrink-0 rounded-xs bg-sky-500/15 px-1 py-px font-mono text-[0.5em] font-semibold tracking-[0.15em] uppercase text-sky-400"
                                 >
                                     ACCESS
                                 </span>

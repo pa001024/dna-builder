@@ -74,7 +74,7 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
             />
             <div class="relative flex items-start gap-3.5">
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Wiki Entry
                     </p>
@@ -126,15 +126,15 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("wiki-detail.mainType") }}</span>
-                    <span class="shrink-0 text-[13px] font-semibold text-primary">{{ gt(entry.mainTypeName) }}</span>
+                    <span class="shrink-0 text-sm font-semibold text-primary">{{ gt(entry.mainTypeName) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("wiki-detail.subType") }}</span>
-                    <span class="truncate text-[13px] font-semibold text-primary">{{ gt(entry.subTypeName) }}</span>
+                    <span class="truncate text-sm font-semibold text-primary">{{ gt(entry.subTypeName) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("wiki-detail.textCount") }}</span>
-                    <span class="shrink-0 font-mono text-[13px] font-semibold text-primary">{{ entry.entry.texts.length }}</span>
+                    <span class="shrink-0 font-mono text-sm font-semibold text-primary">{{ entry.entry.texts.length }}</span>
                 </div>
             </div>
         </section>
@@ -174,7 +174,7 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
                             :name="$t('wiki-detail.triggerDialogue')"
                         />
                     </div>
-                    <p class="whitespace-pre-wrap text-[13px] leading-relaxed text-base-content/80">{{ formatText(text.text) }}</p>
+                    <p class="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">{{ formatText(text.text) }}</p>
 
                     <!-- 该段正文的解锁条件 -->
                     <div v-if="text.unlock && conditionsMap[text.unlock]" class="mt-2">

@@ -135,8 +135,8 @@ watch(
                         data-gear-craft-preview
                     >
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-[12px] font-semibold text-base-content/80">{{ $t("transcend-build.gear_final_preview") }}</span>
-                            <span class="text-[10px] text-base-content/45">{{ gt(props.slot.name) }}</span>
+                            <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.gear_final_preview") }}</span>
+                            <span class="text-[0.625em] text-base-content/45">{{ gt(props.slot.name) }}</span>
                         </div>
                         <ScrollArea class="min-h-0 flex-1">
                             <div class="space-y-2 pr-1">
@@ -148,7 +148,7 @@ watch(
                                     preview
                                     :affix-income-source="affixIncomeSource"
                                 />
-                                <p class="text-[10px] leading-relaxed text-base-content/35">{{ $t("transcend-build.craft_sim_note") }}</p>
+                                <p class="text-[0.625em] leading-relaxed text-base-content/35">{{ $t("transcend-build.craft_sim_note") }}</p>
                             </div>
                         </ScrollArea>
                     </aside>

@@ -25,7 +25,7 @@ const status = computed(() => props.shot.status ?? (progressValue.value >= 100 ?
                     </span>
                     <div>
                         <div class="text-sm font-semibold">{{ tr(shot.title) }}</div>
-                        <div class="text-[10px] text-white/35">{{ tr(shot.subtitle ?? "") }}</div>
+                        <div class="text-[0.625em] text-white/35">{{ tr(shot.subtitle ?? "") }}</div>
                     </div>
                 </div>
                 <span class="help-chip help-chip--accent">{{ shot.mode === "pack" ? "DATA PACK" : "LAUNCHER" }}</span>
@@ -34,13 +34,13 @@ const status = computed(() => props.shot.status ?? (progressValue.value >= 100 ?
             <div class="px-6 py-5">
                 <div v-if="shot.mode === 'pack'" class="grid grid-cols-2 gap-3">
                     <div v-for="(version, index) in shot.versions ?? []" :key="index" class="border p-4" :class="version.active ? 'border-(--accent)/55 bg-(--accent)/8' : 'border-white/10 bg-white/3'" :style="enterStyle(time, 0.3 + index * 0.16, 0.5, 12)">
-                        <div class="text-[10px] tracking-widest text-white/35">{{ tr(version.label) }}</div>
+                        <div class="text-[0.625em] tracking-widest text-white/35">{{ tr(version.label) }}</div>
                         <div class="mt-2 font-orbitron text-xl" :class="version.active ? 'help-accent' : 'text-white/65'">{{ version.value }}</div>
                     </div>
                 </div>
 
                 <div class="mt-5">
-                    <div class="flex items-center justify-between text-[11px]">
+                    <div class="flex items-center justify-between text-[0.6875em]">
                         <span class="text-white/55">{{ tr(shot.progress?.label ?? L("正在下载数据包，请稍候…", "正在下載資料包，請稍候…", "Downloading data pack…", "データパックをダウンロード中…", "데이터 팩 다운로드 중…", "Téléchargement du pack…")) }}</span>
                         <span class="font-orbitron help-accent">{{ Math.round(progressValue) }}%</span>
                     </div>
@@ -48,14 +48,14 @@ const status = computed(() => props.shot.status ?? (progressValue.value >= 100 ?
                 </div>
 
                 <div v-if="shot.steps?.length" class="mt-5 grid grid-cols-3 gap-2">
-                    <div v-for="(step, index) in shot.steps" :key="index" class="flex items-center gap-2 border border-white/8 bg-white/3 px-3 py-2 text-[10px]" :class="{ 'border-emerald-300/30 text-emerald-200/80': step.done }">
+                    <div v-for="(step, index) in shot.steps" :key="index" class="flex items-center gap-2 border border-white/8 bg-white/3 px-3 py-2 text-[0.625em]" :class="{ 'border-emerald-300/30 text-emerald-200/80': step.done }">
                         <Icon :icon="step.done ? 'ri:checkbox-circle-fill' : 'ri:record-circle-line'" class="size-3.5" />
                         <span class="truncate">{{ tr(step.label) }}</span>
                     </div>
                 </div>
 
                 <div class="mt-6 flex items-center justify-between">
-                    <div class="help-muted text-[11px]">{{ tr(status) }}</div>
+                    <div class="help-muted text-[0.6875em]">{{ tr(status) }}</div>
                     <div class="flex gap-2">
                         <span v-for="(action, index) in shot.actions ?? []" :key="index" class="help-chip" :class="{ 'help-chip--accent': index === (shot.actions?.length ?? 0) - 1 }">
                             {{ tr(action) }}

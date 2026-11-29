@@ -74,7 +74,7 @@ function select(charId: number): void {
                     <input
                         v-model="search"
                         type="text"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         :placeholder="$t('transcend-build.search_placeholder')"
                     />
                 </div>
@@ -83,22 +83,22 @@ function select(charId: number): void {
                         <button
                             v-if="allowEmpty"
                             type="button"
-                            class="group/char relative flex aspect-3/4 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xs border bg-base-200/60 backdrop-blur-sm transition-colors duration-200"
+                            class="group/char relative flex aspect-3/4 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xs border bg-base-100/60 backdrop-blur-sm transition-colors duration-200"
                             :class="selectedId <= 0 ? 'border-primary' : 'border-dashed border-base-content/15 hover:border-primary/60'"
                             data-char-empty
                             @click="select(0)"
                         >
                             <Icon icon="ri:close-circle-line" class="size-8 text-base-content/30" />
                             <div class="absolute inset-x-0 bottom-0 bg-base-100/40 px-2 py-1.5 text-center backdrop-blur-sm">
-                                <div class="truncate text-[12px] font-semibold text-base-content/75">{{ $t("common.none") }}</div>
+                                <div class="truncate text-xs font-semibold text-base-content/75">{{ $t("common.none") }}</div>
                             </div>
-                            <Icon v-if="selectedId <= 0" icon="ri:checkbox-circle-fill" class="absolute top-1.5 left-1.5 size-4 text-green-500" />
+                            <Icon v-if="selectedId <= 0" icon="ri:checkbox-circle-fill" class="absolute top-1.5 left-1.5 size-4 text-primary" />
                         </button>
                         <button
                             v-for="char in chars"
                             :key="char.id"
                             type="button"
-                            class="group/char relative flex aspect-3/4 w-full cursor-pointer flex-col overflow-hidden rounded-xs border bg-base-200/60 backdrop-blur-sm transition-colors duration-200"
+                            class="group/char relative flex aspect-3/4 w-full cursor-pointer flex-col overflow-hidden rounded-xs border bg-base-100/60 backdrop-blur-sm transition-colors duration-200"
                             :class="char.id === selectedId ? 'border-primary' : 'border-base-content/15 hover:border-primary/60'"
                             :data-char-id="char.id"
                             @click="select(char.id)"
@@ -107,10 +107,10 @@ function select(charId: number): void {
                                 <Icon icon="ri:user-line" class="size-8 text-base-content/40" />
                             </ImageFallback>
                             <div class="absolute inset-x-0 bottom-0 bg-base-100/40 px-2 py-1.5 backdrop-blur-sm">
-                                <div class="truncate text-[12px] font-semibold text-base-content/85">{{ gt(char.名称) }}</div>
-                                <div class="truncate text-[10px] text-base-content/55">{{ getElementDisplayName(char.属性) }}</div>
+                                <div class="truncate text-xs font-semibold text-base-content/85">{{ gt(char.名称) }}</div>
+                                <div class="truncate text-[0.625em] text-base-content/55">{{ getElementDisplayName(char.属性) }}</div>
                             </div>
-                            <Icon v-if="char.id === selectedId" icon="ri:checkbox-circle-fill" class="absolute top-1.5 left-1.5 size-4 text-green-500" />
+                            <Icon v-if="char.id === selectedId" icon="ri:checkbox-circle-fill" class="absolute top-1.5 left-1.5 size-4 text-primary" />
                         </button>
                     </div>
                 </ScrollArea>

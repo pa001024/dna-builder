@@ -258,11 +258,11 @@ watch(
             <div class="grid grid-cols-2 gap-2">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ t("box-drop.boxMaximum") }}</span>
-                    <span class="font-orbitron text-[13px] font-semibold text-primary">{{ boxDrop.boxMaximum }}</span>
+                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ boxDrop.boxMaximum }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ t("box-drop.boxPerDay") }}</span>
-                    <span class="font-orbitron text-[13px] font-semibold text-primary">{{ boxDrop.boxPerDay }}</span>
+                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ boxDrop.boxPerDay }}</span>
                 </div>
             </div>
             <div>
@@ -273,7 +273,7 @@ watch(
 
         <!-- 奖励列表 -->
         <div class="mt-3">
-            <div class="mb-1.5 text-[11px] tracking-wide text-base-content/55">{{ t("box-drop.rewardList") }}</div>
+            <div class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("box-drop.rewardList") }}</div>
             <div class="space-y-2">
                 <div
                     v-for="item in rewardItems"
@@ -291,7 +291,7 @@ watch(
 
         <!-- 模拟 -->
         <div class="mt-3">
-            <div class="mb-1.5 text-[11px] tracking-wide text-base-content/55">{{ t("box-drop.simulation") }}</div>
+            <div class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("box-drop.simulation") }}</div>
             <div class="mb-3 flex flex-wrap justify-center gap-2">
                 <button
                     class="btn btn-xs whitespace-nowrap btn-primary"
@@ -333,7 +333,7 @@ watch(
             </div>
 
             <div class="mt-3">
-                <div class="mb-1.5 text-[11px] tracking-wide text-base-content/55">{{ t("box-drop.statistics") }}</div>
+                <div class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("box-drop.statistics") }}</div>
                 <div class="grid grid-cols-2 gap-2">
                     <ResourceCostItem
                         v-for="item in sortedRewardCounts"

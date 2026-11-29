@@ -184,7 +184,7 @@ function socketTitle(line: (typeof socketLines.value)[number]): string {
             <div class="min-w-0 flex-1">
                 <div
                     v-if="!compact && ancientCount > 0"
-                    class="mb-1 flex items-center gap-[0.35em] text-[13px]"
+                    class="mb-1 flex items-center gap-[0.35em] text-sm"
                     data-gear-ancient-bar
                     :data-gear-ancient-count="ancientCount"
                     role="img"
@@ -193,9 +193,9 @@ function socketTitle(line: (typeof socketLines.value)[number]): string {
                     <TranscendGearAncientStar v-for="index in ancientCount" :key="index" variant="total" suppress-title aria-hidden="true" />
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5" data-gear-title-row>
-                    <span class="truncate text-[13px] font-semibold text-base-content/85" data-gear-title>{{ name || $t("transcend-build.gear_unknown") }}</span>
+                    <span class="truncate text-sm font-semibold text-base-content/85" data-gear-title>{{ name || $t("transcend-build.gear_unknown") }}</span>
                 </div>
-                <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-base-content/50">
+                <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.625em] text-base-content/50">
                     <span v-if="item.equipBaseScore">{{ $t("transcend-build.gear_strength") }} <b class="font-orbitron text-base-content/70" data-gear-strength>{{ item.equipBaseScore }}</b></span>
                     <span v-else class="text-base-content/35">{{ $t("transcend-build.gear_strength_unset") }}</span>
                     <span v-if="craftSummary.masterworkLevel > 0" class="text-warning/80" data-gear-masterwork>{{ $t("transcend-build.gear_masterwork_level", { level: craftSummary.masterworkLevel }) }}</span>
@@ -227,7 +227,7 @@ function socketTitle(line: (typeof socketLines.value)[number]): string {
                 <div
                     v-for="row in grooveRows"
                     :key="`socket-${row.socketIndex}`"
-                    class="flex items-start gap-2 text-[11px]"
+                    class="flex items-start gap-2 text-[0.6875em]"
                     :data-gear-socket="row.line ? row.socketIndex : undefined"
                     :data-gear-socket-empty="row.line ? undefined : row.socketIndex"
                     :data-affix-type="row.line ? 'gem' : undefined"
@@ -239,7 +239,7 @@ function socketTitle(line: (typeof socketLines.value)[number]): string {
                         <template v-else>
                             <img :src="GROOVE_MARKS.emptyGroove.url" alt="" aria-hidden="true" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" :style="grooveFrameStyle" data-gear-groove-frame />
                             <ImageFallback :src="row.line.iconSrc" :alt="row.line.name" class="relative object-contain" :style="gemIconStyle" data-gear-groove-icon>
-                                <span class="flex items-center justify-center rounded-xs border border-base-content/15 text-[9px] text-base-content/40" :style="gemIconStyle">
+                                <span class="flex items-center justify-center rounded-xs border border-base-content/15 text-[0.5625em] text-base-content/40" :style="gemIconStyle">
                                     {{ $t("transcend-build.gear_type_gem").slice(0, 1) }}
                                 </span>
                             </ImageFallback>
@@ -254,15 +254,15 @@ function socketTitle(line: (typeof socketLines.value)[number]): string {
                         </template>
                         <span v-else :style="{ color: GROOVE_MARKS.emptyGroove.color }" data-gear-groove-label>{{ $t("transcend-build.gear_socket_empty") }}</span>
                     </div>
-                    <span v-if="row.line?.valueText" class="shrink-0 font-orbitron text-[11px] text-info">{{ row.line.valueText }}</span>
+                    <span v-if="row.line?.valueText" class="shrink-0 font-orbitron text-[0.6875em] text-info">{{ row.line.valueText }}</span>
                 </div>
             </div>
-            <p v-if="!affixLines.length && !grooveRows.length" class="py-1 text-[11px] text-base-content/35">
+            <p v-if="!affixLines.length && !grooveRows.length" class="py-1 text-[0.6875em] text-base-content/35">
                 {{ $t("transcend-build.gear_no_affix_selected") }}
             </p>
         </div>
 
-        <p v-if="preview" class="border-t border-base-content/8 px-2.5 py-1 text-center text-[10px] text-base-content/40" data-gear-shift-hint>
+        <p v-if="preview" class="border-t border-base-content/8 px-2.5 py-1 text-center text-[0.625em] text-base-content/40" data-gear-shift-hint>
             {{ $t("transcend-build.gear_shift_hint") }}
         </p>
     </div>

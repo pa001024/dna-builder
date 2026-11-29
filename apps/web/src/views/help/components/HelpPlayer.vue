@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
                 </button>
                 <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                        <span class="font-orbitron text-[10px] tracking-[0.18em] text-primary">EP {{ tutorial.number }}</span>
+                        <span class="font-orbitron text-[0.625em] tracking-[0.18em] text-primary">EP {{ tutorial.number }}</span>
                         <h1 class="truncate text-lg font-semibold leading-tight">{{ tr(tutorial.title) }}</h1>
                     </div>
                     <p class="truncate text-xs text-base-content/50">{{ tr(tutorial.subtitle) }}</p>
@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
                         {{ tr(mobileCaption) }}
                     </div>
 
-                    <p class="mt-2 text-[10px] text-base-content/35">
+                    <p class="mt-2 text-[0.625em] text-base-content/35">
                         {{ tr(L("空格 播放/暂停 · ← → 快退/快进 · F 全屏 · R 重播", "空格 播放/暫停 · ← → 快退/快進 · F 全螢幕 · R 重播", "Space play/pause · ← → seek · F fullscreen · R replay", "Space 再生/一時停止 · ← → シーク · F 全画面 · R 再生", "Space 재생/일시정지 · ← → 이동 · F 전체 화면 · R 다시 재생", "Espace lecture/pause · ← → navigation · F plein écran · R rejouer")) }}
                     </p>
                 </div>
@@ -217,8 +217,8 @@ onBeforeUnmount(() => {
                     <div class="sticky top-2 space-y-3">
                         <div class="rounded-xs border border-base-content/10 bg-base-100/60 p-3.5 backdrop-blur-sm">
                             <div class="flex items-center justify-between">
-                                <span class="font-orbitron text-[10px] tracking-[0.18em] text-base-content/40">EPISODE</span>
-                                <span class="font-orbitron text-[10px] text-base-content/40">{{ formatDuration(totalDuration) }}</span>
+                                <span class="font-orbitron text-[0.625em] tracking-[0.18em] text-base-content/40">EPISODE</span>
+                                <span class="font-orbitron text-[0.625em] text-base-content/40">{{ formatDuration(totalDuration) }}</span>
                             </div>
                             <p class="mt-2 text-xs leading-relaxed text-base-content/60">{{ tr(tutorial.summary) }}</p>
                             <div class="mt-3 sm:hidden">
@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
                         <div class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                             <div class="mb-2 flex items-center justify-between">
                                 <span class="text-xs font-semibold">{{ tr(L("本集目录", "本集目錄", "Chapters", "この回の目次", "이번 편 목차", "Chapitres")) }}</span>
-                                <span class="font-orbitron text-[10px] text-base-content/35">{{ timings.length }}</span>
+                                <span class="font-orbitron text-[0.625em] text-base-content/35">{{ timings.length }}</span>
                             </div>
                             <button
                                 v-for="timing in timings"
@@ -245,9 +245,9 @@ onBeforeUnmount(() => {
                                     : 'border-transparent text-base-content/55 hover:bg-base-content/4'"
                                 @click="seekScene(timing.index)"
                             >
-                                <span class="w-5 shrink-0 font-orbitron text-[10px] text-base-content/35">{{ String(timing.index + 1).padStart(2, "0") }}</span>
-                                <span class="min-w-0 flex-1 truncate text-[11px]">{{ tr(timing.scene.chapter) }}</span>
-                                <span class="shrink-0 font-orbitron text-[9px] text-base-content/30">{{ formatDuration(timing.duration) }}</span>
+                                <span class="w-5 shrink-0 font-orbitron text-[0.625em] text-base-content/35">{{ String(timing.index + 1).padStart(2, "0") }}</span>
+                                <span class="min-w-0 flex-1 truncate text-[0.6875em]">{{ tr(timing.scene.chapter) }}</span>
+                                <span class="shrink-0 font-orbitron text-[0.5625em] text-base-content/30">{{ formatDuration(timing.duration) }}</span>
                                 <Icon v-if="timing.index < activeIndex || ended" icon="ri:check-line" class="size-3 shrink-0 text-primary/70" />
                             </button>
                         </div>

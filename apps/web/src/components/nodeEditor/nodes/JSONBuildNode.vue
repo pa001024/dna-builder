@@ -60,26 +60,26 @@ onBeforeUnmount(() => {
                 <Icon icon="ri:user-line" class="size-3.5 shrink-0 text-base-content/40" />
                 <template v-if="portChar">
                     <img v-if="portIcon" :src="portIcon" :alt="portChar.name" class="size-4 shrink-0 object-cover object-top" />
-                    <span class="min-w-0 flex-1 truncate text-[11px] text-base-content/75">{{ portChar.name }}</span>
-                    <span class="shrink-0 text-[10px] text-primary">角色输入</span>
+                    <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/75">{{ portChar.name }}</span>
+                    <span class="shrink-0 text-[0.625em] text-primary">角色输入</span>
                 </template>
-                <span v-else class="min-w-0 flex-1 truncate text-[11px] text-base-content/40">未连接角色输入</span>
+                <span v-else class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/40">未连接角色输入</span>
             </div>
             <textarea
                 v-model="text"
-                class="nodrag nowheel min-h-24 w-full resize-y rounded-none border border-base-content/15 bg-base-100/60 p-1.5 font-mono text-[11px] leading-relaxed outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary/60"
+                class="nodrag nowheel min-h-24 w-full resize-y rounded-none border border-base-content/15 bg-base-100/60 p-1.5 font-mono text-[0.6875em] leading-relaxed outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary/60"
                 placeholder="粘贴标准 charSettings JSON（角色由角色端口输入）"
                 @input="onInput"
                 @pointerdown.stop
                 @mousedown.stop
             />
-            <div class="text-[10px] text-base-content/40">已连接文本输入时优先使用连接的文本；角色由角色端口输入</div>
-            <div v-if="data.build" class="flex items-center gap-2 border border-base-content/10 bg-base-content/4 px-1.5 py-1 text-[10px] text-base-content/60">
+            <div class="text-[0.625em] text-base-content/40">已连接文本输入时优先使用连接的文本；角色由角色端口输入</div>
+            <div v-if="data.build" class="flex items-center gap-2 border border-base-content/10 bg-base-content/4 px-1.5 py-1 text-[0.625em] text-base-content/60">
                 <span class="truncate">角色：{{ charName }}</span>
                 <span class="ml-auto shrink-0 tabular-nums">变量 {{ variableCount }}</span>
             </div>
-            <div v-else-if="data.error" class="break-all text-[10px] text-red-500">{{ data.error }}</div>
-            <div v-else class="text-[10px] text-base-content/40">连接角色并粘贴构筑 JSON</div>
+            <div v-else-if="data.error" class="break-all text-[0.625em] text-red-500">{{ data.error }}</div>
+            <div v-else class="text-[0.625em] text-base-content/40">连接角色并粘贴构筑 JSON</div>
         </div>
     </BaseNode>
 </template>

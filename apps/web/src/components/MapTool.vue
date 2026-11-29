@@ -3707,7 +3707,7 @@ onUnmounted(() => {
                                 />
                                 <span class="truncate">{{ mapPointLabel(currentMapPointInfo.name) }}</span>
                             </div>
-                            <div class="font-mono text-[11px] opacity-60">
+                            <div class="font-mono text-[0.6875em] opacity-60">
                                 {{ $t("map-tool.world_coordinate") }}: {{ currentMapPointInfo.worldX.toFixed(2) }},
                                 {{ currentMapPointInfo.worldY.toFixed(2) }}
                             </div>
@@ -3716,14 +3716,14 @@ onUnmounted(() => {
                         <!-- 区域 -->
                         <div class="space-y-1.5">
                             <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-semibold tracking-[0.25em] text-base-content/50 uppercase">{{
+                                <span class="text-[0.6875em] font-semibold tracking-[0.25em] text-base-content/50 uppercase">{{
                                     $t("common.area")
                                 }}</span>
                                 <span class="h-px min-w-4 flex-1 bg-base-content/10" aria-hidden="true" />
                             </div>
                             <Select
                                 :model-value="selectedRegionId"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 @update:modelValue="(val: number) => handleRegionChange({ target: { value: String(val) } } as unknown as Event)"
                             >
                                 <SelectItem v-for="region in regionOptions" :key="region.id" :value="region.id">
@@ -3741,7 +3741,7 @@ onUnmounted(() => {
                                 :aria-expanded="!isLayerSectionCollapsed"
                                 @click="isLayerSectionCollapsed = !isLayerSectionCollapsed"
                             >
-                                <span class="text-[11px] font-semibold tracking-[0.25em] text-base-content/50 uppercase">{{
+                                <span class="text-[0.6875em] font-semibold tracking-[0.25em] text-base-content/50 uppercase">{{
                                     $t("map-tool.layer")
                                 }}</span>
                                 <span class="h-px min-w-4 flex-1 bg-base-content/10" aria-hidden="true" />
@@ -3782,7 +3782,7 @@ onUnmounted(() => {
                                                 @change="toggleMultiLayer(layer.id, ($event.target as HTMLInputElement).checked)"
                                             />
                                             <span class="truncate">{{ layer.name }}</span>
-                                            <span class="ml-auto shrink-0 font-mono text-[10px] opacity-50">z{{ layer.slot.zOrder }}</span>
+                                            <span class="ml-auto shrink-0 font-mono text-[0.625em] opacity-50">z{{ layer.slot.zOrder }}</span>
                                         </label>
                                     </div>
                                 </div>
@@ -3911,7 +3911,7 @@ onUnmounted(() => {
                                         aria-hidden="true"
                                     />
                                     <span class="truncate">{{ option.name }}</span>
-                                    <span class="ml-auto shrink-0 font-mono text-[10px] tabular-nums opacity-60">{{ option.count }}</span>
+                                    <span class="ml-auto shrink-0 font-mono text-[0.625em] tabular-nums opacity-60">{{ option.count }}</span>
                                 </div>
                             </div>
                         </MapFilterCard>
@@ -3924,7 +3924,7 @@ onUnmounted(() => {
                                 :aria-expanded="!isSubRegionSectionCollapsed"
                                 @click="isSubRegionSectionCollapsed = !isSubRegionSectionCollapsed"
                             >
-                                <span class="text-[11px] font-semibold tracking-[0.25em] text-base-content/50 uppercase">{{
+                                <span class="text-[0.6875em] font-semibold tracking-[0.25em] text-base-content/50 uppercase">{{
                                     $t("common.sub_region")
                                 }}</span>
                                 <span class="h-px min-w-4 flex-1 bg-base-content/10" aria-hidden="true" />
@@ -3990,7 +3990,7 @@ onUnmounted(() => {
                             <div class="font-medium text-base-content">{{ gt(selectedSubRegion.name) }}</div>
 
                             <div class="mt-2 border-t border-base-content/10 pt-2">
-                                <div class="mb-1 text-[11px] font-semibold text-base-content/45 uppercase">
+                                <div class="mb-1 text-[0.6875em] font-semibold text-base-content/45 uppercase">
                                     {{ $t("map-tool.rc_list_hint") }}
                                 </div>
                                 <div class="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
@@ -4199,7 +4199,7 @@ onUnmounted(() => {
                     {{ hoverCoordinateInfo.worldX.toFixed(2) }}, {{ hoverCoordinateInfo.worldY.toFixed(2) }}
                 </div>
                 <div
-                    class="rounded-xs border border-base-content/10 bg-base-100/80 px-2 py-0.5 text-[11px] font-medium text-base-content/60 tabular-nums backdrop-blur-sm"
+                    class="rounded-xs border border-base-content/10 bg-base-100/80 px-2 py-0.5 text-[0.6875em] font-medium text-base-content/60 tabular-nums backdrop-blur-sm"
                 >
                     {{ (zoom * 100).toFixed(0) }}%
                 </div>

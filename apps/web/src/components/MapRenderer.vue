@@ -548,14 +548,14 @@ onUnmounted(() => {
                     <input
                         v-model="pendingMarker.name"
                         type="text"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
                 </div>
                 <div>
                     <label class="text-xs text-base-content/70 mb-1">分类</label>
                     <Select
                         :model-value="pendingMarker.categoryId ?? '-'"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         @update:model-value="pendingMarker.categoryId = $event === '-' ? undefined : Number($event)"
                     >
                         <SelectItem value="-">无分类</SelectItem>

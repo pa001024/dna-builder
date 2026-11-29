@@ -241,7 +241,7 @@ function handleBlur() {
             :value="displayValue"
             type="text"
             inputmode="decimal"
-            class="w-full min-w-0 grow bg-transparent text-right font-orbitron text-[13px] tabular-nums outline-none"
+            class="w-full min-w-0 grow bg-transparent text-right font-orbitron text-[0.8125em] tabular-nums outline-none"
             :class="editing ? 'cursor-text' : 'cursor-ew-resize'"
             :disabled="disabled"
             :aria-label="ariaLabel"
@@ -254,6 +254,6 @@ function handleBlur() {
             @keydown="handleKeydown"
             @blur="handleBlur"
         />
-        <span v-if="suffix" class="shrink-0 text-[11px] text-base-content/50">{{ suffix }}</span>
+        <span v-if="suffix" class="shrink-0 text-[0.6875em] text-base-content/50">{{ suffix }}</span>
     </label>
 </template>

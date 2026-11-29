@@ -121,7 +121,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                     <!-- 筛选带：页类型方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40"
+                            <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40"
                                 >CATEGORY</span
                             >
                             <button
@@ -179,15 +179,15 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                         >
                                             {{ gt(entry.clue.name) }}
                                         </div>
-                                        <div class="mt-1 truncate text-[11px] text-base-content/50">{{ gt(entry.pageName) }}</div>
+                                        <div class="mt-1 truncate text-[0.6875em] text-base-content/50">{{ gt(entry.pageName) }}</div>
                                     </div>
                                     <div class="flex shrink-0 flex-col items-end gap-1">
                                         <span
-                                            class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[10px] tracking-wide text-base-content/50"
+                                            class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] tracking-wide text-base-content/50"
                                         >
                                             {{ gt(entry.tabName) }}
                                         </span>
-                                        <span class="font-mono text-[10px] tabular-nums text-base-content/40"
+                                        <span class="font-mono text-[0.625em] tabular-nums text-base-content/40"
                                             >x{{ entry.clue.contents.length }}</span
                                         >
                                     </div>
@@ -198,7 +198,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("clue-list.totalCount", { count: filteredClues.length }) }}
                         </p>
                     </div>

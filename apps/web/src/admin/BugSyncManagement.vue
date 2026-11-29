@@ -333,7 +333,7 @@ onMounted(() => load())
                     </button>
                 </div>
             </div>
-            <span class="ml-auto font-orbitron text-[11px] tabular-nums text-base-content/40">{{ filteredRows.length }} 条映射</span>
+            <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ filteredRows.length }} 条映射</span>
         </div>
 
         <p v-if="queryError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">

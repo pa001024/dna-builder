@@ -661,7 +661,7 @@ function openQuestReader(): void {
             <button type="button" class="btn btn-ghost btn-xs" @click="jumpToMatchedQuest(activeMatchIndex - 1)">
                 <Icon icon="ri:arrow-up-s-line" />
             </button>
-            <span class="min-w-12 text-center font-mono text-[11px] tabular-nums text-base-content/60"
+            <span class="min-w-12 text-center font-mono text-[0.6875em] tabular-nums text-base-content/60"
                 >{{ activeMatchIndex + 1 }}/{{ matchedQuestTargets.length }}</span
             >
             <button type="button" class="btn btn-ghost btn-xs" @click="jumpToMatchedQuest(activeMatchIndex + 1)">
@@ -697,7 +697,7 @@ function openQuestReader(): void {
                 />
 
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Quest Chain
                     </p>
@@ -784,7 +784,7 @@ function openQuestReader(): void {
         <section v-if="questChainAiSummary" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="AI" :title="$t('questchain-detail.ai_summary')">
                 <template #trailing>
-                    <span class="text-[10px] tracking-wide text-base-content/45">{{ $t("questchain-detail.ai_summary_note") }}</span>
+                    <span class="text-[0.625em] tracking-wide text-base-content/45">{{ $t("questchain-detail.ai_summary_note") }}</span>
                 </template>
             </SectionHeader>
             <p class="text-sm leading-relaxed whitespace-pre-line text-base-content/75">{{ questChainAiSummary }}</p>
@@ -819,7 +819,7 @@ function openQuestReader(): void {
                     <button
                         v-if="questReaderItems.length"
                         type="button"
-                        class="inline-flex h-7 shrink-0 items-center rounded-xs border border-base-content/15 px-2 text-[11px] font-medium text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
+                        class="inline-flex h-7 shrink-0 items-center rounded-xs border border-base-content/15 px-2 text-[0.6875em] font-medium text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                         @click="openQuestReader"
                     >
                         {{ t("reader.enter") }}
@@ -887,7 +887,7 @@ function openQuestReader(): void {
 
                     <!-- 任务奖励 -->
                     <div v-if="quest.reward" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                        <div class="mb-1 text-[11px] tracking-wide text-base-content/55">{{ $t("questchain-detail.quest_reward") }}</div>
+                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("questchain-detail.quest_reward") }}</div>
                         <RewardItem :reward="quest.reward as RewardItemType" />
                     </div>
                 </div>

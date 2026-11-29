@@ -155,7 +155,7 @@ const questTypeIconUrl = computed(() => `/imgs/res/${DYN_QUEST_TYPE_ICON_MAP[pro
                     loading="lazy"
                 />
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Dyn Quest
                     </p>
@@ -188,19 +188,19 @@ const questTypeIconUrl = computed(() => `/imgs/res/${DYN_QUEST_TYPE_ICON_MAP[pro
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("common.cooldown") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ quest.cd }}m</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ quest.cd }}m</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("common.player_count") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ quest.person }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ quest.person }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("common.rarity") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ quest.rarity }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ quest.rarity }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("common.weight") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ quest.weight }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ quest.weight }}</span>
                 </div>
                 <div
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 sm:col-span-2"
@@ -234,7 +234,7 @@ const questTypeIconUrl = computed(() => `/imgs/res/${DYN_QUEST_TYPE_ICON_MAP[pro
                 >
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-sm font-medium">{{ formatDynQuestLevelRange(level) }}</span>
-                        <span class="font-mono text-[10px] tabular-nums text-base-content/35">ID {{ level.id }}</span>
+                        <span class="font-mono text-[0.625em] tabular-nums text-base-content/35">ID {{ level.id }}</span>
                     </div>
                     <div class="text-xs text-base-content/70">需求: {{ formatDynQuestDemand(level.demand) }}</div>
                     <div class="space-y-2">

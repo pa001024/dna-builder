@@ -191,7 +191,7 @@ watch(
                     aria-hidden="true"
                 />
                 <div class="relative px-5 pt-4 pb-3">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         {{ categoryLabel(mod.category) }}
                     </p>
@@ -276,7 +276,7 @@ watch(
                         <!-- 放大提示 -->
                         <span
                             v-if="mod.coverUrl"
-                            class="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-base-100/80 px-2 py-1 text-[11px] text-base-content/70 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100"
+                            class="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-base-100/80 px-2 py-1 text-[0.6875em] text-base-content/70 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100"
                         >
                             <Icon icon="ri:zoom-in-line" class="size-3.5" />
                         </span>
@@ -317,7 +317,7 @@ watch(
                                         <Icon icon="ri:refresh-line" class="size-3" />
                                         {{ $t("game-launcher.updateAvailable") }}
                                     </span>
-                                    <span class="text-[11px] opacity-50">
+                                    <span class="text-[0.6875em] opacity-50">
                                         {{ new Date(version.createdAt).toLocaleString() }}
                                         ·
                                         {{ (version.fileSize / 1024 / 1024).toFixed(2) }}

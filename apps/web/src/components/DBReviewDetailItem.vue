@@ -42,7 +42,7 @@ const unlockCondition = computed(() => (props.entry.review.unlock ? conditionsMa
             />
             <div class="relative flex items-start gap-3.5">
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Review File
                     </p>
@@ -66,7 +66,7 @@ const unlockCondition = computed(() => (props.entry.review.unlock ? conditionsMa
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="CONTENT" :title="$t('review-detail.content')" />
             <p v-if="!entry.review.content" class="text-xs text-base-content/50">{{ $t("review-detail.emptyContent") }}</p>
-            <p v-else class="whitespace-pre-wrap text-[13px] leading-relaxed text-base-content/80">{{ gt(entry.review.content) }}</p>
+            <p v-else class="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">{{ gt(entry.review.content) }}</p>
         </section>
 
         <!-- 回顾信息 -->
@@ -75,11 +75,11 @@ const unlockCondition = computed(() => (props.entry.review.unlock ? conditionsMa
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("review-detail.episode") }}</span>
-                    <span class="truncate text-[13px] font-semibold text-primary">{{ gt(entry.episodeName) }}</span>
+                    <span class="truncate text-sm font-semibold text-primary">{{ gt(entry.episodeName) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("review-detail.branch") }}</span>
-                    <span class="shrink-0 text-[13px] font-semibold text-primary">
+                    <span class="shrink-0 text-sm font-semibold text-primary">
                         {{ entry.isMain ? $t("review-detail.main") : $t("review-detail.side") }}
                     </span>
                 </div>

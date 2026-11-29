@@ -572,7 +572,7 @@ onMounted(() => search())
                 </button>
                 <button :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL]" @click="resetFilters">重置</button>
             </div>
-            <span class="ml-auto font-orbitron text-[11px] tabular-nums text-base-content/40">{{ total }} 条匹配</span>
+            <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ total }} 条匹配</span>
         </div>
 
         <div class="flex flex-wrap items-end gap-x-5 gap-y-3 border-b border-base-content/10 py-2.5">
@@ -734,12 +734,12 @@ onMounted(() => search())
                 <header class="flex shrink-0 items-start justify-between gap-4 border-b border-base-content/10 px-5 py-3.5">
                     <div class="min-w-0">
                         <p :class="ADMIN_KICKER">Edit Bug</p>
-                        <h3 class="mt-1.5 truncate text-[17px] font-semibold leading-tight text-base-content">{{ editTarget.title }}</h3>
+                        <h3 class="mt-1.5 truncate text-lg font-semibold leading-tight text-base-content">{{ editTarget.title }}</h3>
                         <p :class="[ADMIN_MONO, 'mt-1 text-base-content/55']">
                             {{ editTarget.displayKey }} · v{{ editTarget.version }} · {{ categoryLabel(editTarget.primaryCategory) }}
                         </p>
                     </div>
-                    <button :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL, 'px-1.5 text-[15px] leading-none']" aria-label="关闭" @click="editOpen = false">
+                    <button :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL, 'px-1.5 text-base leading-none']" aria-label="关闭" @click="editOpen = false">
                         <Icon icon="ri:close-line" class="h-3.75 w-3.75" />
                     </button>
                 </header>
@@ -792,7 +792,7 @@ onMounted(() => search())
                             <span :class="ADMIN_LABEL">修复版本</span>
                             <input v-model="editForm.fixedVersion" type="text" placeholder="如 1.4.0" :class="[ADMIN_INPUT, 'mt-1 font-mono']" />
                         </label>
-                        <div class="flex items-end pb-1 text-[11px] text-base-content/45">留空表示清除已记录的修复版本</div>
+                        <div class="flex items-end pb-1 text-[0.6875em] text-base-content/45">留空表示清除已记录的修复版本</div>
                     </div>
 
                     <label class="block">
@@ -830,7 +830,7 @@ onMounted(() => search())
         <Dialog v-if="mergeOpen" v-model:open="mergeOpen" title="合并 BUG" description="把重复记录并入目标 BUG，可在归并记录中解除。">
             <template #content>
                 <div class="space-y-3 py-2">
-                    <p class="text-[12px] text-base-content/70">
+                    <p class="text-xs text-base-content/70">
                         源：<span :class="ADMIN_MONO">{{ mergeSource?.displayKey }}</span> {{ mergeSource?.title }}
                     </p>
                     <div>
@@ -877,7 +877,7 @@ onMounted(() => search())
         >
             <template #content>
                 <div class="space-y-3 py-2">
-                    <p class="text-[12px] text-base-content/70">
+                    <p class="text-xs text-base-content/70">
                         源：<span :class="ADMIN_MONO">{{ revertTarget?.displayKey }}</span> {{ revertTarget?.title }}
                     </p>
                     <label class="block">

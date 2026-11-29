@@ -2444,7 +2444,7 @@ onUnmounted(() => {
                 <button class="btn btn-sm btn-ghost btn-square" @click="zoomOut" :disabled="zoomScale <= 1">-</button>
                 <input
                     type="number"
-                    class="w-20 text-center rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="w-20 text-center rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     :value="zoomScale"
                     min="1"
                     max="32"
@@ -2458,7 +2458,7 @@ onUnmounted(() => {
                 <span class="text-xs text-base-content/70">{{ $t("script-color-tool.default_tolerance") }}</span>
                 <input
                     type="number"
-                    class="w-20 text-center rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="w-20 text-center rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     :value="defaultTolerance"
                     min="0"
                     max="255"
@@ -2552,7 +2552,7 @@ onUnmounted(() => {
                                 ></div>
                                 <div class="absolute left-0 top-0 opacity-50" :style="getPointBubbleContainerStyle(point)">
                                     <div
-                                        class="relative rounded-md bg-base-100 border border-base-300 shadow px-2 py-1 text-[10px] leading-tight whitespace-nowrap"
+                                        class="relative rounded-md bg-base-100 border border-base-300 shadow px-2 py-1 text-[0.625em] leading-tight whitespace-nowrap"
                                     >
                                         <div class="font-semibold" :class="getPointLabelColorClass(point)">#{{ index + 1 }}</div>
                                         <div class="text-base-content/80">{{ point.x }}, {{ point.y }}</div>
@@ -2637,7 +2637,7 @@ onUnmounted(() => {
                                             </div>
                                             <button
                                                 v-else
-                                                class="w-fit flex items-center gap-2 text-[10px] text-base-content/75 hover:text-base-content"
+                                                class="w-fit flex items-center gap-2 text-[0.625em] text-base-content/75 hover:text-base-content"
                                                 @click="beginEditPointCheckColor(row.point.id)"
                                             >
                                                 <span
@@ -2649,7 +2649,7 @@ onUnmounted(() => {
                                                 }}</span>
                                             </button>
                                             <div class="flex items-center gap-1">
-                                                <span class="text-[10px] text-base-content/60">{{
+                                                <span class="text-[0.625em] text-base-content/60">{{
                                                     $t("script-color-tool.tolerance")
                                                 }}</span>
                                                 <input
@@ -2746,13 +2746,13 @@ onUnmounted(() => {
                                             />
                                             <div class="leading-tight">
                                                 <div>{{ entry.color.hex }}</div>
-                                                <div class="text-[10px]">
+                                                <div class="text-[0.625em]">
                                                     <span class="text-base-content/60">{{ $t("script-color-tool.match") }}</span>
                                                     <span class="ml-1 font-semibold" :class="entry.match ? 'text-success' : 'text-error'">
                                                         {{ entry.match ? 1 : 0 }}
                                                     </span>
                                                 </div>
-                                                <div class="text-[10px]">
+                                                <div class="text-[0.625em]">
                                                     <div class="flex items-center gap-2">
                                                         <label class="flex items-center gap-1 text-base-content/70">
                                                             <input

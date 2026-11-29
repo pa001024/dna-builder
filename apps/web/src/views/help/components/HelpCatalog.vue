@@ -49,7 +49,7 @@ function play(id: string) {
         <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
             <header class="flex flex-col gap-4 border-b border-base-content/10 pb-5 xl:flex-row xl:items-end xl:justify-between">
                 <div>
-                    <div class="font-orbitron text-[10px] tracking-[0.3em] text-primary/80">DNA BUILDER · VIDEO GUIDE</div>
+                    <div class="font-orbitron text-[0.625em] tracking-[0.3em] text-primary/80">DNA BUILDER · VIDEO GUIDE</div>
                     <h1 class="mt-1 text-3xl font-bold leading-tight">{{ t("help.title") }}</h1>
                     <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-base-content/55">
                         {{ tr(L("像看剧一样了解每一项功能：选一集，按下播放，跟着镜头把操作走一遍。", "像看劇一樣了解每一項功能：選一集，按下播放，跟著鏡頭把操作走一遍。", "Learn every feature like a series: pick an episode, press play, and follow the camera through the workflow.", "機能をドラマのように学ぶ：エピソードを選び、再生して、カメラと一緒に操作を辿ります。", "기능을 시리즈처럼 배워 보세요: 에피소드를 고르고 재생하면 카메라를 따라 조작을 익힐 수 있습니다.", "Découvrez chaque fonction comme une série : choisissez un épisode, lancez la lecture et suivez la caméra.")) }}
@@ -58,13 +58,13 @@ function play(id: string) {
 
                 <div class="flex flex-col items-stretch gap-2 sm:items-end">
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="rounded-xs border border-base-content/12 bg-base-content/4 px-2 py-1 font-orbitron text-[10px] text-base-content/55">
+                        <span class="rounded-xs border border-base-content/12 bg-base-content/4 px-2 py-1 font-orbitron text-[0.625em] text-base-content/55">
                             {{ HELP_TUTORIALS.length }} {{ tr(L("集", "集", "EPISODES", "話", "편", "ÉPISODES")) }}
                         </span>
-                        <span class="rounded-xs border border-base-content/12 bg-base-content/4 px-2 py-1 font-orbitron text-[10px] text-base-content/55">
+                        <span class="rounded-xs border border-base-content/12 bg-base-content/4 px-2 py-1 font-orbitron text-[0.625em] text-base-content/55">
                             {{ formatDuration(totalDuration) }} {{ tr(L("总时长", "總時長", "TOTAL", "合計", "총 길이", "TOTAL")) }}
                         </span>
-                        <span class="rounded-xs border border-primary/25 bg-primary/8 px-2 py-1 text-[10px] text-primary/80">
+                        <span class="rounded-xs border border-primary/25 bg-primary/8 px-2 py-1 text-[0.625em] text-primary/80">
                             {{ tr(L("无需数据包", "無需資料包", "No data pack", "データ不要", "데이터 팩 불필요", "Sans pack de données")) }}
                         </span>
                     </div>
@@ -89,10 +89,10 @@ function play(id: string) {
                         <div class="rounded-xs border border-base-content/10 bg-base-100/55 p-3 backdrop-blur-sm">
                             <div class="mb-2 flex items-center justify-between">
                                 <span class="text-xs font-semibold">{{ tr(L("目录", "目錄", "CONTENTS", "目次", "목차", "SOMMAIRE")) }}</span>
-                                <span class="font-orbitron text-[10px] text-base-content/35">{{ filtered.length }}</span>
+                                <span class="font-orbitron text-[0.625em] text-base-content/35">{{ filtered.length }}</span>
                             </div>
                             <div v-for="group in visibleCategories" :key="group.category.id" class="mb-3 last:mb-0">
-                                <div class="mb-1 flex items-center gap-1.5 px-1 text-[9px] font-semibold tracking-[0.16em] text-base-content/35">
+                                <div class="mb-1 flex items-center gap-1.5 px-1 text-[0.5625em] font-semibold tracking-[0.16em] text-base-content/35">
                                     <Icon :icon="group.category.icon" class="size-3" />
                                     {{ tr(group.category.title) }}
                                 </div>
@@ -104,14 +104,14 @@ function play(id: string) {
                                     :style="{ '--row-accent': tutorial.accent }"
                                     @click="play(tutorial.id)"
                                 >
-                                    <span class="w-5 shrink-0 font-orbitron text-[9px] text-base-content/30">{{ tutorial.number }}</span>
-                                    <span class="min-w-0 flex-1 truncate text-[11px] text-base-content/65">{{ tr(tutorial.title) }}</span>
-                                    <span class="shrink-0 font-orbitron text-[8px] text-base-content/25">{{ formatDuration(durationOf(tutorial)) }}</span>
+                                    <span class="w-5 shrink-0 font-orbitron text-[0.5625em] text-base-content/30">{{ tutorial.number }}</span>
+                                    <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/65">{{ tr(tutorial.title) }}</span>
+                                    <span class="shrink-0 font-orbitron text-[0.5em] text-base-content/25">{{ formatDuration(durationOf(tutorial)) }}</span>
                                 </button>
                             </div>
                         </div>
 
-                        <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-3 text-[10px] leading-relaxed text-base-content/40">
+                        <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-3 text-[0.625em] leading-relaxed text-base-content/40">
                             <div class="mb-1 flex items-center gap-1.5 text-base-content/55">
                                 <Icon icon="ri:lightbulb-line" class="size-3.5 text-primary/70" />
                                 {{ tr(L("观看提示", "觀看提示", "HOW TO WATCH", "視聴のヒント", "시청 팁", "CONSEIL")) }}
@@ -133,7 +133,7 @@ function play(id: string) {
 
                         <div class="relative grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_290px]">
                             <div class="min-w-0">
-                                <div class="flex items-center gap-2 font-orbitron text-[9px] tracking-[0.24em] text-white/45">
+                                <div class="flex items-center gap-2 font-orbitron text-[0.5625em] tracking-[0.24em] text-white/45">
                                     <span class="size-1.5 bg-(--hero-accent)" />
                                     {{ tr(L("本集推荐", "本集推薦", "FEATURED EPISODE", "おすすめ", "추천 에피소드", "ÉPISODE À LA UNE")) }}
                                     <span class="text-white/25">/ EP {{ featured.number }}</span>
@@ -142,10 +142,10 @@ function play(id: string) {
                                 <p class="mt-2 max-w-xl text-sm leading-relaxed text-white/55">{{ tr(featured.summary) }}</p>
                                 <div class="mt-4 flex flex-wrap items-center gap-2">
                                     <PlatformTags :platforms="featured.platforms" />
-                                    <span class="rounded-xs border border-white/15 bg-white/5 px-2 py-0.5 font-orbitron text-[9px] text-white/55">
+                                    <span class="rounded-xs border border-white/15 bg-white/5 px-2 py-0.5 font-orbitron text-[0.5625em] text-white/55">
                                         {{ formatDuration(durationOf(featured)) }}
                                     </span>
-                                    <span class="rounded-xs border border-white/15 bg-white/5 px-2 py-0.5 font-orbitron text-[9px] text-white/55">
+                                    <span class="rounded-xs border border-white/15 bg-white/5 px-2 py-0.5 font-orbitron text-[0.5625em] text-white/55">
                                         {{ featured.scenes.length }} {{ tr(L("章", "章", "CH", "章", "장", "CH")) }}
                                     </span>
                                 </div>
@@ -194,10 +194,10 @@ function play(id: string) {
                                 </span>
                                 <div>
                                     <h2 class="text-sm font-semibold">{{ tr(group.category.title) }}</h2>
-                                    <p class="text-[10px] text-base-content/40">{{ tr(group.category.desc) }}</p>
+                                    <p class="text-[0.625em] text-base-content/40">{{ tr(group.category.desc) }}</p>
                                 </div>
                             </div>
-                            <span class="font-orbitron text-[10px] text-base-content/30">{{ group.tutorials.length }}</span>
+                            <span class="font-orbitron text-[0.625em] text-base-content/30">{{ group.tutorials.length }}</span>
                         </div>
                         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                             <TutorialCard v-for="tutorial in group.tutorials" :key="tutorial.id" :tutorial="tutorial" @play="play(tutorial.id)" />
@@ -215,7 +215,7 @@ function play(id: string) {
                         <button type="button" class="btn btn-sm" @click="query = ''">{{ tr(L("清空搜索", "清除搜尋", "Clear search", "検索をクリア", "검색 지우기", "Effacer")) }}</button>
                     </div>
 
-                    <footer class="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-base-content/10 pt-4 text-[10px] text-base-content/35">
+                    <footer class="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-base-content/10 pt-4 text-[0.625em] text-base-content/35">
                         <span>DNA BUILDER · {{ tr(L("使用指南", "使用指南", "Video Guide", "ビデオガイド", "비디오 가이드", "Guide vidéo")) }}</span>
                         <span>{{ tr(L("帮助内容随版本更新", "幫助內容隨版本更新", "Content updated with each release", "内容はバージョンごとに更新", "콘텐츠는 버전에 따라 갱신", "Contenu mis à jour à chaque version")) }}</span>
                     </footer>

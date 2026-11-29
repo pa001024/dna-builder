@@ -230,9 +230,9 @@ onBeforeUnmount(() => {
                 <div class="text-xs text-base-content/70">{{ $t("char-build.drag_field_hint") }}</div>
             </template>
             <div
-                class="flex flex-col group cursor-grab active:cursor-grabbing select-none hover:bg-base-200/40 rounded-xs p-2"
+                class="flex flex-col group cursor-grab active:cursor-grabbing select-none rounded-xs border-b border-base-content/6 px-2 py-1.5 transition-colors duration-150 hover:bg-base-content/5"
                 :class="{
-                    'shadow-md shadow-primary/50 outline-2 outline-primary/60': isIdentifierUsed(field.名称),
+                    'border-transparent bg-primary/10 outline outline-primary/60': isIdentifierUsed(field.名称),
                 }"
                 @pointerdown="startFieldDrag(field, $event)"
                 @dblclick="handleFieldDblClick(field)"
@@ -240,7 +240,7 @@ onBeforeUnmount(() => {
             >
                 <div class="flex justify-between items-center gap-4">
                     <div>{{ $t(field.名称) }}</div>
-                    <div class="font-medium text-primary">
+                    <div class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ formatSkillProp(field.名称, field) }}
                     </div>
                 </div>

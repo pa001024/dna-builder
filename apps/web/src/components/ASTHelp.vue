@@ -518,7 +518,7 @@ const AstTreeRenderer = defineComponent({
     },
     render() {
         const node = this.node
-        return h("div", { class: "text-[13px] leading-relaxed whitespace-pre-wrap" }, node ?? "")
+        return h("div", { class: "text-sm leading-relaxed whitespace-pre-wrap" }, node ?? "")
     },
 })
 
@@ -555,7 +555,7 @@ const badgeColors: Record<string, string> = {
                 <Icon icon="ri:function-line" class="h-5 w-5" />
             </div>
             <div class="min-w-0">
-                <p class="text-[10px] font-semibold tracking-[0.3em] text-base-content/55 uppercase">AST</p>
+                <p class="text-[0.625em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">AST</p>
                 <h3 class="text-base font-bold leading-tight text-base-content">{{ $t("ast-help.title") }}</h3>
                 <p class="truncate text-xs text-base-content/50">
                     {{ $t("ast-help.syntaxDesc") }}
@@ -580,7 +580,7 @@ const badgeColors: Record<string, string> = {
                 <!-- 表达式语法 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="SYNTAX" :title="$t('ast-help.syntaxTitle')" />
-                    <div class="space-y-1.5 text-[13px] leading-relaxed text-base-content/70">
+                    <div class="space-y-1.5 text-sm leading-relaxed text-base-content/70">
                         <p v-for="itemKey in syntaxItems" :key="itemKey" class="flex items-start gap-2">
                             <span class="mt-0.5 inline-flex h-1.5 w-1.5 shrink-0 rounded-full" :class="syntaxDotColors[itemKey]" />
                             <span>
@@ -632,7 +632,7 @@ const badgeColors: Record<string, string> = {
                         <span class="ml-auto truncate text-xs text-base-content/45">{{ attrContextHint }}</span>
                     </div>
                     <div v-for="group in attributeGroups" :key="group.key" class="mt-2.5">
-                        <div class="mb-1 text-[11px] tracking-wide text-base-content/55">{{ group.title }}</div>
+                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ group.title }}</div>
                         <div class="flex flex-wrap gap-1.5">
                             <button
                                 v-for="item in group.items"
@@ -646,7 +646,7 @@ const badgeColors: Record<string, string> = {
                         </div>
                     </div>
                     <div class="mt-2.5">
-                        <div class="mb-1 text-[11px] tracking-wide text-base-content/55">
+                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">
                             {{ $t("ast-help.readonly_aggregate_title") }}
                         </div>
                         <div class="flex flex-wrap gap-1.5">
@@ -658,7 +658,7 @@ const badgeColors: Record<string, string> = {
                                 {{ item.name }} · {{ item.note }}
                             </span>
                         </div>
-                        <p class="mt-1 text-[11px] text-base-content/45">{{ $t("ast-help.readonly_aggregate_hint") }}</p>
+                        <p class="mt-1 text-[0.6875em] text-base-content/45">{{ $t("ast-help.readonly_aggregate_hint") }}</p>
                     </div>
                 </section>
 
@@ -672,7 +672,7 @@ const badgeColors: Record<string, string> = {
                             class="group flex w-full items-center justify-between gap-3 rounded-xs border border-transparent bg-base-content/3 px-3 py-2 text-left transition-all duration-200 hover:border-primary/40 hover:bg-primary/5"
                             @click="insertAtCursor(ex.expr)"
                         >
-                            <span class="truncate text-[13px] text-base-content/80">{{ ex.label }}</span>
+                            <span class="truncate text-sm text-base-content/80">{{ ex.label }}</span>
                             <span class="shrink-0 text-xs text-primary select-all group-hover:text-primary/80">{{ ex.expr }}</span>
                             <Icon
                                 icon="ri:add-line"
@@ -692,7 +692,7 @@ const badgeColors: Record<string, string> = {
                             class="group flex w-full items-center justify-between gap-3 rounded-xs border border-transparent bg-base-content/3 px-3 py-1.5 text-left transition-all duration-200 hover:border-primary/40 hover:bg-primary/5"
                             @click="insertAtCursor(label)"
                         >
-                            <span class="truncate text-[13px] text-base-content/80">{{ label }}</span>
+                            <span class="truncate text-sm text-base-content/80">{{ label }}</span>
                             <span class="shrink-0 text-xs text-primary select-all">{{ expr }}</span>
                         </button>
                     </div>

@@ -49,7 +49,7 @@ const inputSizeClass = computed(() => {
         case "xs":
             return "text-xs"
         case "sm":
-            return "text-[13px]"
+            return "text-sm"
         case "lg":
             return "text-base"
         case "xl":

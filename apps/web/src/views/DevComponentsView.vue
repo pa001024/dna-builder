@@ -56,7 +56,7 @@ function previewTheme(name: string) {
                     aria-hidden="true"
                 />
                 <div class="relative">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Component Lab
                     </p>
@@ -107,7 +107,7 @@ function previewTheme(name: string) {
                     <!-- Combobox：单独 vs 放进 tabs-box（ModEditer 的真实用法） -->
                     <div class="flex flex-wrap items-end gap-3 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <div class="flex flex-col gap-1">
-                            <span class="text-[10px] text-base-content/45">Combobox（独立）</span>
+                            <span class="text-[0.625em] text-base-content/45">Combobox（独立）</span>
                             <Combobox v-model="comboValue" class="w-40" placeholder="搜索属性/描述" :options="comboOptions" />
                         </div>
                     </div>
@@ -183,15 +183,15 @@ function previewTheme(name: string) {
                 <SectionHeader no-animate compact kicker="FORM" title="输入控件" :count="12" />
                 <div class="grid gap-4 sm:grid-cols-2">
                     <label class="flex flex-col gap-1.5">
-                        <span class="text-[11px] tracking-wide text-base-content/55">文本输入</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">文本输入</span>
                         <input v-model="inputText" class="input" placeholder="请输入名称" />
                     </label>
                     <label class="flex flex-col gap-1.5">
-                        <span class="text-[11px] tracking-wide text-base-content/55">数值输入</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">数值输入</span>
                         <input v-model.number="inputNumber" type="number" step="0.1" class="input font-mono tabular-nums" />
                     </label>
                     <label class="flex flex-col gap-1.5">
-                        <span class="text-[11px] tracking-wide text-base-content/55">下拉选择</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">下拉选择</span>
                         <select v-model="selectValue" class="select">
                             <option value="a">选项 A</option>
                             <option value="b">选项 B</option>
@@ -199,29 +199,29 @@ function previewTheme(name: string) {
                         </select>
                     </label>
                     <label class="flex flex-col gap-1.5">
-                        <span class="text-[11px] tracking-wide text-base-content/55">禁用输入</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">禁用输入</span>
                         <input class="input" disabled value="不可编辑" />
                     </label>
                     <label class="flex flex-col gap-1.5">
-                        <span class="text-[11px] tracking-wide text-base-content/55">带框输入（input-bordered · 纸面小卡）</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">带框输入（input-bordered · 纸面小卡）</span>
                         <input class="input input-bordered" placeholder="搜索 MOD / 关键词" />
                     </label>
                     <label class="flex flex-col gap-1.5">
-                        <span class="text-[11px] tracking-wide text-base-content/55">搜索框（参考 GameModStore）</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">搜索框（参考 GameModStore）</span>
                         <label class="flex w-full items-center gap-1 rounded-xs border border-base-content/10 bg-base-content/5 px-2 py-1.5 text-xs backdrop-blur-xs">
                             <Icon icon="ri:search-line" class="size-4 shrink-0 opacity-50" />
                             <input type="text" placeholder="搜索 MOD" class="min-w-0 grow bg-transparent outline-none" />
                         </label>
                     </label>
                     <label class="flex flex-col gap-1.5 sm:col-span-2">
-                        <span class="text-[11px] tracking-wide text-base-content/55">多行文本</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">多行文本</span>
                         <textarea v-model="textareaText" class="textarea" rows="2" />
                     </label>
                     <!-- 常用场景：设置行 -->
                     <div class="flex items-center justify-between gap-3 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 sm:col-span-2">
                         <div>
                             <p class="text-xs font-medium">显示 ID</p>
-                            <p class="text-[11px] text-base-content/45">列表与详情里的实体编号</p>
+                            <p class="text-[0.6875em] text-base-content/45">列表与详情里的实体编号</p>
                         </div>
                         <input v-model="toggleOn" type="checkbox" class="toggle toggle-sm toggle-primary" />
                     </div>
@@ -237,12 +237,12 @@ function previewTheme(name: string) {
                         </label>
                     </div>
                     <div class="space-y-1.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <div class="flex items-center justify-between text-[11px] text-base-content/55">
+                        <div class="flex items-center justify-between text-[0.6875em] text-base-content/55">
                             <span>滑杆</span>
                             <span class="font-orbitron font-semibold text-primary tabular-nums">{{ rangeValue }}</span>
                         </div>
                         <input v-model.number="rangeValue" type="range" max="100" class="range range-xs range-primary" />
-                        <div class="flex flex-wrap items-center gap-3 text-[10px] text-base-content/45">
+                        <div class="flex flex-wrap items-center gap-3 text-[0.625em] text-base-content/45">
                             <span class="flex items-center gap-1.5">sm<input type="range" max="100" value="35" class="range range-sm range-primary" /></span>
                             <span class="flex items-center gap-1.5">success<input type="range" max="100" value="70" class="range range-xs range-success" /></span>
                             <span class="flex items-center gap-1.5">disabled<input type="range" max="100" value="50" class="range range-xs" disabled /></span>
@@ -261,11 +261,11 @@ function previewTheme(name: string) {
                 <div class="grid gap-3 sm:grid-cols-3">
                     <div class="card"><div class="card-body">
                         <h3 class="card-title text-sm">外层卡</h3>
-                        <p class="text-[11px] text-base-content/55">bg-base-100/60 + 细边框 + 毛玻璃</p>
+                        <p class="text-[0.6875em] text-base-content/55">bg-base-100/60 + 细边框 + 毛玻璃</p>
                     </div></div>
                     <div class="card"><div class="card-body">
                         <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                            <p class="text-[11px] text-base-content/55">内层小卡：bg-base-content/3</p>
+                            <p class="text-[0.6875em] text-base-content/55">内层小卡：bg-base-content/3</p>
                         </div>
                         <div class="mt-2 flex items-center justify-between rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 text-xs">
                             <span class="text-base-content/55">攻击</span><span class="font-orbitron font-semibold text-primary">1234</span>
@@ -406,7 +406,7 @@ function previewTheme(name: string) {
                             placeholder="搜索名称 / 拼音 / ID"
                             class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pr-12 pl-7 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                         />
-                        <span class="pointer-events-none absolute top-1/2 right-0 -translate-y-1/2 font-mono text-[11px] text-base-content/40 tabular-nums">24</span>
+                        <span class="pointer-events-none absolute top-1/2 right-0 -translate-y-1/2 font-mono text-[0.6875em] text-base-content/40 tabular-nums">24</span>
                     </div>
                     <!-- 主从列表项 -->
                     <div class="space-y-2">
@@ -416,7 +416,7 @@ function previewTheme(name: string) {
                                 <div class="size-9 shrink-0 rounded-xs bg-linear-15 from-purple-900/80 to-purple-100/80" />
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate text-sm font-semibold text-primary">选中列表项</p>
-                                    <p class="text-[11px] text-base-content/55">主色竖条 + primary/10 底色</p>
+                                    <p class="text-[0.6875em] text-base-content/55">主色竖条 + primary/10 底色</p>
                                 </div>
                                 <CopyID :id="200045" />
                             </div>
@@ -426,7 +426,7 @@ function previewTheme(name: string) {
                                 <div class="size-9 shrink-0 rounded-xs bg-linear-15 from-gray-900/80 to-gray-100/80" />
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate text-sm font-semibold">普通列表项</p>
-                                    <p class="text-[11px] text-base-content/55">悬停上浮 + 主色边框</p>
+                                    <p class="text-[0.6875em] text-base-content/55">悬停上浮 + 主色边框</p>
                                 </div>
                                 <CopyID :id="200046" />
                             </div>
@@ -462,7 +462,7 @@ function previewTheme(name: string) {
                             <li>详情</li>
                         </ul>
                     </div>
-                    <ul class="steps steps-horizontal w-full text-[11px]">
+                    <ul class="steps steps-horizontal w-full text-[0.6875em]">
                         <li class="step step-primary">选择数据</li>
                         <li class="step step-primary">配置构筑</li>
                         <li class="step">导出分享</li>
@@ -489,14 +489,14 @@ function previewTheme(name: string) {
                             <button class="btn join-item btn-sm">月</button>
                         </div>
                     </div>
-                    <footer class="footer footer-horizontal rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2 text-[11px] text-base-content/55 sm:footer-horizontal">
+                    <footer class="footer footer-horizontal rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2 text-[0.6875em] text-base-content/55 sm:footer-horizontal">
                         <nav>
-                            <h6 class="footer-title text-[10px] opacity-60">资源</h6>
+                            <h6 class="footer-title text-[0.625em] opacity-60">资源</h6>
                             <a class="link link-hover">关于</a>
                             <a class="link link-hover">更新日志</a>
                         </nav>
                         <nav>
-                            <h6 class="footer-title text-[10px] opacity-60">社区</h6>
+                            <h6 class="footer-title text-[0.625em] opacity-60">社区</h6>
                             <a class="link link-hover">GitHub</a>
                         </nav>
                         <aside><p>dob-ui footer</p></aside>
@@ -510,31 +510,31 @@ function previewTheme(name: string) {
                 <div class="space-y-3">
                     <div class="stats stats-horizontal w-full rounded-xs border border-base-content/10 bg-base-content/3">
                         <div class="stat">
-                            <div class="stat-title text-[11px]">角色</div>
+                            <div class="stat-title text-[0.6875em]">角色</div>
                             <div class="stat-value font-orbitron text-lg text-primary">24</div>
-                            <div class="stat-desc text-[10px]">全部属性</div>
+                            <div class="stat-desc text-[0.625em]">全部属性</div>
                         </div>
                         <div class="stat">
-                            <div class="stat-title text-[11px]">武器</div>
+                            <div class="stat-title text-[0.6875em]">武器</div>
                             <div class="stat-value font-orbitron text-lg text-primary">96</div>
-                            <div class="stat-desc text-[10px]">含限定</div>
+                            <div class="stat-desc text-[0.625em]">含限定</div>
                         </div>
                         <div class="stat">
-                            <div class="stat-title text-[11px]">魔之楔</div>
+                            <div class="stat-title text-[0.6875em]">魔之楔</div>
                             <div class="stat-value font-orbitron text-lg text-primary">312</div>
-                            <div class="stat-desc text-[10px]">已收录</div>
+                            <div class="stat-desc text-[0.625em]">已收录</div>
                         </div>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <ul class="timeline timeline-vertical timeline-compact">
                             <li>
-                                <div class="timeline-start text-[10px] text-base-content/45">v1.4</div>
+                                <div class="timeline-start text-[0.625em] text-base-content/45">v1.4</div>
                                 <div class="timeline-middle status status-primary" />
                                 <div class="timeline-end ml-2 text-xs">新增角色数据</div>
                                 <hr class="bg-base-content/15" />
                             </li>
                             <li>
-                                <div class="timeline-start text-[10px] text-base-content/45">v1.3</div>
+                                <div class="timeline-start text-[0.625em] text-base-content/45">v1.3</div>
                                 <div class="timeline-middle status status-primary" />
                                 <div class="timeline-end ml-2 text-xs">伤害计算重构</div>
                             </li>
@@ -579,24 +579,24 @@ function previewTheme(name: string) {
                 <SectionHeader no-animate compact kicker="MISC" title="其他组件" :count="12" />
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div class="flex flex-wrap items-center gap-3 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[11px] text-base-content/55">swap</span>
+                        <span class="text-[0.6875em] text-base-content/55">swap</span>
                         <label class="swap swap-rotate">
                             <input type="checkbox" />
                             <span class="swap-on text-xs">ON</span>
                             <span class="swap-off text-xs">OFF</span>
                         </label>
-                        <span class="text-[11px] text-base-content/55">radial</span>
+                        <span class="text-[0.6875em] text-base-content/55">radial</span>
                         <div class="radial-progress text-primary" style="--value: 70; --size: 2.5rem; --thickness: 3px" role="progressbar">70%</div>
-                        <span class="text-[11px] text-base-content/55">countdown</span>
+                        <span class="text-[0.6875em] text-base-content/55">countdown</span>
                         <span class="countdown font-mono text-lg text-primary">
                             <span :style="{ '--value': 42 }">{{ 42 }}</span>
                         </span>
                     </div>
                     <div class="flex flex-wrap items-center gap-3 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[11px] text-base-content/55">mask</span>
+                        <span class="text-[0.6875em] text-base-content/55">mask</span>
                         <div class="mask mask-circle size-8 bg-primary" />
                         <div class="mask mask-squircle size-8 bg-secondary" />
-                        <span class="text-[11px] text-base-content/55">otp（span 在前、input 在最后）</span>
+                        <span class="text-[0.6875em] text-base-content/55">otp（span 在前、input 在最后）</span>
                         <div class="flex flex-wrap items-center gap-3">
                             <label class="otp otp-xs">
                                 <span></span><span></span><span></span><span></span>
@@ -613,12 +613,12 @@ function previewTheme(name: string) {
                         </div>
                     </div>
                     <div class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[11px] text-base-content/55">file-input / fieldset / list</span>
+                        <span class="text-[0.6875em] text-base-content/55">file-input / fieldset / list</span>
                         <input type="file" class="file-input file-input-sm w-full" />
                         <fieldset class="fieldset">
                             <legend class="fieldset-legend text-xs">fieldset</legend>
                             <input class="input input-sm" placeholder="字段" />
-                            <p class="label text-[10px]">说明文字</p>
+                            <p class="label text-[0.625em]">说明文字</p>
                         </fieldset>
                         <ul class="list rounded-xs border border-base-content/10">
                             <li class="list-row text-xs">
@@ -628,7 +628,7 @@ function previewTheme(name: string) {
                         </ul>
                     </div>
                     <div class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[11px] text-base-content/55">skeleton / status / link / kbd</span>
+                        <span class="text-[0.6875em] text-base-content/55">skeleton / status / link / kbd</span>
                         <div class="skeleton h-3 w-full" />
                         <div class="skeleton h-3 w-2/3" />
                         <div class="flex items-center gap-2 text-xs">
@@ -639,12 +639,12 @@ function previewTheme(name: string) {
                         </div>
                     </div>
                     <div class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 sm:col-span-2">
-                        <span class="text-[11px] text-base-content/55">alert 变体 / validation</span>
+                        <span class="text-[0.6875em] text-base-content/55">alert 变体 / validation</span>
                         <div class="alert alert-outline alert-info"><span>outline 提示条</span></div>
                         <div class="alert alert-soft alert-warning"><span>soft 提示条</span></div>
                         <label class="flex flex-col gap-1">
                             <input class="input validator" placeholder="请输入 URL" type="url" required />
-                            <span class="text-[10px] text-error">validator 错误提示</span>
+                            <span class="text-[0.625em] text-error">validator 错误提示</span>
                         </label>
                     </div>
                 </div>
@@ -655,7 +655,7 @@ function previewTheme(name: string) {
                 <SectionHeader no-animate compact kicker="EXPERIMENTAL" title="冷门 / 装饰组件" :count="10" />
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[11px] text-base-content/55">rating</span>
+                        <span class="text-[0.6875em] text-base-content/55">rating</span>
                         <div class="rating rating-sm">
                             <input type="radio" name="lab-rating" class="mask mask-star-2 bg-warning" aria-label="1" />
                             <input type="radio" name="lab-rating" class="mask mask-star-2 bg-warning" aria-label="2" checked />
@@ -663,7 +663,7 @@ function previewTheme(name: string) {
                             <input type="radio" name="lab-rating" class="mask mask-star-2 bg-warning" aria-label="4" />
                             <input type="radio" name="lab-rating" class="mask mask-star-2 bg-warning" aria-label="5" />
                         </div>
-                        <span class="text-[11px] text-base-content/55">fab（悬浮操作按钮）</span>
+                        <span class="text-[0.6875em] text-base-content/55">fab（悬浮操作按钮）</span>
                         <div class="relative h-16 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/5">
                             <div class="fab" style="position: absolute">
                                 <button class="btn btn-sm btn-primary" aria-label="add"><Icon icon="ri:add-line" class="size-4" /></button>
@@ -671,7 +671,7 @@ function previewTheme(name: string) {
                         </div>
                     </div>
                     <div class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[11px] text-base-content/55">diff</span>
+                        <span class="text-[0.6875em] text-base-content/55">diff</span>
                         <div class="diff aspect-video overflow-hidden rounded-xs">
                             <div class="diff-item-1">
                                 <div class="grid h-full place-items-center bg-primary text-xs text-primary-content">改动前</div>
@@ -683,12 +683,12 @@ function previewTheme(name: string) {
                         </div>
                     </div>
                     <div class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[11px] text-base-content/55">hero / mockup-window</span>
+                        <span class="text-[0.6875em] text-base-content/55">hero / mockup-window</span>
                         <div class="hero rounded-xs border border-base-content/10 bg-base-content/5">
                             <div class="hero-content p-4 text-center">
                                 <div>
                                     <p class="text-xs font-semibold">hero 标题</p>
-                                    <p class="text-[10px] text-base-content/50">副标题说明</p>
+                                    <p class="text-[0.625em] text-base-content/50">副标题说明</p>
                                 </div>
                             </div>
                         </div>
@@ -697,19 +697,19 @@ function previewTheme(name: string) {
                         </div>
                     </div>
                     <div class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[11px] text-base-content/55">aura / hover-3d / theme-controller</span>
+                        <span class="text-[0.6875em] text-base-content/55">aura / hover-3d / theme-controller</span>
                         <div class="flex flex-wrap items-center gap-3">
                             <span class="aura text-primary"><button class="btn btn-sm">aura</button></span>
                             <span class="aura aura-glow text-secondary"><button class="btn btn-xs">glow</button></span>
                             <span class="aura aura-holo aura-sm"><button class="btn btn-xs">holo</button></span>
                             <div class="hover-3d">
-                                <div class="grid size-16 place-items-center rounded-xs border border-base-content/10 bg-base-content/5 text-[10px]">hover-3d</div>
+                                <div class="grid size-16 place-items-center rounded-xs border border-base-content/10 bg-base-content/5 text-[0.625em]">hover-3d</div>
                             </div>
-                            <label class="flex items-center gap-1 text-[11px]">
+                            <label class="flex items-center gap-1 text-[0.6875em]">
                                 <input type="radio" name="lab-theme" class="theme-controller radio radio-xs" value="ez" disabled />theme
                             </label>
                         </div>
-                        <span class="text-[11px] text-base-content/55">toast（静态展示，多条堆叠 + 手动关闭）</span>
+                        <span class="text-[0.6875em] text-base-content/55">toast（静态展示，多条堆叠 + 手动关闭）</span>
                         <div class="toast flex-col gap-2" style="position: static">
                             <div class="alert alert-success text-sm"><span>toast 通知</span></div>
                             <div class="alert alert-error max-w-md text-sm">
@@ -728,11 +728,11 @@ function previewTheme(name: string) {
                 <h3 class="text-base font-semibold">编辑构筑</h3>
                 <div class="mt-3 space-y-3">
                     <label class="flex flex-col gap-1.5">
-                        <span class="text-[11px] tracking-wide text-base-content/55">名称</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">名称</span>
                         <input v-model="formName" class="input" />
                     </label>
                     <label class="flex flex-col gap-1.5">
-                        <span class="text-[11px] tracking-wide text-base-content/55">等级</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">等级</span>
                         <input v-model.number="formLevel" type="number" class="input font-mono tabular-nums" />
                     </label>
                     <div class="flex items-center justify-between rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">

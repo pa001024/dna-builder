@@ -194,15 +194,18 @@ impl<'a> BuildContext<'a> {
         let def = match final_def {
             Some(value) => value,
             None => {
+                // 无视防御比例钳制到 [0,1]：超过 100% 时防御降为负数，减伤率变负
+                // 导致防御乘区跌破 1，出现负收益（合并后的技能口径同样钳制）
                 let ignore = if is_skill {
                     attrs.get("技能无视防御").copied().unwrap_or(0.0)
                         + attrs.get("无视防御").copied().unwrap_or(0.0)
                 } else {
                     attrs.get("无视防御").copied().unwrap_or(0.0)
                 };
-                self.enemy.defense * (1.0 - ignore)
+                self.enemy.defense * (1.0 - ignore.clamp(0.0, 1.0))
             }
-        };
+        }
+        .max(0.0);
         let damage_reduce = def / (300.0 + def - level_diff * 10.0);
         let multiplier = (1.0 - damage_reduce) * self.level_reduce_rate(enemy_level);
         multiplier.clamp(0.0, 1.0)

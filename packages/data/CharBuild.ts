@@ -1,6 +1,7 @@
 import { groupBy } from "lodash-es"
 import { type ASTNode, parseAST } from "./ast"
 import { ATTR_LIMITS, CAPPED_SKILL_ATTRS } from "./attr-limits"
+import { OWNER_NAMESPACE } from "./buffNamespaces"
 import type { CharBuildSettingsInput } from "./CharBuildHelper"
 import { type CharSkillLevels, normalizeCharSkillLevels, resolveCharSkillLevel } from "./charSettings"
 import type { AbstractMod, Buff, DmgType, HpType, Skill, WeaponSkill } from "./data-types"
@@ -2598,6 +2599,8 @@ export class CharBuild {
                     const skill = this.resolveSkillContext(namespace)
                     if (skill) node.skillContext = skill
                     else if (
+                        // `持有者` 是装备来源占位命名空间：派生期才会绑定持有者，未绑定求值为 0
+                        namespace !== OWNER_NAMESPACE &&
                         !weaponNamespaces.has(namespace) &&
                         !this.isTeamNamespace(namespace) &&
                         !this.isTeamSkillNamespace(namespace) &&
@@ -3032,7 +3035,9 @@ export class CharBuild {
         const charLevel = this.char.等级 || 80
 
         const levelDiff = Math.max(0, Math.min(20, Math.min(80, enemyLevel) - charLevel))
-        const def = finalDef ?? this.enemy.def * (1 - (isSkill ? attrs.技能无视防御 + attrs.无视防御 : attrs.无视防御))
+        // 无视防御比例钳制到 [0,1]：超过 100% 时防御降为负数，减伤率变负导致防御乘区跌破 1，出现负收益
+        const ignoreRatio = Math.max(0, Math.min(1, isSkill ? attrs.技能无视防御 + attrs.无视防御 : attrs.无视防御))
+        const def = Math.max(0, finalDef ?? this.enemy.def * (1 - ignoreRatio))
         const dmgReduce = def / (300 + def - levelDiff * 10) // 减伤率
         const defenseMultiplier = (1 - dmgReduce) * this.calculateLevelReduceRate(enemyLevel)
         return Math.max(0, Math.min(1, defenseMultiplier))

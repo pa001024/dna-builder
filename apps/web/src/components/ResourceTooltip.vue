@@ -24,7 +24,7 @@ const iconUrl = computed(() => getRewardIconUrl("Resource", props.resource.id))
         >
             <img :src="iconUrl" :alt="resource.name" class="size-12 object-contain" />
             <span
-                class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-base-100"
+                class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625em] font-semibold uppercase tracking-[0.18em] text-base-100"
             >
                 RESOURCE
             </span>
@@ -34,16 +34,16 @@ const iconUrl = computed(() => getRewardIconUrl("Resource", props.resource.id))
                 <SRouterLink :to="link" class="cursor-pointer hover:underline">{{ gt(resource.name) }}</SRouterLink>
             </div>
             <div v-if="resource.desc" class="text-xs leading-relaxed text-base-content/70">{{ gt(resource.desc) }}</div>
-            <div v-if="resource.desc2" class="text-[11px] leading-relaxed whitespace-pre-wrap text-base-content/45">
+            <div v-if="resource.desc2" class="text-[0.6875em] leading-relaxed whitespace-pre-wrap text-base-content/45">
                 {{ gt(resource.desc2) }}
             </div>
             <div v-if="resource.access?.length">
-                <div class="mb-1 text-[11px] text-base-content/45">{{ $t("resource.source") }}</div>
+                <div class="mb-1 text-[0.6875em] text-base-content/45">{{ $t("resource.source") }}</div>
                 <div class="flex flex-wrap gap-1">
                     <span
                         v-for="item in resource.access"
                         :key="item"
-                        class="rounded-xs bg-base-content/8 px-1.5 py-0.5 text-[11px] text-base-content/70"
+                        class="rounded-xs bg-base-content/8 px-1.5 py-0.5 text-[0.6875em] text-base-content/70"
                     >
                         {{ gt(item) }}
                     </span>

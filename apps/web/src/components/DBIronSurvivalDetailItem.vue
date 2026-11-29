@@ -312,7 +312,7 @@ const rewardRowDetails = computed(() => {
                             <span class="text-xs text-base-content/70">{{ $t("db-iron-survival-detail.compound") }}</span>
                             <input v-model="useCompoundReward" type="checkbox" class="checkbox checkbox-xs" />
                         </label>
-                        <span class="text-[11px] text-base-content/55">
+                        <span class="text-[0.6875em] text-base-content/55">
                             Lv.{{ ironSurvivalStartMonsterLevel }}
                             ~ Lv.{{ ironSurvivalEndMonsterLevel }}
                         </span>
@@ -327,7 +327,7 @@ const rewardRowDetails = computed(() => {
 
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="REWARD TABLE" title="等级奖励表" />
-            <p class="mb-2 text-[11px] tracking-wide text-base-content/55">可获取小于等于当前等级的所有奖励</p>
+            <p class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">可获取小于等于当前等级的所有奖励</p>
             <div class="space-y-2">
                 <div
                     v-for="row in rewardRowDetails"
@@ -336,7 +336,7 @@ const rewardRowDetails = computed(() => {
                 >
                     <div class="min-w-0 shrink-0">
                         <div class="flex items-baseline gap-1 text-sm">
-                            <span class="font-orbitron text-[13px] font-semibold text-primary">Lv. {{ row.threshold }}</span>
+                            <span class="font-orbitron text-[0.8125em] font-semibold text-primary">Lv. {{ row.threshold }}</span>
                             <CopyID :id="row.rewardId" />
                         </div>
                         <RewardItem v-if="row.reward" :reward="row.reward" />
@@ -392,11 +392,11 @@ const rewardRowDetails = computed(() => {
                     class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                 >
                     <div class="mb-2 flex flex-wrap items-center gap-2 text-sm">
-                        <span class="font-orbitron text-[13px] font-semibold text-primary">Lv. {{ dropRow.level }}</span>
-                        <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[11px] text-base-content/55">
+                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary">Lv. {{ dropRow.level }}</span>
+                        <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/55">
                             概率 {{ dropRow.probability / 100 }}%
                         </span>
-                        <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[11px] text-base-content/55">
+                        <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/55">
                             概率提升 {{ dropRow.probabilityUp / 100 }}%
                         </span>
                         <CopyID :id="dropRow.rewardId" />

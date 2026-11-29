@@ -243,7 +243,7 @@ const talentBranch = computed(() => {
                     </ImageFallback>
                 </div>
                 <div class="min-w-0">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Rouge Pro File
                     </p>
@@ -256,7 +256,7 @@ const talentBranch = computed(() => {
                         </SRouterLink>
                         <CopyID :id="item.id" />
                     </div>
-                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-base-content/55">
+                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.6875em] text-base-content/55">
                         <span v-if="groupName" class="rounded-xs border border-base-content/15 px-1.5 py-0.5">{{ gt(groupName) }}</span>
                         <span v-if="talentBranch" class="rounded-xs border border-base-content/15 px-1.5 py-0.5">{{
                             gt(talentBranch.name)
@@ -419,7 +419,7 @@ const talentBranch = computed(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.max_level") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.maxLevel }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.maxLevel }}</span>
                 </div>
                 <div
                     v-if="'weight' in item"
@@ -428,14 +428,14 @@ const talentBranch = computed(() => {
                     <span class="text-xs text-base-content/60">{{
                         $t(kind === "room" ? "db-rouge-detail.room_weight" : "common.weight")
                     }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.weight }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.weight }}</span>
                 </div>
                 <div
                     v-if="'endPoints' in item && (item.endPoints as number[]).length"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.points") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         (item.endPoints as number[]).join(" / ")
                     }}</span>
                 </div>
@@ -444,14 +444,14 @@ const talentBranch = computed(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.upgrade_cost") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.point }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.point }}</span>
                 </div>
                 <div
                     v-if="'modEquip' in item && item.modEquip"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.equip_slot") }}</span>
-                    <span class="shrink-0 truncate font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 truncate font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         getModEquipName(item.modEquip)
                     }}</span>
                 </div>
@@ -460,28 +460,28 @@ const talentBranch = computed(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ gt("提灯") }} Mod</span>
-                    <span class="shrink-0 truncate font-orbitron text-[13px] font-semibold text-primary">{{ item.mod }}</span>
+                    <span class="shrink-0 truncate font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.mod }}</span>
                 </div>
                 <div
                     v-if="'globalPassiveId' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.global_passive") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.globalPassiveId }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.globalPassiveId }}</span>
                 </div>
                 <div
                     v-if="'startHeat' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.initial_dive_depth") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.startHeat }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.startHeat }}</span>
                 </div>
                 <div
                     v-if="'collectionList' in item && (item.collectionList as number[]).length"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.collect_items") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         (item.collectionList as number[]).join(", ")
                     }}</span>
                 </div>
@@ -490,7 +490,7 @@ const talentBranch = computed(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.shop_npc") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         (item.shopNpcList as number[]).join(", ")
                     }}</span>
                 </div>
@@ -499,7 +499,7 @@ const talentBranch = computed(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.event_area") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         (item.eventAreaList as number[]).join(", ")
                     }}</span>
                 </div>
@@ -508,21 +508,21 @@ const talentBranch = computed(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.area") }}</span>
-                    <span class="shrink-0 truncate font-orbitron text-[13px] font-semibold text-primary">{{ item.area }}</span>
+                    <span class="shrink-0 truncate font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.area }}</span>
                 </div>
                 <div
                     v-if="'eventSubId' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.event_sub_id") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.eventSubId }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.eventSubId }}</span>
                 </div>
                 <div
                     v-if="'difficultyId' in item && (item.difficultyId as number[]).length"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.difficulty_id") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         (item.difficultyId as number[]).join(", ")
                     }}</span>
                 </div>
@@ -531,14 +531,14 @@ const talentBranch = computed(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.recommend_level") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.recommendLevel }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.recommendLevel }}</span>
                 </div>
                 <div
                     v-if="'level' in item && (item.level as number[]).length"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.room_level") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         (item.level as number[]).join(" / ")
                     }}</span>
                 </div>
@@ -547,49 +547,49 @@ const talentBranch = computed(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.clear_score") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.completeScore }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.completeScore }}</span>
                 </div>
                 <div
                     v-if="'endPointsRate' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.points_rate") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.endPointsRate }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.endPointsRate }}</span>
                 </div>
                 <div
                     v-if="'tokenId' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.token_id") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.tokenId }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.tokenId }}</span>
                 </div>
                 <div
                     v-if="'tokenTransform' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.token_transform") }}</span>
-                    <span class="shrink-0 truncate font-orbitron text-[13px] font-semibold text-primary">{{ item.tokenTransform }}</span>
+                    <span class="shrink-0 truncate font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.tokenTransform }}</span>
                 </div>
                 <div
                     v-if="'outerShopTokenId' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.outer_shop_token") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.outerShopTokenId }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.outerShopTokenId }}</span>
                 </div>
                 <div
                     v-if="'seasonStartTime' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.season_start") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.seasonStartTime }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.seasonStartTime }}</span>
                 </div>
                 <div
                     v-if="'seasonEndTime' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.season_end") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ item.seasonEndTime }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.seasonEndTime }}</span>
                 </div>
             </div>
         </section>

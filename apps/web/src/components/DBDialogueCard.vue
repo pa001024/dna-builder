@@ -170,7 +170,7 @@ function getImpressionCheckEntries(option: DialogueOption): Array<{ regionId: nu
             >
                 <div class="flex items-start gap-2">
                     <span
-                        class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border font-orbitron text-[9px] font-semibold"
+                        class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border font-orbitron text-[0.5625em] font-semibold"
                         :class="
                             selectedOption?.id === option.id
                                 ? 'border-primary bg-primary text-primary-content'

@@ -31,7 +31,7 @@ function partColor(index: number): string {
                 </div>
 
                 <div class="mt-3 flex flex-wrap justify-center gap-1.5 px-4">
-                    <span v-for="(part, index) in shot.parts.slice(0, 6)" :key="index" class="flex items-center gap-1 border border-white/10 bg-black/20 px-1.5 py-1 text-[8px] text-white/40">
+                    <span v-for="(part, index) in shot.parts.slice(0, 6)" :key="index" class="flex items-center gap-1 border border-white/10 bg-black/20 px-1.5 py-1 text-[0.5em] text-white/40">
                         <span class="size-2" :style="{ background: part.color }" />
                         {{ tr(part.label) }}
                     </span>
@@ -60,14 +60,14 @@ function partColor(index: number): string {
 
                 <div class="mt-5 flex items-center gap-2">
                     <div class="flex-1 border border-white/10 bg-black/25 px-3 py-2.5">
-                        <div class="text-[9px] tracking-widest text-white/30">{{ tr(L("染色码", "染色碼", "DYE CODE", "染色コード", "염색 코드", "CODE COULEUR")) }}</div>
-                        <div class="mt-1 font-mono text-[12px] help-accent" :style="{ opacity: clamp01(progressAt(time, shot.codeAt ?? 1.2, 0.5)) }">{{ shot.code ?? "C2F8A1K9M4Q7" }}</div>
+                        <div class="text-[0.5625em] tracking-widest text-white/30">{{ tr(L("染色码", "染色碼", "DYE CODE", "染色コード", "염색 코드", "CODE COULEUR")) }}</div>
+                        <div class="mt-1 font-mono text-xs help-accent" :style="{ opacity: clamp01(progressAt(time, shot.codeAt ?? 1.2, 0.5)) }">{{ shot.code ?? "C2F8A1K9M4Q7" }}</div>
                     </div>
                     <span class="help-chip help-chip--accent h-10! px-4!">{{ tr(L("复制", "複製", "Copy", "コピー", "복사", "Copier")) }}</span>
                     <span class="help-chip h-10! px-4!">{{ tr(L("从剪贴板导入", "從剪貼簿匯入", "Import", "取込", "가져오기", "Importer")) }}</span>
                 </div>
 
-                <div class="mt-4 flex items-center justify-between text-[10px] text-white/35">
+                <div class="mt-4 flex items-center justify-between text-[0.625em] text-white/35">
                     <span>{{ tr(L("部位 8 仅支持特殊色板 1022–1027", "部位 8 僅支援特殊色板 1022–1027", "Part 8 only accepts swatches 1022–1027", "部位 8 は特殊色 1022–1027 のみ", "부위 8은 특수 색상 1022–1027만", "Zone 8 : nuances 1022–1027 uniquement")) }}</span>
                     <span>{{ tr(L("默认色不消耗资源", "預設色不消耗資源", "Default color costs nothing", "初期色は消費なし", "기본색은 소모 없음", "Couleur par défaut gratuite")) }}</span>
                 </div>

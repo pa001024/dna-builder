@@ -230,7 +230,7 @@ function closeInventory(): void {
                     <input
                         v-model="search"
                         type="text"
-                        class="min-w-40 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] outline-none placeholder:text-base-content/30 focus:border-primary"
+                        class="min-w-40 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] outline-none placeholder:text-base-content/30 focus:border-primary"
                         :placeholder="$t('transcend-build.gear_stock_search')"
                         data-gear-stock-manage-search
                     />
@@ -274,15 +274,15 @@ function closeInventory(): void {
                     >
                         {{ gt(slot.name) }}
                     </button>
-                    <span class="ml-auto text-[10px] text-base-content/45">
+                    <span class="ml-auto text-[0.625em] text-base-content/45">
                         {{ $t("transcend-build.gear_stock_total", { count: filteredRows.length }) }}
                     </span>
                 </div>
 
-                <p v-if="stock.usingMemory.value" class="mt-2 border border-warning/30 bg-warning/5 px-2 py-1 text-[10px] text-warning/80">
+                <p v-if="stock.usingMemory.value" class="mt-2 border border-warning/30 bg-warning/5 px-2 py-1 text-[0.625em] text-warning/80">
                     {{ $t("transcend-build.gear_stock_memory_warning") }}
                 </p>
-                <p v-if="stock.error.value" class="mt-2 border border-error/30 bg-error/5 px-2 py-1 text-[10px] text-error/80">
+                <p v-if="stock.error.value" class="mt-2 border border-error/30 bg-error/5 px-2 py-1 text-[0.625em] text-error/80">
                     {{ $t("transcend-build.gear_stock_error", { message: stock.error.value }) }}
                 </p>
 
@@ -299,10 +299,10 @@ function closeInventory(): void {
                             @delete="removeRow(row)"
                         />
                     </div>
-                    <p v-else class="py-10 text-center text-[11px] text-base-content/35">{{ $t("transcend-build.gear_stock_empty") }}</p>
+                    <p v-else class="py-10 text-center text-[0.6875em] text-base-content/35">{{ $t("transcend-build.gear_stock_empty") }}</p>
                 </ScrollArea>
 
-                <p v-if="!dataReady" class="text-[10px] text-warning/80">{{ $t("transcend-build.gear_data_missing") }}</p>
+                <p v-if="!dataReady" class="text-[0.625em] text-warning/80">{{ $t("transcend-build.gear_data_missing") }}</p>
             </div>
             <div class="modal-backdrop" @click="closeInventory" />
         </dialog>

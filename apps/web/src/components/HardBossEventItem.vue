@@ -97,7 +97,7 @@ function selectBoss(boss: EventHardBossEntry): void {
                 <div class="size-11 shrink-0 overflow-hidden rounded-xs border border-base-content/10">
                     <img :src="getBossIcon(boss)" :alt="boss.name" class="h-full w-full object-cover" loading="lazy" />
                 </div>
-                <span class="min-w-0 truncate text-[13px] font-semibold text-base-content/85">{{ $t(boss.name) }}</span>
+                <span class="min-w-0 truncate text-sm font-semibold text-base-content/85">{{ $t(boss.name) }}</span>
             </button>
         </div>
 
@@ -108,7 +108,7 @@ function selectBoss(boss: EventHardBossEntry): void {
             </div>
             <div class="min-w-0 flex-1">
                 <div class="text-sm font-semibold text-base-content">{{ $t(activeBoss.name) }}</div>
-                <p class="mt-0.5 text-[13px] leading-relaxed whitespace-pre-wrap break-all text-base-content/70">
+                <p class="mt-0.5 text-sm leading-relaxed whitespace-pre-wrap break-all text-base-content/70">
                     {{ gt(activeBoss.desc) }}
                 </p>
             </div>
@@ -151,7 +151,7 @@ function selectBoss(boss: EventHardBossEntry): void {
         </p>
 
         <!-- 周次数：只在永恒 Tab 显示 -->
-        <p v-if="activeMode.mode === 'eternal'" class="mt-2 text-[13px] leading-relaxed text-base-content/75">
+        <p v-if="activeMode.mode === 'eternal'" class="mt-2 text-sm leading-relaxed text-base-content/75">
             <span class="font-semibold text-base-content/85">{{ $t("event.hard_boss_weekly", { total: hardBoss.weeklyRewards }) }}</span>
             <span class="text-base-content/50">（{{ $t("event.hard_boss_weekly_note") }}）</span>
         </p>
@@ -160,7 +160,7 @@ function selectBoss(boss: EventHardBossEntry): void {
         <div class="mt-2 space-y-2">
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                 <div class="mb-1.5 flex items-center gap-2">
-                    <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                    <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-semibold text-primary">
                         {{ $t("event.hard_boss_first") }}
                     </span>
                 </div>
@@ -168,7 +168,7 @@ function selectBoss(boss: EventHardBossEntry): void {
             </div>
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                 <div class="mb-1.5 flex flex-wrap items-center gap-2">
-                    <span class="rounded-xs bg-base-content/10 px-1.5 py-0.5 text-[10px] font-semibold text-base-content/70">
+                    <span class="rounded-xs bg-base-content/10 px-1.5 py-0.5 text-[0.625em] font-semibold text-base-content/70">
                         {{ $t("event.hard_boss_fixed") }}
                     </span>
                 </div>
@@ -178,15 +178,15 @@ function selectBoss(boss: EventHardBossEntry): void {
 
         <!-- 强力增益：直接展示 RaidBuffDes 全文 -->
         <div class="mt-2 rounded-xs border border-primary/25 bg-primary/5 p-2.5">
-            <div class="mb-1 text-[11px] font-semibold tracking-wide text-primary">{{ $t("event.hard_boss_buff") }}</div>
-            <p class="text-[13px] leading-relaxed whitespace-pre-wrap break-all text-base-content/85">
+            <div class="mb-1 text-[0.6875em] font-semibold tracking-wide text-primary">{{ $t("event.hard_boss_buff") }}</div>
+            <p class="text-sm leading-relaxed whitespace-pre-wrap break-all text-base-content/85">
                 {{ $t(RaidBuff[activeMode.buff]?.RaidBuffDes ?? "") }}
             </p>
         </div>
 
         <!-- 敌人区：monster[] 转 Monster.json 展示 -->
         <div class="mt-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-            <div class="mb-2 text-[11px] tracking-wide text-base-content/55">{{ $t("event.hard_boss_enemies") }}</div>
+            <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("event.hard_boss_enemies") }}</div>
             <div class="grid gap-2">
                 <template v-for="monsterId in activeBoss.monster" :key="monsterId">
                     <MonsterItem v-if="monsterMap.get(monsterId)" :monster="monsterMap.get(monsterId)!" :level="activeMode.lv" />

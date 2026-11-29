@@ -662,7 +662,7 @@ async function generateScreenshot() {
                         :key="`${category.type}-${category.categoryName}`"
                         class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                     >
-                        <div class="mb-2 text-[11px] font-semibold tracking-wide text-base-content/60">
+                        <div class="mb-2 text-[0.6875em] font-semibold tracking-wide text-base-content/60">
                             {{ category.categoryName }}
                         </div>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-1.5">
@@ -689,11 +689,11 @@ async function generateScreenshot() {
                             每日任务
                             <span
                                 v-if="shortNoteInfo.currentTaskProgress >= shortNoteInfo.maxDailyTaskProgress"
-                                class="ml-1 text-[10px] text-base-content/45"
+                                class="ml-1 text-[0.625em] text-base-content/45"
                                 >已完成</span
                             >
                         </span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ shortNoteInfo.currentTaskProgress }} / {{ shortNoteInfo.maxDailyTaskProgress }}
                         </span>
                     </div>
@@ -704,11 +704,11 @@ async function generateScreenshot() {
                             迷津奖励
                             <span
                                 v-if="shortNoteInfo.rougeLikeRewardCount >= shortNoteInfo.rougeLikeRewardTotal"
-                                class="ml-1 text-[10px] text-base-content/45"
+                                class="ml-1 text-[0.625em] text-base-content/45"
                                 >已完成</span
                             >
                         </span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ shortNoteInfo.rougeLikeRewardCount }} / {{ shortNoteInfo.rougeLikeRewardTotal }}
                         </span>
                     </div>
@@ -717,9 +717,9 @@ async function generateScreenshot() {
                     >
                         <span class="text-xs text-base-content/60">
                             竞逐奖励
-                            <span v-if="shortNoteInfo.dungeonReward == 0" class="ml-1 text-[10px] text-base-content/45">已完成</span>
+                            <span v-if="shortNoteInfo.dungeonReward == 0" class="ml-1 text-[0.625em] text-base-content/45">已完成</span>
                         </span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ shortNoteInfo.dungeonRewardTotal - shortNoteInfo.dungeonReward }} /
                             {{ shortNoteInfo.dungeonRewardTotal }}
                         </span>
@@ -729,9 +729,9 @@ async function generateScreenshot() {
                     >
                         <span class="text-xs text-base-content/60">
                             周本奖励
-                            <span v-if="shortNoteInfo.hardBossRewardCount == 0" class="ml-1 text-[10px] text-base-content/45">已完成</span>
+                            <span v-if="shortNoteInfo.hardBossRewardCount == 0" class="ml-1 text-[0.625em] text-base-content/45">已完成</span>
                         </span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ shortNoteInfo.hardBossRewardTotal - shortNoteInfo.hardBossRewardCount }} /
                             {{ shortNoteInfo.hardBossRewardTotal }}
                         </span>
@@ -741,7 +741,7 @@ async function generateScreenshot() {
                 <!-- 锻造信息 -->
                 <div v-if="shortNoteInfo.draftInfo" class="mt-3 border-t border-base-content/10 pt-3 print:hidden">
                     <div class="space-y-2">
-                        <div class="mb-1 text-[11px] font-semibold tracking-wide text-base-content/55">
+                        <div class="mb-1 text-[0.6875em] font-semibold tracking-wide text-base-content/55">
                             锻造 (<span class="font-orbitron tabular-nums text-primary">{{ shortNoteInfo.draftInfo.draftDoingNum }}</span
                             >)
                         </div>
@@ -776,7 +776,7 @@ async function generateScreenshot() {
                                             <span v-else>{{ getDraftProductName(draft) }}</span>
                                         </h4>
                                         <span
-                                            class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-primary"
+                                            class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625em] font-medium tabular-nums text-primary"
                                         >
                                             {{ calculateCompletedNum(draft, getDraftInfo(draft.productId)) }} /
                                             {{ draft.draftCompleteNum + draft.draftDoingNum }}
@@ -864,7 +864,7 @@ async function generateScreenshot() {
                         class="flex flex-col gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <div class="text-xs text-base-content/55">{{ p.paramKey }}</div>
-                        <div class="font-orbitron text-[15px] font-semibold text-primary">
+                        <div class="font-orbitron text-base font-semibold text-primary">
                             {{ p.paramValue }}
                         </div>
                     </div>
@@ -872,7 +872,7 @@ async function generateScreenshot() {
                 <div class="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-1.5">
                     <div class="flex flex-col gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <div class="text-xs text-base-content/55">成就达成</div>
-                        <div class="font-orbitron text-[15px] font-semibold text-primary">
+                        <div class="font-orbitron text-base font-semibold text-primary">
                             {{ roleInfo.roleInfo.roleShow.roleAchv?.total }}
                         </div>
                     </div>
@@ -890,7 +890,7 @@ async function generateScreenshot() {
                             alt="品质"
                             class="size-7"
                         />
-                        <span class="font-orbitron text-[15px] font-semibold text-primary">{{ p }}</span>
+                        <span class="font-orbitron text-base font-semibold text-primary">{{ p }}</span>
                     </div>
                 </div>
             </section>
@@ -899,7 +899,7 @@ async function generateScreenshot() {
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="CHARS" :title="$t('角色')">
                     <template #trailing>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ roleInfo.roleInfo.roleShow.roleChars.filter(v => v.unLocked).length }}/{{
                                 roleInfo.roleInfo.roleShow.roleChars.length
                             }}
@@ -915,7 +915,7 @@ async function generateScreenshot() {
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="RANGED" :title="$t('远程武器')">
                     <template #trailing>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                             getWeaponUnlockProgress(roleInfo.roleInfo.roleShow.langRangeWeapons)
                         }}</span>
                     </template>
@@ -933,7 +933,7 @@ async function generateScreenshot() {
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="MELEE" :title="$t('近战武器')">
                     <template #trailing>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                             getWeaponUnlockProgress(roleInfo.roleInfo.roleShow.closeWeapons)
                         }}</span>
                     </template>
@@ -955,7 +955,7 @@ async function generateScreenshot() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/55">进度</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ ["0", "I", "II", "III", "IV", "V", "VI"][roleInfo.roleInfo.roleShow.rougeLikeInfo.maxPassed >> 4] }}
                         </span>
                     </div>
@@ -963,7 +963,7 @@ async function generateScreenshot() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/55">本周行迹</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ roleInfo.roleInfo.roleShow.rougeLikeInfo.rewardCount }}
                         </span>
                     </div>
@@ -971,7 +971,7 @@ async function generateScreenshot() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/55">重置时间</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ ui.timeDistanceFuture(+roleInfo.roleInfo.roleShow.rougeLikeInfo.resetTime * 1000) }}
                         </span>
                     </div>
@@ -984,7 +984,7 @@ async function generateScreenshot() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/55">{{ ["技能", "适应", "近战", "远程"][index] }}强化</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ talent.cur }}</span>
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ talent.cur }}</span>
                     </div>
                 </div>
             </section>
@@ -1028,7 +1028,7 @@ async function generateScreenshot() {
                             (roleInfo.roleInfo.abyssInfo.progressName || "").replace(/null\s+/g, "")
                         }}</span>
                         <span
-                            class="inline-flex items-center gap-1 rounded-xs border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary"
+                            class="inline-flex items-center gap-1 rounded-xs border border-primary/40 bg-primary/10 px-2 py-0.5 text-[0.6875em] font-semibold text-primary"
                         >
                             <Icon icon="ri:star-line" class="size-3.5" />
                             {{ roleInfo.roleInfo.abyssInfo.stars }}

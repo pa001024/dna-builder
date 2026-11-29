@@ -46,9 +46,9 @@ const requested = computed(() => {
     </span>
     <span
         v-else-if="requested"
-        class="mr-2 mb-2 inline-flex w-40 flex-col gap-1 rounded-xs border border-dashed border-base-content/20 p-2.5 align-top text-[11px] leading-5 text-base-content/45"
+        class="mr-2 mb-2 inline-flex w-40 flex-col gap-1 rounded-xs border border-dashed border-base-content/20 p-2.5 align-top text-[0.6875em] leading-5 text-base-content/45"
     >
         <span>{{ $t("dbAgent.card.notFound") }}</span>
-        <span class="truncate text-[10px] text-base-content/35">{{ requested }}</span>
+        <span class="truncate text-[0.625em] text-base-content/35">{{ requested }}</span>
     </span>
 </template>

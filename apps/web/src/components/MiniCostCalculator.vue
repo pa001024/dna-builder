@@ -285,7 +285,7 @@ const dungeonTimeFields = [
                     :key="field.key"
                     class="flex flex-col gap-1 rounded-xs border border-base-content/10 bg-base-100/60 px-2.5 py-2"
                 >
-                    <span class="text-[11px] text-base-content/50">{{ field.label }}</span>
+                    <span class="text-[0.6875em] text-base-content/50">{{ field.label }}</span>
                     <input
                         v-model.number="timeEstimateConfig[field.key]"
                         type="number"
@@ -300,7 +300,7 @@ const dungeonTimeFields = [
                     :key="field.key"
                     class="flex flex-col gap-1 rounded-xs border border-base-content/10 bg-base-100/60 px-2.5 py-2"
                 >
-                    <span class="text-[11px] text-base-content/50">{{ field.label }} · {{ field.hint }}</span>
+                    <span class="text-[0.6875em] text-base-content/50">{{ field.label }} · {{ field.hint }}</span>
                     <input
                         v-model.number="timeEstimateConfig.dungeonTypeTimes[field.key]"
                         type="number"
@@ -311,7 +311,7 @@ const dungeonTimeFields = [
                     />
                 </label>
             </div>
-            <p class="mt-2 text-[11px] text-base-content/40">{{ $t("mini-cost-calculator.params_note") }}</p>
+            <p class="mt-2 text-[0.6875em] text-base-content/40">{{ $t("mini-cost-calculator.params_note") }}</p>
         </div>
 
         <!-- 计算中 -->
@@ -337,7 +337,7 @@ const dungeonTimeFields = [
                     <span class="font-orbitron text-xl font-bold tabular-nums text-primary">{{ result.timeEstimate.mins }}</span>
                     <span class="text-xs text-base-content/60">{{ $t("common.minute") }}</span>
                 </div>
-                <span class="text-[11px] text-base-content/40">
+                <span class="text-[0.6875em] text-base-content/40">
                     {{ $t("mini-cost-calculator.need_challenge") }}
                     <b class="font-orbitron tabular-nums">{{ Object.keys(result.timeEstimate.dungeonTimes).length }}</b>
                     {{ $t("mini-cost-calculator.dungeon_kinds") }}
@@ -363,9 +363,9 @@ const dungeonTimeFields = [
                                 {{ getDungeonName(dungeon) }}
                             </SRouterLink>
                         </div>
-                        <div class="mt-0.5 truncate text-[11px] text-base-content/45">{{ reason }}</div>
+                        <div class="mt-0.5 truncate text-[0.6875em] text-base-content/45">{{ reason }}</div>
                     </div>
-                    <span class="shrink-0 rounded-xs px-1.5 py-0.5 text-[10px]" :class="getDungeonType(dungeon.t).color + ' text-white'">
+                    <span class="shrink-0 rounded-xs px-1.5 py-0.5 text-[0.625em]" :class="getDungeonType(dungeon.t).color + ' text-white'">
                         {{ getDungeonType(dungeon.t).label }}
                     </span>
                     <span class="shrink-0 font-orbitron text-sm font-bold tabular-nums text-primary">×{{ times }}</span>

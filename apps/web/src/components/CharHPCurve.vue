@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import * as echarts from "echarts"
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
+import { useChartPalette } from "@/utils/chart-theme"
 
 const props = withDefaults(
     defineProps<{
@@ -8,19 +9,28 @@ const props = withDefaults(
         desperate: number
         /** 昂扬值 */
         boost: number
+        /** 当前生命值比例（0-1），竖线标记用 */
+        hpPercent?: number
         /** 图表宽度 */
         width?: number
         /** 图表高度 */
         height?: number
     }>(),
     {
+        hpPercent: 1,
         height: 400,
     }
 )
 
+const emit = defineEmits<{
+    /** 点击曲线区域选择生命值比例（0-1，对齐设置下拉的档位） */
+    "update:hpPercent": [value: number]
+}>()
+
 const chartRef = ref<HTMLElement | null>(null)
 let chartInstance: echarts.ECharts | null = null
 let resizeObserver: ResizeObserver | null = null
+const palette = useChartPalette()
 
 /**
  * 计算背水收益倍率。
@@ -98,7 +108,9 @@ const totalExtremePoint = computed(() => {
 })
 
 const chartOption = computed<echarts.EChartsOption>(() => {
+    const c = palette.value
     return {
+        textStyle: { color: c.muted, fontSize: 11 },
         animation: false,
         grid: {
             left: 44,
@@ -108,10 +120,17 @@ const chartOption = computed<echarts.EChartsOption>(() => {
             containLabel: true,
         },
         legend: {
+            textStyle: { color: c.muted, fontSize: 11 },
+            icon: "roundRect",
+            itemWidth: 12,
+            itemHeight: 3,
             top: 4,
             data: ["背水", "昂扬", "总计"],
         },
         tooltip: {
+            backgroundColor: c.surface,
+            borderColor: c.border,
+            textStyle: { color: c.text, fontSize: 12 },
             trigger: "axis",
             axisPointer: {
                 type: "line",
@@ -126,7 +145,11 @@ const chartOption = computed<echarts.EChartsOption>(() => {
             min: 0,
             max: 100,
             interval: 20,
+            nameTextStyle: { color: c.muted, fontSize: 11 },
+            axisLine: { lineStyle: { color: c.axis } },
+            axisTick: { show: false },
             axisLabel: {
+                color: c.muted,
                 margin: 6,
                 hideOverlap: false,
                 showMinLabel: true,
@@ -136,7 +159,7 @@ const chartOption = computed<echarts.EChartsOption>(() => {
             splitLine: {
                 show: true,
                 lineStyle: {
-                    color: "#e0e0e0",
+                    color: c.grid,
                 },
             },
         },
@@ -149,7 +172,11 @@ const chartOption = computed<echarts.EChartsOption>(() => {
             min: 1,
             max: chartData.value.maxValue + 0.2,
             scale: true,
+            nameTextStyle: { color: c.muted, fontSize: 11 },
+            axisLine: { lineStyle: { color: c.axis } },
+            axisTick: { show: false },
             axisLabel: {
+                color: c.muted,
                 margin: 6,
                 hideOverlap: false,
                 showMinLabel: true,
@@ -159,7 +186,7 @@ const chartOption = computed<echarts.EChartsOption>(() => {
             splitLine: {
                 show: true,
                 lineStyle: {
-                    color: "#e0e0e0",
+                    color: c.grid,
                 },
             },
         },
@@ -172,10 +199,10 @@ const chartOption = computed<echarts.EChartsOption>(() => {
                 data: chartData.value.hpValues.map((hp, index) => [hp, chartData.value.desperateValues[index]]),
                 lineStyle: {
                     width: 2,
-                    color: "#ff4757",
+                    color: c.error,
                 },
                 itemStyle: {
-                    color: "#ff4757",
+                    color: c.error,
                 },
                 emphasis: {
                     focus: "series",
@@ -189,10 +216,10 @@ const chartOption = computed<echarts.EChartsOption>(() => {
                 data: chartData.value.hpValues.map((hp, index) => [hp, chartData.value.boostValues[index]]),
                 lineStyle: {
                     width: 2,
-                    color: "#3742fa",
+                    color: c.primary,
                 },
                 itemStyle: {
-                    color: "#3742fa",
+                    color: c.primary,
                 },
                 emphasis: {
                     focus: "series",
@@ -206,21 +233,21 @@ const chartOption = computed<echarts.EChartsOption>(() => {
                 data: chartData.value.hpValues.map((hp, index) => [hp, chartData.value.totalValues[index]]),
                 lineStyle: {
                     width: 2,
-                    color: "#2ed573",
+                    color: c.success,
                     type: "dashed",
                 },
                 itemStyle: {
-                    color: "#2ed573",
+                    color: c.success,
                 },
                 markPoint: {
                     symbol: "pin",
-                    symbolSize: 52,
+                    symbolSize: 44,
                     label: {
                         formatter: "{b}\n{c}",
-                        color: "#fff",
+                        color: c.onPrimary,
                     },
                     itemStyle: {
-                        color: "#16a34a",
+                        color: c.success,
                     },
                     data: [
                         {
@@ -231,6 +258,31 @@ const chartOption = computed<echarts.EChartsOption>(() => {
                         },
                     ],
                 },
+                markLine: {
+                    silent: true,
+                    symbol: ["none", "none"],
+                    lineStyle: {
+                        color: c.muted,
+                        width: 1,
+                        type: "solid",
+                    },
+                    label: {
+                        formatter: `当前 ${Number((props.hpPercent * 100).toFixed(1))}%`,
+                        // 贴到底部：顶部是极值点 pin 与其标签，靠边时按方向翻转对齐避免出界
+                        position: "insideStartTop",
+                        align: props.hpPercent >= 0.7 ? "right" : props.hpPercent <= 0.3 ? "left" : "center",
+                        rotate: 0,
+                        distance: 6,
+                        color: c.text,
+                        fontSize: 11,
+                        backgroundColor: c.surface,
+                        borderColor: c.border,
+                        borderWidth: 1,
+                        borderRadius: 2,
+                        padding: [2, 5],
+                    },
+                    data: [{ xAxis: props.hpPercent * 100 }],
+                },
                 emphasis: {
                     focus: "series",
                 },
@@ -238,6 +290,31 @@ const chartOption = computed<echarts.EChartsOption>(() => {
         ],
     }
 })
+
+/**
+ * 点击绘图区选择生命值比例：对齐设置下拉的档位（1% 或 5% 的整数倍）。
+ * @param event zrender 点击事件坐标
+ */
+function handleChartClick(event: { offsetX: number; offsetY: number }): void {
+    if (!chartInstance) {
+        return
+    }
+
+    const point: [number, number] = [event.offsetX, event.offsetY]
+    if (!chartInstance.containPixel({ gridIndex: 0 }, point)) {
+        return
+    }
+
+    const [value] = chartInstance.convertFromPixel({ gridIndex: 0 }, point) as number[]
+    if (!Number.isFinite(value)) {
+        return
+    }
+
+    const percent = value <= 3 ? 1 : Math.max(5, Math.min(100, Math.round(value / 5) * 5))
+    if (Math.abs(percent / 100 - props.hpPercent) > 1e-6) {
+        emit("update:hpPercent", percent / 100)
+    }
+}
 
 /**
  * 重绘图表。
@@ -249,6 +326,7 @@ function renderChart(): void {
 
     if (!chartInstance) {
         chartInstance = echarts.init(chartRef.value)
+        chartInstance.getZr().on("click", handleChartClick)
     }
 
     chartInstance.setOption(chartOption.value, { notMerge: true })

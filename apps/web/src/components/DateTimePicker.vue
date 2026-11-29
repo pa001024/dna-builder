@@ -212,7 +212,7 @@ function bindWheel(element: Element | ComponentPublicInstance | null) {
     >
         <PopoverTrigger class="btn btn-sm min-w-0 max-w-full gap-2">
             <Icon icon="radix-icons:calendar" class="size-4 shrink-0" />
-            <span v-if="displayText" class="truncate font-mono text-[13px]">{{ displayText }}</span>
+            <span v-if="displayText" class="truncate font-mono text-sm">{{ displayText }}</span>
             <span v-else class="truncate text-sm text-base-content/45">{{ placeholder ?? $t("datetimepicker.placeholder") }}</span>
         </PopoverTrigger>
         <PopoverPortal>
@@ -252,7 +252,7 @@ function bindWheel(element: Element | ComponentPublicInstance | null) {
                                             <CalendarHeadCell
                                                 v-for="day in weekDays"
                                                 :key="day"
-                                                class="w-9 text-[11px] text-base-content/45"
+                                                class="w-9 text-[0.6875em] text-base-content/45"
                                             >
                                                 {{ day }}
                                             </CalendarHeadCell>
@@ -313,7 +313,7 @@ function bindWheel(element: Element | ComponentPublicInstance | null) {
                 <div class="mt-2 flex items-center gap-2 border-t border-base-content/10 pt-2">
                     <Select
                         :model-value="hour"
-                        class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[13px] text-base-content outline-none transition-colors duration-150 focus:border-primary"
+                        class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] text-base-content outline-none transition-colors duration-150 focus:border-primary"
                         @update:model-value="hour = Number($event); emitValue()"
                     >
                         <SelectItem v-for="h in hours" :key="h" :value="h">{{ String(h).padStart(2, "0") }}</SelectItem>
@@ -321,7 +321,7 @@ function bindWheel(element: Element | ComponentPublicInstance | null) {
                     <span class="font-mono text-sm text-base-content/45">:</span>
                     <Select
                         :model-value="minute"
-                        class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[13px] text-base-content outline-none transition-colors duration-150 focus:border-primary"
+                        class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] text-base-content outline-none transition-colors duration-150 focus:border-primary"
                         @update:model-value="minute = Number($event); emitValue()"
                     >
                         <SelectItem v-for="m in minutes" :key="m" :value="m">{{ String(m).padStart(2, "0") }}</SelectItem>

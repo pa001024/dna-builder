@@ -355,8 +355,8 @@ onBeforeUnmount(() => {
         <!-- 周常 TODO -->
         <div class="mb-5">
             <div class="mb-2.5 flex items-center gap-2">
-                <span class="text-[13px] font-semibold text-base-content">{{ $t("todo.weekly") }}</span>
-                <span class="rounded-xs border border-primary/40 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                <span class="text-sm font-semibold text-base-content">{{ $t("todo.weekly") }}</span>
+                <span class="rounded-xs border border-primary/40 px-1.5 py-0.5 text-[0.625em] font-medium text-primary">
                     {{ $t("todo.weeklyHint") }}
                 </span>
             </div>
@@ -379,7 +379,7 @@ onBeforeUnmount(() => {
                     >
                         <Icon v-if="isWeeklyDone(item.id)" icon="radix-icons:check" class="h-3.5 w-3.5" />
                     </span>
-                    <span class="flex-1 text-[13px] text-base-content" :class="{ 'line-through': isWeeklyDone(item.id) }">
+                    <span class="flex-1 text-sm text-base-content" :class="{ 'line-through': isWeeklyDone(item.id) }">
                         {{ $t(item.titleKey) }}
                     </span>
                 </button>
@@ -418,11 +418,11 @@ onBeforeUnmount(() => {
                     >
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex-1">
-                                <div class="mb-1 text-[13px] font-medium text-base-content">{{ todo.title }}</div>
+                                <div class="mb-1 text-sm font-medium text-base-content">{{ todo.title }}</div>
                                 <div v-if="todo.description" class="mb-2 text-xs text-base-content/70">
                                     {{ todo.description }}
                                 </div>
-                                <div v-if="todo.startTime || todo.endTime" class="text-[11px] text-base-content/50">
+                                <div v-if="todo.startTime || todo.endTime" class="text-[0.6875em] text-base-content/50">
                                     <span v-if="todo.startTime">{{ $t("todo.start") }}: {{ formatTime(todo.startTime) }}</span>
                                     <span v-if="todo.startTime && todo.endTime"> ~ </span>
                                     <span v-if="todo.endTime">{{ $t("todo.end") }}: {{ formatTime(todo.endTime) }}</span>
@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
                                 />
                                 <div class="flex-1">
                                     <div
-                                        class="mb-1 text-[13px] font-medium text-base-content"
+                                        class="mb-1 text-sm font-medium text-base-content"
                                         :class="{ 'line-through text-base-content/50': todo.isCompleted || localCompletedTodos[todo.id] }"
                                     >
                                         {{ todo.title }}
@@ -478,7 +478,7 @@ onBeforeUnmount(() => {
                                     <div v-if="todo.description" class="mb-2 text-xs text-base-content/70">
                                         {{ todo.description }}
                                     </div>
-                                    <div v-if="todo.startTime || todo.endTime" class="text-[11px] text-base-content/50">
+                                    <div v-if="todo.startTime || todo.endTime" class="text-[0.6875em] text-base-content/50">
                                         <span v-if="todo.startTime">{{ $t("todo.start") }}: {{ formatTime(todo.startTime) }}</span>
                                         <span v-if="todo.startTime && todo.endTime"> ~ </span>
                                         <span v-if="todo.endTime">{{ $t("todo.end") }}: {{ formatTime(todo.endTime) }}</span>
@@ -491,7 +491,7 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- 空状态 -->
-            <div v-if="visibleTodosCount === 0" class="text-base-content/50 text-center text-[13px]">
+            <div v-if="visibleTodosCount === 0" class="text-base-content/50 text-center text-sm">
                 <p>{{ $t("todo.empty") }}</p>
             </div>
         </div>
@@ -508,7 +508,7 @@ onBeforeUnmount(() => {
                             v-model="createForm.title"
                             type="text"
                             :placeholder="$t('todo.titlePlaceholder')"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :disabled="formSubmitting"
                         />
                     </div>
@@ -517,7 +517,7 @@ onBeforeUnmount(() => {
                         <textarea
                             v-model="createForm.description"
                             :placeholder="$t('todo.descriptionPlaceholder')"
-                            class="h-24 w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
+                            class="h-24 w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
                             :disabled="formSubmitting"
                         />
                     </div>
@@ -527,7 +527,7 @@ onBeforeUnmount(() => {
                             <input
                                 v-model="createForm.startTime"
                                 type="datetime-local"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :disabled="formSubmitting"
                             />
                         </div>
@@ -536,7 +536,7 @@ onBeforeUnmount(() => {
                             <input
                                 v-model="createForm.endTime"
                                 type="datetime-local"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :disabled="formSubmitting"
                             />
                         </div>
@@ -564,7 +564,7 @@ onBeforeUnmount(() => {
                             v-model="editForm.title"
                             type="text"
                             :placeholder="$t('todo.titlePlaceholder')"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :disabled="formSubmitting"
                         />
                     </div>
@@ -573,7 +573,7 @@ onBeforeUnmount(() => {
                         <textarea
                             v-model="editForm.description"
                             :placeholder="$t('todo.descriptionPlaceholder')"
-                            class="h-24 w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
+                            class="h-24 w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
                             :disabled="formSubmitting"
                         />
                     </div>
@@ -583,7 +583,7 @@ onBeforeUnmount(() => {
                             <input
                                 v-model="editForm.startTime"
                                 type="datetime-local"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :disabled="formSubmitting"
                             />
                         </div>
@@ -592,7 +592,7 @@ onBeforeUnmount(() => {
                             <input
                                 v-model="editForm.endTime"
                                 type="datetime-local"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :disabled="formSubmitting"
                             />
                         </div>

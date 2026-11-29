@@ -52,8 +52,8 @@ const rootClass = computed(() => {
     const external = String(attrs.class ?? "")
     const hasBtn = /\bbtn\b/.test(external)
     const base = hasBtn
-        ? "inline-flex items-center justify-between gap-2 text-[13px] text-base-content outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50"
-        : "inline-flex items-center justify-between gap-2 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+        ? "inline-flex items-center justify-between gap-2 text-sm text-base-content outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50"
+        : "inline-flex items-center justify-between gap-2 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
     return `${base} ${external}`
 })
 
@@ -142,7 +142,7 @@ const handleMaxInput = (event: Event) => {
                                 :min="props.min"
                                 :max="tempTo"
                                 :step="props.step"
-                                class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-center font-orbitron text-[13px] tabular-nums text-base-content outline-none transition-colors duration-150 focus:border-primary"
+                                class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-center font-orbitron text-[0.8125em] tabular-nums text-base-content outline-none transition-colors duration-150 focus:border-primary"
                             />
                             <span class="text-lg font-medium">-</span>
                             <input
@@ -152,7 +152,7 @@ const handleMaxInput = (event: Event) => {
                                 :min="tempFrom"
                                 :max="props.max"
                                 :step="props.step"
-                                class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-center font-orbitron text-[13px] tabular-nums text-base-content outline-none transition-colors duration-150 focus:border-primary"
+                                class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-center font-orbitron text-[0.8125em] tabular-nums text-base-content outline-none transition-colors duration-150 focus:border-primary"
                             />
                         </div>
 
@@ -161,14 +161,14 @@ const handleMaxInput = (event: Event) => {
                             <button
                                 type="button"
                                 @click="cancelSelection"
-                                class="flex-1 rounded-xs border border-base-content/20 px-3 py-1.5 text-[13px] text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary"
+                                class="flex-1 rounded-xs border border-base-content/20 px-3 py-1.5 text-sm text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary"
                             >
                                 {{ $t("取消") }}
                             </button>
                             <button
                                 type="button"
                                 @click="confirmSelection"
-                                class="flex-1 rounded-xs border border-primary bg-primary px-3 py-1.5 text-[13px] font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90"
+                                class="flex-1 rounded-xs border border-primary bg-primary px-3 py-1.5 text-sm font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90"
                             >
                                 {{ $t("common.confirm") }}
                             </button>
@@ -215,7 +215,7 @@ const handleMaxInput = (event: Event) => {
                         <button
                             type="button"
                             @click="confirmSelection"
-                            class="w-full rounded-xs border border-primary bg-primary px-3 py-3 text-[13px] font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90"
+                            class="w-full rounded-xs border border-primary bg-primary px-3 py-3 text-sm font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90"
                         >
                             {{ $t("common.confirm") }}
                         </button>

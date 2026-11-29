@@ -84,8 +84,8 @@ const cardAttrs = (attrs: Record<string, number>) => Object.entries(attrs).filte
     <div v-if="charId > 0 && cards.length > 0" class="space-y-1" :class="{ 'pointer-events-none opacity-60': readonly }">
         <div class="flex items-center gap-1.5 border-b border-base-content/10 pb-1">
             <img v-if="charIcon" :src="charIcon" :alt="charName" class="size-4 shrink-0 rounded-full border border-base-content/15 object-cover object-top" />
-            <span class="min-w-0 flex-1 truncate text-[11px] font-semibold text-base-content/85">{{ charName }}溯源</span>
-            <span class="shrink-0 text-[10px] text-base-content/40">开关 / 等级 / 覆盖率</span>
+            <span class="min-w-0 flex-1 truncate text-[0.6875em] font-semibold text-base-content/85">{{ charName }}溯源</span>
+            <span class="shrink-0 text-[0.625em] text-base-content/40">开关 / 等级 / 覆盖率</span>
         </div>
         <ul class="flex flex-col divide-y divide-base-content/10">
             <li
@@ -100,22 +100,22 @@ const cardAttrs = (attrs: Record<string, number>) => Object.entries(attrs).filte
                 :class="{ 'opacity-45': !card.active }"
                 @click="emit('toggleTrace', side, card.root)"
             >
-                <span class="w-5 shrink-0 pt-px text-right font-mono text-[11px] leading-5 tabular-nums text-base-content/35">
+                <span class="w-5 shrink-0 pt-px text-right font-mono text-[0.6875em] leading-5 tabular-nums text-base-content/35">
                     {{ card.root }}
                 </span>
                 <div class="min-w-0 flex-1">
-                    <div class="text-[12px] font-semibold leading-5">{{ cardTitle(card.root) }}</div>
-                    <p v-if="cardDescription(card.root)" class="mt-0.5 text-[11px] leading-4 whitespace-pre-line text-base-content/55">
+                    <div class="text-xs font-semibold leading-5">{{ cardTitle(card.root) }}</div>
+                    <p v-if="cardDescription(card.root)" class="mt-0.5 text-[0.6875em] leading-4 whitespace-pre-line text-base-content/55">
                         {{ cardDescription(card.root) }}
                     </p>
-                    <p v-if="!card.conditionMet && card.note" class="mt-0.5 text-[11px] leading-4 text-warning/90">
+                    <p v-if="!card.conditionMet && card.note" class="mt-0.5 text-[0.6875em] leading-4 text-warning/90">
                         {{ card.note }}
                     </p>
                     <div v-if="cardAttrs(card.attrs).length > 0" class="mt-0.5 flex flex-wrap gap-1">
                         <span
                             v-for="[key, value] in cardAttrs(card.attrs)"
                             :key="key"
-                            class="border border-base-content/10 bg-base-content/4 px-1 py-px text-[10px] leading-4 text-base-content/70"
+                            class="border border-base-content/10 bg-base-content/4 px-1 py-px text-[0.625em] leading-4 text-base-content/70"
                         >
                             {{ key }} {{ formatProp(key, value) }}
                         </span>
@@ -123,7 +123,7 @@ const cardAttrs = (attrs: Record<string, number>) => Object.entries(attrs).filte
                 </div>
                 <div class="flex shrink-0 items-center gap-1.5" @click.stop>
                     <div v-if="card.mx > 1" class="flex items-center gap-1">
-                        <span class="text-[10px] tracking-wide text-base-content/40">Lv.</span>
+                        <span class="text-[0.625em] tracking-wide text-base-content/40">Lv.</span>
                         <NumberInput
                             v-if="card.active"
                             :model-value="card.level"
@@ -131,7 +131,7 @@ const cardAttrs = (attrs: Record<string, number>) => Object.entries(attrs).filte
                             :max="card.mx"
                             @update:model-value="emit('setTraceLevel', side, card.root, $event)"
                         />
-                        <span v-else class="text-[11px] text-base-content/70 tabular-nums">{{ card.level }}</span>
+                        <span v-else class="text-[0.6875em] text-base-content/70 tabular-nums">{{ card.level }}</span>
                     </div>
                     <CoverageDialog
                         v-if="card.active && cardAttrs(card.attrs).length > 0"

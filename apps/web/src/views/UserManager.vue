@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
             </div>
             <a
                 href="https://api.dna-builder.cn/api/download"
-                class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xs border border-primary bg-primary px-5 text-[13px] font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 active:scale-[0.97]"
+                class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xs border border-primary bg-primary px-5 text-sm font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 active:scale-[0.97]"
             >
                 <Icon icon="ri:download-2-line" class="size-4" />
                 {{ $t("user-manager.download_app") }}
@@ -191,7 +191,7 @@ onBeforeUnmount(() => {
                         <!-- 添加账号按钮 -->
                         <button
                             type="button"
-                            class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-xs border border-primary bg-primary px-2.5 text-[12px] font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 active:scale-[0.97]"
+                            class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-xs border border-primary bg-primary px-2.5 text-xs font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 active:scale-[0.97]"
                             @click="isAddIframeOpen = true"
                         >
                             <Icon icon="ri:add-line" class="size-3.5" />
@@ -262,19 +262,19 @@ onBeforeUnmount(() => {
                                             {{ user.name }}
                                         </span>
                                     </div>
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-base-content/55">
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
                                         <!-- UID -->
                                         <CopyID :id="user.uid" name="UID" />
                                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                                         <!-- 服务器 -->
                                         <span
-                                            class="rounded-xs border border-base-content/15 px-1.5 py-px text-[10px] tracking-wide text-base-content/55"
+                                            class="rounded-xs border border-base-content/15 px-1.5 py-px text-[0.625em] tracking-wide text-base-content/55"
                                         >
                                             {{ user.server === "global" ? "国际服" : "国服" }}
                                         </span>
                                         <!-- 绑定状态 -->
                                         <span
-                                            class="rounded-xs border px-1.5 py-px text-[10px] tracking-wide"
+                                            class="rounded-xs border px-1.5 py-px text-[0.625em] tracking-wide"
                                             :class="
                                                 user.isComplete
                                                     ? 'border-primary/40 bg-primary/10 font-medium text-primary'
@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
                                         <!-- 官方标记 -->
                                         <span
                                             v-if="user.isOfficial"
-                                            class="rounded-xs border border-base-content/20 px-1.5 py-px text-[10px] tracking-wide text-base-content/55"
+                                            class="rounded-xs border border-base-content/20 px-1.5 py-px text-[0.625em] tracking-wide text-base-content/55"
                                         >
                                             官方
                                         </span>
@@ -303,7 +303,7 @@ onBeforeUnmount(() => {
                                     <!-- 使用/当前 -->
                                     <button
                                         type="button"
-                                        class="inline-flex h-7 cursor-pointer items-center rounded-xs border px-2.5 text-[12px] font-semibold transition-colors duration-150 active:scale-[0.97] disabled:cursor-default disabled:active:scale-100"
+                                        class="inline-flex h-7 cursor-pointer items-center rounded-xs border px-2.5 text-xs font-semibold transition-colors duration-150 active:scale-[0.97] disabled:cursor-default disabled:active:scale-100"
                                         :disabled="user.id === setting.dnaUserId"
                                         :class="
                                             user.id === setting.dnaUserId
@@ -353,7 +353,7 @@ onBeforeUnmount(() => {
 
             <!-- 底部统计条 -->
             <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                <p class="text-[11px] tracking-wide text-base-content/50">
+                <p class="text-[0.6875em] tracking-wide text-base-content/50">
                     共 <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ users.length }}</b> 个账号
                 </p>
             </div>
@@ -385,7 +385,7 @@ onBeforeUnmount(() => {
                         <!-- 添加按钮 -->
                         <button
                             type="submit"
-                            class="inline-flex h-8 w-full cursor-pointer items-center justify-center rounded-xs border border-primary bg-primary text-[13px] font-semibold text-primary-content transition-opacity duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                            class="inline-flex h-8 w-full cursor-pointer items-center justify-center rounded-xs border border-primary bg-primary text-sm font-semibold text-primary-content transition-opacity duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                             :disabled="!jsonInput.length"
                         >
                             {{ $t("user-manager.add_account") }}

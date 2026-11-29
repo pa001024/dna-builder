@@ -251,7 +251,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
             <template #title>
                 <div class="flex min-w-0 flex-col gap-1" data-tour="weapon-select">
                     <div
-                        class="flex cursor-pointer items-center gap-1.5 text-[17px] font-semibold text-base-content"
+                        class="flex cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content"
                         @click="wkey !== 'skill' && openWeaponSelect()"
                     >
                         <span class="truncate">{{ $t(charBuild[`${wkey}Weapon`]!.名称 || "") }}</span>
@@ -386,11 +386,11 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                     </div>
                 </template>
                 <div
-                    class="cursor-grab active:cursor-grabbing flex justify-between items-center p-1 px-2 transition-all duration-200 select-none hover:bg-base-100 hover:shadow-md rounded-md"
+                    class="flex cursor-grab items-center justify-between gap-3 rounded-xs border-b border-base-content/6 px-2 py-1.5 transition-colors duration-150 select-none hover:bg-base-content/5 active:cursor-grabbing"
                     @pointerdown="startWeaponAttrDrag(key, $event)"
                     @dblclick="handleWeaponAttrDblClick(key)"
                 >
-                    <div class="flex items-center gap-1 text-sm text-base-content/80">
+                    <div class="flex min-w-0 items-center gap-1 truncate text-sm text-base-content/70">
                         <span>{{ $t(attrName(key)) }}</span>
                         <FullTooltip v-if="isInheritedAttackLabel(key)" side="top">
                             <template #tooltip>
@@ -403,7 +403,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                             </button>
                         </FullTooltip>
                     </div>
-                    <div class="text-primary font-bold text-sm font-orbitron">
+                    <div class="shrink-0 font-orbitron text-[0.8125em] font-semibold whitespace-nowrap text-primary">
                         {{ formatWeaponProp(["攻速", "多重", "弹匣", "装填", "弹药"].includes(key) ? "基础攻击" : key, val) }}
                     </div>
                 </div>
@@ -422,6 +422,6 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
             :char-build="charBuild"
             :attributes="attributes"
         />
-        <div v-else class="flex justify-center items-center text-sm opacity-60">未选择技能</div>
+        <div v-else class="flex justify-center items-center text-sm opacity-60">{{ $t("char-build.select_skill_weapon") }}</div>
     </div>
 </template>

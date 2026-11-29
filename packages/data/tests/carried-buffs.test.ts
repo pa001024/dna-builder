@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { buildCarriedBuffSides, collectCarriedBuffs } from "../carriedBuffs"
 import { createAssistBuildFromSettings, createCharBuildFromSettings } from "../CharBuildHelper"
+import { buildCarriedBuffSides, collectCarriedBuffs } from "../carriedBuffs"
 import { type CharSettings, createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import { charMap } from "../d"
 import { TRANSCEND_BUFF_SOURCE } from "../transcend"
@@ -8,11 +8,7 @@ import { TRANSCEND_BUFF_SOURCE } from "../transcend"
 const charId = (name: string): number => charMap.get(name)!.id
 
 /** 构造最小可用配置：主控角色 + 可选协战一 */
-function makeSettings(
-    mainName: string,
-    assistName: string,
-    patch: (settings: CharSettings) => void = () => {}
-): CharSettings {
+function makeSettings(mainName: string, assistName: string, patch: (settings: CharSettings) => void = () => {}): CharSettings {
     const assistId = charId(assistName)
     const settings = createDefaultCharSettings()
     settings.baseName = charMap.get(charId(mainName))?.技能?.[1]?.名称 ?? ""

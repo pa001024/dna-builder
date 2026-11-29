@@ -123,7 +123,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                         style="animation-delay: 0.05s"
                     >
                         <div>
-                            <div class="mb-1 text-[10px] text-base-content/40">{{ $t("common.category") }}</div>
+                            <div class="mb-1 text-[0.625em] text-base-content/40">{{ $t("common.category") }}</div>
                             <div class="flex flex-wrap gap-1.5">
                                 <button
                                     class="btn btn-xs whitespace-nowrap"
@@ -153,7 +153,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                         </div>
 
                         <div>
-                            <div class="mb-1 text-[10px] text-base-content/40">{{ $t("common.version") }}</div>
+                            <div class="mb-1 text-[0.625em] text-base-content/40">{{ $t("common.version") }}</div>
                             <div class="flex flex-wrap gap-1.5">
                                 <button
                                     class="btn btn-xs whitespace-nowrap tabular-nums"
@@ -183,7 +183,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                         </div>
 
                         <div>
-                            <div class="mb-1 text-[10px] text-base-content/40">{{ $t("common.quality") }}</div>
+                            <div class="mb-1 text-[0.625em] text-base-content/40">{{ $t("common.quality") }}</div>
                             <div class="flex flex-wrap gap-1.5">
                                 <button
                                     class="btn btn-xs whitespace-nowrap"
@@ -254,7 +254,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                                             </h3>
                                             <p class="mt-1 truncate text-xs text-base-content/55">{{ $t(achievement.描述) }}</p>
                                             <div
-                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-base-content/55"
+                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
                                                 <span>{{ $t(achievement.分类) }}</span>
                                                 <span class="font-mono tabular-nums">v{{ achievement.版本 }}</span>
@@ -283,7 +283,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-center text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredAchievements.length }}</b>
                             {{ $t("db-achievement-list.achievement_count") }}

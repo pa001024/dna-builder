@@ -7,7 +7,6 @@ import {
     normalizeTraceStacks,
     resolveHighestActiveRoot,
     resolveTraceOffRoots,
-    TRACE_LEVEL_MAX,
     type TraceStack,
     warnUnmappedLegacyTraceBuffs,
 } from "./traceEffects"
@@ -48,6 +47,14 @@ export const CHAR_SKILL_LEVEL_BASE_MAX = 10
 export const CHAR_SKILL_LEVEL_MAX = 30
 /** 技能等级默认值（E/Q/被动均为 10 级） */
 export const CHAR_SKILL_LEVEL_DEFAULT = 10
+
+/**
+ * 溯级上限（角色数据决定实际最大值，6/7）。
+ * 定义在设置模块而非 `traceEffects`：`defaultCharSettings` 在模块顶层求值，若从
+ * `traceEffects` 取值，worker 等从 `buffFilter → traceEffects` 进入的模块图会在循环依赖里
+ * 读到未初始化的绑定（TDZ）；`traceEffects` 原样再导出，既有调用方无需改 import。
+ */
+export const TRACE_LEVEL_MAX = 7
 
 /**
  * 技能等级归一化的公共实现：兼容数字与稀疏数组，按给定上限钳制并取整。

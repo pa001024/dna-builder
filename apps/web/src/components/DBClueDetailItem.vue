@@ -40,7 +40,7 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
             />
             <div class="relative flex items-start gap-3.5">
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Clue File
                     </p>
@@ -66,15 +66,15 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("clue-detail.tabType") }}</span>
-                    <span class="shrink-0 text-[13px] font-semibold text-primary">{{ gt(entry.tabName) }}</span>
+                    <span class="shrink-0 text-sm font-semibold text-primary">{{ gt(entry.tabName) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("clue-detail.pageName") }}</span>
-                    <span class="truncate text-[13px] font-semibold text-primary">{{ gt(entry.pageName) }}</span>
+                    <span class="truncate text-sm font-semibold text-primary">{{ gt(entry.pageName) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("clue-detail.pageId") }}</span>
-                    <span class="shrink-0 font-mono text-[13px] font-semibold text-primary">{{ entry.pageId }}</span>
+                    <span class="shrink-0 font-mono text-sm font-semibold text-primary">{{ entry.pageId }}</span>
                 </div>
             </div>
         </section>
@@ -103,7 +103,7 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
                             :name="content.trigger.type === 'Dialogue' ? $t('clue-detail.triggerDialogue') : $t('clue-detail.triggerResource')"
                         />
                     </div>
-                    <p class="whitespace-pre-wrap text-[13px] leading-relaxed text-base-content/80">{{ gt(content.text) }}</p>
+                    <p class="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">{{ gt(content.text) }}</p>
                 </article>
             </div>
         </section>

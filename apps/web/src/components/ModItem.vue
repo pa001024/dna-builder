@@ -20,7 +20,7 @@ function getQualityWedgeColor(quality: string): string {
         case "绿":
             return "bg-green-500"
         case "白":
-            return "bg-gray-300"
+            return "bg-base-content/25"
         default:
             return "bg-base-content/30"
     }
@@ -210,7 +210,7 @@ function handleMouseUp(event: MouseEvent) {
     <div
         v-if="variant === 'bar'"
         class="nodrag group/mod relative flex min-w-0 cursor-pointer items-center gap-1.5 rounded-xs border transition-colors duration-200"
-        :class="[mod ? ['border-base-content/15', getQualityHoverBorder(mod.品质)] : 'border-dashed border-base-content/25']"
+        :class="[mod ? ['border-base-content/15', getQualityHoverBorder(mod.品质)] : 'border-dashed border-base-content/25 hover:border-primary/60 hover:bg-primary/5']"
         :style="[barStyle, dragStyle]"
         :data-index="index"
         @mousedown="handleMouseDown"
@@ -230,7 +230,7 @@ function handleMouseUp(event: MouseEvent) {
                     <span v-if="!nolv" class="shrink-0 font-mono text-[0.85em] leading-none tabular-nums text-base-content/50">Lv.{{ mod.等级 }}</span>
                     <span
                         class="shrink-0 whitespace-nowrap text-[0.85em] leading-none tabular-nums"
-                        :class="{ 'text-green-500': polset, 'text-red-500': penalized }"
+                        :class="{ 'text-success': polset, 'text-error': penalized }"
                     >
                         <Icon
                             v-if="mod.极性"
@@ -242,7 +242,7 @@ function handleMouseUp(event: MouseEvent) {
             </div>
         </ShowProps>
         <!-- 空槽位：虚线占位 -->
-        <span v-else class="flex min-w-0 items-center gap-1 text-base-content/40">
+        <span v-else class="flex min-w-0 items-center gap-1 text-base-content/40 transition-colors duration-200 group-hover/mod:text-primary/80">
             <Icon icon="ri:add-line" :style="{ width: `${barMetrics.icon}px`, height: `${barMetrics.icon}px` }" class="shrink-0" />
             <span class="truncate text-[0.9em] leading-none">{{ $t("char-build.simple_aura") }}</span>
         </span>
@@ -251,7 +251,7 @@ function handleMouseUp(event: MouseEvent) {
     <div
         v-else
         class="nodrag group/mod relative flex aspect-square w-full cursor-pointer items-center justify-center rounded-xs border bg-base-200/60 backdrop-blur-sm transition-colors duration-200"
-        :class="[mod ? ['border-base-content/15', getQualityHoverBorder(mod.品质)] : 'border-dashed border-base-content/25']"
+        :class="[mod ? ['border-base-content/15', getQualityHoverBorder(mod.品质)] : 'border-dashed border-base-content/20 hover:border-primary/60 hover:bg-primary/5']"
         :style="dragStyle"
         :data-index="index"
         @mousedown="handleMouseDown"
@@ -265,7 +265,7 @@ function handleMouseUp(event: MouseEvent) {
                 <!-- 极性 + 耐受：极化槽位绿色半价，异极性惩罚槽位红色×1.5 -->
                 <div
                     class="pointer-events-none absolute top-2 left-2 z-10 flex items-center text-xs"
-                    :class="{ 'text-green-500': polset, 'text-red-500': penalized }"
+                    :class="{ 'text-success': polset, 'text-error': penalized }"
                 >
                     <Icon v-if="mod.极性" class="inline-block" :icon="`po-${mod.极性 as 'A' | 'D' | 'V' | 'O'}`" />
                     {{ penalized ? Math.ceil(mod.耐受 * 1.5) : polset ? Math.ceil(mod.耐受 / 2) : mod.耐受 }}
@@ -275,7 +275,7 @@ function handleMouseUp(event: MouseEvent) {
                 <div class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-base-100/25 px-2 py-2 backdrop-blur-sm">
                     <!-- 名称 -->
                     <div class="flex items-center gap-1 text-sm leading-tight font-bold text-base-content/80">
-                        <Icon v-if="selected" icon="ri:checkbox-circle-fill" class="shrink-0 text-green-500" />
+                        <Icon v-if="selected" icon="ri:checkbox-circle-fill" class="shrink-0 text-primary" />
                         <span class="truncate">{{ $t(mod.名称) }}</span>
                     </div>
                     <!-- 状态行：固定高度 -->
@@ -300,7 +300,7 @@ function handleMouseUp(event: MouseEvent) {
                 <!-- 悬停等级/数量输入：绝对定位叠加于底部，不撑高 -->
                 <div
                     v-if="control && (selected || selected === undefined)"
-                    class="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-0.5 bg-base-100/25 px-1 opacity-0 transition-opacity duration-200 group-hover/mod:opacity-100"
+                    class="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-0.5 bg-base-100/25 px-1 py-1 opacity-0 transition-opacity duration-200 group-hover/mod:opacity-100"
                 >
                     <NumberInput
                         v-if="!nolv"
@@ -324,10 +324,19 @@ function handleMouseUp(event: MouseEvent) {
             </div>
         </ShowProps>
 
-        <!-- 空槽位：虚线占位 -->
-        <div v-else class="flex h-full w-full items-center justify-center text-base-content/40">
-            <Icon icon="ri:add-line" class="h-8 w-8" />
-        </div>
+        <!-- 空槽位：虚线占位 + 左上角槽位序号，悬停转主色 -->
+        <template v-else>
+            <div class="flex h-full w-full items-center justify-center text-base-content/30 transition-colors duration-200 group-hover/mod:text-primary/80">
+                <Icon icon="ri:add-line" class="size-7" />
+            </div>
+            <span
+                v-if="index !== undefined"
+                class="pointer-events-none absolute top-1.5 left-2 font-orbitron text-[0.6875em] text-base-content/30 transition-colors duration-200 group-hover/mod:text-primary/70"
+                aria-hidden="true"
+            >
+                {{ String(index + 1).padStart(2, "0") }}
+            </span>
+        </template>
 
         <!-- 稀有度斜切楔形（右上角，颜色区分品质） -->
         <span
@@ -347,11 +356,11 @@ function handleMouseUp(event: MouseEvent) {
         >
             <!-- hover 时右上角变红（覆盖稀有度楔形） -->
             <span
-                class="pointer-events-none absolute top-3 right-3 h-8 w-8 bg-red-500 opacity-0 transition-opacity duration-200 group-hover/rm:opacity-90 [clip-path:polygon(100%_0,100%_100%,0_0)]"
+                class="pointer-events-none absolute top-3 right-3 h-8 w-8 bg-error opacity-0 transition-opacity duration-200 group-hover/rm:opacity-90 [clip-path:polygon(100%_0,100%_100%,0_0)]"
             />
             <Icon
                 icon="ri:close-line"
-                class="pointer-events-none absolute top-4 right-4 h-4 w-4 text-white opacity-0 transition-opacity duration-200 group-hover/rm:opacity-100"
+                class="pointer-events-none absolute top-4 right-4 h-4 w-4 text-error-content opacity-0 transition-opacity duration-200 group-hover/rm:opacity-100"
             />
         </button>
     </div>

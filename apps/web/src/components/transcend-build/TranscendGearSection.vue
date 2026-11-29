@@ -466,17 +466,17 @@ function closeInventory(): void {
             >
                 <Icon icon="ri:box-3-line" class="size-4" />
             </button>
-            <span class="ml-0.5 shrink-0 text-[11px] text-base-content/55">
+            <span class="ml-0.5 shrink-0 text-[0.6875em] text-base-content/55">
                 {{ $t("transcend-build.gear_owned_total", { count: stock.rows.value.length }) }}
             </span>
-            <span v-if="stock.usingMemory.value" class="shrink-0 text-[10px] text-warning/80">{{ $t("transcend-build.gear_memory_short") }}</span>
+            <span v-if="stock.usingMemory.value" class="shrink-0 text-[0.625em] text-warning/80">{{ $t("transcend-build.gear_memory_short") }}</span>
         </div>
 
         <!-- @container：槽位列数按槽位区自身宽度算（同 ModEditer），不受页面外层容器影响 -->
         <div class="@container space-y-3">
             <div :data-gear-group="mainGroup.key">
                 <div class="mb-2 flex flex-wrap items-center gap-2">
-                    <span class="text-[12px] font-semibold text-base-content/80">{{ mainGroup.label }}</span>
+                    <span class="text-xs font-semibold text-base-content/80">{{ mainGroup.label }}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2 @xs:grid-cols-4 @5xl:grid-cols-8">
                     <TranscendGearSlotCard
@@ -507,8 +507,8 @@ function closeInventory(): void {
                     :data-gear-group="group.key"
                 >
                     <div class="mb-2 flex flex-wrap items-center gap-2">
-                        <span class="text-[12px] font-semibold text-base-content/80">{{ group.label }}</span>
-                        <span v-if="!group.enabled" class="border border-warning/40 px-1 py-px text-[10px] leading-none text-warning/80">
+                        <span class="text-xs font-semibold text-base-content/80">{{ group.label }}</span>
+                        <span v-if="!group.enabled" class="border border-warning/40 px-1 py-px text-[0.625em] leading-none text-warning/80">
                             {{ $t("transcend-build.assist_not_enabled") }}
                         </span>
                     </div>

@@ -263,7 +263,7 @@ watch(
                     </ImageFallback>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Weapon File
                     </p>
@@ -311,23 +311,23 @@ watch(
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-4">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("攻击") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ leveledWeapon.基础攻击 }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ leveledWeapon.基础攻击 }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("暴击") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("基础暴击", weapon.暴击)
                     }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("暴伤") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("基础暴伤", weapon.暴伤)
                     }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("触发") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("基础触发", weapon.触发)
                     }}</span>
                 </div>
@@ -336,21 +336,21 @@ watch(
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("弹匣") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ weapon.弹匣 }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ weapon.弹匣 }}</span>
                 </div>
                 <div
                     v-if="weapon.最大弹药"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("最大弹药") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ weapon.最大弹药 }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ weapon.最大弹药 }}</span>
                 </div>
                 <div
                     v-if="weapon.弹药转化率 !== undefined"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("弹药转化率") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         `${+(weapon.弹药转化率 * 100).toFixed(1)}%`
                     }}</span>
                 </div>
@@ -359,7 +359,7 @@ watch(
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("最大射程") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         `${+(weapon.最大射程 / 100).toFixed(1)}m`
                     }}</span>
                 </div>
@@ -368,7 +368,7 @@ watch(
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("装填") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("基础装填", weapon.装填)
                     }}</span>
                 </div>
@@ -377,7 +377,7 @@ watch(
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("射击间隔") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("基础装填", weapon.射击间隔)
                     }}</span>
                 </div>
@@ -386,7 +386,7 @@ watch(
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("射速") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("攻击", leveledWeapon.射速)
                     }}</span>
                 </div>
@@ -403,7 +403,7 @@ watch(
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t(attr.name) }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp(attr.name, attr.value)
                     }}</span>
                 </div>
@@ -480,21 +480,21 @@ watch(
                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                                 >
                                     <span class="text-xs text-base-content/60">{{ $t(name) }}</span>
-                                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                                         formatProp(name, value)
                                     }}</span>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div v-if="forge.解锁" class="mb-1 text-[11px] tracking-wide text-base-content/45">
+                    <div v-if="forge.解锁" class="mb-1 text-[0.6875em] tracking-wide text-base-content/45">
                         {{ $t("weapon-detail.unlock") }}
                     </div>
                     <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                         <ResourceCostItem v-for="(value, name) in forge.解锁" :key="name" :name="name" :value="value" />
                     </div>
                     <template v-if="forge.技能 && forge.技能.length > 0 && forge.技能[0].解锁">
-                        <div class="mt-2 mb-1 text-[11px] tracking-wide text-base-content/45">
+                        <div class="mt-2 mb-1 text-[0.6875em] tracking-wide text-base-content/45">
                             {{ $t("weapon-detail.secondaryUnlock") }}
                         </div>
                         <div v-if="forge.技能[0].解锁" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
@@ -542,7 +542,7 @@ watch(
                                         >
                                             {{ formatModName(item.mod.系列, item.mod.名称, $t) }}
                                         </SRouterLink>
-                                        <div class="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-base-content/50">
+                                        <div class="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-[0.6875em] text-base-content/50">
                                             <CopyID :id="item.mod.id" />
                                             <span v-if="item.mod.版本" class="font-mono tabular-nums">v{{ item.mod.版本 }}</span>
                                             <span v-if="item.mod.耐受" class="inline-flex items-center gap-1">
@@ -559,7 +559,7 @@ watch(
                             </ShowProps>
                             <div v-if="item.showLevelControl" class="mb-2">
                                 <div class="flex items-center gap-4">
-                                    <span class="min-w-16 text-[11px] text-base-content/55">Lv. {{ item.mod.等级 }}</span>
+                                    <span class="min-w-16 text-[0.6875em] text-base-content/55">Lv. {{ item.mod.等级 }}</span>
                                     <input
                                         v-model.number="replaceModLevels[item.mod.id]"
                                         type="range"
@@ -605,7 +605,7 @@ watch(
             />
 
             <div v-if="weaponInfoTab === 'applicable' && isCalamityWeapon" class="mt-2">
-                <div class="mb-1 text-[11px] tracking-wide text-base-content/45">{{ $t("weapon-detail.mastery") }}</div>
+                <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/45">{{ $t("weapon-detail.mastery") }}</div>
                 <div v-if="masteryChars.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                     <SRouterLink
                         v-for="char in masteryChars"
@@ -627,7 +627,7 @@ watch(
                     </SRouterLink>
                 </div>
                 <div v-else class="text-sm text-base-content/60">-</div>
-                <div class="mt-2 mb-1 text-[11px] tracking-wide text-base-content/45">{{ $t("weapon-detail.extraMastery") }}</div>
+                <div class="mt-2 mb-1 text-[0.6875em] tracking-wide text-base-content/45">{{ $t("weapon-detail.extraMastery") }}</div>
                 <div v-if="extraMasteryChars.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                     <SRouterLink
                         v-for="char in extraMasteryChars"
@@ -658,7 +658,7 @@ watch(
                         :key="index"
                         class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                     >
-                        <div class="mb-2 text-[11px] font-semibold tracking-wide text-primary">
+                        <div class="mb-2 text-[0.6875em] font-semibold tracking-wide text-primary">
                             {{ $t("weapon-detail.ascension") }} {{ ["I", "II", "III", "IV", "V", "VI"][index] }}
                         </div>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
@@ -693,7 +693,7 @@ watch(
                     <SRouterLink :to="`/db/char/${char.id}`" class="min-w-0 truncate transition-colors duration-150 hover:text-primary">
                         {{ $t(char.名称) }}
                     </SRouterLink>
-                    <span class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[10px] leading-4 text-base-content/50">{{
+                    <span class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/50">{{
                         $t("common.signature_weapon")
                     }}</span>
                 </div>

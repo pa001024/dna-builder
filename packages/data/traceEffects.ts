@@ -1,5 +1,5 @@
 import type { CharSettings, CharSkillLevels } from "./charSettings"
-import { normalizeCharSkillLevels, normalizeTeamCharId } from "./charSettings"
+import { normalizeCharSkillLevels, normalizeTeamCharId, TRACE_LEVEL_MAX } from "./charSettings"
 import { buffMap, charMap } from "./d"
 import type { Buff } from "./data-types"
 import { LeveledBuff } from "./leveled/LeveledBuff"
@@ -28,8 +28,8 @@ import type { TranscendSlotGroup } from "./transcendSettings"
 /** 溯源派生 BUFF 的挂载类型（`LeveledBuff.pt`） */
 export const TRACE_BUFF_SOURCE = "Trace"
 
-/** 溯级上限（角色数据决定实际最大值，6/7） */
-export const TRACE_LEVEL_MAX = 7
+/** 溯级上限：定义在 `charSettings`（设置默认值与钳制共用的常量），此处再导出保持既有 import 面 */
+export { TRACE_LEVEL_MAX }
 
 /** 技能等级上限（源数据 `DataConst.MaxSkillLevel`） */
 const TRACE_SKILL_LEVEL_MAX = 30

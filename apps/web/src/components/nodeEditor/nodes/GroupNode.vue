@@ -107,7 +107,7 @@ onBeforeUnmount(() => {
             <Icon icon="ri:group-line" class="size-3.5 shrink-0 text-base-content/45" />
             <input
                 v-model="title"
-                class="nodrag nopan w-full min-w-0 rounded-none bg-transparent px-0.5 text-[12px] font-semibold text-base-content/80 outline-none placeholder:text-base-content/30 focus:text-base-content"
+                class="nodrag nopan w-full min-w-0 rounded-none bg-transparent px-0.5 text-xs font-semibold text-base-content/80 outline-none placeholder:text-base-content/30 focus:text-base-content"
                 placeholder="分组名称"
                 @change="commitTitle"
                 @keydown.enter.prevent="blurOnEnter"

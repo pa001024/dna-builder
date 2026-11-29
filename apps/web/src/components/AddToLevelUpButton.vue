@@ -212,7 +212,7 @@ const sections = computed(() => {
 
                 <div v-if="sections.length" class="mt-2 flex flex-col gap-2.5">
                     <div v-for="section in sections" :key="section.kind">
-                        <p class="mb-1 text-[11px] tracking-wide text-base-content/50">
+                        <p class="mb-1 text-[0.6875em] tracking-wide text-base-content/50">
                             {{ section.label }} · {{ section.rows.length }}
                         </p>
                         <ul class="flex flex-col gap-0.5">
@@ -223,11 +223,11 @@ const sections = computed(() => {
                                 >
                                     <img :src="row.icon" :alt="row.name" class="size-7 shrink-0 rounded-xs object-cover" />
                                     <span class="min-w-0 flex-1 truncate text-xs">{{ row.name }}</span>
-                                    <span class="shrink-0 text-[10px] tabular-nums text-base-content/45">{{ row.sub }}</span>
+                                    <span class="shrink-0 text-[0.625em] tabular-nums text-base-content/45">{{ row.sub }}</span>
                                 </SRouterLink>
                             </li>
                         </ul>
-                        <p v-if="section.overflow > 0" class="mt-0.5 px-1.5 text-[11px] text-base-content/40">
+                        <p v-if="section.overflow > 0" class="mt-0.5 px-1.5 text-[0.6875em] text-base-content/40">
                             {{ $t("levelup-plan.more", { count: section.overflow }) }}
                         </p>
                     </div>

@@ -532,6 +532,18 @@ describe("CharBuild类测试", () => {
         expect(build.validateAST("invalid::攻击")).toContain('无效命名空间: "invalid"')
     })
 
+    it("未绑定的装备持有者占位命名空间求值为 0 且不报错", () => {
+        const build = createCharBuild()
+        const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+        try {
+            expect(build.evaluateAST("持有者::攻击")).toBe(0)
+            expect(build.evaluateAST("min(持有者::攻击 * 0.209, 275)")).toBe(0)
+            expect(errorSpy).not.toHaveBeenCalled()
+        } finally {
+            errorSpy.mockRestore()
+        }
+    })
+
     it("[召唤物·战车]技能伤害应被无止无休5熔的召唤物属性继承比例增幅", () => {
         const createBuild = (buffs: LeveledBuff[]) =>
             new CharBuild({
@@ -1078,6 +1090,30 @@ describe("CharBuild类测试", () => {
         // 测试护盾类型的敌人
         charBuild.enemyId = 130
         expect(charBuild.calculateDefenseMultiplier(attrs)).toBeCloseTo(0.69, 1)
+    })
+
+    // 无视防御超过 100% 时的钳制
+    it("无视防御超过100%时防御乘区应保持为1，不出现负收益", () => {
+        const charBuild = createCharBuild()
+        charBuild.enemyId = 130
+        const attrs = charBuild.calculateAttributes()
+
+        const baseMultiplier = charBuild.calculateDefenseMultiplier(attrs)
+        expect(baseMultiplier).toBeLessThan(1)
+
+        // 恰好 100% 无视：防御归零，防御乘区为 1
+        const at100 = { ...attrs, 无视防御: 1, 技能无视防御: 0 }
+        expect(charBuild.calculateDefenseMultiplier(at100)).toBe(1)
+
+        // 超过 100%（含技能叠加）：仍钳制在 1，且不随数值继续变大而下跌
+        const over100 = { ...attrs, 无视防御: 1.5, 技能无视防御: 0.5 }
+        expect(charBuild.calculateDefenseMultiplier(over100)).toBe(1)
+        expect(charBuild.calculateDefenseMultiplier(over100, undefined, true)).toBe(1)
+
+        // 负的无视防御不放大防御（按 0 结算）
+        const zero = { ...attrs, 无视防御: 0, 技能无视防御: 0 }
+        const negative = { ...attrs, 无视防御: -0.5, 技能无视防御: 0 }
+        expect(charBuild.calculateDefenseMultiplier(negative)).toBe(charBuild.calculateDefenseMultiplier(zero))
     })
 
     // 测试高级等级减伤乘区

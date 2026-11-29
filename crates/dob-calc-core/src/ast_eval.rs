@@ -18,6 +18,7 @@ use std::rc::Rc;
 use crate::ast_parser::{AstNode, parse_expression, strip_brackets};
 
 use super::attributes::WeaponAttributes;
+use super::carried::OWNER_NAMESPACE;
 use super::context::{BuildContext, WeaponRef};
 use super::damage::{DamageCalcOptions, DamageResult};
 use super::models::{AttrMap, BuffFieldConditional, is_multiplicative_attr};
@@ -205,9 +206,11 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 namespace: Some(namespace),
                 ..
             } => {
+                // `持有者` 是装备来源占位命名空间：派生期才会绑定持有者，未绑定求值为 0
                 if !self.is_known_namespace(namespace)
                     && !self.context.is_team_namespace(namespace)
                     && !self.context.is_peer_skill_namespace(namespace)
+                    && namespace != OWNER_NAMESPACE
                     && namespace != self.context.char.name.as_str()
                 {
                     return Err(format!("无效命名空间: \"{namespace}\""));

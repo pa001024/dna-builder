@@ -154,7 +154,7 @@ watch(
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
             <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
                 <div class="min-w-0">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Dungeon File
                     </p>
@@ -164,7 +164,7 @@ watch(
                     </div>
                 </div>
                 <span
-                    class="shrink-0 rounded-xs border px-2 py-0.5 text-[10px] text-base-content/55"
+                    class="shrink-0 rounded-xs border px-2 py-0.5 text-[0.625em] text-base-content/55"
                     :class="isStoryDungeon ? 'border-primary/40 text-primary' : 'border-base-content/20'"
                 >
                     {{ $t(isStoryDungeon ? "db-solo-treasure-dungeon.story" : "db-solo-treasure-dungeon.repeat") }}
@@ -187,7 +187,7 @@ watch(
                 class="mt-2 flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
                 <span class="text-xs text-base-content/60">{{ $t('db-solo-treasure-dungeon.disable_coop') }}</span>
-                <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                     {{ $t(banPhantomEnabled ? "db-solo-treasure-dungeon.is_true" : "db-solo-treasure-dungeon.is_false") }}
                 </span>
             </div>
@@ -230,7 +230,7 @@ watch(
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t(stat.key) }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ stat.value }}s</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ stat.value }}s</span>
                 </div>
             </div>
             <div v-else class="text-sm text-base-content/70">{{ $t('db-solo-treasure-dungeon.no_extract_data') }}</div>

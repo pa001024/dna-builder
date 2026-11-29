@@ -16,9 +16,7 @@ const LOCALES = ["en", "fr", "ja", "ko", "zh-CN", "zh-TW"] as const
 
 /** 读取指定语言的翻译文件 */
 function readTranslation(locale: string): Record<string, any> {
-    return JSON.parse(
-        readFileSync(fileURLToPath(new URL(`../../../public/i18n/${locale}/translation.json`, import.meta.url)), "utf8")
-    )
+    return JSON.parse(readFileSync(fileURLToPath(new URL(`../../../public/i18n/${locale}/translation.json`, import.meta.url)), "utf8"))
 }
 
 const translation = readTranslation("zh-CN")
@@ -94,7 +92,7 @@ describe("U140 DOBBuildShow 接线", () => {
     })
 
     it("筛选切换把 buildType 传入查询并重置分页；不支持时禁用控件", () => {
-        expect(source).toContain('data-build-type-filter')
+        expect(source).toContain("data-build-type-filter")
         expect(source).toContain(':disabled="!buildTypeSupported"')
         expect(source).toContain('$t("build-info.filter_all")')
         expect(source).toContain("buildType: buildTypeFilter.value || undefined")
@@ -108,7 +106,7 @@ describe("U140 DOBBuildShow 接线", () => {
 
         expect(badge).toContain('t("build-info.type_transcend")')
         expect(badge).not.toContain('t("build-info.type_normal")')
-        expect(badge).toContain('buildType === \'transcend\'')
+        expect(badge).toContain("buildType === 'transcend'")
     })
 })
 

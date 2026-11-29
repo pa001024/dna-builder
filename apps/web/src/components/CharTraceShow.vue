@@ -25,13 +25,13 @@ function getTraceOrdinal(index: number): string {
         <div class="space-y-3">
             <div v-for="(trace, index) in char.溯源" :key="index" class="flex items-start gap-2.5">
                 <span
-                    class="inline-flex h-6 min-w-8 shrink-0 items-center justify-center rounded-xs bg-primary/10 px-1.5 font-orbitron text-[11px] font-semibold text-primary"
+                    class="inline-flex h-6 min-w-8 shrink-0 items-center justify-center rounded-xs bg-primary/10 px-1.5 font-orbitron text-[0.6875em] font-semibold text-primary"
                     >{{
                         String(index + 1).padStart(2, "0")
                     }}</span
                 >
                 <div class="min-w-0 pt-0.5">
-                    <div class="text-[11px] tracking-wide text-base-content/45">{{ $t("第" + getTraceOrdinal(index) + "根源") }}</div>
+                    <div class="text-[0.6875em] tracking-wide text-base-content/45">{{ $t("第" + getTraceOrdinal(index) + "根源") }}</div>
                     <div class="mt-0.5 text-sm leading-relaxed text-base-content/90">{{ $t(trace) }}</div>
                 </div>
             </div>

@@ -173,7 +173,7 @@ watch(filterSkinIds, () => {
         <aside class="hidden w-64 shrink-0 flex-col border-r border-base-content/10 md:flex">
             <div class="shrink-0 p-4 pb-3">
                 <button
-                    class="w-full cursor-pointer rounded-xs border px-3 py-1.5 text-left text-[13px] transition-colors duration-150 active:scale-[0.98]"
+                    class="w-full cursor-pointer rounded-xs border px-3 py-1.5 text-left text-sm transition-colors duration-150 active:scale-[0.98]"
                     :class="
                         !filterCharId && !filterSeries
                             ? 'border-primary bg-primary font-semibold text-primary-content'
@@ -188,7 +188,7 @@ watch(filterSkinIds, () => {
             <ScrollArea class="min-h-0 flex-1">
                 <div class="flex flex-col gap-5 px-4 pb-4">
                     <div class="flex flex-col gap-1.5">
-                        <div class="mb-1 text-[11px] tracking-wide text-base-content/55">{{ $t('skin-colorize-gallery.by_character') }}</div>
+                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ $t('skin-colorize-gallery.by_character') }}</div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <button
                                 v-for="character in characters"
@@ -210,7 +210,7 @@ watch(filterSkinIds, () => {
                                     loading="lazy"
                                 />
                                 <span
-                                    class="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/75 to-transparent px-1.5 pb-0.5 pt-3 text-[10px] font-medium text-white"
+                                    class="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/75 to-transparent px-1.5 pb-0.5 pt-3 text-[0.625em] font-medium text-white"
                                 >
                                     {{ character.名称 }}
                                 </span>
@@ -219,8 +219,8 @@ watch(filterSkinIds, () => {
                     </div>
 
                     <div class="flex flex-col gap-1.5">
-                        <div class="mb-1 text-[11px] tracking-wide text-base-content/55">{{ $t('skin-colorize-gallery.by_series') }}</div>
-                        <div v-if="!seriesList.length" class="text-[11px] text-base-content/45">{{ $t('skin-colorize-gallery.no_series') }}</div>
+                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ $t('skin-colorize-gallery.by_series') }}</div>
+                        <div v-if="!seriesList.length" class="text-[0.6875em] text-base-content/45">{{ $t('skin-colorize-gallery.no_series') }}</div>
                         <div v-else class="grid grid-cols-2 gap-1.5">
                             <button
                                 v-for="series in seriesList"
@@ -242,16 +242,16 @@ watch(filterSkinIds, () => {
                                     class="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                                     loading="lazy"
                                 />
-                                <div v-else class="flex h-full w-full items-center justify-center bg-base-content/5 text-[10px] text-base-content/45">
+                                <div v-else class="flex h-full w-full items-center justify-center bg-base-content/5 text-[0.625em] text-base-content/45">
                                     {{ $t('skin-colorize-gallery.no_icon') }}
                                 </div>
                                 <span
-                                    class="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/75 to-transparent px-1.5 pb-0.5 pt-3 text-[10px] font-medium text-white"
+                                    class="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/75 to-transparent px-1.5 pb-0.5 pt-3 text-[0.625em] font-medium text-white"
                                 >
                                     {{ series.name }}
                                 </span>
                                 <span
-                                    class="absolute right-1 top-1 rounded-xs border border-white/20 bg-black/60 px-1 text-[9px] leading-4 tabular-nums text-white backdrop-blur-sm"
+                                    class="absolute right-1 top-1 rounded-xs border border-white/20 bg-black/60 px-1 text-[0.5625em] leading-4 tabular-nums text-white backdrop-blur-sm"
                                     >×{{ series.count }}</span
                                 >
                             </button>
@@ -336,12 +336,12 @@ watch(filterSkinIds, () => {
                                     :alt="plan.title"
                                     class="h-16 w-16 rounded-xs object-cover"
                                 />
-                                <span v-if="!plan.colorIds?.some(id => id !== 0)" class="text-[11px] text-base-content/55">{{
+                                <span v-if="!plan.colorIds?.some(id => id !== 0)" class="text-[0.6875em] text-base-content/55">{{
                                     $t('skin-colorize-gallery.default_colors')
                                 }}</span>
                             </div>
                             <span
-                                class="absolute left-2 top-2 rounded-xs border px-1.5 py-0.5 text-[10px] font-medium leading-none backdrop-blur-sm"
+                                class="absolute left-2 top-2 rounded-xs border px-1.5 py-0.5 text-[0.625em] font-medium leading-none backdrop-blur-sm"
                                 :class="
                                     plan.isOriginal
                                         ? 'border-success/50 bg-success/85 text-success-content'
@@ -352,24 +352,24 @@ watch(filterSkinIds, () => {
                             </span>
                             <span
                                 v-if="plan.hairCode"
-                                class="absolute right-2 top-2 rounded-xs border border-primary/50 bg-primary/85 px-1.5 py-0.5 text-[10px] font-medium leading-none text-primary-content backdrop-blur-sm"
+                                class="absolute right-2 top-2 rounded-xs border border-primary/50 bg-primary/85 px-1.5 py-0.5 text-[0.625em] font-medium leading-none text-primary-content backdrop-blur-sm"
                             >
                                 {{ $t('skin-colorize-gallery.include_hair') }}
                             </span>
                         </div>
 
                         <div class="flex flex-col gap-2 p-3">
-                            <div class="line-clamp-2 text-[13px] font-medium leading-snug transition-colors duration-150 group-hover:text-primary">
+                            <div class="line-clamp-2 text-sm font-medium leading-snug transition-colors duration-150 group-hover:text-primary">
                                 {{ plan.title }}
                             </div>
                             <div class="flex items-center gap-2">
                                 <QQAvatar class="w-5" :qq="plan.user?.qq" />
-                                <span class="min-w-0 flex-1 truncate text-[11px] text-base-content/60">{{ plan.user?.name || "匿名" }}</span>
-                                <span class="shrink-0 text-[10px] tabular-nums text-base-content/40">{{
+                                <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/60">{{ plan.user?.name || "匿名" }}</span>
+                                <span class="shrink-0 text-[0.625em] tabular-nums text-base-content/40">{{
                                     formatRelativeTime(plan.createdAt, i18next.language)
                                 }}</span>
                             </div>
-                            <div class="flex items-center gap-3 text-[11px] text-base-content/50">
+                            <div class="flex items-center gap-3 text-[0.6875em] text-base-content/50">
                                 <span class="flex items-center gap-1">
                                     <Icon icon="ri:heart-line" class="size-3.5 shrink-0" />
                                     <span class="tabular-nums">{{ plan.likes }}</span>
@@ -402,7 +402,7 @@ watch(filterSkinIds, () => {
                     >
                         {{ loadingMore ? "加载中..." : "加载更多" }}
                     </button>
-                    <span v-else class="text-[11px] tracking-wide text-base-content/45">{{ $t('skin-colorize-gallery.end_of_list') }}</span>
+                    <span v-else class="text-[0.6875em] tracking-wide text-base-content/45">{{ $t('skin-colorize-gallery.end_of_list') }}</span>
                 </div>
             </template>
         </main>

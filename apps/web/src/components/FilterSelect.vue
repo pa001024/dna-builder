@@ -61,7 +61,7 @@ function menuLabel(option: FilterSelectOption) {
                     class="inline-block size-2.5 shrink-0 rounded-xs border"
                     :class="selectedOption.dotClass"
                 />
-                <span class="truncate text-[11px]" :class="isSelected ? 'font-semibold text-primary-content' : 'text-base-content/55'">
+                <span class="truncate text-[0.6875em]" :class="isSelected ? 'font-semibold text-primary-content' : 'text-base-content/55'">
                     {{ displayText }}
                 </span>
                 <Icon v-if="!isSelected" icon="radix-icons:chevron-down" class="size-3 shrink-0 text-base-content/40" />
@@ -88,14 +88,14 @@ function menuLabel(option: FilterSelectOption) {
                     v-for="option in options"
                     :key="option.value"
                     type="button"
-                    class="flex w-full cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-left text-[11px] transition-colors duration-150 hover:bg-primary/10"
+                    class="flex w-full cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-left text-[0.6875em] transition-colors duration-150 hover:bg-primary/10"
                     :class="option.value === modelValue ? 'font-semibold text-primary' : 'text-base-content/70'"
                     @click="select(option.value)"
                 >
                     <span v-if="option.swatch" :class="getRaritySwatchClass(option.swatch)" />
                     <span v-else-if="option.dotClass" class="inline-block size-2.5 shrink-0 rounded-xs border" :class="option.dotClass" />
                     <span class="min-w-0 flex-1 truncate">{{ menuLabel(option) }}</span>
-                    <span v-if="option.count !== undefined" class="shrink-0 text-[10px] tabular-nums text-base-content/40">{{ option.count }}</span>
+                    <span v-if="option.count !== undefined" class="shrink-0 text-[0.625em] tabular-nums text-base-content/40">{{ option.count }}</span>
                     <Icon v-if="option.value === modelValue" icon="radix-icons:check" class="size-3.5 shrink-0 text-primary" />
                 </button>
             </PopoverContent>

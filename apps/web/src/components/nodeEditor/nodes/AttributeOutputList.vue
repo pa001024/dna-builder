@@ -123,8 +123,8 @@ function displayValue(key: string): string {
 <template>
     <div class="space-y-px">
         <div v-for="key in visibleKeys" :key="key" class="relative flex h-5 items-center gap-2">
-            <span class="min-w-0 flex-1 truncate text-[10px] text-base-content/60">{{ t(attrLabel(key)) }}</span>
-            <span class="max-w-36 shrink-0 truncate font-mono text-[10px] text-primary tabular-nums" :title="displayValue(key)">
+            <span class="min-w-0 flex-1 truncate text-[0.625em] text-base-content/60">{{ t(attrLabel(key)) }}</span>
+            <span class="max-w-36 shrink-0 truncate font-mono text-[0.625em] text-primary tabular-nums" :title="displayValue(key)">
                 {{ displayValue(key) }}
             </span>
             <Handle

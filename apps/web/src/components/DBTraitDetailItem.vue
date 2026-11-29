@@ -63,7 +63,7 @@ const ownerRows = computed(() =>
                     />
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Trait File
                     </p>
@@ -74,12 +74,12 @@ const ownerRows = computed(() =>
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-1.5">
                         <span
-                            class="inline-flex rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[11px] tracking-wide text-base-content/55"
+                            class="inline-flex rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] tracking-wide text-base-content/55"
                         >
                             {{ trait.tag }}
                         </span>
                         <span
-                            class="inline-flex items-center gap-1 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[11px] font-semibold text-primary"
+                            class="inline-flex items-center gap-1 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875em] font-semibold text-primary"
                         >
                             {{ $t("db-trait-detail.owner_count", { count: trait.owners.length }) }}
                         </span>
@@ -118,7 +118,7 @@ const ownerRows = computed(() =>
                         </div>
                         <div class="mt-1 flex flex-wrap items-center gap-1">
                             <span
-                                class="inline-flex items-center rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[11px] font-semibold text-primary"
+                                class="inline-flex items-center rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875em] font-semibold text-primary"
                             >
                                 Lv.{{ owner.level }}
                             </span>

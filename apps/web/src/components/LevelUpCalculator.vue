@@ -749,7 +749,7 @@ const dungeonTimeFields = [
                                 {{ tab.label }}
                                 <span
                                     v-if="planTabCount(tab.value as PlanTab) !== null"
-                                    class="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-xs border px-1 py-px text-[10px] leading-4 tabular-nums transition-colors duration-150"
+                                    class="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-xs border px-1 py-px text-[0.625em] leading-4 tabular-nums transition-colors duration-150"
                                     :class="planTabBadgeClass(tab.value as PlanTab)"
                                 >
                                     {{ planTabCount(tab.value as PlanTab) }}
@@ -1063,7 +1063,7 @@ const dungeonTimeFields = [
                                             :min="0"
                                             :max="10"
                                         />
-                                        <Select class="w-16 shrink-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary" v-model="mod.config.count" aria-label="数量">
+                                        <Select class="w-16 shrink-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary" v-model="mod.config.count" aria-label="数量">
                                             <SelectItem v-for="i in 8" :key="i" :value="i">×{{ i }}</SelectItem>
                                         </Select>
                                     </div>
@@ -1219,7 +1219,7 @@ const dungeonTimeFields = [
                                         </span>
                                         <div class="shrink-0 text-right">
                                             <div class="font-orbitron font-bold tabular-nums text-primary">×{{ times }}</div>
-                                            <div class="text-[10px] text-base-content/40">{{ reason }}</div>
+                                            <div class="text-[0.625em] text-base-content/40">{{ reason }}</div>
                                         </div>
                                     </SRouterLink>
                                 </div>
@@ -1239,7 +1239,7 @@ const dungeonTimeFields = [
                         <span
                             v-for="resource in excludedResources"
                             :key="resource"
-                            class="flex cursor-pointer items-center gap-1 rounded-xs bg-error/15 px-2 py-0.5 text-[11px] text-error transition-colors duration-150 hover:bg-error/25"
+                            class="flex cursor-pointer items-center gap-1 rounded-xs bg-error/15 px-2 py-0.5 text-[0.6875em] text-error transition-colors duration-150 hover:bg-error/25"
                         >
                             <span>{{ $t(resource) }}</span>
                             <button @click.stop="toggleResourceFilter(resource)" class="hover:opacity-70">
@@ -1259,7 +1259,7 @@ const dungeonTimeFields = [
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="TOTAL" title="总消耗" :count="Object.keys(result.totalCost).length">
                             <template #trailing>
-                                <span class="text-[11px] tracking-wide text-base-content/45">点击资源可过滤</span>
+                                <span class="text-[0.6875em] tracking-wide text-base-content/45">点击资源可过滤</span>
                             </template>
                         </SectionHeader>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-1">
@@ -1280,7 +1280,7 @@ const dungeonTimeFields = [
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div class="min-w-0">
                                 <div
-                                    class="mb-2.5 flex items-center gap-1.5 border-b border-base-content/10 pb-2 text-[11px] tracking-wide text-base-content/55"
+                                    class="mb-2.5 flex items-center gap-1.5 border-b border-base-content/10 pb-2 text-[0.6875em] tracking-wide text-base-content/55"
                                 >
                                     <Icon icon="ri:lightbulb-line" />
                                     等级升级
@@ -1298,7 +1298,7 @@ const dungeonTimeFields = [
                             </div>
                             <div v-if="result.details.skills && Object.keys(result.details.skills).length > 0" class="min-w-0">
                                 <div
-                                    class="mb-2.5 flex items-center gap-1.5 border-b border-base-content/10 pb-2 text-[11px] tracking-wide text-base-content/55"
+                                    class="mb-2.5 flex items-center gap-1.5 border-b border-base-content/10 pb-2 text-[0.6875em] tracking-wide text-base-content/55"
                                 >
                                     <Icon icon="ri:flashlight-line" />
                                     技能升级
@@ -1316,7 +1316,7 @@ const dungeonTimeFields = [
                             </div>
                             <div v-if="result.details.breakthrough && Object.keys(result.details.breakthrough).length > 0" class="min-w-0">
                                 <div
-                                    class="mb-2.5 flex items-center gap-1.5 border-b border-base-content/10 pb-2 text-[11px] tracking-wide text-base-content/55"
+                                    class="mb-2.5 flex items-center gap-1.5 border-b border-base-content/10 pb-2 text-[0.6875em] tracking-wide text-base-content/55"
                                 >
                                     <Icon icon="ri:star-line" />
                                     突破
@@ -1334,7 +1334,7 @@ const dungeonTimeFields = [
                             </div>
                             <div v-if="result.details.extraMastery && Object.keys(result.details.extraMastery).length > 0" class="min-w-0">
                                 <div
-                                    class="mb-2.5 flex items-center gap-1.5 border-b border-base-content/10 pb-2 text-[11px] tracking-wide text-base-content/55"
+                                    class="mb-2.5 flex items-center gap-1.5 border-b border-base-content/10 pb-2 text-[0.6875em] tracking-wide text-base-content/55"
                                 >
                                     <Icon icon="ri:key-2-line" />
                                     额外精通解锁
@@ -1352,7 +1352,7 @@ const dungeonTimeFields = [
                             </div>
                             <div v-if="result.details.craft && Object.keys(result.details.craft).length > 0" class="min-w-0">
                                 <div
-                                    class="mb-2.5 flex items-center gap-1.5 border-b border-base-content/10 pb-2 text-[11px] tracking-wide text-base-content/55"
+                                    class="mb-2.5 flex items-center gap-1.5 border-b border-base-content/10 pb-2 text-[0.6875em] tracking-wide text-base-content/55"
                                 >
                                     <Icon icon="ri:hammer-line" />
                                     锻造

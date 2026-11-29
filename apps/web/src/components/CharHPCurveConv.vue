@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import * as echarts from "echarts"
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
+import { useChartPalette } from "@/utils/chart-theme"
 
 const props = withDefaults(
     defineProps<{
@@ -21,6 +22,7 @@ const props = withDefaults(
 const chartRef = ref<HTMLElement | null>(null)
 let chartInstance: echarts.ECharts | null = null
 let resizeObserver: ResizeObserver | null = null
+const palette = useChartPalette()
 
 /**
  * 计算背水收益系数。
@@ -123,7 +125,9 @@ const currentConversionRatio = computed(() => {
 const currentPoint = computed(() => calculateHighestPointByRatio(currentConversionRatio.value))
 
 const chartOption = computed<echarts.EChartsOption>(() => {
+    const c = palette.value
     return {
+        textStyle: { color: c.muted, fontSize: 11 },
         animation: false,
         grid: {
             left: 44,
@@ -133,10 +137,17 @@ const chartOption = computed<echarts.EChartsOption>(() => {
             containLabel: true,
         },
         legend: {
+            textStyle: { color: c.muted, fontSize: 11 },
+            icon: "roundRect",
+            itemWidth: 12,
+            itemHeight: 3,
             top: 4,
             data: ["最高收益曲线", "最高点血量"],
         },
         tooltip: {
+            backgroundColor: c.surface,
+            borderColor: c.border,
+            textStyle: { color: c.text, fontSize: 12 },
             trigger: "axis",
             axisPointer: {
                 type: "line",
@@ -173,7 +184,11 @@ const chartOption = computed<echarts.EChartsOption>(() => {
             min: 0,
             max: 1,
             splitNumber: 5,
+            nameTextStyle: { color: c.muted, fontSize: 11 },
+            axisLine: { lineStyle: { color: c.axis } },
+            axisTick: { show: false },
             axisLabel: {
+                color: c.muted,
                 margin: 6,
                 hideOverlap: false,
                 showMinLabel: true,
@@ -183,7 +198,7 @@ const chartOption = computed<echarts.EChartsOption>(() => {
             splitLine: {
                 show: true,
                 lineStyle: {
-                    color: "#e0e0e0",
+                    color: c.grid,
                 },
             },
         },
@@ -197,7 +212,11 @@ const chartOption = computed<echarts.EChartsOption>(() => {
                 min: 1,
                 max: chartData.value.maxValue + 0.2,
                 scale: true,
+                nameTextStyle: { color: c.muted, fontSize: 11 },
+                axisLine: { lineStyle: { color: c.axis } },
+                axisTick: { show: false },
                 axisLabel: {
+                    color: c.muted,
                     margin: 6,
                     hideOverlap: false,
                     showMinLabel: true,
@@ -207,7 +226,7 @@ const chartOption = computed<echarts.EChartsOption>(() => {
                 splitLine: {
                     show: true,
                     lineStyle: {
-                        color: "#e0e0e0",
+                        color: c.grid,
                     },
                 },
             },
@@ -221,7 +240,11 @@ const chartOption = computed<echarts.EChartsOption>(() => {
                 max: 100,
                 scale: true,
                 position: "right",
+                nameTextStyle: { color: c.muted, fontSize: 11 },
+                axisLine: { lineStyle: { color: c.axis } },
+                axisTick: { show: false },
                 axisLabel: {
+                    color: c.muted,
                     margin: 6,
                     hideOverlap: false,
                     showMinLabel: true,
@@ -242,20 +265,20 @@ const chartOption = computed<echarts.EChartsOption>(() => {
                 data: chartData.value.conversionValues.map((conversion, index) => [conversion, chartData.value.highestValues[index]]),
                 lineStyle: {
                     width: 2,
-                    color: "#2ed573",
+                    color: c.success,
                 },
                 itemStyle: {
-                    color: "#2ed573",
+                    color: c.success,
                 },
                 markPoint: {
                     symbol: "pin",
-                    symbolSize: 52,
+                    symbolSize: 44,
                     label: {
                         formatter: "{b}\n{c}",
-                        color: "#fff",
+                        color: c.onPrimary,
                     },
                     itemStyle: {
-                        color: "#16a34a",
+                        color: c.success,
                     },
                     data: [
                         {
@@ -279,10 +302,10 @@ const chartOption = computed<echarts.EChartsOption>(() => {
                 data: chartData.value.conversionValues.map((conversion, index) => [conversion, chartData.value.highestHpPercents[index]]),
                 lineStyle: {
                     width: 2,
-                    color: "#3742fa",
+                    color: c.primary,
                 },
                 itemStyle: {
-                    color: "#3742fa",
+                    color: c.primary,
                 },
                 emphasis: {
                     focus: "series",

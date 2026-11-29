@@ -255,7 +255,7 @@ onMounted(() => {
                 </button>
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-orbitron text-[11px] text-base-content/40">{{ bug?.displayKey || bugId }}</span>
+                        <span class="font-orbitron text-[0.6875em] text-base-content/40">{{ bug?.displayKey || bugId }}</span>
                         <span v-if="bug" class="badge badge-sm" :class="severityBadgeClass(bug.severity)">
                             {{ $t(severityLabelKey(bug.severity)) }}
                         </span>
@@ -265,7 +265,7 @@ onMounted(() => {
                         <span v-if="bug" class="badge badge-outline badge-sm">{{ $t(categoryLabelKey(bug.primaryCategory)) }}</span>
                     </div>
                     <h1 class="mt-1 text-lg font-bold leading-snug">{{ bug?.title || $t("bug-detail.title") }}</h1>
-                    <div v-if="bug" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-base-content/45">
+                    <div v-if="bug" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875em] text-base-content/45">
                         <span>{{ $t("bug.votes") }}: <b class="text-base-content/75">{{ bug.votes }}</b></span>
                         <span>{{ $t("bug.reporters") }}: <b class="text-base-content/75">{{ bug.reporters }}</b></span>
                         <span>{{ $t("bug.occurrences") }}: <b class="text-base-content/75">{{ bug.occurrences }}</b></span>
@@ -283,7 +283,7 @@ onMounted(() => {
                         :href="bug.githubIssue.htmlUrl"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="link link-hover inline-flex items-center gap-1 text-[11px] text-base-content/55"
+                        class="link link-hover inline-flex items-center gap-1 text-[0.6875em] text-base-content/55"
                     >
                         <Icon icon="ri:git-pull-request-line" class="h-3.5 w-3.5" />
                         {{ $t("bug.github_issue") }} #{{ bug.githubIssue.issueNumber }}
@@ -306,25 +306,25 @@ onMounted(() => {
                     <section class="card bg-base-100 shadow-lg">
                         <div class="card-body gap-3 p-4">
                             <h2 class="card-title text-sm">{{ $t("bug-detail.summary") }}</h2>
-                            <div class="safe-html text-[13px] leading-relaxed text-base-content/85" v-html="render(bug.summary)" />
+                            <div class="safe-html text-sm leading-relaxed text-base-content/85" v-html="render(bug.summary)" />
                             <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                                 <div class="rounded-lg bg-base-200/50 p-3">
-                                    <div class="text-[11px] font-bold text-base-content/50">{{ $t("bug.expected") }}</div>
+                                    <div class="text-[0.6875em] font-bold text-base-content/50">{{ $t("bug.expected") }}</div>
                                     <div class="safe-html mt-1 text-[12.5px] text-base-content/80" v-html="render(bug.expected)" />
                                 </div>
                                 <div class="rounded-lg bg-base-200/50 p-3">
-                                    <div class="text-[11px] font-bold text-base-content/50">{{ $t("bug.actual") }}</div>
+                                    <div class="text-[0.6875em] font-bold text-base-content/50">{{ $t("bug.actual") }}</div>
                                     <div class="safe-html mt-1 text-[12.5px] text-base-content/80" v-html="render(bug.actual)" />
                                 </div>
                             </div>
                             <div>
-                                <div class="text-[11px] font-bold text-base-content/50">{{ $t("bug.steps") }}</div>
+                                <div class="text-[0.6875em] font-bold text-base-content/50">{{ $t("bug.steps") }}</div>
                                 <ol v-if="bug.steps?.length" class="mt-1 list-decimal space-y-1 pl-5 text-[12.5px] text-base-content/80">
                                     <li v-for="(step, index) in bug.steps" :key="index">{{ step }}</li>
                                 </ol>
-                                <p v-else class="mt-1 text-[12px] text-base-content/40">{{ $t("bug.steps_missing") }}</p>
+                                <p v-else class="mt-1 text-xs text-base-content/40">{{ $t("bug.steps_missing") }}</p>
                             </div>
-                            <div v-if="bug.environment" class="flex flex-wrap items-center gap-2 text-[11px]">
+                            <div v-if="bug.environment" class="flex flex-wrap items-center gap-2 text-[0.6875em]">
                                 <span class="text-base-content/45">{{ $t("bug.environment") }}:</span>
                                 <span v-if="bug.environment.platform" class="badge badge-ghost badge-sm">{{ bug.environment.platform }}</span>
                                 <span v-if="bug.environment.region" class="badge badge-ghost badge-sm">{{ envText(bug.environment.region) }}</span>
@@ -332,19 +332,19 @@ onMounted(() => {
                                 <span v-if="bug.environment.frequency" class="badge badge-ghost badge-sm">{{ envText(bug.environment.frequency) }}</span>
                             </div>
                             <div v-if="bug.tags?.length" class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[11px] text-base-content/45">{{ $t("bug.tags") }}:</span>
+                                <span class="text-[0.6875em] text-base-content/45">{{ $t("bug.tags") }}:</span>
                                 <span v-for="tagKey in bug.tags" :key="tagKey" class="badge badge-outline badge-sm">{{ tagLabel(tagKey) }}</span>
                             </div>
-                            <p class="text-[11px] text-base-content/35">{{ $t("bug.ai_disclaimer") }}</p>
+                            <p class="text-[0.6875em] text-base-content/35">{{ $t("bug.ai_disclaimer") }}</p>
                         </div>
                     </section>
 
                     <section class="card bg-base-100 shadow-lg">
                         <div class="card-body gap-3 p-4">
                             <h2 class="card-title text-sm">{{ $t("bug-detail.evidence") }}</h2>
-                            <p v-if="evidence.length === 0" class="text-[12px] text-base-content/40">{{ $t("bug.evidence_none") }}</p>
+                            <p v-if="evidence.length === 0" class="text-xs text-base-content/40">{{ $t("bug.evidence_none") }}</p>
                             <div v-for="item in evidence" :key="item.occurrenceId" class="rounded-lg border border-base-content/10 p-3">
-                                <div class="flex flex-wrap items-center gap-2 text-[11px] text-base-content/45">
+                                <div class="flex flex-wrap items-center gap-2 text-[0.6875em] text-base-content/45">
                                     <span>{{ formatDateTime(item.createdAt) }}</span>
                                     <span v-if="item.environment?.platform">· {{ item.environment.platform }}</span>
                                     <span v-if="item.environment?.gameVersion">· v{{ item.environment.gameVersion }}</span>
@@ -402,15 +402,15 @@ onMounted(() => {
                         <div class="card-body gap-3 p-4">
                             <div class="flex items-center justify-between">
                                 <h2 class="card-title text-sm">{{ $t("bug-detail.community") }}</h2>
-                                <span class="text-[11px] text-base-content/40">{{ $t("bug.comment_count", { count: discussion?.total ?? 0 }) }}</span>
+                                <span class="text-[0.6875em] text-base-content/40">{{ $t("bug.comment_count", { count: discussion?.total ?? 0 }) }}</span>
                             </div>
 
                             <div class="rounded-lg bg-base-200/40 p-3">
-                                <div class="text-[12px] font-bold text-base-content/70">{{ $t("bug.also_affected") }}</div>
+                                <div class="text-xs font-bold text-base-content/70">{{ $t("bug.also_affected") }}</div>
                                 <div class="mt-2 flex flex-wrap items-center gap-2">
                                     <select
                                         v-model="feedbackResult"
-                                        class="h-7 rounded-none border-b border-base-content/20 bg-transparent px-0.5 text-[12px] outline-none focus:border-primary"
+                                        class="h-7 rounded-none border-b border-base-content/20 bg-transparent px-0.5 text-xs outline-none focus:border-primary"
                                     >
                                         <option value="">{{ $t("bug.reproduction.unspecified") }}</option>
                                         <option value="reproduced">{{ $t("bug.reproduction.reproduced") }}</option>
@@ -432,14 +432,14 @@ onMounted(() => {
 
                             <div class="space-y-2">
                                 <div v-for="entry in discussion?.items" :key="entry.id" class="rounded-lg border border-base-content/10 p-2.5">
-                                    <div class="flex items-center gap-2 text-[11px] text-base-content/45">
+                                    <div class="flex items-center gap-2 text-[0.6875em] text-base-content/45">
                                         <span class="font-medium text-base-content/65">{{ entry.author || $t("bug.anonymous") }}</span>
                                         <span class="badge badge-ghost badge-xs">{{ entry.source }}</span>
                                         <span class="ml-auto">{{ formatRelativeTime(entry.createdAt) }}</span>
                                     </div>
                                     <div class="safe-html mt-1 text-[12.5px] text-base-content/80" v-html="render(entry.body)" />
                                 </div>
-                                <p v-if="!discussion?.items?.length" class="text-[12px] text-base-content/40">{{ $t("bug.no_comments") }}</p>
+                                <p v-if="!discussion?.items?.length" class="text-xs text-base-content/40">{{ $t("bug.no_comments") }}</p>
                             </div>
 
                             <div>
@@ -466,19 +466,19 @@ onMounted(() => {
                             <h2 class="card-title text-sm">{{ $t("bug-detail.status") }}</h2>
                             <div class="flex items-center gap-2">
                                 <span class="badge badge-sm" :class="statusBadgeClass(bug.status)">{{ $t(statusLabelKey(bug.status)) }}</span>
-                                <span class="text-[11px] text-base-content/45">{{ $t("bug.severity_source") }}: {{ bug.severitySource || "-" }}</span>
+                                <span class="text-[0.6875em] text-base-content/45">{{ $t("bug.severity_source") }}: {{ bug.severitySource || "-" }}</span>
                             </div>
                             <p v-if="bug.resolution" class="text-[11.5px] text-base-content/55">{{ $t("bug.resolution") }}: {{ bug.resolution }}</p>
                             <div class="divider my-1" />
-                            <h3 class="text-[11px] font-bold text-base-content/50">{{ $t("bug-detail.timeline") }}</h3>
-                            <div v-for="event in timeline" :key="event.eventId" class="flex items-start gap-2 text-[11px]">
+                            <h3 class="text-[0.6875em] font-bold text-base-content/50">{{ $t("bug-detail.timeline") }}</h3>
+                            <div v-for="event in timeline" :key="event.eventId" class="flex items-start gap-2 text-[0.6875em]">
                                 <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
                                 <div class="min-w-0 flex-1">
                                     <div class="text-base-content/70">{{ eventLabel(event.kind) }}</div>
-                                    <div class="text-[10px] text-base-content/35">{{ formatDateTime(event.createdAt) }}</div>
+                                    <div class="text-[0.625em] text-base-content/35">{{ formatDateTime(event.createdAt) }}</div>
                                 </div>
                             </div>
-                            <p v-if="timeline.length === 0" class="text-[11px] text-base-content/35">{{ $t("bug.no_events") }}</p>
+                            <p v-if="timeline.length === 0" class="text-[0.6875em] text-base-content/35">{{ $t("bug.no_events") }}</p>
                         </div>
                     </section>
 
@@ -487,7 +487,7 @@ onMounted(() => {
                             <h2 class="card-title text-sm">{{ $t("bug-detail.relations") }}</h2>
                             <p v-if="relations.length === 0" class="text-[11.5px] text-base-content/40">{{ $t("bug.no_relations") }}</p>
                             <div v-for="relation in relations" :key="relation.id" class="rounded-lg bg-base-200/40 p-2">
-                                <div class="flex items-center gap-1.5 text-[11px] text-base-content/45">
+                                <div class="flex items-center gap-1.5 text-[0.6875em] text-base-content/45">
                                     <span class="badge badge-outline badge-xs">{{ $t(relationLabelKey(relation.relationType)) }}</span>
                                     <span>{{ relationDirection(relation) }}</span>
                                 </div>
@@ -511,9 +511,9 @@ onMounted(() => {
                     <section class="card bg-base-100 shadow-lg">
                         <div class="card-body gap-2 p-4">
                             <h2 class="card-title text-sm">{{ $t("bug-detail.fix_tracking") }}</h2>
-                            <div class="flex items-center gap-2 text-[12px]">
+                            <div class="flex items-center gap-2 text-xs">
                                 <span class="badge badge-sm badge-outline">{{ t(fixStageLabelKey(bug.fixStage)) }}</span>
-                                <span class="text-[11px] text-base-content/45">{{ bug.fixStageSource || "-" }}</span>
+                                <span class="text-[0.6875em] text-base-content/45">{{ bug.fixStageSource || "-" }}</span>
                             </div>
                             <p class="text-[11.5px] text-base-content/55">
                                 {{ $t("bug.fixed_version") }}: {{ bug.fixedVersion || $t("bug.not_provided") }}
@@ -536,7 +536,7 @@ onMounted(() => {
                                     {{ $t("bug.remote_state") }}: {{ bug.githubIssue.remoteState || "-" }}
                                     <span v-if="bug.githubIssue.remoteStateReason">/ {{ bug.githubIssue.remoteStateReason }}</span>
                                 </p>
-                                <p v-if="bug.githubIssue.updatedAt" class="text-[11px] text-base-content/40">
+                                <p v-if="bug.githubIssue.updatedAt" class="text-[0.6875em] text-base-content/40">
                                     {{ $t("bug.last_reconcile") }}: {{ formatDateTime(bug.githubIssue.updatedAt) }}
                                 </p>
                                 <a
@@ -565,8 +565,8 @@ onMounted(() => {
             <div class="card w-full max-w-md bg-base-100 shadow-2xl">
                 <div class="card-body gap-3 p-5">
                     <h3 class="card-title text-base">{{ $t("bug.receipt_token_notice") }}</h3>
-                    <p class="text-[12px] text-base-content/60">{{ $t("bug.receipt_token_hint") }}</p>
-                    <code class="break-all rounded-lg bg-base-200 p-2 font-mono text-[11px]">{{ receiptInfo.token }}</code>
+                    <p class="text-xs text-base-content/60">{{ $t("bug.receipt_token_hint") }}</p>
+                    <code class="break-all rounded-lg bg-base-200 p-2 font-mono text-[0.6875em]">{{ receiptInfo.token }}</code>
                     <div class="flex justify-end gap-2">
                         <button class="btn btn-ghost btn-sm" @click="receiptInfo = null">{{ $t("common.close") }}</button>
                         <RouterLink

@@ -40,11 +40,21 @@ const decrement = () => {
 </script>
 
 <template>
-    <div class="inline-flex justify-center items-center overflow-hidden w-fit" v-bind="$attrs">
-        <button type="button" class="btn btn-ghost size-6 btn-square" @click.stop="decrement">-</button>
-        <div class="w-8 h-8 flex items-center justify-center px-2">
-            {{ props.modelValue }}
-        </div>
-        <button type="button" class="btn btn-ghost size-6 btn-square" @click.stop="increment">+</button>
+    <div class="inline-flex w-fit items-center justify-center gap-1" v-bind="$attrs">
+        <button
+            type="button"
+            class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-sm leading-none text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary active:scale-[0.97]"
+            @click.stop="decrement"
+        >
+            −
+        </button>
+        <span class="min-w-6 text-center font-orbitron text-[0.8125em] font-semibold leading-6 text-primary">{{ props.modelValue }}</span>
+        <button
+            type="button"
+            class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-sm leading-none text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary active:scale-[0.97]"
+            @click.stop="increment"
+        >
+            +
+        </button>
     </div>
 </template>

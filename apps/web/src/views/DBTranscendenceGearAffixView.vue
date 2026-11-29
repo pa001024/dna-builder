@@ -187,7 +187,7 @@ const selectedAffixIndex = computed(() => {
                         </div>
                     </div>
 
-                    <div v-if="!filteredAffixes.length" class="flex flex-1 items-center justify-center p-6 text-[12px] text-base-content/45">
+                    <div v-if="!filteredAffixes.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
                         {{ $t("db-transcendence.gear.no_match") }}
                     </div>
                     <VirtualList
@@ -215,43 +215,43 @@ const selectedAffixIndex = computed(() => {
                                     <button
                                         type="button"
                                         data-row-title
-                                        class="min-w-0 cursor-pointer truncate text-left text-[13px] font-semibold transition-colors duration-150 group-hover:text-primary"
+                                        class="min-w-0 cursor-pointer truncate text-left text-sm font-semibold transition-colors duration-150 group-hover:text-primary"
                                         :class="{ 'text-primary': selectedAffixId === affix.id }"
                                         @click.stop="selectedAffixId = affix.id"
                                     >
                                         {{ cleanGameMarkup(summaryOf(affix)) || $t(getPlanLabelKey(affix.plan)) }}
                                     </button>
-                                    <span class="shrink-0 rounded-xs border border-primary/30 px-1 text-[10px] leading-4 text-primary/80">
+                                    <span class="shrink-0 rounded-xs border border-primary/30 px-1 text-[0.625em] leading-4 text-primary/80">
                                         {{ $t(getPlanLabelKey(affix.plan)) }}
                                     </span>
-                                    <span class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[10px] leading-4 text-base-content/45">
+                                    <span class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/45">
                                         {{ affix.pool ? $t(getPoolLabelKey(affix.pool)) : "—" }}
                                     </span>
                                     <span class="ml-auto shrink-0"><CopyID :id="affix.id" /></span>
                                 </div>
-                                <p class="mt-1 flex items-center gap-1.5 text-[11px] text-base-content/45">
+                                <p class="mt-1 flex items-center gap-1.5 text-[0.6875em] text-base-content/45">
                                     <span
                                         v-if="hasTierRange(affix)"
-                                        class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[10px] leading-4 text-base-content/40"
+                                        class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/40"
                                     >
                                         {{ $t("db-transcendence.gear.all_tiers") }}
                                     </span>
                                     <span
                                         v-if="modeledBadgeOf(affix) === 'partial'"
-                                        class="shrink-0 rounded-xs border border-warning/30 px-1 text-[10px] leading-4 text-warning/70"
+                                        class="shrink-0 rounded-xs border border-warning/30 px-1 text-[0.625em] leading-4 text-warning/70"
                                         :title="$t('db-transcendence.gear.modeled_tag')"
                                     >
                                         {{ $t("db-transcendence.gear.mapping_handwritten") }}
                                     </span>
                                     <span
                                         v-else-if="modeledBadgeOf(affix) === 'exact'"
-                                        class="shrink-0 rounded-xs border border-success/30 px-1 text-[10px] leading-4 text-success/70"
+                                        class="shrink-0 rounded-xs border border-success/30 px-1 text-[0.625em] leading-4 text-success/70"
                                     >
                                         {{ $t("db-transcendence.gear.modeled_exact") }}
                                     </span>
                                     <span v-if="valueHintOf(affix)" class="truncate">{{ valueHintOf(affix) }}</span>
                                 </p>
-                                <p class="mt-1 text-[10px] text-base-content/35">
+                                <p class="mt-1 text-[0.625em] text-base-content/35">
                                     {{ $t("db-transcendence.gear.roll_short", { max: affix.totalValueLevel }) }} · {{ $t("db-transcendence.gear.slot_count", { count: getAffixSlotIds(affix).length }) }}
                                 </p>
                             </div>
@@ -259,12 +259,12 @@ const selectedAffixIndex = computed(() => {
                     </VirtualList>
 
                     <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredAffixes.length }}</b>
                             {{ $t("db-transcendence.gear.affix_count") }}
                         </p>
-                        <p v-if="!selectedAffix" class="text-[11px] text-base-content/40">{{ $t("db-transcendence.gear.select_hint") }}</p>
+                        <p v-if="!selectedAffix" class="text-[0.6875em] text-base-content/40">{{ $t("db-transcendence.gear.select_hint") }}</p>
                     </div>
                 </div>
             </template>

@@ -78,7 +78,7 @@ function openImagePreview() {
                 <!-- 步骤一：在 MOD 管理的对应页签启用 -->
                 <section class="flex gap-3 rounded-xs border border-base-content/10 bg-base-content/5 p-3">
                     <span
-                        class="flex size-5 flex-none items-center justify-center rounded-xs bg-primary font-orbitron text-[11px] font-bold text-primary-content"
+                        class="flex size-5 flex-none items-center justify-center rounded-xs bg-primary font-orbitron text-[0.6875em] font-bold text-primary-content"
                         >1</span
                     >
                     <div class="min-w-0 flex-1 space-y-1">
@@ -90,7 +90,7 @@ function openImagePreview() {
                 <!-- 步骤二：启动器勾选「启用MOD」（附截图，点击放大） -->
                 <section class="flex gap-3 rounded-xs border border-base-content/10 bg-base-content/5 p-3">
                     <span
-                        class="flex size-5 flex-none items-center justify-center rounded-xs bg-primary font-orbitron text-[11px] font-bold text-primary-content"
+                        class="flex size-5 flex-none items-center justify-center rounded-xs bg-primary font-orbitron text-[0.6875em] font-bold text-primary-content"
                         >2</span
                     >
                     <div class="min-w-0 flex-1 space-y-2">
@@ -107,7 +107,7 @@ function openImagePreview() {
                                 </span>
                             </ImageFallback>
                             <span
-                                class="pointer-events-none absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-base-100/85 px-2 py-0.5 text-[11px] text-base-content/70 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100"
+                                class="pointer-events-none absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-base-100/85 px-2 py-0.5 text-[0.6875em] text-base-content/70 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100"
                             >
                                 <Icon icon="ri:zoom-in-line" class="size-3.5" />
                                 {{ $t("mods-guide.imageHint") }}

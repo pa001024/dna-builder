@@ -109,7 +109,7 @@ const { mihan, moling, zhouben } = useGameTimer()
                                 >
                                     <span
                                         v-if="slot.nextItem.diffState === 'added'"
-                                        class="absolute -left-1 -top-1 z-10 inline-flex h-4 min-w-4 items-center justify-center rounded-xs border border-success/50 bg-success/15 px-1 font-mono text-[9px] font-semibold tracking-wide text-success"
+                                        class="absolute -left-1 -top-1 z-10 inline-flex h-4 min-w-4 items-center justify-center rounded-xs border border-success/50 bg-success/15 px-1 font-mono text-[0.5625em] font-semibold tracking-wide text-success"
                                     >
                                         NEW
                                     </span>

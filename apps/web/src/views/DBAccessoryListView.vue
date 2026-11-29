@@ -340,7 +340,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                     <div class="flex-none space-y-3 border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <!-- 类型筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">TYPE</span>
+                            <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">TYPE</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -369,7 +369,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
 
                         <!-- 稀有度筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">RARITY</span>
+                            <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">RARITY</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -399,7 +399,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
 
                         <!-- 获取方式筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">UNLOCK</span>
+                            <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">UNLOCK</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -482,7 +482,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                                             >
                                                 {{ $t(accessory.name) }}
                                             </div>
-                                            <div class="mt-1 line-clamp-1 text-[11px] text-base-content/50">
+                                            <div class="mt-1 line-clamp-1 text-[0.6875em] text-base-content/50">
                                                 <span v-if="accessory.accessoryType === 'skin'">
                                                     {{ $t(charMap.get(accessory.charId)?.名称 ?? "") }}
                                                     <template v-if="getAccessoryUnlockText(accessory)">
@@ -500,15 +500,15 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                                         v-if="accessory.accessoryType !== 'headframe' && accessory.accessoryType !== 'head'"
                                         class="flex flex-col items-end gap-1 shrink-0"
                                     >
-                                        <span class="font-mono text-[10px] tabular-nums text-base-content/35">ID: {{ accessory.id }}</span>
+                                        <span class="font-mono text-[0.625em] tabular-nums text-base-content/35">ID: {{ accessory.id }}</span>
                                     </div>
                                     <div v-else class="flex flex-col items-end gap-1 shrink-0">
-                                        <span class="font-mono text-[10px] tabular-nums text-base-content/35">ID: {{ accessory.id }}</span>
+                                        <span class="font-mono text-[0.625em] tabular-nums text-base-content/35">ID: {{ accessory.id }}</span>
                                     </div>
                                 </div>
 
                                 <!-- 元信息行：饰品类型 -->
-                                <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-base-content/55">
+                                <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
                                     <span>{{ $t("accessory.type") }}: {{ $t(getAccessoryTypeLabelKey(accessory.accessoryType)) }}</span>
                                 </div>
                             </div>
@@ -517,7 +517,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5 text-center">
-                        <p class="text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("accessory.totalCount", { count: filteredAccessories.length }) }}
                         </p>
                     </div>

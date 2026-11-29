@@ -164,7 +164,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbma-item-active" })
                                     >
                                         {{ $t(map.n) }}
                                     </h3>
-                                    <div class="mt-1.5 truncate text-[11px] text-base-content/55">
+                                    <div class="mt-1.5 truncate text-[0.6875em] text-base-content/55">
                                         {{ map.desc }}
                                     </div>
                                 </div>
@@ -176,7 +176,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbma-item-active" })
 
                 <!-- 底部统计条 -->
                 <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                    <p class="text-[11px] tracking-wide text-base-content/50">
+                    <p class="text-[0.6875em] tracking-wide text-base-content/50">
                         {{ $t("common.total_count") }}
                         <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredMaps.length }}</b>
                         {{ $t("db-map-list.map_count") }}

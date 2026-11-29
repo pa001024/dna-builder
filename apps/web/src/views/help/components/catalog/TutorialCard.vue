@@ -35,8 +35,8 @@ const duration = computed(() => props.tutorial.scenes.reduce((sum, scene) => sum
             >
                 <Icon :icon="tutorial.icon" class="size-6" />
             </span>
-            <span class="absolute bottom-2 left-3 font-orbitron text-[9px] tracking-[0.22em] text-white/40">EP {{ tutorial.number }}</span>
-            <span class="absolute bottom-2 right-3 rounded-xs border border-white/15 bg-black/45 px-1.5 py-0.5 font-orbitron text-[9px] text-white/65">
+            <span class="absolute bottom-2 left-3 font-orbitron text-[0.5625em] tracking-[0.22em] text-white/40">EP {{ tutorial.number }}</span>
+            <span class="absolute bottom-2 right-3 rounded-xs border border-white/15 bg-black/45 px-1.5 py-0.5 font-orbitron text-[0.5625em] text-white/65">
                 {{ formatDuration(duration) }}
             </span>
             <span class="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
@@ -48,10 +48,10 @@ const duration = computed(() => props.tutorial.scenes.reduce((sum, scene) => sum
 
         <div class="flex flex-1 flex-col p-3.5">
             <div class="text-sm font-semibold leading-snug">{{ tr(tutorial.title) }}</div>
-            <p class="mt-1 line-clamp-2 text-[11px] leading-relaxed text-base-content/50">{{ tr(tutorial.subtitle) }}</p>
+            <p class="mt-1 line-clamp-2 text-[0.6875em] leading-relaxed text-base-content/50">{{ tr(tutorial.subtitle) }}</p>
             <div class="mt-3 flex items-center justify-between gap-2">
                 <PlatformTags :platforms="tutorial.platforms" compact />
-                <span class="shrink-0 font-orbitron text-[9px] text-base-content/35">
+                <span class="shrink-0 font-orbitron text-[0.5625em] text-base-content/35">
                     {{ tutorial.scenes.length }} {{ tr(L("章", "章", "CH", "章", "장", "CH")) }}
                 </span>
             </div>

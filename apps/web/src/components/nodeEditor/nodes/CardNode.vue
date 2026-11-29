@@ -174,7 +174,7 @@ function clearSelection() {
             @dragstart.prevent
         >
             <!-- 类型切换：编辑态默认露出，沉浸查看时收起 -->
-            <div v-if="!focusMode" class="mb-1 flex items-center gap-1 text-[10px]">
+            <div v-if="!focusMode" class="mb-1 flex items-center gap-1 text-[0.625em]">
                 <div class="flex min-w-0 overflow-hidden rounded-xs border border-base-content/15">
                     <button
                         v-for="item in KINDS"
@@ -206,7 +206,7 @@ function clearSelection() {
             <button
                 v-if="!currentId"
                 type="button"
-                class="flex aspect-4/3 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xs border border-dashed border-base-content/20 bg-base-content/4 text-[11px] text-base-content/35 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
+                class="flex aspect-4/3 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xs border border-dashed border-base-content/20 bg-base-content/4 text-[0.6875em] text-base-content/35 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                 @click.stop="openPickerFromCard"
             >
                 <Icon :icon="currentKind.icon" class="size-6" />

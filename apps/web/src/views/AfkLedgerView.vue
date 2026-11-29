@@ -1166,21 +1166,21 @@ function clearAll() {
                 />
                 {{ $t("afk-support.notify_craft") }}
             </label>
-            <span class="inline-flex items-center gap-1.5 text-[11px] text-base-content/55">
+            <span class="inline-flex items-center gap-1.5 text-[0.6875em] text-base-content/55">
                 <span
                     class="inline-block size-1.5 rounded-full"
                     :class="afkSupport.connected ? 'bg-success' : afkSupport.running ? 'bg-warning' : 'bg-base-content/25'"
                 />
                 {{ $t(supportStatusKey) }}
             </span>
-            <span class="font-mono text-[10px] text-base-content/35">
+            <span class="font-mono text-[0.625em] text-base-content/35">
                 {{ $t("afk-support.received") }} {{ formatNumber(afkSupport.status?.received ?? 0) }} ·
                 {{ $t("afk-support.dropped") }} {{ formatNumber(afkSupport.status?.dropped ?? 0) }}
             </span>
             <span v-if="afkSupport.busy" class="loading loading-spinner loading-xs" />
-            <span v-if="afkSupport.lastError" class="text-[11px] text-error">{{ afkSupport.lastError }}</span>
-            <span v-else-if="!env.isApp" class="text-[11px] text-warning">{{ $t("afk-support.app_only") }}</span>
-            <span v-else class="text-[11px] text-base-content/35">{{ $t("afk-support.enable_hint") }}</span>
+            <span v-if="afkSupport.lastError" class="text-[0.6875em] text-error">{{ afkSupport.lastError }}</span>
+            <span v-else-if="!env.isApp" class="text-[0.6875em] text-warning">{{ $t("afk-support.app_only") }}</span>
+            <span v-else class="text-[0.6875em] text-base-content/35">{{ $t("afk-support.enable_hint") }}</span>
             <label
                 v-if="env.isApp"
                 class="ml-auto flex cursor-pointer items-center gap-2 text-xs text-base-content/75"
@@ -1224,7 +1224,7 @@ function clearAll() {
             </button>
             <RouterLink
                 :to="{ path: '/setting', query: { section: 'afk-support' } }"
-                class="text-[11px] text-primary/80 hover:text-primary"
+                class="text-[0.6875em] text-primary/80 hover:text-primary"
                 :class="env.isApp ? '' : 'ml-auto'"
             >
                 {{ $t("afk-ledger.more_settings") }}
@@ -1309,7 +1309,7 @@ function clearAll() {
                     {{ $t("afk-ledger.clear") }}
                 </button>
                 <template v-else>
-                    <span class="text-[11px] text-error">{{ $t("afk-ledger.clear_confirm") }}</span>
+                    <span class="text-[0.6875em] text-error">{{ $t("afk-ledger.clear_confirm") }}</span>
                     <button type="button" class="btn btn-xs btn-primary" @click="clearAll">
                         {{ $t("common.confirm") }}
                     </button>
@@ -1331,7 +1331,7 @@ function clearAll() {
                 <Icon icon="ri:error-warning-line" class="size-4 shrink-0" />
                 {{ $t("afk-ledger.db_error") }}
             </div>
-            <p class="font-mono text-[10px] break-all text-base-content/45">{{ ledger.error || loadError }}</p>
+            <p class="font-mono text-[0.625em] break-all text-base-content/45">{{ ledger.error || loadError }}</p>
             <button type="button" class="btn btn-xs w-fit border-primary bg-primary/10 text-primary" @click="reloadAll()">
                 {{ $t("common.retry") }}
             </button>
@@ -1400,7 +1400,7 @@ function clearAll() {
             <div class="min-w-0 rounded-xs border border-base-content/10 bg-base-100/60 p-3">
                 <div class="mb-1 flex flex-wrap items-baseline gap-x-2">
                     <span class="text-xs font-medium text-base-content/60">{{ $t("afk-ledger.chart_heatmap") }}</span>
-                    <span class="text-[10px] text-base-content/35">{{ $t("afk-ledger.hint_click_heat") }}</span>
+                    <span class="text-[0.625em] text-base-content/35">{{ $t("afk-ledger.hint_click_heat") }}</span>
                 </div>
                 <AfkHeatmap
                     :cells="dayCells"
@@ -1415,7 +1415,7 @@ function clearAll() {
                     :key="kpi.key"
                     class="flex flex-col justify-center rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2"
                 >
-                    <div class="text-[11px] text-base-content/45">{{ $t(kpi.labelKey) }}</div>
+                    <div class="text-[0.6875em] text-base-content/45">{{ $t(kpi.labelKey) }}</div>
                     <div class="font-mono text-lg font-semibold tabular-nums">{{ kpi.value }}</div>
                 </div>
             </div>
@@ -1434,7 +1434,7 @@ function clearAll() {
                                 v-for="option in PIE_METRICS"
                                 :key="option.key"
                                 type="button"
-                                class="btn btn-xs h-5 min-h-0 px-1.5 text-[10px] font-normal"
+                                class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em] font-normal"
                                 :class="pieMetric === option.key ? 'border-primary bg-primary/10 font-semibold text-primary' : 'border-transparent'"
                                 :aria-pressed="pieMetric === option.key"
                                 @click="pieMetric = option.key"
@@ -1444,12 +1444,12 @@ function clearAll() {
                         </div>
                     </div>
                     <AfkLedgerChart :option="dungeonPieOption" height="240px" @item-click="onPieSelect" />
-                    <div class="mt-1 text-[10px] text-base-content/35">{{ $t("afk-ledger.hint_click_pie") }}</div>
+                    <div class="mt-1 text-[0.625em] text-base-content/35">{{ $t("afk-ledger.hint_click_pie") }}</div>
                 </div>
                 <div class="min-w-0 rounded-xs border border-base-content/10 bg-base-100/60 p-3 xl:col-span-2">
                     <div class="mb-1 flex flex-wrap items-baseline gap-x-2">
                         <span class="text-xs font-medium text-base-content/60">{{ $t("afk-ledger.chart_trend") }}</span>
-                        <span class="text-[10px] text-base-content/35">{{ $t("afk-ledger.hint_click_bar") }}</span>
+                        <span class="text-[0.625em] text-base-content/35">{{ $t("afk-ledger.hint_click_bar") }}</span>
                     </div>
                     <AfkLedgerChart :option="trendOption" height="240px" @select="onBarClick" />
                 </div>
@@ -1464,7 +1464,7 @@ function clearAll() {
                             v-for="option in MIX_DIMENSIONS"
                             :key="option.key"
                             type="button"
-                            class="btn btn-xs h-5 min-h-0 px-1.5 text-[10px] font-normal"
+                            class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em] font-normal"
                             :class="
                                 mixDimension === option.key
                                     ? 'border-primary bg-primary/10 font-semibold text-primary'
@@ -1499,7 +1499,7 @@ function clearAll() {
                         v-for="row in mixRows"
                         :key="row.key"
                         :type="mixRowClickable(row) ? 'button' : undefined"
-                        class="flex w-full items-center gap-2 rounded-xs px-1 py-0.5 text-left text-[11px]"
+                        class="flex w-full items-center gap-2 rounded-xs px-1 py-0.5 text-left text-[0.6875em]"
                         :class="[
                             mixRowClickable(row) ? 'cursor-pointer transition-colors hover:bg-base-content/5' : '',
                             rowSelected(row) ? 'bg-primary/10 font-semibold text-primary' : '',
@@ -1532,7 +1532,7 @@ function clearAll() {
                                 v-for="option in ITEM_SOURCES"
                                 :key="option.key"
                                 type="button"
-                                class="btn btn-xs h-5 min-h-0 px-1.5 text-[10px] font-normal"
+                                class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em] font-normal"
                                 :class="
                                     itemSource === option.key
                                         ? 'border-primary bg-primary/10 font-semibold text-primary'
@@ -1544,11 +1544,11 @@ function clearAll() {
                                 {{ $t(option.labelKey) }}
                             </button>
                         </div>
-                        <span class="text-[10px] text-base-content/35">
+                        <span class="text-[0.625em] text-base-content/35">
                             {{ itemSource === "loot" ? $t("afk-ledger.loot_only") : $t("afk-ledger.craft_hint") }}
                         </span>
                     </div>
-                    <div class="mb-2 flex flex-wrap items-center gap-x-3 text-[11px] text-base-content/50">
+                    <div class="mb-2 flex flex-wrap items-center gap-x-3 text-[0.6875em] text-base-content/50">
                         <span>
                             {{ $t("afk-ledger.craft_total") }}
                             <span class="font-mono text-base-content/80">{{ formatNumber(itemSourceTotal) }}</span>
@@ -1669,7 +1669,7 @@ function clearAll() {
                     </table>
                     <div v-if="sortedRuns.length === 0" class="py-4 text-center text-xs text-base-content/40">{{ $t("afk-ledger.no_runs") }}</div>
                     <!-- 分页条常驻：条数不够一页时也显示，只是页码按钮禁用 -->
-                    <div class="mt-2 flex flex-wrap items-center gap-2 border-t border-base-content/10 pt-2 text-[11px] text-base-content/50">
+                    <div class="mt-2 flex flex-wrap items-center gap-2 border-t border-base-content/10 pt-2 text-[0.6875em] text-base-content/50">
                         <span>
                             <template v-if="sortedRuns.length > 0">
                                 {{ runPage * RUN_PAGE_SIZE + 1 }}–{{
@@ -1705,7 +1705,7 @@ function clearAll() {
             <AfkAutomationSetting />
         </section>
 
-        <p class="text-[11px] leading-relaxed text-base-content/35">{{ $t("afk-ledger.note") }}</p>
+        <p class="text-[0.6875em] leading-relaxed text-base-content/35">{{ $t("afk-ledger.note") }}</p>
         </div>
     </ScrollSpyLayout>
 </template>

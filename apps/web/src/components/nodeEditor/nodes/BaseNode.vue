@@ -179,7 +179,7 @@ const getIcon = (type: string): IconTypes => {
                 ref="titleInput"
                 v-model="titleDraft"
                 type="text"
-                class="nodrag nopan min-w-0 flex-1 rounded-none border-b border-primary/60 bg-transparent px-0.5 pb-0.5 text-[12px] font-semibold text-base-content outline-none"
+                class="nodrag nopan min-w-0 flex-1 rounded-none border-b border-primary/60 bg-transparent px-0.5 pb-0.5 text-xs font-semibold text-base-content outline-none"
                 @keydown.enter.prevent="commitTitle"
                 @keydown.esc.prevent="cancelTitle"
                 @blur="commitTitle"
@@ -189,7 +189,7 @@ const getIcon = (type: string): IconTypes => {
             />
             <span
                 v-else
-                class="min-w-0 cursor-text truncate text-[12px] font-semibold"
+                class="min-w-0 cursor-text truncate text-xs font-semibold"
                 title="点击编辑标题"
                 @pointerdown="onTitlePointerDown"
                 @click="onTitleClick"

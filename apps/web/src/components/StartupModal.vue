@@ -446,7 +446,7 @@ declare global {
                             />
                         </div>
                         <div class="min-w-0 flex-1">
-                            <p class="flex items-center gap-2 text-[11px] font-semibold tracking-[0.3em] text-primary uppercase">
+                            <p class="flex items-center gap-2 text-[0.6875em] font-semibold tracking-[0.3em] text-primary uppercase">
                                 <span class="h-px w-5 bg-primary" aria-hidden="true" />
                                 DNA Builder
                             </p>
@@ -473,7 +473,7 @@ declare global {
                             {{ $t("updater.newVersionFound", { version: appNewVersion }) }}
                         </p>
                         <div class="mt-4 rounded-xs border border-base-content/10 bg-base-100/60 p-3">
-                            <div class="font-orbitron text-[13px] font-semibold text-primary tabular-nums">
+                            <div class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">
                                 {{ appNewVersion }}
                             </div>
                             <ul v-if="appNewNotes.length" class="mt-1.5 space-y-1">
@@ -515,20 +515,20 @@ declare global {
 
                         <div class="mt-6 grid gap-2.5 sm:grid-cols-2">
                             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2.5">
-                                <div class="text-[11px] tracking-wide text-base-content/50">{{ $t("startup-modal.current_version") }}</div>
+                                <div class="text-[0.6875em] tracking-wide text-base-content/50">{{ $t("startup-modal.current_version") }}</div>
                                 <div class="mt-1 break-all text-sm font-semibold text-base-content tabular-nums">
                                     {{ currentPackVersion || $t("startup-modal.inactive") }}
                                 </div>
                             </div>
                             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2.5">
-                                <div class="text-[11px] tracking-wide text-base-content/50">{{ $t("startup-modal.latest_version") }}</div>
+                                <div class="text-[0.6875em] tracking-wide text-base-content/50">{{ $t("startup-modal.latest_version") }}</div>
                                 <div class="mt-1 break-all text-sm font-semibold text-base-content tabular-nums">
                                     {{ packStepVersion || $t("startup-modal.none_yet") }}
                                 </div>
                             </div>
                             <div v-if="packStepNotes" class="rounded-xs border border-base-content/10 bg-base-content/3 p-3 sm:col-span-2">
-                                <div class="text-[11px] tracking-wide text-base-content/50">{{ $t("startup-modal.release_notes") }}</div>
-                                <div class="mt-1.5 whitespace-pre-wrap wrap-break-word text-[13px] leading-6 text-base-content/75">
+                                <div class="text-[0.6875em] tracking-wide text-base-content/50">{{ $t("startup-modal.release_notes") }}</div>
+                                <div class="mt-1.5 whitespace-pre-wrap wrap-break-word text-sm leading-6 text-base-content/75">
                                     {{ packStepNotes }}
                                 </div>
                             </div>
@@ -580,7 +580,7 @@ declare global {
                                     :key="version.version"
                                     class="rounded-xs border border-base-content/10 bg-base-100/60 p-3"
                                 >
-                                    <div class="font-orbitron text-[13px] font-semibold text-primary tabular-nums">
+                                    <div class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">
                                         {{ version.version }}
                                     </div>
                                     <ul class="mt-1.5 space-y-1">
@@ -606,7 +606,7 @@ declare global {
                         <div
                             class="mt-5 flex flex-col gap-3 border-t border-base-content/10 pt-4 sm:flex-row sm:items-center sm:justify-between"
                         >
-                            <div class="flex flex-col gap-1 text-[11px] leading-5 text-base-content/55">
+                            <div class="flex flex-col gap-1 text-[0.6875em] leading-5 text-base-content/55">
                                 <span>{{ $t("updater.supportIntro") }}</span>
                                 <span class="flex flex-wrap items-center gap-x-1">
                                     {{ $t("updater.supportDonate") }}：

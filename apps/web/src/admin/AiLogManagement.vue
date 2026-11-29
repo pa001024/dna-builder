@@ -295,7 +295,7 @@ onMounted(async () => {
                         :icon="enabled ? 'ri:check-line' : 'ri:prohibited-line'"
                         :class="['h-3.25 w-3.25', enabled ? 'text-success' : 'text-error']"
                     />
-                    <span class="text-[13px] font-semibold text-base-content">{{ enabled ? "记录中" : "已关闭" }}</span>
+                    <span class="text-sm font-semibold text-base-content">{{ enabled ? "记录中" : "已关闭" }}</span>
                 </p>
             </div>
             <div :class="[ADMIN_STAT_CELL, 'min-w-52']">
@@ -396,7 +396,7 @@ onMounted(async () => {
                 </button>
                 <button :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL]" @click="resetFilters">重置</button>
             </div>
-            <span class="ml-auto font-orbitron text-[11px] tabular-nums text-base-content/40">{{ logs.length }} 条已载入</span>
+            <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ logs.length }} 条已载入</span>
         </div>
 
         <p v-if="queryError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">
@@ -525,7 +525,7 @@ onMounted(async () => {
                 v-if="canLoadMore || truncated"
                 class="flex flex-wrap items-center justify-between gap-2 border-t border-base-content/10 py-2.5"
             >
-                <p class="text-[11px] text-base-content/45">
+                <p class="text-[0.6875em] text-base-content/45">
                     已加载最新 <b class="font-orbitron tabular-nums text-base-content/75">{{ logs.length }}</b> 条，扫描
                     <b class="font-orbitron tabular-nums text-base-content/75">{{ scannedDays }}</b> 个日期文件<template v-if="truncated"
                         >；可能还有更早的记录</template

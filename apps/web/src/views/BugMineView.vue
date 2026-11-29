@@ -200,9 +200,9 @@ watch(
     <div class="flex h-full flex-col">
         <!-- 顶部标题行：kicker + 标题 + 入口按钮 -->
         <div class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-base-content/15 px-4 py-3">
-            <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">My Reports</p>
-            <h1 class="text-[17px] font-semibold text-base-content">{{ $t("bug-mine.title") }}</h1>
-            <span class="text-[11px] text-base-content/45">{{ $t("bug-mine.subtitle") }}</span>
+            <p class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">My Reports</p>
+            <h1 class="text-lg font-semibold text-base-content">{{ $t("bug-mine.title") }}</h1>
+            <span class="text-[0.6875em] text-base-content/45">{{ $t("bug-mine.subtitle") }}</span>
             <div class="ml-auto flex items-center gap-2">
                 <RouterLink to="/bugs" class="btn btn-xs">
                     <Icon icon="ri:bug-line" class="h-3.5 w-3.5" />
@@ -229,7 +229,7 @@ watch(
                 <ScrollArea class="min-h-0 flex-1">
                     <div class="space-y-4 p-3">
                         <section>
-                            <p class="mb-1.5 text-[11px] tracking-wide text-base-content/55">{{ $t("bug-mine.my_submissions") }}</p>
+                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("bug-mine.my_submissions") }}</p>
                             <p v-if="submissions.length === 0" class="text-[11.5px] text-base-content/35">{{ $t("bug-mine.no_submissions") }}</p>
                             <div class="space-y-1.5">
                                 <button
@@ -256,7 +256,7 @@ watch(
                                         <span class="font-orbitron text-[10.5px] text-base-content/35">rev.{{ item.revision }}</span>
                                         <span class="ml-auto text-[10.5px] text-base-content/35">{{ formatDateTime(item.createdAt) }}</span>
                                     </div>
-                                    <div class="mt-1 flex items-center gap-1.5 text-[11px] text-base-content/45">
+                                    <div class="mt-1 flex items-center gap-1.5 text-[0.6875em] text-base-content/45">
                                         <span class="truncate font-mono">{{ item.submissionId }}</span>
                                         <span v-if="item.bugIds?.length" class="shrink-0">
                                             · {{ $t("bug.related_bugs") }} {{ item.bugIds.length }}
@@ -267,7 +267,7 @@ watch(
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[11px] tracking-wide text-base-content/55">{{ $t("bug-mine.my_votes") }}</p>
+                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("bug-mine.my_votes") }}</p>
                             <p v-if="voted.length === 0" class="text-[11.5px] text-base-content/35">{{ $t("bug-mine.no_votes") }}</p>
                             <div class="space-y-1">
                                 <RouterLink
@@ -283,7 +283,7 @@ watch(
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[11px] tracking-wide text-base-content/55">{{ $t("bug-mine.my_subscriptions") }}</p>
+                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("bug-mine.my_subscriptions") }}</p>
                             <p v-if="subscribed.length === 0" class="text-[11.5px] text-base-content/35">{{ $t("bug-mine.no_subscriptions") }}</p>
                             <div class="space-y-1">
                                 <RouterLink
@@ -299,7 +299,7 @@ watch(
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[11px] tracking-wide text-base-content/55">{{ $t("bug-mine.local_receipts") }}</p>
+                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("bug-mine.local_receipts") }}</p>
                             <p class="mb-1.5 text-[10.5px] text-base-content/35">{{ $t("bug-mine.local_receipts_hint") }}</p>
                             <p v-if="receiptSubmissions.length === 0" class="text-[11.5px] text-base-content/35">
                                 {{ $t("bug-mine.no_local_receipts") }}
@@ -326,7 +326,7 @@ watch(
                         <div v-if="detailLoading" class="flex h-40 items-center justify-center">
                             <span class="loading loading-spinner" />
                         </div>
-                        <div v-else-if="detailError" class="flex h-40 items-center justify-center text-[12px] text-error">
+                        <div v-else-if="detailError" class="flex h-40 items-center justify-center text-xs text-error">
                             {{ detailError }}
                         </div>
                         <div
@@ -344,10 +344,10 @@ watch(
                                         {{ $t(submissionStateLabelKey(detail.submission.state)) }}
                                     </span>
                                     <CopyID :id="detail.submission.submissionId" />
-                                    <span class="font-orbitron text-[11px] text-base-content/40">
+                                    <span class="font-orbitron text-[0.6875em] text-base-content/40">
                                         rev.{{ detail.submission.currentRevision }}
                                     </span>
-                                    <span class="ml-auto text-[11px] text-base-content/40">
+                                    <span class="ml-auto text-[0.6875em] text-base-content/40">
                                         {{ formatDateTime(detail.submission.createdAt) }}
                                     </span>
                                 </div>
@@ -405,7 +405,7 @@ watch(
                                         >
                                             {{ $t("bug.image_pending") }}
                                         </div>
-                                        <div class="flex items-center gap-1.5 px-1.5 py-1 text-[10px] text-base-content/40">
+                                        <div class="flex items-center gap-1.5 px-1.5 py-1 text-[0.625em] text-base-content/40">
                                             <span v-if="asset.width">{{ asset.width }}×{{ asset.height }}</span>
                                             <span class="ml-auto font-mono">{{ Math.round(asset.bytes / 1024) }} KB</span>
                                         </div>

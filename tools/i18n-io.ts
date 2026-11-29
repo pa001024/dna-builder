@@ -11,8 +11,8 @@
  */
 
 import { randomBytes } from "node:crypto"
-import { mkdir, open, readFile, rename, rm, stat, unlink, writeFile } from "node:fs/promises"
 import type { FileHandle } from "node:fs/promises"
+import { mkdir, open, readFile, rename, rm, stat, unlink, writeFile } from "node:fs/promises"
 import { basename, dirname, join } from "node:path"
 
 /** 锁文件内容：供等待方诊断与陈旧回收判定 */

@@ -116,7 +116,7 @@ const textStyle = computed(() => ({
 <template>
     <div
         class="grid grid-cols-1 items-start"
-        :class="[dense ? 'text-[10px] leading-snug' : 'text-[11px] leading-snug', gated ? 'line-through opacity-60' : '']"
+        :class="[dense ? 'text-[0.625em] leading-snug' : 'text-[0.6875em] leading-snug', gated ? 'line-through opacity-60' : '']"
         :style="rowStyle"
         :data-affix-source="line.source"
         :data-affix-disabled="isDisabled ? '' : undefined"
@@ -137,9 +137,9 @@ const textStyle = computed(() => ({
             <template v-if="!isUnique && line.valueText">{{ " " }}<span class="font-orbitron font-semibold whitespace-nowrap" :class="isGoldValue ? 'text-affix-highlight' : 'text-base-content'" :data-affix-value="line.valueText" :data-affix-value-highlight="isGoldValue ? '' : undefined">{{ line.valueText }}</span></template>
             <template v-if="line.rangeText">{{ " " }}<span class="whitespace-nowrap text-base-content/60" :data-affix-range="line.rangeText">{{ line.rangeText }}</span></template>
             <template v-if="showRoll && line.rollText">{{ " " }}<span class="text-base-content/40">{{ $t("transcend-build.gear_roll_short") }} {{ line.rollText }}</span></template>
-            <template v-if="incomeText">{{ " " }}<span class="whitespace-nowrap text-[10px] tabular-nums text-base-content/50" data-affix-income :data-affix-income-value="incomeText">{{ incomeText }}</span></template>
+            <template v-if="incomeText">{{ " " }}<span class="whitespace-nowrap text-[0.625em] tabular-nums text-base-content/50" data-affix-income :data-affix-income-value="incomeText">{{ incomeText }}</span></template>
             <template v-if="!line.affix && !preview">{{ " " }}<CopyID :id="line.roll.affixId" compact /></template>
-            <div v-if="detailRows.length" class="mt-0.5 flex flex-col gap-y-0.5 text-[10px] leading-tight" data-affix-detail-row>
+            <div v-if="detailRows.length" class="mt-0.5 flex flex-col gap-y-0.5 text-[0.625em] leading-tight" data-affix-detail-row>
                 <div v-for="view in detailRowViews" :key="view.row.key" class="flex items-baseline gap-1 whitespace-nowrap" :data-affix-detail-key="view.row.key">
                     <span class="text-base-content/45" :data-affix-detail-name="view.row.name">{{ view.row.name }}</span>
                     <span v-if="view.row.value" class="font-orbitron font-semibold" :class="isGoldValue ? 'text-affix-highlight' : 'text-base-content'" :data-affix-detail-value="view.row.value">{{ view.row.value }}</span>

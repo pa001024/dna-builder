@@ -107,7 +107,7 @@ bun i18n add "限时任务" \
   只有「上游没有的前端自造展示名」才补进来（走 `tools/import-i18n-data.ts` 的
   `SUPPLEMENTAL_TRANSLATIONS` 或直接 `bun i18n add` 顶层中文键）。
 - 带插值的文案保留 `{{var}}` 占位符，`add` 会原样写入，不做转义。
-- 属性名 / 属性说明由 `pnpm iattr`（`tools/import-attr-i18n.ts`）维护，不走本工具。
+- 属性名 / 属性说明由 importdata 的属性导入（实现在 `tools/import-i18n-data.ts`，`pnpm iattr` 是单独入口）维护，不走本工具。
 
 ## 典型流程
 

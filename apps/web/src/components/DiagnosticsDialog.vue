@@ -355,7 +355,7 @@ function handleClose() {
                             <template #trailing>
                                 <button
                                     type="button"
-                                    class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-2 py-1 text-[12px] text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+                                    class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-2 py-1 text-xs text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
                                     :disabled="loading"
                                     @click="load"
                                 >
@@ -371,7 +371,7 @@ function handleClose() {
                             <div
                                 v-for="warning in warnings"
                                 :key="warning.code"
-                                class="rounded-xs border px-2.5 py-1.5 text-[12px] leading-5"
+                                class="rounded-xs border px-2.5 py-1.5 text-xs leading-5"
                                 :class="warningClass(warning.level)"
                             >
                                 {{ warningText(warning) }}
@@ -380,7 +380,7 @@ function handleClose() {
                         <div v-if="hasWebView2Issue" class="mb-2 flex flex-wrap items-center gap-2">
                             <button
                                 type="button"
-                                class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xs border border-primary bg-primary px-3 py-1.5 text-[12px] font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+                                class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xs border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
                                 :disabled="installing"
                                 @click="handleInstall"
                             >
@@ -389,15 +389,15 @@ function handleClose() {
                             </button>
                             <button
                                 type="button"
-                                class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-3 py-1.5 text-[12px] text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
+                                class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-3 py-1.5 text-xs text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                                 @click="handleOpenOfficial"
                             >
                                 {{ $t("diagnostics.officialLink") }}
                             </button>
                         </div>
-                        <p v-if="installMessage" class="mb-2 text-[12px] text-success">{{ installMessage }}</p>
-                        <p v-if="installError" class="mb-2 text-[12px] text-error">{{ installError }}</p>
-                        <p v-if="copyError" class="mb-2 text-[12px] text-error">{{ copyError }}</p>
+                        <p v-if="installMessage" class="mb-2 text-xs text-success">{{ installMessage }}</p>
+                        <p v-if="installError" class="mb-2 text-xs text-error">{{ installError }}</p>
+                        <p v-if="copyError" class="mb-2 text-xs text-error">{{ copyError }}</p>
 
                         <div v-if="loading && !info" class="flex items-center gap-2 py-6 text-xs text-base-content/55">
                             <span class="loading loading-spinner loading-xs" />
@@ -413,7 +413,7 @@ function handleClose() {
                                 :key="block.key"
                                 class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
-                                <div class="mb-1 text-[12px] font-semibold tracking-wide text-base-content/70">
+                                <div class="mb-1 text-xs font-semibold tracking-wide text-base-content/70">
                                     {{ block.title }}
                                 </div>
                                 <div
@@ -421,13 +421,13 @@ function handleClose() {
                                     :key="row.label"
                                     class="grid grid-cols-[minmax(0,8.5rem)_1fr] items-baseline gap-2 py-0.5"
                                 >
-                                    <span class="text-[12px] text-base-content/50">{{ row.label }}</span>
-                                    <span class="select-text break-all font-mono text-[12px] text-base-content/90">{{
+                                    <span class="text-xs text-base-content/50">{{ row.label }}</span>
+                                    <span class="select-text break-all font-mono text-xs text-base-content/90">{{
                                         row.value
                                     }}</span>
                                 </div>
                             </div>
-                            <p v-if="loadError" class="text-[12px] text-error">
+                            <p v-if="loadError" class="text-xs text-error">
                                 {{ $t("diagnostics.loadFailed", { error: loadError }) }}
                             </p>
                         </div>
@@ -435,20 +435,20 @@ function handleClose() {
 
                     <div class="flex-none border-t border-base-content/10 px-4 py-2.5">
                         <div class="flex items-center justify-between gap-3">
-                            <div class="min-w-0 text-[11px] tracking-wide text-base-content/50">
+                            <div class="min-w-0 text-[0.6875em] tracking-wide text-base-content/50">
                                 {{ $t("diagnostics.copyHint") }}
                             </div>
                             <div class="flex shrink-0 items-center gap-2">
                                 <button
                                     type="button"
-                                    class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-3 py-1.5 text-[12px] text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
+                                    class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-3 py-1.5 text-xs text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                                     @click="handleClose"
                                 >
                                     {{ $t("common.close") }}
                                 </button>
                                 <button
                                     type="button"
-                                    class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xs border border-primary bg-primary px-4 py-1.5 text-[12px] font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+                                    class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xs border border-primary bg-primary px-4 py-1.5 text-xs font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
                                     :disabled="!info || copying"
                                     @click="handleCopy"
                                 >

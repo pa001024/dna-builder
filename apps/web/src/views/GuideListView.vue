@@ -84,12 +84,12 @@ onMounted(() => {
                     v-model="searchKeyword"
                     type="text"
                     :placeholder="$t('guide-list.search_placeholder')"
-                    class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     @keyup.enter="handleSearch"
                 />
                 <Select
                     v-model="selectedType"
-                    class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     @change="handleSearch"
                 >
                     <SelectItem v-for="option in typeOptions" :key="option.value" :value="option.value">
@@ -98,7 +98,7 @@ onMounted(() => {
                 </Select>
                 <Select
                     v-model="selectedCharId"
-                    class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     @change="handleSearch"
                 >
                     <SelectItem v-for="option in charOptions" :key="option.value" :value="option.value">

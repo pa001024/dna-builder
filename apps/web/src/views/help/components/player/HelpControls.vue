@@ -69,10 +69,10 @@ function cycleSpeed() {
     <div class="mt-3 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2.5 backdrop-blur-sm">
         <div class="mb-1.5 flex items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-2">
-                <span class="font-orbitron text-[10px] tracking-[0.18em] text-primary/80">NOW</span>
+                <span class="font-orbitron text-[0.625em] tracking-[0.18em] text-primary/80">NOW</span>
                 <span class="truncate text-xs font-medium">{{ currentChapter ? tr(currentChapter) : "" }}</span>
             </div>
-            <span class="shrink-0 font-orbitron text-[11px] tabular-nums text-base-content/55">
+            <span class="shrink-0 font-orbitron text-[0.6875em] tabular-nums text-base-content/55">
                 {{ formatDuration(elapsed) }} / {{ formatDuration(total) }}
             </span>
         </div>
@@ -133,7 +133,7 @@ function cycleSpeed() {
                 />
             </div>
 
-            <button type="button" class="btn btn-ghost btn-xs font-orbitron text-[11px]" :aria-label="tr(L('播放速度', '播放速度', 'Playback speed', '再生速度', '재생 속도', 'Vitesse'))" @click="cycleSpeed">
+            <button type="button" class="btn btn-ghost btn-xs font-orbitron text-[0.6875em]" :aria-label="tr(L('播放速度', '播放速度', 'Playback speed', '再生速度', '재생 속도', 'Vitesse'))" @click="cycleSpeed">
                 {{ speed }}×
             </button>
             <button type="button" class="btn btn-circle btn-ghost btn-sm" :aria-label="tr(L('全屏', '全螢幕', 'Fullscreen', '全画面', '전체 화면', 'Plein écran'))" @click="emit('fullscreen')">

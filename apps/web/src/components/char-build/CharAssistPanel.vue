@@ -118,16 +118,16 @@ function onSelectChar(charId: number): void {
                         :resonance-gain="resonanceGain"
                         :source-names="sourceNames"
                     />
-                    <p v-else class="py-4 text-center text-[11px] text-base-content/40">
+                    <p v-else class="py-4 text-center text-[0.6875em] text-base-content/40">
                         {{ $t("char-build.weapon_slot_empty_desc") }}
                     </p>
                 </div>
             </div>
             <div
-                class="flex cursor-pointer items-center justify-center p-2 transition-all duration-200 hover:bg-base-100/60"
+                class="flex cursor-pointer items-center justify-center rounded-xs border border-dashed border-base-content/15 py-1 transition-colors duration-150 hover:border-primary/40 hover:bg-base-content/5"
                 @click="attrExpend = !attrExpend"
             >
-                <Icon icon="radix-icons:chevron-down" :class="{ 'rotate-180': attrExpend }" />
+                <Icon icon="radix-icons:chevron-down" class="size-3.5 text-base-content/40 transition-transform duration-200" :class="{ 'rotate-180': attrExpend }" />
             </div>
             <BuildSkillPanel
                 :loadout="loadout"

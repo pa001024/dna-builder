@@ -4,8 +4,8 @@ import { modEffectMap, petMap, weaponEffectMap } from "./d"
 import { petEntrys } from "./d/pet.data"
 import type { Mod, Weapon } from "./data-types"
 import { buffData, charData, modData, monsterData, weaponData } from "./index"
-import { withWasmTranscendPayload } from "./transcend-wasm"
 import { buildLegacyTraceBuffNames, buildTraceEffectTable } from "./traceEffects"
+import { withWasmTranscendPayload } from "./transcend-wasm"
 
 export interface WasmModOption {
     data: Mod

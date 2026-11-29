@@ -251,9 +251,9 @@ onUnmounted(() => {
 })
 
 const inputClass =
-    "w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+    "w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
 const selectClass =
-    "w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] outline-none focus:border-primary disabled:opacity-50"
+    "w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] outline-none focus:border-primary disabled:opacity-50"
 
 /**
  * @description 环境信息选项文案：登记过译名的走 i18n，未登记的原样展示。
@@ -267,9 +267,9 @@ function optionLabel(option: EnvironmentOption): string {
     <div class="h-full flex flex-col">
         <!-- 顶部标题行：kicker + 标题 + 返回入口 -->
         <div class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-base-content/15 px-4 py-3">
-            <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">Bug Report</p>
-            <h1 class="text-[17px] font-semibold text-base-content">{{ $t("bug-new.title") }}</h1>
-            <span class="text-[11px] text-base-content/45">{{ $t("bug-new.free_form_hint") }}</span>
+            <p class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">Bug Report</p>
+            <h1 class="text-lg font-semibold text-base-content">{{ $t("bug-new.title") }}</h1>
+            <span class="text-[0.6875em] text-base-content/45">{{ $t("bug-new.free_form_hint") }}</span>
             <RouterLink to="/bugs" class="btn btn-xs ml-auto">
                 <Icon icon="ri:arrow-left-s-line" class="h-3.5 w-3.5" />
                 {{ $t("bug-list.title") }}
@@ -295,7 +295,7 @@ function optionLabel(option: EnvironmentOption): string {
                             v-model="text"
                             rows="8"
                             :placeholder="$t('bug-new.placeholder')"
-                            class="w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 text-[13px] leading-relaxed outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 text-[0.8125em] leading-relaxed outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             @paste="handlePaste"
                         />
 
@@ -304,15 +304,15 @@ function optionLabel(option: EnvironmentOption): string {
                                 <Icon icon="ri:image-add-line" class="h-3.5 w-3.5" />
                                 {{ $t("bug-new.add_image") }}
                             </button>
-                            <span class="text-[11px] text-base-content/35">{{ $t("bug-new.drop_hint") }}</span>
+                            <span class="text-[0.6875em] text-base-content/35">{{ $t("bug-new.drop_hint") }}</span>
                             <input ref="fileInputRef" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden @change="handleFileInput" />
-                            <span class="ml-auto font-orbitron text-[11px] text-base-content/40">{{ images.length }} / {{ MAX_IMAGES }}</span>
+                            <span class="ml-auto font-orbitron text-[0.6875em] text-base-content/40">{{ images.length }} / {{ MAX_IMAGES }}</span>
                         </div>
 
                         <div v-if="images.length" class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                             <div v-for="image in images" :key="image.id" class="relative overflow-hidden rounded-xs border border-base-content/10">
                                 <img :src="image.preview" :alt="image.file.name" class="h-24 w-full object-cover" />
-                                <div class="absolute inset-x-0 bottom-0 bg-base-content/65 px-1.5 py-0.5 text-[10px] text-base-100">
+                                <div class="absolute inset-x-0 bottom-0 bg-base-content/65 px-1.5 py-0.5 text-[0.625em] text-base-100">
                                     <span v-if="image.state === 'uploading'">{{ $t("bug.image_uploading") }}</span>
                                     <span v-else-if="image.state === 'done'" class="text-success">{{ $t("bug.image_ready") }}</span>
                                     <span v-else class="text-warning" :title="image.error">{{ $t("bug.image_failed") }}</span>
@@ -331,7 +331,7 @@ function optionLabel(option: EnvironmentOption): string {
                         <SectionHeader no-animate compact kicker="ENVIRONMENT" :title="$t('bug-new.environment')" />
                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div class="block">
-                                <span class="text-[11px] text-base-content/55">{{ $t("bug.filter.platform") }}</span>
+                                <span class="text-[0.6875em] text-base-content/55">{{ $t("bug.filter.platform") }}</span>
                                 <Select v-model="platform" :class="selectClass" :placeholder="$t('bug-new.platform_placeholder')">
                                     <SelectItem v-for="option in ENVIRONMENT_OPTIONS.platform" :key="option.value" :value="option.value">
                                         {{ optionLabel(option) }}
@@ -339,7 +339,7 @@ function optionLabel(option: EnvironmentOption): string {
                                 </Select>
                             </div>
                             <div class="block">
-                                <span class="text-[11px] text-base-content/55">{{ $t("bug.filter.region") }}</span>
+                                <span class="text-[0.6875em] text-base-content/55">{{ $t("bug.filter.region") }}</span>
                                 <Select v-model="region" :class="selectClass" :placeholder="$t('bug-new.region_placeholder')">
                                     <SelectItem v-for="option in ENVIRONMENT_OPTIONS.region" :key="option.value" :value="option.value">
                                         {{ optionLabel(option) }}
@@ -347,11 +347,11 @@ function optionLabel(option: EnvironmentOption): string {
                                 </Select>
                             </div>
                             <label class="block">
-                                <span class="text-[11px] text-base-content/55">{{ $t("bug.filter.game_version") }}</span>
+                                <span class="text-[0.6875em] text-base-content/55">{{ $t("bug.filter.game_version") }}</span>
                                 <input v-model="gameVersion" type="text" :placeholder="$t('bug-new.version_placeholder')" :class="inputClass" />
                             </label>
                             <div class="block">
-                                <span class="text-[11px] text-base-content/55">{{ $t("bug.frequency") }}</span>
+                                <span class="text-[0.6875em] text-base-content/55">{{ $t("bug.frequency") }}</span>
                                 <Select v-model="frequency" :class="selectClass" :placeholder="$t('bug-new.frequency_placeholder')">
                                     <SelectItem v-for="option in ENVIRONMENT_OPTIONS.frequency" :key="option.value" :value="option.value">
                                         {{ optionLabel(option) }}
@@ -369,7 +369,7 @@ function optionLabel(option: EnvironmentOption): string {
                                 {{ $t(`bug.publication.${item}`) }}
                             </SelectItem>
                         </Select>
-                        <p class="mt-2 text-[11px] leading-relaxed text-base-content/55">{{ $t("bug-new.publication_hint") }}</p>
+                        <p class="mt-2 text-[0.6875em] leading-relaxed text-base-content/55">{{ $t("bug-new.publication_hint") }}</p>
                         <p class="mt-1 text-[10.5px] text-base-content/35">{{ $t("bug-new.upload_policy_locked") }}</p>
                     </section>
 
@@ -379,14 +379,14 @@ function optionLabel(option: EnvironmentOption): string {
                             <Icon v-else icon="ri:send-plane-line" class="h-3.5 w-3.5" />
                             {{ $t("bug.submit") }}
                         </button>
-                        <span class="text-[11px] text-base-content/40">{{ $t("bug-new.submit_hint") }}</span>
+                        <span class="text-[0.6875em] text-base-content/40">{{ $t("bug-new.submit_hint") }}</span>
                     </div>
                 </div>
 
                 <div class="space-y-4">
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="SIMILAR" :title="$t('bug.similar_bugs')" />
-                        <p class="mb-2 text-[11px] text-base-content/40">{{ $t("bug.similar_hint") }}</p>
+                        <p class="mb-2 text-[0.6875em] text-base-content/40">{{ $t("bug.similar_hint") }}</p>
                         <div v-if="loadingSimilar" class="flex justify-center py-3">
                             <span class="loading loading-spinner loading-sm" />
                         </div>
@@ -402,9 +402,9 @@ function optionLabel(option: EnvironmentOption): string {
                                         <span class="badge badge-xs" :class="severityBadgeClass(item.severity)">
                                             {{ $t(severityLabelKey(item.severity)) }}
                                         </span>
-                                        <span class="text-[10px] text-base-content/40">{{ $t(statusLabelKey(item.status)) }}</span>
+                                        <span class="text-[0.625em] text-base-content/40">{{ $t(statusLabelKey(item.status)) }}</span>
                                     </div>
-                                    <div class="mt-1 line-clamp-2 text-[12px] text-base-content/80">{{ item.title }}</div>
+                                    <div class="mt-1 line-clamp-2 text-xs text-base-content/80">{{ item.title }}</div>
                                 </RouterLink>
                             </div>
                             <p v-if="similar.length === 0" class="text-[11.5px] text-base-content/35">{{ $t("bug.similar_empty") }}</p>
@@ -428,12 +428,12 @@ function optionLabel(option: EnvironmentOption): string {
         <div v-if="receipt" class="fixed inset-0 z-50 flex items-center justify-center bg-base-100/85 p-4 backdrop-blur-md">
             <div class="w-full max-w-md rounded-xs border border-base-content/15 bg-base-100/90 p-4 shadow-lg backdrop-blur-md">
                 <SectionHeader no-animate compact kicker="SUBMITTED" :title="$t('bug.submit_success')" />
-                <p v-if="receipt.receiptToken" class="text-[12px] text-base-content/60">{{ $t("bug.receipt_token_hint") }}</p>
-                <code v-if="receipt.receiptToken" class="mt-2 block break-all rounded-xs border border-base-content/10 bg-base-content/5 p-2 font-mono text-[11px]">
+                <p v-if="receipt.receiptToken" class="text-xs text-base-content/60">{{ $t("bug.receipt_token_hint") }}</p>
+                <code v-if="receipt.receiptToken" class="mt-2 block break-all rounded-xs border border-base-content/10 bg-base-content/5 p-2 font-mono text-[0.6875em]">
                     {{ receipt.receiptToken }}
                 </code>
-                <p v-if="receipt.receiptToken" class="mt-2 text-[11px] text-warning">{{ $t("bug.receipt_token_notice") }}</p>
-                <p class="mt-2 text-[11px] text-base-content/45">
+                <p v-if="receipt.receiptToken" class="mt-2 text-[0.6875em] text-warning">{{ $t("bug.receipt_token_notice") }}</p>
+                <p class="mt-2 text-[0.6875em] text-base-content/45">
                     {{ $t("bug.suggested_poll", { seconds: receipt.suggestedPollAfterSeconds }) }}
                 </p>
                 <div class="mt-3 flex flex-wrap justify-end gap-2">

@@ -43,7 +43,7 @@ watchEffect(() => {
         <SectionHeader no-animate compact kicker="SKILLS" :title="$t('技能')">
             <template #trailing>
                 <div class="flex items-center gap-2">
-                    <span class="font-mono text-[11px] tabular-nums text-base-content/50">Lv.{{ skillLevel }}</span>
+                    <span class="font-mono text-[0.6875em] tabular-nums text-base-content/50">Lv.{{ skillLevel }}</span>
                     <input
                         v-model.number="skillLevel"
                         type="range"
@@ -85,7 +85,7 @@ watchEffect(() => {
                 <span class="font-medium">{{ $t(selectedSkill.类型) }}</span>
                 <span
                     v-if="selectedSkill.skillData.cd"
-                    class="rounded-xs bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-primary"
+                    class="rounded-xs bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625em] tabular-nums text-primary"
                 >
                     CD: {{ selectedSkill.skillData.cd }}s
                 </span>
@@ -145,7 +145,7 @@ watchEffect(() => {
 
             <!-- 子技能区域 -->
             <div v-if="selectedSkill.skillData.子技能 && selectedSkill.skillData.子技能.length > 0" class="mt-4">
-                <div class="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-base-content/45">{{ $t("子技能") }}</div>
+                <div class="mb-2 text-[0.6875em] font-semibold uppercase tracking-[0.2em] text-base-content/45">{{ $t("子技能") }}</div>
                 <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
                     <div
                         v-for="(subSkill, subIndex) in selectedSkill.skillData.子技能"
@@ -163,7 +163,7 @@ watchEffect(() => {
                             </div>
                             <span
                                 v-if="subSkill.cd"
-                                class="ml-auto shrink-0 rounded-xs bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-primary"
+                                class="ml-auto shrink-0 rounded-xs bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625em] tabular-nums text-primary"
                             >
                                 CD: {{ subSkill.cd }}s
                             </span>
@@ -179,7 +179,7 @@ watchEffect(() => {
             </div>
 
             <div v-if="selectedSkill.skillData.实体 && selectedSkill.skillData.实体.length > 0" class="mt-3">
-                <div class="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-base-content/45">{{ $t("skill-creature.entity") }}</div>
+                <div class="mb-2 text-[0.6875em] font-semibold uppercase tracking-[0.2em] text-base-content/45">{{ $t("skill-creature.entity") }}</div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
                     <SkillCreatureCards :creatures="selectedSkill.skillData.实体" />
                 </div>

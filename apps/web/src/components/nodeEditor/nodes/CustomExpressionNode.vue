@@ -48,10 +48,10 @@ function selectVariable(value: string) {
     <BaseNode v-bind="{ id, data, type, selected }">
         <div class="w-80 max-w-full space-y-1.5">
             <div>
-                <label class="mb-0.5 block text-[10px] text-base-content/45">构筑中的自定义变量</label>
+                <label class="mb-0.5 block text-[0.625em] text-base-content/45">构筑中的自定义变量</label>
                 <Select
                     :model-value="selectedVariable"
-                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[12px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     placeholder="请选择变量"
                     :disabled="!context || variables.length === 0"
                     @update:model-value="selectVariable"
@@ -60,23 +60,23 @@ function selectVariable(value: string) {
                 </Select>
             </div>
 
-            <div v-if="!context" class="text-[10px] text-yellow-500">缺少构筑输入</div>
-            <div v-else-if="variables.length === 0" class="text-[10px] text-base-content/45">构筑中没有可求值的自定义变量</div>
-            <div v-else-if="selectedVariable && !selectedEntry" class="text-[10px] text-red-500">
+            <div v-if="!context" class="text-[0.625em] text-yellow-500">缺少构筑输入</div>
+            <div v-else-if="variables.length === 0" class="text-[0.625em] text-base-content/45">构筑中没有可求值的自定义变量</div>
+            <div v-else-if="selectedVariable && !selectedEntry" class="text-[0.625em] text-red-500">
                 变量「{{ selectedVariable }}」已不存在
             </div>
             <div v-else-if="selectedEntry">
-                <div class="mb-0.5 break-all font-mono text-[10px] text-base-content/45">
+                <div class="mb-0.5 break-all font-mono text-[0.625em] text-base-content/45">
                     {{ selectedEntry[0] }} = {{ selectedEntry[1] }}
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="text-[10px] text-base-content/45">数值</span>
-                    <span class="font-orbitron text-[13px] font-bold tabular-nums text-primary">{{ resultText }}</span>
+                    <span class="text-[0.625em] text-base-content/45">数值</span>
+                    <span class="font-orbitron text-[0.8125em] font-bold tabular-nums text-primary">{{ resultText }}</span>
                     <span v-if="data.evalPending" class="loading loading-spinner loading-xs" />
                 </div>
             </div>
 
-            <div v-if="data.error" class="text-[10px] text-red-500">{{ data.error }}</div>
+            <div v-if="data.error" class="text-[0.625em] text-red-500">{{ data.error }}</div>
             <VectorResultTable v-if="data.vectorResult" :vector="data.vectorResult" />
         </div>
     </BaseNode>

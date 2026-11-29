@@ -1,8 +1,4 @@
-import {
-    decodeTranscendSettingsPayload,
-    isTranscendBuildEnabled,
-    type TranscendSettings,
-} from "dna-builder-data/transcendSettings"
+import { decodeTranscendSettingsPayload, isTranscendBuildEnabled, type TranscendSettings } from "dna-builder-data/transcendSettings"
 
 /** 构筑类型：普通 / 升华 */
 export type BuildType = "normal" | "transcend"

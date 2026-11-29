@@ -121,10 +121,10 @@ async function resetTheme() {
                             >Aa</span
                         >
                     </label>
-                    <span class="truncate text-[10px] leading-tight text-base-content/70">{{ colorLabel(key) }}</span>
+                    <span class="truncate text-[0.625em] leading-tight text-base-content/70">{{ colorLabel(key) }}</span>
                     <input
                         :value="theme.colors[key]"
-                        class="w-full px-1 font-mono text-[10px] rounded-none border-b border-base-content/20 bg-transparent text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary tabular-nums"
+                        class="w-full px-1 font-mono text-[0.625em] rounded-none border-b border-base-content/20 bg-transparent text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary tabular-nums"
                         spellcheck="false"
                         @change="onHexInput(key, $event)"
                     />
@@ -248,14 +248,14 @@ async function resetTheme() {
                         <input
                             type="text"
                             placeholder="Placeholder"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         />
                     </label>
                     <label class="form-control w-full">
                         <span class="label-text pb-1 text-xs">Select</span>
                         <Select
                             model-value="Option 1"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem value="Option 1">Option 1</SelectItem>
                             <SelectItem value="Option 2">Option 2</SelectItem>

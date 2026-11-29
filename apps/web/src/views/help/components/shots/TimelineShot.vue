@@ -131,7 +131,7 @@ const playhead = computed(() => `${clamp01(progressAt(props.time, 0, props.durat
                             <polyline :points="hpPoints" fill="none" stroke="var(--accent)" stroke-width="1.4" vector-effect="non-scaling-stroke" />
                             <polyline :points="`${hpPoints} 100,100 0,100`" fill="color-mix(in oklch, var(--accent) 12%, transparent)" stroke="none" />
                         </svg>
-                        <span class="absolute left-3 top-2 text-[9px] tracking-widest text-white/35">HP CURVE</span>
+                        <span class="absolute left-3 top-2 text-[0.5625em] tracking-widest text-white/35">HP CURVE</span>
                     </div>
 
                     <div class="help-timeline-playhead" :style="{ left: playhead }" />

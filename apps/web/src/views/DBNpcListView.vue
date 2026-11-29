@@ -524,19 +524,19 @@ const selectedNpcIndex = computed(() => filteredNpcs.value.findIndex(result => r
                                             </div>
 
                                             <div
-                                                class="mt-1.5 flex items-center gap-x-2 overflow-hidden whitespace-nowrap text-[11px] text-base-content/55"
+                                                class="mt-1.5 flex items-center gap-x-2 overflow-hidden whitespace-nowrap text-[0.6875em] text-base-content/55"
                                             >
                                                 <span v-if="npcResult.npc.camp">{{ npcResult.npc.camp }}</span>
                                                 <span v-if="npcResult.npc.type">{{ npcResult.npc.type }}</span>
                                                 <span
                                                     v-if="hasNpcImprCheck(npcResult.npc)"
-                                                    class="rounded-xs border border-secondary/30 bg-secondary/10 px-1 py-0.5 text-[10px] leading-4 tracking-wide text-secondary"
+                                                    class="rounded-xs border border-secondary/30 bg-secondary/10 px-1 py-0.5 text-[0.625em] leading-4 tracking-wide text-secondary"
                                                 >
                                                     {{ $t("common.impression_check") }}
                                                 </span>
                                                 <span
                                                     v-if="hasNpcImprIncrease(npcResult.npc)"
-                                                    class="rounded-xs border border-success/30 bg-success/10 px-1 py-0.5 text-[10px] leading-4 tracking-wide text-success"
+                                                    class="rounded-xs border border-success/30 bg-success/10 px-1 py-0.5 text-[0.625em] leading-4 tracking-wide text-success"
                                                 >
                                                     {{ $t("common.impression_increase") }}
                                                 </span>
@@ -547,11 +547,11 @@ const selectedNpcIndex = computed(() => filteredNpcs.value.findIndex(result => r
                                         <div class="flex shrink-0 flex-col items-end gap-1">
                                             <span
                                                 v-if="npcResult.npc.icon"
-                                                class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-primary"
+                                                class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625em] tracking-wide text-primary"
                                             >
                                                 {{ npcResult.npc.icon }}
                                             </span>
-                                            <span class="font-mono text-[10px] tabular-nums text-base-content/35"
+                                            <span class="font-mono text-[0.625em] tabular-nums text-base-content/35"
                                                 >ID: {{ npcResult.npc.id }}</span
                                             >
                                         </div>
@@ -588,7 +588,7 @@ const selectedNpcIndex = computed(() => filteredNpcs.value.findIndex(result => r
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-center text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
                             共 <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredNpcs.length }}</b> 个 NPC
                         </p>
                     </div>

@@ -446,7 +446,7 @@ watch(
             </div>
 
             <div v-if="currentPool" class="space-y-2">
-                <div class="text-[11px] tracking-wide text-base-content/55">奖品列表</div>
+                <div class="text-[0.6875em] tracking-wide text-base-content/55">奖品列表</div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
                     <div
                         v-for="(prize, index) in visiblePrizeList"
@@ -470,14 +470,14 @@ watch(
                                 {{ prize.name }}
                             </SRouterLink>
                             <div v-else class="truncate text-sm font-medium text-base-content">{{ prize.name }}</div>
-                            <div class="flex items-center gap-1 text-[11px] text-base-content/55">
+                            <div class="flex items-center gap-1 text-[0.6875em] text-base-content/55">
                                 <span>概率</span>
-                                <span class="font-orbitron text-[13px] font-semibold text-primary"
+                                <span class="font-orbitron text-[0.8125em] font-semibold text-primary"
                                     >{{ (prize.currentProbability / 100).toFixed(2) }}%</span
                                 >
                                 <span aria-hidden="true">·</span>
                                 <span>数量</span>
-                                <span class="font-orbitron text-[13px] font-semibold text-primary">{{ prize.count }}</span>
+                                <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ prize.count }}</span>
                             </div>
                         </div>
                     </div>
@@ -486,27 +486,27 @@ watch(
 
             <div class="grid gap-2 sm:grid-cols-2">
                 <div class="space-y-1.5">
-                    <div class="text-[11px] tracking-wide text-base-content/55">累计消耗</div>
+                    <div class="text-[0.6875em] tracking-wide text-base-content/55">累计消耗</div>
                     <ResourceCostItem :name="costResourceId.toString()" :value="[totalCost, costResourceId, 'Resource']" />
                 </div>
                 <div class="grid content-start gap-2">
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-[11px] tracking-wide text-base-content/55">抽取次数</span>
-                        <span class="font-orbitron text-[13px] font-semibold text-primary">{{ drawCount }}</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">抽取次数</span>
+                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ drawCount }}</span>
                     </div>
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-[11px] tracking-wide text-base-content/55">出货统计</span>
-                        <span class="font-orbitron text-[13px] font-semibold text-primary">{{ Object.keys(drawStats).length }}</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">出货统计</span>
+                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ Object.keys(drawStats).length }}</span>
                     </div>
                 </div>
             </div>
 
             <div v-if="rewardHistory.length" class="space-y-2">
-                <div class="text-[11px] tracking-wide text-base-content/55">最近结果</div>
+                <div class="text-[0.6875em] tracking-wide text-base-content/55">最近结果</div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
                     <ResourceCostItem
                         v-for="reward in aggregatedRewardHistory"

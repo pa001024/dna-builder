@@ -853,17 +853,16 @@ const handleMouseUp = () => {
 </script>
 
 <template>
-    <div class="w-full rounded-lg p-4 shadow-lg">
-        <!-- 头部 -->
-        <div class="flex justify-between items-center mb-4">
-            <div class="flex gap-2">
-                <label class="label text-sm">
+    <div class="w-full">
+        <div class="mb-4 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <label class="flex cursor-pointer items-center gap-2 text-sm text-base-content/80">
                     {{ $t("char-action-editor.enable_action_sequence") }}
-                    <input v-model="charSettings.actions.enable" type="checkbox" class="toggle toggle-secondary" />
+                    <input v-model="charSettings.actions.enable" type="checkbox" class="toggle toggle-sm toggle-primary" />
                 </label>
                 <button class="btn btn-sm btn-primary" @click="addAction()">{{ $t("char-action-editor.add_action") }}</button>
-                <button class="btn btn-sm btn-secondary" @click="generateSampleHealthCurve()">{{ $t("char-action-editor.generate_hp_curve") }}</button>
-                <div class="text-sm opacity-50 self-center">{{ $t("char-action-editor.total_duration", { time: formatTime(totalDuration) }) }}</div>
+                <button class="btn btn-sm" @click="generateSampleHealthCurve()">{{ $t("char-action-editor.generate_hp_curve") }}</button>
+                <div class="self-center text-sm opacity-50">{{ $t("char-action-editor.total_duration", { time: formatTime(totalDuration) }) }}</div>
             </div>
         </div>
 
@@ -898,16 +897,16 @@ const handleMouseUp = () => {
                     :style="{ left: `${mark.position - 8}px` }"
                 >
                     <!-- 刻度线 -->
-                    <div class="w-px h-4 bg-gray-600"></div>
+                    <div class="w-px h-4 bg-base-content/30"></div>
                     <!-- 时间标签 -->
-                    <div class="text-xs text-gray-400 mt-1">{{ mark.label }}</div>
+                    <div class="mt-1 text-xs text-base-content/40">{{ mark.label }}</div>
                 </div>
             </div>
 
             <!-- 血量曲线区域 -->
             <div
                 ref="healthCurveContainerRef"
-                class="absolute top-6 left-0 right-0 h-20 border-b border-gray-700 cursor-crosshair"
+                class="absolute top-6 left-0 right-0 h-20 border-b border-base-content/15 cursor-crosshair"
                 @click="handleAddHealthPoint"
                 @mouseenter.passive="handleHealthCurveMouseEnter()"
                 @mousemove.passive="handleHealthCurveMouseMove($event)"
@@ -915,13 +914,13 @@ const handleMouseUp = () => {
             >
                 <svg class="w-full h-full">
                     <!-- 血量曲线填充 -->
-                    <path v-if="healthCurveFillPath" :d="healthCurveFillPath" fill="#ef444420" />
+                    <path v-if="healthCurveFillPath" :d="healthCurveFillPath" class="fill-error/10" />
                     <!-- 血量曲线 -->
                     <path
                         v-if="healthCurvePath"
                         :d="healthCurvePath"
                         fill="none"
-                        stroke="#ef4444"
+                        class="stroke-error"
                         stroke-width="2"
                         stroke-linecap="round"
                         stroke-linejoin="round"
@@ -933,16 +932,9 @@ const handleMouseUp = () => {
                         :cx="(point.time - previewWindow.start) * timelineScale"
                         :cy="chartHeight - (point.value / 100) * chartHeight"
                         r="5"
-                        fill="#ef4444"
-                        stroke="white"
+                        class="fill-error stroke-base-100 cursor-move"
                         stroke-width="2"
-                        class="cursor-move hover:fill-red-500"
-                        @mousedown="
-                            startDragHealthPoint(
-                                $event,
-                                healthPoints.findIndex(p => p.id === point.id)
-                            )
-                        "
+                        @mousedown="startDragHealthPoint($event, healthPoints.findIndex(p => p.id === point.id))"
                         @contextmenu.prevent="deleteHealthPoint(point.id)"
                     />
                     <!-- 鼠标悬停垂直线 -->
@@ -995,8 +987,8 @@ const handleMouseUp = () => {
                 <div
                     v-for="(action, _index) in visibleActions"
                     :key="action.id"
-                    class="absolute h-8 bg-primary rounded-md flex items-center px-2 text-xs shadow-md"
-                    :class="{ 'bg-gray-700': action.skill === '' }"
+                    class="absolute h-8 rounded-xs bg-primary/80 flex items-center px-2 text-xs"
+                    :class="{ 'bg-base-content/20': action.skill === '' }"
                     :style="{
                         left: `${(action.startTime - previewWindow.start) * timelineScale}px`,
                         width: `${(action.endTime - action.startTime) * timelineScale}px`,
@@ -1006,20 +998,23 @@ const handleMouseUp = () => {
                     <!-- 技能名称 -->
                     <div class="flex items-center gap-2">
                         <span>{{ action.skill || "延迟" }}</span>
-                        <span v-if="action.times && action.times > 1" class="text-xs text-gray-300">×{{ action.times }}</span>
+                        <span v-if="action.times && action.times > 1" class="text-xs text-base-content/70">×{{ action.times }}</span>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- 动作列表 -->
-        <div class="mt-4 rounded-lg p-2">
-            <h4 class="text-sm font-semibold mb-2">{{ $t("char-action-editor.action_list") }}</h4>
+        <div class="mt-4">
+            <div class="mt-4 mb-2 flex items-center gap-3">
+                <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">{{ $t("char-action-editor.action_list") }}</span>
+                <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
+            </div>
             <div class="space-y-2">
-                <div v-for="(action, index) in actions" :key="action.id" class="flex items-center gap-2 p-2 rounded-md">
+                <div v-for="(action, index) in actions" :key="action.id" class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2">
                     <div class="flex-1 text-sm">
                         <div class="flex items-center gap-2">
-                            <span class="text-xs text-gray-400 w-12">{{ $t("char-action-editor.action_n", { n: index + 1 }) }}</span>
+                            <span class="w-12 text-xs text-base-content/40">{{ $t("char-action-editor.action_n", { n: index + 1 }) }}</span>
                             <div class="flex items-center gap-2 flex-1">
                                 <!-- 技能选择 -->
                                 <Select
@@ -1062,31 +1057,31 @@ const handleMouseUp = () => {
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
-                        <div class="flex items-center gap-1">
-                            <span class="text-xs text-gray-400">持续:</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-base-content/40">持续:</span>
                             <input
                                 type="number"
                                 v-model.number="action.duration"
-                                class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
+                                class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-orbitron"
                                 min="0.1"
                                 max="10"
                                 step="0.1"
                             />
-                            <span class="text-xs text-gray-400">秒</span>
+                            <span class="text-xs text-base-content/40">秒</span>
                         </div>
                         <div class="flex items-center gap-1">
-                            <span class="text-xs text-gray-400">循环:</span>
+                            <span class="text-xs text-base-content/40">循环:</span>
                             <input
                                 type="number"
                                 v-model.number="action.times"
-                                class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
+                                class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-orbitron"
                                 min="1"
                                 max="10"
                             />
-                            <span class="text-xs text-gray-400">次</span>
+                            <span class="text-xs text-base-content/40">次</span>
                         </div>
                         <div class="flex items-center gap-1">
-                            <span class="text-xs text-gray-400">BUFF组:</span>
+                            <span class="text-xs text-base-content/40">BUFF组:</span>
                             <Select
                                 v-model="action.buffGroupIndex"
                                 class="w-20 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -1098,45 +1093,43 @@ const handleMouseUp = () => {
                             </Select>
                         </div>
                         <div class="flex items-center gap-1">
-                            <button class="btn btn-xs btn-primary" @click="moveActionUp(action.id)" title="上移" :disabled="index === 0">
-                                ↑
+                            <button class="btn btn-xs btn-square" @click="moveActionUp(action.id)" title="上移" :disabled="index === 0">
+                                <Icon icon="ri:arrow-up-line" class="size-3" />
                             </button>
-                            <button
-                                class="btn btn-xs btn-primary"
-                                @click="moveActionDown(action.id)"
-                                title="下移"
-                                :disabled="index === actions.length - 1"
-                            >
-                                ↓
+                            <button class="btn btn-xs btn-square" @click="moveActionDown(action.id)" title="下移" :disabled="index === actions.length - 1">
+                                <Icon icon="ri:arrow-down-line" class="size-3" />
                             </button>
-                            <button class="btn btn-xs btn-error" @click="deleteAction(action.id)">删除</button>
+                            <button class="btn btn-xs hover:border-error/60 hover:bg-error/10 hover:text-error" @click="deleteAction(action.id)">删除</button>
                         </div>
                     </div>
                 </div>
-                <div v-if="actions.length === 0" class="text-center text-gray-500 py-4 text-sm">暂无动作，请点击"添加动作"按钮添加</div>
+                <div v-if="actions.length === 0" class="rounded-xs border border-dashed border-base-content/15 py-6 text-center text-sm text-base-content/40">
+                    {{ $t("char-action-editor.no_actions") }}
+                </div>
             </div>
         </div>
 
         <!-- 背景动作列表 -->
-        <div class="mt-4 rounded-lg p-2">
-            <div class="flex justify-between items-center mb-2">
-                <h4 class="text-sm font-semibold">背景动作列表</h4>
-                <button class="btn btn-sm btn-primary" @click="addBackgroundAction()">添加背景动作</button>
+        <div class="mt-4">
+            <div class="mt-4 mb-2 flex items-center gap-3">
+                <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">背景动作列表</span>
+                <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
+                <button class="btn btn-xs btn-primary" @click="addBackgroundAction()">添加背景动作</button>
             </div>
             <div class="space-y-2">
                 <div
                     v-for="(action, index) in backgroundActions"
                     :key="action.id"
-                    class="flex items-center gap-2 p-2 rounded-md bg-gray-800/30"
+                    class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2"
                 >
                     <div class="flex-1 text-sm">
                         <div class="flex items-center gap-2">
-                            <span class="text-xs text-gray-400 w-16">{{ $t("char-action-editor.background_action_n", { n: index + 1 }) }}</span>
+                            <span class="w-16 text-xs text-base-content/40">{{ $t("char-action-editor.background_action_n", { n: index + 1 }) }}</span>
                             <div class="flex items-center gap-2 flex-1">
                                 <!-- 技能选择 -->
                                 <Select
                                     v-model="actionSkillStates[action.id].skill"
-                                    class="flex-1 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="flex-1 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     @update:model-value="
                                         updateActionSkillExpr(
                                             action.id,
@@ -1161,7 +1154,7 @@ const handleMouseUp = () => {
                                     v-model="actionSkillStates[action.id].field"
                                     type="text"
                                     placeholder="表达式, 如: 伤害"
-                                    class="w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     @update:model-value="
                                         updateActionSkillExpr(
                                             action.id,
@@ -1174,43 +1167,43 @@ const handleMouseUp = () => {
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
-                        <div class="flex items-center gap-1">
-                            <span class="text-xs text-gray-400">延迟:</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-base-content/40">延迟:</span>
                             <input
                                 type="number"
                                 v-model.number="action.delay"
-                                class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
+                                class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-orbitron"
                                 min="0"
                                 max="10"
                                 step="0.1"
                             />
-                            <span class="text-xs text-gray-400">秒</span>
+                            <span class="text-xs text-base-content/40">秒</span>
                         </div>
                         <div class="flex items-center gap-1">
-                            <span class="text-xs text-gray-400">间隔:</span>
+                            <span class="text-xs text-base-content/40">间隔:</span>
                             <input
                                 type="number"
                                 v-model.number="action.interval"
-                                class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
+                                class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-orbitron"
                                 min="0.1"
                                 max="10"
                                 step="0.1"
                             />
-                            <span class="text-xs text-gray-400">秒</span>
+                            <span class="text-xs text-base-content/40">秒</span>
                         </div>
                         <div class="flex items-center gap-1">
-                            <span class="text-xs text-gray-400">循环:</span>
+                            <span class="text-xs text-base-content/40">循环:</span>
                             <input
                                 type="number"
                                 v-model.number="action.times"
-                                class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
+                                class="w-16 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-orbitron"
                                 min="1"
                                 max="10"
                             />
-                            <span class="text-xs text-gray-400">次</span>
+                            <span class="text-xs text-base-content/40">次</span>
                         </div>
                         <div class="flex items-center gap-1">
-                            <span class="text-xs text-gray-400">BUFF组:</span>
+                            <span class="text-xs text-base-content/40">BUFF组:</span>
                             <Select
                                 v-model="action.buffGroupIndex"
                                 class="w-20 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -1222,60 +1215,51 @@ const handleMouseUp = () => {
                             </Select>
                         </div>
                         <div class="flex items-center gap-1">
-                            <button
-                                class="btn btn-xs btn-primary"
-                                @click="moveBackgroundActionUp(action.id)"
-                                title="上移"
-                                :disabled="index === 0"
-                            >
-                                ↑
+                            <button class="btn btn-xs btn-square" @click="moveBackgroundActionUp(action.id)" title="上移" :disabled="index === 0">
+                                <Icon icon="ri:arrow-up-line" class="size-3" />
                             </button>
-                            <button
-                                class="btn btn-xs btn-primary"
-                                @click="moveBackgroundActionDown(action.id)"
-                                title="下移"
-                                :disabled="index === backgroundActions.length - 1"
-                            >
-                                ↓
+                            <button class="btn btn-xs btn-square" @click="moveBackgroundActionDown(action.id)" title="下移" :disabled="index === backgroundActions.length - 1">
+                                <Icon icon="ri:arrow-down-line" class="size-3" />
                             </button>
-                            <button class="btn btn-xs btn-error" @click="deleteBackgroundAction(action.id)">删除</button>
+                            <button class="btn btn-xs hover:border-error/60 hover:bg-error/10 hover:text-error" @click="deleteBackgroundAction(action.id)">删除</button>
                         </div>
                     </div>
                 </div>
-                <div v-if="backgroundActions.length === 0" class="text-center text-gray-500 py-4 text-sm">
-                    暂无背景动作，请点击"添加背景动作"按钮添加
+                <div v-if="backgroundActions.length === 0" class="rounded-xs border border-dashed border-base-content/15 py-6 text-center text-sm text-base-content/40">
+                    暂无背景动作
                 </div>
             </div>
         </div>
 
         <!-- BUFF组列表 -->
-        <div class="mt-4 rounded-lg p-2">
-            <div class="flex justify-between items-center mb-2">
-                <h4 class="text-sm font-semibold">BUFF组</h4>
-                <button class="btn btn-sm btn-primary" @click="addBuffGroup">添加BUFF组</button>
+        <div class="mt-4">
+            <div class="mt-4 mb-2 flex items-center gap-3">
+                <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">BUFF组</span>
+                <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
+                <button class="btn btn-xs btn-primary" @click="addBuffGroup">添加BUFF组</button>
             </div>
             <div class="space-y-2">
                 <div
                     v-for="(buffGroup, index) in buffGroups"
                     :key="`buff-group-${index}`"
-                    class="flex items-center gap-2 p-2 rounded-md bg-gray-800/30"
+                    class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2"
                 >
                     <div class="flex-1 text-sm">
                         <div class="flex items-center gap-2">
-                            <span class="text-xs text-gray-400 w-16">{{ $t("char-action-editor.buff_group_n", { n: index + 1 }) }}</span>
-                            <div class="flex-1 text-sm text-gray-300">
-                                <span v-if="buffGroup.length === 0" class="text-gray-500">未选择BUFF</span>
+                            <span class="w-16 text-xs text-base-content/40">{{ $t("char-action-editor.buff_group_n", { n: index + 1 }) }}</span>
+                            <div class="flex-1 text-sm text-base-content/70">
+                                <span v-if="buffGroup.length === 0" class="text-base-content/35">未选择BUFF</span>
                                 <span v-else>{{ buffGroup.map(([name, lv]) => `${name}×${lv}`).join(", ") }}</span>
                             </div>
                         </div>
                     </div>
                     <div class="flex items-center gap-1">
-                        <button class="btn btn-xs btn-primary" @click="openBuffEditor(index)" title="编辑BUFF组">编辑</button>
-                        <button class="btn btn-xs btn-error" @click="deleteBuffGroup(index)" title="删除BUFF组">删除</button>
+                        <button class="btn btn-xs btn-primary" @click="openBuffEditor(index)">编辑</button>
+                        <button class="btn btn-xs hover:border-error/60 hover:bg-error/10 hover:text-error" @click="deleteBuffGroup(index)">删除</button>
                     </div>
                 </div>
-                <div v-if="buffGroups.length === 0" class="text-center text-gray-500 py-4 text-sm">
-                    暂无BUFF组，请点击"添加BUFF组"按钮添加
+                <div v-if="buffGroups.length === 0" class="rounded-xs border border-dashed border-base-content/15 py-6 text-center text-sm text-base-content/40">
+                    暂无BUFF组
                 </div>
             </div>
         </div>
@@ -1284,8 +1268,9 @@ const handleMouseUp = () => {
     <!-- BUFF编辑器弹窗 -->
     <DialogModel v-model="showBuffEditor" @submit="updateBuffGroup(currentSelectedBuffs)">
         <div class="flex flex-col">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-semibold">编辑BUFF组</h3>
+            <div class="mb-4 flex items-center gap-3">
+                <span class="text-[0.625em] font-semibold tracking-[0.3em] text-primary uppercase">BUFF</span>
+                <h3 class="text-base font-semibold">编辑BUFF组</h3>
             </div>
             <div class="flex-1 overflow-y-auto">
                 <BuffEditer

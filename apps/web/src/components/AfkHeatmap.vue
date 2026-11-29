@@ -195,7 +195,7 @@ const dungeonLabel = computed(() => {
             <span
                 v-for="label in monthLabels"
                 :key="label.week"
-                class="absolute text-[10px] whitespace-nowrap text-base-content/40"
+                class="absolute text-[0.625em] whitespace-nowrap text-base-content/40"
                 :style="{ left: `${LABEL_W + label.week * (cell + GAP)}px` }"
             >
                 {{ label.text }}
@@ -204,7 +204,7 @@ const dungeonLabel = computed(() => {
         <div class="flex" :style="{ gap: `${GAP}px` }">
             <!-- 星期行标签：只标 一/三/五，与 GitHub 一致 -->
             <div
-                class="flex w-5 shrink-0 flex-col text-[10px] text-base-content/40"
+                class="flex w-5 shrink-0 flex-col text-[0.625em] text-base-content/40"
                 :style="{ gap: `${GAP}px`, lineHeight: `${cell}px` }"
             >
                 <span v-for="dow in 7" :key="dow" :style="{ height: `${cell}px` }">
@@ -234,7 +234,7 @@ const dungeonLabel = computed(() => {
             </div>
         </div>
         <!-- 图例与当前副本 -->
-        <div class="mt-1 flex items-center gap-2 text-[10px] text-base-content/40">
+        <div class="mt-1 flex items-center gap-2 text-[0.625em] text-base-content/40">
             <span v-if="dungeonLabel" class="min-w-0 truncate">{{ dungeonLabel }}</span>
             <span class="ml-auto inline-flex items-center gap-1">
                 {{ $t("afk-ledger.heat_less") }}

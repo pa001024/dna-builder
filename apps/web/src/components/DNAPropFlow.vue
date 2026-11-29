@@ -860,7 +860,7 @@ defineExpose({
                         <div class="relative">
                             <Select
                                 v-model="selectedRole"
-                                class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
                                 <SelectItem v-for="role in roles" :key="role.role_id" :value="role.role_id">
                                     {{ role.role_name }}
@@ -887,7 +887,7 @@ defineExpose({
                         <input
                             v-model="queryDate"
                             type="date"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         />
                     </div>
 
@@ -898,7 +898,7 @@ defineExpose({
                         </label>
                         <Select
                             v-model="selectedTimeRange"
-                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="option in timeRangeOptions" :key="option.value" :value="option.value">
                                 {{ option.label }}
@@ -929,7 +929,7 @@ defineExpose({
                         </label>
                         <Select
                             v-model="selectedPropCategory"
-                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="category in propCategories" :key="category.id" :value="category.id">
                                 {{ category.name }}
@@ -974,11 +974,11 @@ defineExpose({
                         </label>
                         <div class="flex items-center h-full text-xs text-base-content/70">
                             已查询
-                            <span class="font-orbitron text-[13px] font-semibold text-primary mx-1">{{
+                            <span class="font-orbitron text-[0.8125em] font-semibold text-primary mx-1">{{
                                 batchQueryProgress.currentDate
                             }}</span>
                             日 共
-                            <span class="font-orbitron text-[13px] font-semibold text-primary mx-1">{{
+                            <span class="font-orbitron text-[0.8125em] font-semibold text-primary mx-1">{{
                                 batchQueryProgress.totalRecords
                             }}</span>
                             条记录
@@ -1008,11 +1008,11 @@ defineExpose({
                     <table class="table table-compact table-hover w-full">
                         <thead>
                             <tr>
-                                <th class="text-left text-[11px] font-semibold tracking-wide text-base-content/55">时间</th>
-                                <th class="text-left text-[11px] font-semibold tracking-wide text-base-content/55">道具名称</th>
-                                <th class="text-left text-[11px] font-semibold tracking-wide text-base-content/55">分类</th>
-                                <th class="text-left text-[11px] font-semibold tracking-wide text-base-content/55">数量变化</th>
-                                <th class="text-left text-[11px] font-semibold tracking-wide text-base-content/55">备注</th>
+                                <th class="text-left text-[0.6875em] font-semibold tracking-wide text-base-content/55">时间</th>
+                                <th class="text-left text-[0.6875em] font-semibold tracking-wide text-base-content/55">道具名称</th>
+                                <th class="text-left text-[0.6875em] font-semibold tracking-wide text-base-content/55">分类</th>
+                                <th class="text-left text-[0.6875em] font-semibold tracking-wide text-base-content/55">数量变化</th>
+                                <th class="text-left text-[0.6875em] font-semibold tracking-wide text-base-content/55">备注</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1051,7 +1051,7 @@ defineExpose({
                         v-model="mailCode"
                         type="text"
                         placeholder="请输入验证码"
-                        class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
                     <button @click="sendGameMail" class="btn btn-secondary">发送验证码</button>
                 </div>
@@ -1078,7 +1078,7 @@ defineExpose({
                     v-model="phoneNumber"
                     type="tel"
                     placeholder="请输入手机号"
-                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     maxlength="11"
                 />
             </div>
@@ -1093,7 +1093,7 @@ defineExpose({
                         v-model="captchaCode"
                         type="text"
                         placeholder="请输入图形验证码"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         maxlength="6"
                     />
                     <img
@@ -1116,7 +1116,7 @@ defineExpose({
                         v-model="phoneVerifyCode"
                         type="text"
                         placeholder="请输入短信验证码"
-                        class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         maxlength="6"
                     />
                     <button @click="sendVerifyCode" class="btn btn-secondary" :disabled="smsColdDown > 0 || captchaCode.length !== 6">

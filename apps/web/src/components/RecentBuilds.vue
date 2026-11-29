@@ -65,7 +65,7 @@ onMounted(fetchRecentBuilds)
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"
         >
             <Icon icon="ri:hammer-line" class="h-7 w-7 opacity-50" />
-            <span class="text-[13px]">{{ $t("home.recentBuildsEmpty") }}</span>
+            <span class="text-sm">{{ $t("home.recentBuildsEmpty") }}</span>
         </div>
 
         <!-- 构筑卡片列表 -->
@@ -92,12 +92,12 @@ onMounted(fetchRecentBuilds)
                 <!-- 名称 + 描述 + 作者信息 -->
                 <span class="flex min-w-0 flex-1 flex-col gap-1">
                     <span
-                        class="truncate text-[13px] font-semibold text-base-content transition-colors duration-200 group-hover:text-primary"
+                        class="truncate text-sm font-semibold text-base-content transition-colors duration-200 group-hover:text-primary"
                     >
                         {{ build.title }}
                     </span>
                     <span v-if="build.desc" class="line-clamp-1 text-xs text-base-content/60">{{ build.desc }}</span>
-                    <span class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-base-content/45">
+                    <span class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.6875em] text-base-content/45">
                         <span class="flex items-center gap-1">
                             <Icon icon="ri:user-line" class="h-3 w-3 shrink-0" />
                             <span class="truncate">{{ build.user?.name || build.user?.qq || "—" }}</span>

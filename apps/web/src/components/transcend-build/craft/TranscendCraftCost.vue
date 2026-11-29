@@ -25,7 +25,7 @@ const { gt } = useGameText()
 </script>
 
 <template>
-    <span class="flex flex-wrap items-center gap-1.5 text-[10px] text-base-content/45" data-craft-cost>
+    <span class="flex flex-wrap items-center gap-1.5 text-[0.625em] text-base-content/45" data-craft-cost>
         <span v-if="showLabel">{{ $t("transcend-build.craft_cost") }}</span>
         <span v-for="row in costs.rows" :key="row.id" class="inline-flex items-center gap-1" :data-cost-id="row.id">
             <ImageFallback :src="row.icon" :alt="row.name" class="size-4 shrink-0 overflow-hidden rounded-xs">

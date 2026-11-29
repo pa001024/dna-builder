@@ -373,7 +373,7 @@ function replaceCustomBuff(nextCustomBuff: [string, number][]) {
     <BaseNode v-bind="{ id, data, type, selected }">
         <div class="w-140 max-w-full space-y-2">
             <div class="flex items-center gap-3">
-                <span class="text-[10px] font-semibold tracking-[0.3em] text-base-content/45 uppercase">队友</span>
+                <span class="text-[0.625em] font-semibold tracking-[0.3em] text-base-content/45 uppercase">队友</span>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
             </div>
             <TeamEditor
@@ -382,7 +382,7 @@ function replaceCustomBuff(nextCustomBuff: [string, number][]) {
                 :team2-options="groupedTeam2Options"
                 :weapon-options="groupedTeamWeaponOptions"
             />
-            <div class="space-y-0.5 border border-base-content/10 bg-base-content/3 px-1.5 py-1 text-[10px] leading-relaxed">
+            <div class="space-y-0.5 border border-base-content/10 bg-base-content/3 px-1.5 py-1 text-[0.625em] leading-relaxed">
                 <div class="flex items-center gap-2">
                     <span class="shrink-0 text-base-content/45">协战一构筑</span>
                     <span v-if="wiredAssist.assist1" class="min-w-0 flex-1 truncate text-right text-primary" :title="wiredAssist.assist1">
@@ -399,7 +399,7 @@ function replaceCustomBuff(nextCustomBuff: [string, number][]) {
                 </div>
             </div>
             <div class="flex items-center gap-3">
-                <span class="text-[10px] font-semibold tracking-[0.3em] text-base-content/45 uppercase">溯源</span>
+                <span class="text-[0.625em] font-semibold tracking-[0.3em] text-base-content/45 uppercase">溯源</span>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
             </div>
             <TraceSideEditor
@@ -426,12 +426,12 @@ function replaceCustomBuff(nextCustomBuff: [string, number][]) {
                 @set-trace-level="onAssistSetTraceLevel"
                 @set-trace-coverage="onAssistSetTraceCoverage"
             />
-            <div v-if="assist1CharId <= 0 && assist2CharId <= 0" class="text-[10px] text-base-content/40">未配置协战队友</div>
-            <div v-if="teamBuffs.length > 0" class="text-[10px] text-base-content/45">
+            <div v-if="assist1CharId <= 0 && assist2CharId <= 0" class="text-[0.625em] text-base-content/40">未配置协战队友</div>
+            <div v-if="teamBuffs.length > 0" class="text-[0.625em] text-base-content/45">
                 计入助战 BUFF：{{ teamBuffs.map(([name]) => name).join("、") }}
             </div>
             <div class="flex items-center gap-3">
-                <span class="text-[10px] font-semibold tracking-[0.3em] text-base-content/45 uppercase">BUFF</span>
+                <span class="text-[0.625em] font-semibold tracking-[0.3em] text-base-content/45 uppercase">BUFF</span>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
             </div>
             <BuffEditer
@@ -446,7 +446,7 @@ function replaceCustomBuff(nextCustomBuff: [string, number][]) {
             />
             <template v-if="hasCustomBuff">
                 <div class="flex items-center gap-3">
-                    <span class="text-[10px] font-semibold tracking-[0.3em] text-base-content/45 uppercase">
+                    <span class="text-[0.625em] font-semibold tracking-[0.3em] text-base-content/45 uppercase">
                         {{ $t("char-build.custom_buff") }}
                     </span>
                     <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />

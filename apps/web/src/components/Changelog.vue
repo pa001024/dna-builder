@@ -42,13 +42,13 @@ onMounted(fetchChangelog)
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"
         >
             <Icon icon="ri:file-list-line" class="h-7 w-7 opacity-50" />
-            <span class="text-[13px]">{{ $t("home.noupdate") }}</span>
+            <span class="text-sm">{{ $t("home.noupdate") }}</span>
         </div>
 
         <!-- 版本列表 -->
         <div v-else class="space-y-1.5">
             <div v-for="version in versions" :key="version.version" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3">
-                <div class="font-orbitron text-[13px] font-semibold text-primary tabular-nums">{{ version.version }}</div>
+                <div class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{ version.version }}</div>
                 <ul class="mt-1.5 space-y-1">
                     <li v-for="item in version.msg.split(', ')" :key="item" class="flex items-start gap-1.5 text-xs text-base-content/65">
                         <span class="mt-1.25 h-1 w-1 shrink-0 rounded-full bg-primary/60" aria-hidden="true" />

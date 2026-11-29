@@ -169,7 +169,7 @@ const resonanceGain = computed({
 })
 
 const UNDERLINE_SELECT =
-    "w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[12px] text-base-content outline-none transition-colors duration-150 focus:border-primary"
+    "w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-xs text-base-content outline-none transition-colors duration-150 focus:border-primary"
 
 /** 数值参数端口是否已有连线：连线后手动输入框禁用，取值由上游决定 */
 function isDriven(handleId: string) {
@@ -207,15 +207,15 @@ const outputPort = computed(() => ports.value.outputs[0])
                     <div v-else class="grid h-full place-items-center text-base-content/25">
                         <Icon icon="ri:user-line" class="size-5" />
                     </div>
-                    <span class="absolute left-0 top-0 bg-base-content px-1 py-0.5 font-mono text-[8px] font-semibold uppercase tracking-[0.16em] text-base-100">
+                    <span class="absolute left-0 top-0 bg-base-content px-1 py-0.5 font-mono text-[0.5em] font-semibold uppercase tracking-[0.16em] text-base-100">
                         CHAR
                     </span>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <div class="truncate text-[13px] font-semibold" :class="charName ? 'text-base-content' : 'text-base-content/40'">
+                    <div class="truncate text-sm font-semibold" :class="charName ? 'text-base-content' : 'text-base-content/40'">
                         {{ charName ? $t(charName) : $t("char-build.select_character") }}
                     </div>
-                    <div class="mt-1 flex items-center gap-1 text-[10px] text-base-content/45">
+                    <div class="mt-1 flex items-center gap-1 text-[0.625em] text-base-content/45">
                         <span v-if="charAccent" class="size-1.5 shrink-0" :style="{ backgroundColor: charAccent }" />
                         <span class="truncate">{{ charMeta || "选择角色以查看属性" }}</span>
                     </div>
@@ -235,7 +235,7 @@ const outputPort = computed(() => ports.value.outputs[0])
                     :hint="isDriven('charLevel') ? '连线' : undefined"
                 />
                 <div class="flex h-6 items-center gap-1.5">
-                    <span class="w-16 shrink-0 truncate text-[10px] leading-none text-base-content/45">
+                    <span class="w-16 shrink-0 truncate text-[0.625em] leading-none text-base-content/45">
                         {{ $t("weapon-detail.extraMastery") }}
                     </span>
                     <Select
@@ -252,7 +252,7 @@ const outputPort = computed(() => ports.value.outputs[0])
                 </div>
 
                 <div class="space-y-0.5">
-                    <div class="text-[10px] text-base-content/45">{{ $t("char-build.skill_level") }}</div>
+                    <div class="text-[0.625em] text-base-content/45">{{ $t("char-build.skill_level") }}</div>
                     <NumberRowInput
                         v-model="skillE"
                         label="E"
@@ -287,7 +287,7 @@ const outputPort = computed(() => ports.value.outputs[0])
 
                 <div class="grid grid-cols-2 gap-x-2 gap-y-1.5">
                     <label class="block min-w-0">
-                        <span class="mb-0.5 block text-[10px] text-base-content/45">{{ $t("char-build.hp_percent") }}</span>
+                        <span class="mb-0.5 block text-[0.625em] text-base-content/45">{{ $t("char-build.hp_percent") }}</span>
                         <Select v-model="hpPercent" :class="UNDERLINE_SELECT">
                             <SelectItem
                                 v-for="hp in [
@@ -304,7 +304,7 @@ const outputPort = computed(() => ports.value.outputs[0])
                         </Select>
                     </label>
                     <label class="block min-w-0">
-                        <span class="mb-0.5 block text-[10px] text-base-content/45">{{ $t("char-build.resonance_gain") }}</span>
+                        <span class="mb-0.5 block text-[0.625em] text-base-content/45">{{ $t("char-build.resonance_gain") }}</span>
                         <Select v-model="resonanceGain" :class="UNDERLINE_SELECT">
                             <SelectItem v-for="rg in [0, 0.5, 1, 1.5, 2, 2.5, 3]" :key="rg" :value="rg">{{ rg * 100 }}%</SelectItem>
                         </Select>
@@ -312,7 +312,7 @@ const outputPort = computed(() => ports.value.outputs[0])
                 </div>
 
                 <div class="flex items-center gap-3 pt-1">
-                    <span class="text-[10px] font-semibold tracking-[0.3em] text-base-content/45 uppercase">溯源</span>
+                    <span class="text-[0.625em] font-semibold tracking-[0.3em] text-base-content/45 uppercase">溯源</span>
                     <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 </div>
                 <TraceSideEditor

@@ -121,13 +121,13 @@ function onToggle(event: Event, apply: (checked: boolean) => void) {
                     {{ t(`desktop_clone.options.keyboard_hook_${mode}`) }}
                 </button>
             </div>
-            <span class="text-[11px] leading-snug text-base-content/45">{{ t("desktop_clone.options.keyboard_hook_desc") }}</span>
+            <span class="text-[0.6875em] leading-snug text-base-content/45">{{ t("desktop_clone.options.keyboard_hook_desc") }}</span>
         </div>
 
         <label class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5">
             <span class="text-sm">
                 {{ t("desktop_clone.options.aspect_lock") }}
-                <span class="block text-[11px] text-base-content/45">{{ t("desktop_clone.options.aspect_lock_desc") }}</span>
+                <span class="block text-[0.6875em] text-base-content/45">{{ t("desktop_clone.options.aspect_lock_desc") }}</span>
             </span>
             <input
                 type="checkbox"
@@ -140,7 +140,7 @@ function onToggle(event: Event, apply: (checked: boolean) => void) {
         <label class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5">
             <span class="text-sm">
                 {{ t("desktop_clone.options.mute") }}
-                <span class="block text-[11px] text-base-content/45">{{ t("desktop_clone.options.mute_desc") }}</span>
+                <span class="block text-[0.6875em] text-base-content/45">{{ t("desktop_clone.options.mute_desc") }}</span>
             </span>
             <input
                 type="checkbox"
@@ -160,7 +160,7 @@ function onToggle(event: Event, apply: (checked: boolean) => void) {
             />
         </label>
 
-        <p class="text-[11px] leading-snug text-base-content/45">{{ t("desktop_clone.options.reconnect_hint") }}</p>
-        <p v-if="error" class="rounded-xs border border-error/30 bg-error/10 px-2 py-1 text-[11px] text-error">{{ error }}</p>
+        <p class="text-[0.6875em] leading-snug text-base-content/45">{{ t("desktop_clone.options.reconnect_hint") }}</p>
+        <p v-if="error" class="rounded-xs border border-error/30 bg-error/10 px-2 py-1 text-[0.6875em] text-error">{{ error }}</p>
     </div>
 </template>

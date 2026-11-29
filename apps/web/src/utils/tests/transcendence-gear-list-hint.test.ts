@@ -4,8 +4,8 @@ import { createInstance, type i18n as I18n } from "i18next"
 import i18nextVue from "i18next-vue"
 import { beforeAll, describe, expect, it } from "vitest"
 import { type Component, createSSRApp, defineComponent, h } from "vue"
-import { createMemoryHistory, createRouter } from "vue-router"
 import { renderToString } from "vue/server-renderer"
+import { createMemoryHistory, createRouter } from "vue-router"
 import DBTranscendenceGearAffixView from "@/views/DBTranscendenceGearAffixView.vue"
 import DBTranscendenceGearInlayView from "@/views/DBTranscendenceGearInlayView.vue"
 import DBTranscendenceGearUniqueView from "@/views/DBTranscendenceGearUniqueView.vue"
@@ -34,25 +34,40 @@ const VirtualListStub = defineComponent({
         itemKey: { type: Function, default: undefined },
         activeIndex: { default: null },
     },
-    setup: (props, { slots }) => () =>
-        h(
-            "div",
-            { "data-virtual-list": "" },
-            (props.items as unknown[]).map((item, index) => slots.default?.({ item, index, animate: false, rowHeight: props.itemHeight }))
-        ),
+    setup:
+        (props, { slots }) =>
+        () =>
+            h(
+                "div",
+                { "data-virtual-list": "" },
+                (props.items as unknown[]).map((item, index) =>
+                    slots.default?.({ item, index, animate: false, rowHeight: props.itemHeight })
+                )
+            ),
 })
 
 /** 主从布局桩：同时渲染 master / detail */
 const SplitViewStub = defineComponent({
     props: { desktopRatio: { type: Number, default: 0 }, detailOpen: Boolean },
-    setup: (_props, { slots }) => () => h("div", [slots.master?.() ?? null, slots.detail?.() ?? null]),
+    setup:
+        (_props, { slots }) =>
+        () =>
+            h("div", [slots.master?.() ?? null, slots.detail?.() ?? null]),
 })
 
 /** 只渲染默认插槽的容器桩 */
-const ScrollAreaStub = defineComponent({ setup: (_props, { slots }) => () => h("div", slots.default?.()) })
+const ScrollAreaStub = defineComponent({
+    setup:
+        (_props, { slots }) =>
+        () =>
+            h("div", slots.default?.()),
+})
 const SRouterLinkStub = defineComponent({
     props: { to: { default: undefined }, stop: Boolean },
-    setup: (_props, { slots }) => () => h("div", { "data-stub": "SRouterLink" }, slots.default?.()),
+    setup:
+        (_props, { slots }) =>
+        () =>
+            h("div", { "data-stub": "SRouterLink" }, slots.default?.()),
 })
 
 /** 无内容桩（搜索框 / 筛选器 / 详情面板等与提示行无关的组件） */
@@ -100,9 +115,7 @@ function cardOf(html: string, needle: string): string {
 
 /** 取指定 class 的 span 全文：用全等比较，避免子串断言放过值后重复 scope */
 function spanTexts(html: string, className: string): string[] {
-    return [...html.matchAll(/<span class="([^"]*)"[^>]*>([^<]*)<\/span>/g)]
-        .filter(match => match[1] === className)
-        .map(match => match[2])
+    return [...html.matchAll(/<span class="([^"]*)"[^>]*>([^<]*)<\/span>/g)].filter(match => match[1] === className).map(match => match[2])
 }
 
 /** 取镶嵌卡片内的词条组（组容器按摘要定位） */
@@ -152,8 +165,8 @@ describe("U139 列表数值提示：属性名（含 scope） + 数值", () => {
         const html = await renderView(DBTranscendenceGearInlayView)
         const group = inlayGroupOf(html, "生命回复")
 
-        expect(spanTexts(group, "min-w-0 truncate text-[11px] text-base-content/70")).toEqual(["生命回复"])
-        expect(spanTexts(group, "font-orbitron text-[10px] text-primary/70")).toEqual(["+12"])
+        expect(spanTexts(group, "min-w-0 truncate text-[0.6875em] text-base-content/70")).toEqual(["生命回复"])
+        expect(spanTexts(group, "font-orbitron text-[0.625em] text-primary/70")).toEqual(["+12"])
     })
 })
 

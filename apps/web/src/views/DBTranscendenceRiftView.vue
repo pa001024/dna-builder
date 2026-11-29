@@ -468,11 +468,11 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
                     :aria-current="subView === item.key ? 'page' : undefined"
                 >
                     {{ $t(item.labelKey) }}
-                    <span class="font-mono text-[10px] opacity-70">{{ item.count }}</span>
+                    <span class="font-mono text-[0.625em] opacity-70">{{ item.count }}</span>
                 </SRouterLink>
             </div>
             <div v-if="subView === 'floors'" class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                <span class="mr-1 shrink-0 text-[11px] tracking-wide text-base-content/55" :title="$t('db-transcendence.rift.type_hint')">{{ $t("db-transcendence.rift.filter_type") }}</span>
+                <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55" :title="$t('db-transcendence.rift.type_hint')">{{ $t("db-transcendence.rift.filter_type") }}</span>
                 <button
                     v-for="option in floorTypeOptions"
                     :key="option.type"
@@ -483,7 +483,7 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
                     @click="switchRiftType(option.type)"
                 >
                     {{ $t(option.labelKey) }}
-                    <span class="font-mono text-[10px] opacity-70">{{ option.count }}</span>
+                    <span class="font-mono text-[0.625em] opacity-70">{{ option.count }}</span>
                 </button>
             </div>
         </div>
@@ -491,7 +491,7 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
         <SplitView v-if="subView === 'floors'" :desktop-ratio="1 / 3" :detail-open="Boolean(selectedFloor)" @collapse="selectedFloorId = 0">
             <template #master>
                 <div class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0" :class="{ 'sm:border-r border-base-content/10': selectedFloor }">
-                    <div v-if="!floorRows.length" class="flex flex-1 items-center justify-center p-6 text-[12px] text-base-content/45">
+                    <div v-if="!floorRows.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
                         {{ $t("common.no_data") }}
                     </div>
                     <!-- 双列楼层选择：对齐 DBRaidRank 跳层楼层列表的紧凑按钮 -->
@@ -520,17 +520,17 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
                             @click="selectedFloorId = row.id"
                         >
                             <span class="font-orbitron text-sm leading-tight font-bold">{{ $t("db-transcendence.rift.floor_title", { n: row.floor }) }}</span>
-                            <span class="mt-0.5 block text-[10px] tabular-nums opacity-70">Lv.{{ row.monsterLevel }} · {{ formatRiftDuration(row.completeTime) }}</span>
+                            <span class="mt-0.5 block text-[0.625em] tabular-nums opacity-70">Lv.{{ row.monsterLevel }} · {{ formatRiftDuration(row.completeTime) }}</span>
                         </button>
                     </VirtualList>
 
                     <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold tabular-nums text-primary">{{ floorRows.length }}</b>
                             {{ $t("db-transcendence.rift.floor_count") }}
                         </p>
-                        <p v-if="!selectedFloor" class="text-[11px] text-base-content/40">{{ $t("db-transcendence.rift.select_hint") }}</p>
+                        <p v-if="!selectedFloor" class="text-[0.6875em] text-base-content/40">{{ $t("db-transcendence.rift.select_hint") }}</p>
                     </div>
                 </div>
             </template>
@@ -622,7 +622,7 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
                                         >
                                             {{ gt(row.monster.n) }}
                                         </div>
-                                        <div class="mt-1 truncate text-[11px] text-base-content/55">
+                                        <div class="mt-1 truncate text-[0.6875em] text-base-content/55">
                                             {{ gt(getFactionName(row.monster.f)) }}
                                         </div>
                                     </div>
@@ -634,7 +634,7 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-center text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredEliteRows.length }}</b>
                             {{ $t("db-transcendence.rift.elite_monster_unit") }}
@@ -664,15 +664,15 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
                             class="rounded-xs border border-base-content/10 bg-base-100/40 px-2.5 py-2"
                         >
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="text-[11px] font-medium text-base-content/75">{{ $t("db-transcendence.rift.rank_reward") }}</span>
-                                <span class="text-[10px] text-base-content/40">{{ $t("db-transcendence.rift.reward_mail") }}</span>
+                                <span class="text-[0.6875em] font-medium text-base-content/75">{{ $t("db-transcendence.rift.rank_reward") }}</span>
+                                <span class="text-[0.625em] text-base-content/40">{{ $t("db-transcendence.rift.reward_mail") }}</span>
                                 <CopyID :id="mail.rewardMailId" />
                                 <CopyID v-if="mail.rewardId !== undefined" :id="mail.rewardId" class="ml-auto" />
                             </div>
                             <div v-if="mail.mail" class="mt-1 space-y-0.5">
-                                <p class="text-[11px] font-medium text-base-content/75">{{ gt(mail.mail.title) }}</p>
-                                <p class="text-[10px] leading-relaxed text-base-content/45">{{ gt(mail.mail.content) }}</p>
-                                <p class="text-[10px] tabular-nums text-base-content/35">
+                                <p class="text-[0.6875em] font-medium text-base-content/75">{{ gt(mail.mail.title) }}</p>
+                                <p class="text-[0.625em] leading-relaxed text-base-content/45">{{ gt(mail.mail.content) }}</p>
+                                <p class="text-[0.625em] tabular-nums text-base-content/35">
                                     {{ t("db-transcendence.rift.mail_valid_days", { days: mail.mail.timeLimitDays }) }}
                                 </p>
                             </div>
@@ -680,27 +680,27 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
                             <RewardItem v-else-if="mail.rewardId" :reward="null" :reward-id="mail.rewardId" class="mt-1.5" />
                         </div>
                     </div>
-                    <p v-if="!seasonGroups.length" class="text-[11px] text-base-content/35">{{ $t("common.no_data") }}</p>
+                    <p v-if="!seasonGroups.length" class="text-[0.6875em] text-base-content/35">{{ $t("common.no_data") }}</p>
                     <div v-else class="space-y-2">
                         <div v-for="season in seasonGroups" :key="season.id" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="text-[12px] font-semibold text-base-content/80">{{ $t(RIFT_SEASON_LABEL_KEY, { n: season.subSeasonNum }) }}</span>
+                                <span class="text-xs font-semibold text-base-content/80">{{ $t(RIFT_SEASON_LABEL_KEY, { n: season.subSeasonNum }) }}</span>
                                 <CopyID :id="season.id" />
-                                <span class="ml-auto font-orbitron text-[11px] tabular-nums text-base-content/45">{{ season.timeRange }}</span>
+                                <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/45">{{ season.timeRange }}</span>
                             </div>
                             <div class="mt-2 space-y-1">
                                 <div v-for="reward in season.rewards" :key="reward.id" class="rounded-xs border border-base-content/10 bg-base-100/40 px-2 py-1.5">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="rounded-xs border border-primary/40 px-1.5 text-[10px] leading-4 text-primary">{{ $t(reward.typeKey) }}</span>
+                                        <span class="rounded-xs border border-primary/40 px-1.5 text-[0.625em] leading-4 text-primary">{{ $t(reward.typeKey) }}</span>
                                         <CopyID v-if="reward.subType !== undefined" :id="reward.subType" />
-                                        <span class="text-[11px] text-base-content/60">{{ $t("db-transcendence.rift.rank_range", { range: reward.range }) }}</span>
-                                        <span class="ml-auto text-[10px] text-base-content/40">{{ $t("db-transcendence.rift.reward_mail") }}</span>
+                                        <span class="text-[0.6875em] text-base-content/60">{{ $t("db-transcendence.rift.rank_range", { range: reward.range }) }}</span>
+                                        <span class="ml-auto text-[0.625em] text-base-content/40">{{ $t("db-transcendence.rift.reward_mail") }}</span>
                                         <CopyID :id="reward.rewardMailId" />
                                     </div>
                                     <div v-if="reward.members.length" class="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-base-content/10 pt-1.5">
                                         <span v-for="member in reward.members" :key="member.resolvedId" class="inline-flex items-center">
                                             <ResourceCostItem v-if="member.resolved" :value="[0, member.resolvedId, 'Char']" mini />
-                                            <span v-else class="max-w-28 truncate text-[11px] text-base-content/70">{{ member.name }}</span>
+                                            <span v-else class="max-w-28 truncate text-[0.6875em] text-base-content/70">{{ member.name }}</span>
                                         </span>
                                     </div>
                                 </div>
@@ -711,68 +711,68 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
 
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="RANK CONFIG" :title="$t('db-transcendence.rift.rank_configs')" :count="rankConfigRows.length" />
-                    <p v-if="!rankConfigRows.length" class="text-[11px] text-base-content/35">{{ $t("common.no_data") }}</p>
+                    <p v-if="!rankConfigRows.length" class="text-[0.6875em] text-base-content/35">{{ $t("common.no_data") }}</p>
                     <div v-else class="space-y-1">
                         <div v-for="config in rankConfigRows" :key="config.id" class="flex flex-wrap items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5">
                             <CopyID :id="config.id" />
-                            <span class="text-[11px] text-base-content/70">{{ $t(config.typeKey) }}</span>
+                            <span class="text-[0.6875em] text-base-content/70">{{ $t(config.typeKey) }}</span>
                             <CopyID v-if="config.subType !== undefined" :id="config.subType" />
-                            <span class="ml-auto text-[11px] text-base-content/50">{{ $t("db-transcendence.rift.rank_capacity") }}</span>
-                            <span class="font-orbitron text-[12px] font-semibold tabular-nums text-primary">{{ config.capacity }} / {{ config.viewCapacity }}</span>
+                            <span class="ml-auto text-[0.6875em] text-base-content/50">{{ $t("db-transcendence.rift.rank_capacity") }}</span>
+                            <span class="font-orbitron text-xs font-semibold tabular-nums text-primary">{{ config.capacity }} / {{ config.viewCapacity }}</span>
                         </div>
                     </div>
                 </section>
 
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="CHALLENGE" :title="$t('db-transcendence.rift.challenges')" :count="challengeRows.length" />
-                    <p v-if="!challengeRows.length" class="text-[11px] text-base-content/35">{{ $t("common.no_data") }}</p>
+                    <p v-if="!challengeRows.length" class="text-[0.6875em] text-base-content/35">{{ $t("common.no_data") }}</p>
                     <div v-else class="grid gap-2 lg:grid-cols-2">
                         <div v-for="challenge in challengeRows" :key="challenge.id" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="text-[12px] font-semibold text-base-content/80">{{ challenge.titleText }}</span>
+                                <span class="text-xs font-semibold text-base-content/80">{{ challenge.titleText }}</span>
                                 <CopyID :id="challenge.id" />
                             </div>
-                            <p class="mt-1 text-[11px] text-base-content/60">{{ challenge.detailTitleText }}</p>
-                            <p class="mt-1 text-[11px] text-base-content/45">{{ challenge.detailDescText }}</p>
-                            <p class="mt-1 text-[11px] text-primary">{{ challenge.rates.map(rate => $t("db-transcendence.rift.drop_rate", { rate })).join(" · ") }}</p>
+                            <p class="mt-1 text-[0.6875em] text-base-content/60">{{ challenge.detailTitleText }}</p>
+                            <p class="mt-1 text-[0.6875em] text-base-content/45">{{ challenge.detailDescText }}</p>
+                            <p class="mt-1 text-[0.6875em] text-primary">{{ challenge.rates.map(rate => $t("db-transcendence.rift.drop_rate", { rate })).join(" · ") }}</p>
                         </div>
                     </div>
                 </section>
 
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="SCORE" :title="$t('db-transcendence.rift.monster_scores')" :count="monsterScores.length" />
-                    <p v-if="!monsterScores.length" class="text-[11px] text-base-content/35">{{ $t("common.no_data") }}</p>
+                    <p v-if="!monsterScores.length" class="text-[0.6875em] text-base-content/35">{{ $t("common.no_data") }}</p>
                     <div v-else class="grid gap-2 lg:grid-cols-2">
                         <div v-for="score in monsterScores" :key="score.id" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                             <div class="flex flex-wrap items-center gap-2">
                                 <CopyID :id="score.id" />
-                                <span class="text-[10px] text-base-content/40">{{ $t("db-transcendence.rift.kill_score") }}</span>
-                                <span class="text-[11px]" :class="score.enableKillScore ? 'text-primary' : 'text-base-content/40'">{{ score.enableKillScore ? $t("db-transcendence.rift.kill_score_on") : $t("db-transcendence.rift.kill_score_off") }}</span>
+                                <span class="text-[0.625em] text-base-content/40">{{ $t("db-transcendence.rift.kill_score") }}</span>
+                                <span class="text-[0.6875em]" :class="score.enableKillScore ? 'text-primary' : 'text-base-content/40'">{{ score.enableKillScore ? $t("db-transcendence.rift.kill_score_on") : $t("db-transcendence.rift.kill_score_off") }}</span>
                             </div>
                             <div class="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
                                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-100/40 px-2 py-1">
-                                    <span class="text-[10px] text-base-content/45">{{ $t("db-transcendence.rift.score_normal") }}</span>
-                                    <span class="font-orbitron text-[11px] tabular-nums text-primary">{{ score.normal }}</span>
+                                    <span class="text-[0.625em] text-base-content/45">{{ $t("db-transcendence.rift.score_normal") }}</span>
+                                    <span class="font-orbitron text-[0.6875em] tabular-nums text-primary">{{ score.normal }}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-100/40 px-2 py-1">
-                                    <span class="text-[10px] text-base-content/45">{{ $t("db-transcendence.rift.score_elite") }}</span>
-                                    <span class="font-orbitron text-[11px] tabular-nums text-primary">{{ score.elite }}</span>
+                                    <span class="text-[0.625em] text-base-content/45">{{ $t("db-transcendence.rift.score_elite") }}</span>
+                                    <span class="font-orbitron text-[0.6875em] tabular-nums text-primary">{{ score.elite }}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-100/40 px-2 py-1">
-                                    <span class="text-[10px] text-base-content/45">{{ $t("db-transcendence.rift.score_strong") }}</span>
-                                    <span class="font-orbitron text-[11px] tabular-nums text-primary">{{ score.strong }}</span>
+                                    <span class="text-[0.625em] text-base-content/45">{{ $t("db-transcendence.rift.score_strong") }}</span>
+                                    <span class="font-orbitron text-[0.6875em] tabular-nums text-primary">{{ score.strong }}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-100/40 px-2 py-1">
-                                    <span class="text-[10px] text-base-content/45">{{ $t("db-transcendence.rift.score_advanced") }}</span>
-                                    <span class="font-orbitron text-[11px] tabular-nums text-primary">{{ score.advanced }}</span>
+                                    <span class="text-[0.625em] text-base-content/45">{{ $t("db-transcendence.rift.score_advanced") }}</span>
+                                    <span class="font-orbitron text-[0.6875em] tabular-nums text-primary">{{ score.advanced }}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-100/40 px-2 py-1">
-                                    <span class="text-[10px] text-base-content/45">{{ $t("db-transcendence.rift.score_segment") }}</span>
-                                    <span class="font-orbitron text-[11px] tabular-nums text-primary">{{ score.segmentScoreThreshold }}</span>
+                                    <span class="text-[0.625em] text-base-content/45">{{ $t("db-transcendence.rift.score_segment") }}</span>
+                                    <span class="font-orbitron text-[0.6875em] tabular-nums text-primary">{{ score.segmentScoreThreshold }}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-100/40 px-2 py-1">
-                                    <span class="text-[10px] text-base-content/45">{{ $t("db-transcendence.rift.score_total") }}</span>
-                                    <span class="font-orbitron text-[11px] tabular-nums text-primary">{{ score.totalScoreThreshold }}</span>
+                                    <span class="text-[0.625em] text-base-content/45">{{ $t("db-transcendence.rift.score_total") }}</span>
+                                    <span class="font-orbitron text-[0.6875em] tabular-nums text-primary">{{ score.totalScoreThreshold }}</span>
                                 </div>
                             </div>
                         </div>
@@ -781,11 +781,11 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
 
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="GLOBALS" :title="$t('db-transcendence.rift.globals')" :count="globalRows.length" />
-                    <p v-if="!globalRows.length" class="text-[11px] text-base-content/35">{{ $t("common.no_data") }}</p>
+                    <p v-if="!globalRows.length" class="text-[0.6875em] text-base-content/35">{{ $t("common.no_data") }}</p>
                     <div v-else class="grid gap-1.5 sm:grid-cols-2">
                         <div v-for="row in globalRows" :key="row.key" class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                            <span class="text-[11px] text-base-content/55">{{ $t(row.labelKey) }}</span>
-                            <span class="font-orbitron text-[12px] font-semibold tabular-nums text-primary">{{ row.value }}</span>
+                            <span class="text-[0.6875em] text-base-content/55">{{ $t(row.labelKey) }}</span>
+                            <span class="font-orbitron text-xs font-semibold tabular-nums text-primary">{{ row.value }}</span>
                         </div>
                     </div>
                 </section>

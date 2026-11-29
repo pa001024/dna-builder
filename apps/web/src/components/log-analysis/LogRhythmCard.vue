@@ -72,7 +72,7 @@ const bossMarks = computed(() => {
             <p class="text-xs">{{ $t("log-analysis.rhythm_empty") }}</p>
         </div>
 
-        <div class="mt-1 flex items-center justify-between gap-2 text-[10px] text-base-content/45">
+        <div class="mt-1 flex items-center justify-between gap-2 text-[0.625em] text-base-content/45">
             <span class="font-orbitron tabular-nums">{{ fmtClock(session.start) }}</span>
             <span v-if="bossMarks.length" class="inline-flex items-center gap-1">
                 <span class="h-2.5 w-px bg-error/80" aria-hidden="true" />

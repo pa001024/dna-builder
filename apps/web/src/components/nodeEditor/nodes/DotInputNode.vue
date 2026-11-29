@@ -61,7 +61,7 @@ function formatFrequency(value: number) {
 <template>
     <BaseNode v-bind="{ id, data, type, selected }">
         <div class="w-60 max-w-full space-y-1.5">
-            <div class="grid grid-cols-2 gap-1 text-[10px]">
+            <div class="grid grid-cols-2 gap-1 text-[0.625em]">
                 <div
                     v-for="source in sources"
                     :key="source.key"
@@ -71,17 +71,17 @@ function formatFrequency(value: number) {
                     <span class="font-mono tabular-nums text-base-content/75">{{ formatFrequency(settings[source.key]) }}</span>
                 </div>
             </div>
-            <div v-if="settings.forceOwnAdditionalDamage" class="text-[10px] text-base-content/40">已手动标记存在自身属性追加伤害</div>
+            <div v-if="settings.forceOwnAdditionalDamage" class="text-[0.625em] text-base-content/40">已手动标记存在自身属性追加伤害</div>
             <button
                 type="button"
-                class="h-6 w-full cursor-pointer border border-base-content/15 bg-base-100 text-[10px] font-semibold text-base-content/70 transition-colors duration-150 hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                class="h-6 w-full cursor-pointer border border-base-content/15 bg-base-100 text-[0.625em] font-semibold text-base-content/70 transition-colors duration-150 hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
                 :disabled="!charBuild"
                 @click="dotDialogShow = true"
             >
                 DOT 频率设置
             </button>
-            <div v-if="!charBuild" class="text-[10px] text-base-content/40">连接核心节点并选择角色后可查看频率分解</div>
-            <div v-if="data.error" class="text-[10px] text-red-500">{{ data.error }}</div>
+            <div v-if="!charBuild" class="text-[0.625em] text-base-content/40">连接核心节点并选择角色后可查看频率分解</div>
+            <div v-if="data.error" class="text-[0.625em] text-red-500">{{ data.error }}</div>
         </div>
 
         <Teleport to="body">

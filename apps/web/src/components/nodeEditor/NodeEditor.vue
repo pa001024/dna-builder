@@ -2039,11 +2039,11 @@ async function handleTransfer(charName: string) {
                 <div v-if="activePane === 'palette'" class="p-1.5">
                     <div class="flex items-center gap-1.5 px-1 py-1">
                         <Icon icon="ri:node-tree" class="size-3.5 text-base-content/50" />
-                        <span class="text-[11px] tracking-wide text-base-content/55">节点列表</span>
-                        <span class="ml-auto font-mono text-[10px] text-base-content/35">{{ PALETTE_ITEMS.length }}</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">节点列表</span>
+                        <span class="ml-auto font-mono text-[0.625em] text-base-content/35">{{ PALETTE_ITEMS.length }}</span>
                     </div>
                     <div v-for="(items, category) in groupedPaletteItems" :key="category" class="mb-1.5">
-                        <div class="px-1 py-1 text-[10px] tracking-wide text-base-content/40">{{ getCategoryLabel(category) }}</div>
+                        <div class="px-1 py-1 text-[0.625em] tracking-wide text-base-content/40">{{ getCategoryLabel(category) }}</div>
                         <div
                             v-for="item in items"
                             :key="item.type"
@@ -2052,8 +2052,8 @@ async function handleTransfer(charName: string) {
                         >
                             <Icon v-if="item.icon" :icon="item.icon" class="size-3.5 shrink-0 text-base-content/50 group-hover:text-primary" />
                             <span class="min-w-0 flex-1">
-                                <span class="block truncate text-[12px] text-base-content/80">{{ item.label }}</span>
-                                <span v-if="item.description" class="block truncate text-[10px] leading-4 text-base-content/35">
+                                <span class="block truncate text-xs text-base-content/80">{{ item.label }}</span>
+                                <span v-if="item.description" class="block truncate text-[0.625em] leading-4 text-base-content/35">
                                     {{ item.description }}
                                 </span>
                             </span>
@@ -2064,10 +2064,10 @@ async function handleTransfer(charName: string) {
                 <div v-else-if="activePane === 'canvas'" ref="graphNodeListEl" class="p-1.5">
                     <div class="flex items-center gap-1.5 px-1 py-1">
                         <Icon icon="ri:artboard-2-line" class="size-3.5 text-base-content/50" />
-                        <span class="text-[11px] tracking-wide text-base-content/55">画布</span>
-                        <span class="ml-auto font-mono text-[10px] text-base-content/35">{{ graphNodes.length }}</span>
+                        <span class="text-[0.6875em] tracking-wide text-base-content/55">画布</span>
+                        <span class="ml-auto font-mono text-[0.625em] text-base-content/35">{{ graphNodes.length }}</span>
                     </div>
-                    <div v-if="graphNodes.length === 0" class="px-1.5 py-3 text-[11px] text-base-content/40">画布里还没有节点</div>
+                    <div v-if="graphNodes.length === 0" class="px-1.5 py-3 text-[0.6875em] text-base-content/40">画布里还没有节点</div>
                     <div
                         v-for="node in graphNodes"
                         :key="node.id"
@@ -2100,7 +2100,7 @@ async function handleTransfer(charName: string) {
                         >
                             <Icon v-if="node.icon" :icon="node.icon" class="size-3.5 shrink-0 text-base-content/50 group-hover:text-primary" />
                             <span
-                                class="min-w-0 flex-1 truncate text-[12px]"
+                                class="min-w-0 flex-1 truncate text-xs"
                                 :class="node.hidden ? 'text-base-content/35 line-through' : 'text-base-content/80'"
                             >
                                 {{ node.label }}
@@ -2150,7 +2150,7 @@ async function handleTransfer(charName: string) {
             >
                 <div class="flex items-center gap-1.5">
                     <Icon v-if="draggingItem.icon" :icon="draggingItem.icon" class="size-3.5" />
-                    <span class="text-[12px]">{{ draggingItem.label }}</span>
+                    <span class="text-xs">{{ draggingItem.label }}</span>
                 </div>
             </div>
         </aside>
@@ -2198,7 +2198,7 @@ async function handleTransfer(charName: string) {
                 <div class="hidden min-w-0 items-center gap-0.5 md:flex">
                     <input
                         v-model="store.currentGraphName"
-                        class="w-36 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[12px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-36 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         placeholder="未命名图"
                         @blur="store.setCurrentGraphName(store.currentGraphName)"
                     />
@@ -2226,14 +2226,14 @@ async function handleTransfer(charName: string) {
                             class="absolute left-0 top-7 z-50 max-h-64 w-44 overflow-y-auto border border-base-content/10 bg-base-100 py-1 shadow-lg"
                             @click.stop
                         >
-                            <div v-if="store.savedGraphs.length === 0" class="px-2 py-3 text-center text-[11px] text-base-content/45">
+                            <div v-if="store.savedGraphs.length === 0" class="px-2 py-3 text-center text-[0.6875em] text-base-content/45">
                                 还没有保存的图
                             </div>
                             <button
                                 v-for="graph in store.savedGraphs"
                                 :key="graph.id"
                                 type="button"
-                                class="flex w-full cursor-pointer items-center gap-1.5 px-2 py-1.5 text-left text-[12px] transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
+                                class="flex w-full cursor-pointer items-center gap-1.5 px-2 py-1.5 text-left text-xs transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
                                 :class="graph.id === store.currentGraphId ? 'text-primary' : 'text-base-content/75'"
                                 @click="selectGraphFromMenu(graph.id)"
                             >
@@ -2250,14 +2250,14 @@ async function handleTransfer(charName: string) {
                 <OpenInAppButton
                     kind="graph"
                     :id="activeRemoteId"
-                    class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[10px] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
+                    class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
                     icon-class="size-3"
                 >
                     <span class="hidden sm:inline">{{ $t("deep-link.open_in_app") }}</span>
                 </OpenInAppButton>
 
                 <!-- 自动保存 -->
-                <label class="flex items-center gap-1 text-[11px] text-base-content/50" title="自动保存">
+                <label class="flex items-center gap-1 text-[0.6875em] text-base-content/50" title="自动保存">
                     <input
                         id="auto-save"
                         v-model="store.autoSaveEnabled"
@@ -2279,7 +2279,7 @@ async function handleTransfer(charName: string) {
                 <!-- 导入导出：移动端仅显示图标 -->
                 <div class="ml-auto flex items-center gap-0.5 sm:gap-1">
                     <button
-                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[10px] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
+                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
                         title="显示全部"
                         aria-label="显示全部"
                         @click="fitVisibleNodes(300)"
@@ -2288,7 +2288,7 @@ async function handleTransfer(charName: string) {
                         <span class="hidden sm:inline">显示全部</span>
                     </button>
                     <button
-                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[10px] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
+                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
                         :title="$t('node-editor.migrate')"
                         :aria-label="$t('node-editor.migrate')"
                         @click="transferDialogShow = true"
@@ -2297,7 +2297,7 @@ async function handleTransfer(charName: string) {
                         <span class="hidden sm:inline">{{ $t("node-editor.migrate") }}</span>
                     </button>
                     <button
-                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[10px] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
+                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
                         title="导入"
                         aria-label="导入"
                         @click="handleImport"
@@ -2306,7 +2306,7 @@ async function handleTransfer(charName: string) {
                         <span class="hidden sm:inline">导入</span>
                     </button>
                     <button
-                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[10px] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
+                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
                         title="导出"
                         aria-label="导出"
                         @click="store.exportGraph"
@@ -2315,7 +2315,7 @@ async function handleTransfer(charName: string) {
                         <span class="hidden sm:inline">导出</span>
                     </button>
                     <button
-                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[10px] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
+                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
                         title="浏览"
                         aria-label="浏览"
                         @click="browse_open = true"
@@ -2324,7 +2324,7 @@ async function handleTransfer(charName: string) {
                         <span class="hidden sm:inline">浏览</span>
                     </button>
                     <button
-                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[10px] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
+                        class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
                         title="AI"
                         aria-label="AI"
                         @click="graphChat?.open()"
@@ -2333,7 +2333,7 @@ async function handleTransfer(charName: string) {
                         <span class="hidden sm:inline">AI</span>
                     </button>
                     <button
-                        class="flex h-6 cursor-pointer items-center gap-1 border border-primary/40 bg-primary/15 px-1.5 text-[10px] font-semibold text-primary transition-colors duration-150 hover:bg-primary/20 active:scale-[0.97]"
+                        class="flex h-6 cursor-pointer items-center gap-1 border border-primary/40 bg-primary/15 px-1.5 text-[0.625em] font-semibold text-primary transition-colors duration-150 hover:bg-primary/20 active:scale-[0.97]"
                         :title="activeRemoteId ? '已载入分享图，分享当前画布为一张新图' : '分享'"
                         aria-label="分享"
                         @click="openShareModal"
@@ -2342,7 +2342,7 @@ async function handleTransfer(charName: string) {
                         <span class="hidden sm:inline">分享</span>
                     </button>
                     <button
-                        class="flex h-6 cursor-pointer items-center gap-1 border border-primary/40 bg-primary/15 px-1.5 text-[10px] font-semibold text-primary transition-colors duration-150 hover:bg-primary/20 active:scale-[0.97]"
+                        class="flex h-6 cursor-pointer items-center gap-1 border border-primary/40 bg-primary/15 px-1.5 text-[0.625em] font-semibold text-primary transition-colors duration-150 hover:bg-primary/20 active:scale-[0.97]"
                         title="保存"
                         aria-label="保存"
                         @click="handleSave"
@@ -2351,7 +2351,7 @@ async function handleTransfer(charName: string) {
                         <span class="hidden sm:inline">保存</span>
                     </button>
                     <button
-                        class="flex h-6 cursor-pointer items-center gap-1 border border-error/30 bg-base-100 px-1.5 text-[10px] text-error transition-colors duration-150 hover:bg-error/10 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+                        class="flex h-6 cursor-pointer items-center gap-1 border border-error/30 bg-base-100 px-1.5 text-[0.625em] text-error transition-colors duration-150 hover:bg-error/10 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
                         title="删除"
                         aria-label="删除"
                         :disabled="!store.currentGraphId"
@@ -2390,7 +2390,7 @@ async function handleTransfer(charName: string) {
                                 id="share-graph-title"
                                 v-model="share_title"
                                 type="text"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 placeholder="输入标题..."
                                 maxlength="50"
                             />
@@ -2402,7 +2402,7 @@ async function handleTransfer(charName: string) {
                             <textarea
                                 id="share-graph-desc"
                                 v-model="share_desc"
-                                class="w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 placeholder="这张图算什么、怎么用..."
                                 rows="3"
                                 maxlength="800"
@@ -2440,18 +2440,18 @@ async function handleTransfer(charName: string) {
                         <Icon icon="ri:keyboard-line" class="size-4 text-primary" />
                         <h3 class="text-base font-bold">快捷键说明</h3>
                     </div>
-                    <p class="mt-1 text-[11px] text-base-content/45">macOS 上可将 Ctrl 换成 Cmd 使用。</p>
+                    <p class="mt-1 text-[0.6875em] text-base-content/45">macOS 上可将 Ctrl 换成 Cmd 使用。</p>
                     <div class="mt-3 grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
                         <section v-for="group in shortcutHelpGroups" :key="group.title" class="space-y-1">
-                            <div class="text-[10px] tracking-wide text-base-content/40">{{ group.title }}</div>
+                            <div class="text-[0.625em] tracking-wide text-base-content/40">{{ group.title }}</div>
                             <div
                                 v-for="item in group.items"
                                 :key="item.label"
-                                class="flex items-start justify-between gap-2 text-[11px] leading-4"
+                                class="flex items-start justify-between gap-2 text-[0.6875em] leading-4"
                             >
                                 <span class="min-w-0 text-base-content/70">{{ item.label }}</span>
                                 <kbd
-                                    class="kbd kbd-xs mt-0.5 shrink-0 border-base-content/15 bg-base-200 font-mono text-[10px] text-base-content/60"
+                                    class="kbd kbd-xs mt-0.5 shrink-0 border-base-content/15 bg-base-200 font-mono text-[0.625em] text-base-content/60"
                                 >
                                     {{ item.keys }}
                                 </kbd>
@@ -2477,7 +2477,7 @@ async function handleTransfer(charName: string) {
             >
                 <div class="flex flex-col items-center gap-2">
                     <span class="loading loading-spinner loading-md text-primary" />
-                    <span class="text-[11px] tracking-wide text-base-content/50">正在加载节点图…</span>
+                    <span class="text-[0.6875em] tracking-wide text-base-content/50">正在加载节点图…</span>
                 </div>
             </div>
 
@@ -2523,7 +2523,7 @@ async function handleTransfer(charName: string) {
             >
                 <div class="flex items-center gap-1.5 border-b border-base-content/10 px-2 py-1.5">
                     <span class="size-2 shrink-0 rounded-full" :style="{ background: PORT_META[connectMenu.portType].color }" />
-                    <span class="text-[11px] text-base-content/60">
+                    <span class="text-[0.6875em] text-base-content/60">
                         {{ PORT_META[connectMenu.portType].label }}
                         {{ connectMenu.direction === "input" ? "输入" : "输出" }}
                     </span>
@@ -2536,7 +2536,7 @@ async function handleTransfer(charName: string) {
                         ref="connectSearchInput"
                         v-model="connectMenuSearch"
                         type="search"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[12px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         placeholder="搜索可连接的节点"
                         @keydown.enter.prevent="chooseFirstConnectCandidate"
                         @keydown.esc.stop.prevent="closeConnectMenu"
@@ -2544,7 +2544,7 @@ async function handleTransfer(charName: string) {
                 </div>
                 <div class="max-h-80 overflow-y-auto p-1">
                     <div v-for="(items, category) in groupedConnectCandidates" :key="category">
-                        <div class="px-1.5 py-1 text-[10px] tracking-wide text-base-content/40">
+                        <div class="px-1.5 py-1 text-[0.625em] tracking-wide text-base-content/40">
                             {{ getCategoryLabel(category) }}
                         </div>
                         <button
@@ -2555,15 +2555,15 @@ async function handleTransfer(charName: string) {
                         >
                             <Icon v-if="candidate.item.icon" :icon="candidate.item.icon" class="size-3.5 shrink-0" />
                             <span class="min-w-0 flex-1">
-                                <span class="block truncate text-[12px]">{{ candidate.item.label }}</span>
-                                <span class="block truncate text-[10px] opacity-50">{{ candidate.item.description }}</span>
+                                <span class="block truncate text-xs">{{ candidate.item.label }}</span>
+                                <span class="block truncate text-[0.625em] opacity-50">{{ candidate.item.description }}</span>
                             </span>
-                            <span class="shrink-0 border border-base-content/15 px-1 text-[9px] text-base-content/45">
+                            <span class="shrink-0 border border-base-content/15 px-1 text-[0.5625em] text-base-content/45">
                                 {{ connectMenu.direction === "input" ? "输入" : "输出" }} {{ candidate.portLabel }}
                             </span>
                         </button>
                     </div>
-                    <div v-if="filteredConnectCandidates.length === 0" class="px-2 py-3 text-center text-[11px] text-base-content/45">
+                    <div v-if="filteredConnectCandidates.length === 0" class="px-2 py-3 text-center text-[0.6875em] text-base-content/45">
                         没有可连接的节点
                     </div>
                 </div>
@@ -2583,67 +2583,67 @@ async function handleTransfer(charName: string) {
             >
                 <!-- 撤销 / 重做 -->
                 <div
-                    class="flex select-none items-center gap-1.5 px-2 py-1 text-[11px] leading-none transition-colors duration-150"
+                    class="flex select-none items-center gap-1.5 px-2 py-1 text-[0.6875em] leading-none transition-colors duration-150"
                     :class="store.canUndo ? 'cursor-pointer text-base-content/75 hover:bg-primary/10 hover:text-primary' : 'cursor-not-allowed text-base-content/30'"
                     @click="undoFromMenu"
                 >
                     <Icon class="size-3.5" icon="ri:arrow-left-line" />
                     撤销
-                    <span class="ml-auto text-[10px] opacity-60">Ctrl+Z</span>
+                    <span class="ml-auto text-[0.625em] opacity-60">Ctrl+Z</span>
                 </div>
                 <div
-                    class="flex select-none items-center gap-1.5 px-2 py-1 text-[11px] leading-none transition-colors duration-150"
+                    class="flex select-none items-center gap-1.5 px-2 py-1 text-[0.6875em] leading-none transition-colors duration-150"
                     :class="store.canRedo ? 'cursor-pointer text-base-content/75 hover:bg-primary/10 hover:text-primary' : 'cursor-not-allowed text-base-content/30'"
                     @click="redoFromMenu"
                 >
                     <Icon class="size-3.5" icon="ri:arrow-right-line" />
                     重做
-                    <span class="ml-auto text-[10px] opacity-60">Ctrl+Y</span>
+                    <span class="ml-auto text-[0.625em] opacity-60">Ctrl+Y</span>
                 </div>
                 <div class="my-1 h-px bg-base-content/10" />
                 <!-- 复制选项 -->
                 <div
                     v-if="contextMenuCopyable"
-                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[11px] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
+                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[0.6875em] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
                     @click="() => { store.copySelectedNodes(getSelectedNodes); contextMenuVisible = false }"
                 >
                     <Icon class="size-3.5" icon="ri:file-copy-line" />
                     复制选中项
                     <span v-if="getSelectedNodes.length > 0" class="ml-1 text-xs opacity-70"> ({{ getSelectedNodes.length }}节点) </span>
-                    <span class="ml-auto pl-3 text-[10px] opacity-60">Ctrl+C</span>
+                    <span class="ml-auto pl-3 text-[0.625em] opacity-60">Ctrl+C</span>
                 </div>
                 <!-- 粘贴选项：剪贴板是导入码时「粘贴」改为「粘贴为MOD输入」 -->
                 <div
                     v-if="clipboardIsModCode"
-                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[11px] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
+                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[0.6875em] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
                     @click="() => { void pasteAtPointer('mod', contextMenuPosition); contextMenuVisible = false }"
                 >
                     <Icon class="size-3.5" icon="ri:grid-line" />
                     粘贴为MOD输入
-                    <span class="ml-auto pl-3 text-[10px] opacity-60">Ctrl+V</span>
+                    <span class="ml-auto pl-3 text-[0.625em] opacity-60">Ctrl+V</span>
                 </div>
                 <div
                     v-if="!clipboardIsModCode"
-                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[11px] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
+                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[0.6875em] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
                     @click="() => { void pasteAtPointer('auto', contextMenuPosition); contextMenuVisible = false }"
                 >
                     <Icon class="size-3.5" icon="ri:clipboard-line" />
                     粘贴
-                    <span class="ml-auto pl-3 text-[10px] opacity-60">Ctrl+V</span>
+                    <span class="ml-auto pl-3 text-[0.625em] opacity-60">Ctrl+V</span>
                 </div>
                 <!-- 删除选项：按右键命中的目标决定删除对象 -->
                 <div
                     v-if="contextMenuDelete"
-                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[11px] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
+                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[0.6875em] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
                     @click="deleteFromMenu"
                 >
                     <Icon class="size-3.5" icon="ri:delete-bin-line" />
                     {{ contextMenuDelete.label }}
                     <span v-if="contextMenuDelete.detail" class="ml-1 text-xs opacity-70">{{ contextMenuDelete.detail }}</span>
-                    <span class="ml-auto pl-3 text-[10px] opacity-60">Delete</span>
+                    <span class="ml-auto pl-3 text-[0.625em] opacity-60">Delete</span>
                 </div>
                 <div
-                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[11px] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
+                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[0.6875em] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
                     title="重载节点图，不刷新整页"
                     @click="requestRefresh"
                 >
@@ -2653,7 +2653,7 @@ async function handleTransfer(charName: string) {
                 <div class="my-1 h-px bg-base-content/10" />
                 <!-- 快捷键说明入口 -->
                 <div
-                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[11px] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
+                    class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[0.6875em] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
                     @click="openShortcutsHelp"
                 >
                     <Icon class="size-3.5" icon="ri:keyboard-line" />

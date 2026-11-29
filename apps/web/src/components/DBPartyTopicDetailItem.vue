@@ -947,7 +947,7 @@ onBeforeUnmount(() => {
                 />
 
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Party Topic File
                     </p>
@@ -978,7 +978,7 @@ onBeforeUnmount(() => {
                         class="absolute right-0 top-full z-1000 mt-2 w-56 rounded-xs border border-base-content/15 bg-base-100/85 p-3 shadow-lg backdrop-blur-md"
                     >
                         <div class="space-y-2">
-                            <div class="text-[11px] tracking-wide text-base-content/45">{{ $t("db-party-topic.voice_language") }}</div>
+                            <div class="text-[0.6875em] tracking-wide text-base-content/45">{{ $t("db-party-topic.voice_language") }}</div>
                             <Select
                                 v-model="selectedVoiceLocale"
                                 class="w-full rounded-none border-b border-base-content/25 bg-transparent px-3 py-2 text-sm outline-none transition-colors duration-150 focus:border-primary"
@@ -1029,17 +1029,17 @@ onBeforeUnmount(() => {
 
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="shrink-0 text-xs text-base-content/60">{{ $t("db-party-topic.reward_id") }}</span>
-                    <span class="font-orbitron text-[13px] font-semibold text-primary">{{ partyTopic.reward }}</span>
+                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ partyTopic.reward }}</span>
                 </div>
             </div>
 
             <div v-if="partyTopic.desc" class="mt-2.5 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                <div class="mb-1 text-[11px] tracking-wide text-base-content/45">{{ $t("common.description") }}</div>
+                <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/45">{{ $t("common.description") }}</div>
                 <div class="text-sm leading-relaxed text-base-content/85">{{ formatStoryText(partyTopic.desc) }}</div>
             </div>
 
             <div v-if="partyTopic.memoryDesc" class="mt-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                <div class="mb-1 text-[11px] tracking-wide text-base-content/45">
+                <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/45">
                     {{ partyTopic.memoryName ? formatStoryText(partyTopic.memoryName) : $t("common.none") }}
                 </div>
                 <div class="text-sm leading-relaxed text-base-content/85">{{ formatStoryText(partyTopic.memoryDesc) }}</div>
@@ -1072,7 +1072,7 @@ onBeforeUnmount(() => {
                     <button
                         v-if="partyTopicReaderLines.length"
                         type="button"
-                        class="mr-1 inline-flex h-7 shrink-0 items-center rounded-xs border border-base-content/15 px-2 text-[11px] font-medium text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
+                        class="mr-1 inline-flex h-7 shrink-0 items-center rounded-xs border border-base-content/15 px-2 text-[0.6875em] font-medium text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                         @click="readerOpen = true"
                     >
                         {{ $t("reader.enter") }}
@@ -1147,7 +1147,7 @@ onBeforeUnmount(() => {
                             v-for="(option, optionIndex) in item.dialogue.options"
                             :key="option.id"
                             type="button"
-                            class="group w-full cursor-pointer rounded-xs border px-2.5 py-1.5 text-left text-[11px] transition-colors duration-200 active:scale-[0.99]"
+                            class="group w-full cursor-pointer rounded-xs border px-2.5 py-1.5 text-left text-[0.6875em] transition-colors duration-200 active:scale-[0.99]"
                             :class="
                                 item.selectedOption?.id === option.id
                                     ? 'border-primary/80 bg-primary/10'
@@ -1157,7 +1157,7 @@ onBeforeUnmount(() => {
                         >
                             <div class="flex items-start gap-2">
                                 <span
-                                    class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border text-[9px] font-semibold"
+                                    class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border text-[0.5625em] font-semibold"
                                     :class="
                                         item.selectedOption?.id === option.id
                                             ? 'border-primary bg-primary text-primary-content'
@@ -1179,7 +1179,7 @@ onBeforeUnmount(() => {
                                 <span
                                     v-for="impression in getImpressionEntries(option)"
                                     :key="`${option.id}-${impression.regionId}-${impression.typeLabel}-impr`"
-                                    class="rounded-xs border px-1.5 py-0.5 text-[10px] leading-none tabular-nums"
+                                    class="rounded-xs border px-1.5 py-0.5 text-[0.625em] leading-none tabular-nums"
                                     :class="
                                         impression.value > 0
                                             ? 'border-success/40 bg-success/10 text-success'
@@ -1193,7 +1193,7 @@ onBeforeUnmount(() => {
                                 <span
                                     v-for="impressionCheck in getImpressionCheckEntries(option)"
                                     :key="`${option.id}-${impressionCheck.regionId}-${impressionCheck.typeLabel}-impr-check`"
-                                    class="rounded-xs border border-info/40 bg-info/10 px-1.5 py-0.5 text-[10px] leading-none tabular-nums text-info"
+                                    class="rounded-xs border border-info/40 bg-info/10 px-1.5 py-0.5 text-[0.625em] leading-none tabular-nums text-info"
                                 >
                                     {{ $t("common.impression_check") }} {{ $t(getRegionType(impressionCheck.regionId)) }}·{{
                                         $t(impressionCheck.typeLabel)
@@ -1212,7 +1212,7 @@ onBeforeUnmount(() => {
 
             <!-- 剧情媒体标记：BGM 试听 -->
             <div v-if="mediaMarkerRows.length" class="mt-2 space-y-2">
-                <div class="text-[11px] font-semibold tracking-wide text-accent">{{ $t("db-party-topic.bgm_media_section") }}</div>
+                <div class="text-[0.6875em] font-semibold tracking-wide text-accent">{{ $t("db-party-topic.bgm_media_section") }}</div>
                 <div
                     v-for="marker in mediaMarkerRows"
                     :key="marker.id"
@@ -1221,10 +1221,10 @@ onBeforeUnmount(() => {
                     <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-base-content/70">
                         <span class="min-w-0 truncate font-medium text-base-content/85">{{ formatStoryText(marker.name) }}</span>
                         <span class="text-base-content/45">·</span>
-                        <span class="truncate text-[11px] text-accent">{{ marker.type }}</span>
+                        <span class="truncate text-[0.6875em] text-accent">{{ marker.type }}</span>
                         <code
                             v-if="marker.resource"
-                            class="rounded-xs border border-base-content/15 bg-base-100/60 px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-base-content/80"
+                            class="rounded-xs border border-base-content/15 bg-base-100/60 px-1.5 py-0.5 font-mono text-[0.625em] tabular-nums text-base-content/80"
                         >
                             {{ marker.resource }}
                         </code>
@@ -1232,7 +1232,7 @@ onBeforeUnmount(() => {
                         <button
                             v-else-if="getMarkerBgmUrl(marker)"
                             type="button"
-                            class="cursor-pointer rounded-xs border px-1.5 py-0.5 text-[11px] transition-colors duration-150"
+                            class="cursor-pointer rounded-xs border px-1.5 py-0.5 text-[0.6875em] transition-colors duration-150"
                             :class="
                                 currentBgmMarkerId === marker.id && isBgmPlaying
                                     ? 'border-primary/60 bg-primary/10 font-semibold text-primary'

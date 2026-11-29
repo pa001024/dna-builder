@@ -94,50 +94,49 @@ function formatCharAttrValue(key: string, value: number): string {
 </script>
 <template>
     <!-- 角色头部信息 -->
-    <div class="flex flex-col md:flex-row gap-6 mb-6 mt-2">
-        <div class="relative w-32 h-32 md:w-40 md:h-40 rounded-xs overflow-hidden border-2 border-primary/30 shadow-xl self-start">
-            <ImageFallback :src="charBuild.char.url" :alt="$t('common.char_avatar')" class="w-full h-full object-cover object-top">
-                <Icon icon="ri:question-mark" class="w-full h-full" />
-            </ImageFallback>
-            <div class="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent" />
-        </div>
-        <div class="flex-1 flex flex-col justify-end gap-4">
-            <!-- 角色 -->
-            <div class="flex items-center justify-between">
-                <h3 class="text-4xl font-bold text-base-content/80 flex items-center gap-2">
-                    <img :src="charBuild.char.elementUrl" :alt="charBuild.char.属性" class="h-12 w-8 object-cover" />
-                    {{ $t(charName) }}
-                </h3>
-
-                <span class="inline-flex items-center gap-1 rounded-xs bg-primary px-3 py-1 font-orbitron text-sm font-semibold text-primary-content tabular-nums"
+    <div class="mb-5 mt-2 border-b border-base-content/10 pb-4">
+        <div class="flex gap-4">
+            <div class="relative h-20 w-20 shrink-0 overflow-hidden rounded-xs border border-primary/30">
+                <ImageFallback :src="charBuild.char.url" :alt="$t('common.char_avatar')" class="h-full w-full object-cover object-top">
+                    <Icon icon="ri:question-mark" class="h-full w-full" />
+                </ImageFallback>
+                <div class="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent" />
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+                <div>
+                    <div class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">CHARACTER</div>
+                    <h3 class="flex items-center gap-2 text-xl font-bold text-base-content/90">
+                        <img :src="charBuild.char.elementUrl" :alt="charBuild.char.属性" class="h-8 w-5 object-cover" />
+                        {{ $t(charName) }}
+                    </h3>
+                </div>
+                <span class="self-start rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 font-orbitron text-xs font-semibold text-primary tabular-nums"
                     >LV {{ charBuild.char.等级 }}</span
                 >
             </div>
-            <div class="flex gap-4 flex-wrap">
-                <template v-for="slot in [{ key: 'melee', label: '近战' }, { key: 'ranged', label: '远程' }]" :key="slot.key">
-                    <BuildWeaponCard
-                        v-if="!charBuild[`${slot.key}Weapon`].isEmpty"
-                        :weapon="charBuild[`${slot.key}Weapon`]"
-                        class="flex-1"
-                    />
-                    <div
-                        v-else
-                        class="flex-1 flex items-center gap-4 rounded-xs p-2 backdrop-blur-sm bg-linear-to-r from-base-content/5 to-transparent border border-dashed border-base-content/20"
-                    >
-                        <div
-                            class="grid size-12 shrink-0 place-items-center rounded-xs border border-dashed border-base-content/25 text-base-content/35"
-                        >
-                            <Icon icon="ri:add-line" class="size-5" />
-                        </div>
-                        <div class="flex-1">
-                            <div class="text-sm text-base-content/55">
-                                {{ $t(slot.label) }} · {{ $t("char-build.weapon_slot_not_equipped") }}
-                            </div>
-                            <p class="text-xs text-base-content/40">{{ $t("char-build.weapon_slot_empty_desc") }}</p>
-                        </div>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-3">
+            <template v-for="slot in [{ key: 'melee', label: '近战' }, { key: 'ranged', label: '远程' }]" :key="slot.key">
+                <BuildWeaponCard
+                    v-if="!charBuild[`${slot.key}Weapon`].isEmpty"
+                    :weapon="charBuild[`${slot.key}Weapon`]"
+                    class="min-w-0 flex-1"
+                />
+                <div
+                    v-else
+                    class="flex min-w-0 flex-1 items-center gap-3 rounded-xs border border-dashed border-base-content/15 p-2"
+                >
+                    <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xs border border-dashed border-base-content/20 text-base-content/30">
+                        <Icon icon="ri:add-line" class="size-4" />
                     </div>
-                </template>
-            </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs text-base-content/50">
+                            {{ $t(slot.label) }} · {{ $t("char-build.weapon_slot_not_equipped") }}
+                        </div>
+                        <p class="truncate text-[0.6875em] text-base-content/35">{{ $t("char-build.weapon_slot_empty_desc") }}</p>
+                    </div>
+                </div>
+            </template>
         </div>
     </div>
 
@@ -147,40 +146,30 @@ function formatCharAttrValue(key: string, value: number): string {
         <div>
             <SectionHeader number="01" kicker="STATS" :title="$t('char-build.char_attributes')" no-animate>
                 <template #trailing>
-                    <span class="text-[11px] font-medium text-base-content/50"
+                    <span class="text-[0.6875em] font-medium text-base-content/50"
                         >{{ $t("char-build.resonance_gain") }} {{ charSettings.resonanceGain * 100 }}%</span
                     >
                 </template>
             </SectionHeader>
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
-                <div
-                    class="col-span-2 rounded-xs bg-linear-to-br from-primary/10 to-primary/5 border border-primary/20 hover:border-primary/40 p-3 transition-colors duration-200"
-                >
-                    <div class="text-xs text-base-content/60 mb-1">
-                        {{ charSettings.baseName }} -
-                        {{ charBuild.selectedSkill?.召唤物?.名称 ? `[${charBuild.selectedSkill?.召唤物?.名称}]` : ""
-                        }}{{ charSettings.targetFunction || $t("伤害") }}
-                    </div>
-                    <div class="text-primary font-bold text-lg font-orbitron group">
-                        <span class="group-hover:hidden">
-                            {{ Math.round(totalDamage) }}
-                        </span>
-                        <span class="hidden group-hover:inline">
-                            {{ Math.round(totalDamage * 0.95) }} ~ {{ Math.round(totalDamage * 1.05) }}
-                        </span>
-                    </div>
+            <!-- 技能伤害主值：独占一行醒目展示 -->
+            <div class="mb-2 flex items-center justify-between gap-2 rounded-xs border border-primary/30 bg-primary/10 px-2.5 py-2">
+                <div class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/50">
+                    {{ charSettings.baseName }}{{ charBuild.selectedSkill?.召唤物?.名称 ? ` [${charBuild.selectedSkill?.召唤物?.名称}]` : "" }}
                 </div>
+                <div class="font-orbitron text-base font-semibold text-primary group">
+                    <span class="group-hover:hidden">{{ Math.round(totalDamage) }}</span>
+                    <span class="hidden group-hover:inline">{{ Math.round(totalDamage * 0.95) }}~{{ Math.round(totalDamage * 1.05) }}</span>
+                </div>
+            </div>
+            <!-- 属性网格：自适应多列，宽屏 4-5 列，窄屏 2-3 列 -->
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
                 <div
                     v-for="[key, val] in Object.entries(attributes).filter(([k, v]) => !['召唤物攻击速度', '召唤物范围'].includes(k) && isAttrValueVisible(v))"
                     :key="key"
-                    class="rounded-xs bg-linear-to-br from-secondary/10 to-secondary/5 border border-secondary/20 hover:border-secondary/40 p-3 transition-colors duration-200"
+                    class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
-                    <div class="text-xs text-base-content/60 mb-1">
-                        {{ $t(attrName(key)) }}
-                    </div>
-                    <div class="text-secondary font-bold text-lg font-orbitron">
-                        {{ formatCharAttrValue(key, val) }}
-                    </div>
+                    <div class="text-xs text-base-content/65">{{ $t(attrName(key)) }}</div>
+                    <div class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ formatCharAttrValue(key, val) }}</div>
                 </div>
             </div>
         </div>
@@ -193,18 +182,14 @@ function formatCharAttrValue(key: string, value: number): string {
                 :title="summonAttributes.find(p => p.名称 === '召唤物名称')?.格式 || '召唤物'"
                 no-animate
             />
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
                 <div
                     v-for="prop in summonAttributes.filter(p => p.值)"
                     :key="prop.名称"
-                    class="rounded-xs bg-linear-to-br from-secondary/10 to-secondary/5 border border-secondary/20 p-3"
+                    class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
-                    <div class="text-xs text-base-content/60 mb-1">
-                        {{ prop.名称 }}
-                    </div>
-                    <div class="text-secondary font-bold text-lg font-orbitron">
-                        {{ formatSkillProp(prop.名称, prop) }}
-                    </div>
+                    <div class="text-xs text-base-content/65">{{ prop.名称 }}</div>
+                    <div class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ formatSkillProp(prop.名称, prop) }}</div>
                 </div>
             </div>
         </div>
@@ -212,22 +197,16 @@ function formatCharAttrValue(key: string, value: number): string {
         <!-- 武器属性 -->
         <div v-if="charBuild.selectedWeapon && weaponAttrs">
             <SectionHeader number="03" kicker="WEAPON" :title="$t('char-build.weapon_attributes')" no-animate />
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
+            <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
                 <div
                     v-for="[key, val] in Object.entries(weaponAttrs).filter(([_, v]) => v)"
                     :key="key"
-                    class="rounded-xs bg-linear-to-br from-secondary/10 to-secondary/5 border border-secondary/20 p-3"
+                    class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
-                    <div class="text-xs text-base-content/60 mb-1">
-                        {{ $t(attrName(key)) }}
-                    </div>
-                    <div class="text-secondary font-bold text-lg font-orbitron">
+                    <div class="text-xs text-base-content/65">{{ $t(attrName(key)) }}</div>
+                    <div class="font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ ["攻击", "攻速", "多重", "弹匣", "装填"].includes(key) ? `${+val.toFixed(2)}` : `${+(val * 100).toFixed(2)}%` }}
-                        {{
-                            key === "多重" && (charBuild.selectedWeapon?.弹片数 || 1) > 1
-                                ? ` * ${charBuild.selectedWeapon.弹片数! * val}`
-                                : ""
-                        }}
+                        {{ key === "多重" && (charBuild.selectedWeapon?.弹片数 || 1) > 1 ? ` * ${charBuild.selectedWeapon.弹片数! * val}` : "" }}
                     </div>
                 </div>
             </div>
@@ -254,7 +233,7 @@ function formatCharAttrValue(key: string, value: number): string {
                         <!-- 重复数量角标（右上角） -->
                         <span
                             v-if="mod.count > 1"
-                            class="absolute -top-2 -right-2 inline-flex h-5 min-w-5 items-center justify-center rounded-xs bg-primary px-1 font-orbitron text-[11px] font-semibold text-primary-content tabular-nums"
+                            class="absolute -top-2 -right-2 inline-flex h-5 min-w-5 items-center justify-center rounded-xs bg-primary px-1 font-orbitron text-[0.6875em] font-semibold text-primary-content tabular-nums"
                             >×{{ mod.count }}</span
                         >
                         <img class="w-8 h-8 object-cover rounded-xs" :src="mod.mod.url" alt="" />
@@ -267,11 +246,11 @@ function formatCharAttrValue(key: string, value: number): string {
         <!-- BUFF展示 -->
         <div v-if="charBuild.buffs.length > 0">
             <SectionHeader number="05" kicker="BUFFS" title="BUFF" no-animate />
-            <div class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
+            <div class="flex flex-wrap gap-1.5">
                 <span
                     v-for="(buff, index) in charBuild.buffs"
                     :key="index"
-                    class="rounded-xs border border-base-content/10 bg-base-100/70 px-4 py-2 text-sm"
+                    class="rounded-xs border border-base-content/10 bg-base-content/5 px-3 py-1 text-xs text-base-content/70"
                 >
                     {{ buffNameText(buff.名称) }}
                 </span>

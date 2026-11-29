@@ -261,7 +261,7 @@ onMounted(async () => {
             description="批量生成面额兑换码，用户在前端输入兑换后额度永久到账；免费额度仍每日重置"
         >
             <template #actions>
-                <span class="font-orbitron text-[10px] tabular-nums text-base-content/30">
+                <span class="font-orbitron text-[0.625em] tabular-nums text-base-content/30">
                     {{ generating ? "GENERATING" : "READY" }}
                 </span>
             </template>
@@ -305,7 +305,7 @@ onMounted(async () => {
         <!-- 批量生成 -->
         <section class="border-b border-base-content/10 py-3">
             <div class="mb-2 flex items-center gap-2">
-                <h2 class="text-[15px] font-semibold text-base-content">批量生成</h2>
+                <h2 class="text-base font-semibold text-base-content">批量生成</h2>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
             </div>
 
@@ -370,8 +370,8 @@ onMounted(async () => {
         <!-- 批次 -->
         <section class="border-b border-base-content/10 py-3">
             <div class="mb-2 flex items-center gap-2">
-                <h2 class="text-[15px] font-semibold text-base-content">批次</h2>
-                <span class="font-orbitron text-[11px] tabular-nums text-base-content/40">{{ batches.length }}</span>
+                <h2 class="text-base font-semibold text-base-content">批次</h2>
+                <span class="font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ batches.length }}</span>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 <button :class="ADMIN_BTN" :disabled="batchesLoading" @click="loadBatches">
                     <Icon icon="ri:refresh-line" :class="['h-3.25 w-3.25', batchesLoading ? 'animate-spin' : '']" />
@@ -426,7 +426,7 @@ onMounted(async () => {
                                 <td colspan="8" class="border-b border-base-content/10">
                                     <div :class="ADMIN_EMPTY">
                                         <Icon icon="ri:inbox-line" class="h-5.5 w-5.5 text-base-content/20" />
-                                        <p class="text-[12px] text-base-content/50">暂无批次</p>
+                                        <p class="text-xs text-base-content/50">暂无批次</p>
                                     </div>
                                 </td>
                             </tr>
@@ -439,7 +439,7 @@ onMounted(async () => {
         <!-- 兑换码明细 -->
         <section class="flex min-h-0 flex-1 flex-col py-3">
             <div class="mb-2 flex items-center gap-2">
-                <h2 class="text-[15px] font-semibold text-base-content">兑换码明细</h2>
+                <h2 class="text-base font-semibold text-base-content">兑换码明细</h2>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
             </div>
 
@@ -541,7 +541,7 @@ onMounted(async () => {
                                 <td colspan="6" class="border-b border-base-content/10">
                                     <div :class="ADMIN_EMPTY">
                                         <Icon icon="ri:inbox-line" class="h-5.5 w-5.5 text-base-content/20" />
-                                        <p class="text-[12px] text-base-content/50">暂无数据</p>
+                                        <p class="text-xs text-base-content/50">暂无数据</p>
                                     </div>
                                 </td>
                             </tr>

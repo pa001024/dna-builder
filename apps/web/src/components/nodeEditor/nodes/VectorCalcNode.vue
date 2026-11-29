@@ -29,10 +29,10 @@ function setMode(next: VectorCalcMode) {
     <BaseNode v-bind="{ id, data, type, selected }">
         <div class="w-55 max-w-full space-y-1.5">
             <div class="flex items-center gap-2">
-                <span class="shrink-0 text-[10px] text-base-content/45">计算模式</span>
+                <span class="shrink-0 text-[0.625em] text-base-content/45">计算模式</span>
                 <Select
                     :model-value="mode"
-                    class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[11px] text-base-content outline-none transition-colors duration-150 focus:border-primary"
+                    class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[0.6875em] text-base-content outline-none transition-colors duration-150 focus:border-primary"
                     @update:model-value="setMode($event)"
                 >
                     <SelectItem v-for="item in VECTOR_CALC_MODES" :key="item.mode" :value="item.mode">
@@ -41,12 +41,12 @@ function setMode(next: VectorCalcMode) {
                 </Select>
             </div>
             <div>
-                <div class="text-[10px] text-base-content/45">{{ modeLabel }}结果{{ count === undefined ? "" : ` · 共 ${count} 项` }}</div>
-                <div class="font-orbitron text-[13px] font-bold tabular-nums text-primary">
+                <div class="text-[0.625em] text-base-content/45">{{ modeLabel }}结果{{ count === undefined ? "" : ` · 共 ${count} 项` }}</div>
+                <div class="font-orbitron text-[0.8125em] font-bold tabular-nums text-primary">
                     {{ result === undefined ? "-" : formatExpressionValue(result) }}
                 </div>
             </div>
-            <div v-if="data.error" class="text-[10px] text-red-500">{{ data.error }}</div>
+            <div v-if="data.error" class="text-[0.625em] text-red-500">{{ data.error }}</div>
         </div>
     </BaseNode>
 </template>

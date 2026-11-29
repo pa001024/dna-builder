@@ -465,7 +465,7 @@ watch(
 <template>
     <div class="flex flex-col gap-2.5 rounded-xs border border-base-content/10 bg-base-200/40 p-3">
         <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span class="text-[13px] font-semibold text-base-content/80">{{ $t("char-build.team") }}</span>
+            <span class="text-sm font-semibold text-base-content/80">{{ $t("char-build.team") }}</span>
             <span class="text-xs text-base-content/50">{{ $t("char-build.team_pick_hint") }}</span>
         </div>
 
@@ -498,7 +498,7 @@ watch(
                             <span class="truncate text-xs font-semibold">{{
                                 charInfo(teamChar(slot)).name ? $t(charInfo(teamChar(slot)).name) : "—"
                             }}</span>
-                            <span v-if="charInfo(teamChar(slot)).element" class="truncate text-[10px] text-base-content/55">
+                            <span v-if="charInfo(teamChar(slot)).element" class="truncate text-[0.625em] text-base-content/55">
                                 {{ $t(`${charInfo(teamChar(slot)).element}属性`) }}
                             </span>
                         </span>
@@ -531,7 +531,7 @@ watch(
                             <span class="truncate text-xs font-semibold">{{
                                 weaponInfo(teamWeapon(slot)).name ? $t(weaponInfo(teamWeapon(slot)).name) : "—"
                             }}</span>
-                            <span v-if="weaponInfo(teamWeapon(slot)).type" class="truncate text-[10px] text-base-content/55">
+                            <span v-if="weaponInfo(teamWeapon(slot)).type" class="truncate text-[0.625em] text-base-content/55">
                                 {{ $t(weaponInfo(teamWeapon(slot)).type) }}
                             </span>
                         </span>
@@ -545,7 +545,7 @@ watch(
                 <!-- 协战构筑：可选的服务器构筑关联，简洁模式据此弹窗展示该队友的魔之楔；未选队友时禁用 -->
                 <button
                     type="button"
-                    class="flex items-center gap-1.5 rounded-xs border border-dashed border-base-content/20 px-1.5 py-1 text-left text-[11px] text-base-content/60 transition-[border-color,color] duration-150 ease-[ease] enabled:hover:border-primary/55 enabled:hover:text-primary focus-visible:border-primary/55 focus-visible:text-primary disabled:cursor-not-allowed disabled:opacity-45"
+                    class="flex items-center gap-1.5 rounded-xs border border-dashed border-base-content/20 px-1.5 py-1 text-left text-[0.6875em] text-base-content/60 transition-[border-color,color] duration-150 ease-[ease] enabled:hover:border-primary/55 enabled:hover:text-primary focus-visible:border-primary/55 focus-visible:text-primary disabled:cursor-not-allowed disabled:opacity-45"
                     :disabled="typeof teamChar(slot) !== 'number'"
                     :title="$t('char-build.team_build_hint')"
                     @click="openPicker('build', slot)"
@@ -557,7 +557,7 @@ watch(
                         <!-- 已关联时标出查看的是哪一份 MOD 配置（A/B/C） -->
                         <span
                             v-if="teamBuild(slot) !== EMPTY_VALUE"
-                            class="rounded-xs border border-primary/40 px-1 text-[10px] leading-4 text-primary/85"
+                            class="rounded-xs border border-primary/40 px-1 text-[0.625em] leading-4 text-primary/85"
                             :title="$t('char-build.team_build_variant')"
                         >
                             {{ teamBuildVariant(slot) }}
@@ -600,7 +600,7 @@ watch(
                                     {{ letter }}
                                 </button>
                             </span>
-                            <span class="text-[11px] text-base-content/45">{{ $t("char-build.team_build_variant_hint") }}</span>
+                            <span class="text-[0.6875em] text-base-content/45">{{ $t("char-build.team_build_variant_hint") }}</span>
                         </div>
                         <p v-if="pickerBuildsLoading" class="py-4 text-sm text-base-content/60">
                             {{ $t("char-build.team_build_loading") }}
@@ -610,7 +610,7 @@ watch(
                             <div class="flex max-h-[45vh] flex-col gap-1.5 overflow-y-auto pr-1">
                                 <button
                                     type="button"
-                                    class="flex items-center gap-2 rounded-xs border px-2.5 py-2 text-left text-[13px] transition-[border-color,background-color] duration-150 ease-[ease]"
+                                    class="flex items-center gap-2 rounded-xs border px-2.5 py-2 text-left text-sm transition-[border-color,background-color] duration-150 ease-[ease]"
                                     :class="pickRowClass(isBuildPicked(EMPTY_VALUE))"
                                     @click="pickerBuild = EMPTY_VALUE"
                                 >
@@ -620,7 +620,7 @@ watch(
                                     v-for="build in pickerBuilds"
                                     :key="build.id"
                                     type="button"
-                                    class="flex items-center gap-2 rounded-xs border px-2.5 py-2 text-left text-[13px] transition-[border-color,background-color] duration-150 ease-[ease]"
+                                    class="flex items-center gap-2 rounded-xs border px-2.5 py-2 text-left text-sm transition-[border-color,background-color] duration-150 ease-[ease]"
                                     :class="pickRowClass(isBuildPicked(build.id))"
                                     @click="pickerBuild = build.id"
                                 >
@@ -636,7 +636,7 @@ watch(
                             <div class="mt-3 flex flex-col gap-1.5 rounded-xs border border-base-content/12 bg-base-content/5 px-2.5 py-2">
                                 <div class="flex items-baseline gap-2">
                                     <span class="shrink-0 text-xs font-semibold text-base-content/70">{{ $t("common.description") }}</span>
-                                    <span v-if="pickerBuildDetail?.title" class="min-w-0 truncate text-[11px] text-base-content/50">
+                                    <span v-if="pickerBuildDetail?.title" class="min-w-0 truncate text-[0.6875em] text-base-content/50">
                                         {{ pickerBuildDetail.title }}
                                     </span>
                                 </div>
@@ -690,7 +690,7 @@ watch(
                                             class="size-5 opacity-45"
                                         />
                                     </span>
-                                    <span class="max-w-full truncate text-[11px]">{{ $t(option.label) }}</span>
+                                    <span class="max-w-full truncate text-[0.6875em]">{{ $t(option.label) }}</span>
                                 </button>
                             </div>
                         </div>

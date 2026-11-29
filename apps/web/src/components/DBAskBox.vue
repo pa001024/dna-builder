@@ -548,7 +548,7 @@ defineExpose({ focus })
 
         <!-- 工具行：左侧快捷键提示，右侧添加图片与发送 -->
         <div class="flex items-center justify-between gap-3 border-t border-base-content/10 px-3 py-2">
-            <p v-if="hint" class="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.16em] text-base-content/40">{{ hint }}</p>
+            <p v-if="hint" class="min-w-0 truncate font-mono text-[0.625em] uppercase tracking-[0.16em] text-base-content/40">{{ hint }}</p>
             <span v-else class="min-w-0 flex-1" />
 
             <div class="flex shrink-0 items-center gap-3">
@@ -577,7 +577,7 @@ defineExpose({ focus })
                     :class="props.ragLocked ? 'cursor-not-allowed' : 'cursor-pointer'"
                     :title="ragToggleTitle"
                 >
-                    <span class="font-mono text-[10px] uppercase tracking-[0.16em] text-base-content/40">RAG</span>
+                    <span class="font-mono text-[0.625em] uppercase tracking-[0.16em] text-base-content/40">RAG</span>
                     <input
                         type="checkbox"
                         class="toggle toggle-sm toggle-primary rounded-xs disabled:cursor-not-allowed disabled:opacity-45"

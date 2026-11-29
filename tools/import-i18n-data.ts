@@ -64,6 +64,8 @@ const UPSTREAM_ROOT = resolveUpstreamRoot()
 const SOURCE_ROOT = process.env.DNA_UPSTREAM_I18N ? path.resolve(process.env.DNA_UPSTREAM_I18N) : path.join(UPSTREAM_ROOT, "final", "i18n")
 const WEB_DIR = path.resolve(REPO_ROOT, "apps", "web")
 const TARGET_DIR = path.resolve(REPO_ROOT, "packages", "data", "d")
+/** 前端界面语言包目录（属性名 / attrDesc 的落地位置） */
+const PUBLIC_I18N_DIR = path.resolve(WEB_DIR, "public", "i18n")
 const LOCALES = ["cn", "en", "fr", "jp", "kr", "tc"] as const
 type Locale = (typeof LOCALES)[number]
 
@@ -428,7 +430,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         失衡易伤: "失衡易傷",
         元素增伤: "元素增傷",
         物理增伤: "物理增傷",
-        技能追伤: "技能追加傷害",
         技能独立增伤: "技能獨立增傷",
         技能无视防御: "技能無視防禦",
         技能触发: "技能觸發",
@@ -451,14 +452,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "召喚物範圍轉化",
         固定攻击: "固定攻擊",
         固定生命: "固定生命",
-        // 追伤七分量（U70）：属性名是结构化键，非 CN 数据集原样照抄中文，位置配对拿不到译文
-        火属性追伤: "火屬性追加傷害",
-        水属性追伤: "水屬性追加傷害",
-        雷属性追伤: "雷屬性追加傷害",
-        风属性追伤: "風屬性追加傷害",
-        光属性追伤: "光屬性追加傷害",
-        暗属性追伤: "暗屬性追加傷害",
-        自属性追伤: "自屬性追加傷害",
         // 升华词条规范名 → 官方武器面板名（U14 起上游直接输出规范名，名字本身不在 TextMap）
         普通近战攻击: "普通近戰武器攻擊力",
         普通近战暴击: "普通近戰武器暴擊率",
@@ -516,7 +509,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         失衡易伤: "Unbalanced and prone to injury",
         元素增伤: "Elemental Damage Dealt",
         物理增伤: "Physical Damage Dealt",
-        技能追伤: "Additional Skill DMG",
         技能独立增伤: "Independent Skill damage increase",
         技能无视防御: "Skill Ignore Defense",
         技能触发: "Skill Trigger",
@@ -539,14 +531,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "Summon Range Conversion",
         固定攻击: "Flat ATK",
         固定生命: "Flat HP",
-        // Seven Additional DMG components (U70): structural attr keys are copied verbatim in non-CN data
-        火属性追伤: "Pyro Additional DMG",
-        水属性追伤: "Hydro Additional DMG",
-        雷属性追伤: "Electro Additional DMG",
-        风属性追伤: "Anemo Additional DMG",
-        光属性追伤: "Lumino Additional DMG",
-        暗属性追伤: "Umbro Additional DMG",
-        自属性追伤: "Own-Element Additional DMG",
         // Ascension affix canonical names → official weapon-panel names (upstream emits canonical names since U14)
         普通近战攻击: "Standard Melee Weapon ATK",
         普通近战暴击: "Standard Melee Weapon CRIT Chance",
@@ -599,7 +583,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         失衡易伤: "バランスが崩れて怪我をしやすい",
         元素增伤: "元素ダメージ増加",
         物理增伤: "物理ダメージ増加",
-        技能追伤: "スキル追加ダメージ",
         技能独立增伤: "スキル独立ダメージ増加",
         技能无视防御: "スキル防御無視",
         技能触发: "スキル発動",
@@ -622,14 +605,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "召喚ユニット範囲変換",
         固定攻击: "固定攻撃力",
         固定生命: "固定HP",
-        // 追伤七分量（U70）：属性名是结构化键，非 CN 数据集原样照抄中文，位置配对拿不到译文
-        火属性追伤: "火属性追加ダメージ",
-        水属性追伤: "水属性追加ダメージ",
-        雷属性追伤: "雷属性追加ダメージ",
-        风属性追伤: "風属性追加ダメージ",
-        光属性追伤: "光属性追加ダメージ",
-        暗属性追伤: "闇属性追加ダメージ",
-        自属性追伤: "自属性追加ダメージ",
         // 升华词条规范名 → 官方武器面板名（U14 起上游直接输出规范名）
         普通近战攻击: "通常近接武器攻撃力",
         普通近战暴击: "通常近接武器クリティカル率",
@@ -683,7 +658,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         失衡易伤: "불균형하고 부상당하기 쉬운",
         元素增伤: "속성 피해 증가",
         物理增伤: "물리 피해 증가",
-        技能追伤: "스킬 추가 대미지",
         技能独立增伤: "스킬 독립 피해 증가",
         技能无视防御: "스킬 방어 무시",
         技能触发: "스킬 발동",
@@ -706,14 +680,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "소환물 범위 전환",
         固定攻击: "고정 공격",
         固定生命: "고정 HP",
-        // 追伤七分量（U70）：属性名是结构化键，非 CN 数据集原样照抄中文，位置配对拿不到译文
-        火属性追伤: "불 속성 추가 대미지",
-        水属性追伤: "물 속성 추가 대미지",
-        雷属性追伤: "번개 속성 추가 대미지",
-        风属性追伤: "바람 속성 추가 대미지",
-        光属性追伤: "빛 속성 추가 대미지",
-        暗属性追伤: "어둠 속성 추가 대미지",
-        自属性追伤: "자신 속성 추가 대미지",
         // 升华词条规范名 → 官方武器面板名（U14 起上游直接输出规范名）
         普通近战攻击: "일반 근접 무기 공격력",
         普通近战暴击: "일반 근접 무기 크리티컬 확률",
@@ -768,7 +734,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         失衡易伤: "Déséquilibré et vulnérable aux blessures",
         元素增伤: "Augmentation de dégâts élémentaires",
         物理增伤: "Augmentation de dégâts physiques",
-        技能追伤: "Dégâts de compétence supplémentaires",
         技能独立增伤: "Augmentation de dégâts indépendants de compétence",
         技能无视防御: "Ignore la défense (compétence)",
         技能触发: "Déclenchement de compétence",
@@ -791,14 +756,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "Conversion de portée des invocations",
         固定攻击: "ATQ fixe",
         固定生命: "PV fixes",
-        // 追伤七分量（U70）：属性名是结构化键，非 CN 数据集原样照抄中文，位置配对拿不到译文
-        火属性追伤: "Dégâts Pyro supplémentaires",
-        水属性追伤: "Dégâts Hydro supplémentaires",
-        雷属性追伤: "Dégâts Électro supplémentaires",
-        风属性追伤: "Dégâts Anémo supplémentaires",
-        光属性追伤: "Dégâts Lumino supplémentaires",
-        暗属性追伤: "Dégâts Umbro supplémentaires",
-        自属性追伤: "Dégâts supplémentaires de son propre élément",
         // 升华词条规范名 → 官方武器面板名（U14 起上游直接输出规范名）
         普通近战攻击: "ATQ des armes de mêlée standards",
         普通近战暴击: "Taux CRIT des armes de mêlée standards",
@@ -1974,6 +1931,8 @@ function parseFileTypes(): Set<string> | null {
     const availableFileTypes = new Set(
         MAPPINGS.flatMap(mapping => (typeof mapping.source === "string" ? [mapping.source] : [mapping.targetStem]))
     )
+    // 属性 i18n（public/i18n 的属性名 + attrDesc）不属于任何数据模块，用保留名 "attr" 单独指定
+    availableFileTypes.add("attr")
     const unknownFileTypes = fileTypes.filter(fileType => !availableFileTypes.has(fileType))
     if (unknownFileTypes.length > 0) {
         throw new Error(`未知模块：${unknownFileTypes.join(", ")}`)
@@ -2332,6 +2291,648 @@ async function buildTranslationTables(): Promise<Record<TranslationLocale, Recor
 function recordValues(value: unknown): Record<string, unknown>[] {
     if (Array.isArray(value)) return value.filter(isRecord)
     return isRecord(value) ? Object.values(value).filter(isRecord) : []
+}
+
+// ============================================================================
+// 属性 i18n（原 tools/import-attr-i18n.ts）：AttrConfig 的属性名 / 属性说明
+// 导入 public/i18n。直读 Lua + TextMap 分片（上游 TextMap.get 分片优先——
+// cn 分片里「暗属性追伤」已改名「暗属性追加伤害」，主索引是旧文案，不叠分片
+// 就会继续导出旧名）。
+// ============================================================================
+
+/** 应用语言目录 → 官方文本表语言 */
+const ATTR_LOCALE_TEXT_MAP_LANG = {
+    "zh-CN": "cn",
+    "zh-TW": "tc",
+    en: "en",
+    ja: "jp",
+    ko: "kr",
+    fr: "fr",
+} as const
+type PublicLocale = keyof typeof ATTR_LOCALE_TEXT_MAP_LANG
+const PUBLIC_LOCALES = Object.keys(ATTR_LOCALE_TEXT_MAP_LANG) as PublicLocale[]
+/** 文本表语言 → 条目内字段名 */
+const ATTR_TEXT_MAP_FIELDS = {
+    cn: "TextMapContent",
+    tc: "ContentTC",
+    en: "ContentEN",
+    jp: "ContentJP",
+    kr: "ContentKR",
+    fr: "ContentFR",
+} as const
+/** 各语言的文本分片表名（cn 的分片是历史遗留命名） */
+const ATTR_TEXT_MAP_SHARDS: Record<string, string> = {
+    cn: "TextMap_TextMapContent",
+    tc: "TextMap_ContentTC",
+    en: "TextMap_ContentEN",
+    jp: "TextMap_ContentJP",
+    kr: "TextMap_ContentKR",
+    fr: "TextMap_ContentFR",
+}
+/** 属性说明写入的命名空间 */
+const ATTR_DESC_NAMESPACE = "attrDesc"
+
+/**
+ * AttrConfig.Id → 内部数据键覆盖表。
+ * 仅在「前端内部键」与「上游中文名」不一致时需要覆盖；
+ * 未列出的属性一律用上游中文名作键。
+ */
+const ATTR_INTERNAL_KEY_OVERRIDES: Record<string, string> = {
+    // 上游 Attr_CRI_Name = 暴击率，前端 CharAttr/WeaponAttr 键为 暴击
+    CRI: "暴击",
+    // 上游 Attr_MultiShoot_Name = 多重射击，前端 WeaponAttr 键为 多重
+    MultiShoot: "多重",
+    // 上游 Attr_TriggerProbability_Name = 触发概率，前端 WeaponAttr 键为 触发
+    TriggerProbability: "触发",
+}
+
+/**
+ * 内部数据键 → zh-CN 展示名覆盖表。
+ *
+ * 展示名即根命名空间的键：常规属性键与展示名同形（zh-CN 下不写文件，靠 fallback），
+ * 只有「内部缩写键 → 官方完整名」的少数属性需要显式映射。
+ * 内部键本身是跨语言共享的数据键，不改；展示名按上游官方口径取
+ * （含 TextMap 分片修正——「暗属性追伤」的 cn 官方展示名是「暗属性追加伤害」）。
+ */
+const ATTR_DISPLAY_NAME_OVERRIDES: Record<string, string> = {
+    火属性追伤: "火属性追加伤害",
+    水属性追伤: "水属性追加伤害",
+    雷属性追伤: "雷属性追加伤害",
+    风属性追伤: "风属性追加伤害",
+    光属性追伤: "光属性追加伤害",
+    暗属性追伤: "暗属性追加伤害",
+    自属性追伤: "自属性追加伤害",
+}
+
+/**
+ * 前端自造属性（上游 AttrConfig 里没有，但构筑面板要展示名称与说明）。
+ *
+ * 必须写进这张表：属性说明在下发时是「整体替换 attrDesc 命名空间」，
+ * 上游没有来源的条目若只靠 `bun i18n add` 手工塞进去，会被下一次导入悄悄删掉
+ * （历史事故：「魔灵CD」「魔灵CD缩减」两条说明被误删）。
+ * 追伤七分量的说明也在此：上游 BonusDamage_* 只有属性名没有 AttrDesc。
+ * 若上游后来补上了同名属性的说明，上游文案优先（冲突即报错，别静默覆盖）。
+ */
+const FRONTEND_COINED_ATTRS: AttrEntry[] = [
+    {
+        id: "Frontend_GeniemonCD",
+        key: "魔灵CD",
+        nameTexts: { en: "Geniemon CD" },
+        descTexts: {
+            "zh-CN": "魔灵主动技的实际冷却（秒）= 原始冷却 × (1 - 魔灵CD缩减)。未选择魔灵时为 0。",
+            en: "Actual cooldown (seconds) of the selected Geniemon's active skill = base CD × (1 − CDR). 0 when no Geniemon is selected.",
+        },
+    },
+    {
+        id: "Frontend_GeniemonCDReduce",
+        key: "魔灵CD缩减",
+        nameTexts: { en: "Geniemon CD Reduction" },
+        descTexts: {
+            "zh-CN": "魔灵支援技能的冷却缩减比例，来源为魔灵潜质（如「敏锐」满档 24%）。",
+            en: "Cooldown reduction for the Geniemon support skill, granted by Geniemon Traits (e.g. 敏锐 gives 24% at max tier).",
+        },
+    },
+    {
+        // 上游 AttrConfig.SpRecoverValue（神智自然回复速度）只有属性名没有说明；
+        // 每 3 秒口径来自上游 MOD_DESC_1430（全盛·安神）与 TERMEXP_2401_Summon（云螭）。
+        id: "Frontend_SanityRegen",
+        key: "神智回复",
+        // 属性名已有数据包对照表覆盖（translations.data.ts），运行时注入，不写入文件
+        nameTexts: {},
+        descTexts: {
+            "zh-CN": "每 3 秒回复的神智总量 = 自然回复 + 额外回复。自然回复 = 2 + ⌊最大神智/200⌋。",
+            "zh-TW": "每 3 秒回復的神智總量 = 自然回復 + 額外回復。自然回復 = 2 + ⌊最大神智/200⌋。",
+            en: "Total Sanity restored every 3s = natural regen + bonus regen. Natural regen = 2 + ⌊Max Sanity/200⌋.",
+            ja: "3秒ごとに回復するSPの合計 = 自然回復 + 追加回復。自然回復 = 2 + ⌊最大SP/200⌋。",
+            ko: "3초마다 회복되는 정신력 총량 = 자연 회복 + 추가 회복. 자연 회복 = 2 + ⌊최대 정신력/200⌋.",
+            fr: "Lucidité totale restaurée toutes les 3 s = régén. naturelle + régén. bonus. Régén. naturelle = 2 + ⌊Lucidité max/200⌋.",
+        },
+    },
+    {
+        // 上游没有减伤属性（最接近的 DamagedRate 只是受伤倍率且无说明）；
+        // 前端减伤为多来源乘法叠加，与有效生命公式同口径。
+        id: "Frontend_DamageReduction",
+        key: "减伤",
+        // 属性名已有数据包对照表覆盖（translations.data.ts），运行时注入，不写入文件
+        nameTexts: {},
+        descTexts: {
+            "zh-CN": "受到的伤害降低比例，多来源按 1 - ∏(1 - 减伤)叠乘。",
+            "zh-TW": "受到的傷害降低比例，多來源按 1 - ∏(1 - 減傷)疊乘。",
+            en: "Incoming damage reduction, stacking multiplicatively across sources as 1 − ∏(1 − reduction).",
+            ja: "受けるダメージの軽減割合。複数ソースは 1 - ∏(1 - 軽減)で乗算される。",
+            ko: "받는 대미지 감소 비율. 여러 출처는 1 - ∏(1 - 감소)로 곱연산 적용.",
+            fr: "Réduction des dégâts subis, cumulée de façon multiplicative : 1 − ∏(1 − réduction).",
+        },
+    },
+    {
+        // 自属性追伤：上游没有独立属性行（只有六元素 BonusDamage_*）。
+        id: "Frontend_OwnElementAdditionalDamage",
+        key: "自属性追伤",
+        // 上游没有对应的官方属性名（只有六元素 BonusDamage_*），非 cn 译名按官方
+        // 「同属性追加伤害」系列描述句的措辞手工补齐（官方英文：additional damage of the same element type）。
+        nameTexts: {
+            "zh-TW": "自屬性追加傷害",
+            en: "Own-Element Additional DMG",
+            ja: "自属性追加ダメージ",
+            ko: "자신 속성 추가 대미지",
+            fr: "Dégâts supplémentaires de son propre élément",
+        },
+        descTextMapId: "TERMEXP_Common_AdditionalDmg",
+        descTexts: {},
+    },
+    {
+        // 追加伤害（武器面板聚合行，Σ 七分量）与技能追伤（技能侧独立乘区）：
+        // 上游没有对应的 AttrConfig 属性行，但官方文本表有六语齐全的权威说明，
+        // 直接按 ID 引用，不要手工维护译文（上游改文案时自动跟进）。
+        id: "Frontend_AdditionalDamage",
+        key: "追加伤害",
+        nameTexts: {},
+        descTextMapId: "TERMEXP_Common_AdditionalDmg",
+        descTexts: {},
+    },
+    {
+        id: "Frontend_SkillAdditionalDamage",
+        key: "技能追伤",
+        // 展示名按官方术语「技能追加伤害」（TERM_Common_AdditionalDmg_Skill）六语取词，替代手工译名
+        nameTexts: {},
+        nameTextMapId: "TERM_Common_AdditionalDmg_Skill",
+        descTextMapId: "TERMEXP_Common_AdditionalDmg_Skill",
+        descTexts: {},
+    },
+]
+
+/**
+ * 前端可能拿来做属性名/属性说明查询的属性键集合。
+ * 与 packages/data/CharBuild.ts 的 CharAttr / WeaponAttr 键保持一致，
+ * 外加两个组件攻击行拼出的展示名（角色元素 + 属性攻击、武器伤害类型 + 攻击）。
+ * 不在此集合内的上游属性不会写入翻译文件，仅打印提示，避免留下永不展示的死文案。
+ */
+const FRONTEND_ATTR_KEYS = new Set<string>([
+    // CharAttr
+    "攻击",
+    "生命",
+    "护盾",
+    "防御",
+    "神智",
+    "技能威力",
+    "技能耐久",
+    "技能效益",
+    "技能范围",
+    "昂扬",
+    "背水",
+    "增伤",
+    "元素增伤",
+    "物理增伤",
+    "武器伤害",
+    "技能伤害",
+    "独立增伤",
+    "属性穿透",
+    "无视防御",
+    "技能无视防御",
+    "技能速度",
+    "失衡易伤",
+    "技能倍率加数",
+    "技能倍率乘数",
+    "技能倍率赋值",
+    "召唤物属性继承比例",
+    "召唤物攻击速度",
+    "召唤物范围",
+    "召唤物伤害",
+    "召唤物独立增伤",
+    "减伤",
+    "有效生命",
+    "转切割",
+    "转贯穿",
+    "转震荡",
+    "转灾厄",
+    "转充盈",
+    "转属克",
+    "转属逆",
+    "充盈威力",
+    "技能触发",
+    // WeaponAttr
+    "暴击",
+    "暴伤",
+    "触发",
+    "攻速",
+    "多重",
+    "装填",
+    "弹匣",
+    "弹药",
+    "追加伤害",
+    "武器倍率",
+    "充盈转化",
+    "召唤物攻击速度转化",
+    "召唤物范围转化",
+    // 攻击行展示名：角色元素（构筑属性面板 / 同律继承攻击）+ 武器伤害类型（WeaponTab）
+    "火属性攻击",
+    "水属性攻击",
+    "雷属性攻击",
+    "风属性攻击",
+    "光属性攻击",
+    "暗属性攻击",
+    "切割攻击",
+    "贯穿攻击",
+    "震荡攻击",
+    "灾厄攻击",
+    // 追伤七分量（六元素 + 自属性）
+    "火属性追伤",
+    "水属性追伤",
+    "雷属性追伤",
+    "风属性追伤",
+    "光属性追伤",
+    "暗属性追伤",
+    "自属性追伤",
+])
+
+/**
+ * 数据包对照表已覆盖的属性展示名：不再写入 public/i18n（`$t` 经注入的数据包表解析到同一译文）。
+ *
+ * 这些键在对照表侧由模块位置配对 / TRANSLATION_ALIASES / SUPPLEMENTAL_* 与 public 旧值逐字比对一致
+ * （5 语言全覆盖），留在这里只会造成双源并在上游改译文时守旧。若数据包未安装，
+ * 界面按既有惯例降级显示中文原文。
+ */
+const DATA_PACK_COVERED_ATTR_NAMES = new Set([
+    "昂扬",
+    "暴击",
+    "充盈转化",
+    "触发",
+    "多重",
+    "技能范围",
+    "背水",
+    "充盈威力",
+    "技能耐久",
+    "技能威力",
+    "技能效益",
+    "神智回复",
+    "减伤",
+])
+
+/** 上游属性表行 */
+type AttrConfigRow = {
+    /** 属性 ID，如 ATK_Fire */
+    Id?: string
+    /** 属性名文本 key，如 Attr_ATK_Fire_Name */
+    Name?: string
+    /** 属性说明文本 key，如 ATTR_DESC_ATK_Fire；缺失表示该属性没有说明 */
+    AttrDesc?: string
+}
+
+/** 合并主索引 + 分片后的文本表条目：语言 → 文案；`cnMain` 是主索引口径的中文（分片修正前的名字，内部数据键用它对齐） */
+type AttrTextMapValues = Partial<Record<string, string>> & { cnMain?: string }
+
+/** 解析后的单条属性 */
+type AttrEntry = {
+    /** 上游属性 ID（前端自造条目为 Frontend_*） */
+    id: string
+    /** 内部数据键（CharAttr / WeaponAttr 的键；attrDesc 命名空间的键） */
+    key: string
+    /** 各语言的展示名（缺失语言不下发，运行时回落 zh-CN；zh-CN 缺失回落键本身） */
+    nameTexts: Partial<Record<string, string>>
+    /** 各语言的属性说明（同上） */
+    descTexts: Partial<Record<string, string>>
+    /** 展示名的官方文本表 ID：设置后按 ID 取六语权威译名，覆盖 nameTexts 手工值 */
+    nameTextMapId?: string
+    /** 属性说明的官方文本表 ID：设置后按 ID 取六语权威说明，覆盖 descTexts 手工值 */
+    descTextMapId?: string
+}
+
+/**
+ * 上游属性 ID → 说明文本的官方文本表 ID。
+ *
+ * 上游 `BonusDamage_*` 属性行没有配 `AttrDesc`（游戏内这些行共用术语解释而不是逐属性说明），
+ * 但官方文本表有六语齐全的权威说明 `TERMEXP_Common_AdditionalDmg`，按 ID 引用，
+ * 上游改文案时自动跟进——不要手工维护译文。
+ */
+const ATTR_DESC_TEXT_MAP_FALLBACK: Record<string, string> = {
+    BonusDamage_Fire: "TERMEXP_Common_AdditionalDmg",
+    BonusDamage_Water: "TERMEXP_Common_AdditionalDmg",
+    BonusDamage_Thunder: "TERMEXP_Common_AdditionalDmg",
+    BonusDamage_Wind: "TERMEXP_Common_AdditionalDmg",
+    BonusDamage_Light: "TERMEXP_Common_AdditionalDmg",
+    BonusDamage_Dark: "TERMEXP_Common_AdditionalDmg",
+}
+
+/**
+ * 剥离上游富文本样式标签（`<H>…</>` / `<Highlight>…</>` 等成对标签），保留内层文本。
+ * 与前端 `cleanGameMarkup` 同口径的导入期版本：attrDesc 在纯文本 tooltip 里渲染，不能带标签。
+ * @param text 上游原文
+ * @returns 纯文本
+ */
+function stripGameMarkup(text: string): string {
+    let result = text
+    // 成对标签 <X>…</> 逐层剥内（嵌套时从最内层开始，循环直到没有可剥的）
+    for (let round = 0; round < 8; round++) {
+        const next = result.replace(/<[A-Za-z][A-Za-z0-9]*>((?:(?!<[A-Za-z])[\s\S])*?)<\/>/g, "$1")
+        if (next === result) {
+            break
+        }
+        result = next
+    }
+    // 残余的单侧标签直接去掉
+    return result.replace(/<\/?[A-Za-z][^>]*>/g, "").replace(/<\/>/g, "")
+}
+
+/**
+ * 读取上游官方文本表并合并分片（上游 TextMap.get 分片优先）。
+ *
+ * TextMap_I18n 主索引是汇总产物，个别条目只在分片里修过文案
+ * （如 cn 分片里「暗属性追伤」已改为「暗属性追加伤害」，主索引仍是旧名），
+ * 与 tools/i18n.ts 的 buildTextMapIndex 同口径：分片值覆盖主索引，分片独有 ID 并入。
+ * @returns TextMapId → 语言 → 文案
+ */
+export async function buildAttrTextMapIndex(): Promise<Map<string, AttrTextMapValues>> {
+    const index = new Map<string, AttrTextMapValues>()
+    const ensure = (id: string): AttrTextMapValues => {
+        let values = index.get(id)
+        if (!values) {
+            values = {}
+            index.set(id, values)
+        }
+        return values
+    }
+    const main = (await readLuaTableRaw("TextMap_I18n")) as Record<string, Record<string, string | undefined>>
+    for (const [id, row] of Object.entries(main)) {
+        const values = ensure(id)
+        for (const [lang, field] of Object.entries(ATTR_TEXT_MAP_FIELDS)) {
+            const text = row[field]?.trim()
+            if (text) {
+                values[lang] = text
+            }
+        }
+        const cnMain = row.TextMapContent?.trim()
+        if (cnMain) {
+            values.cnMain = cnMain
+        }
+    }
+    for (const [lang, shardName] of Object.entries(ATTR_TEXT_MAP_SHARDS)) {
+        // 历史版本快照（-v 模式）里分片表可能尚不存在，缺失时退回主索引口径
+        let shard: Record<string, Record<string, string | undefined>> | null = null
+        try {
+            shard = (await readLuaTableRaw(shardName)) as Record<string, Record<string, string | undefined>>
+        } catch {
+            console.warn(`[warn] 文本分片 ${shardName} 不存在，该语言退回 TextMap_I18n 主索引`)
+            continue
+        }
+        const field = ATTR_TEXT_MAP_FIELDS[lang as keyof typeof ATTR_TEXT_MAP_FIELDS]
+        for (const [id, row] of Object.entries(shard)) {
+            const text = row[field]?.trim()
+            if (text) {
+                ensure(id)[lang] = text
+            }
+        }
+    }
+    return index
+}
+
+/**
+ * 收集上游属性名与属性说明，换算成可直接写入翻译文件的条目。
+ *
+ * 与旧版（tools/import-attr-i18n.ts）的关键差异：
+ * - 没有 AttrDesc 的属性也导入名字（上游 BonusDamage_* 追伤属性只有名没有说明）；
+ * - 展示名按「分片优先」的官方口径取，cn 可能是与内部键不同的完整名
+ *   （暗属性追伤 → 暗属性追加伤害），此时 zh-CN 也要写根键，不能靠 fallback；
+ * - 内部数据键是 CharAttr/WeaponAttr 的键（attrDesc 命名空间的键），与展示名解耦。
+ * @param attrConfigs 上游属性表
+ * @param textMap 合并分片后的官方文本表
+ * @returns 属性条目列表
+ */
+export function collectAttrEntries(attrConfigs: Record<string, AttrConfigRow>, textMap: Map<string, AttrTextMapValues>): AttrEntry[] {
+    const entries: AttrEntry[] = []
+    const skipped: string[] = []
+    const missingTextMap: string[] = []
+
+    for (const [id, row] of Object.entries(attrConfigs)) {
+        const nameId = row.Name ?? ""
+        const nameRow = textMap.get(nameId)
+        // 内部数据键：优先覆盖表，其次主索引口径的中文名（攻击类属性即「火属性攻击」这类前端键）。
+        // 注意键不能用分片修正后的展示名：cn 分片里追伤已改名「追加伤害」，但数据键沿用旧缩写。
+        const key = (ATTR_INTERNAL_KEY_OVERRIDES[id] ?? nameRow?.cnMain ?? nameRow?.cn ?? "").trim()
+        if (!key) {
+            missingTextMap.push(`${id}(${nameId || "?"} 无中文名)`)
+            continue
+        }
+        if (/[.:]/.test(key)) {
+            throw new Error(`属性键 ${JSON.stringify(key)}（${id}）包含 i18next 键分隔符 . 或 :，需要改用显式的翻译键`)
+        }
+        if (!FRONTEND_ATTR_KEYS.has(key)) {
+            skipped.push(`${id} → ${key}`)
+            continue
+        }
+
+        // 展示名：覆盖表优先（内部缩写键 → 官方完整名），其次上游 cn 文本
+        const displayCn = ATTR_DISPLAY_NAME_OVERRIDES[key] ?? key
+        const nameTexts: Partial<Record<string, string>> = {}
+        for (const [locale, lang] of Object.entries(ATTR_LOCALE_TEXT_MAP_LANG)) {
+            // 非 cn 语言的展示名跟着内部键查上游（分片已并入 textMap），
+            // zh-CN 用覆盖表修正后的完整名（若与键不同则必须写文件）
+            const text = locale === "zh-CN" ? displayCn : (nameRow?.[lang] ?? "").trim()
+            if (text) {
+                nameTexts[locale] = text
+            }
+        }
+
+        const descTexts: Partial<Record<string, string>> = {}
+        // 说明文本 ID：优先属性行自配的 AttrDesc，其次官方文本表兜底（BonusDamage_* 共用术语解释）
+        const descTextMapId = row.AttrDesc || ATTR_DESC_TEXT_MAP_FALLBACK[id]
+        if (descTextMapId) {
+            const descRow = textMap.get(descTextMapId)
+            if (!descRow || Object.keys(descRow).length === 0) {
+                missingTextMap.push(`${id}(${descTextMapId} 无任何语言文本)`)
+            } else {
+                for (const [locale, lang] of Object.entries(ATTR_LOCALE_TEXT_MAP_LANG)) {
+                    const text = descRow[lang]?.trim()
+                    if (text) {
+                        descTexts[locale] = stripGameMarkup(text)
+                    }
+                }
+            }
+        }
+
+        entries.push({ id, key, nameTexts, descTexts })
+    }
+
+    // 上游没有的属性（前端自造）合并进来：名字补缺（上游同名属性优先），说明冲突直接报错；
+    // 官方文本表 ID（nameTextMapId / descTextMapId）在此解析成六语文案，覆盖手工值
+    const upstreamKeys = new Map(entries.map(entry => [entry.key, entry]))
+    const merged = [...entries]
+    for (const coined of FRONTEND_COINED_ATTRS) {
+        if (coined.nameTextMapId) {
+            const row = textMap.get(coined.nameTextMapId)
+            if (!row) {
+                throw new Error(`属性 ${coined.key} 的展示名文本 ID ${coined.nameTextMapId} 在上游文本表中不存在`)
+            }
+            for (const [locale, lang] of Object.entries(ATTR_LOCALE_TEXT_MAP_LANG)) {
+                const text = row[lang]?.trim()
+                if (text) {
+                    coined.nameTexts[locale] = text
+                }
+            }
+        }
+        if (coined.descTextMapId) {
+            const row = textMap.get(coined.descTextMapId)
+            if (!row) {
+                throw new Error(`属性 ${coined.key} 的说明文本 ID ${coined.descTextMapId} 在上游文本表中不存在`)
+            }
+            for (const [locale, lang] of Object.entries(ATTR_LOCALE_TEXT_MAP_LANG)) {
+                const text = row[lang]?.trim()
+                if (text) {
+                    coined.descTexts[locale] = stripGameMarkup(text)
+                }
+            }
+        }
+        // 展示名覆盖同样适用于自造条目（如 自属性追伤 → 自属性追加伤害）：
+        // 展示名与键不同且没有 zh-CN 译名时补入，保证 zh-CN 也会写根键
+        const displayCn = ATTR_DISPLAY_NAME_OVERRIDES[coined.key]
+        if (displayCn && !coined.nameTexts["zh-CN"]) {
+            coined.nameTexts = { "zh-CN": displayCn, ...coined.nameTexts }
+        }
+        const upstream = upstreamKeys.get(coined.key)
+        if (!upstream) {
+            merged.push(coined)
+            continue
+        }
+        if (Object.keys(coined.descTexts).length > 0 && Object.keys(upstream.descTexts).length > 0) {
+            throw new Error(
+                `属性 ${coined.key} 上游（${upstream.id}）已有说明，FRONTEND_COINED_ATTRS 的手工说明（${coined.id}）应删除，避免双源`
+            )
+        }
+        upstream.descTexts = { ...coined.descTexts, ...upstream.descTexts }
+    }
+
+    // 同键冲突会让后写入的属性覆盖前一个，属于上游/映射表问题，直接报错
+    const byKey = new Map<string, string>()
+    for (const entry of merged) {
+        const exist = byKey.get(entry.key)
+        if (exist) {
+            throw new Error(`属性键 ${entry.key} 被 ${exist} 与 ${entry.id} 同时占用，请在 ATTR_INTERNAL_KEY_OVERRIDES 中区分`)
+        }
+        byKey.set(entry.key, entry.id)
+    }
+
+    merged.sort((left, right) => left.key.localeCompare(right.key, "zh-Hans-CN"))
+
+    if (missingTextMap.length > 0) {
+        console.warn(`[warn] ${missingTextMap.length} 条属性在上游文本表中缺失，已跳过：${missingTextMap.join(", ")}`)
+    }
+    if (skipped.length > 0) {
+        console.log(`[i18n][attr] ${skipped.length} 条上游属性未被前端属性面板引用，未写入翻译文件：${skipped.join(", ")}`)
+    }
+
+    return merged
+}
+
+/**
+ * 校验说明文案不会与 i18next 插值/嵌套语法冲突（{{ }} 与 $t()）。
+ * @param entries 属性条目
+ */
+function validateAttrDescTexts(entries: AttrEntry[]): void {
+    const conflicts: string[] = []
+    for (const entry of entries) {
+        for (const [locale, text] of Object.entries(entry.descTexts)) {
+            if (!text) {
+                continue
+            }
+            if (text.includes("{{") || text.includes("$t(")) {
+                conflicts.push(`${entry.key}(${locale})`)
+            }
+        }
+    }
+    if (conflicts.length > 0) {
+        throw new Error(`以下说明文案含 i18next 插值语法，需要转义后再导入：${conflicts.join(", ")}`)
+    }
+}
+
+/** 属性 i18n 导入结果（供 CLI 输出） */
+export type AttrImportResult = {
+    changedFiles: string[]
+    writtenNameCount: number
+    entryCount: number
+}
+
+/**
+ * 把上游属性名与属性说明写入 public/i18n 的六语言翻译文件。
+ *
+ * - 属性名落在根命名空间，键是**内部数据键**（属性面板 `$t(attrName(key))` 与 `gt` 共用同一资源）。
+ *   值是本地化展示名：zh-CN 下与键同形的按惯例省略不写；展示名与内部键不同的
+ *   （暗属性追伤 → 暗属性追加伤害）连 zh-CN 也必须写，否则 fallback 会显示内部缩写键。
+ * - 上游条目**覆盖写入**（上游是唯一权威，旧版「已存在不覆盖」曾把手工编造的 jp/tc
+ *   错译锁死在文件里）；前端自造条目（魔灵CD 等）只补缺。
+ * - 属性说明整体替换 `attrDesc` 命名空间（键是内部数据键），上游删掉的属性同步清理。
+ * @param options.check 只检查差异，不写文件
+ * @returns 变更文件与统计
+ */
+export async function importAttrI18n(options: { check?: boolean } = {}): Promise<AttrImportResult> {
+    const [attrConfigs, textMap] = await Promise.all([
+        readLuaTable("AttrConfig") as Promise<Record<string, AttrConfigRow>>,
+        buildAttrTextMapIndex(),
+    ])
+
+    const entries = collectAttrEntries(attrConfigs, textMap)
+    validateAttrDescTexts(entries)
+    console.log(`[i18n][attr] 属性条目 ${entries.length} 条（含属性名与属性说明）`)
+
+    const changedFiles: string[] = []
+    let writtenNameCount = 0
+
+    for (const locale of PUBLIC_LOCALES) {
+        const filePath = path.join(PUBLIC_I18N_DIR, locale, "translation.json")
+        const originalText = await readFile(filePath, "utf-8")
+        const translations = JSON.parse(originalText) as Record<string, unknown>
+
+        // 1) 属性名：键为内部数据键。数据包对照表已覆盖的（键与展示名同形的属性）不再写入；
+        // 上游条目覆盖写入（权威），前端自造条目只补缺；zh-CN 下与键同名的按惯例省略
+        const upstreamKeys = new Set(entries.filter(entry => !entry.id.startsWith("Frontend_")).map(entry => entry.key))
+        let mutated = false
+        for (const entry of entries) {
+            if (DATA_PACK_COVERED_ATTR_NAMES.has(entry.key)) {
+                continue
+            }
+            const nameText = entry.nameTexts[locale]
+            if (!nameText) {
+                continue
+            }
+            if (locale === "zh-CN" && nameText === entry.key) {
+                continue
+            }
+            const existing = translations[entry.key]
+            if (existing === nameText) {
+                continue
+            }
+            const isUpstream = upstreamKeys.has(entry.key)
+            if (!isUpstream && typeof existing === "string") {
+                // 前端自造条目只补缺，不覆盖人工译名
+                continue
+            }
+            translations[entry.key] = nameText
+            writtenNameCount++
+            mutated = true
+        }
+
+        // 2) 属性说明：整体替换 attrDesc 命名空间（键是内部数据键），上游删掉的属性同步清理
+        const nextDesc: Record<string, string> = {}
+        for (const entry of entries) {
+            const text = entry.descTexts[locale]
+            if (text) {
+                nextDesc[entry.key] = text
+            }
+        }
+        if (JSON.stringify(translations[ATTR_DESC_NAMESPACE]) !== JSON.stringify(nextDesc)) {
+            translations[ATTR_DESC_NAMESPACE] = nextDesc
+            mutated = true
+        }
+
+        if (!mutated) {
+            continue
+        }
+
+        changedFiles.push(path.relative(process.cwd(), filePath))
+        if (!options.check) {
+            await writeFile(filePath, `${JSON.stringify(translations, null, 4)}\n`, "utf-8")
+        }
+    }
+
+    return { changedFiles, writtenNameCount, entryCount: entries.length }
 }
 
 /** 对话语言 → pan.data.ts 里的 id→文本大表变量名（与 TRANSLATION_VARS 同构） */
@@ -3075,6 +3676,9 @@ async function formatWithBiome(files: string[]): Promise<void> {
  */
 async function main() {
     const fileTypes = parseFileTypes()
+    // 属性名 / attrDesc 落进 public/i18n，跟随数据导入一起更新；-f 时用 "attr" 单独指定，
+    // 不带 -f 的全量导入自动包含。
+    const shouldImportAttrs = fileTypes === null || fileTypes.has("attr")
     if (CLI_VERSION !== undefined) {
         await runUpstreamOut(CLI_VERSION)
         if (process.env.DNA_UPSTREAM_I18N) {
@@ -3200,6 +3804,15 @@ async function main() {
     }
     for (const file of updatedFiles) {
         console.log(`- ${file}`)
+    }
+
+    if (shouldImportAttrs) {
+        const attrResult = await importAttrI18n()
+        updatedFiles.push(...attrResult.changedFiles)
+        console.log(`[i18n][attr] 已更新 ${attrResult.changedFiles.length} 个翻译文件（写入属性名 ${attrResult.writtenNameCount} 条）`)
+        for (const file of attrResult.changedFiles) {
+            console.log(`- ${file}`)
+        }
     }
 
     await formatWithBiome(updatedFiles)

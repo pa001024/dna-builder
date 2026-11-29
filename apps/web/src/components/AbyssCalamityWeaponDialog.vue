@@ -82,9 +82,9 @@ function confirm() {
 
                 <div class="space-y-3 px-5 py-4">
                     <div v-for="slot in slots" :key="slot.slot" class="space-y-1.5">
-                        <div class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-base-content/55">
+                        <div class="flex items-center gap-1.5 text-[0.6875em] font-semibold tracking-wide text-base-content/55">
                             <span>{{ slotLabel(slot.slot) }}</span>
-                            <span v-if="isSupportSlot(slot.slot)" class="font-normal text-[10px] text-base-content/35">
+                            <span v-if="isSupportSlot(slot.slot)" class="font-normal text-[0.625em] text-base-content/35">
                                 {{ $t("abyss-usage.calamitySupportHint") }}
                             </span>
                         </div>
@@ -105,7 +105,7 @@ function confirm() {
                                 <span>{{ option.name }}</span>
                                 <span
                                     v-if="isSupportSlot(slot.slot)"
-                                    class="rounded-xs border border-base-content/25 px-1 text-[10px] font-normal opacity-70"
+                                    class="rounded-xs border border-base-content/25 px-1 text-[0.625em] font-normal opacity-70"
                                 >
                                     {{ optionTypeLabel(option) }}
                                 </span>

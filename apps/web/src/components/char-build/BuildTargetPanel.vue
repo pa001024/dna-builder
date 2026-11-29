@@ -435,7 +435,7 @@ onBeforeUnmount(() => {
     <div class="space-y-3">
         <SectionHeader v-if="showHeader" :title="$t('transcend-build.section_target')" no-animate compact>
             <template #trailing>
-                <div class="btn btn-xs btn-ghost btn-circle" @click="openAstHelp(TARGET_KEY)">
+                <div class="btn btn-xs btn-ghost btn-square" @click="openAstHelp(TARGET_KEY)">
                     <Icon icon="ri:question-line" />
                 </div>
             </template>
@@ -456,7 +456,7 @@ onBeforeUnmount(() => {
                 </button>
             </div>
             <label
-                class="flex shrink-0 items-center gap-1.5 text-[11px]"
+                class="flex shrink-0 items-center gap-1.5 text-[0.6875em]"
                 :class="sides[activeSide].charId > 0 ? 'cursor-pointer text-base-content/60' : 'pointer-events-none opacity-40'"
                 :title="sides[activeSide].charId > 0 ? $t('transcend-build.side_enable') : $t('transcend-build.assist_needs_char')"
             >
@@ -471,7 +471,7 @@ onBeforeUnmount(() => {
                 <span>{{ $t("transcend-build.side_enable") }}</span>
             </label>
         </div>
-        <p v-if="!sides[activeSide].enabled" class="px-1 text-[10px] leading-none text-warning/80" data-target-side-disabled>
+        <p v-if="!sides[activeSide].enabled" class="px-1 text-[0.625em] leading-none text-warning/80" data-target-side-disabled>
             {{ $t("transcend-build.assist_not_enabled") }}
         </p>
         <div
@@ -486,10 +486,10 @@ onBeforeUnmount(() => {
                         <input
                             v-model="variable[0]"
                             type="text"
-                            class="w-20 shrink-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-20 shrink-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :placeholder="$t('transcend-build.variable_name')"
                         />
-                        <span class="flex-none select-none text-[11px] text-base-content/35">=</span>
+                        <span class="flex-none select-none text-[0.6875em] text-base-content/35">=</span>
                         <FullTooltip side="top">
                             <template #tooltip>
                                 <div class="space-y-1">
@@ -524,14 +524,14 @@ onBeforeUnmount(() => {
                             <Icon icon="codicon:chrome-close" class="size-3.5" />
                         </button>
                     </div>
-                    <p v-for="(variable, index) in variableInputs" :key="`variable-error-${index}`" v-show="variableError(variable)" class="text-[11px] leading-relaxed text-error">
+                    <p v-for="(variable, index) in variableInputs" :key="`variable-error-${index}`" v-show="variableError(variable)" class="text-[0.6875em] leading-relaxed text-error">
                         {{ variableError(variable) }}
                     </p>
                     <!-- 变量操作：添加 / 复制 / 粘贴（与原版相同的 tint 芯片） -->
                     <div class="flex items-center gap-1.5 pt-0.5">
                         <button
                             type="button"
-                            class="flex h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded-xs bg-primary/10 px-2 text-[11px] font-semibold text-primary transition-colors duration-150 hover:bg-primary/15 active:scale-[0.97]"
+                            class="flex h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded-xs bg-primary/10 px-2 text-[0.6875em] font-semibold text-primary transition-colors duration-150 hover:bg-primary/15 active:scale-[0.97]"
                             @click="addVariable"
                         >
                             <Icon icon="ri:add-line" class="size-3.5" />
@@ -556,12 +556,12 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
             </div>
-            <!-- 折叠开关（同词条 charattr） -->
+            <!-- 折叠开关 -->
             <div
-                class="flex cursor-pointer items-center justify-center p-2 transition-all duration-200 hover:bg-base-100/60"
+                class="flex cursor-pointer items-center justify-center rounded-xs border border-dashed border-base-content/15 py-1 transition-colors duration-150 hover:border-primary/40 hover:bg-base-content/5"
                 @click="customVariableExpend = !customVariableExpend"
             >
-                <Icon icon="radix-icons:chevron-down" :class="{ 'rotate-180': customVariableExpend }" />
+                <Icon icon="radix-icons:chevron-down" class="size-3.5 text-base-content/40 transition-transform duration-200" :class="{ 'rotate-180': customVariableExpend }" />
             </div>
             <!-- 每秒DOT伤害：与原构筑页一致，点击打开频率设置弹窗（本位独立配置） -->
             <div
@@ -605,7 +605,7 @@ onBeforeUnmount(() => {
                     <Icon icon="codicon:chrome-close" />
                 </div>
             </div>
-            <p v-if="expressionError" class="flex items-center text-[11px] text-error">{{ expressionError }}</p>
+            <p v-if="expressionError" class="flex items-center text-[0.6875em] text-error">{{ expressionError }}</p>
             <!-- 结果行（由父级注入）：与原版一样紧跟表达式、同处一个内容块 -->
             <slot name="result" />
         </div>

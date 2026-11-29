@@ -330,7 +330,7 @@ const wedgeClass = computed(() => {
                     >
                         <img :src="GROOVE_MARKS.emptyGroove.url" alt="" aria-hidden="true" class="absolute size-full" data-gear-socket-pip-frame />
                         <ImageFallback v-if="pip.line" :src="pip.line.iconSrc" :alt="pip.line.name" class="relative size-2.5 object-contain" data-gear-socket-pip-gem>
-                            <span class="flex size-2.5 items-center justify-center rounded-xs border border-base-content/15 text-[7px] leading-none text-base-content/40" data-gear-socket-pip-fallback>{{ $t("transcend-build.gear_type_gem").slice(0, 1) }}</span>
+                            <span class="flex size-2.5 items-center justify-center rounded-xs border border-base-content/15 text-[0.4375em] leading-none text-base-content/40" data-gear-socket-pip-fallback>{{ $t("transcend-build.gear_type_gem").slice(0, 1) }}</span>
                         </ImageFallback>
                     </span>
                 </div>

@@ -164,13 +164,13 @@ onMounted(loadSkills)
                     @input="page = 1"
                 />
                 <kbd
-                    class="pointer-events-none absolute right-0 bottom-1.5 border border-base-content/15 px-1 text-[9px] tracking-[0.08em] text-base-content/30"
+                    class="pointer-events-none absolute right-0 bottom-1.5 border border-base-content/15 px-1 text-[0.5625em] tracking-[0.08em] text-base-content/30"
                 >
                     FILTER
                 </kbd>
             </div>
             <button :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL]" @click="resetFilters">重置</button>
-            <span class="ml-auto font-orbitron text-[11px] tabular-nums text-base-content/40">
+            <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">
                 {{ filteredSkills.length }} / {{ stats.total }} 条
             </span>
         </div>
@@ -205,7 +205,7 @@ onMounted(loadSkills)
                             <td :class="ADMIN_TD">
                                 <div class="max-w-130">
                                     <div class="text-base-content/85">{{ skill.description }}</div>
-                                    <div v-if="skill.whenToUse" class="mt-0.5 text-[11px] text-base-content/45">
+                                    <div v-if="skill.whenToUse" class="mt-0.5 text-[0.6875em] text-base-content/45">
                                         时机：{{ skill.whenToUse }}
                                     </div>
                                 </div>

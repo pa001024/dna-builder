@@ -130,7 +130,7 @@ onMounted(() => {
     <div class="admin-page mx-auto flex min-h-full w-full max-w-390 flex-col px-5 pb-6">
         <AdminPageHeader kicker="Ledger" title="后台总览" description="六类内容的总量与系统最近动作。数值来自 adminStats，非估算。">
             <template #actions>
-                <span v-if="lastLoadedAt" class="font-orbitron text-[10px] tabular-nums text-base-content/30">SYNC {{ lastLoadedAt }}</span>
+                <span v-if="lastLoadedAt" class="font-orbitron text-[0.625em] tabular-nums text-base-content/30">SYNC {{ lastLoadedAt }}</span>
                 <button :class="ADMIN_BTN" :disabled="loading" @click="loadData">
                     <Icon icon="ri:refresh-line" :class="['h-3.25 w-3.25', loading ? 'animate-spin' : '']" />
                     <span>{{ loading ? "刷新中" : "刷新" }}</span>
@@ -177,13 +177,13 @@ onMounted(() => {
             <span class="flex items-center gap-1.5">
                 <span class="h-1 w-1 bg-primary" aria-hidden="true" />
                 TOTAL CONTENT
-                <b class="font-orbitron text-[11px] font-semibold text-base-content/75 tabular-nums">{{ contentTotal.toLocaleString() }}</b>
+                <b class="font-orbitron text-[0.6875em] font-semibold text-base-content/75 tabular-nums">{{ contentTotal.toLocaleString() }}</b>
             </span>
             <span>攻略 + 构筑 + 时间线</span>
             <span class="ml-auto">点任一格进入对应模块</span>
         </div>
 
-        <p v-if="statsError" class="mt-1 flex items-center gap-1.5 text-[11px] text-error">
+        <p v-if="statsError" class="mt-1 flex items-center gap-1.5 text-[0.6875em] text-error">
             <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
             <span>{{ statsError }}</span>
         </p>
@@ -191,9 +191,9 @@ onMounted(() => {
         <!-- 模块总览：与侧栏同一套编号，把「数字台账」接到「去哪改」 -->
         <section class="mt-5">
             <div class="mb-3 flex items-center gap-3">
-                <span class="font-orbitron text-[11px] font-semibold tabular-nums text-primary">15</span>
-                <span class="text-[10px] font-semibold tracking-[0.28em] text-base-content/40 uppercase">Modules</span>
-                <h2 class="text-[15px] font-semibold text-base-content">模块总览</h2>
+                <span class="font-orbitron text-[0.6875em] font-semibold tabular-nums text-primary">15</span>
+                <span class="text-[0.625em] font-semibold tracking-[0.28em] text-base-content/40 uppercase">Modules</span>
+                <h2 class="text-base font-semibold text-base-content">模块总览</h2>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 <span class="text-[10.5px] text-base-content/35">编号与侧栏索引轨一致</span>
             </div>
@@ -228,9 +228,9 @@ onMounted(() => {
         <!-- 最近活动：连续记录流，序号 + 动作 + 时间 -->
         <section class="mt-5">
             <div class="mb-2 flex items-center gap-3">
-                <span class="font-orbitron text-[11px] font-semibold tabular-nums text-primary">{{ recentActivities.length }}</span>
-                <span class="text-[10px] font-semibold tracking-[0.28em] text-base-content/40 uppercase">Activity</span>
-                <h2 class="text-[15px] font-semibold text-base-content">最近动作</h2>
+                <span class="font-orbitron text-[0.6875em] font-semibold tabular-nums text-primary">{{ recentActivities.length }}</span>
+                <span class="text-[0.625em] font-semibold tracking-[0.28em] text-base-content/40 uppercase">Activity</span>
+                <h2 class="text-base font-semibold text-base-content">最近动作</h2>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
             </div>
 
@@ -240,10 +240,10 @@ onMounted(() => {
                     :key="activity.id"
                     class="flex items-center gap-3 py-2.5 transition-colors duration-150 hover:bg-base-content/4"
                 >
-                    <span class="w-6 shrink-0 font-orbitron text-[10px] tabular-nums text-base-content/25">
+                    <span class="w-6 shrink-0 font-orbitron text-[0.625em] tabular-nums text-base-content/25">
                         {{ String(index + 1).padStart(2, "0") }}
                     </span>
-                    <span class="min-w-0 flex-1 truncate text-[12px] text-base-content/70">
+                    <span class="min-w-0 flex-1 truncate text-xs text-base-content/70">
                         <b class="font-semibold text-base-content">{{ activity.user }}</b>
                         {{ activity.action }}
                         <span class="text-base-content/85">{{ activity.target }}</span>
@@ -255,11 +255,11 @@ onMounted(() => {
 
                 <div v-if="!loading && recentActivities.length === 0" :class="ADMIN_EMPTY">
                     <Icon icon="ri:inbox-line" class="h-4 w-4 text-base-content/20" />
-                    <span class="text-[12px] text-base-content/45">暂无活动记录</span>
+                    <span class="text-xs text-base-content/45">暂无活动记录</span>
                 </div>
             </div>
 
-            <p v-if="activitiesError" class="mt-2 flex items-center gap-1.5 text-[11px] text-error">
+            <p v-if="activitiesError" class="mt-2 flex items-center gap-1.5 text-[0.6875em] text-error">
                 <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
                 <span>{{ activitiesError }}</span>
             </p>

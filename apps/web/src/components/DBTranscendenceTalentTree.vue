@@ -530,13 +530,13 @@ onBeforeUnmount(() => {
                                         draggable="false"
                                         class="talent-node__figure block size-full object-contain"
                                     >
-                                        <span class="talent-node__fallback flex size-full items-center justify-center text-[11px] text-[rgba(226,232,248,0.7)]">
+                                        <span class="talent-node__fallback flex size-full items-center justify-center text-[0.6875em] text-[rgba(226,232,248,0.7)]">
                                             {{ gt(node.talent.name).slice(0, 1) }}
                                         </span>
                                     </ImageFallback>
                                 </span>
                                 <span
-                                    class="talent-node__name absolute top-full left-1/2 mt-0.5 line-clamp-2 -translate-x-1/2 text-[10px] leading-[1.15] text-[rgba(226,232,248,0.78)] group-data-[shape=diamond]:mt-6.5 group-data-[state=inactive]:text-[rgba(214,218,232,0.48)] group-hover:text-[rgba(235,240,255,0.9)] group-focus-visible:text-[rgba(235,240,255,0.9)]"
+                                    class="talent-node__name absolute top-full left-1/2 mt-0.5 line-clamp-2 -translate-x-1/2 text-[0.625em] leading-[1.15] text-[rgba(226,232,248,0.78)] group-data-[shape=diamond]:mt-6.5 group-data-[state=inactive]:text-[rgba(214,218,232,0.48)] group-hover:text-[rgba(235,240,255,0.9)] group-focus-visible:text-[rgba(235,240,255,0.9)]"
                                     :style="labelStyle()"
                                 >
                                     {{ gt(node.talent.name) }}
@@ -576,10 +576,10 @@ onBeforeUnmount(() => {
 
         <!-- 匹配数 + 操作提示 -->
         <div class="pointer-events-none absolute top-3 left-3 z-20 flex flex-col gap-1">
-            <span class="badge badge-sm border-base-content/15 bg-base-100/80 font-mono text-[10px]">
+            <span class="badge badge-sm border-base-content/15 bg-base-100/80 font-mono text-[0.625em]">
                 {{ $t("db-transcendence.talent.match_count", { count: matchedCount }) }}
             </span>
-            <span class="text-[10px] text-base-content/45">{{ dimHint }}</span>
+            <span class="text-[0.625em] text-base-content/45">{{ dimHint }}</span>
         </div>
     </div>
 </template>

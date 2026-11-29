@@ -16,9 +16,9 @@
                         <Icon icon="ri:error-warning-line" class="h-7 w-7" />
                     </span>
                     <div class="flex flex-col items-center gap-2.5">
-                        <span class="text-[11px] font-semibold tracking-[0.3em] text-base-content/45 uppercase">ERROR</span>
-                        <h2 class="text-[18px] font-semibold text-base-content">{{ $t("errorBoundary.title") }}</h2>
-                        <p class="max-w-sm text-[13px] leading-6 text-base-content/60">
+                        <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/45 uppercase">ERROR</span>
+                        <h2 class="text-lg font-semibold text-base-content">{{ $t("errorBoundary.title") }}</h2>
+                        <p class="max-w-sm text-sm leading-6 text-base-content/60">
                             {{ $t("errorBoundary.desc") }}
                         </p>
                     </div>
@@ -26,10 +26,10 @@
 
                 <!-- 错误详情：属性格样式，超长内容可滚动查看 -->
                 <div class="mt-8 rounded-xs border border-base-content/10 bg-base-content/3 px-4 py-3.5">
-                    <div class="mb-2 text-[10px] tracking-wide text-base-content/40">
+                    <div class="mb-2 text-[0.625em] tracking-wide text-base-content/40">
                         {{ $t("errorBoundary.messageLabel") }}
                     </div>
-                    <p class="max-h-32 overflow-y-auto wrap-break-word text-[12px] leading-6 text-error whitespace-pre-wrap select-text">
+                    <p class="max-h-32 overflow-y-auto wrap-break-word text-xs leading-6 text-error whitespace-pre-wrap select-text">
                         {{ errorMessage }}
                     </p>
                 </div>
@@ -37,7 +37,7 @@
                 <!-- 修复建议：重置前备份提示（重置可解决绝大多数报错） -->
                 <div class="mt-4 flex items-start gap-3 rounded-xs border border-warning/35 bg-warning/10 px-4 py-3.5">
                     <Icon icon="ri:database-2-line" class="mt-1 h-4 w-4 shrink-0 text-warning" />
-                    <p class="min-w-0 flex-1 text-[12px] leading-6 text-base-content/65">
+                    <p class="min-w-0 flex-1 text-xs leading-6 text-base-content/65">
                         {{ $t("errorBoundary.backupTip") }}
                     </p>
                 </div>
@@ -46,7 +46,7 @@
                 <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
                     <button
                         type="button"
-                        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xs border border-primary bg-primary px-4 text-[12px] font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 active:scale-[0.97]"
+                        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xs border border-primary bg-primary px-4 text-xs font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 active:scale-[0.97]"
                         @click="resetError"
                     >
                         <Icon icon="ri:refresh-line" class="h-4 w-4" />
@@ -54,7 +54,7 @@
                     </button>
                     <button
                         type="button"
-                        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xs border border-base-content/20 px-4 text-[12px] text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
+                        class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xs border border-base-content/20 px-4 text-xs text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                         @click="gotoSettingReset"
                     >
                         <Icon icon="ri:settings-3-line" class="h-4 w-4" />

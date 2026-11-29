@@ -246,7 +246,7 @@ const handleResetPassword = async () => {
                             <input
                                 v-model="loginForm.email"
                                 type="text"
-                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="$t('login-dialog.email_placeholder')"
                             />
                         </label>
@@ -255,7 +255,7 @@ const handleResetPassword = async () => {
                             <input
                                 v-model="loginForm.password"
                                 type="password"
-                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="$t('login-dialog.password_placeholder')"
                             />
                         </label>
@@ -294,7 +294,7 @@ const handleResetPassword = async () => {
                             <input
                                 v-model="registerForm.name"
                                 type="text"
-                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="$t('login-dialog.nickname_placeholder')"
                             />
                         </label>
@@ -303,7 +303,7 @@ const handleResetPassword = async () => {
                             <input
                                 v-model="registerForm.email"
                                 type="text"
-                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="$t('login-dialog.email_placeholder')"
                             />
                         </label>
@@ -312,7 +312,7 @@ const handleResetPassword = async () => {
                             <input
                                 v-model="registerForm.password"
                                 type="password"
-                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="$t('login-dialog.password_placeholder')"
                             />
                         </label>
@@ -321,7 +321,7 @@ const handleResetPassword = async () => {
                             <input
                                 v-model="registerForm.qq"
                                 type="text"
-                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="$t('login-dialog.qq_placeholder')"
                             />
                         </label>
@@ -372,7 +372,7 @@ const handleResetPassword = async () => {
                                     <input
                                         v-model="resetPasswordForm.email"
                                         type="text"
-                                        class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         :placeholder="$t('login-dialog.email_placeholder')"
                                     />
                                 </label>
@@ -392,7 +392,7 @@ const handleResetPassword = async () => {
                                     <input
                                         v-model="resetPasswordForm.code"
                                         type="text"
-                                        class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         :placeholder="$t('login-dialog.reset_code_placeholder')"
                                         maxlength="6"
                                     />
@@ -406,7 +406,7 @@ const handleResetPassword = async () => {
                                     <input
                                         v-model="resetPasswordForm.newPassword"
                                         type="password"
-                                        class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         :placeholder="$t('login-dialog.reset_new_password_placeholder')"
                                     />
                                 </label>

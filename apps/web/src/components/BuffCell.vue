@@ -51,11 +51,13 @@ function setBuffCondition(event: Event) {
             :note="disabled ? (disabledBy ? $t('buff-editor.disabled_by', { mod: disabledBy }) : $t('buff-editor.disabled')) : undefined"
         >
             <div
-                class="flex flex-1 flex-col gap-2 rounded-xs border border-base-content/10 bg-base-100/70 p-3 cursor-pointer hover:border-primary/40 transition-colors duration-200"
+                class="relative flex h-full min-h-22 flex-1 cursor-pointer flex-col gap-2 overflow-hidden rounded-xs border p-3 transition-colors duration-200"
                 :class="{
-                    ' border-primary bg-primary/5 shadow-sm shadow-primary/10 hover:border-primary': selected,
+                    'border-primary/70 bg-primary/8 hover:border-primary': selected,
+                    'border-base-content/10 bg-base-content/3 hover:border-primary/40 hover:bg-primary/3': !selected,
                 }"
             >
+                <span v-if="selected" class="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-primary" aria-hidden="true" />
                 <div class="flex min-h-8 items-start gap-2">
                     <div class="flex min-w-0 flex-1 items-start gap-1.5 text-sm font-medium leading-snug">
                         <Icon
@@ -68,26 +70,26 @@ function setBuffCondition(event: Event) {
                         </span>
                     </div>
                     <div v-if="income" class="shrink-0 text-right">
-                        <div class="text-[10px] font-medium tracking-[0.12em] text-base-content/40">
+                        <div class="text-[0.625em] font-medium tracking-[0.12em] text-base-content/40">
                             {{ $t("char-build.income") }}
                         </div>
-                        <div class="mt-1 font-orbitron text-[13px] font-semibold leading-none text-primary tabular-nums">
+                        <div class="mt-1 font-orbitron text-[0.8125em] font-semibold leading-none text-primary">
                             {{ format100(income) }}
                         </div>
                     </div>
                 </div>
-                <div v-if="buff.描述 || description" class="text-xs leading-5 text-base-content/55">
+                <div v-if="buff.描述 || description" class="line-clamp-3 text-xs leading-5 text-base-content/55">
                     {{ buff.描述 ? $t(buff.描述) : description }}
                 </div>
                 <div
                     v-if="buff.mx || (selected && coverage !== undefined) || (selected && conditionLabel)"
                     class="mt-auto flex items-center gap-2 border-t border-base-content/10 pt-2"
                 >
-                    <div v-if="buff.mx" class="flex items-center gap-1.5">
-                        <span class="font-orbitron text-[10px] tracking-wide text-base-content/40">Lv.</span>
+                    <div v-if="buff.mx" class="flex h-6 items-center gap-1.5">
+                        <span class="font-orbitron text-[0.625em] tracking-wide text-base-content/40">Lv.</span>
                         <template v-if="buff.等级来源">
-                            <span class="font-orbitron text-xs font-medium text-base-content/70 tabular-nums">{{ lv }}</span>
-                            <span class="font-orbitron text-[10px] tracking-wide text-base-content/40">({{ buff.等级来源 }})</span>
+                            <span class="font-orbitron text-xs font-medium text-base-content/70">{{ lv }}</span>
+                            <span class="font-orbitron text-[0.625em] tracking-wide text-base-content/40">({{ buff.等级来源 }})</span>
                         </template>
                         <NumberInput
                             v-else-if="selected"
@@ -96,11 +98,11 @@ function setBuffCondition(event: Event) {
                             :max="buff.mx"
                             @update:model-value="setBuffLv(buff, $event)"
                         />
-                        <span v-else class="font-orbitron text-xs font-medium text-base-content/70 tabular-nums">{{ lv }}</span>
+                        <span v-else class="font-orbitron text-xs font-medium text-base-content/70">{{ lv }}</span>
                     </div>
                     <label
                         v-if="selected && conditionLabel"
-                        class="flex items-center gap-1.5 text-[11px] text-base-content/60 cursor-pointer"
+                        class="flex items-center gap-1.5 text-[0.6875em] text-base-content/60 cursor-pointer"
                         @click.stop
                     >
                         <input

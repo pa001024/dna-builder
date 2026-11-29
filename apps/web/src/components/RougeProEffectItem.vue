@@ -103,7 +103,7 @@ const detailText = computed<string>(() => {
 <template>
     <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-3">
         <div class="flex items-center gap-1.5">
-            <span v-if="name" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[11px] text-base-content/60">
+            <span v-if="name" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/60">
                 {{ gt(name) }}
             </span>
             <span class="text-xs text-base-content/55">{{ effect.name }}</span>

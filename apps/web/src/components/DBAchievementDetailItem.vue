@@ -47,7 +47,7 @@ function getQualityIcon(quality: number): string {
             />
             <div class="relative flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Achievement File
                     </p>
@@ -88,7 +88,7 @@ function getQualityIcon(quality: number): string {
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="shrink-0 text-xs text-base-content/60">{{ $t("achievement-detail.version") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ achievement.版本 }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ achievement.版本 }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="shrink-0 text-xs text-base-content/60">{{ $t("achievement-detail.quality") }}</span>

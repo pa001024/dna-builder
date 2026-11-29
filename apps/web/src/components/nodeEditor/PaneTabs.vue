@@ -16,7 +16,7 @@ const PANES = [
             :key="pane.value"
             type="button"
             role="tab"
-            class="flex h-6 cursor-pointer items-center gap-1 border px-1.5 text-[10px] font-semibold transition-colors duration-150 active:scale-[0.97]"
+            class="flex h-6 cursor-pointer items-center gap-1 border px-1.5 text-[0.625em] font-semibold transition-colors duration-150 active:scale-[0.97]"
             :class="
                 model === pane.value
                     ? 'border-primary/40 bg-primary/15 text-primary'

@@ -234,7 +234,7 @@ function setPetCoverage(coverage: number) {
 
             <!-- 突破等级 / 主动技覆盖率 / 冷却：无魔灵时整块置灰 -->
             <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5" :class="selectedPet ? '' : 'opacity-45'">
-                <span class="flex items-center gap-1 text-[11px] text-base-content/70">
+                <span class="flex items-center gap-1 text-[0.6875em] text-base-content/70">
                     {{ $t("char-build.pet_breakthrough") }}
                     <NumberInput
                         :model-value="charSettings.petLevel"
@@ -244,7 +244,7 @@ function setPetCoverage(coverage: number) {
                         @update:model-value="setPetLevel($event)"
                     />
                 </span>
-                <span v-if="petBuffData.active" class="flex items-center gap-1 text-[11px] text-base-content/70">
+                <span v-if="petBuffData.active" class="flex items-center gap-1 text-[0.6875em] text-base-content/70">
                     {{ $t("char-build.pet_coverage") }}
                     <!-- 自动：按「持续时间 / 实际冷却」折算（只读）；取消勾选后改用覆盖率弹窗手动设置 -->
                     <button
@@ -276,7 +276,7 @@ function setPetCoverage(coverage: number) {
                         {{ $t("char-build.pet_coverage_auto") }}
                     </label>
                 </span>
-                <span v-if="baseCd" class="font-mono text-[11px] tabular-nums text-base-content/60">
+                <span v-if="baseCd" class="font-mono text-[0.6875em] tabular-nums text-base-content/60">
                     CD: {{ format1(baseCd) }}s
                     <template v-if="petCdReduce > 0">
                         <span class="text-base-content/40">→</span>
@@ -290,10 +290,10 @@ function setPetCoverage(coverage: number) {
         <div v-if="selectedPet" class="flex flex-col gap-1.5">
             <div v-if="selectedPet.主动" class="flex flex-col gap-0.5">
                 <div class="flex items-baseline gap-1.5">
-                    <span class="text-[11px] font-semibold text-base-content/45 uppercase">
+                    <span class="text-[0.6875em] font-semibold text-base-content/45 uppercase">
                         {{ $t("pet_detail.active_skill") }}
                     </span>
-                    <span class="font-orbitron text-[11px] font-bold text-base-content/80 tabular-nums">
+                    <span class="font-orbitron text-[0.6875em] font-bold text-base-content/80 tabular-nums">
                         Lv.{{ skillLevelLabel }}
                         <span v-if="petLevelBonus" class="text-primary"
                             >（{{ $t("char-build.trait_level_bonus", { count: petLevelBonus }) }}）</span
@@ -329,10 +329,10 @@ function setPetCoverage(coverage: number) {
             </div>
             <div v-if="selectedPet.被动" class="flex flex-col gap-0.5">
                 <div class="flex items-baseline gap-1.5">
-                    <span class="text-[11px] font-semibold text-base-content/45 uppercase">
+                    <span class="text-[0.6875em] font-semibold text-base-content/45 uppercase">
                         {{ $t("pet_detail.passive_skill") }}
                     </span>
-                    <span class="font-orbitron text-[11px] font-bold text-base-content/80 tabular-nums">
+                    <span class="font-orbitron text-[0.6875em] font-bold text-base-content/80 tabular-nums">
                         Lv.{{ skillLevelLabel }}
                         <span v-if="petLevelBonus" class="text-primary"
                             >（{{ $t("char-build.trait_level_bonus", { count: petLevelBonus }) }}）</span
@@ -418,7 +418,7 @@ function setPetCoverage(coverage: number) {
                                     <img class="size-full object-cover object-top" :src="LeveledPet.url(pet.icon)" :alt="pet.名称" />
                                 </span>
                                 <span class="w-full truncate text-center text-xs font-semibold">{{ $t(pet.名称) }}</span>
-                                <span v-if="pet.主动?.cd" class="font-mono text-[10px] tabular-nums text-base-content/50">
+                                <span v-if="pet.主动?.cd" class="font-mono text-[0.625em] tabular-nums text-base-content/50">
                                     CD {{ format1(pet.主动.cd) }}s
                                 </span>
                             </button>

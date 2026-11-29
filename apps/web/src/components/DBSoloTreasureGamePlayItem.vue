@@ -93,7 +93,7 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
                 <div class="truncate text-sm font-medium">
                     {{ gt(gamePlay.name) || $t('db-solo-treasure-dungeon.gameplay_fallback', { id: gamePlay.id }) }}
                 </div>
-                <div class="mt-0.5 font-mono text-[10px] uppercase tracking-[0.15em] text-base-content/45">TYPE: {{ gamePlay.type }}</div>
+                <div class="mt-0.5 font-mono text-[0.625em] uppercase tracking-[0.15em] text-base-content/45">TYPE: {{ gamePlay.type }}</div>
             </div>
             <CopyID :id="gamePlay.id" />
         </div>
@@ -105,20 +105,20 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
                 class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
                 <span class="text-xs text-base-content/60">CD</span>
-                <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ gamePlay.cd }}</span>
+                <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ gamePlay.cd }}</span>
             </div>
             <div
                 v-if="gamePlay.gain !== undefined"
                 class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
                 <span class="text-xs text-base-content/60">{{ $t('db-solo-treasure-gameplay.income') }}</span>
-                <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ gamePlay.gain }}</span>
+                <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ gamePlay.gain }}</span>
             </div>
         </div>
 
         <!-- 刷怪 -->
         <div v-if="gamePlay.spawn" class="space-y-2.5 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-            <div class="text-[11px] tracking-wide text-base-content/55">{{ $t('db-solo-treasure-gameplay.spawning') }}</div>
+            <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t('db-solo-treasure-gameplay.spawning') }}</div>
             <div class="grid grid-cols-2 gap-1.5">
                 <div
                     v-for="spawnAttr in [
@@ -131,13 +131,13 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t(spawnAttr.key) }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ spawnAttr.value }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ spawnAttr.value }}</span>
                 </div>
             </div>
 
             <!-- 普通怪物 -->
             <div v-if="spawnMonsters.length" class="space-y-2">
-                <div class="text-[11px] tracking-wide text-base-content/55">
+                <div class="text-[0.6875em] tracking-wide text-base-content/55">
                     {{ $t('db-solo-treasure-gameplay.normal_monsters_count', { count: spawnMonsters.length }) }}
                 </div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2">
@@ -154,7 +154,7 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
 
             <!-- 目标值 -->
             <div v-if="gamePlay.type === 2 && typeTwoTargetIds.length" class="space-y-2">
-                <div class="text-[11px] tracking-wide text-base-content/55">{{ $t('db-solo-treasure-gameplay.target_value') }}</div>
+                <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t('db-solo-treasure-gameplay.target_value') }}</div>
                 <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                     <div
                         v-for="(value, index) in typeTwoTargetIds"
@@ -162,14 +162,14 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="font-mono text-xs uppercase tracking-wider text-base-content/60">G{{ index + 1 }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ value }}</span>
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ value }}</span>
                     </div>
                 </div>
             </div>
 
             <!-- 怪物 -->
             <div v-if="gamePlay.type === 2 && typeTwoMonsters.length" class="space-y-2">
-                <div class="text-[11px] tracking-wide text-base-content/55">{{ $t('db-solo-treasure-gameplay.monsters') }}</div>
+                <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t('db-solo-treasure-gameplay.monsters') }}</div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2">
                     <DBMonsterCompactCard
                         v-for="monster in typeTwoMonsters"
@@ -193,11 +193,11 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
 
         <!-- 机关 -->
         <div v-if="gamePlay.dom.length" class="space-y-2.5 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-            <div class="text-[11px] tracking-wide text-base-content/55">{{ $t('db-solo-treasure-gameplay.traps') }}</div>
+            <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t('db-solo-treasure-gameplay.traps') }}</div>
             <div class="space-y-2">
                 <div v-for="item in mechanisms" :key="item.id" class="space-y-2">
                     <DBSoloTreasureMechanismItem v-if="item.mechanism" :mechanism="item.mechanism" />
-                    <div v-if="item.mechanism" class="font-mono text-[10px] tabular-nums text-base-content/40">
+                    <div v-if="item.mechanism" class="font-mono text-[0.625em] tabular-nums text-base-content/40">
                         UID: {{ item.uid }} · {{ item.pos.join(", ") }}
                     </div>
                     <div v-if="item.guard" class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 text-sm">
@@ -216,7 +216,7 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
                             <span>{{ item.type }}</span>
                             <CopyID :id="item.id" />
                         </div>
-                        <div class="mt-1 font-mono text-[10px] tabular-nums text-base-content/40">{{ item.pos.join(", ") }}</div>
+                        <div class="mt-1 font-mono text-[0.625em] tabular-nums text-base-content/40">{{ item.pos.join(", ") }}</div>
                     </div>
                 </div>
                 <div
@@ -228,7 +228,7 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
                         <span>{{ item.type }}</span>
                         <CopyID :id="item.id" />
                     </div>
-                    <div class="mt-1 font-mono text-[10px] tabular-nums text-base-content/40">
+                    <div class="mt-1 font-mono text-[0.625em] tabular-nums text-base-content/40">
                         UID: {{ item.uid }} · {{ item.pos.join(", ") }}
                     </div>
                 </div>

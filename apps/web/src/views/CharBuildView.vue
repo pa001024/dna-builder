@@ -112,7 +112,7 @@ import { useSettingStore } from "@/store/setting"
 import { useTimeline } from "@/store/timeline"
 import { useTourStore } from "@/store/tour"
 import { useUIStore } from "@/store/ui"
-import { copyText, formatBigNumber, pasteText, roundBuffValue } from "@/util"
+import { copyText, formatBigNumber, formatDamage, pasteText, roundBuffValue } from "@/util"
 import type { BuffSourceSideNames } from "@/utils/buff-source-badge"
 import {
     convertTopSettingsToAssist,
@@ -127,7 +127,7 @@ import { dataPackBootstrapLoading, dataPackHydrationKey, isDataAvailable } from 
 import { inlineActionsToTimeline } from "@/utils/inlineActionsToTimeline"
 import { isModAllowedInSlot, type ModLimitContext } from "@/utils/mod-equip"
 import { SKILL_LEVEL_UI_MAX } from "@/utils/skill-level-ui"
-import { getTranscendSideLabelKey, getUnlockAllTalentLevels, toggleAllTalentLevels } from "@/utils/transcend-build"
+import { getSingleParticipatingSkillName, getTranscendSideLabelKey, getUnlockAllTalentLevels, toggleAllTalentLevels } from "@/utils/transcend-build"
 import {
     collectDerivedBuffEntries,
     createDerivedBuffSourceResolver,
@@ -1425,6 +1425,15 @@ function updateCharBuild() {
         return arr
     }
 }
+/** 收益曲线点击：同步设置里的生命值比例（档位已由曲线组件对齐到下拉选项） */
+function setHpPercentFromChart(value: number): void {
+    if (charSettings.value.hpPercent === value) {
+        return
+    }
+    charSettings.value.hpPercent = value
+    updateCharBuild()
+}
+
 watch(
     () => isCharBuildReady.value,
     ready => {
@@ -1702,6 +1711,95 @@ function toggleSection(section: keyof typeof collapsedSections.value) {
 const buildCommentTargetId = computed(() => `charbuild_${selectedCharId.value}`)
 /** 评论数（用于章节 badge 展示）。 */
 const buildCommentCount = ref(0)
+
+type SectionKey = keyof typeof collapsedSections.value
+type SectionGroupKey = "build" | "analysis" | "reference"
+
+/** 正文章节按功能意图分组：配装（改构筑）→ 演算（看结果）→ 资料与社区（查阅 / 分享 / 讨论） */
+const sectionGroups = computed<{ key: SectionGroupKey; kicker: string; items: { key: SectionKey; label: string; badge?: number }[] }[]>(() => {
+    const effectCount = charBuild.value.modsWithWeapons.filter(v => v.buff).length + gearEffectConditions.value.length
+    const build: { key: SectionKey; label: string; badge?: number }[] = [
+        { key: "basic", label: t("char-build.basic_settings") },
+        { key: "mods", label: t("魔之楔"), badge: modPolset.value.length || undefined },
+    ]
+    if (transcendEnabled.value) {
+        build.push({ key: "transcendGear", label: t("transcend-build.section_gear") })
+        build.push({ key: "transcendTalent", label: t("transcend-build.section_talent") })
+    }
+    if (effectCount) build.push({ key: "effects", label: t("char-build.special_effect_config"), badge: effectCount })
+    build.push({ key: "buffs", label: t("char-build.buff_list"), badge: selectedBuffs.value.length || undefined })
+    return [
+        { key: "build", kicker: "BUILD", items: build },
+        {
+            key: "analysis",
+            kicker: "ANALYSIS",
+            items: [
+                { key: "actions", label: t("char-build.actions") },
+                { key: "preview", label: t("char-build.equipment_preview") },
+            ],
+        },
+        {
+            key: "reference",
+            kicker: "REFERENCE",
+            items: [
+                { key: "share", label: t("char-build.share_build") },
+                { key: "detail", label: t("dna-role-detail.title") },
+                { key: "comments", label: t("comment-section.comment"), badge: buildCommentCount.value || undefined },
+            ],
+        },
+    ]
+})
+
+/** 章节序号：按当前可见章节的扁平顺序编号（升华关闭 / 无特效时序号连续） */
+const sectionNumbers = computed(() => {
+    const map: Partial<Record<SectionKey, string>> = {}
+    let index = 0
+    for (const group of sectionGroups.value) {
+        for (const item of group.items) map[item.key] = String(++index).padStart(2, "0")
+    }
+    return map
+})
+
+const sectionNavRef = ref<HTMLElement | null>(null)
+const activeSection = ref<SectionKey | null>(null)
+let sectionSpyFrame = 0
+
+/** 滚动监听：第一个下沿越过导航条的章节即当前章节（rAF 节流） */
+function onMainScroll(): void {
+    if (sectionSpyFrame) return
+    sectionSpyFrame = requestAnimationFrame(() => {
+        sectionSpyFrame = 0
+        const nav = sectionNavRef.value
+        if (!nav) return
+        const edge = nav.getBoundingClientRect().bottom + 24
+        let current: SectionKey | null = null
+        for (const el of document.querySelectorAll<HTMLElement>("[data-char-column='main'] [data-section]")) {
+            if (el.getBoundingClientRect().bottom > edge) {
+                current = el.dataset.section as SectionKey
+                break
+            }
+        }
+        activeSection.value = current
+    })
+}
+
+/**
+ * 跳转到章节：折叠中则先展开，再滚动到导航条下方。
+ * @param key 章节键
+ */
+async function jumpToSection(key: SectionKey): Promise<void> {
+    if (collapsedSections.value[key]) toggleSection(key)
+    await nextTick()
+    document.querySelector<HTMLElement>(`[data-char-column='main'] [data-section='${key}']`)?.scrollIntoView({ behavior: "smooth", block: "start" })
+    activeSection.value = key
+}
+
+onBeforeUnmount(() => cancelAnimationFrame(sectionSpyFrame))
+
+/** 是否存在背水 / 昂扬加成：没有时收益曲线默认收起，避免两张平线图占满版面 */
+const hasHpCurveBonus = computed(() => Boolean(attributes.value.背水 || attributes.value.昂扬))
+const hpCurveManualOpen = ref(false)
+const hpCurveOpen = computed(() => hasHpCurveBonus.value || hpCurveManualOpen.value)
 
 const charTab = ref(charBuild.value.selectedSkillType)
 
@@ -2393,6 +2491,17 @@ function recallTargetCard(): void {
     targetDock.value = "left"
 }
 
+/** 顶栏结果读数：与目标卡结果行同口径（草稿非法且主控参与时不显示旧值） */
+const headerResult = computed(() => {
+    const snapshot = charTeamSnapshot.value
+    if (!snapshot) return null
+    const stale = targetDraftInvalid.value && snapshot.settings.main.enabled
+    return {
+        label: getSingleParticipatingSkillName(snapshot) ?? t("transcend-build.mode_total"),
+        value: snapshot.total === null || stale ? null : formatDamage(snapshot.total),
+    }
+})
+
 /** 吸附三栏只在 lg 以上成立（与卡片内的 canDockRight 一致）；缩窄后自动召回，避免三栏挤压缩放主栏 */
 const canDockRight = useMediaQuery("(min-width: 1024px)")
 watch(canDockRight, value => {
@@ -2753,13 +2862,13 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
         </Teleport>
 
         <dialog class="modal" :class="{ 'modal-open': simulator_model_show }">
-            <div class="modal-box bg-base-300 w-11/12 max-w-6xl p-0">
+            <div class="modal-box w-11/12 max-w-6xl border border-base-content/15 bg-base-100/90 backdrop-blur-md p-0">
                 <GameSimulator v-if="simulator_model_show" :char-build="charBuild" />
             </div>
             <div class="modal-backdrop" @click="simulator_model_show = false" />
         </dialog>
         <dialog class="modal" :class="{ 'modal-open': autobuild_model_show }">
-            <div class="modal-box bg-base-300 w-11/12 max-w-6xl">
+            <div class="modal-box w-11/12 max-w-6xl border border-base-content/15 bg-base-100/90 backdrop-blur-md">
                 <AutoBuild v-if="autobuild_model_show" :update="autobuild_model_show" :char-build="charBuild" :char-id="selectedCharId" :settings="charSettings" @change="newBuild = $event" />
                 <div class="modal-action">
                     <form class="flex justify-end gap-2" method="dialog">
@@ -2775,7 +2884,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             <div class="modal-backdrop" @click="autobuild_model_show = false" />
         </dialog>
         <dialog class="modal" :class="{ 'modal-open': weapon_select_model_show }">
-            <div class="modal-box bg-base-300 w-11/12 max-w-6xl p-0">
+            <div class="modal-box w-11/12 max-w-6xl border border-base-content/15 bg-base-100/90 backdrop-blur-md p-0">
                 <WeaponListView
                     v-if="weapon_select_model_show"
                     :char-build="charBuild"
@@ -2800,7 +2909,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             <div class="modal-backdrop" @click="weapon_select_model_show = false" />
         </dialog>
         <dialog class="modal" :class="{ 'modal-open': monster_select_model_show }">
-            <div class="modal-box bg-base-300 w-11/12 max-w-6xl p-0">
+            <div class="modal-box w-11/12 max-w-6xl border border-base-content/15 bg-base-100/90 backdrop-blur-md p-0">
                 <MonsterListView
                     v-if="monster_select_model_show"
                     :selected-id="charSettings.enemyId"
@@ -2814,9 +2923,9 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             <div class="modal-backdrop" @click="monster_select_model_show = false" />
         </dialog>
         <!-- 配装分享弹窗 -->
-        <DialogModel v-model="share_model_show" @submit="confirmShare" class="bg-base-300">
+        <DialogModel v-model="share_model_show" @submit="confirmShare">
             <div class="space-y-4">
-                <h3 class="text-xl font-bold">{{ $t("char-build.share_build") }}</h3>
+                <SectionHeader no-animate compact kicker="SHARE" :title="$t('char-build.share_build')" />
                 <div>
                     <label class="label" for="share-title">
                         <span class="label-text">{{ $t("char-build.title") }}</span>
@@ -2825,7 +2934,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         id="share-title"
                         v-model="share_title"
                         type="text"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         :placeholder="$t('char-build.enter_title')"
                         maxlength="50"
                     />
@@ -2837,7 +2946,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                     <textarea
                         id="share-desc"
                         v-model="share_desc"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
                         :placeholder="$t('char-build.enter_description')"
                         rows="3"
                         maxlength="2000"
@@ -2858,38 +2967,65 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
         <div v-else data-agent-scope="page" data-agent-page="char-build" class="h-full flex flex-col relative">
             <!-- 背景图 -->
             <div
-                class="inset-0 absolute opacity-40"
-                :style="{
-                backgroundImage: `url(${charBuild.char.bustUrl})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-            }"
+                class="pointer-events-none absolute inset-0 opacity-40"
+                :style="{ backgroundImage: `url(${charBuild.char.bustUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }"
             />
-            <!-- 顶栏（layout 级，无外边距） data-agent-exclude -->
+            <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-base-100/10 via-transparent to-base-100/50" aria-hidden="true" />
+            <!-- 顶栏（layout 级，无外边距）：身份 · 实时结果 · 分组工具栏 -->
             <header
                 data-tour="top-actions"
                 data-agent-exclude="chrome"
-                class="relative z-10 flex-none border-b border-base-content/15 bg-base-100/40 backdrop-blur-sm"
+                class="relative z-10 flex-none border-b border-base-content/15 bg-base-100/55 backdrop-blur-md"
             >
-                <div class="flex min-w-0 items-center gap-2 px-2 py-1.5 sm:px-3">
-                    <div class="flex min-w-0 flex-1 items-center gap-1.5">
-                        <img
-                            v-if="charBuild.char.属性"
-                            :src="LeveledChar.elementUrl(charBuild.char.属性)"
-                            :alt="$t(charBuild.char.属性 + '属性')"
-                            class="h-6 w-3 shrink-0 object-cover"
-                        />
-                        <ImageFallback :src="charBuild.char.url" :alt="gt(selectedChar)" class="size-7 shrink-0 rounded-xs object-cover">
-                            <Icon icon="ri:user-line" class="size-7 opacity-40" />
-                        </ImageFallback>
-                        <h1 class="min-w-0 flex-1 truncate text-sm font-bold leading-none">
-                            {{ $t(selectedChar) || $t("char-build.title") }}
-                        </h1>
-                        <span class="shrink-0 border border-base-content/20 px-1 py-0 font-mono text-[9px] leading-4 tracking-wider text-base-content/50">
-                            LV. <span class="font-orbitron">{{ charSettings.charLevel }}</span>
-                        </span>
+                <span class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-primary/60 via-primary/10 to-transparent" aria-hidden="true" />
+                <div class="flex min-w-0 items-center gap-3 px-2 py-1.5 sm:px-3">
+                    <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                        <div class="relative shrink-0">
+                            <ImageFallback
+                                :src="charBuild.char.url"
+                                :alt="gt(selectedChar)"
+                                class="size-9 rounded-xs border border-base-content/15 object-cover object-top"
+                            >
+                                <Icon icon="ri:user-line" class="size-9 opacity-40" />
+                            </ImageFallback>
+                            <img
+                                v-if="charBuild.char.属性"
+                                :src="LeveledChar.elementUrl(charBuild.char.属性)"
+                                :alt="$t(charBuild.char.属性 + '属性')"
+                                class="absolute -right-1.5 -bottom-1 h-5 w-2.5 object-cover drop-shadow"
+                            />
+                        </div>
+                        <div class="min-w-0">
+                            <h1 class="truncate text-sm leading-tight font-bold">
+                                {{ $t(selectedChar) || $t("char-build.title") }}
+                            </h1>
+                            <div class="mt-0.5 flex items-center gap-1.5">
+                                <span class="border border-base-content/20 px-1 font-mono text-[0.5625em] leading-3.5 tracking-wider text-base-content/55">
+                                    LV.<span class="font-orbitron">{{ charSettings.charLevel }}</span>
+                                </span>
+                                <span
+                                    v-if="transcendEnabled"
+                                    class="border border-primary/40 bg-primary/10 px-1 font-mono text-[0.5625em] leading-3.5 tracking-wider text-primary"
+                                    >TRANSCEND</span
+                                >
+                            </div>
+                        </div>
+                        <div
+                            v-if="headerResult"
+                            data-build-result
+                            class="ml-2 hidden min-w-0 items-center gap-2.5 border-l border-base-content/15 pl-3 md:flex"
+                            :title="$t('char-build.target_function')"
+                        >
+                            <Icon icon="ri:crosshair-2-line" class="size-4 shrink-0 text-primary/70" />
+                            <div class="min-w-0">
+                                <div class="truncate text-[0.625em] leading-tight text-base-content/50">{{ headerResult.label }}</div>
+                                <div class="font-orbitron text-base leading-tight font-bold text-primary">
+                                    {{ headerResult.value ?? "—" }}
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <!-- xs：工具栏限宽 + 横向滚动；sm+：按内容换行。按钮统一方形 icon-only，名称走 title -->
+                    <!-- xs：工具栏限宽 + 横向滚动；sm+：按内容换行。按钮按用途分组，名称走 title -->
                     <div
                         class="flex min-w-0 max-w-[60%] shrink-0 flex-nowrap items-center gap-1 overflow-x-auto sm:max-w-none sm:flex-wrap sm:overflow-visible"
                     >
@@ -2897,7 +3033,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             data-agent="toggle-transcend"
                             data-agent-allow
                             class="btn btn-xs btn-square shrink-0"
-                            :class="transcendEnabled ? 'btn-primary' : 'btn-ghost'"
+                            :class="transcendEnabled ? 'border-primary/50 bg-primary/15 text-primary' : 'btn-ghost'"
                             :title="$t('transcend-build.enabled')"
                             :aria-pressed="transcendEnabled"
                             @click="toggleTranscend"
@@ -2919,6 +3055,33 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         >
                             <Icon icon="ri:question-line" class="size-3.5" />
                         </button>
+                        <span class="mx-1 h-4 w-px shrink-0 bg-base-content/15" aria-hidden="true" />
+                        <button
+                            v-if="['黎瑟', '赛琪'].includes(selectedChar)"
+                            class="btn btn-xs btn-square btn-ghost shrink-0"
+                            :title="$t('char-build.simulator')"
+                            @click="simulator_model_show = true"
+                        >
+                            <Icon icon="ri:game-line" class="size-3.5" />
+                        </button>
+                        <button
+                            class="btn btn-xs btn-square btn-ghost shrink-0"
+                            :title="$t('build-compare.title')"
+                            @click="$router.push('/char-build-compare')"
+                        >
+                            <Icon icon="ri:bar-chart-line" class="size-3.5" />
+                        </button>
+                        <button
+                            data-agent="open-auto-build"
+                            data-agent-allow
+                            class="btn btn-xs shrink-0 gap-1 border-primary/40 text-primary hover:bg-primary/10"
+                            :title="$t('char-build.auto_build')"
+                            @click="autobuild_model_show = true"
+                        >
+                            <Icon icon="ri:robot-2-line" class="size-3.5" />
+                            <span class="hidden xl:inline">{{ $t("char-build.auto_build") }}</span>
+                        </button>
+                        <span class="mx-1 h-4 w-px shrink-0 bg-base-content/15" aria-hidden="true" />
                         <button class="btn btn-xs btn-square btn-ghost shrink-0" :title="$t('char-build.share')" @click="openShareModal">
                             <Icon icon="ri:share-line" class="size-3.5" />
                         </button>
@@ -2930,51 +3093,37 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         >
                             <span class="sr-only">{{ $t("deep-link.open_in_app") }}</span>
                         </OpenInAppButton>
-                        <button
-                            v-if="['黎瑟', '赛琪'].includes(selectedChar)"
-                            class="btn btn-xs btn-square btn-ghost shrink-0"
-                            :title="$t('char-build.simulator')"
-                            @click="simulator_model_show = true"
-                        >
-                            <Icon icon="ri:game-line" class="size-3.5" />
-                        </button>
-                        <button
-                            data-agent="open-auto-build"
-                            data-agent-allow
-                            class="btn btn-xs btn-square btn-secondary shrink-0"
-                            :title="$t('char-build.auto_build')"
-                            @click="autobuild_model_show = true"
-                        >
-                            <Icon icon="ri:robot-2-line" class="size-3.5" />
-                        </button>
-                        <button
-                            class="btn btn-xs btn-square btn-success shrink-0"
-                            :title="$t('build-compare.title')"
-                            @click="$router.push('/char-build-compare')"
-                        >
-                            <Icon icon="ri:bar-chart-line" class="size-3.5" />
+                        <button class="btn btn-xs btn-square btn-ghost shrink-0" :title="$t('char-build.reset_config')" @click="resetConfig">
+                            <Icon icon="ri:refresh-line" class="size-3.5" />
                         </button>
                         <div class="dropdown dropdown-end shrink-0">
                             <div
                                 tabindex="0"
                                 role="button"
-                                class="btn btn-xs btn-square btn-primary shrink-0"
+                                class="btn btn-xs btn-primary shrink-0 gap-1"
                                 :title="$t('char-build.save_project')"
                             >
                                 <Icon icon="ri:save-fill" class="size-3.5" />
+                                <span class="hidden lg:inline">{{ $t("char-build.save_project") }}</span>
                             </div>
                             <div
                                 tabindex="0"
-                                class="dropdown-content z-1 w-80 rounded-xs border border-base-content/15 bg-base-100/85 p-3 shadow-lg backdrop-blur-md sm:w-96"
+                                class="dropdown-content z-1 mt-1 w-80 rounded-xs border border-base-content/15 bg-base-100/90 p-3 shadow-lg backdrop-blur-md sm:w-96"
                             >
-                                <div class="space-y-2">
-                                    <ul v-if="charProject.projects.length > 0" class="max-h-[60vh] overflow-y-auto">
+                                <div class="space-y-3">
+                                    <SectionHeader no-animate compact kicker="PROJECTS" :title="$t('char-build.save_project')" />
+                                    <ul v-if="charProject.projects.length > 0" class="max-h-[60vh] space-y-1 overflow-y-auto">
                                         <li
                                             v-for="(project, index) in charProject.projects"
                                             :key="project.name"
-                                            class="flex items-center gap-2 rounded-xs p-2 transition-colors duration-150"
-                                            :class="{ 'bg-primary/10': project.name === charProject.selected }"
+                                            class="group relative flex items-center gap-2 rounded-xs border px-2.5 py-1.5 transition-colors duration-150"
+                                            :class="project.name === charProject.selected ? 'border-primary/40 bg-primary/10' : 'border-base-content/10 bg-base-content/3 hover:border-primary/30'"
                                         >
+                                            <span
+                                                class="font-orbitron w-5 shrink-0 text-[0.6875em]"
+                                                :class="project.name === charProject.selected ? 'text-primary' : 'text-base-content/35'"
+                                                >{{ String(index + 1).padStart(2, "0") }}</span
+                                            >
                                             <input
                                                 v-if="editingProjectIndex === index"
                                                 :id="`char-project-name-input-${index}`"
@@ -2986,7 +3135,8 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                             />
                                             <span
                                                 v-else
-                                                class="font-medium text-sm link link-primary link-hover"
+                                                class="min-w-0 cursor-pointer truncate text-sm font-medium transition-colors duration-150 hover:text-primary"
+                                                :class="{ 'text-primary': project.name === charProject.selected }"
                                                 :title="$t('char-build.click_to_load')"
                                                 @click="loadConfigByIndex(index)"
                                             >
@@ -2997,44 +3147,45 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                                 :title="$t('char-build.rename')"
                                                 @click="renameProject(index)"
                                             >
-                                                <Icon icon="ri:pencil-fill" class="h-4 w-4" />
+                                                <Icon icon="ri:pencil-fill" class="size-3.5" />
                                             </div>
                                             <div
                                                 class="btn btn-xs btn-ghost btn-square border-0"
                                                 :title="$t('char-build.save')"
                                                 @click="saveConfig(index)"
                                             >
-                                                <Icon icon="ri:save-fill" class="h-4 w-4" />
+                                                <Icon icon="ri:save-fill" class="size-3.5" />
                                             </div>
                                             <div
-                                                class="btn btn-xs btn-ghost btn-square border-0"
+                                                class="btn btn-xs btn-ghost btn-square border-0 hover:text-error"
                                                 :title="$t('common.delete')"
                                                 @click="deleteProject(index)"
                                             >
-                                                <Icon icon="ri:delete-bin-2-fill" class="h-4 w-4" />
+                                                <Icon icon="ri:delete-bin-2-fill" class="size-3.5" />
                                             </div>
                                         </li>
                                     </ul>
-                                    <div v-else class="text-sm opacity-70">
+                                    <div
+                                        v-else
+                                        class="flex items-center gap-2 rounded-xs border border-dashed border-base-content/15 px-3 py-2.5 text-xs text-base-content/50"
+                                    >
+                                        <Icon icon="ri:save-fill" class="size-4 shrink-0 opacity-50" />
                                         {{ $t("char-build.no_saved_projects") }}
                                     </div>
-                                    <div class="flex flex-wrap gap-2">
+                                    <div class="flex flex-wrap gap-2 border-t border-base-content/10 pt-3">
                                         <button class="btn btn-primary btn-sm flex-1 min-w-20" @click="addProject()">
                                             {{ $t("char-build.new_project") }}
                                         </button>
-                                        <button class="btn btn-outline btn-sm flex-1 min-w-20" @click="copyBuildToClipboard()">
+                                        <button class="btn btn-sm flex-1 min-w-20" @click="copyBuildToClipboard()">
                                             {{ $t("char-build.copy_to_clipboard") }}
                                         </button>
-                                        <button class="btn btn-outline btn-sm flex-1 min-w-20" @click="importBuildFromClipboard()">
+                                        <button class="btn btn-sm flex-1 min-w-20" @click="importBuildFromClipboard()">
                                             {{ $t("char-build.import_from_clipboard") }}
                                         </button>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <button class="btn btn-xs btn-square btn-ghost shrink-0" :title="$t('char-build.reset_config')" @click="resetConfig">
-                            <Icon icon="ri:refresh-line" class="size-3.5" />
-                        </button>
                     </div>
                 </div>
             </header>
@@ -3043,6 +3194,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                 :class="targetDock === 'right' ? 'lg:grid lg:grid-rows-[minmax(0,1fr)]' : 'sm:flex-row'"
                 :style="targetGridStyle"
                 :data-char-layout="targetDock === 'right' ? 'three-column' : 'two-column'"
+                @scroll.capture.passive="onMainScroll"
             >
                 <!-- 侧边栏 -->
                 <ScrollArea
@@ -3059,26 +3211,16 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         <div
                             v-if="leftTabKey === 'main:char'"
                             data-char-tab-panel="main-char"
-                            class="rounded-xs border border-base-content/10 bg-base-100/70 backdrop-blur-sm shadow-sm p-3 space-y-3"
+                            class="rounded-xs border border-base-content/10 bg-base-100/60 backdrop-blur-sm shadow-sm p-3 space-y-3"
                         >
-                            <SectionHeader :title="$t(selectedChar) || $t('char-build.title')" no-animate compact>
+                            <SectionHeader kicker="CHARACTER" :title="$t(selectedChar) || $t('char-build.title')" no-animate compact>
                                 <template #trailing>
-                                    <span class="font-orbitron text-sm font-semibold text-primary tabular-nums"
-                                        >Lv. {{ charSettings.charLevel }}</span
-                                    >
+                                    <span class="font-orbitron text-sm font-semibold text-primary">Lv. {{ charSettings.charLevel }}</span>
                                 </template>
                             </SectionHeader>
-                            <div class="flex items-center gap-2 text-sm p-1">
-                                <div class="flex-1">
-                                    <input
-                                        v-model.number="charSettings.charLevel"
-                                        type="range"
-                                        class="range range-primary range-xs w-full"
-                                        min="1"
-                                        max="80"
-                                        step="1"
-                                    />
-                                </div>
+                            <div class="flex items-center gap-3 px-1">
+                                <span class="w-10 shrink-0 font-mono text-[0.625em] tracking-[0.2em] text-base-content/40 uppercase">LV</span>
+                                <input v-model.number="charSettings.charLevel" type="range" class="range range-primary range-xs flex-1" min="1" max="80" step="1" />
                             </div>
                             <!-- 词条：collapse-content 自带 overflow: clip，会裁掉高亮行的 outline/阴影；用 overflow-clip-margin 外扩裁剪边界（负 margin 会让透明盒压住上方滑条与下方箭头的点击区） -->
                             <div class="collapse p-1" :class="{ 'collapse-open': charDetailExpend }">
@@ -3086,12 +3228,15 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                     <BuildAttrPanel :attributes="attributes" :char-build="charBuild" :resonance-gain="charSettings.resonanceGain" :source-names="sourceSideNames" />
                                 </div>
                             </div>
-                            <div
-                                class="flex justify-center items-center cursor-pointer p-2 hover:bg-base-100/60 transition-all duration-200"
+                            <button
+                                type="button"
+                                class="flex w-full cursor-pointer items-center justify-center gap-1 rounded-xs border border-dashed border-base-content/15 py-1 text-[0.6875em] text-base-content/50 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
+                                :aria-expanded="charDetailExpend"
                                 @click="charDetailExpend = !charDetailExpend"
                             >
-                                <Icon icon="radix-icons:chevron-down" :class="{ 'rotate-180': charDetailExpend }" />
-                            </div>
+                                {{ charDetailExpend ? $t("view.collapse") : $t("view.expand") }}
+                                <Icon icon="ri:arrow-down-s-line" class="size-4 transition-transform duration-200" :class="{ 'rotate-180': charDetailExpend }" />
+                            </button>
                             <!-- 技能选择 -->
                             <div data-tour="skill-select">
                                 <SkillTabs
@@ -3100,18 +3245,17 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                     @select="charSettings.baseName = $event"
                                 />
                             </div>
-                            <div v-if="selectedSkillLevelIndex !== -1" class="flex items-center gap-4 text-sm p-1">
-                                <div class="flex-1">
-                                    <input
-                                        v-model.number="currentSkillLevel"
-                                        type="range"
-                                        class="range range-primary range-xs w-full"
-                                        :min="CHAR_SKILL_LEVEL_MIN"
-                                        :max="SKILL_LEVEL_UI_MAX"
-                                        step="1"
-                                    />
-                                </div>
-                                <div class="flex-none">Lv. {{ currentSkillLevel }}</div>
+                            <div v-if="selectedSkillLevelIndex !== -1" class="flex items-center gap-3 px-1">
+                                <span class="w-10 shrink-0 font-mono text-[0.625em] tracking-[0.2em] text-base-content/40 uppercase">SKILL</span>
+                                <input
+                                    v-model.number="currentSkillLevel"
+                                    type="range"
+                                    class="range range-primary range-xs flex-1"
+                                    :min="CHAR_SKILL_LEVEL_MIN"
+                                    :max="SKILL_LEVEL_UI_MAX"
+                                    step="1"
+                                />
+                                <span class="min-w-12 shrink-0 text-right font-orbitron text-[0.8125em] font-semibold whitespace-nowrap text-primary">Lv. {{ currentSkillLevel }}</span>
                             </div>
                             <SkillFields
                                 :skill="charBuild.selectedSkill"
@@ -3135,12 +3279,12 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         <div
                             v-else-if="leftTabKey === 'main:melee'"
                             data-char-tab-panel="main-melee"
-                            class="rounded-xs border border-dashed border-base-content/25 bg-base-100/40 backdrop-blur-sm shadow-sm p-3 space-y-3"
+                            class="rounded-xs border border-dashed border-base-content/25 bg-base-100/50 backdrop-blur-sm p-3 space-y-3"
                         >
                             <SectionHeader no-animate compact>
                                 <template #title>
                                     <div
-                                        class="flex min-w-0 cursor-pointer items-center gap-1.5 text-[17px] font-semibold text-base-content/70 transition-colors duration-150 hover:text-primary"
+                                        class="flex min-w-0 cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content/70 transition-colors duration-150 hover:text-primary"
                                         :title="$t('char-build.equip_weapon', { slot: $t('近战') })"
                                         @click="openWeaponSelectForSlot('近战')"
                                     >
@@ -3149,7 +3293,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                     </div>
                                 </template>
                             </SectionHeader>
-                            <p class="text-xs text-base-content/50">{{ $t("char-build.weapon_slot_empty_desc") }}</p>
+                            <p class="flex items-start gap-2 text-xs text-base-content/50"><Icon icon="ri:sword-line" class="mt-0.5 size-3.5 shrink-0 opacity-60" />{{ $t("char-build.weapon_slot_empty_desc") }}</p>
                         </div>
                         <WeaponTab
                             v-if="leftTabKey === 'main:ranged' && !rangedWeaponEmpty"
@@ -3164,12 +3308,12 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         <div
                             v-else-if="leftTabKey === 'main:ranged'"
                             data-char-tab-panel="main-ranged"
-                            class="rounded-xs border border-dashed border-base-content/25 bg-base-100/40 backdrop-blur-sm shadow-sm p-3 space-y-3"
+                            class="rounded-xs border border-dashed border-base-content/25 bg-base-100/50 backdrop-blur-sm p-3 space-y-3"
                         >
                             <SectionHeader no-animate compact>
                                 <template #title>
                                     <div
-                                        class="flex min-w-0 cursor-pointer items-center gap-1.5 text-[17px] font-semibold text-base-content/70 transition-colors duration-150 hover:text-primary"
+                                        class="flex min-w-0 cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content/70 transition-colors duration-150 hover:text-primary"
                                         :title="$t('char-build.equip_weapon', { slot: $t('远程') })"
                                         @click="openWeaponSelectForSlot('远程')"
                                     >
@@ -3178,7 +3322,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                     </div>
                                 </template>
                             </SectionHeader>
-                            <p class="text-xs text-base-content/50">{{ $t("char-build.weapon_slot_empty_desc") }}</p>
+                            <p class="flex items-start gap-2 text-xs text-base-content/50"><Icon icon="ri:sword-line" class="mt-0.5 size-3.5 shrink-0 opacity-60" />{{ $t("char-build.weapon_slot_empty_desc") }}</p>
                         </div>
                         <WeaponTab
                             v-if="leftTabKey === 'main:skillweapon' && !skillWeaponInheritBaseEmpty"
@@ -3191,12 +3335,12 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         <div
                             v-else-if="leftTabKey === 'main:skillweapon'"
                             data-char-tab-panel="main-skillweapon"
-                            class="rounded-xs border border-dashed border-base-content/25 bg-base-100/40 backdrop-blur-sm shadow-sm p-3 space-y-3"
+                            class="rounded-xs border border-dashed border-base-content/25 bg-base-100/50 backdrop-blur-sm p-3 space-y-3"
                         >
                             <SectionHeader no-animate compact>
                                 <template #title>
                                     <div
-                                        class="flex min-w-0 cursor-pointer items-center gap-1.5 text-[17px] font-semibold text-base-content/70 transition-colors duration-150 hover:text-primary"
+                                        class="flex min-w-0 cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content/70 transition-colors duration-150 hover:text-primary"
                                         :title="
                                         charBuild.skillWeapon?.inherit
                                             ? $t('char-build.equip_weapon', {
@@ -3219,7 +3363,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                     </div>
                                 </template>
                             </SectionHeader>
-                            <p class="text-xs text-base-content/50">{{ $t("char-build.skill_weapon_empty_desc") }}</p>
+                            <p class="flex items-start gap-2 text-xs text-base-content/50"><Icon icon="ri:sword-line" class="mt-0.5 size-3.5 shrink-0 opacity-60" />{{ $t("char-build.skill_weapon_empty_desc") }}</p>
                         </div>
 
                         <!-- 主控额外精通（替代页签行尾的加号圆钮） -->
@@ -3313,7 +3457,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             data-tour="target-function"
                             data-agent="target-function"
                             :data-target-dock="targetDock"
-                            class="flex w-full cursor-pointer items-center justify-between rounded-xs border border-dashed border-base-content/25 bg-base-100/40 px-3 py-2 text-left text-sm text-base-content/60 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
+                            class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xs border border-dashed border-base-content/25 bg-base-100/50 px-3 py-2 text-left text-sm text-base-content/60 backdrop-blur-sm transition-colors duration-150 hover:border-primary/40 hover:text-primary"
                             @click="recallTargetCard"
                         >
                             <span class="truncate">
@@ -3334,182 +3478,164 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                     class="flex-none min-w-0"
                     :class="targetDock === 'right' ? '' : 'sm:flex-1'"
                 >
-                    <div class="p-2 space-y-4">
-                        <!-- 配装分享 -->
-                        <CollapsibleSection
-                            number="01"
-                            kicker="SHARE"
-                            :title="$t('char-build.share_build')"
-                            :is-open="!collapsedSections.share"
-                            lazy
-                            @toggle="toggleSection('share')"
+                    <div class="space-y-3 p-2 pb-6">
+                        <!-- 章节导航：按功能分组的跳转条（吸顶），点击展开并定位章节 -->
+                        <nav
+                            ref="sectionNavRef"
+                            data-section-nav
+                            :aria-label="$t('char-build.section_nav')"
+                            class="sticky top-0 z-20 -mx-2 -mt-2 flex items-center gap-1 overflow-x-auto border-b border-base-content/10 bg-base-100/70 px-2 py-1.5 backdrop-blur-md scrollbar-none"
                         >
-                            <DOBBuildShow
-                                :charId="charBuild.char.id"
-                                ref="buildShow"
-                                @use-build="applyLoadedSettings"
-                            />
-                        </CollapsibleSection>
-                        <!-- 角色详情 -->
+                            <template v-for="(group, groupIndex) in sectionGroups" :key="group.key">
+                                <span v-if="groupIndex > 0" class="mx-1 h-4 w-px shrink-0 bg-base-content/15" aria-hidden="true" />
+                                <span class="mr-0.5 shrink-0 font-mono text-[0.5625em] tracking-[0.2em] text-base-content/35 uppercase">{{ group.kicker }}</span>
+                                <button
+                                    v-for="item in group.items"
+                                    :key="item.key"
+                                    type="button"
+                                    class="btn btn-xs shrink-0 gap-1 whitespace-nowrap"
+                                    :class="activeSection === item.key ? 'border-primary/60 bg-primary/10 text-primary' : collapsedSections[item.key] ? 'border-transparent text-base-content/40' : 'border-transparent'"
+                                    :aria-current="activeSection === item.key ? 'true' : undefined"
+                                    @click="jumpToSection(item.key)"
+                                >
+                                    <span class="font-orbitron text-[0.625em] opacity-60">{{ sectionNumbers[item.key] }}</span>
+                                    {{ item.label }}
+                                    <span v-if="item.badge" class="font-orbitron text-[0.625em] text-primary">{{ item.badge }}</span>
+                                </button>
+                            </template>
+                        </nav>
+                        <div class="flex items-center gap-2.5 px-1 pt-1" data-section-group="build">
+                            <span class="font-mono text-[0.625em] tracking-[0.3em] text-primary uppercase">BUILD</span>
+                            <span class="text-xs font-semibold text-base-content/70">{{ $t("char-build.group_build") }}</span>
+                            <span class="h-px flex-1 bg-linear-to-r from-base-content/15 to-transparent" aria-hidden="true" />
+                        </div>
+                        <!-- 基本设置卡片：我方 / 敌方两栏 + 背水昂扬曲线 -->
                         <CollapsibleSection
-                            number="02"
-                            kicker="PROFILE"
-                            :title="$t('dna-role-detail.title')"
-                            :is-open="!collapsedSections.detail"
-                            lazy
-                            @toggle="toggleSection('detail')"
-                        >
-                            <div class="space-y-2">
-                                <CharTraceShow :char="charBuild.char" />
-                                <CharSkillShow :char="charBuild.char" />
-                                <CharCalamityWeaponShow :weapons="calamityWeaponCandidates" />
-                            </div>
-                        </CollapsibleSection>
-                        <!-- 基本设置卡片 -->
-                        <CollapsibleSection
-                            number="03"
+                            data-section="basic"
+                            class="scroll-mt-14"
+                            :number="sectionNumbers.basic"
                             kicker="SETTINGS"
                             :title="$t('char-build.basic_settings')"
                             :is-open="!collapsedSections.basic"
                             lazy
                             @toggle="toggleSection('basic')"
                         >
-                            <div class="flex flex-col gap-3 mt-2">
-                                <div class="flex flex-col gap-2.5 rounded-xs border border-base-content/10 bg-base-200/40 p-2.5">
-                                    <div class="flex items-center gap-3">
-                                        <span class="text-[13px] font-semibold text-base-content/80">
-                                            {{ $t("char-build.side_ally") }}
-                                        </span>
+                            <div class="grid gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                                <div class="flex flex-col gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-3">
+                                    <div class="flex items-center gap-2">
+                                        <span class="h-3 w-0.75 bg-primary" aria-hidden="true" />
+                                        <span class="text-sm font-semibold text-base-content/85">{{ $t("char-build.side_ally") }}</span>
+                                        <span class="font-mono text-[0.625em] tracking-[0.2em] text-base-content/35 uppercase">ALLY</span>
                                     </div>
-                                    <div class="flex flex-wrap items-start gap-x-4 gap-y-2.5">
-                                        <div>
-                                            <div class="px-2 text-xs text-gray-400 mb-1">
-                                                {{ $t("char-build.hp_percent") }}
-                                            </div>
-                                            <Select
-                                                v-model="charSettings.hpPercent"
-                                                variant="chip"
-                                                class="w-32 min-w-0"
-                                                @change="updateCharBuild"
-                                            >
-                                                <SelectItem v-for="hp in hpPercentOptions" :key="hp" :value="hp / 100">
-                                                    {{ hp }}%
-                                                </SelectItem>
+                                    <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
+                                        <label class="flex flex-col gap-1">
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.hp_percent") }}</span>
+                                            <Select v-model="charSettings.hpPercent" variant="chip" class="w-32 min-w-0" @change="updateCharBuild">
+                                                <SelectItem v-for="hp in hpPercentOptions" :key="hp" :value="hp / 100">{{ hp }}%</SelectItem>
                                             </Select>
-                                        </div>
-                                        <div>
-                                            <div class="px-2 text-xs text-gray-400 mb-1">
-                                                {{ $t("char-build.resonance_gain") }}
-                                            </div>
-                                            <Select
-                                                v-model="charSettings.resonanceGain"
-                                                variant="chip"
-                                                class="w-32 min-w-0"
-                                                @change="updateCharBuild"
-                                            >
-                                                <SelectItem v-for="rg in resonanceGainOptions" :key="rg" :value="rg">
-                                                    {{ rg * 100 }}%
-                                                </SelectItem>
+                                        </label>
+                                        <label class="flex flex-col gap-1">
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.resonance_gain") }}</span>
+                                            <Select v-model="charSettings.resonanceGain" variant="chip" class="w-32 min-w-0" @change="updateCharBuild">
+                                                <SelectItem v-for="rg in resonanceGainOptions" :key="rg" :value="rg">{{ rg * 100 }}%</SelectItem>
                                             </Select>
-                                        </div>
+                                        </label>
                                     </div>
                                 </div>
 
-                                <div class="flex flex-col gap-2.5 rounded-xs border border-base-content/10 bg-base-200/40 p-2.5">
-                                    <div class="flex items-center gap-3">
-                                        <span class="text-[13px] font-semibold text-base-content/80">
-                                            {{ $t("char-build.side_enemy") }}
-                                        </span>
+                                <div class="flex flex-col gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-3">
+                                    <div class="flex items-center gap-2">
+                                        <span class="h-3 w-0.75 bg-error/80" aria-hidden="true" />
+                                        <span class="text-sm font-semibold text-base-content/85">{{ $t("char-build.side_enemy") }}</span>
+                                        <span class="font-mono text-[0.625em] tracking-[0.2em] text-base-content/35 uppercase">ENEMY</span>
                                     </div>
-                                    <div class="flex flex-wrap items-start gap-x-4 gap-y-2.5">
-                                        <div>
-                                            <div class="px-2 text-xs text-gray-400 mb-1">
-                                                {{ $t("char-build.enemy") }}
-                                            </div>
+                                    <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
+                                        <div class="flex flex-col gap-1">
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.enemy") }}</span>
                                             <button
                                                 type="button"
-                                                class="inline-flex w-32 min-w-0 cursor-pointer items-center justify-between gap-1.5 appearance-none rounded-xs border border-base-content/5 bg-base-content/5 px-2 py-1.5 text-xs backdrop-blur-xs transition-colors duration-150 hover:bg-base-content/10"
+                                                class="inline-flex w-36 min-w-0 cursor-pointer items-center justify-between gap-1.5 appearance-none rounded-xs border border-base-content/5 bg-base-content/5 px-2 py-1.5 text-xs backdrop-blur-xs transition-colors duration-150 hover:border-primary/40 hover:bg-base-content/10"
                                                 @click="monster_select_model_show = true"
                                             >
                                                 <span class="min-w-0 truncate text-left">{{ gt(enemyName) }}</span>
-                                                <Icon icon="radix-icons:chevron-down" class="size-3.5 shrink-0 opacity-40" />
+                                                <Icon icon="ri:exchange-line" class="size-3.5 shrink-0 text-primary/70" />
                                             </button>
                                         </div>
-                                        <div>
-                                            <div class="px-2 text-xs text-gray-400 mb-1">
-                                                {{ $t("char-build.enemy_resistance") }}
-                                            </div>
-                                            <Select
-                                                v-model="charSettings.enemyResistance"
-                                                variant="chip"
-                                                class="w-32 min-w-0"
-                                                @change="updateCharBuild"
-                                            >
-                                                <SelectItem v-for="res in enemyResistanceOptions" :key="res" :value="res">
-                                                    {{ res * 100 }}%
-                                                </SelectItem>
+                                        <label class="flex flex-col gap-1">
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.enemy_resistance") }}</span>
+                                            <Select v-model="charSettings.enemyResistance" variant="chip" class="w-28 min-w-0" @change="updateCharBuild">
+                                                <SelectItem v-for="res in enemyResistanceOptions" :key="res" :value="res">{{ res * 100 }}%</SelectItem>
                                             </Select>
-                                        </div>
-                                        <div>
-                                            <div class="px-2 text-xs text-gray-400 mb-1">
-                                                {{ $t("char-build.enemy_level") }}
-                                            </div>
-                                            <Select
-                                                v-model="charSettings.enemyLevel"
-                                                variant="chip"
-                                                class="w-32 min-w-0"
-                                                @change="updateCharBuild"
-                                            >
+                                        </label>
+                                        <label class="flex flex-col gap-1">
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.enemy_level") }}</span>
+                                            <Select v-model="charSettings.enemyLevel" variant="chip" class="w-24 min-w-0" @change="updateCharBuild">
                                                 <SelectItem v-for="lv in enemyLevelOptions" :key="lv" :value="lv">{{ lv }}</SelectItem>
                                             </Select>
-                                        </div>
-                                        <div>
-                                            <div class="px-2 text-xs text-gray-400 mb-1">
-                                                {{ $t("失衡") }}
-                                            </div>
-                                            <div class="p-0.5">
-                                                <input v-model="charSettings.imbalance" type="checkbox" class="toggle toggle-secondary" />
-                                            </div>
-                                        </div>
+                                        </label>
+                                        <label class="flex cursor-pointer flex-col gap-1">
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("失衡") }}</span>
+                                            <span class="flex h-7.5 items-center">
+                                                <input v-model="charSettings.imbalance" type="checkbox" class="toggle toggle-primary toggle-sm" />
+                                            </span>
+                                        </label>
                                     </div>
-                                    <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t border-base-content/10 pt-2.5">
-                                        <span class="flex items-baseline gap-1.5">
-                                            <span class="text-[11px] font-semibold text-base-content/45">{{ $t("生命") }}</span>
-                                            <span
-                                                class="font-orbitron text-[11px] font-bold tabular-nums text-primary"
-                                                :title="`${charBuild.enemy.hp}`"
-                                            >
-                                                {{ formatBigNumber(charBuild.enemy.hp) }}
-                                            </span>
-                                        </span>
-                                        <span class="flex items-baseline gap-1.5">
-                                            <span class="text-[11px] font-semibold text-base-content/45">{{ $t("防御") }}</span>
-                                            <span class="font-orbitron text-[11px] font-bold tabular-nums text-primary">
-                                                {{ charBuild.enemy.def }}
-                                            </span>
-                                        </span>
-                                        <span class="flex items-baseline gap-1.5">
-                                            <span class="text-[11px] font-semibold text-base-content/45">{{ $t("护盾") }}</span>
-                                            <span
-                                                class="font-orbitron text-[11px] font-bold tabular-nums text-primary"
-                                                :title="`${charBuild.enemy.es || 0}`"
-                                            >
-                                                {{ formatBigNumber(charBuild.enemy.es || 0) }}
-                                            </span>
-                                        </span>
+                                    <div class="grid grid-cols-3 gap-2 border-t border-base-content/10 pt-3">
+                                        <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5">
+                                            <span class="text-[0.6875em] text-base-content/55">{{ $t("生命") }}</span>
+                                            <span class="font-orbitron text-[0.8125em] font-semibold text-primary" :title="`${charBuild.enemy.hp}`">{{ formatBigNumber(charBuild.enemy.hp) }}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5">
+                                            <span class="text-[0.6875em] text-base-content/55">{{ $t("防御") }}</span>
+                                            <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ charBuild.enemy.def }}</span>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5">
+                                            <span class="text-[0.6875em] text-base-content/55">{{ $t("护盾") }}</span>
+                                            <span class="font-orbitron text-[0.8125em] font-semibold text-primary" :title="`${charBuild.enemy.es || 0}`">{{ formatBigNumber(charBuild.enemy.es || 0) }}</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                            <div class="mt-4">
-                                <CharHPCurve :desperate="attributes.背水" :boost="attributes.昂扬" />
-                                <CharHPCurveConv :desperate="attributes.背水" :boost="attributes.昂扬" />
+                            <div class="mt-3 rounded-xs border border-base-content/10 bg-base-content/3">
+                                <button
+                                    type="button"
+                                    class="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors duration-150 hover:bg-primary/5"
+                                    :disabled="hasHpCurveBonus"
+                                    @click="hpCurveManualOpen = !hpCurveManualOpen"
+                                >
+                                    <Icon icon="ri:line-chart-line" class="size-4 shrink-0 text-primary/80" />
+                                    <span class="text-sm font-semibold text-base-content/85">{{ $t("char-build.hp_curve") }}</span>
+                                    <span class="flex items-baseline gap-1 text-[0.6875em] text-base-content/50">
+                                        {{ $t("背水") }}<span class="font-orbitron text-primary">{{ +(attributes.背水 * 100).toFixed(1) }}%</span>
+                                    </span>
+                                    <span class="flex items-baseline gap-1 text-[0.6875em] text-base-content/50">
+                                        {{ $t("昂扬") }}<span class="font-orbitron text-primary">{{ +(attributes.昂扬 * 100).toFixed(1) }}%</span>
+                                    </span>
+                                    <span v-if="!hasHpCurveBonus" class="ml-auto flex items-center gap-1 text-[0.6875em] text-base-content/45">
+                                        <span class="hidden lg:inline">{{ $t("char-build.hp_curve_inactive") }}</span>
+                                        <span class="text-primary">{{ hpCurveOpen ? $t("view.collapse") : $t("view.expand") }}</span>
+                                        <Icon icon="ri:arrow-down-s-line" class="size-4 transition-transform duration-200" :class="{ 'rotate-180': hpCurveOpen }" />
+                                    </span>
+                                </button>
+                                <div v-if="hpCurveOpen" class="grid gap-2 border-t border-base-content/10 p-2 2xl:grid-cols-2">
+                                    <CharHPCurve
+                                        :desperate="attributes.背水"
+                                        :boost="attributes.昂扬"
+                                        :hp-percent="charSettings.hpPercent"
+                                        :height="300"
+                                        @update:hp-percent="setHpPercentFromChart"
+                                    />
+                                    <CharHPCurveConv :desperate="attributes.背水" :boost="attributes.昂扬" :height="300" />
+                                </div>
                             </div>
                         </CollapsibleSection>
 
                         <!-- MOD配置区域：一个编辑器服务全部上下文，槽位 / 构筑 / 变体 / 导入导出都随左栏页签切换（主控四类槽位 + 协战角色与单武器） -->
                         <CollapsibleSection
+                            data-section="mods"
+                            class="scroll-mt-14"
                             data-tour="char-mods"
-                            number="04"
+                            :number="sectionNumbers.mods"
                             kicker="MODS"
                             :title="modSectionTitle"
                             :badge="$t('char-build.mod_count', { count: modPolset.length })"
@@ -3543,8 +3669,9 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 />
                                 <p
                                     v-else
-                                    class="rounded-xs border border-dashed border-base-content/15 px-3 py-2.5 text-xs text-base-content/50"
+                                    class="flex items-center gap-2 rounded-xs border border-dashed border-base-content/15 px-3 py-2.5 text-xs text-base-content/50"
                                 >
+                                    <Icon icon="ri:information-line" class="size-4 shrink-0 opacity-60" />
                                     {{ modEditorHint }}
                                 </p>
                             </div>
@@ -3552,9 +3679,11 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
 
                         <!-- 升华装备（头部 toggle 开启时才渲染；关闭即隐藏且不参与计算） -->
                         <CollapsibleSection
+                            data-section="transcendGear"
+                            class="scroll-mt-14"
                             v-if="transcendEnabled"
                             data-transcend-section="gear"
-                            number="05"
+                            :number="sectionNumbers.transcendGear"
                             kicker="GEAR"
                             :title="$t('transcend-build.section_gear')"
                             :is-open="!collapsedSections.transcendGear"
@@ -3576,9 +3705,11 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
 
                         <!-- 升华天赋（仅主控生效） -->
                         <CollapsibleSection
+                            data-section="transcendTalent"
+                            class="scroll-mt-14"
                             v-if="transcendEnabled"
                             data-transcend-section="talent"
-                            number="06"
+                            :number="sectionNumbers.transcendTalent"
                             kicker="TALENT"
                             :title="$t('transcend-build.section_talent')"
                             :is-open="!collapsedSections.transcendTalent"
@@ -3598,8 +3729,10 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
 
                         <!-- MODBUFF列表 -->
                         <CollapsibleSection
+                            data-section="effects"
+                            class="scroll-mt-14"
                             v-if="charBuild.modsWithWeapons.some(v => v.buff) || gearEffectConditions.length"
-                            number="07"
+                            :number="sectionNumbers.effects"
                             kicker="EFFECTS"
                             :title="$t('char-build.special_effect_config')"
                             :badge="charBuild.modsWithWeapons.filter(v => v.buff).length + gearEffectConditions.length"
@@ -3623,7 +3756,9 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
 
                         <!-- BUFF列表 -->
                         <CollapsibleSection
-                            number="08"
+                            data-section="buffs"
+                            class="scroll-mt-14"
+                            :number="sectionNumbers.buffs"
                             kicker="BUFFS"
                             :title="$t('char-build.buff_list')"
                             :badge="selectedBuffs.length"
@@ -3662,9 +3797,16 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </template>
                         </CollapsibleSection>
 
+                        <div class="flex items-center gap-2.5 px-1 pt-1" data-section-group="analysis">
+                            <span class="font-mono text-[0.625em] tracking-[0.3em] text-primary uppercase">ANALYSIS</span>
+                            <span class="text-xs font-semibold text-base-content/70">{{ $t("char-build.group_analysis") }}</span>
+                            <span class="h-px flex-1 bg-linear-to-r from-base-content/15 to-transparent" aria-hidden="true" />
+                        </div>
                         <!-- 动作序列 -->
                         <CollapsibleSection
-                            number="09"
+                            data-section="actions"
+                            class="scroll-mt-14"
+                            :number="sectionNumbers.actions"
                             kicker="ACTIONS"
                             :title="$t('char-build.actions')"
                             :is-open="!collapsedSections.actions"
@@ -3678,7 +3820,9 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
 
                         <!-- 装配预览 -->
                         <CollapsibleSection
-                            number="10"
+                            data-section="preview"
+                            class="scroll-mt-14"
+                            :number="sectionNumbers.preview"
                             kicker="LOADOUT"
                             :title="$t('char-build.equipment_preview')"
                             :is-open="!collapsedSections.preview"
@@ -3695,9 +3839,51 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </template>
                         </CollapsibleSection>
 
+                        <div class="flex items-center gap-2.5 px-1 pt-1" data-section-group="reference">
+                            <span class="font-mono text-[0.625em] tracking-[0.3em] text-primary uppercase">REFERENCE</span>
+                            <span class="text-xs font-semibold text-base-content/70">{{ $t("char-build.group_reference") }}</span>
+                            <span class="h-px flex-1 bg-linear-to-r from-base-content/15 to-transparent" aria-hidden="true" />
+                        </div>
+                        <!-- 配装分享 -->
+                        <CollapsibleSection
+                            data-section="share"
+                            class="scroll-mt-14"
+                            :number="sectionNumbers.share"
+                            kicker="SHARE"
+                            :title="$t('char-build.share_build')"
+                            :is-open="!collapsedSections.share"
+                            lazy
+                            @toggle="toggleSection('share')"
+                        >
+                            <DOBBuildShow
+                                :charId="charBuild.char.id"
+                                ref="buildShow"
+                                @use-build="applyLoadedSettings"
+                            />
+                        </CollapsibleSection>
+                        <!-- 角色详情 -->
+                        <CollapsibleSection
+                            data-section="detail"
+                            class="scroll-mt-14"
+                            :number="sectionNumbers.detail"
+                            kicker="PROFILE"
+                            :title="$t('dna-role-detail.title')"
+                            :is-open="!collapsedSections.detail"
+                            lazy
+                            @toggle="toggleSection('detail')"
+                        >
+                            <div class="space-y-2">
+                                <CharTraceShow :char="charBuild.char" />
+                                <CharSkillShow :char="charBuild.char" />
+                                <CharCalamityWeaponShow :weapons="calamityWeaponCandidates" />
+                            </div>
+                        </CollapsibleSection>
+
                         <!-- 评论 -->
                         <CollapsibleSection
-                            number="11"
+                            data-section="comments"
+                            class="scroll-mt-14"
+                            :number="sectionNumbers.comments"
                             kicker="COMMENTS"
                             :title="$t('comment-section.comment')"
                             :badge="buildCommentCount"

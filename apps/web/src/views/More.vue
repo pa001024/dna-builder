@@ -744,7 +744,7 @@ onBeforeUnmount(() => {
                 <input
                     :value="customColorState.hex"
                     type="text"
-                    class="w-36 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content text-center outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
+                    class="w-36 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content text-center outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
                     @input="onCustomHexInput"
                 />
                 <!-- 预览：OKLCH 派生后的磁贴渐变 -->

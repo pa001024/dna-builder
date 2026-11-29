@@ -101,15 +101,15 @@ function reset(): void {
 
 <template>
     <div class="space-y-3">
-        <div v-if="!canCalculate" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-[11px] leading-relaxed text-base-content/55">
+        <div v-if="!canCalculate" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-[0.6875em] leading-relaxed text-base-content/55">
             {{ $t("db-transcendence.gear.calc_plan4_note") }}
         </div>
         <template v-else>
             <div class="grid gap-3 sm:grid-cols-2">
                 <label class="space-y-1">
-                    <span class="flex items-center justify-between text-[11px] text-base-content/55">
+                    <span class="flex items-center justify-between text-[0.6875em] text-base-content/55">
                         {{ $t("db-transcendence.gear.calc_roll_level") }}
-                        <b class="font-orbitron text-[11px] font-semibold text-primary">1–{{ totalLevel }}</b>
+                        <b class="font-orbitron text-[0.6875em] font-semibold text-primary">1–{{ totalLevel }}</b>
                     </span>
                     <input v-model.number="rollLevel" type="range" min="1" :max="totalLevel" step="1" class="range range-primary range-xs w-full" />
                     <input
@@ -118,13 +118,13 @@ function reset(): void {
                         min="1"
                         :max="totalLevel"
                         step="1"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[13px] outline-none focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] outline-none focus:border-primary"
                     />
                 </label>
                 <label class="space-y-1">
-                    <span class="flex items-center justify-between text-[11px] text-base-content/55">
+                    <span class="flex items-center justify-between text-[0.6875em] text-base-content/55">
                         {{ $t("db-transcendence.gear.calc_masterwork_level") }}
-                        <b class="font-orbitron text-[11px] font-semibold text-primary">0–{{ MAX_MASTERWORK }}</b>
+                        <b class="font-orbitron text-[0.6875em] font-semibold text-primary">0–{{ MAX_MASTERWORK }}</b>
                     </span>
                     <input v-model.number="masterworkLevel" type="range" min="0" :max="MAX_MASTERWORK" step="1" class="range range-primary range-xs w-full" />
                     <input
@@ -133,18 +133,18 @@ function reset(): void {
                         min="0"
                         :max="MAX_MASTERWORK"
                         step="1"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[13px] outline-none focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] outline-none focus:border-primary"
                     />
                 </label>
             </div>
 
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <label class="inline-flex cursor-pointer items-center gap-1.5 text-[12px]" :class="affix.ancientFunc ? '' : 'cursor-not-allowed opacity-45'">
+                <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs" :class="affix.ancientFunc ? '' : 'cursor-not-allowed opacity-45'">
                     <input v-model="ancient" type="checkbox" class="checkbox checkbox-primary checkbox-xs" :disabled="!affix.ancientFunc" />
                     {{ $t("db-transcendence.gear.calc_ancient") }}
                 </label>
                 <label
-                    class="inline-flex cursor-pointer items-center gap-1.5 text-[12px]"
+                    class="inline-flex cursor-pointer items-center gap-1.5 text-xs"
                     :class="affix.maxAffixUpdateFunc ? '' : 'cursor-not-allowed opacity-45'"
                 >
                     <input
@@ -167,20 +167,20 @@ function reset(): void {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                     :class="step.muted ? 'opacity-45' : ''"
                 >
-                    <span class="text-[11px] text-base-content/60">{{ step.label }}</span>
-                    <span class="font-orbitron text-[12px] font-semibold text-base-content/80">{{ step.value }}</span>
+                    <span class="text-[0.6875em] text-base-content/60">{{ step.label }}</span>
+                    <span class="font-orbitron text-xs font-semibold text-base-content/80">{{ step.value }}</span>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-xs border border-primary/40 bg-primary/10 px-2.5 py-2">
-                <span class="text-[11px] font-medium text-primary">{{ $t("db-transcendence.gear.calc_final_value") }}</span>
+                <span class="text-[0.6875em] font-medium text-primary">{{ $t("db-transcendence.gear.calc_final_value") }}</span>
                 <span class="font-orbitron text-lg font-bold text-primary">{{ finalText }}</span>
             </div>
 
-            <p v-if="hasSkillLevelAttr" class="text-[11px] leading-relaxed text-base-content/40">
+            <p v-if="hasSkillLevelAttr" class="text-[0.6875em] leading-relaxed text-base-content/40">
                 {{ $t("db-transcendence.gear.calc_skill_clamp") }}
             </p>
-            <p v-if="attrs.length" class="text-[11px] leading-relaxed text-base-content/40">
+            <p v-if="attrs.length" class="text-[0.6875em] leading-relaxed text-base-content/40">
                 {{ attrs.map(attr => gt(attr.attr)).join(" · ") }}
             </p>
         </template>

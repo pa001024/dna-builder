@@ -1,8 +1,8 @@
+import { beforeEach, describe, expect, it, mock } from "bun:test"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { beforeEach, describe, expect, it, mock } from "bun:test"
-import { eq, sql } from "drizzle-orm"
 import { talents } from "dna-builder-data/d"
+import { eq, sql } from "drizzle-orm"
 import { createTestDb, seedUser } from "../../bugs/test-helpers"
 import { computeBuildType } from "../../build-info"
 import * as realSchema from "../schema"
@@ -105,7 +105,12 @@ describe("构筑类型入库", () => {
         const build = await seedBuild(NORMAL_SETTINGS)
         expect(readRow(build.id)?.buildType).toBe("normal")
 
-        await updateBuild({}, { id: build.id, input: { title: "升华版", charId: CHAR_ID, charSettings: TRANSCEND_SETTINGS } }, makeContext(), {})
+        await updateBuild(
+            {},
+            { id: build.id, input: { title: "升华版", charId: CHAR_ID, charSettings: TRANSCEND_SETTINGS } },
+            makeContext(),
+            {}
+        )
         expect(readRow(build.id)?.buildType).toBe("transcend")
 
         await updateBuild(

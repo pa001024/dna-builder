@@ -83,13 +83,13 @@ function recordLabel(record: { scope: "sync" | "worker"; phase: string }): strin
 </script>
 
 <template>
-    <div class="space-y-2 p-1.5 text-[10px]">
+    <div class="space-y-2 p-1.5 text-[0.625em]">
         <div class="flex items-center gap-1.5 px-1 py-1">
             <Icon icon="ri:speed-line" class="size-3.5 text-base-content/50" />
-            <span class="text-[11px] tracking-wide text-base-content/55">性能</span>
+            <span class="text-[0.6875em] tracking-wide text-base-content/55">性能</span>
             <button
                 type="button"
-                class="ml-auto cursor-pointer border border-base-content/10 px-1 py-0.5 text-[9px] text-base-content/45 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
+                class="ml-auto cursor-pointer border border-base-content/10 px-1 py-0.5 text-[0.5625em] text-base-content/45 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
                 @click="resetNodeEditorPerf()"
             >
                 清空
@@ -98,20 +98,20 @@ function recordLabel(record: { scope: "sync" | "worker"; phase: string }): strin
 
         <div class="grid grid-cols-2 gap-1">
             <div class="border border-base-content/10 bg-base-100 px-1.5 py-1">
-                <div class="text-[9px] text-base-content/40">同步耗时</div>
-                <div class="font-mono text-[11px] text-primary tabular-nums">{{ formatMs(nodeEditorPerf.syncTotal) }}</div>
+                <div class="text-[0.5625em] text-base-content/40">同步耗时</div>
+                <div class="font-mono text-[0.6875em] text-primary tabular-nums">{{ formatMs(nodeEditorPerf.syncTotal) }}</div>
             </div>
             <div class="border border-base-content/10 bg-base-100 px-1.5 py-1">
-                <div class="text-[9px] text-base-content/40">同步次数</div>
-                <div class="font-mono text-[11px] text-base-content/70 tabular-nums">{{ nodeEditorPerf.syncCalls }}</div>
+                <div class="text-[0.5625em] text-base-content/40">同步次数</div>
+                <div class="font-mono text-[0.6875em] text-base-content/70 tabular-nums">{{ nodeEditorPerf.syncCalls }}</div>
             </div>
             <div class="border border-base-content/10 bg-base-100 px-1.5 py-1">
-                <div class="text-[9px] text-base-content/40">Worker 耗时</div>
-                <div class="font-mono text-[11px] text-primary tabular-nums">{{ formatMs(nodeEditorPerf.workerTotal) }}</div>
+                <div class="text-[0.5625em] text-base-content/40">Worker 耗时</div>
+                <div class="font-mono text-[0.6875em] text-primary tabular-nums">{{ formatMs(nodeEditorPerf.workerTotal) }}</div>
             </div>
             <div class="border border-base-content/10 bg-base-100 px-1.5 py-1">
-                <div class="text-[9px] text-base-content/40">请求数</div>
-                <div class="font-mono text-[11px] text-base-content/70 tabular-nums">
+                <div class="text-[0.5625em] text-base-content/40">请求数</div>
+                <div class="font-mono text-[0.6875em] text-base-content/70 tabular-nums">
                     {{ nodeEditorPerf.workerCalls }}
                     <span v-if="nodeEditorPerf.workerErrors > 0" class="text-error">/ {{ nodeEditorPerf.workerErrors }} 失败</span>
                 </div>
@@ -119,28 +119,28 @@ function recordLabel(record: { scope: "sync" | "worker"; phase: string }): strin
         </div>
 
         <div>
-            <div class="px-1 py-0.5 text-[10px] text-base-content/40">同步阶段</div>
-            <div v-if="syncRows.length === 0" class="px-1.5 py-2 text-[10px] text-base-content/35">暂无同步数据</div>
+            <div class="px-1 py-0.5 text-[0.625em] text-base-content/40">同步阶段</div>
+            <div v-if="syncRows.length === 0" class="px-1.5 py-2 text-[0.625em] text-base-content/35">暂无同步数据</div>
             <div v-for="row in syncRows" :key="row.phase" class="px-1 py-0.5">
                 <div class="flex items-center justify-between gap-2">
                     <span class="min-w-0 flex-1 truncate text-base-content/70">{{ row.phase }}</span>
                     <span class="shrink-0 font-mono text-base-content/45 tabular-nums">{{ row.calls }}×</span>
                 </div>
-                <div class="font-mono text-[9px] text-base-content/35 tabular-nums">
+                <div class="font-mono text-[0.5625em] text-base-content/35 tabular-nums">
                     总 {{ formatMs(row.total) }} · 均 {{ formatMs(row.avg) }} · 峰 {{ formatMs(row.max) }}
                 </div>
             </div>
         </div>
 
         <div>
-            <div class="px-1 py-0.5 text-[10px] text-base-content/40">Worker 请求</div>
-            <div v-if="workerRows.length === 0" class="px-1.5 py-2 text-[10px] text-base-content/35">暂无请求</div>
+            <div class="px-1 py-0.5 text-[0.625em] text-base-content/40">Worker 请求</div>
+            <div v-if="workerRows.length === 0" class="px-1.5 py-2 text-[0.625em] text-base-content/35">暂无请求</div>
             <div v-for="row in workerRows" :key="row.kind" class="px-1 py-0.5">
                 <div class="flex items-center justify-between gap-2">
                     <span class="min-w-0 flex-1 truncate text-base-content/70">{{ row.label }}</span>
                     <span class="shrink-0 font-mono text-base-content/45 tabular-nums">{{ row.calls }}× · 均 {{ formatMs(row.avg) }}</span>
                 </div>
-                <div class="flex flex-wrap items-center gap-1 font-mono text-[9px] text-base-content/35 tabular-nums">
+                <div class="flex flex-wrap items-center gap-1 font-mono text-[0.5625em] text-base-content/35 tabular-nums">
                     <span>总 {{ formatMs(row.total) }} · 峰 {{ formatMs(row.max) }}</span>
                     <span v-for="(count, engine) in row.byEngine" :key="engine" class="border border-base-content/10 px-1">
                         {{ engine }} {{ count }}
@@ -151,11 +151,11 @@ function recordLabel(record: { scope: "sync" | "worker"; phase: string }): strin
         </div>
 
         <div>
-            <div class="flex items-center gap-1 px-1 py-0.5 text-[10px] text-base-content/40">
+            <div class="flex items-center gap-1 px-1 py-0.5 text-[0.625em] text-base-content/40">
                 节点调用
                 <span class="font-mono text-base-content/30">{{ nodeRows.length }}</span>
             </div>
-            <div v-if="nodeRows.length === 0" class="px-1.5 py-2 text-[10px] text-base-content/35">暂无节点记录</div>
+            <div v-if="nodeRows.length === 0" class="px-1.5 py-2 text-[0.625em] text-base-content/35">暂无节点记录</div>
             <div v-for="row in nodeRows" :key="row.nodeId">
                 <button
                     type="button"
@@ -167,16 +167,16 @@ function recordLabel(record: { scope: "sync" | "worker"; phase: string }): strin
                         class="size-3 shrink-0 text-base-content/40"
                     />
                     <span class="min-w-0 flex-1 truncate text-base-content/70">{{ row.label }}</span>
-                    <span class="shrink-0 font-mono text-[9px] text-base-content/45 tabular-nums">{{ row.calls }}× · {{ formatMs(row.total) }}</span>
+                    <span class="shrink-0 font-mono text-[0.5625em] text-base-content/45 tabular-nums">{{ row.calls }}× · {{ formatMs(row.total) }}</span>
                 </button>
                 <div v-if="expandedNode === row.nodeId" class="ml-1.5 space-y-px border-l border-base-content/10 pl-2">
-                    <div class="px-1 py-0.5 text-[9px] text-base-content/35">
+                    <div class="px-1 py-0.5 text-[0.5625em] text-base-content/35">
                         同步 {{ row.syncCalls }} · Worker {{ row.workerCalls }} · 均 {{ formatMs(row.avg) }} · 峰 {{ formatMs(row.max) }}
                     </div>
                     <div
                         v-for="(record, index) in row.records"
                         :key="index"
-                        class="flex items-center justify-between gap-2 px-1 py-0.5 font-mono text-[9px] tabular-nums"
+                        class="flex items-center justify-between gap-2 px-1 py-0.5 font-mono text-[0.5625em] tabular-nums"
                     >
                         <span class="min-w-0 truncate" :class="record.scope === 'worker' ? 'text-base-content/55' : 'text-base-content/45'">
                             {{ recordLabel(record) }}

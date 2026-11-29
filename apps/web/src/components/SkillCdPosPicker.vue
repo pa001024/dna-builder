@@ -155,16 +155,16 @@ function applyPointer(event: PointerEvent) {
             <span
                 v-for="label in labels.slice(0, 4)"
                 :key="label"
-                class="shrink-0 rounded-full border border-primary/60 text-[9px] leading-3 text-primary"
+                class="shrink-0 rounded-full border border-primary/60 text-[0.5625em] leading-3 text-primary"
                 >&nbsp;{{ label }}&nbsp;</span
             >
         </div>
         <!-- 未检测到游戏窗口提示 -->
-        <div v-if="!gameFound" class="pointer-events-none absolute inset-x-0 bottom-0 bg-warning/15 px-2 py-0.5 text-[11px] text-warning">
+        <div v-if="!gameFound" class="pointer-events-none absolute inset-x-0 bottom-0 bg-warning/15 px-2 py-0.5 text-[0.6875em] text-warning">
             {{ $t("skill-cd-pos-picker.no_game_window") }}
         </div>
     </div>
-    <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-base-content/50">
+    <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[0.6875em] text-base-content/50">
         <span>客户区 {{ clientWidth }} × {{ clientHeight }}</span>
         <span class="font-orbitron tabular-nums">
             X {{ clampAnchorPercent(anchorX).toFixed(1) }}% · Y {{ clampAnchorPercent(anchorY).toFixed(1) }}%

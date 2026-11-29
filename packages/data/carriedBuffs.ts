@@ -1,3 +1,4 @@
+import { OWNER_NAMESPACE } from "./buffNamespaces"
 import {
     type AssistCharSettings,
     type CharSettings,
@@ -183,9 +184,6 @@ export interface CarriedBuff {
 
 /** 构筑位稳定顺序：`single` 叠加按它取最早来源 */
 const SIDE_ORDER: readonly TranscendSlotGroup[] = ["main", "assist1", "assist2"]
-
-/** 持有者命名空间：只有装备来源派生路径知道持有者，`attr` 表达式里的它由派生期替换成角色名 */
-const OWNER_NAMESPACE = "持有者"
 
 /**
  * 把 `持有者::` 命名空间替换成装备持有者的角色名（持有者 = 装备该 MOD / 武器的角色）。

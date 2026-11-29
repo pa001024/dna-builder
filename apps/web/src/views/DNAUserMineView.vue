@@ -116,7 +116,7 @@ async function loadRole() {
                         />
                         <div class="relative min-w-0 flex-1">
                             <p
-                                class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase"
+                                class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase"
                             >
                                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                                 User File
@@ -126,7 +126,7 @@ async function loadRole() {
                                     {{ mineData.userName }}
                                 </h2>
                                 <span
-                                    class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary tabular-nums"
+                                    class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-mono text-[0.6875em] font-semibold text-primary tabular-nums"
                                     >Lv. {{ mineData.levelTotal }}</span
                                 >
                                 <CopyID :id="mineData.userId || userId" />
@@ -143,7 +143,7 @@ async function loadRole() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.follow") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary tabular-nums">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.followCount
                         }}</span>
                     </div>
@@ -151,7 +151,7 @@ async function loadRole() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.fans") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary tabular-nums">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.fansCount
                         }}</span>
                     </div>
@@ -159,7 +159,7 @@ async function loadRole() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.likes") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary tabular-nums">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.likeCount
                         }}</span>
                     </div>
@@ -167,7 +167,7 @@ async function loadRole() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.favorites") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary tabular-nums">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.collectCount
                         }}</span>
                     </div>
@@ -175,7 +175,7 @@ async function loadRole() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.comments") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary tabular-nums">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.commentCount
                         }}</span>
                     </div>
@@ -183,7 +183,7 @@ async function loadRole() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.posts") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary tabular-nums">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.postCount
                         }}</span>
                     </div>
@@ -191,7 +191,7 @@ async function loadRole() {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.coins") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary tabular-nums">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.goldNum
                         }}</span>
                     </div>

@@ -88,9 +88,9 @@ watch(
             <header class="flex shrink-0 items-start justify-between gap-4 border-b border-base-content/10 px-5 py-3.5">
                 <div class="min-w-0">
                     <p :class="ADMIN_KICKER">Session Replay</p>
-                    <h3 class="mt-1.5 text-[17px] font-semibold leading-tight text-base-content">会话回放</h3>
+                    <h3 class="mt-1.5 text-lg font-semibold leading-tight text-base-content">会话回放</h3>
                     <p :class="[ADMIN_MONO, 'mt-1 break-all text-base-content/55']">{{ sessionId }}</p>
-                    <p class="mt-1 text-[11px] text-base-content/45">{{ summary }}</p>
+                    <p class="mt-1 text-[0.6875em] text-base-content/45">{{ summary }}</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
                     <button :class="ADMIN_BTN" @click="copyText(sessionId, '会话 ID')">
@@ -98,7 +98,7 @@ watch(
                         <span>复制 ID</span>
                     </button>
                     <button
-                        :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL, 'px-1.5 text-[15px] leading-none']"
+                        :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL, 'px-1.5 text-base leading-none']"
                         aria-label="关闭"
                         @click="open = false"
                     >
@@ -108,7 +108,7 @@ watch(
             </header>
 
             <div class="flex min-h-0 flex-1 flex-col">
-                <div v-if="loading" class="flex flex-1 items-center justify-center gap-2 py-16 text-[12px] text-base-content/50">
+                <div v-if="loading" class="flex flex-1 items-center justify-center gap-2 py-16 text-xs text-base-content/50">
                     <Icon icon="ri:refresh-line" class="h-3.5 w-3.5 animate-spin" />
                     <span>加载会话…</span>
                 </div>

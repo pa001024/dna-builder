@@ -60,7 +60,7 @@ function setUseGlobal(value: boolean) {
                 :char-settings="effectSettings"
                 @update:use-global="setUseGlobal"
             />
-            <div v-else class="text-[10px] text-base-content/45">连接核心节点后可配置特效等级</div>
+            <div v-else class="text-[0.625em] text-base-content/45">连接核心节点后可配置特效等级</div>
         </div>
     </BaseNode>
 </template>

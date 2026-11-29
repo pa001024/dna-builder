@@ -70,7 +70,7 @@ function getDraftProductIcon(draft: Draft): string {
 
 <template>
     <div v-if="props.draftSources.length > 0" class="space-y-2">
-        <div class="text-[11px] tracking-wide text-base-content/55">{{ $t("database.draft") }}</div>
+        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("database.draft") }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 text-sm">
             <div
                 v-for="source in props.draftSources"
@@ -104,14 +104,14 @@ function getDraftProductIcon(draft: Draft): string {
                             </SRouterLink>
                         </h4>
                         <span
-                            class="ml-auto shrink-0 border border-base-content/25 px-1 py-px font-mono text-[9px] tracking-[0.12em] text-base-content/70"
+                            class="ml-auto shrink-0 border border-base-content/25 px-1 py-px font-mono text-[0.5625em] tracking-[0.12em] text-base-content/70"
                         >
                             {{ formatDuration(source.draft.d) }}
                         </span>
                     </div>
-                    <div class="mt-0.5 flex items-center gap-1.5 text-[10px] text-base-content/45">
+                    <div class="mt-0.5 flex items-center gap-1.5 text-[0.625em] text-base-content/45">
                         <span
-                            class="shrink-0 rounded-xs bg-amber-500/15 px-1 py-px font-mono text-[8px] font-semibold tracking-[0.15em] uppercase text-amber-400"
+                            class="shrink-0 rounded-xs bg-amber-500/15 px-1 py-px font-mono text-[0.5em] font-semibold tracking-[0.15em] uppercase text-amber-400"
                         >
                             DRAFT
                         </span>

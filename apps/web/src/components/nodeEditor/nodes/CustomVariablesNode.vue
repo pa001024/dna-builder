@@ -131,7 +131,7 @@ async function pasteVariables() {
             <div class="space-y-0.5" :class="data.isCollapsed ? '' : 'w-140'">
                 <!-- 变量组整体输出 -->
                 <div class="relative flex h-6 items-center">
-                    <span class="ml-auto text-[10px] text-base-content/55">自定义变量组</span>
+                    <span class="ml-auto text-[0.625em] text-base-content/55">自定义变量组</span>
                     <Handle
                         id="customVariables"
                         type="source"
@@ -158,13 +158,13 @@ async function pasteVariables() {
                         <input
                             v-model="variable[0]"
                             type="text"
-                            class="nodrag w-18 shrink-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[12px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="nodrag w-18 shrink-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             placeholder="变量名"
                             @input="commit"
                             @pointerdown.stop
                             @mousedown.stop
                         />
-                        <span class="flex-none select-none text-[10px] text-base-content/35">=</span>
+                        <span class="flex-none select-none text-[0.625em] text-base-content/35">=</span>
                         <FullTooltip side="top">
                             <template #tooltip>
                                 <div class="space-y-1">
@@ -192,7 +192,7 @@ async function pasteVariables() {
                             <Icon icon="codicon:chrome-close" class="size-3" />
                         </button>
                     </template>
-                    <span v-else class="truncate text-[10px] text-base-content/55">{{ variable[0] || `变量${index + 1}` }}</span>
+                    <span v-else class="truncate text-[0.625em] text-base-content/55">{{ variable[0] || `变量${index + 1}` }}</span>
                 </div>
             </div>
         </template>
@@ -201,7 +201,7 @@ async function pasteVariables() {
             <div class="flex items-center gap-1 pt-0.5">
                 <button
                     type="button"
-                    class="flex h-6 flex-1 cursor-pointer items-center justify-center gap-1 bg-primary/10 px-2 text-[10px] font-semibold text-primary transition-colors duration-150 hover:bg-primary/15 active:scale-[0.97]"
+                    class="flex h-6 flex-1 cursor-pointer items-center justify-center gap-1 bg-primary/10 px-2 text-[0.625em] font-semibold text-primary transition-colors duration-150 hover:bg-primary/15 active:scale-[0.97]"
                     @click="addVariable"
                 >
                     <Icon icon="ri:add-line" class="size-3" />

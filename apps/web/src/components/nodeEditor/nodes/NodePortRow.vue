@@ -22,10 +22,10 @@ const outputColor = computed(() => (props.output ? PORT_META[props.output.type].
             class="border! border-base-100!"
             :style="{ left: '-4px', top: '50%', transform: 'translateY(-50%)', background: inputColor }"
         />
-        <span v-if="input" class="flex min-w-0 items-center gap-1 text-[10px] text-base-content/55">
+        <span v-if="input" class="flex min-w-0 items-center gap-1 text-[0.625em] text-base-content/55">
             <span class="truncate">{{ input.label }}</span>
         </span>
-        <span v-if="output" class="ml-auto flex min-w-0 items-center gap-1 text-[10px] text-base-content/55">
+        <span v-if="output" class="ml-auto flex min-w-0 items-center gap-1 text-[0.625em] text-base-content/55">
             <span class="truncate">{{ output.label }}</span>
         </span>
         <Handle

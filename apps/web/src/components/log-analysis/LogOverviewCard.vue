@@ -92,11 +92,11 @@ const facts = computed(() => {
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
         <SectionHeader no-animate compact kicker="OVERVIEW" :title="$t('log-analysis.overview_title')">
             <template #trailing>
-                <span class="truncate text-[11px] text-base-content/50">{{ place }}</span>
+                <span class="truncate text-[0.6875em] text-base-content/50">{{ place }}</span>
             </template>
         </SectionHeader>
 
-        <div v-if="metaBits.length" class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-base-content/55">
+        <div v-if="metaBits.length" class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
             <span v-for="(bit, index) in metaBits" :key="`${bit}-${index}`" class="inline-flex items-center gap-2">
                 <span v-if="index > 0" class="text-base-content/20" aria-hidden="true">·</span>
                 <span>{{ bit }}</span>
@@ -113,12 +113,12 @@ const facts = computed(() => {
                 :key="fact.key"
                 class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
-                <span class="min-w-0 truncate text-[11px] text-base-content/50">{{ fact.label }}</span>
-                <span class="shrink-0 font-orbitron text-[13px] font-semibold" :class="fact.tone">{{ fact.value }}</span>
+                <span class="min-w-0 truncate text-[0.6875em] text-base-content/50">{{ fact.label }}</span>
+                <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold" :class="fact.tone">{{ fact.value }}</span>
             </div>
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <span class="min-w-0 truncate text-[11px] text-base-content/50">{{ $t("log-analysis.party_title") }}</span>
-                <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ session.party.length }}</span>
+                <span class="min-w-0 truncate text-[0.6875em] text-base-content/50">{{ $t("log-analysis.party_title") }}</span>
+                <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ session.party.length }}</span>
             </div>
         </div>
 
@@ -130,7 +130,7 @@ const facts = computed(() => {
                     class="flex min-w-0 items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 >
                     <span
-                        class="shrink-0 border px-1 text-[10px] leading-4"
+                        class="shrink-0 border px-1 text-[0.625em] leading-4"
                         :class="
                             slot.role === 'main'
                                 ? 'border-primary/40 bg-primary/10 text-primary'
@@ -142,9 +142,9 @@ const facts = computed(() => {
                     <span class="min-w-0">
                         <span class="block truncate text-xs font-semibold">
                             {{ slot.name ?? slot.slot }}
-                            <span v-if="slot.en" class="ml-1 text-[10px] font-normal text-base-content/45">{{ slot.en }}</span>
+                            <span v-if="slot.en" class="ml-1 text-[0.625em] font-normal text-base-content/45">{{ slot.en }}</span>
                         </span>
-                        <span class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-base-content/45">
+                        <span class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.625em] text-base-content/45">
                             <span v-if="slot.eid != null && Number.isFinite(slot.eid)" class="font-mono">{{ $t("log-analysis.party_eid", { eid: slot.eid }) }}</span>
                             <CopyID v-if="slot.charId != null" :id="slot.charId" />
                             <span v-if="slot.casts != null && Number.isFinite(slot.casts)">{{ $t("log-analysis.party_casts", { count: slot.casts }) }}</span>

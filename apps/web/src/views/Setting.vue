@@ -1326,7 +1326,7 @@ onUnmounted(() => {
                             <span class="label-text">{{ $t("setting.theme") }}</span>
                             <Select
                                 v-model="setting.theme"
-                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
                                 <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ $t("setting.lightTheme") }}</SelectLabel>
                                 <SelectGroup>
@@ -1377,7 +1377,7 @@ onUnmounted(() => {
                                         class="h-full w-full object-cover"
                                     />
                                     <span
-                                        class="absolute inset-0 flex items-center justify-center bg-base-content/55 text-[11px] font-medium text-base-100 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                                        class="absolute inset-0 flex items-center justify-center bg-base-content/55 text-[0.6875em] font-medium text-base-100 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
                                         >{{
                                             $t("setting.replaceBackground")
                                         }}</span
@@ -1445,7 +1445,7 @@ onUnmounted(() => {
                             <div class="flex shrink-0 items-center gap-2">
                                 <Select
                                     v-model="selectedFontFamily"
-                                    class="w-44 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-44 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :placeholder="'默认字体'"
                                 >
                                     <SelectItem :value="FONT_DEFAULT_VALUE">{{ $t("setting.defaultFont") }}</SelectItem>
@@ -1525,7 +1525,7 @@ onUnmounted(() => {
                             </span>
                             <Select
                                 v-model="setting.closeAction"
-                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
                                 <SelectItem value="ask">{{ $t("setting.closeAsk") }}</SelectItem>
                                 <SelectItem value="minimize">{{ $t("setting.closeMinimize") }}</SelectItem>
@@ -1539,7 +1539,7 @@ onUnmounted(() => {
                             <span class="label-text">{{ $t("setting.winMaterial") }}</span>
                             <Select
                                 v-model="setting.winMaterial"
-                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="$t('setting.winMaterial')"
                             >
                                 <SelectItem v-for="th in MATERIALS" :key="th" :value="th">{{ th }}</SelectItem>
@@ -1551,7 +1551,7 @@ onUnmounted(() => {
                             <span class="label-text">{{ $t("setting.lang") }}</span>
                             <Select
                                 v-model="setting.lang"
-                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="$t('setting.lang')"
                                 @update:model-value="setting.setLang($event)"
                             >
@@ -1686,7 +1686,7 @@ onUnmounted(() => {
                                 <Icon v-if="item.icon" :icon="item.icon" class="size-4 shrink-0 text-base-content/60" />
                                 <span class="min-w-0">
                                     <span class="block truncate text-sm">{{ $t(`${item.name}.title`) }}</span>
-                                    <span class="block truncate text-[11px] text-base-content/50">{{ $t(`${item.name}.desc`) }}</span>
+                                    <span class="block truncate text-[0.6875em] text-base-content/50">{{ $t(`${item.name}.desc`) }}</span>
                                 </span>
                             </span>
                             <button class="btn btn-sm btn-outline shrink-0" @click="ui.addSidebarPath(item.path)">
@@ -2017,7 +2017,7 @@ onUnmounted(() => {
                         <div class="flex flex-wrap items-center gap-2">
                             <Select
                                 v-model="dataPackSourceKind"
-                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 @update:model-value="saveSourceKind($event as DataPackSourceKind)"
                             >
                                 <SelectItem value="auto">{{ $t("setting.autoSource") }}</SelectItem>
@@ -2029,13 +2029,13 @@ onUnmounted(() => {
                                 v-if="dataPackSourceKind === 'custom'"
                                 v-model="dataPackSourceBaseUrl"
                                 type="text"
-                                class="min-w-40 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="min-w-40 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="$t('setting.dataPackSourceAddress')"
                                 @input="saveSourceBaseUrl()"
                             />
                             <div
                                 v-else
-                                class="min-w-40 flex-1 truncate rounded-none border-b border-base-content/20 px-0.5 pb-1 text-[13px] text-base-content/70"
+                                class="min-w-40 flex-1 truncate rounded-none border-b border-base-content/20 px-0.5 pb-1 text-[0.8125em] text-base-content/70"
                                 :title="builtinSourceDisplay"
                             >
                                 {{ builtinSourceDisplay }}
@@ -2082,20 +2082,20 @@ onUnmounted(() => {
                                 </button>
                             </div>
                         </div>
-                        <div class="mt-1.5 flex items-center gap-1.5 text-[11px] text-base-content/60">
+                        <div class="mt-1.5 flex items-center gap-1.5 text-[0.6875em] text-base-content/60">
                             <span class="size-1.5 shrink-0 rounded-full" :class="imgsCacheStateDotClass" />
                             <span>{{ imgsCacheStateLabel }}</span>
                         </div>
-                        <div v-if="imgsCacheDetailLabel" class="mt-0.5 text-[11px] text-base-content/50">{{ imgsCacheDetailLabel }}</div>
+                        <div v-if="imgsCacheDetailLabel" class="mt-0.5 text-[0.6875em] text-base-content/50">{{ imgsCacheDetailLabel }}</div>
 
                         <div v-if="imgsDownloadState.active || imgsDownloadState.total > 0" class="mt-2">
                             <div class="flex items-center justify-between gap-2 text-xs text-base-content/70">
                                 <span>{{ imgsDownloadProgressLabel }}</span>
-                                <span class="font-orbitron text-[13px] font-semibold text-primary"> {{ imgsDownloadProgressValue }}% </span>
+                                <span class="font-orbitron text-[0.8125em] font-semibold text-primary"> {{ imgsDownloadProgressValue }}% </span>
                             </div>
                             <div
                                 v-if="imgsDownloadState.stage === 'pack-current' && imgsDownloadState.packTotal > 1"
-                                class="mt-1 text-[11px] text-base-content/55"
+                                class="mt-1 text-[0.6875em] text-base-content/55"
                             >
                                 包({{ imgsDownloadState.packCompleted }}/{{ imgsDownloadState.packTotal }})
                                 {{ imgsDownloadState.version }} · {{ imgsDownloadState.currentPackFiles }} 张 ·
@@ -2111,7 +2111,7 @@ onUnmounted(() => {
                                         : "0 MB/s"
                                 }}
                             </div>
-                            <div v-else class="mt-1 text-[11px] text-base-content/50">{{ imgsDownloadSummary }}</div>
+                            <div v-else class="mt-1 text-[0.6875em] text-base-content/50">{{ imgsDownloadSummary }}</div>
                             <progress class="progress progress-primary w-full mt-2" :value="imgsDownloadProgressValue" max="100" />
                         </div>
                     </div>
@@ -2148,21 +2148,21 @@ onUnmounted(() => {
                                         <div class="font-medium break-all">{{ getVersionLabel(version.version) }}</div>
                                         <span
                                             v-if="isCurrentDataPackVersion(version.version)"
-                                            class="rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary"
+                                            class="rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[0.6875em] font-medium text-primary"
                                             >{{
                                                 $t("setting.current")
                                             }}</span
                                         >
                                         <span
                                             v-else-if="isDownloadedVersion(version.version)"
-                                            class="rounded-xs border border-success/30 bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success"
+                                            class="rounded-xs border border-success/30 bg-success/10 px-2 py-0.5 text-[0.6875em] font-medium text-success"
                                             >{{
                                                 $t("setting.downloaded")
                                             }}</span
                                         >
                                         <span
                                             v-if="!isDataPackVersionCompatible(version)"
-                                            class="rounded-xs border border-warning/30 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning"
+                                            class="rounded-xs border border-warning/30 bg-warning/10 px-2 py-0.5 text-[0.6875em] font-medium text-warning"
                                         >
                                             {{ $t("setting.dataPackRequiresAppUpdate") }}
                                         </span>
@@ -2183,7 +2183,7 @@ onUnmounted(() => {
                                             :value="Math.round(dataPack.downloadProgress * 100)"
                                             max="100"
                                         />
-                                        <div class="font-orbitron text-[13px] font-semibold text-primary text-right">
+                                        <div class="font-orbitron text-[0.8125em] font-semibold text-primary text-right">
                                             {{ Math.round(dataPack.downloadProgress * 100) }}%
                                         </div>
                                     </div>
@@ -2230,7 +2230,7 @@ onUnmounted(() => {
                                 v-for="n in dataPackTotalPages"
                                 :key="n"
                                 type="button"
-                                class="inline-flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-xs border px-1.5 font-mono text-[11px] tabular-nums transition-colors duration-150 active:scale-[0.97]"
+                                class="inline-flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-xs border px-1.5 font-mono text-[0.6875em] tabular-nums transition-colors duration-150 active:scale-[0.97]"
                                 :class="
                                         currentDataPackPage === n
                                             ? 'border-primary bg-primary font-semibold text-primary-content'
@@ -2255,9 +2255,9 @@ onUnmounted(() => {
                             </button>
                         </div>
                     </div>
-                    <div v-if="dataPackVersions.length > 0" class="mt-2 text-center text-[11px] text-base-content/45">
+                    <div v-if="dataPackVersions.length > 0" class="mt-2 text-center text-[0.6875em] text-base-content/45">
                         共
-                        <b class="font-orbitron text-[13px] font-semibold text-primary tabular-nums">{{ dataPackVersions.length }}</b>
+                        <b class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{ dataPackVersions.length }}</b>
                         个版本 · 第 {{ currentDataPackPage }}/{{ dataPackTotalPages }} 页
                     </div>
                     <input ref="dataPackFileInput" type="file" accept=".zip" class="hidden" @change="onImportFileChange" />
@@ -2288,7 +2288,7 @@ onUnmounted(() => {
                             <input
                                 v-model="setting.protagonistName1"
                                 type="text"
-                                class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             />
                         </div>
                         <div
@@ -2297,7 +2297,7 @@ onUnmounted(() => {
                             <span class="label-text">{{ $t("setting.protagonistGender1") }}</span>
                             <Select
                                 v-model="setting.protagonistGender"
-                                class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
                                 <SelectItem value="female">{{ $t("setting.female") }}</SelectItem>
                                 <SelectItem value="male">{{ $t("setting.male") }}</SelectItem>
@@ -2310,7 +2310,7 @@ onUnmounted(() => {
                             <input
                                 v-model="setting.protagonistName2"
                                 type="text"
-                                class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             />
                         </div>
                         <div
@@ -2319,7 +2319,7 @@ onUnmounted(() => {
                             <span class="label-text">{{ $t("setting.protagonistGender2") }}</span>
                             <Select
                                 v-model="setting.protagonistGender2"
-                                class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
                                 <SelectItem value="female">{{ $t("setting.female") }}</SelectItem>
                                 <SelectItem value="male">{{ $t("setting.male") }}</SelectItem>
@@ -2365,7 +2365,7 @@ onUnmounted(() => {
                                 <Select
                                     v-model="selectedAiProviderId"
                                     :placeholder="$t('setting.aiProviderPlaceholder')"
-                                    class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 >
                                     <template v-for="(group, index) in aiProviderGroups" :key="group.key">
                                         <SelectSeparator v-if="index > 0" />
@@ -2391,7 +2391,7 @@ onUnmounted(() => {
                                 <input
                                     v-model="setting.aiBaseUrl"
                                     type="text"
-                                    class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     placeholder="https://api.openai.com/v1"
                                 />
                             </div>
@@ -2405,7 +2405,7 @@ onUnmounted(() => {
                                         :type="aiApiKeyVisible ? 'text' : 'password'"
                                         autocomplete="off"
                                         spellcheck="false"
-                                        class="min-w-0 grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="min-w-0 grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         placeholder="sk-xxxxxxxxxxxxxxxx"
                                     />
                                     <button
@@ -2439,7 +2439,7 @@ onUnmounted(() => {
                                 <span>{{ aiModelsStatus }}</span>
                                 <button
                                     type="button"
-                                    class="btn btn-ghost btn-xs h-6 min-h-0 gap-1 px-1.5 text-[11px]"
+                                    class="btn btn-ghost btn-xs h-6 min-h-0 gap-1 px-1.5 text-[0.6875em]"
                                     :disabled="aiModelsBusy"
                                     @click="refreshAiModels"
                                 >
@@ -2473,7 +2473,7 @@ onUnmounted(() => {
                                     type="text"
                                     spellcheck="false"
                                     autocomplete="off"
-                                    class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-orbitron text-[13px] tabular-nums text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-orbitron text-[0.8125em] tabular-nums text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :placeholder="aiContextWindowPlaceholder"
                                 />
                             </div>
@@ -2486,7 +2486,7 @@ onUnmounted(() => {
                                     type="text"
                                     spellcheck="false"
                                     autocomplete="off"
-                                    class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-orbitron text-[13px] tabular-nums text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-orbitron text-[0.8125em] tabular-nums text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :placeholder="aiMaxTokensPlaceholder"
                                 />
                             </div>

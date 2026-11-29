@@ -157,7 +157,7 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
             />
-            <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+            <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                 Abyss File
             </p>
@@ -180,11 +180,11 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
             <div class="mt-2 grid grid-cols-2 gap-1.5 text-sm md:grid-cols-3">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("db-abyss-dungeon.abyss_id") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ dungeon.id }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ dungeon.id }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("db-abyss-dungeon.dungeon_id") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ dungeon.did }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ dungeon.did }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("db-abyss-dungeon.type") }}</span>
@@ -195,14 +195,14 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-abyss-dungeon.season_id") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ dungeon.sid }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ dungeon.sid }}</span>
                 </div>
                 <div
                     v-if="dungeon.st"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-abyss-dungeon.start_time") }}</span>
-                    <span class="shrink-0 font-mono text-[11px] tabular-nums text-primary">{{
+                    <span class="shrink-0 font-mono text-[0.6875em] tabular-nums text-primary">{{
                         new Date(dungeon.st * 1000).toLocaleString()
                     }}</span>
                 </div>
@@ -211,7 +211,7 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-abyss-dungeon.end_time") }}</span>
-                    <span class="shrink-0 font-mono text-[11px] tabular-nums text-primary">{{
+                    <span class="shrink-0 font-mono text-[0.6875em] tabular-nums text-primary">{{
                         new Date(dungeon.et * 1000).toLocaleString()
                     }}</span>
                 </div>
@@ -264,7 +264,7 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("db-abyss-dungeon.version") }}</span>
-                        <span class="shrink-0 font-mono text-[11px] tabular-nums text-primary">{{ char.版本 }}</span>
+                        <span class="shrink-0 font-mono text-[0.6875em] tabular-nums text-primary">{{ char.版本 }}</span>
                     </div>
                 </div>
             </div>
@@ -280,7 +280,7 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t(`${key}属性`) }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatAbyssDungeonMbValue(dungeon, key)
                     }}</span>
                 </div>
@@ -291,7 +291,7 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
         <section v-if="dungeon.buff?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="BUFF" :title="$t('db-abyss-dungeon.buff_list')">
                 <template #trailing>
-                    <span class="text-[11px] tabular-nums text-base-content/40">{{ dungeon.buff.length }} 个</span>
+                    <span class="text-[0.6875em] tabular-nums text-base-content/40">{{ dungeon.buff.length }} 个</span>
                 </template>
             </SectionHeader>
             <div class="mt-2 space-y-2">
@@ -329,7 +329,7 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
                 </div>
             </div>
             <div v-if="dungeon.arl?.length" class="mt-2 space-y-3">
-                <div v-if="dungeon.art" class="text-[11px] tracking-wide text-base-content/55">
+                <div v-if="dungeon.art" class="text-[0.6875em] tracking-wide text-base-content/55">
                     {{ dungeon.art }}
                 </div>
                 <div
@@ -345,11 +345,11 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
                         <div class="flex gap-1">
                             <span
                                 v-if="item.w"
-                                class="rounded-xs bg-secondary px-1.5 py-0.5 text-[10px] leading-4 tracking-wide text-secondary-content"
+                                class="rounded-xs bg-secondary px-1.5 py-0.5 text-[0.625em] leading-4 tracking-wide text-secondary-content"
                                 >密函奖励</span
                             >
                             <span
-                                class="rounded-xs px-1.5 py-0.5 text-[10px] leading-4 tracking-wide"
+                                class="rounded-xs px-1.5 py-0.5 text-[0.625em] leading-4 tracking-wide"
                                 :class="
                                     getRewardDetails(item.r)?.m === 'Independent'
                                         ? 'bg-success text-success-content'
@@ -429,7 +429,7 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
                     step="1"
                     class="w-20 rounded-none border-b border-base-content/25 bg-transparent px-1 py-1 text-center font-orbitron text-sm tabular-nums outline-none transition-colors duration-200 focus:border-primary"
                 />
-                <span class="flex items-center gap-1 font-orbitron text-[13px] font-semibold text-primary">
+                <span class="flex items-center gap-1 font-orbitron text-[0.8125em] font-semibold text-primary">
                     <img src="/imgs/res/T_Abyss_Star02.webp" alt="图标" class="h-5 w-5" />
                     {{ currentStarCount }}
                 </span>
@@ -449,7 +449,7 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
         <section v-if="dungeon.m?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="MONSTERS" title="怪物列表">
                 <template #trailing>
-                    <span class="text-[11px] tabular-nums text-base-content/40">{{ dungeon.m.length }} 种</span>
+                    <span class="text-[0.6875em] tabular-nums text-base-content/40">{{ dungeon.m.length }} 种</span>
                 </template>
             </SectionHeader>
             <!-- 等级控制 -->
@@ -463,14 +463,14 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
                         step="1"
                         class="w-20 rounded-none border-b border-base-content/25 bg-transparent px-1 py-1 text-center font-orbitron text-sm tabular-nums outline-none transition-colors duration-200 focus:border-primary"
                     />
-                    <span class="font-orbitron text-[13px] font-semibold text-primary">
+                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">
                         Lv.
                         {{ monsterDisplayLevel }}
-                        <span class="font-mono text-[11px] font-normal text-base-content/55">/ {{ AbyssMonsterLevelLimit }}</span>
+                        <span class="font-mono text-[0.6875em] font-normal text-base-content/55">/ {{ AbyssMonsterLevelLimit }}</span>
                     </span>
                 </template>
                 <template v-else>
-                    <span class="min-w-12 shrink-0 font-orbitron text-[13px] font-semibold text-primary"
+                    <span class="min-w-12 shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary"
                         >Lv. {{ currentMonsterLevel }}</span
                     >
                     <input

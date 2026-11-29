@@ -94,7 +94,7 @@ onUnmounted(() => {
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"
         >
             <Icon icon="ri:mail-send-line" class="h-7 w-7 opacity-50" />
-            <span class="text-[13px]">{{ $t("home.mihanEmpty") }}</span>
+            <span class="text-sm">{{ $t("home.mihanEmpty") }}</span>
             <button
                 type="button"
                 class="mt-1 inline-flex h-7 cursor-pointer items-center gap-1 rounded-xs border border-base-content/20 px-2.5 text-xs text-base-content/70 transition-colors hover:border-primary/50 hover:text-primary"
@@ -111,12 +111,12 @@ onUnmounted(() => {
             <div v-for="(list, typeIndex) in missions" :key="typeIndex" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3">
                 <div class="mb-2 flex items-center gap-2">
                     <img class="size-6 shrink-0" :src="MIHAN_TYPE_META[typeIndex].icon" :alt="`${$t(MIHAN_TYPES[typeIndex])}密函`" />
-                    <span class="text-[13px] font-semibold" :style="{ color: MIHAN_TYPE_META[typeIndex].color }">
+                    <span class="text-sm font-semibold" :style="{ color: MIHAN_TYPE_META[typeIndex].color }">
                         {{ $t(MIHAN_TYPES[typeIndex]) }}
                     </span>
                     <span
                         v-if="matchedInType(list) > 0"
-                        class="ml-auto inline-flex h-4 items-center rounded-xs bg-secondary/15 px-1 text-[10px] font-semibold text-secondary tabular-nums"
+                        class="ml-auto inline-flex h-4 items-center rounded-xs bg-secondary/15 px-1 text-[0.625em] font-semibold text-secondary tabular-nums"
                     >
                         {{ $t("home.mihanMatched", { count: matchedInType(list) }) }}
                     </span>
@@ -125,7 +125,7 @@ onUnmounted(() => {
                     <span
                         v-for="mission in list"
                         :key="mission"
-                        class="inline-flex items-center rounded-xs border px-1.5 py-0.5 text-[11px] leading-tight"
+                        class="inline-flex items-center rounded-xs border px-1.5 py-0.5 text-[0.6875em] leading-tight"
                         :class="
                             mihanNotifyMissions.includes(mission)
                                 ? 'border-secondary/40 bg-secondary/10 font-medium text-secondary'
@@ -145,7 +145,7 @@ onUnmounted(() => {
             <span class="font-orbitron text-sm font-semibold text-base-content tabular-nums">{{ timeStr(mihan) }}</span>
             <span
                 v-if="mihanEnableNotify"
-                class="ml-1 inline-flex items-center gap-1 rounded-xs bg-success/10 px-1.5 py-0.5 text-[10px] font-medium text-success"
+                class="ml-1 inline-flex items-center gap-1 rounded-xs bg-success/10 px-1.5 py-0.5 text-[0.625em] font-medium text-success"
             >
                 <span class="relative flex h-1.5 w-1.5">
                     <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
@@ -155,7 +155,7 @@ onUnmounted(() => {
             </span>
             <span
                 v-if="stale"
-                class="inline-flex items-center gap-1 rounded-xs bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning"
+                class="inline-flex items-center gap-1 rounded-xs bg-warning/15 px-1.5 py-0.5 text-[0.625em] font-medium text-warning"
             >
                 <Icon icon="ri:error-warning-line" class="h-3 w-3" />
                 {{ $t("home.mihanStale") }}
@@ -205,7 +205,7 @@ onUnmounted(() => {
 
             <template v-if="mihanEnableNotify">
                 <div class="mt-3 border-t border-base-content/10 pt-3">
-                    <div class="mb-1.5 text-[11px] font-medium text-base-content/55">{{ $t("home.mihanNotifyTypes") }}</div>
+                    <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ $t("home.mihanNotifyTypes") }}</div>
                     <div class="flex flex-wrap gap-1.5">
                         <label
                             v-for="(type, val) in MIHAN_TYPES"
@@ -224,7 +224,7 @@ onUnmounted(() => {
                     </div>
                 </div>
                 <div class="mt-3">
-                    <div class="mb-1.5 text-[11px] font-medium text-base-content/55">{{ $t("home.mihanNotifyMissions") }}</div>
+                    <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ $t("home.mihanNotifyMissions") }}</div>
                     <div class="flex flex-wrap gap-1.5">
                         <label
                             v-for="mission in MIHAN_MISSIONS"

@@ -41,14 +41,14 @@ function clearSearchKeyword() {
             class="group absolute right-0 top-1/2 flex h-5 -translate-y-1/2 cursor-pointer items-center justify-end"
             @click="clearSearchKeyword"
         >
-            <span class="font-mono text-[11px] text-base-content/40 group-hover:hidden">
+            <span class="font-mono text-[0.6875em] text-base-content/40 group-hover:hidden">
                 {{ count }}
             </span>
             <Icon icon="ri:close-line" class="hidden size-3.5 text-base-content/40 group-hover:block hover:text-primary" />
         </button>
         <span
             v-else
-            class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[11px] text-base-content/40"
+            class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875em] text-base-content/40"
         >
             {{ count }}
         </span>

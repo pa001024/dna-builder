@@ -880,12 +880,12 @@ onBeforeUnmount(() => {
                                 <textarea
                                     id="plan-desc"
                                     v-model="editDesc"
-                                    class="mt-2 w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 text-[13px] leading-relaxed text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="mt-2 w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 text-[0.8125em] leading-relaxed text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     rows="2"
                                     maxlength="500"
                                     :placeholder="$t('skin-colorize.desc_placeholder')"
                                 />
-                                <div v-if="selectedSkin" class="mt-2 text-[11px] tracking-wide text-base-content/50">
+                                <div v-if="selectedSkin" class="mt-2 text-[0.6875em] tracking-wide text-base-content/50">
                                     {{ selectedSkin.name }} · 新方案
                                 </div>
                             </template>
@@ -893,7 +893,7 @@ onBeforeUnmount(() => {
                             <template v-else-if="loadedPlan">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span
-                                        class="inline-flex shrink-0 items-center rounded-xs border px-1.5 py-0.5 text-[10px] leading-none"
+                                        class="inline-flex shrink-0 items-center rounded-xs border px-1.5 py-0.5 text-[0.625em] leading-none"
                                         :class="
                                             loadedPlan.isOriginal
                                                 ? 'border-success/40 bg-success/10 text-success'
@@ -915,7 +915,7 @@ onBeforeUnmount(() => {
                                 <textarea
                                     v-if="editable"
                                     v-model="editDesc"
-                                    class="mt-2 w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 text-[13px] leading-relaxed text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="mt-2 w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 text-[0.8125em] leading-relaxed text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     rows="2"
                                     maxlength="2000"
                                     placeholder="可选：染色思路、搭配说明等"
@@ -926,7 +926,7 @@ onBeforeUnmount(() => {
                                 >
                                     {{ loadedPlan.desc }}
                                 </div>
-                                <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-base-content/50">
+                                <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.6875em] text-base-content/50">
                                     <span class="flex items-center gap-1.5">
                                         <QQAvatar class="w-5" :qq="loadedPlan.user?.qq" />
                                         <span class="font-medium text-base-content/70">{{ loadedPlan.user?.name || "匿名" }}</span>
@@ -958,7 +958,7 @@ onBeforeUnmount(() => {
                                         <Icon icon="ri:file-copy-line" class="size-3.5 shrink-0" />复制链接
                                     </button>
                                 </div>
-                                <div v-if="!loadedPlan.isOriginal && loadedPlan.source" class="mt-1.5 text-[11px] text-base-content/50 select-text">
+                                <div v-if="!loadedPlan.isOriginal && loadedPlan.source" class="mt-1.5 text-[0.6875em] text-base-content/50 select-text">
                                     来源：{{ loadedPlan.source }}
                                 </div>
                             </template>
@@ -1035,7 +1035,7 @@ onBeforeUnmount(() => {
                             <template #trailing>
                                 <div class="flex shrink-0 items-center gap-1.5">
                                     <button
-                                        class="inline-flex h-6 shrink-0 items-center rounded-xs border px-2 text-[11px] transition-colors duration-150 active:scale-[0.97]"
+                                        class="inline-flex h-6 shrink-0 items-center rounded-xs border px-2 text-[0.6875em] transition-colors duration-150 active:scale-[0.97]"
                                         :class="
                                             selectedCode
                                                 ? 'cursor-pointer border-base-content/20 text-base-content/60 hover:border-primary/60 hover:text-primary'
@@ -1130,7 +1130,7 @@ onBeforeUnmount(() => {
                         <!-- 发型颜色预览（可选） -->
                         <template v-if="includeHair">
                             <div class="mt-3 border-t border-base-content/10 pt-3">
-                                <div class="mb-2 text-[11px] tracking-wide text-base-content/55">发型颜色预览</div>
+                                <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">发型颜色预览</div>
                                 <div class="flex flex-wrap gap-1.5">
                                     <button
                                         v-for="partId in hairParts"
@@ -1193,7 +1193,7 @@ onBeforeUnmount(() => {
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="PALETTE" title="颜色选择器">
                             <template #trailing>
-                                <span v-if="!canEdit" class="shrink-0 text-[11px] text-base-content/45">仅作者可保存修改</span>
+                                <span v-if="!canEdit" class="shrink-0 text-[0.6875em] text-base-content/45">仅作者可保存修改</span>
                             </template>
                         </SectionHeader>
 
@@ -1201,7 +1201,7 @@ onBeforeUnmount(() => {
                         <template v-if="editable">
                             <div class="mb-3 grid grid-cols-2 gap-2">
                                 <Select
-                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :model-value="selectedCharacterId"
                                     @update:model-value="selectCharacter"
                                 >
@@ -1210,7 +1210,7 @@ onBeforeUnmount(() => {
                                     }}</SelectItem>
                                 </Select>
                                 <Select
-                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :model-value="selectedSkinId"
                                     @update:model-value="selectSkin"
                                 >
@@ -1221,7 +1221,7 @@ onBeforeUnmount(() => {
 
                         <!-- 部位选择 -->
                         <div class="mb-2 flex items-center justify-between gap-2">
-                            <span class="text-[11px] tracking-wide text-base-content/55">当前部位</span>
+                            <span class="text-[0.6875em] tracking-wide text-base-content/55">当前部位</span>
                             <div class="flex shrink-0 items-center gap-1.5">
                                 <button
                                     class="btn btn-xs"
@@ -1306,12 +1306,12 @@ onBeforeUnmount(() => {
                         <SectionHeader no-animate compact kicker="HAIR" title="发型染色" />
                         <label class="flex cursor-pointer items-center gap-2">
                             <input v-model="includeHair" type="checkbox" class="checkbox checkbox-sm" :disabled="!editable" />
-                            <span class="text-[11px] tracking-wide text-base-content/55">附带发型染色</span>
+                            <span class="text-[0.6875em] tracking-wide text-base-content/55">附带发型染色</span>
                         </label>
 
                         <template v-if="includeHair">
                             <div class="mt-3 mb-2 flex items-center justify-between gap-2">
-                                <span class="text-[11px] tracking-wide text-base-content/55">发型色位</span>
+                                <span class="text-[0.6875em] tracking-wide text-base-content/55">发型色位</span>
                                 <div class="flex shrink-0 items-center gap-1.5">
                                     <button
                                         class="btn btn-xs"
@@ -1392,7 +1392,7 @@ onBeforeUnmount(() => {
                                 </div>
                             </div>
 
-                            <p class="mt-3 text-[11px] leading-relaxed text-base-content/45">
+                            <p class="mt-3 text-[0.6875em] leading-relaxed text-base-content/45">
                                 仅保存发型染色码，无需上传图片；染色码以角色默认发型为目标生成。
                             </p>
                         </template>
@@ -1461,7 +1461,7 @@ onBeforeUnmount(() => {
                     </section>
                     <section
                         v-else
-                        class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 text-center text-[11px] text-base-content/50 backdrop-blur-sm"
+                        class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 text-center text-[0.6875em] text-base-content/50 backdrop-blur-sm"
                     >
                         此方案由他人发布，仅作者可保存修改
                     </section>
@@ -1503,7 +1503,7 @@ onBeforeUnmount(() => {
                         id="share-source"
                         v-model="shareSource"
                         type="text"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         maxlength="500"
                         placeholder="例如：https://xxx / @作者名"
                     />

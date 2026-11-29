@@ -119,7 +119,7 @@ async function retryJob() {
                 </button>
                 <button :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL]" @click="jobId = ''; error = ''">清空</button>
             </div>
-            <span class="ml-auto text-[11px] text-base-content/45">step 必须与任务自身的 kind 一致，否则服务端会拒绝</span>
+            <span class="ml-auto text-[0.6875em] text-base-content/45">step 必须与任务自身的 kind 一致，否则服务端会拒绝</span>
         </div>
 
         <p v-if="error" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">

@@ -162,7 +162,7 @@ function toNumber(value: number | string) {
         <div class="grid gap-2 sm:grid-cols-2">
             <Select
                 :disabled="disabled"
-                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
+                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
                 :model-value="parsed.interval"
                 @update:model-value="emitCron(buildIntervalCron(parsed.mode === 'custom' ? 'week' : parsed.mode, toNumber($event)))"
             >
@@ -172,7 +172,7 @@ function toNumber(value: number | string) {
             </Select>
             <Select
                 :disabled="disabled"
-                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
+                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
                 :model-value="parsed.mode"
                 @update:model-value="
                     emitCron(buildIntervalCron(String($event) as Exclude<CronMode, 'custom'>, parsed.interval))
@@ -190,7 +190,7 @@ function toNumber(value: number | string) {
         <div class="grid gap-2 sm:grid-cols-3">
             <Select
                 :disabled="disabled"
-                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
+                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
                 :model-value="parsed.weekday"
                 @update:model-value="emitCron(buildWeekCron(toNumber($event), parsed.hour, parsed.minute))"
             >
@@ -204,7 +204,7 @@ function toNumber(value: number | string) {
             </Select>
             <Select
                 :disabled="disabled"
-                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
+                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
                 :model-value="parsed.hour"
                 @update:model-value="emitCron(buildWeekCron(parsed.weekday, toNumber($event), parsed.minute))"
             >
@@ -212,7 +212,7 @@ function toNumber(value: number | string) {
             </Select>
             <Select
                 :disabled="disabled"
-                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
+                class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
                 :model-value="parsed.minute"
                 @update:model-value="emitCron(buildWeekCron(parsed.weekday, parsed.hour, toNumber($event)))"
             >

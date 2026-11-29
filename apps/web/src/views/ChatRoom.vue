@@ -608,7 +608,7 @@ function cancelReply() {
                                     </span>
                                     <span
                                         v-if="item.user?.level"
-                                        class="rounded-full bg-base-300/80 px-1.5 py-0.5 text-[10px] leading-none text-base-content/70"
+                                        class="rounded-full bg-base-300/80 px-1.5 py-0.5 text-[0.625em] leading-none text-base-content/70"
                                     >
                                         LV{{ item.user.level }}
                                     </span>
@@ -637,7 +637,7 @@ function cancelReply() {
                                     </span>
                                     <span
                                         v-if="item.replyTo.user?.level"
-                                        class="mr-1 rounded-full bg-base-200/80 px-1.5 py-0.5 text-[10px] leading-none text-base-content/60"
+                                        class="mr-1 rounded-full bg-base-200/80 px-1.5 py-0.5 text-[0.625em] leading-none text-base-content/60"
                                     >
                                         LV{{ item.replyTo.user.level }}
                                     </span>

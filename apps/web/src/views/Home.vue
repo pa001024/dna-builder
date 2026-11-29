@@ -334,10 +334,10 @@ async function checkUpdate() {
                                 aria-hidden="true"
                             >
                                 <div class="rounded-2xl border border-base-content/10 bg-base-100 p-4 shadow-xl">
-                                    <p class="mb-2 text-[15px] font-semibold text-base-content">{{ $t("home.qr_popup_title") }}</p>
+                                    <p class="mb-2 text-base font-semibold text-base-content">{{ $t("home.qr_popup_title") }}</p>
                                     <div class="flex items-center gap-4">
                                         <QrCodeStyled :value="pageUrl" :size="148" />
-                                        <p class="min-w-0 flex-1 text-[13px] leading-relaxed text-base-content/80">
+                                        <p class="min-w-0 flex-1 text-sm leading-relaxed text-base-content/80">
                                             {{ $t("download.scanDesc") }}
                                         </p>
                                     </div>
@@ -361,7 +361,7 @@ async function checkUpdate() {
             <div class="mx-auto max-w-6xl px-5 py-8 pb-10">
                 <!-- 板块工具栏：编辑模式开关 / 恢复默认 -->
                 <div class="mb-6 flex items-center justify-end gap-2">
-                    <span v-if="editingSections" class="mr-auto text-[11px] text-base-content/50">
+                    <span v-if="editingSections" class="mr-auto text-[0.6875em] text-base-content/50">
                         {{ $t("home.editHint") }}
                     </span>
                     <button
@@ -432,7 +432,7 @@ async function checkUpdate() {
 
                 <!-- 已隐藏板块托盘（仅编辑模式展示） -->
                 <div v-if="editingSections" class="mt-10 rounded-xs border border-dashed border-base-content/20 p-4">
-                    <div class="mb-3 flex items-center gap-2 text-[11px] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
+                    <div class="mb-3 flex items-center gap-2 text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
                         <Icon icon="ri:eye-off-line" class="h-4 w-4" />
                         {{ $t("home.hiddenSections") }}
                     </div>
@@ -450,10 +450,10 @@ async function checkUpdate() {
                             {{ $t(def.titleKey) }}
                         </button>
                     </div>
-                    <div v-else class="text-[13px] text-base-content/40">{{ $t("home.noHiddenSections") }}</div>
+                    <div v-else class="text-sm text-base-content/40">{{ $t("home.noHiddenSections") }}</div>
                 </div>
 
-                <footer v-if="!env.isApp" class="flex justify-center pt-6 pb-2 text-[13px] text-base-content/50">
+                <footer v-if="!env.isApp" class="flex justify-center pt-6 pb-2 text-sm text-base-content/50">
                     <a class="link" href="https://beian.miit.gov.cn" target="_blank" one-link-mark="yes">{{ $t("home.icp") }}</a>
                 </footer>
             </div>

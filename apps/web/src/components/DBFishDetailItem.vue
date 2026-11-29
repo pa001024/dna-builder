@@ -94,7 +94,7 @@ const fishSpots = computed(() => {
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
             />
-            <p class="mb-2 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+            <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                 Fish File
             </p>
@@ -123,17 +123,17 @@ const fishSpots = computed(() => {
             <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">Lv.</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ fish.level }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ fish.level }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("db-fish-detail.length") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ fish.length[0] }}-{{ fish.length[1] }}
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ $t("common.price") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ fish.price[0] }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ fish.price[0] }}</span>
                 </div>
             </div>
         </section>
@@ -163,7 +163,7 @@ const fishSpots = computed(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ $t("db-fish-detail.mutation_rate") }}</span>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ (fish.varProb * 100).toFixed(0) }}%
                     </span>
                 </div>
@@ -181,7 +181,7 @@ const fishSpots = computed(() => {
                 >
                     {{ $t(s2bFish.name) }}
                 </SRouterLink>
-                <span class="ml-auto shrink-0 pl-2 font-orbitron text-[13px] font-semibold text-primary">
+                <span class="ml-auto shrink-0 pl-2 font-orbitron text-[0.8125em] font-semibold text-primary">
                     {{ calculateFishPrice(s2bFish).price }}
                 </span>
             </div>
@@ -202,7 +202,7 @@ const fishSpots = computed(() => {
                     >
                         {{ $t(spot.spotName) }}
                     </SRouterLink>
-                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{ spot.weight }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ spot.weight }}</span>
                 </div>
             </div>
         </section>

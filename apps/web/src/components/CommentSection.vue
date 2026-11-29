@@ -134,7 +134,7 @@ onMounted(() => {
             <input
                 v-model="content"
                 type="text"
-                class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                 maxlength="500"
                 :placeholder="$t('comment-section.comment_placeholder')"
                 @keyup.enter="postComment"
@@ -157,7 +157,7 @@ onMounted(() => {
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
                         <span class="text-xs font-medium">{{ comment.user?.name || "匿名" }}</span>
-                        <span class="text-[10px] opacity-50">{{ formatRelativeTime(comment.createdAt, i18next.language) }}</span>
+                        <span class="text-[0.625em] opacity-50">{{ formatRelativeTime(comment.createdAt, i18next.language) }}</span>
                         <button
                             v-if="canDelete(comment)"
                             class="ml-auto inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-xs text-base-content/40 opacity-60 transition-colors duration-150 hover:text-primary hover:opacity-100 active:scale-[0.97]"

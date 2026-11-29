@@ -819,21 +819,21 @@ async function submitVersion() {
                         v-model="uploadName"
                         type="text"
                         :placeholder="$t('game-launcher.modName')"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
                     <div class="relative">
                         <textarea
                             v-model="uploadDescription"
                             :placeholder="$t('game-launcher.modDescription')"
-                            class="w-full pr-16 rounded-none border-b border-base-content/20 bg-transparent text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none"
+                            class="w-full pr-16 rounded-none border-b border-base-content/20 bg-transparent text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none"
                             rows="4"
                         ></textarea>
-                        <span class="absolute right-2 bottom-1.5 text-[10px] opacity-50 flex items-center gap-1"> Markdown </span>
+                        <span class="absolute right-2 bottom-1.5 text-[0.625em] opacity-50 flex items-center gap-1"> Markdown </span>
                     </div>
                     <div class="flex gap-2">
                         <Select
                             v-model="uploadCategory"
-                            class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="opt in shareCategoryOptions.slice(1)" :key="opt.value" :value="opt.value">
                                 {{ opt.label }}
@@ -843,7 +843,7 @@ async function submitVersion() {
                             v-model="uploadEntity"
                             type="text"
                             :placeholder="$t('game-launcher.modEntity')"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :disabled="uploadCategory === 'standalone'"
                         />
                     </div>
@@ -851,7 +851,7 @@ async function submitVersion() {
                         v-model="uploadRequires"
                         type="text"
                         :placeholder="$t('game-launcher.modRequiresPlaceholder')"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
 
                     <!-- 原创 / 来源 -->
@@ -870,10 +870,10 @@ async function submitVersion() {
                                 v-model="uploadSource"
                                 type="text"
                                 :placeholder="$t('game-launcher.sourcePlaceholder')"
-                                class="w-full pl-8 rounded-none border-b border-base-content/20 bg-transparent text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full pl-8 rounded-none border-b border-base-content/20 bg-transparent text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             />
                         </div>
-                        <span class="text-[11px] opacity-50">{{ $t("game-launcher.sourceRequired") }}</span>
+                        <span class="text-[0.6875em] opacity-50">{{ $t("game-launcher.sourceRequired") }}</span>
                     </div>
 
                     <!-- 首个版本信息 -->
@@ -882,13 +882,13 @@ async function submitVersion() {
                             v-model="uploadVersion"
                             type="text"
                             :placeholder="$t('game-launcher.versionLabel')"
-                            class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         />
                         <input
                             v-model="uploadChangelog"
                             type="text"
                             :placeholder="$t('game-launcher.changelog')"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         />
                     </div>
                 </div>
@@ -935,13 +935,13 @@ async function submitVersion() {
                         v-model="versionLabel"
                         type="text"
                         :placeholder="$t('game-launcher.versionLabel')"
-                        class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
                     <input
                         v-model="versionChangelog"
                         type="text"
                         :placeholder="$t('game-launcher.changelog')"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
                 </div>
                 <div class="flex justify-end gap-2">

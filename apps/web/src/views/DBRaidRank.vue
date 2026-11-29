@@ -608,7 +608,7 @@ function onRankImgError(key: string): void {
                 <div class="space-y-3">
                     <!-- 赛季筛选 -->
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                        <span class="mr-1 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">SEASON</span>
+                        <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">SEASON</span>
                         <button
                             v-for="season in seasonTabs"
                             :key="season.RaidSeason"
@@ -626,7 +626,7 @@ function onRankImgError(key: string): void {
                     </div>
                     <!-- 副本筛选（打分制） -->
                     <div v-if="!currentSeasonIsFloor" class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                        <span class="mr-1 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">DUNGEON</span>
+                        <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">DUNGEON</span>
                         <button
                             v-for="dungeon in dungeonTabs"
                             :key="dungeon.DungeonId"
@@ -646,7 +646,7 @@ function onRankImgError(key: string): void {
                     </div>
                     <!-- 时期筛选（爬塔制）：分组赛 FloorType 1，巅峰排名 FloorType 2（官方文本） -->
                     <div v-else class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                        <span class="mr-1 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">PERIOD</span>
+                        <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">PERIOD</span>
                         <button
                             v-for="period in [{ value: true }, { value: false }]"
                             :key="String(period.value)"
@@ -661,7 +661,7 @@ function onRankImgError(key: string): void {
                         >
                             {{ period.value ? $t("分组赛") : $t("巅峰排名") }}
                         </button>
-                        <span class="text-[11px] tabular-nums text-base-content/45">
+                        <span class="text-[0.6875em] tabular-nums text-base-content/45">
                             {{ t("db-raid-rank.unlocked_up_to", { value: floorHighestUnlocked }) }}
                             / {{ t("db-raid-rank.highest_floor_x", { value: floorHighest }) }}
                         </span>
@@ -671,11 +671,11 @@ function onRankImgError(key: string): void {
 
             <!-- 词缀说明：打分制取选中副本，爬塔制取选中楼层 -->
             <p v-if="!currentSeasonIsFloor" class="flex flex-wrap items-center gap-x-2 text-sm leading-relaxed text-base-content/70">
-                <span class="mr-1 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">BUFF</span>
+                <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">BUFF</span>
                 {{ RaidDungeon[selectedDungeon]?.RaidBuffID.map(id => $t(RaidBuff[id].RaidBuffDes)).join("、") }}
             </p>
             <p v-else class="flex flex-wrap items-center gap-x-2 text-sm leading-relaxed text-base-content/70">
-                <span class="mr-1 shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/40">BUFF</span>
+                <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">BUFF</span>
                 {{ currentFloorData?.RaidBuffID.map(id => $t(RaidBuff[id].RaidBuffDes)).join("、") }}
             </p>
 
@@ -687,7 +687,7 @@ function onRankImgError(key: string): void {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.period_event_start") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold tabular-nums text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                             formatRaidDateTime(seasonPeriod.eventStart)
                         }}</span>
                     </div>
@@ -695,7 +695,7 @@ function onRankImgError(key: string): void {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.period_peak_start") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold tabular-nums text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                             formatRaidDateTime(seasonPeriod.peakStart)
                         }}</span>
                     </div>
@@ -703,7 +703,7 @@ function onRankImgError(key: string): void {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.period_raid_end") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold tabular-nums text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                             formatRaidDateTime(seasonPeriod.raidEnd)
                         }}</span>
                     </div>
@@ -711,15 +711,15 @@ function onRankImgError(key: string): void {
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.period_event_end") }}</span>
-                        <span class="shrink-0 font-orbitron text-[13px] font-semibold tabular-nums text-primary">{{
+                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                             formatRaidDateTime(seasonPeriod.eventEnd)
                         }}</span>
                     </div>
                 </div>
-                <p class="mt-1 text-[11px] tabular-nums text-base-content/45">
+                <p class="mt-1 text-[0.6875em] tabular-nums text-base-content/45">
                     {{ $t("db-raid-rank.period_beijing") }}
                 </p>
-                <p class="mt-1 text-[11px] leading-relaxed text-base-content/55">{{ $t("db-raid-rank.settle_period_note") }}</p>
+                <p class="mt-1 text-[0.6875em] leading-relaxed text-base-content/55">{{ $t("db-raid-rank.settle_period_note") }}</p>
             </section>
 
             <!-- 信息分页 -->
@@ -749,7 +749,7 @@ function onRankImgError(key: string): void {
                                 :placeholder="$t('db-raid-rank.input_score')"
                                 class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 font-orbitron text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 placeholder:font-sans focus:border-primary"
                             />
-                            <span class="mt-1 block text-[11px] tabular-nums text-base-content/45">{{
+                            <span class="mt-1 block text-[0.6875em] tabular-nums text-base-content/45">{{
                                 t("db-raid-rank.max_score", { value: maxScore })
                             }}</span>
                         </label>
@@ -765,7 +765,7 @@ function onRankImgError(key: string): void {
                                 :placeholder="$t('db-raid-rank.input_remaining_time')"
                                 class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 font-orbitron text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 placeholder:font-sans focus:border-primary"
                             />
-                            <span class="mt-1 block text-[11px] tabular-nums text-base-content/45">
+                            <span class="mt-1 block text-[0.6875em] tabular-nums text-base-content/45">
                                 {{ t("db-raid-rank.max_allowed_time", { value: maxAllowedTime }) }}
                                 {{ t("db-raid-rank.elapsed_time", { value: +(maxAllowedTime - remainingTime).toFixed(2) }) }}
                             </span>
@@ -799,7 +799,7 @@ function onRankImgError(key: string): void {
                             <span class="text-xs text-base-content/60">{{
                                 t("db-raid-rank.segment_range", { start: seg.start, end: seg.end })
                             }}</span>
-                            <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary"
+                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary"
                                 >+{{ seg.rate }}%</span
                             >
                         </div>
@@ -809,7 +809,7 @@ function onRankImgError(key: string): void {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.base_score") }}</span>
-                            <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                                 RaidDungeon[selectedDungeon]?.BaseRaidPoint ?? 0
                             }}</span>
                         </div>
@@ -817,7 +817,7 @@ function onRankImgError(key: string): void {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.bonus_full_time") }}</span>
-                            <span class="shrink-0 font-orbitron text-[13px] font-semibold tabular-nums text-primary">{{ maxAllowedTime }}s</span>
+                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{ maxAllowedTime }}s</span>
                         </div>
                     </div>
                 </section>
@@ -863,7 +863,7 @@ function onRankImgError(key: string): void {
                         >
                             {{ $t("db-raid-rank.goto_unlock") }}
                         </button>
-                        <span class="text-[11px] tabular-nums text-base-content/55">
+                        <span class="text-[0.6875em] tabular-nums text-base-content/55">
                             {{ $t("db-raid-rank.passed_floor") }}：{{
                                 floorPassed > 0 ? t("db-raid-rank.floor_name", { value: floorPassed }) : "–"
                             }}
@@ -871,26 +871,26 @@ function onRankImgError(key: string): void {
                         <button
                             v-if="floorPassed > 0"
                             type="button"
-                            class="cursor-pointer rounded-xs border border-base-content/20 px-1.5 py-0.5 text-[11px] text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
+                            class="cursor-pointer rounded-xs border border-base-content/20 px-1.5 py-0.5 text-[0.6875em] text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                             @click="resetFloorProgress"
                         >
                             {{ $t("db-raid-rank.reset_progress") }}
                         </button>
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span class="text-[11px] tabular-nums text-base-content/55">{{
+                        <span class="text-[0.6875em] tabular-nums text-base-content/55">{{
                             t("db-raid-rank.time_limit_x", { value: FLOOR_TIME_LIMIT })
                         }}</span>
                         <span
                             v-for="tier in floorJumpTiers"
                             :key="tier.jumpTime"
-                            class="rounded-xs border border-base-content/25 bg-base-content/5 px-2 py-0.5 font-orbitron text-[11px] text-base-content/85"
+                            class="rounded-xs border border-base-content/25 bg-base-content/5 px-2 py-0.5 font-orbitron text-[0.6875em] text-base-content/85"
                         >
                             ≥{{ tier.jumpTime }}s → +{{ tier.jumpFloor }}
                         </span>
                     </div>
-                    <p class="mt-2 text-[11px] leading-relaxed text-base-content/55">{{ $t("db-raid-rank.progress_note") }}</p>
-                    <p class="mt-1 text-[11px] leading-relaxed text-base-content/45">{{ $t("db-raid-rank.floor_no_time_note") }}</p>
+                    <p class="mt-2 text-[0.6875em] leading-relaxed text-base-content/55">{{ $t("db-raid-rank.progress_note") }}</p>
+                    <p class="mt-1 text-[0.6875em] leading-relaxed text-base-content/45">{{ $t("db-raid-rank.floor_no_time_note") }}</p>
                 </section>
 
                 <div class="grid grid-cols-1 items-start gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -918,23 +918,23 @@ function onRankImgError(key: string): void {
                                         <span class="font-orbitron text-sm font-bold">{{
                                             t("db-raid-rank.floor_name", { value: item.Floor })
                                         }}</span>
-                                        <span class="mt-0.5 block text-[10px] tabular-nums opacity-70">Lv.{{ item.RecLevel }}</span>
+                                        <span class="mt-0.5 block text-[0.625em] tabular-nums opacity-70">Lv.{{ item.RecLevel }}</span>
                                         <span
                                             v-if="item.Floor > floorHighestUnlocked"
-                                            class="mt-1 inline-block rounded-xs bg-base-content/10 px-1 text-[10px] leading-4"
+                                            class="mt-1 inline-block rounded-xs bg-base-content/10 px-1 text-[0.625em] leading-4"
                                         >
                                             {{ $t("db-raid-rank.locked") }}
                                         </span>
                                         <span class="mt-1 flex flex-wrap gap-1">
                                             <span
                                                 v-if="isCurrentKeyFloor(item.Floor)"
-                                                class="rounded-xs bg-warning px-1 text-[10px] leading-4 text-warning-content"
+                                                class="rounded-xs bg-warning px-1 text-[0.625em] leading-4 text-warning-content"
                                             >
                                                 {{ $t("db-raid-rank.key_floor") }}
                                             </span>
                                             <span
                                                 v-if="isCurrentBubbleFloor(item.Floor)"
-                                                class="rounded-xs bg-info px-1 text-[10px] leading-4 text-info-content"
+                                                class="rounded-xs bg-info px-1 text-[0.625em] leading-4 text-info-content"
                                             >
                                                 {{ $t("db-raid-rank.bubble_tip") }}
                                             </span>
@@ -954,7 +954,7 @@ function onRankImgError(key: string): void {
                                 </span>
                                 <span
                                     v-if="isCurrentKeyFloor(currentFloorData.Floor)"
-                                    class="rounded-xs bg-warning px-1.5 py-0.5 text-[10px] leading-4 text-warning-content"
+                                    class="rounded-xs bg-warning px-1.5 py-0.5 text-[0.625em] leading-4 text-warning-content"
                                 >
                                     {{ $t("db-raid-rank.key_floor") }}
                                 </span>
@@ -970,7 +970,7 @@ function onRankImgError(key: string): void {
                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                                 >
                                     <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.monster_level") }}</span>
-                                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary"
+                                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary"
                                         >Lv.{{ currentFloorData.MonsterLevel }}</span
                                     >
                                 </div>
@@ -978,7 +978,7 @@ function onRankImgError(key: string): void {
                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                                 >
                                     <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.rec_level") }}</span>
-                                    <span class="shrink-0 font-orbitron text-[13px] font-semibold text-primary"
+                                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary"
                                         >Lv.{{ currentFloorData.RecLevel }}</span
                                     >
                                 </div>
@@ -987,7 +987,7 @@ function onRankImgError(key: string): void {
                                 >
                                     <span class="shrink-0 text-xs text-base-content/60">{{ $t("db-raid-rank.min_damage") }}</span>
                                     <span
-                                        class="min-w-0 break-all text-right font-orbitron text-[13px] font-semibold text-primary"
+                                        class="min-w-0 break-all text-right font-orbitron text-[0.8125em] font-semibold text-primary"
                                         >{{ currentFloorData.MinCompleteDamage }}</span
                                     >
                                 </div>
@@ -1013,12 +1013,12 @@ function onRankImgError(key: string): void {
                                         type="button"
                                         :disabled="isCurrentFloorLocked"
                                         :title="isCurrentFloorLocked ? $t('db-raid-rank.locked_preview') : ''"
-                                        class="cursor-pointer rounded-xs border border-primary/50 px-2 py-1 text-[12px] text-primary transition-colors duration-150 hover:bg-primary hover:text-primary-content active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-primary"
+                                        class="cursor-pointer rounded-xs border border-primary/50 px-2 py-1 text-xs text-primary transition-colors duration-150 hover:bg-primary hover:text-primary-content active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-primary"
                                         @click="settleCurrentFloor"
                                     >
                                         {{ $t("db-raid-rank.settle_floor") }}
                                     </button>
-                                    <span class="pb-1 text-[11px] tabular-nums text-base-content/55">
+                                    <span class="pb-1 text-[0.6875em] tabular-nums text-base-content/55">
                                         {{
                                             t("db-raid-rank.time_remain_x", {
                                                 value: Math.max(0, FLOOR_TIME_LIMIT - floorPassTime).toFixed(1),
@@ -1057,7 +1057,7 @@ function onRankImgError(key: string): void {
                                 :initial-level="currentFloorData.MonsterLevel"
                             />
                         </div>
-                        <p v-else class="text-[11px] text-base-content/45">
+                        <p v-else class="text-[0.6875em] text-base-content/45">
                             {{ $t("db-raid-rank.dungeon_missing") }}
                         </p>
                     </div>
@@ -1079,7 +1079,7 @@ function onRankImgError(key: string): void {
                                 >{{ $t(getDungeonName(dungeon.DungeonId)) }} ·
                                 {{ t("db-raid-rank.difficulty_label", { level: dungeon.DifficultyLevel }) }}</span
                             >
-                            <span class="shrink-0 font-orbitron text-[13px] font-semibold tabular-nums text-primary">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                                 formatRaidDateTime(dungeon.UnlockDate)
                             }}</span>
                         </div>
@@ -1121,7 +1121,7 @@ function onRankImgError(key: string): void {
                                 >
                                     {{ item.rank }}
                                 </p>
-                                <p class="mt-0.5 text-[11px] text-base-content/50">
+                                <p class="mt-0.5 text-[0.6875em] text-base-content/50">
                                     {{ t("db-raid-rank.rank_requirement", { percent: item.percent }) }}
                                 </p>
                             </div>

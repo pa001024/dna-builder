@@ -79,7 +79,7 @@ function openPreview(image: string) {
                 </button>
                 <!-- 放大提示 -->
                 <span
-                    class="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-base-100/80 px-2 py-1 text-[11px] text-base-content/70 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100"
+                    class="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-base-100/80 px-2 py-1 text-[0.6875em] text-base-content/70 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100"
                 >
                     <Icon icon="ri:zoom-in-line" class="size-3.5" />
                 </span>
@@ -111,7 +111,7 @@ function openPreview(image: string) {
         <!-- 计数 -->
         <span
             v-if="images.length > 1"
-            class="absolute right-2 top-2 rounded-xs bg-base-100/80 px-1.5 py-0.5 font-orbitron text-[11px] tabular-nums text-base-content/70 backdrop-blur-sm"
+            class="absolute right-2 top-2 rounded-xs bg-base-100/80 px-1.5 py-0.5 font-orbitron text-[0.6875em] tabular-nums text-base-content/70 backdrop-blur-sm"
         >
             {{ current + 1 }}
             / {{ images.length }}

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 // 构筑属性面板（主控 / 协战共用）：回响获取由页面显式传入，不读写构筑存档。
 import { t } from "i18next"
 import { computed } from "vue"
@@ -583,7 +583,7 @@ function formatExtraSource(sourceField: string, value: number): string {
                         >
                             <div class="flex min-w-0 items-center gap-1">
                                 <span class="truncate text-base-content/80">{{ buffNameText(buff.名称) }}</span>
-                                <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[10px] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
+                                <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[0.625em] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
                             </div>
                             {{ isElementAttackSource(sourceField) ? '(*)' : '' }}{{ formatExtraSource(sourceField, buff.getAttrValue(sourceField)!) }}
                         </li>
@@ -595,7 +595,7 @@ function formatExtraSource(sourceField: string, value: number): string {
                     >
                         <div class="flex min-w-0 items-center gap-1">
                             <span class="truncate text-base-content/80">{{ buffNameText(buff.名称) }}</span>
-                            <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[10px] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
+                            <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[0.625em] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
                         </div>
                         {{ formatDynamicSource(key, buff.getAttrValue(key)!) }}
                     </li>
@@ -606,7 +606,7 @@ function formatExtraSource(sourceField: string, value: number): string {
                     >
                         <div class="flex min-w-0 items-center gap-1">
                             <span class="truncate text-base-content/80">{{ gt(dynamicSource.sourceName) }}</span>
-                            <span v-if="buffSourceBadge(dynamicSource)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[10px] text-base-content/45">{{ buffSourceBadge(dynamicSource) }}</span>
+                            <span v-if="buffSourceBadge(dynamicSource)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[0.625em] text-base-content/45">{{ buffSourceBadge(dynamicSource) }}</span>
                         </div>
                         {{ formatDynamicSource(key, dynamicSource.value) }}
                     </li>
@@ -638,7 +638,7 @@ function formatExtraSource(sourceField: string, value: number): string {
                     >
                         <div class="flex min-w-0 items-center gap-1">
                             <span class="truncate text-base-content/80">{{ buffNameText(buff.名称) }}</span>
-                            <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[10px] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
+                            <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[0.625em] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
                         </div>
                         {{
                             (key === "攻击" ? $t(`${charBuild.char.属性}属性`) : "") +
@@ -650,17 +650,17 @@ function formatExtraSource(sourceField: string, value: number): string {
             </div>
         </template>
         <div
-            class="cursor-grab active:cursor-grabbing flex justify-between items-center p-1 px-2 rounded-xs transition-all duration-200 select-none hover:bg-base-100 hover:shadow-sm"
+            class="flex cursor-grab items-center justify-between gap-3 rounded-xs border-b border-base-content/6 px-2 py-1.5 transition-colors duration-150 select-none hover:bg-base-content/5 active:cursor-grabbing"
             :class="{
-                'shadow-md shadow-primary/50 text-shadow-sm outline outline-primary': charBuild
+                'border-transparent bg-primary/10 outline outline-primary/60': charBuild
                     .getIdentifierNames(charBuild.targetFunction)
                     .includes(key),
             }"
             @pointerdown="startFieldDrag(key, $event)"
             @dblclick="handleFieldDblClick(key)"
         >
-            <div class="text-sm text-base-content/80">{{ $t(attrName(key)) }}</div>
-            <div class="text-primary font-bold text-sm font-orbitron">
+            <div class="min-w-0 truncate text-sm text-base-content/70">{{ $t(attrName(key)) }}</div>
+            <div class="shrink-0 font-orbitron text-[0.8125em] font-semibold whitespace-nowrap text-primary">
                 <template v-if="key === '魔灵CD'">{{ +val.toFixed(1) }}s</template>
                 <template v-else-if="isSkillLevelAttrKey(key)">{{ formatDynamicSource(key, val) }}</template>
                 <template v-else-if="['攻击', '生命', '护盾', '防御', '神智', '有效生命', '神智回复'].includes(key)">

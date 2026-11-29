@@ -891,7 +891,7 @@ onMounted(async () => {
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
                     <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                         <div class="min-w-0 space-y-2">
-                            <p class="inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.32em] text-primary uppercase">
+                            <p class="inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
                                 <span class="h-px w-5 bg-primary" aria-hidden="true" />
                                 Abyss Usage
                             </p>
@@ -981,7 +981,7 @@ onMounted(async () => {
                                 :key="group.label"
                                 class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 transition-colors duration-200 hover:border-primary/40"
                             >
-                                <div class="text-[11px] font-medium text-base-content/50">{{ group.label }}</div>
+                                <div class="text-[0.6875em] font-medium text-base-content/50">{{ group.label }}</div>
                                 <div class="flex flex-wrap justify-center gap-2">
                                     <RouterLink
                                         v-for="item in group.items"
@@ -996,7 +996,7 @@ onMounted(async () => {
                                             :alt="getCharName(item.charId)"
                                         />
                                         <div class="py-1.5 text-center">
-                                            <span class="font-orbitron text-[11px] font-semibold text-primary">
+                                            <span class="font-orbitron text-[0.6875em] font-semibold text-primary">
                                                 {{ formatUsageRate(item.submissionCount || 0, item.ownedCount || 0) }}
                                             </span>
                                         </div>
@@ -1056,7 +1056,7 @@ onMounted(async () => {
                         <p class="mb-3 text-xs text-base-content/50">{{ $t("abyss-usage.query_char_teams") }}</p>
                         <div class="mb-3 flex items-center gap-2">
                             <Select
-                                class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :model-value="selectedAssistantCharId ?? undefined"
                                 :placeholder="$t('abyss-usage.select_char')"
                                 @update:model-value="handleAssistantCharChange"
@@ -1150,9 +1150,9 @@ onMounted(async () => {
                                         >
                                             {{ getSlotStatName(section.key, item.id) }}
                                         </RouterLink>
-                                        <div class="text-[11px] text-base-content/45 tabular-nums">{{ item.submissionCount }} 次</div>
+                                        <div class="text-[0.6875em] text-base-content/45 tabular-nums">{{ item.submissionCount }} 次</div>
                                     </div>
-                                    <span class="font-orbitron text-[13px] font-semibold text-primary">
+                                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">
                                         {{ formatSharePercent(item.submissionCount, section.total) }}
                                     </span>
                                 </div>
@@ -1165,7 +1165,7 @@ onMounted(async () => {
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
                     <SectionHeader kicker="LEVEL DIST" :title="$t('abyss-usage.level_distribution')">
                         <template #trailing>
-                            <span class="shrink-0 text-[11px] text-base-content/50 tabular-nums">
+                            <span class="shrink-0 text-[0.6875em] text-base-content/50 tabular-nums">
                                 {{ levelRangeLabel }}
                                 · {{ abyssSubmissionsCount }} 次提交
                             </span>
@@ -1182,9 +1182,9 @@ onMounted(async () => {
                                 <div class="h-1.5 overflow-hidden rounded-xs bg-base-content/10">
                                     <div class="h-full bg-primary transition-[width] duration-500" :style="{ width: item.percent }"></div>
                                 </div>
-                                <div class="text-[11px] text-base-content/45 tabular-nums">{{ item.submissionCount }} 次</div>
+                                <div class="text-[0.6875em] text-base-content/45 tabular-nums">{{ item.submissionCount }} 次</div>
                             </div>
-                            <span class="text-right font-orbitron text-[13px] font-semibold text-primary">
+                            <span class="text-right font-orbitron text-[0.8125em] font-semibold text-primary">
                                 {{ item.percent }}
                             </span>
                         </div>
@@ -1218,7 +1218,7 @@ onMounted(async () => {
                                         >
                                             {{ getCharName(item.charId) }}
                                         </RouterLink>
-                                        <div class="text-[11px] text-base-content/45 tabular-nums">{{ item.submissionCount }} 次</div>
+                                        <div class="text-[0.6875em] text-base-content/45 tabular-nums">{{ item.submissionCount }} 次</div>
                                     </div>
                                 </div>
                                 <div class="mt-2 flex flex-wrap gap-1">
@@ -1228,7 +1228,7 @@ onMounted(async () => {
                                     >
                                         <span
                                             v-if="!shouldShowDistributionTooltip('support', item.charId, distribution.level)"
-                                            class="inline-flex items-center rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums"
+                                            class="inline-flex items-center rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[0.6875em] font-medium text-primary tabular-nums"
                                         >
                                             {{ distribution.label }} {{ distribution.percent }}
                                         </span>
@@ -1239,7 +1239,7 @@ onMounted(async () => {
                                                 </div>
                                             </template>
                                             <span
-                                                class="inline-flex cursor-help items-center rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums"
+                                                class="inline-flex cursor-help items-center rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[0.6875em] font-medium text-primary tabular-nums"
                                             >
                                                 {{ distribution.label }} {{ distribution.percent }}
                                             </span>
@@ -1270,7 +1270,7 @@ onMounted(async () => {
                                         >
                                             {{ getWeaponName(item.weaponId) }}
                                         </RouterLink>
-                                        <div class="text-[11px] text-base-content/45 tabular-nums">{{ item.submissionCount }} 次</div>
+                                        <div class="text-[0.6875em] text-base-content/45 tabular-nums">{{ item.submissionCount }} 次</div>
                                     </div>
                                 </div>
                                 <div class="mt-2 flex flex-wrap gap-1">
@@ -1280,7 +1280,7 @@ onMounted(async () => {
                                     >
                                         <span
                                             v-if="!shouldShowDistributionTooltip('meleeWeapon', item.weaponId, distribution.level)"
-                                            class="inline-flex items-center rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums"
+                                            class="inline-flex items-center rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[0.6875em] font-medium text-primary tabular-nums"
                                         >
                                             {{ distribution.label }} {{ distribution.percent }}
                                         </span>
@@ -1291,7 +1291,7 @@ onMounted(async () => {
                                                 </div>
                                             </template>
                                             <span
-                                                class="inline-flex cursor-help items-center rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums"
+                                                class="inline-flex cursor-help items-center rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[0.6875em] font-medium text-primary tabular-nums"
                                             >
                                                 {{ distribution.label }} {{ distribution.percent }}
                                             </span>

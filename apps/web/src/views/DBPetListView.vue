@@ -154,7 +154,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                     <div class="flex-none space-y-3 border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <!-- 类型筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 text-[10px] text-base-content/40">{{ $t("common.type") }}</span>
+                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ $t("common.type") }}</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -183,7 +183,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
 
                         <!-- 品质筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 text-[10px] text-base-content/40">{{ $t("common.quality") }}</span>
+                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ $t("common.quality") }}</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -268,7 +268,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                                                 >
                                                     {{ $t(item.name) }}
                                                 </h3>
-                                                <div class="mt-0.5 truncate text-[11px] text-base-content/45">
+                                                <div class="mt-0.5 truncate text-[0.6875em] text-base-content/45">
                                                     {{ gt(item.desc) }}
                                                 </div>
                                             </template>
@@ -281,7 +281,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                                                     {{ $t(item.名称) }}
                                                 </h3>
                                                 <div
-                                                    class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-base-content/55"
+                                                    class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                                 >
                                                     <span>{{ $t(getPetTypeName(item.类型)) }}</span>
                                                     <span>{{ $t("pet_detail.max_level") }}: {{ item.最大等级 }}</span>
@@ -292,10 +292,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                                     </div>
                                     <!-- 普通魔灵技能显示 -->
                                     <template v-if="selectedType !== 999 && '主动' in item">
-                                        <div v-if="item.主动" class="mt-2 px-3 pb-3 text-[11px] leading-relaxed text-base-content/55">
+                                        <div v-if="item.主动" class="mt-2 px-3 pb-3 text-[0.6875em] leading-relaxed text-base-content/55">
                                             <div>{{ $t("pet_detail.active_short") }}: {{ formatSkillDescription(item, "主动") }}</div>
                                         </div>
-                                        <div v-if="item.被动" class="-mt-1.5 px-3 pb-3 text-[11px] leading-relaxed text-base-content/55">
+                                        <div v-if="item.被动" class="-mt-1.5 px-3 pb-3 text-[0.6875em] leading-relaxed text-base-content/55">
                                             <div>{{ $t("pet_detail.passive_short") }}: {{ formatSkillDescription(item, "被动") }}</div>
                                         </div>
                                     </template>
@@ -306,7 +306,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[11px] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
                             {{ $t("pet_detail.total_prefix") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredPets.length }}</b>
                             {{ selectedType === 999 ? $t("pet_detail.unit_entry") : $t("pet_detail.unit_pet") }}

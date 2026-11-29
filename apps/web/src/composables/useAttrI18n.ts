@@ -6,9 +6,10 @@ const ATTR_DESC_NAMESPACE = "attrDesc"
 /**
  * 上游属性名与属性说明的读取器，供角色属性面板、武器面板与装配预览共用。
  *
- * 文案由 tools/import-attr-i18n.ts 一次性导入 public/i18n/<locale>/translation.json：
- * 属性名落在根命名空间，属性说明落在 `attrDesc` 命名空间，两者的键都是属性在 zh-CN 下的展示名
- * （如「火属性攻击」「暴击」），所以这里传的是属性名而不是翻译键。
+ * 文案由 importdata 的属性导入（tools/import-i18n-data.ts）写入 public/i18n/<locale>/translation.json：
+ * 属性名落在根命名空间、属性说明落在 `attrDesc` 命名空间，两者的键都是内部数据键
+ * （CharAttr / WeaponAttr 的键，如「火属性攻击」「暴击」「暗属性追伤」），值是本地化展示名
+ * （zh-CN 下追伤键的展示名是官方完整名「暗属性追加伤害」）。
  * @returns 属性名与属性说明的查询方法
  */
 export function useAttrI18n() {
