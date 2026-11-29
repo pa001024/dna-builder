@@ -91,15 +91,8 @@ export function useGearAffixIncomes(options: GearAffixIncomesOptions): Readonly<
         const source = options.source()
         const item = options.item()
         if (!source || !item) return null
-        // 口径（团队合计 / 旧单侧）+ owner side + 构筑位角色 id 共同参与缓存键：换口径 / 换侧 / 换角色必须重新取数
-        return [
-            source.gainContext.buildTeamSnapshots ? "team-total:v1" : "single-side:v0",
-            source.key,
-            source.side,
-            options.slotId(),
-            gearItemKey(item),
-            source.charId ?? 0,
-        ].join("\u0000")
+        // 口径 + owner side + 构筑位角色 id 共同参与缓存键：换侧 / 换角色必须重新取数
+        return ["team-total:v1", source.key, source.side, options.slotId(), gearItemKey(item), source.charId ?? 0].join("\u0000")
     })
 
     watch(

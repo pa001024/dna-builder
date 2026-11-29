@@ -1943,7 +1943,6 @@ describe("分享 JSON", () => {
                 enabled: true,
                 talentLevels: [],
                 mainGear: [{ slotId: 3, affixId: 101, rollLevel: 5, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
-                assistGear: [],
             },
         }
         const parsed = parseTranscendBuildShare(JSON.stringify({ kind: TRANSCEND_BUILD_SHARE_KIND, settings: v1 }))!

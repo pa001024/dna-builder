@@ -214,18 +214,6 @@ function writeGroupCode(entries: { slotId: number; item: RawItem }[], withSnapsh
     return `${withSnapshot ? TRANSCEND_GEAR_CODE_SNAPSHOT_PREFIX : TRANSCEND_GEAR_CODE_PREFIX}${body}`
 }
 
-/** 按 post-U32b 旧布局（12 槽）写一份 `TG2_` 装备码：用于兼容解码测试 */
-function craftLegacyCode(entries: { slotId: number; item: RawItem }[]): string {
-    const bySlot = new Map(entries.map(entry => [entry.slotId, entry.item]))
-    const writer = new TestBitWriter()
-    for (const slotId of [...Array.from({ length: 8 }, (_, index) => index + 1), 9, 10, 11, 12]) {
-        const item = bySlot.get(slotId)
-        writer.writeBits(item ? 1 : 0, 1)
-        if (item) writeRawItem(writer, item)
-    }
-    return `TG2_${toCode(writer.finish()).slice(TRANSCEND_GEAR_CODE_PREFIX.length)}`
-}
-
 /** 断言抛错的类别（可接受多个合法类别） */
 function expectCodeError(
     fn: () => unknown,
@@ -552,23 +540,11 @@ describe("装备短码", () => {
         expect(decodeTranscendGearCode(six).mainGear).toHaveLength(1)
     })
 
-    it("旧版 TG1_ 前缀明确拒绝；TG2_ 兼容解码为协战一、协战二为空", () => {
+    it("旧版前缀 TG1_ / TG2_ 明确拒绝", () => {
         const code = encodeTranscendGearCode(mainGroup(), assistGroup())
         expect(code.startsWith("TG3_")).toBe(true)
         expectCodeError(() => decodeTranscendGearCode(`TG1_${code.slice(TRANSCEND_GEAR_CODE_PREFIX.length)}`), "format")
-
-        const legacy = decodeTranscendGearCode(
-            craftLegacyCode([
-                {
-                    slotId: 9,
-                    item: { unique: true, uniqueId: 1001, uniqueAffix: { affixId: 2001 }, affixes: [{ affixId: 1501, rollLevel: 4 }] },
-                },
-            ])
-        )
-        expect(legacy.mainGear).toEqual([])
-        expect(legacy.assist1Gear.map(entry => entry.slotId)).toEqual([9])
-        expect(legacy.assist2Gear).toEqual([])
-        expect(encodeTranscendGearCode(legacy.mainGear, legacy.assist1Gear, legacy.assist2Gear)).toMatch(/^TG3_/)
+        expectCodeError(() => decodeTranscendGearCode(`TG2_${code.slice(TRANSCEND_GEAR_CODE_PREFIX.length)}`), "format")
     })
 
     it("编码侧按组校验槽位：错组槽位报 invalid", () => {

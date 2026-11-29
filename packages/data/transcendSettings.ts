@@ -12,7 +12,6 @@ import {
     type TranscendGearCraftState,
     type TranscendGearDatasets,
     type TranscendGearGroup,
-    type TranscendLegacyGearGroups,
 } from "./transcendGear"
 
 /**
@@ -32,7 +31,6 @@ export type {
     TranscendGearItemConfig,
     TranscendGearKind,
     TranscendGearSocket,
-    TranscendLegacyGearGroups,
     TranscendSlotGroup,
 } from "./transcendGear"
 /**
@@ -398,7 +396,7 @@ export function decodeTranscendSettingsPayload(value: unknown): unknown {
     const raw = value as Record<string, unknown>
     const decoded: Record<string, unknown> = { ...raw }
     if ("enabled" in raw) decoded.enabled = raw.enabled === 1 || raw.enabled === true
-    for (const key of ["mainGear", "assist1Gear", "assist2Gear", "assistGear"] as const) {
+    for (const key of ["mainGear", "assist1Gear", "assist2Gear"] as const) {
         if (Array.isArray(raw[key])) decoded[key] = decodeGearGroup(raw[key] as unknown[])
     }
     if (Array.isArray(raw.gearVariants)) decoded.gearVariants = raw.gearVariants.map(decodeGearVariant)
@@ -504,7 +502,7 @@ function decodeGearVariant(value: unknown): unknown {
         if (!value || typeof value !== "object") return value
         const raw = value as Record<string, unknown>
         const decoded: Record<string, unknown> = { ...raw }
-        for (const key of ["mainGear", "assist1Gear", "assist2Gear", "assistGear"] as const) {
+        for (const key of ["mainGear", "assist1Gear", "assist2Gear"] as const) {
             if (Array.isArray(raw[key])) decoded[key] = decodeGearGroup(raw[key] as unknown[])
         }
         return decoded
@@ -634,7 +632,6 @@ export interface TranscendNormalizeDatasets {
 /**
  * 归一化升华配置：补齐缺省字段、剔除未知天赋、钳制等级，并归一化三组装备与全部装备变体。
  * 旧存档没有该字段时返回关闭状态的默认配置，运行时永远拿到可用结构。
- * post-U32b 的 `assistGear`（两组共用）只作只读兼容别名：协战一取 `assist1Gear ?? assistGear`，协战二取 `assist2Gear ?? []`。
  * @param value 原始升华配置
  * @param datasets 数据源（缺省为静态数据；测试可注入空表验证安全模式）
  * @returns 结构完整的升华配置
@@ -643,16 +640,15 @@ export function normalizeTranscendSettings(value: unknown, datasets?: TranscendN
     const normalized = createDefaultTranscendSettings()
     const payload = decodeTranscendSettingsPayload(value)
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return normalized
-    const raw = payload as Partial<TranscendSettings> & TranscendLegacyGearGroups
+    const raw = payload as Partial<TranscendSettings>
     const rawEnabled = (raw as { enabled?: unknown }).enabled
     normalized.enabled = rawEnabled === true || rawEnabled === 1
     const hasTalents = Array.isArray(raw.talentLevels) && raw.talentLevels.length > 0
     // 压缩格式：字段缺失 = 默认全开；显式 [] 仍表示一个都不开
     const rawTalentLevels = (raw as { talentLevels?: unknown }).talentLevels
     const implicitMaxTalents = rawTalentLevels === undefined || rawTalentLevels === null
-    // 兼容读取（不是迁移）：三组字段优先，缺失时回落到 post-U32b 的 assistGear 别名
     const rawMainGear = raw.mainGear
-    const rawAssist1Gear = raw.assist1Gear ?? raw.assistGear
+    const rawAssist1Gear = raw.assist1Gear
     const rawAssist2Gear = raw.assist2Gear
     const hasGear =
         [rawMainGear, rawAssist1Gear, rawAssist2Gear].some(list => Array.isArray(list) && list.length > 0) ||
@@ -709,15 +705,12 @@ export function normalizeTranscendSettings(value: unknown, datasets?: TranscendN
     for (const rawVariant of Array.isArray(raw.gearVariants) ? raw.gearVariants : []) {
         if (variants.length >= TRANSCEND_GEAR_VARIANT_MAX_COUNT) break
         if (!rawVariant || typeof rawVariant !== "object" || Array.isArray(rawVariant)) continue
-        const candidate = rawVariant as Partial<TranscendGearVariant> & TranscendLegacyGearGroups
+        const candidate = rawVariant as Partial<TranscendGearVariant>
         const id = normalizeGearVariantId(candidate.id) ?? TRANSCEND_GEAR_VARIANT_LETTERS[variants.length]
         if (variants.some(variant => variant.id === id)) continue
         variants.push({
             id,
-            ...normalizeTranscendGearGroups(
-                [candidate.mainGear, candidate.assist1Gear ?? candidate.assistGear, candidate.assist2Gear],
-                gearDatasets
-            ),
+            ...normalizeTranscendGearGroups([candidate.mainGear, candidate.assist1Gear, candidate.assist2Gear], gearDatasets),
         })
     }
     if (!variants.length) {

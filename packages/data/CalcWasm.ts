@@ -1,10 +1,12 @@
 import type { ModTypeKey } from "./CharBuild"
-import type { CharSettings } from "./charSettings"
+import { type CharSettings, getModVariantAura, getModVariantSlots } from "./charSettings"
 import { modEffectMap, petMap, weaponEffectMap } from "./d"
 import { petEntrys } from "./d/pet.data"
 import type { Mod, Weapon } from "./data-types"
 import { buffData, charData, modData, monsterData, weaponData } from "./index"
+import { type CharBuildInvSnapshot, getBuffLvFromSnapshot, getWBuffLvFromSnapshot } from "./leveled/LeveledHelpers"
 import { buildLegacyTraceBuffNames, buildTraceEffectTable } from "./traceEffects"
+import { charElementOfCharId, type TranscendGearSuppress } from "./transcend"
 import { withWasmTranscendPayload } from "./transcend-wasm"
 
 export interface WasmModOption {
@@ -337,7 +339,16 @@ export type WasmIncomeItem =
     | { key: string; kind: "mod_add"; id: number; level: number; buffLevel?: number }
     | { key: string; kind: "mod_replace"; slot: string; index: number; id: number; level: number; buffLevel?: number }
     | { key: string; kind: "mod_remove"; slot: string; index: number }
-    | { key: string; kind: "target"; charId: number; settings: CharSettings }
+    | {
+          key: string
+          kind: "target"
+          charId: number
+          settings: CharSettings
+          /** 求值构筑位：缺省 / "main" = 主控；协战位按 peer 口径装配（受限命名空间 / 跨侧来源） */
+          side?: "main" | "assist1" | "assist2"
+          /** 收益候选的组件抑制（载荷生成期消费，不进入 wasm 请求） */
+          suppress?: TranscendGearSuppress
+      }
 
 export interface WasmIncomeInput {
     charId: number
@@ -349,6 +360,8 @@ export interface WasmIncomeInput {
 export interface WasmIncomeResult {
     base: number
     values: Record<string, number>
+    /** 逐 key 的装配 / 求值错误（对应条目值为 0）；无错误时为空表 */
+    errors: Record<string, string>
 }
 
 /**
@@ -357,10 +370,34 @@ export interface WasmIncomeResult {
  * @returns 请求 JSON
  */
 export function buildWasmIncomeRequest(input: WasmIncomeInput): string {
-    // target 条目可能来自不同构筑（targetValues 批量），载荷必须逐条生成
-    const items = input.items.map(item =>
-        item.kind === "target" ? { ...item, settings: withWasmTranscendPayload(item.charId, item.settings) } : item
-    )
+    // target 条目可能来自不同构筑（targetValues 批量），载荷必须逐条生成；
+    // suppress 只参与载荷生成，不进 wasm 请求（Rust 不认识该键）。
+    // side 不影响载荷内容：同一份 (settings, suppress) 的三侧条目共享一次生成。
+    const payloadCache = new Map<object, Map<string, ReturnType<typeof withWasmTranscendPayload>>>()
+    const payloadOf = (
+        charId: number,
+        settings: CharSettings,
+        side: "main" | "assist1" | "assist2" | undefined,
+        suppress: TranscendGearSuppress | undefined
+    ) => {
+        let byKey = payloadCache.get(settings)
+        if (!byKey) {
+            byKey = new Map()
+            payloadCache.set(settings, byKey)
+        }
+        // charId 参与元素专属词条门控：同一 settings 不同 charId 不能共享载荷
+        const cacheKey = `${charId}:${suppress ? JSON.stringify(suppress) : ""}`
+        const cached = byKey.get(cacheKey)
+        if (cached) return cached
+        const generated = withWasmTranscendPayload(charId, settings, side ?? "main", suppress)
+        byKey.set(cacheKey, generated)
+        return generated
+    }
+    const items = input.items.map(item => {
+        if (item.kind !== "target") return item
+        const { suppress, ...rest } = item
+        return { ...rest, settings: payloadOf(item.charId, item.settings, item.side, suppress) }
+    })
     return JSON.stringify({
         base: { charId: input.charId, settings: withWasmTranscendPayload(input.charId, input.settings) },
         skillInherit: input.skillInherit,
@@ -378,4 +415,82 @@ export async function runWasmIncome(input: WasmIncomeInput): Promise<WasmCallRes
             buildWasmIncomeRequest(input)
         )
     )
+}
+
+/** 角色元素：缺失时为 "any"（useGlobal 武器特效快照解析的档位键语义） */
+function elementOf(charId: number | undefined): string {
+    return charElementOfCharId(typeof charId === "number" && Number.isFinite(charId) ? charId : undefined) ?? "any"
+}
+
+/**
+ * 把激活变体的 MOD 槽位（四槽 + 中枢）的 id 收集出来。
+ * @param carrier 主控 / 协战配置
+ * @returns MOD id 列表（去重）
+ */
+function equippedModIds(carrier: Parameters<typeof getModVariantSlots>[0]): number[] {
+    const ids = new Set<number>()
+    for (const type of ["角色", "近战", "远程", "同律"] as const) {
+        for (const slot of getModVariantSlots(carrier, type)) {
+            if (slot && slot[0] > 0) ids.add(slot[0])
+        }
+    }
+    const aura = getModVariantAura(carrier)
+    if (aura > 0) ids.add(aura)
+    return [...ids]
+}
+
+/**
+ * 把背包快照解析出的特效等级写进 `useGlobal` 侧的 `effectConfig`（`m:` / `w:`）。
+ *
+ * wasm 请求没有 CharBuild 装配期的 useGlobal 分支：TS 在 `useGlobal` 为真时忽略 `effectConfig` 里的
+ * 等级改读背包快照，Rust 只认 `effectConfig`，所以必须在请求准备期把背包等级物化进去。
+ * 缺背包快照时按 TS 同口径解析为 0（显式写 0，防止 Rust 回退特效 `mx` 造成数值漂移）；
+ * `t:` 条件勾选键原样保留（Rust 装配期先行判定）。`useGlobal` 为假的侧不改动。
+ * @param settings 完整角色配置（主控已归一化）
+ * @param charId 主控角色 id
+ * @param inv 背包快照
+ * @returns 写入特效等级后的新配置；无需写入时原样返回
+ */
+export function applyInventoryEffectLevels(settings: CharSettings, charId: number, inv?: CharBuildInvSnapshot): CharSettings {
+    let next = settings
+    /** 单侧写入：复制该侧 effectConfig 并物化背包等级；useGlobal 为假时返回 undefined（无需写入） */
+    const applySide = (
+        useGlobal: boolean | undefined,
+        effectConfig: Record<string, number> | undefined,
+        mods: readonly number[],
+        weaponIds: readonly number[],
+        element: string
+    ): Record<string, number> | undefined => {
+        if (!useGlobal) return undefined
+        const merged = { ...(effectConfig ?? {}) }
+        for (const id of mods) merged[`m:${id}`] = getBuffLvFromSnapshot(inv, id)
+        for (const id of weaponIds) if (id > 0) merged[`w:${id}`] = getWBuffLvFromSnapshot(inv, id, element)
+        return merged
+    }
+    const weaponIdOf = (value: number | undefined): number[] =>
+        typeof value === "number" && Number.isFinite(value) && value > 0 ? [Math.round(value)] : []
+    const mainConfig = applySide(
+        settings.useGlobal,
+        settings.effectConfig,
+        equippedModIds(settings),
+        [settings.meleeWeapon, settings.rangedWeapon],
+        elementOf(charId)
+    )
+    if (mainConfig) next = { ...next, effectConfig: mainConfig }
+    for (const side of ["assist1", "assist2"] as const) {
+        const assist = next[side]
+        if (!assist) continue
+        const teamCharId = side === "assist1" ? settings.team1 : settings.team2
+        const teamWeapon = side === "assist1" ? settings.team1Weapon : settings.team2Weapon
+        const assistConfig = applySide(
+            assist.useGlobal,
+            assist.effectConfig,
+            equippedModIds(assist),
+            weaponIdOf(teamWeapon as number | undefined),
+            elementOf(teamCharId as number | undefined)
+        )
+        if (!assistConfig) continue
+        next = { ...next, [side]: { ...assist, effectConfig: assistConfig } }
+    }
+    return next
 }

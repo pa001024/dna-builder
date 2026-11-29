@@ -70,25 +70,66 @@ async function createResolvers(
     }
 }
 
+/** 元素追伤 token 的精确译名（独立预言，锁定用户看到的最终文案；ja 汉字按数据现状锁定） */
+const CHASE_TOKEN_LABELS: Record<string, Record<Exclude<UiLocale, "zh-CN">, string>> = {
+    暗属性追伤: {
+        "zh-TW": "暗屬性追傷",
+        en: "Umbro Additional DMG",
+        ja: "闇属性追撃ダメージ",
+        ko: "어둠 속성 추가 대미지",
+        fr: "Dégâts Umbro supplémentaires",
+    },
+    水属性追伤: {
+        "zh-TW": "水屬性追傷",
+        en: "Hydro Additional DMG",
+        ja: "水属性追撃ダメージ",
+        ko: "물 속성 추가 대미지",
+        fr: "Dégâts Hydro supplémentaires",
+    },
+    火属性追伤: {
+        "zh-TW": "火屬性追傷",
+        en: "Pyro Additional DMG",
+        ja: "火属性追撃ダメージ",
+        ko: "불 속성 추가 대미지",
+        fr: "Dégâts Pyro supplémentaires",
+    },
+    雷属性追伤: {
+        "zh-TW": "雷屬性追傷",
+        en: "Electro Additional DMG",
+        ja: "雷属性追撃ダメージ",
+        ko: "번개 속성 추가 대미지",
+        fr: "Dégâts Électro supplémentaires",
+    },
+    风属性追伤: {
+        "zh-TW": "風屬性追傷",
+        en: "Anemo Additional DMG",
+        ja: "風属性追撃ダメージ",
+        ko: "바람 속성 추가 대미지",
+        fr: "Dégâts Anémo supplémentaires",
+    },
+}
+
 describe("追伤覆盖 token 本地化（U70b-fix）", () => {
     /** 手写词缀 2012（暗）/ 180102（四元素）的 included 追伤 token */
     const CHASE_AFFIX_IDS = [2012, 180102] as const
 
-    it("2012 / 180102 的追伤 token 在 5 门打包语言下显示数据包译文", async () => {
-        // 只取走数据包对照表的元素追伤名；界面登记的覆盖 token（四属性追伤）由下方用例覆盖
+    it("2012 / 180102 的追伤 token 在 5 门打包语言下显示本地化译文", async () => {
+        // 只取走游戏原文翻译的元素追伤名；界面登记的覆盖 token（四属性追伤）由下方用例覆盖
         const tokens = CHASE_AFFIX_IDS.flatMap(id => UNIQUE_AFFIX_MAP[id]?.included ?? []).filter(
             token => token.endsWith("属性追伤") && getCoverageTokenKey(token) === undefined
         )
         expect(new Set(tokens)).toEqual(new Set(["暗属性追伤", "水属性追伤", "火属性追伤", "雷属性追伤", "风属性追伤"]))
 
-        for (const { ui, pack } of PACK_LOCALES) {
+        // 译文落在 public i18n 包（与 production 合并注入同一实例）；数据包对照表为空属正常，
+        // 结果不因译文承载位置（public 包 / 数据包）而变化，只锁用户看到的最终译名
+        for (const { ui } of PACK_LOCALES) {
             const { translate, gameText } = await createResolvers(ui)
 
             for (const token of tokens) {
                 expect(getCoverageTokenKey(token), `${ui}:${token} 不应登记界面键`).toBeUndefined()
 
                 const label = resolveCoverageTokenLabel(token, translate, gameText)
-                expect(label, `${ui}:${token}`).toBe(pack[token])
+                expect(label, `${ui}:${token}`).toBe(CHASE_TOKEN_LABELS[token][ui])
                 expect(label, `${ui}:${token} 不应回退中文原文`).not.toBe(token)
 
                 if (ui === "en" || ui === "fr") {

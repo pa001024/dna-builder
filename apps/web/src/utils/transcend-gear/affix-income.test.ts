@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { createInstance } from "i18next"
 import i18nextVue from "i18next-vue"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { createSSRApp, defineComponent, h } from "vue"
 import { renderToString } from "vue/server-renderer"
 import TranscendGearAffixRow from "@/components/transcend-build/TranscendGearAffixRow.vue"
@@ -22,7 +22,6 @@ import {
     UNIQUE_AFFIX_MAP,
     uniqueEquips,
 } from "@/data"
-import type { CharBuildWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { type GearAffixLine, getItemAffixLines, getUniqueAffixDetailRows } from "./display"
 import { createTranscendGainContext } from "./gain-context"
 import {
@@ -36,8 +35,7 @@ import {
     withGearItem,
     withoutUniqueAffix,
 } from "./income"
-import type { GearIncomeRequest } from "./income.worker"
-import { calculateSnapshotDamage, calculateTeamSnapshotDamage } from "./income-core"
+import { IncomeTestWorker, installIncomeTestHarness, stubGainContext, uninstallIncomeTestHarness } from "./income-test-harness"
 
 /**
  * U120 / §141：Shift 详情态下普通词条的单独收益。
@@ -315,63 +313,12 @@ describe("resolveGearEffects：收益快照专用 suppress（U130，不写物品
     })
 })
 
-/** 收益请求桩：默认基准固定 100，按 key 回传配置的差分；`real` 模式用主线程同一套 TS 管线真实求值 */
-class StubWorker {
-    static deltas: Record<string, number> = {}
-    /** 真实模式：对传入快照调用 `calculateSnapshotDamage`（生产链路端到端用例） */
-    static real = false
-    onmessage: ((event: MessageEvent) => void) | null = null
-    onerror: (() => void) | null = null
-    postMessage(request: GearIncomeRequest) {
-        if (StubWorker.real) {
-            queueMicrotask(() => {
-                const base = calculateTeamSnapshotDamage(request.baseline.map(entry => entry.build))
-                const incomes: Record<string, number> = {}
-                const failures: { key: string; error: string }[] = []
-                for (const candidate of request.candidates) {
-                    const next = calculateTeamSnapshotDamage(candidate.builds.map(entry => entry.build))
-                    if (next.damage === undefined || base.damage === undefined) {
-                        failures.push({ key: candidate.key, error: next.error ?? base.error ?? "build-unavailable" })
-                        continue
-                    }
-                    incomes[candidate.key] = next.damage - base.damage
-                }
-                this.onmessage?.({ data: { id: request.id, baseline: base.damage, incomes, failures } } as unknown as MessageEvent)
-            })
-            return
-        }
-        queueMicrotask(() => {
-            this.onmessage?.({
-                data: {
-                    id: request.id,
-                    baseline: 100,
-                    incomes: Object.fromEntries(
-                        request.candidates.map(candidate => [candidate.key, StubWorker.deltas[candidate.key] ?? 0])
-                    ),
-                    failures: [],
-                },
-            } as unknown as MessageEvent)
-        })
-    }
-    terminate() {}
-}
-
-/** 仅替换收益请求依赖的浏览器全局（node 测试环境没有 Worker / window） */
-function installRuntimeStubs() {
-    vi.stubGlobal("Worker", StubWorker)
-    vi.stubGlobal("window", { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout })
-}
-
-describe("requestAffixIncomes：去掉一条的收益差分", () => {
-    afterEach(() => {
-        vi.unstubAllGlobals()
-        StubWorker.deltas = {}
-    })
+describe("requestAffixIncomes：worker 协议（纯数据载荷）", () => {
+    afterEach(uninstallIncomeTestHarness)
 
     it("去掉一条后伤害下降 → 该条收益为正；基准组已包含预览物品", async () => {
-        installRuntimeStubs()
-        StubWorker.deltas = { [getAffixIncomeKey(0, 1001)]: -10, [getAffixIncomeKey(1, 1002)]: -5 }
-        const buildSnapshot = vi.fn((_side: string, _gear?: unknown, _options?: unknown) => ({}) as CharBuildWorkerSnapshot)
+        installIncomeTestHarness("stub")
+        IncomeTestWorker.deltas = { [getAffixIncomeKey(0, 1001)]: -10, [getAffixIncomeKey(1, 1002)]: -5 }
         const candidates = createAffixIncomeCandidates(item)
         const baselineGear = withGearItem([], 1, item)
 
@@ -380,23 +327,26 @@ describe("requestAffixIncomes：去掉一条的收益差分", () => {
             baselineGear,
             slotId: 1,
             candidates,
-            gainContext: { key: "ctx", buildSnapshot },
+            gainContext: stubGainContext(),
         })
 
         expect(result.failures).toEqual([])
         expect(result.incomes[getAffixIncomeKey(0, 1001)]).toBeCloseTo(10 / 90, 10)
         expect(result.incomes[getAffixIncomeKey(1, 1002)]).toBeCloseTo(5 / 95, 10)
         expect(result.incomes[getAffixIncomeKey(2, 1003)]).toBe(0)
-        expect(buildSnapshot).toHaveBeenNthCalledWith(1, "main", baselineGear)
-        const candidateGear = buildSnapshot.mock.calls[1][1] as { slotId: number; item?: TranscendGearItemConfig }[]
-        expect(candidateGear.find(entry => entry.slotId === 1)?.item).toBe(candidates[0].item)
+        // 纯数据载荷：基准组原样，候选 = 基准组替换槽位（内容 = 候选物品）
+        const posted = IncomeTestWorker.posts[0]
+        expect(posted.baselineGear).toEqual(JSON.parse(JSON.stringify(baselineGear)))
+        const candidateGear = posted.candidates[0].gear
+        expect((candidateGear.find(entry => entry.slotId === 1) as { item?: unknown } | undefined)?.item).toEqual(
+            JSON.parse(JSON.stringify(candidates[0].item))
+        )
         // 普通候选不带抑制选项
-        expect(buildSnapshot.mock.calls[1][2]).toBeUndefined()
+        expect(posted.candidates[0].suppress).toBeUndefined()
     })
 
-    it("组件候选：suppress 作为收益专用选项传给快照工厂，物品本身保持原样", async () => {
-        installRuntimeStubs()
-        const buildSnapshot = vi.fn((_side: string, _gear?: unknown, _options?: unknown) => ({}) as CharBuildWorkerSnapshot)
+    it("组件候选：suppress 收敛到 owner 侧 + 当前装备位后随候选下发，物品本身保持原样", async () => {
+        installIncomeTestHarness("stub")
         const candidate = {
             key: "unique-component:2001:modeled:0:下落增伤",
             item,
@@ -408,42 +358,47 @@ describe("requestAffixIncomes：去掉一条的收益差分", () => {
             baselineGear: withGearItem([], 1, item),
             slotId: 1,
             candidates: [candidate],
-            gainContext: { key: "ctx", buildSnapshot },
+            gainContext: stubGainContext(),
         })
 
         expect(result.incomes[candidate.key]).toBe(0)
         // U137-fix：suppress 自动收敛到 owner 侧 + 当前装备位
-        expect(buildSnapshot.mock.calls[1][2]).toEqual({
-            suppress: { affixId: 2001, attrs: ["下落增伤"], ownerSide: "main", slotId: 1 },
+        expect(IncomeTestWorker.posts[0].candidates[0].suppress).toEqual({
+            affixId: 2001,
+            attrs: ["下落增伤"],
+            ownerSide: "main",
+            slotId: 1,
         })
         expect(candidate.item).toBe(item)
     })
 
-    it("候选快照失败：该条收益为 null 并返回失败项（界面不显示，不当 0%）", async () => {
-        installRuntimeStubs()
-        let calls = 0
-        const buildSnapshot = vi.fn(() => (calls++ === 0 ? ({} as CharBuildWorkerSnapshot) : null))
+    it("候选逐项失败：该条收益为 null 并返回失败项（界面不显示，不当 0%）", async () => {
+        installIncomeTestHarness("stub")
+        const key = getAffixIncomeKey(0, 1001)
+        IncomeTestWorker.failures = [{ key, error: "build-unavailable" }]
 
         const result = await requestAffixIncomes({
             side: "main",
             baselineGear: withGearItem([], 1, item),
             slotId: 1,
             candidates: createAffixIncomeCandidates(item).slice(0, 1),
-            gainContext: { key: "ctx", buildSnapshot },
+            gainContext: stubGainContext(),
         })
 
-        expect(result.incomes[getAffixIncomeKey(0, 1001)]).toBeNull()
-        expect(result.failures).toEqual([{ key: getAffixIncomeKey(0, 1001), error: "build-unavailable" }])
+        expect(result.incomes[key]).toBeNull()
+        expect(result.failures).toEqual([{ key, error: "build-unavailable" }])
     })
 
-    it("基准快照失败时明确 reject，不静默返回 0", async () => {
+    it("基准失败时明确 reject，不静默返回 0", async () => {
+        installIncomeTestHarness("stub")
+        IncomeTestWorker.error = "build-unavailable"
         await expect(
             requestAffixIncomes({
                 side: "main",
                 baselineGear: withGearItem([], 1, item),
                 slotId: 1,
                 candidates: createAffixIncomeCandidates(item),
-                gainContext: { key: "ctx", buildSnapshot: () => null },
+                gainContext: stubGainContext(),
             })
         ).rejects.toThrow("build-unavailable")
     })
@@ -642,8 +597,9 @@ describe("预览宿主接线", () => {
 })
 
 /**
- * U130-fix：真实 `createTranscendGainContext` → buildSnapshot → requestAffixIncomes 端到端。
- * 旧用例全部是桩上下文（测试内本地转发 options），无法发现生产闭包吞掉 `{ suppress }` 的 P0。
+ * U130-fix / U146：真实 `createTranscendGainContext` → worker 求值端到端。
+ * 旧用例全部是桩上下文，无法发现生产闭包吞掉 `{ suppress }` 的 P0；
+ * 现断言全部走真实求值管线（vitest 环境 wasm 不可用 → TS 回退）。
  */
 
 /** 专属词条所在的唯一装物品（`uniqueId` 必填，归一化才不会降级为普通装备） */
@@ -680,44 +636,17 @@ function feinaSettings(item: TranscendGearItemConfig, slotId: number): CharSetti
     return normalizeCharSettings(settings)
 }
 
-/** 快照里是否存在技能等级三键之一（抑制生效的判定） */
-function hasSkillLevelAttr(snapshot: CharBuildWorkerSnapshot): boolean {
-    return snapshot.buffs.some(buff => Boolean(buff.data.attr) && SKILL_LEVEL_ATTR_KEYS[0] in buff.data.attr!)
-}
+describe("U130-fix：suppress 端到端穿透（P0 回归）", () => {
+    afterEach(uninstallIncomeTestHarness)
 
-describe("U130-fix：真实 gain-context 转发 { suppress }（P0 回归）", () => {
-    afterEach(() => {
-        vi.unstubAllGlobals()
-        StubWorker.real = false
-    })
-
-    it("buildSnapshot 原样转发 options：抑制快照的 buffs / 伤害与不传时不同", () => {
-        const item = uniqueItemOf(180101)
-        const slotId = mainSlotOf(item.slotType)
-        const context = createTranscendGainContext({ settings: feinaSettings(item, slotId), charId: 1801 })
-        const gear = [{ slotId, item }]
-
-        const plain = context.buildSnapshot("main", gear)!
-        const suppressed = context.buildSnapshot("main", gear, { suppress: { affixId: 180101, attrs: ["E技能等级"] } })!
-
-        expect(hasSkillLevelAttr(plain)).toBe(true)
-        expect(hasSkillLevelAttr(suppressed)).toBe(false)
-        const plainDamage = calculateSnapshotDamage(plain).damage!
-        const suppressedDamage = calculateSnapshotDamage(suppressed).damage!
-        expect(plainDamage).toBeGreaterThan(suppressedDamage)
-    })
-
-    it("抑制不落快照 settings / 分享序列化，请求前后物品深比较不变", async () => {
-        installRuntimeStubs()
-        StubWorker.real = true
+    it("suppress 不落宿主 settings / 分享序列化，请求前后物品深比较不变", async () => {
+        installIncomeTestHarness("real")
         const item = uniqueItemOf(180101)
         const slotId = mainSlotOf(item.slotType)
         const settings = feinaSettings(item, slotId)
         const context = createTranscendGainContext({ settings, charId: 1801 })
-        const gear = [{ slotId, item }]
 
-        const suppressed = context.buildSnapshot("main", gear, { suppress: { affixId: 180101, attrs: ["E技能等级"] } })!
-        expect(JSON.stringify(suppressed)).not.toContain("suppress")
+        expect(JSON.stringify(context.settings)).not.toContain("suppress")
         expect(serializeCharSettingsForShare(settings)).not.toContain("suppress")
 
         const before = JSON.parse(JSON.stringify(item))
@@ -731,11 +660,12 @@ describe("U130-fix：真实 gain-context 转发 { suppress }（P0 回归）", ()
 
         expect(result.failures).toEqual([])
         expect(item).toEqual(before)
+        // 请求完成后宿主 settings 仍不含 suppress（抑制只随候选一次性生效）
+        expect(JSON.stringify(context.settings)).not.toContain("suppress")
     })
 
-    it("requestAffixIncomes 走生产上下文：专属整体与技能等级组件都非 0", async () => {
-        installRuntimeStubs()
-        StubWorker.real = true
+    it("requestAffixIncomes 走真实管线：专属整体与技能等级组件都非 0（suppress 穿透到求值）", async () => {
+        installIncomeTestHarness("real")
         const item = uniqueItemOf(180101)
         const slotId = mainSlotOf(item.slotType)
         const context = createTranscendGainContext({ settings: feinaSettings(item, slotId), charId: 1801 })
@@ -751,13 +681,13 @@ describe("U130-fix：真实 gain-context 转发 { suppress }（P0 回归）", ()
         const overall = result.incomes[getUniqueAffixIncomeKey(180101)]
         const component = result.incomes["unique-component:180101:attr:0:E技能等级"]
         expect(overall).toBeGreaterThan(0)
+        // suppress 未穿透时组件收益恒 0（候选 = 基准）
         expect(component).toBeGreaterThan(0)
         expect(component!).toBeLessThan(overall!)
     })
 
     it("门控不匹配：专属整体 / 明细候选都不产出（收益表无 key，界面不显示）", async () => {
-        installRuntimeStubs()
-        StubWorker.real = true
+        installIncomeTestHarness("real")
         const item = uniqueItemOf(180101)
         const slotId = mainSlotOf(item.slotType)
         const context = createTranscendGainContext({ settings: feinaSettings(item, slotId), charId: 1102 })
@@ -778,10 +708,7 @@ describe("U130-fix：真实 gain-context 转发 { suppress }（P0 回归）", ()
 })
 
 describe("U130-fix：建模组件与脏数据 key 对齐", () => {
-    afterEach(() => {
-        vi.unstubAllGlobals()
-        StubWorker.real = false
-    })
+    afterEach(uninstallIncomeTestHarness)
 
     it("建模候选只按实际挂载的 BUFF attr 键产出：名称不对齐的展示行不产出候选", () => {
         const mapping = UNIQUE_AFFIX_MAP[2008]
@@ -804,9 +731,8 @@ describe("U130-fix：建模组件与脏数据 key 对齐", () => {
         }
     })
 
-    it("建模组件端到端：2008 火属性弱点经真实上下文抑制后候选收益非 0", async () => {
-        installRuntimeStubs()
-        StubWorker.real = true
+    it("建模组件端到端：2008 火属性弱点经真实管线抑制后候选收益非 0", async () => {
+        installIncomeTestHarness("real")
         const item = uniqueItemOf(2008)
         const slotId = mainSlotOf(item.slotType)
         const settings = createDefaultCharSettings()

@@ -473,7 +473,7 @@ function parseTeamCharIdRaw(value: unknown): number | undefined {
 }
 
 /** 角色元素：与 `LeveledCharHelper.fromId` 同口径（6 位 id 右移两位） */
-function charElementOfCharId(charId: number | undefined): string | undefined {
+export function charElementOfCharId(charId: number | undefined): string | undefined {
     if (charId === undefined) return undefined
     return charMap.get(charId > 9999 ? Math.trunc(charId / 100) : charId)?.属性
 }
@@ -1312,7 +1312,7 @@ export function collectTranscendEffects(
     // 手写 / 残缺配置（如只有 { enabled: true }）不能抛错：缺失数组按空处理
     const talentLevels = Array.isArray(settings.talentLevels) ? settings.talentLevels : []
     const talentsResult = side === "main" ? resolveTalentEffects(talentLevels, options) : undefined
-    // 三组一人一套：各构筑位只读取自己的装备组；post-U32b 的 assistGear 仅作只读兼容别名
+    // 三组一人一套：各构筑位只读取自己的装备组
     const gearEntries = getTranscendSideGearGroup(settings, side)
     // v1 平铺词条与 v2 物品统一展平：物品含专属 / 普通词条与按槽型解析的宝石词条
     const flattened = flattenEquippedGear(Array.isArray(gearEntries) ? gearEntries : [])

@@ -21,26 +21,18 @@ import {
     type TranscendAffixEffectMeta,
     type TranscendBuildSettings,
     type TranscendEffects,
-    type TranscendGearGroup,
     type TranscendSettings,
     type TranscendSideLoadout,
-    type TranscendSlotGroup,
     type TranscendTeamSideContext,
     talents,
 } from "@/data"
-import {
-    createAssistBuildFromSettings,
-    createCharBuildFromSettings,
-    type ResolvedCharEffects,
-    resolveTranscendEffectsForSettings,
-} from "@/data/CharBuildHelper"
-import { type CharBuildWorkerSnapshot, createWorkerSnapshot } from "@/data/CharBuildSnapshot"
+import { type ResolvedCharEffects, resolveTranscendEffectsForSettings } from "@/data/CharBuildHelper"
 import { applyTraceBuffOverrides, type TraceSettingsSource } from "@/data/traceEffects"
 import { getAssistFacade } from "@/utils/char-assist"
 import { getAffixEffectMeta, getAffixModeling, getAffixTeammateMeta, getSlotName } from "@/utils/transcendence-gear"
 import { getGearDisplayName } from "./catalog"
 import { getItemSocketLines } from "./display"
-import type { GearGainContext, GearIncomeBuildOptions, GearIncomeSideSnapshot, GearTeamSnapshots } from "./income"
+import type { GearGainContext } from "./income"
 
 /**
  * U91b 宿主桥接：原构筑页把升华配置并入完整构筑后，
@@ -60,105 +52,6 @@ export interface TranscendGainContextSource {
     timeline?: CharBuildTimeline
     /** 数据包水合键（换包后快照必须失效） */
     dataPackKey?: string | number
-}
-
-/**
- * 取构筑位在升华配置中对应的装备组字段名。
- * @param side 构筑位
- * @returns 字段名
- */
-function gearKeyOf(side: TranscendSlotGroup): "mainGear" | "assist1Gear" | "assist2Gear" {
-    return side === "main" ? "mainGear" : side === "assist1" ? "assist1Gear" : "assist2Gear"
-}
-
-/**
- * 用宿主设置构造某构筑位的快照：主控走完整工厂（含 MOD / 队伍 / 时间轴），协战走协战工厂。
- * `options.suppress` 仅由收益候选（专属组件隔离）传入，不进设置 / 快照持久结构。
- * @param source 宿主快照来源
- * @param side 构筑位
- * @param gear 该位装备组（缺省 = 当前装备组）
- * @param options 收益专用组装选项
- * @returns 快照；构建失败或目标表达式非法时为 null
- */
-function buildHostSnapshot(
-    source: TranscendGainContextSource,
-    side: TranscendSlotGroup,
-    gear?: TranscendGearGroup,
-    options?: GearIncomeBuildOptions
-): CharBuildWorkerSnapshot | null {
-    const next: CharSettings = gear
-        ? { ...source.settings, transcend: { ...source.settings.transcend, [gearKeyOf(side)]: gear } }
-        : source.settings
-    try {
-        const build =
-            side === "main"
-                ? createCharBuildFromSettings(source.charId, next, source.inv, source.timeline, undefined, undefined, {
-                      transcendSuppress: options?.suppress,
-                  })
-                : createAssistBuildFromSettings(next, side, source.inv, {
-                      mainCharId: source.charId,
-                      transcendSuppress: options?.suppress,
-                  })
-        if (!build) return null
-        // 各构筑位有独立目标表达式：按构造后的构筑校验，非法时该侧收益显示占位而不是 0%
-        if (build.validateAST(build.targetFunction ?? "")) return null
-        return createWorkerSnapshot(build)
-    } catch {
-        return null
-    }
-}
-
-/**
- * 构造团队合计快照（U137）：装备写入 owner side 后，按目标函数卡口径重建所有启用侧
- * （`mainTargetEnabled` / `assistN.enabled`、charId > 0），各自使用本侧目标表达式。
- * 无任何启用侧时回退 owner 侧单侧快照并标记；任一启用侧失败 / 目标非法时返回 null。
- * @param source 宿主快照来源
- * @param ownerSide 装备所属构筑位
- * @param gear 该位装备组（缺省 = 当前装备组）
- * @param options 收益专用组装选项
- * @returns 参与侧快照与口径标记；不可求值时为 null
- */
-function buildHostTeamSnapshots(
-    source: TranscendGainContextSource,
-    normalizedBase: CharSettings,
-    ownerSide: TranscendSlotGroup,
-    gear?: TranscendGearGroup,
-    options?: GearIncomeBuildOptions
-): GearTeamSnapshots | null {
-    try {
-        // 与 `computeCharTeamSnapshot` 同口径：目标面板读到的是归一化后的启用位 / 角色 id。
-        // 候选装备在归一化之后写入：收益候选可能带表外的 synthetic 词条，归一化会把它降级 / 丢弃。
-        const normalized: CharSettings = gear
-            ? { ...normalizedBase, transcend: { ...normalizedBase.transcend, [gearKeyOf(ownerSide)]: gear } }
-            : normalizedBase
-        const sides: GearIncomeSideSnapshot[] = []
-        if (source.charId > 0 && normalized.mainTargetEnabled) {
-            const build = createCharBuildFromSettings(source.charId, normalized, source.inv, source.timeline, "main", undefined, {
-                transcendSuppress: options?.suppress,
-            })
-            if (!build || build.validateAST(build.targetFunction ?? "")) return null
-            sides.push({ side: "main", build: createWorkerSnapshot(build) })
-        }
-        for (const side of ["assist1", "assist2"] as const) {
-            const rawCharId = side === "assist1" ? normalized.team1 : normalized.team2
-            const charId = typeof rawCharId === "number" && Number.isFinite(rawCharId) && rawCharId > 0 ? Math.round(rawCharId) : 0
-            if (charId <= 0 || !normalized[side]?.enabled) continue
-            const build = createAssistBuildFromSettings(normalized, side, source.inv, {
-                mainCharId: source.charId,
-                transcendSuppress: options?.suppress,
-            })
-            if (!build || build.validateAST(build.targetFunction ?? "")) return null
-            sides.push({ side, build: createWorkerSnapshot(build) })
-        }
-        if (!sides.length) {
-            // 目标面板此时没有合计可显示：回退装备者自身侧并标记，不冒充团队收益
-            const fallback = buildHostSnapshot(source, ownerSide, gear, options)
-            return fallback ? { sides: [{ side: ownerSide, build: fallback }], target: "owner" } : null
-        }
-        return { sides, target: "team" }
-    } catch {
-        return null
-    }
 }
 
 /**
@@ -209,13 +102,11 @@ function timelineKeyOf(timeline?: CharBuildTimeline): string {
  * 创建宿主收益上下文：缓存键 = 合计口径版本 + 完整角色配置 + 三侧角色 id + 数据包 + 背包特效等级 + 时间线。
  * `CharSettings` 不存主控 id、背包与时间线又与设置分离，任一变化都必须让槽位 / 候选收益失效；
  * `team-total:v1` 前缀隔离旧的单侧口径结果（同会话 HMR / 长缓存不跨语义复用）。
+ * 上下文只携带纯数据：归一化 / 装配 / 求值全部在收益 worker 内完成（U146）。
  * @param source 宿主快照来源
- * @returns 收益上下文（含缓存键与快照工厂）
+ * @returns 收益上下文（含缓存键与宿主纯数据）
  */
 export function createTranscendGainContext(source: TranscendGainContextSource): GearGainContext {
-    // 团队合计与目标面板同口径（归一化后的启用位 / 角色 id）；每个候选只替换装备组，避免逐件重复归一化
-    let normalizedBase: CharSettings | undefined
-    const baseSettings = (): CharSettings => (normalizedBase ??= normalizeCharSettings(source.settings))
     return {
         key: [
             "team-total:v1",
@@ -227,8 +118,11 @@ export function createTranscendGainContext(source: TranscendGainContextSource): 
             invKeyOf(source.inv),
             timelineKeyOf(source.timeline),
         ].join("\u0000"),
-        buildSnapshot: (side, gear, options) => buildHostSnapshot(source, side, gear, options),
-        buildTeamSnapshots: (ownerSide, gear, options) => buildHostTeamSnapshots(source, baseSettings(), ownerSide, gear, options),
+        charId: source.charId,
+        // 去响应式化一次：上下文随 settings 变化重建，worker 拿到的始终是创建时的快照
+        settings: JSON.parse(JSON.stringify(source.settings)),
+        inv: source.inv,
+        timeline: source.timeline,
     }
 }
 

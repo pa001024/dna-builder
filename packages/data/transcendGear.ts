@@ -78,28 +78,24 @@ export function getTranscendGearGroupKey(side: TranscendSlotGroup): TranscendGea
     return side
 }
 
-/** post-U32b 旧形状：`assistGear` 为两个协战共用的 9-12 槽，只作只读兼容别名，不再写入 */
-export interface TranscendLegacyGearGroups {
-    assistGear?: TranscendGearGroup
+/** 构筑位在升华配置中对应的装备组字段名 */
+export function transcendGearKeyOf(side: TranscendSlotGroup): "mainGear" | "assist1Gear" | "assist2Gear" {
+    return side === "main" ? "mainGear" : side === "assist1" ? "assist1Gear" : "assist2Gear"
 }
 
 /**
- * 读取构筑位的装备组：三组一人一套；兼容 post-U32b 存档的 `assistGear` 只读别名
- * （协战一取 `assist1Gear ?? assistGear`，协战二取 `assist2Gear ?? []`，不做数据迁移）。
- * @param settings 含三组装备的设置（可带旧字段）
+ * 读取构筑位的装备组：三组一人一套，各构筑位只读取自己的装备组。
+ * @param settings 含三组装备的设置
  * @param side 构筑位
  * @returns 该位装备组；缺失时为空数组
  */
 export function getTranscendSideGearGroup(
-    settings: (Partial<TranscendGearGroups> & TranscendLegacyGearGroups) | null | undefined,
+    settings: Partial<TranscendGearGroups> | null | undefined,
     side: TranscendSlotGroup
 ): TranscendGearGroup {
     if (!settings) return []
     if (side === "main") return Array.isArray(settings.mainGear) ? settings.mainGear : []
-    if (side === "assist1") {
-        if (Array.isArray(settings.assist1Gear)) return settings.assist1Gear
-        return Array.isArray(settings.assistGear) ? settings.assistGear : []
-    }
+    if (side === "assist1") return Array.isArray(settings.assist1Gear) ? settings.assist1Gear : []
     return Array.isArray(settings.assist2Gear) ? settings.assist2Gear : []
 }
 

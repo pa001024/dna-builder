@@ -1,10 +1,13 @@
+import type { CharBuildInvSnapshot, CharSettings } from "@/data"
 import {
     affixes,
-    createTranscendBuild,
-    getTranscendSideGearGroup,
+    applyTemper,
+    commitGearCraft,
+    type DnaSeasonAffix,
+    getGearCraftState,
     slots,
     TRANSCEND_BUFF_MAP,
-    type TranscendBuildSettings,
+    TRANSCEND_MAX_ITEM_AFFIXES,
     type TranscendGearCraftState,
     type TranscendGearGroup,
     type TranscendGearItemConfig,
@@ -12,32 +15,31 @@ import {
     type TranscendSlotGroup,
     UNIQUE_AFFIX_MAP,
 } from "@/data"
-import { type CharBuildWorkerSnapshot, createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { isDataAvailable } from "@/utils/data-pack/data-pack-bridge"
 import { getAffixAttrs, getAffixById, getAffixModeledValues, getAffixUniqueEquips } from "@/utils/transcendence-gear"
 import { FIELD_RATE_VALUE_NAMES, type GearAffixLine, isUniqueGearLine } from "./display"
 import { relativeGain } from "./gain"
-import { isAffixAllowedForChar } from "./generation"
+import { createAffixRoll, isAffixAllowedForChar } from "./generation"
 import type { GearIncomeFailure, GearIncomeRequest, GearIncomeResponse } from "./income.worker"
 
-/** 收益请求的候选物品（快照由客户端在主线程组装） */
+/** 收益请求的候选物品（装备组由客户端在主线程改写，装配与求值全部在 worker） */
 export interface GearIncomeInput {
     key: string
     item: TranscendGearItemConfig
 }
 
 /**
- * 升华装备收益 worker 客户端：在当前数据包实例上组装「替换该槽位后的构筑快照」，
- * 再交给 worker 只做伤害求值与差分。基准 / 候选快照都来自主线程，页面换包、安全模式或
- * 新增角色时与页面伤害保持一致；失败 / 超时明确 reject，候选失败逐项返回。
+ * 升华装备收益 worker 客户端（U146）：主线程只做纯数据改写（`withGearItem` 装备组替换），
+ * 归一化 / 载荷 / 装配 / 求值全部下沉 worker（wasm 引擎批量，模块不可用时 TS 回退）。
+ * 失败 / 超时明确 reject，候选失败逐项返回。
  */
 
 export interface GearIncomeResult {
-    /** 基准口径的伤害：团队合计（旧单侧路径 = 该侧伤害） */
+    /** 基准口径的伤害：团队合计（owner 回退 = 装备者自身侧伤害） */
     baseline: number
     incomes: Record<string, number>
     failures: GearIncomeFailure[]
-    /** 口径标记：team = 目标函数卡启用侧合计；owner = 无启用侧时回退装备者自身侧；缺省 = 旧单侧路径 */
+    /** 口径标记：team = 目标函数卡启用侧合计；owner = 无启用侧时回退装备者自身侧 */
     target?: GearIncomeTarget
 }
 
@@ -45,59 +47,23 @@ export interface GearIncomeResult {
 export type GearIncomeTarget = "team" | "owner"
 
 /**
- * 收益快照的组装选项：只由收益链路传入，不写入物品 / 设置 / 存档 / 分享。
- */
-export interface GearIncomeBuildOptions {
-    /** 专属词条组件的解析抑制（固定属性 / 建模属性隔离） */
-    suppress?: TranscendGearSuppress
-}
-
-/** 团队合计中的单侧快照（side 决定请求可读性与测试断言） */
-export interface GearIncomeSideSnapshot {
-    side: TranscendSlotGroup
-    build: CharBuildWorkerSnapshot
-}
-
-/** 团队合计快照组：参与侧 + 口径标记 */
-export interface GearTeamSnapshots {
-    /** 参与合计的启用侧（主控 → 协战一 → 协战二）；owner 回退时只有一项 */
-    sides: GearIncomeSideSnapshot[]
-    /** team = 目标函数卡启用侧合计；owner = 无启用侧时回退装备者自身侧 */
-    target: GearIncomeTarget
-}
-
-/**
- * 宿主构筑快照来源（U91b）：原构筑页把升华装备并入完整构筑（MOD / BUFF / 时间轴）后，
- * 相对收益必须与页面实际结果同口径，不能再构造「只有升华层」的独立构筑。
+ * 宿主构筑收益上下文（纯数据）：原构筑页把升华装备并入完整构筑（MOD / BUFF / 时间轴）后，
+ * 相对收益必须与页面实际结果同口径。worker 拿到宿主完整设置后自行归一化 / 装配。
  */
 export interface GearGainContext {
     /** 缓存键：宿主完整设置 + 数据包；MOD / BUFF / 时间轴变化必须使缓存失效 */
     key: string
-    /**
-     * 构造某构筑位的单侧构筑快照（旧宿主 / 测试兼容；生产收益链路优先用 `buildTeamSnapshots`）。
-     * @param side 构筑位
-     * @param gear 该位的装备组（缺省 = 宿主当前装备组）
-     * @param options 收益专用组装选项（组件抑制；缺省 = 完整构筑口径）
-     * @returns 快照；无法构建或该位目标表达式非法时为 null
-     */
-    buildSnapshot(side: TranscendSlotGroup, gear?: TranscendGearGroup, options?: GearIncomeBuildOptions): CharBuildWorkerSnapshot | null
-    /**
-     * 构造团队合计快照（U137）：把 `gear` 写入 owner side 的装备组后，按目标函数卡口径
-     * 重建所有启用侧（`mainTargetEnabled` / `assistN.enabled`、charId > 0）。
-     * 无任何启用侧时回退 owner 侧并标记 `target: "owner"`；任一启用侧失败 / 目标非法时返回 null。
-     * @param ownerSide 装备所属构筑位
-     * @param gear 该位装备组（缺省 = 宿主当前装备组）
-     * @param options 收益专用组装选项（组件抑制）
-     * @returns 参与侧快照与口径标记；不可求值时为 null
-     */
-    buildTeamSnapshots?(
-        ownerSide: TranscendSlotGroup,
-        gear?: TranscendGearGroup,
-        options?: GearIncomeBuildOptions
-    ): GearTeamSnapshots | null
+    /** 主控角色 id */
+    charId: number
+    /** 宿主完整角色配置（未归一化；worker 侧归一化一次后复用于基准与全部候选） */
+    settings: CharSettings
+    /** 背包快照（全局特效等级） */
+    inv?: CharBuildInvSnapshot
+    /** 主控时间线：只参与缓存键（收益求值暂不使用，与快照口径一致——已知限制） */
+    timeline?: unknown
 }
 
-/** 单次请求超时（伤害计算含表达式求值，正常远低于此值） */
+/** 单次请求超时（wasm 批量求值含表达式求值，正常远低于此值） */
 const REQUEST_TIMEOUT_MS = 20_000
 
 let worker: Worker | null = null
@@ -132,39 +98,13 @@ function getWorker(): Worker {
                 baseline: event.data.baseline,
                 incomes: event.data.incomes,
                 failures: event.data.failures ?? [],
+                target: event.data.target,
             })
         }
         instance.onerror = () => resetWorker(new Error("装备收益 worker 出错，已重置"))
         worker = instance
     }
     return worker
-}
-
-/**
- * 把候选物品写入设置对应装备组（三组一人一套；同槽旧物品 / 旧词条一并替换）。
- * 纯函数：不修改入参，也不写激活变体——计算只读顶层三组，变体无需参与候选求值。
- * @param settings 当前构筑设置
- * @param side 构筑位
- * @param slotId 装备位
- * @param item 候选物品
- * @returns 替换该槽后的新设置
- */
-export function withItem(
-    settings: TranscendBuildSettings,
-    side: TranscendSlotGroup,
-    slotId: number,
-    item: TranscendGearItemConfig
-): TranscendBuildSettings {
-    const key = side === "main" ? "mainGear" : side === "assist1" ? "assist1Gear" : "assist2Gear"
-    const source = settings.transcend[key] as { slotId?: number }[] | undefined
-    const group = (Array.isArray(source) ? source : []).filter(entry => Math.round(Number(entry.slotId)) !== slotId)
-    return {
-        ...settings,
-        transcend: {
-            ...settings.transcend,
-            [key]: [...group, { slotId, item }],
-        },
-    }
 }
 
 /**
@@ -199,118 +139,49 @@ export function isGearIncomeDataReady(affixTable: readonly unknown[] = affixes, 
     return isDataAvailable() && affixTable.length > 0 && slotTable.length > 0
 }
 
-/** 在主线程用当前数据构造构筑快照 */
-function buildSnapshot(
-    settings: TranscendBuildSettings,
-    side: TranscendSlotGroup,
-    slotId?: number,
-    item?: TranscendGearItemConfig
-): { snapshot?: CharBuildWorkerSnapshot; error?: string } {
-    if (!isGearIncomeDataReady()) return { error: "data-unavailable" }
-    const next = item && slotId !== undefined ? withItem(settings, side, slotId, item) : settings
-    const built = createTranscendBuild(next, side)
-    if (!built) return { error: "build-unavailable" }
-    // 各构筑位有独立目标表达式：按重建后的构筑校验，不能用顶层镜像（仅等于主控值）
-    const error = built.build.validateAST(typeof built.build.targetFunction === "string" ? built.build.targetFunction : "")
-    if (error) return { error }
-    return { snapshot: createWorkerSnapshot(built.build) }
-}
-
-/** 团队入口不可用时的单侧兼容回退 */
-function teamSnapshotsOf(
-    context: GearGainContext,
-    side: TranscendSlotGroup,
-    gear: TranscendGearGroup,
-    options?: GearIncomeBuildOptions
-): { sides: GearIncomeSideSnapshot[]; target?: GearIncomeTarget } | null {
-    if (context.buildTeamSnapshots) {
-        const team = context.buildTeamSnapshots(side, gear, options)
-        return team ? { sides: team.sides, target: team.target } : null
-    }
-    const single = options ? context.buildSnapshot(side, gear, options) : context.buildSnapshot(side, gear)
-    return single ? { sides: [{ side, build: single }] } : null
-}
-
 /**
- * 请求候选装备的收益（相对目标函数卡的团队合计；旧路径 = 当前该侧伤害）。
- * 传入 `gainContext` 时基准 / 候选快照全部由宿主构造（完整 MOD / BUFF / 时间轴口径）；
- * 未传时保留旧的「升华层独立构筑」口径（仅测试 / 兼容）。
- * @param payload 请求体（设置、构筑位、槽位、候选物品、可选宿主快照上下文）
- * @returns 基准合计、key → 伤害差与候选失败列表
- */
-export function requestGearIncomes(payload: {
-    settings: TranscendBuildSettings
-    side: TranscendSlotGroup
-    slotId: number
-    candidates: GearIncomeInput[]
-    gainContext?: GearGainContext
-}): Promise<GearIncomeResult> {
-    let baselineSides: GearIncomeSideSnapshot[]
-    let target: GearIncomeTarget | undefined
-    const candidates: { key: string; builds: GearIncomeSideSnapshot[] }[] = []
-    const failures: GearIncomeFailure[] = []
-    // 候选在主线程逐件构建快照，成本 / 消息体积随库存条数线性增长；库存极大时需分批（见 U21B-REPORT §8）
-    if (payload.gainContext) {
-        if (!isGearIncomeDataReady()) return Promise.reject(new Error("data-unavailable"))
-        const context = payload.gainContext
-        const baseGear = getTranscendSideGearGroup(payload.settings.transcend, payload.side)
-        const baseline = teamSnapshotsOf(context, payload.side, baseGear)
-        if (!baseline) return Promise.reject(new Error("build-unavailable"))
-        baselineSides = baseline.sides
-        target = baseline.target
-        for (const candidate of payload.candidates) {
-            const team = teamSnapshotsOf(context, payload.side, withGearItem(baseGear, payload.slotId, candidate.item))
-            if (!team) {
-                failures.push({ key: candidate.key, error: "build-unavailable" })
-                continue
-            }
-            candidates.push({ key: candidate.key, builds: team.sides })
-        }
-    } else {
-        const baseline = buildSnapshot(payload.settings, payload.side)
-        if (!baseline.snapshot) return Promise.reject(new Error(baseline.error ?? "build-unavailable"))
-        baselineSides = [{ side: payload.side, build: baseline.snapshot }]
-        for (const candidate of payload.candidates) {
-            const built = buildSnapshot(payload.settings, payload.side, payload.slotId, candidate.item)
-            if (!built.snapshot) {
-                failures.push({ key: candidate.key, error: built.error ?? "build-unavailable" })
-                continue
-            }
-            candidates.push({ key: candidate.key, builds: [{ side: payload.side, build: built.snapshot }] })
-        }
-    }
-
-    return postIncomeRequest(baselineSides, candidates, failures, target)
-}
-
-/**
- * 把已组装好的基准 / 候选团队快照交给 worker 求值（主线程失败项一并合并回结果）。
- * @param baselineSides 基准参与侧快照
- * @param candidates 候选参与侧快照
- * @param failures 主线程组装阶段已失败的候选
- * @param target 口径标记（team / owner；旧单侧路径缺省）
+ * 把请求交给 worker 求值。
+ * @param request 收益计算请求（纯数据）
  * @returns 基准合计、key → 伤害差分与失败列表
  */
-function postIncomeRequest(
-    baselineSides: GearIncomeSideSnapshot[],
-    candidates: { key: string; builds: GearIncomeSideSnapshot[] }[],
-    failures: GearIncomeFailure[],
-    target?: GearIncomeTarget
-): Promise<GearIncomeResult> {
+function postIncomeRequest(request: Omit<GearIncomeRequest, "id">): Promise<GearIncomeResult> {
     const instance = getWorker()
     const id = ++requestId
-    const request: GearIncomeRequest = { id, baseline: baselineSides, candidates }
     return new Promise((resolve, reject) => {
         const timer = window.setTimeout(() => {
             resetWorker(new Error("装备收益计算超时"))
         }, REQUEST_TIMEOUT_MS)
-        pending.set(id, {
-            resolve: value => resolve({ ...value, failures: [...failures, ...value.failures], target }),
-            reject,
-            timer,
-        })
+        pending.set(id, { resolve, reject, timer })
         // Vue 响应式代理无法结构化克隆：统一转普通数据后再投递
-        instance.postMessage(JSON.parse(JSON.stringify(request)))
+        instance.postMessage(JSON.parse(JSON.stringify({ ...request, id })))
+    })
+}
+
+/**
+ * 请求候选装备的收益（相对目标函数卡的团队合计）。
+ * 基准 / 候选只在 owner side 改写装备组，其余侧共享宿主构筑；主线程不做任何装配。
+ * @param payload 请求体（基准装备组、构筑位、槽位、候选物品、宿主收益上下文）
+ * @returns 基准合计、key → 伤害差与候选失败列表
+ */
+export function requestGearIncomes(payload: {
+    /** 基准装备组（owner 侧；已含 / 已剔除基准物品由调用方决定） */
+    baselineGear: TranscendGearGroup
+    side: TranscendSlotGroup
+    slotId: number
+    candidates: GearIncomeInput[]
+    gainContext: GearGainContext
+}): Promise<GearIncomeResult> {
+    if (!isGearIncomeDataReady()) return Promise.reject(new Error("data-unavailable"))
+    return postIncomeRequest({
+        charId: payload.gainContext.charId,
+        settings: payload.gainContext.settings,
+        inv: payload.gainContext.inv,
+        side: payload.side,
+        baselineGear: payload.baselineGear,
+        candidates: payload.candidates.map(candidate => ({
+            key: candidate.key,
+            gear: withGearItem(payload.baselineGear, payload.slotId, candidate.item),
+        })),
     })
 }
 
@@ -430,9 +301,7 @@ export function withoutUniqueAffix(item: TranscendGearItemConfig, affixId: numbe
 }
 
 /** 收益候选：物品 + 可选的组件抑制（抑制不写入物品，随请求一次性生效） */
-export interface AffixIncomeCandidate {
-    key: string
-    item: TranscendGearItemConfig
+export interface AffixIncomeCandidate extends GearIncomeInput {
     /** 组件候选的解析抑制（固定属性 / 建模属性）；整体候选不传 */
     suppress?: TranscendGearSuppress
 }
@@ -550,8 +419,112 @@ export interface AffixIncomeResult {
     /** 词条 key → 去掉该词条后的相对收益比例（正号百分比口径）；算不出为 null */
     incomes: Record<string, number | null>
     failures: GearIncomeFailure[]
-    /** 口径标记：team = 目标函数卡启用侧合计；owner = 无启用侧回退装备者自身侧；缺省 = 旧单侧路径 */
+    /** 口径标记：team = 目标函数卡启用侧合计；owner = 无启用侧回退装备者自身侧 */
     target?: GearIncomeTarget
+}
+
+/** 增益参考候选：加算方向（候选 = 预览物品 + 词条），与移除方向的 `AffixIncomeCandidate` 区分 */
+export type AdditiveIncomeCandidate = GearIncomeInput
+
+/** 随机词条候选收益 key（与淬炼 / 移除候选的 key 命名空间隔离） */
+export function getAdditiveAffixIncomeKey(affixId: number): string {
+    return `add:random:${affixId}`
+}
+
+/** 淬炼词条候选收益 key */
+export function getAdditiveTemperIncomeKey(affixId: number): string {
+    return `add:temper:${affixId}`
+}
+
+/**
+ * 收益参考的随机词条候选：候选 = 预览物品追加一条随机词条（满档），与点击「添加词缀」后
+ * 重新组装的物品同口径——精锻 / 最终精锻 / 淬炼 / 附魔锚点经 `commitGearCraft` 原样重派生。
+ * 超过单件词条硬上限（基础 + 其它 + 淬炼）时返回 null，界面仍列出该词条但收益不可计算。
+ * @param item 当前预览物品
+ * @param affix 待添加词缀
+ * @param equipBaseScore 强度（决定新词条档位范围）
+ * @returns 候选物品；词条数已满时为 null
+ */
+export function createAdditiveAffixCandidate(
+    item: TranscendGearItemConfig,
+    affix: DnaSeasonAffix,
+    equipBaseScore: number
+): TranscendGearItemConfig | null {
+    const rolls = Array.isArray(item.affixes) ? item.affixes : []
+    if (rolls.length >= TRANSCEND_MAX_ITEM_AFFIXES) return null
+    const state = getGearCraftState(item)
+    const roll = { ...createAffixRoll(affix, "random", Math.max(1, Math.round(equipBaseScore))), masterworkLevel: state.masterworkLevel }
+    return commitGearCraft(item, [...rolls, roll], state, {
+        finalMasterworkAffixIndex: state.finalMasterworkAffixIndex,
+        temperingAffixIndex: state.temperingAffixIndex,
+        enchantAffixIndex: state.enchantAffixIndex,
+    })
+}
+
+/**
+ * 收益参考的淬炼词条候选：与淬炼 tab 点击同口径 `applyTemper`（新增或替换，满档），
+ * 然后把次数回填为当前物品的累计次数——候选代表「对当前装备做这次淬炼」，不是又一次真实淬炼。
+ * 词条不合法（池外 / 基础 / 专属 / 附魔快照原词条 / 品质门槛）返回 null。
+ * @param item 当前预览物品
+ * @param affix 淬炼词缀
+ * @returns 候选物品；淬炼不成立时为 null
+ */
+export function createAdditiveTemperCandidate(item: TranscendGearItemConfig, affix: DnaSeasonAffix): TranscendGearItemConfig | null {
+    const next = applyTemper(item, { affixId: affix.id })
+    if (next === item) return null
+    const state = getGearCraftState(item)
+    if (!next.craft || state.temperingCount === next.craft.temperingCount) return next
+    return { ...next, craft: { ...next.craft, temperingCount: state.temperingCount } }
+}
+
+/**
+ * 逐词条 / 加算参考的公共请求：候选只改写 owner side 的装备组，组件抑制收敛到 owner 侧 + 当前装备位。
+ * @param payload 请求体
+ * @returns 基准合计、key → 伤害差分与失败列表
+ */
+function postAffixIncomeRequest(payload: AffixIncomeRequest): Promise<GearIncomeResult> {
+    const candidates = payload.candidates.map(candidate => {
+        const scoped = candidate.suppress
+            ? {
+                  ...candidate.suppress,
+                  // 收敛到 owner 侧 + 当前装备位：同词条装在别的侧时不重复扣除
+                  ownerSide: candidate.suppress.ownerSide ?? payload.side,
+                  slotId: candidate.suppress.slotId ?? payload.slotId,
+              }
+            : undefined
+        return {
+            key: candidate.key,
+            gear: withGearItem(payload.baselineGear, payload.slotId, candidate.item),
+            ...(scoped ? { suppress: scoped } : {}),
+        }
+    })
+    return postIncomeRequest({
+        charId: payload.gainContext.charId,
+        settings: payload.gainContext.settings,
+        inv: payload.gainContext.inv,
+        side: payload.side,
+        baselineGear: payload.baselineGear,
+        candidates,
+    })
+}
+
+/**
+ * 请求增益参考候选的相对收益（加算方向）：`(候选 - 基准) / 基准`，与库存物品收益同口径。
+ * 基准 = 已放入预览物品的装备组；候选只改写 owner side 的装备组。
+ * @param payload 请求体
+ * @returns key → 收益比例与候选失败列表
+ */
+export function requestAdditiveIncomes(payload: AffixIncomeRequest): Promise<AffixIncomeResult> {
+    if (!payload.candidates.length) return Promise.resolve({ incomes: {}, failures: [] })
+    if (!isGearIncomeDataReady()) return Promise.reject(new Error("data-unavailable"))
+    return postAffixIncomeRequest(payload).then(result => {
+        const incomes: Record<string, number | null> = {}
+        for (const candidate of payload.candidates) {
+            const delta = result.incomes[candidate.key]
+            incomes[candidate.key] = typeof delta === "number" ? relativeGain(result.baseline + delta, result.baseline) : null
+        }
+        return { incomes, failures: result.failures, target: result.target }
+    })
 }
 
 /**
@@ -564,34 +537,7 @@ export interface AffixIncomeResult {
 export function requestAffixIncomes(payload: AffixIncomeRequest): Promise<AffixIncomeResult> {
     if (!payload.candidates.length) return Promise.resolve({ incomes: {}, failures: [] })
     if (!isGearIncomeDataReady()) return Promise.reject(new Error("data-unavailable"))
-    const baseline = teamSnapshotsOf(payload.gainContext, payload.side, payload.baselineGear)
-    if (!baseline) return Promise.reject(new Error("build-unavailable"))
-    const candidates: { key: string; builds: GearIncomeSideSnapshot[] }[] = []
-    const failures: GearIncomeFailure[] = []
-    for (const candidate of payload.candidates) {
-        const team = teamSnapshotsOf(
-            payload.gainContext,
-            payload.side,
-            withGearItem(payload.baselineGear, payload.slotId, candidate.item),
-            candidate.suppress
-                ? {
-                      suppress: {
-                          ...candidate.suppress,
-                          // 收敛到 owner 侧 + 当前装备位：同词条装在别的侧时不重复扣除
-                          ownerSide: candidate.suppress.ownerSide ?? payload.side,
-                          slotId: candidate.suppress.slotId ?? payload.slotId,
-                      },
-                  }
-                : undefined
-        )
-        if (!team) {
-            failures.push({ key: candidate.key, error: "build-unavailable" })
-            continue
-        }
-        candidates.push({ key: candidate.key, builds: team.sides })
-    }
-
-    return postIncomeRequest(baseline.sides, candidates, failures, baseline.target).then(result => {
+    return postAffixIncomeRequest(payload).then(result => {
         const incomes: Record<string, number | null> = {}
         for (const candidate of payload.candidates) {
             const delta = result.incomes[candidate.key]

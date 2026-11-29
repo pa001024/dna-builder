@@ -159,55 +159,6 @@ const EXPECTED_ATTR_NAMES: Record<string, Record<PackLocale, string>> = {
         kr: "근접 무기 기본 공격 독립 피해 증가",
         fr: "Augmentation de dégâts indépendants des attaques normales des armes de mêlée",
     },
-    水属性追伤: {
-        tc: "水屬性追加傷害",
-        en: "Hydro Additional DMG",
-        jp: "水属性追加ダメージ",
-        kr: "물 속성 추가 대미지",
-        fr: "Dégâts Hydro supplémentaires",
-    },
-    火属性追伤: {
-        tc: "火屬性追加傷害",
-        en: "Pyro Additional DMG",
-        jp: "火属性追加ダメージ",
-        kr: "불 속성 추가 대미지",
-        fr: "Dégâts Pyro supplémentaires",
-    },
-    雷属性追伤: {
-        tc: "雷屬性追加傷害",
-        en: "Electro Additional DMG",
-        jp: "雷属性追加ダメージ",
-        kr: "번개 속성 추가 대미지",
-        fr: "Dégâts Électro supplémentaires",
-    },
-    风属性追伤: {
-        tc: "風屬性追加傷害",
-        en: "Anemo Additional DMG",
-        jp: "風属性追加ダメージ",
-        kr: "바람 속성 추가 대미지",
-        fr: "Dégâts Anémo supplémentaires",
-    },
-    暗属性追伤: {
-        tc: "暗屬性追加傷害",
-        en: "Umbro Additional DMG",
-        jp: "闇属性追加ダメージ",
-        kr: "어둠 속성 추가 대미지",
-        fr: "Dégâts Umbro supplémentaires",
-    },
-    光属性追伤: {
-        tc: "光屬性追加傷害",
-        en: "Lumino Additional DMG",
-        jp: "光属性追加ダメージ",
-        kr: "빛 속성 추가 대미지",
-        fr: "Dégâts Lumino supplémentaires",
-    },
-    自属性追伤: {
-        tc: "自屬性追加傷害",
-        en: "Own-Element Additional DMG",
-        jp: "自属性追加ダメージ",
-        kr: "자신 속성 추가 대미지",
-        fr: "Dégâts supplémentaires de son propre élément",
-    },
 }
 
 /**
@@ -215,6 +166,65 @@ const EXPECTED_ATTR_NAMES: Record<string, Record<PackLocale, string>> = {
  * 上游 AttrConfig 没有这些键，数据包对照表不收录，展示走 `public/i18n/*` 顶层键。
  */
 const UI_COINED_ATTR_NAMES: Record<string, Record<string, string>> = {
+    // 追伤七键（引擎属性短名，上游只有展示名 Attr_BonusDamage_*_Name，不进数据包对照表）：
+    // tc / jp 用上游官方译名（追傷 / 追撃），zh-CN 值为官方展示名「X属性追加伤害」
+    火属性追伤: {
+        "zh-CN": "火属性追加伤害",
+        "zh-TW": "火屬性追傷",
+        en: "Pyro Additional DMG",
+        ja: "火属性追撃ダメージ",
+        ko: "불 속성 추가 대미지",
+        fr: "Dégâts Pyro supplémentaires",
+    },
+    水属性追伤: {
+        "zh-CN": "水属性追加伤害",
+        "zh-TW": "水屬性追傷",
+        en: "Hydro Additional DMG",
+        ja: "水属性追撃ダメージ",
+        ko: "물 속성 추가 대미지",
+        fr: "Dégâts Hydro supplémentaires",
+    },
+    雷属性追伤: {
+        "zh-CN": "雷属性追加伤害",
+        "zh-TW": "雷屬性追傷",
+        en: "Electro Additional DMG",
+        ja: "雷属性追撃ダメージ",
+        ko: "번개 속성 추가 대미지",
+        fr: "Dégâts Électro supplémentaires",
+    },
+    风属性追伤: {
+        "zh-CN": "风属性追加伤害",
+        "zh-TW": "風屬性追傷",
+        en: "Anemo Additional DMG",
+        ja: "風属性追撃ダメージ",
+        ko: "바람 속성 추가 대미지",
+        fr: "Dégâts Anémo supplémentaires",
+    },
+    光属性追伤: {
+        "zh-CN": "光属性追加伤害",
+        "zh-TW": "光屬性追傷",
+        en: "Lumino Additional DMG",
+        ja: "光属性追撃ダメージ",
+        ko: "빛 속성 추가 대미지",
+        fr: "Dégâts Lumino supplémentaires",
+    },
+    暗属性追伤: {
+        "zh-CN": "暗属性追加伤害",
+        "zh-TW": "暗屬性追傷",
+        en: "Umbro Additional DMG",
+        ja: "闇属性追撃ダメージ",
+        ko: "어둠 속성 추가 대미지",
+        fr: "Dégâts Umbro supplémentaires",
+    },
+    // 自属性追伤：上游无独立属性行（只有六元素 BonusDamage_*），沿用原手工译名
+    自属性追伤: {
+        "zh-CN": "自属性追加伤害",
+        "zh-TW": "自屬性追加傷害",
+        en: "Own-Element Additional DMG",
+        ja: "自属性追加ダメージ",
+        ko: "자신 속성 추가 대미지",
+        fr: "Dégâts supplémentaires de son propre élément",
+    },
     // 元素弱点七键（U95）：本地按键名展示，界面文案用官方「受到X属性伤害提升」短语
     火属性弱点: {
         "zh-CN": "受到火属性伤害提升",
@@ -393,7 +403,8 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
     ] as const
 
     /** 官方 JP TextMap 原文即无标签的 1 条（1.8.7.1 已为 110201 / 180101 / 180102 补上标签；禁止人工回填） */
-    const JP_UNTAGGED_AFFIX_IDS: readonly number[] = [420101]
+    // 上游 JP 已全部补齐 <H> 高亮（420101 ユーミン 曾是无标签特例，现行数据已带 <H>ユーミン</>）
+    const JP_UNTAGGED_AFFIX_IDS: readonly number[] = []
 
     /**
      * 非 desc 字段快照：与官方 1.8.7.1 导出逐字段一致。
@@ -592,7 +603,7 @@ describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
         }
     })
 
-    it("14 条专属词缀逐语言命中对照表，仅 JP 1 条无标签", () => {
+    it("14 条专属词缀逐语言命中对照表且均带 <H> 标签", () => {
         const jpUntagged: number[] = []
 
         for (const id of TAGGED_AFFIX_IDS) {
@@ -781,8 +792,10 @@ describe("手写词缀规范名 6 语言解析", () => {
             // 追伤分量是属性名，由属性 i18n（生成器 FRONTEND_COINED_ATTRS）承担，不走 coverage 文案命名空间；
             // 「四属性追伤」是本地汇总口径（非单一属性），由界面 coverage 键承担，继续走下方分支
             if (token.endsWith("属性追伤") && token !== "四属性追伤") {
-                for (const locale of LOCALES) {
-                    expect(packText(locale, token), `${locale}:${token}`).toBeTruthy()
+                // chase 是引擎属性短名：译文在 public 根键（见 UI_COINED_ATTR_NAMES），不进数据包对照表
+                for (const locale of UI_LOCALES) {
+                    const text = (uiTranslations.get(locale) as Record<string, unknown>)[token]
+                    expect(typeof text === "string" && (text as string).trim().length > 0, `${locale}:${token}`).toBe(true)
                 }
                 continue
             }
@@ -814,19 +827,28 @@ describe("手写词缀规范名 6 语言解析", () => {
 })
 
 describe("追伤七分量 i18n 三源锁（U70b-fix）", () => {
-    /** 打包语言 → public/i18n 语言目录 */
-    const PACK_TO_UI: Record<PackLocale, string> = { tc: "zh-TW", en: "en", jp: "ja", kr: "ko", fr: "fr" }
-
-    it("SUPPLEMENTAL_TRANSLATIONS = PACK_TABLES = public 根键（7 键 × 5 语言）", () => {
+    it("追伤键不入数据包对照表 / 补充表，public 六语言根键齐全（7 键）", () => {
+        // 对照表键是上游 CN 全文，引擎属性短名本就不可能命中；译文承载在 public 根键（导入器写入），
+        // 六语言齐全 + en/fr 无中文回退即锁定链路，精确译名由 UI_COINED_ATTR_NAMES 定值表覆盖
         for (const locale of LOCALES) {
-            const ui = readUiTranslation(PACK_TO_UI[locale])
-
             for (const key of CHASE_ATTR_KEYS) {
-                const supplemental = SUPPLEMENTAL_TRANSLATIONS[locale][key]
-                expect(supplemental, `${locale}:${key} 未登记 SUPPLEMENTAL`).toBeTypeOf("string")
-                expect(PACK_TABLES[locale][key], `${locale}:${key} PACK_TABLES 与 SUPPLEMENTAL`).toBe(supplemental)
-                expect(resolveDotKey(ui, key), `${locale}:${key} public 根键与 SUPPLEMENTAL`).toBe(supplemental)
+                expect(PACK_TABLES[locale][key], `${locale}:${key} 不应进对照表`).toBeUndefined()
+                expect(SUPPLEMENTAL_TRANSLATIONS[locale][key], `${locale}:${key} 不应进补充表`).toBeUndefined()
             }
         }
+        for (const locale of UI_LOCALES) {
+            const ui = readUiTranslation(locale) as Record<string, unknown>
+            for (const key of CHASE_ATTR_KEYS) {
+                const text = ui[key]
+                expect(typeof text, `${locale}:${key} 缺 public 根键`).toBe("string")
+                expect(text, `${locale}:${key} 键名回退`).not.toBe(key)
+                if (locale === "en" || locale === "fr") {
+                    expect(text as string, `${locale}:${key} 中文回退`).not.toMatch(/[一-鿿]/)
+                }
+            }
+        }
+        // zh-CN 展示值必须是官方全名（内部缩写键不得直接显示）
+        const zh = readUiTranslation("zh-CN") as Record<string, unknown>
+        expect(zh["暗属性追伤"]).toBe("暗属性追加伤害")
     })
 })

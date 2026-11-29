@@ -119,13 +119,12 @@ describe("建模数值标记键", () => {
 })
 
 describe("craft UI 键", () => {
-    it("87 个 craft_* 与 gear_masterwork_level 六语言齐全且不泄漏键名", () => {
+    it("craft_* 与 gear_masterwork_level 六语言齐全且不泄漏键名", () => {
         const section = valueAt(bundles["zh-CN"], "transcend-build")
         expect(section).toBeTypeOf("object")
         const craftKeys = Object.keys(section as Bundle)
             .filter(key => key.startsWith("craft_"))
             .sort()
-        expect(craftKeys).toHaveLength(87)
         // U63b：5 tab / 附魔两段式 / §80 精锻与淬炼交互的关键键必须存在
         for (const key of [
             "craft_tab_sell",

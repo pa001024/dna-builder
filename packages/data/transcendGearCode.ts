@@ -29,7 +29,7 @@ import {
  * 升华装备短码：编码主控 + 协战一 + 协战二三组装备（槽位 / 品质 / 强度 / 词条 / 装备级 craft 状态 / 孔位 / 已开孔数），
  * 不含角色、天赋、环境与展示快照。基础前缀 `TG3_`（三组一人一套 20 槽），正文为位打包 + base64url，
  * 长度远小于完整构筑 JSON；含附魔快照时升级为 `TG4_`（物品块追加 1 位标记 + 快照下标 3 位 + 快照词条），
- * 无快照的装备仍输出 `TG3_`。解码兼容 `TG3_` / `TG2_`（两组共用 12 槽）。
+ * 无快照的装备仍输出 `TG3_`。
  * 两种布局都保持物品块中 affixes 的数组顺序（编码器写出归一化结果，不重排；快照下标按该数组位置核对）。
  */
 
@@ -37,8 +37,6 @@ import {
 export const TRANSCEND_GEAR_CODE_PREFIX = "TG3_"
 /** 含附魔快照的短码前缀：物品块在 craft 次数后追加快照段，旧前缀解码不受影响 */
 export const TRANSCEND_GEAR_CODE_SNAPSHOT_PREFIX = "TG4_"
-/** 兼容解码的旧前缀：post-U32b 的两组共用 12 槽（协战 9-12 视为协战一，协战二为空） */
-export const TRANSCEND_GEAR_CODE_LEGACY_PREFIX = "TG2_"
 
 /** 装备短码错误类别：格式错误 / 内容截断 / 字段非法 */
 export type TranscendGearCodeErrorCode = "format" | "truncated" | "invalid"
@@ -54,7 +52,7 @@ export class TranscendGearCodeError extends Error {
     }
 }
 
-/** 解码结果：三组装备（槽位按 1-16 有序）；`TG2_` 解码时协战二为空 */
+/** 解码结果：三组装备（槽位按 1-16 有序） */
 export interface TranscendGearCodePayload {
     mainGear: TranscendGearGroup
     assist1Gear: TranscendGearGroup
@@ -716,7 +714,7 @@ export function encodeTranscendGearCode(
 
 /**
  * 解码装备短码：校验前缀、长度与字段范围，非法码抛 `TranscendGearCodeError`。
- * 兼容 `TG3_`（不含附魔快照）与 `TG2_`（post-U32b 两组共用 12 槽）：协战 9-12 解码为协战一，协战二为空。
+ * 只接受 `TG3_`（不含附魔快照）与 `TG4_`（含附魔快照）现行前缀。
  * @param code 剪贴板文本（允许夹杂空白）
  * @returns 主控 / 协战一 / 协战二三组装备
  */
@@ -724,36 +722,25 @@ export function decodeTranscendGearCode(code: string): TranscendGearCodePayload 
     if (typeof code !== "string") throw new TranscendGearCodeError("format", "装备码格式不正确")
     const compact = code.replace(/\s+/g, "")
     if (!compact) throw new TranscendGearCodeError("format", "装备码为空")
-    const isLegacy = compact.startsWith(TRANSCEND_GEAR_CODE_LEGACY_PREFIX)
     const withSnapshot = compact.startsWith(TRANSCEND_GEAR_CODE_SNAPSHOT_PREFIX)
-    if (!isLegacy && !withSnapshot && !compact.startsWith(TRANSCEND_GEAR_CODE_PREFIX)) {
+    if (!withSnapshot && !compact.startsWith(TRANSCEND_GEAR_CODE_PREFIX)) {
         throw new TranscendGearCodeError(
             "format",
-            `装备码必须以 ${TRANSCEND_GEAR_CODE_PREFIX} / ${TRANSCEND_GEAR_CODE_SNAPSHOT_PREFIX} / ${TRANSCEND_GEAR_CODE_LEGACY_PREFIX} 开头`
+            `装备码必须以 ${TRANSCEND_GEAR_CODE_PREFIX} / ${TRANSCEND_GEAR_CODE_SNAPSHOT_PREFIX} 开头`
         )
     }
-    const prefix = isLegacy
-        ? TRANSCEND_GEAR_CODE_LEGACY_PREFIX
-        : withSnapshot
-          ? TRANSCEND_GEAR_CODE_SNAPSHOT_PREFIX
-          : TRANSCEND_GEAR_CODE_PREFIX
+    const prefix = withSnapshot ? TRANSCEND_GEAR_CODE_SNAPSHOT_PREFIX : TRANSCEND_GEAR_CODE_PREFIX
     const body = compact.slice(prefix.length)
     if (!body) throw new TranscendGearCodeError("format", "装备码内容为空")
     const reader = new GearCodeReader(fromBase64Url(body))
     const mainGear: TranscendGearGroup = []
     const assist1Gear: TranscendGearGroup = []
     const assist2Gear: TranscendGearGroup = []
-    // TG2 只编码 12 槽：协战 9-12 落入协战一，协战二保持为空
-    const groups: [TranscendGearGroupKey, TranscendGearGroup][] = isLegacy
-        ? [
-              ["main", mainGear],
-              ["assist1", assist1Gear],
-          ]
-        : [
-              ["main", mainGear],
-              ["assist1", assist1Gear],
-              ["assist2", assist2Gear],
-          ]
+    const groups: [TranscendGearGroupKey, TranscendGearGroup][] = [
+        ["main", mainGear],
+        ["assist1", assist1Gear],
+        ["assist2", assist2Gear],
+    ]
     for (const [groupKey, group] of groups) {
         for (const slotId of getGroupSlotIds(groupKey)) {
             if (reader.readBits(1) === 0) continue

@@ -18,7 +18,7 @@ import {
     type TranscendSettings,
     talents,
 } from "@/data"
-import { createAssistBuildFromSettings, createCharBuildFromSettings } from "@/data/CharBuildHelper"
+import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { computeCharTeamSnapshot } from "@/utils/char-team"
 import {
     collectDerivedBuffEntries,
@@ -32,7 +32,6 @@ import {
     mergeSharedCharSettings,
     resolveMainTranscendInjection,
 } from "@/utils/transcend-gear/gain-context"
-import { calculateSnapshotDamage } from "@/utils/transcend-gear/income-core"
 
 const MAIN_ID = 1101
 const ASSIST1_ID = 1102
@@ -275,37 +274,29 @@ describe("宿主收益上下文（U91b）", () => {
         expect(createTranscendGainContext({ settings: modChanged, charId: MAIN_ID, dataPackKey: "pack-a" }).key).not.toBe(first)
     })
 
-    it("主控快照按宿主完整构筑构造：带装备高于清空该槽，与页面构筑一致", () => {
+    it("上下文携带宿主完整配置的纯数据深拷贝：创建后原 settings 变化不影响（U146）", () => {
         const settings = enableTranscend(createTeamSettings(), { mainGear: [gear({ slotId: 3, affixId: 101 })] })
         const context = createTranscendGainContext({ settings, charId: MAIN_ID })
-        const withGear = context.buildSnapshot("main")!
-        const withoutGear = context.buildSnapshot("main", [])!
-        const pageBuild = createCharBuildFromSettings(MAIN_ID, settings)
 
-        expect(withGear).not.toBeNull()
-        expect(withoutGear).not.toBeNull()
-        expect(calculateSnapshotDamage(withGear).damage).toBeCloseTo(pageBuild.calculate(), 8)
-        expect(calculateSnapshotDamage(withGear).damage!).toBeGreaterThan(calculateSnapshotDamage(withoutGear).damage!)
+        // U146 起上下文只携带纯数据：装配 / 求值在收益 worker 内完成
+        expect(context.charId).toBe(MAIN_ID)
+        expect(context.settings.transcend?.mainGear).toHaveLength(1)
+        expect(context.settings.assist1?.baseName).toBe(settings.assist1.baseName)
+
+        // 深拷贝快照：创建后修改原 settings，上下文里的副本不变
+        settings.transcend = { ...settings.transcend, mainGear: [] }
+        settings.targetFunction = "1"
+        expect(context.settings.transcend?.mainGear).toHaveLength(1)
+        expect(context.settings.targetFunction).toBe("伤害")
     })
 
-    it("协战快照只构造该协战，与协战工厂同值", () => {
-        const settings = enableTranscend(createTeamSettings(), {
-            talentLevels: [[100001, 1]],
-            assist1Gear: [gear({ slotId: 9, affixId: 1506 })],
-        })
-        const context = createTranscendGainContext({ settings, charId: MAIN_ID })
-        const snapshot = context.buildSnapshot("assist1")!
-        const assist = createAssistBuildFromSettings(settings, "assist1")!
-
-        expect(snapshot).not.toBeNull()
-        expect(calculateSnapshotDamage(snapshot).damage).toBeCloseTo(assist.calculate(), 8)
-    })
-
-    it("目标表达式非法时该侧返回 null（界面显示占位而不是 0%）", () => {
+    it("目标表达式非法也能创建上下文（校验延迟到 worker 求值，失败逐项透出）", () => {
         const settings = enableTranscend(createTeamSettings())
         settings.targetFunction = "1 +"
         const context = createTranscendGainContext({ settings, charId: MAIN_ID })
-        expect(context.buildSnapshot("main")).toBeNull()
+
+        expect(context.settings.targetFunction).toBe("1 +")
+        expect(context.key.length).toBeGreaterThan(0)
     })
 })
 

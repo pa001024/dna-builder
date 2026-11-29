@@ -2,6 +2,7 @@
 import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useGameText } from "@/composables/useGameText"
+import { gainSortCompare, gainValueClass, isNonPositiveGain, useGearGainReference } from "@/composables/useGearGainReference"
 import {
     type DnaSeasonAffix,
     getGearCraftState,
@@ -41,6 +42,7 @@ import {
     getItemAffixLines,
     getItemSocketLines,
 } from "@/utils/transcend-gear/display"
+import { formatRelativeGain } from "@/utils/transcend-gear/gain"
 import {
     applyStrengthToAffixes,
     buildGearItem,
@@ -54,7 +56,12 @@ import {
     isGearDraftValid,
     type TranscendGearDraft,
 } from "@/utils/transcend-gear/generation"
-import type { GearAffixIncomeSource } from "@/utils/transcend-gear/income"
+import {
+    type AdditiveIncomeCandidate,
+    createAdditiveAffixCandidate,
+    type GearAffixIncomeSource,
+    getAdditiveAffixIncomeKey,
+} from "@/utils/transcend-gear/income"
 import { canToggleGearSocket, resolveInitialSocketCount, toggleGearSocketCount } from "@/utils/transcend-gear/sockets"
 import { cleanGameMarkup } from "@/utils/transcendence-display"
 import { getAffixById, getAffixEffectText, getAffixSummaryParts } from "@/utils/transcendence-gear"
@@ -511,12 +518,15 @@ function affixOptionsFor(roll: TranscendGearAffixRoll) {
     return options
 }
 
-/** 新增词缀 SearchSelect 选项（当前条数未满、未选、不互斥、非快照） */
-const addAffixOptions = computed(() =>
-    poolAffixes.value
-        .filter(affix => affix.id !== snapshotAffixId.value && getRandomAffixState(affix, selectedIds.value, maxRandom.value) === "available")
-        .map(affix => ({ value: affix.id, label: affixTitle(affix) }))
+/** 当前可新增的随机词缀（条数未满、未选、不互斥、非快照）：SearchSelect 与收益参考共用同一份候选 */
+const availableAffixes = computed(() =>
+    poolAffixes.value.filter(
+        affix => affix.id !== snapshotAffixId.value && getRandomAffixState(affix, selectedIds.value, maxRandom.value) === "available"
+    )
 )
+
+/** 新增词缀 SearchSelect 选项（当前条数未满、未选、不互斥、非快照） */
+const addAffixOptions = computed(() => availableAffixes.value.map(affix => ({ value: affix.id, label: affixTitle(affix) })))
 
 /**
  * 替换某行随机词缀（SearchSelect 0 = 移除）。
@@ -649,6 +659,103 @@ const normalNamePreview = computed(() => namePreviewForBase(iconId.value))
 const hasAncient = computed(() => randomOnlyAffixes.value.some(roll => roll.ancient && canAffixBeAncient(getAffixById(roll.affixId))))
 /** 已选随机词缀中是否存在可太古项（提供勾选框前就展示概率说明） */
 const hasAncientCapable = computed(() => randomOnlyAffixes.value.some(roll => canAffixBeAncient(getAffixById(roll.affixId))))
+
+//#region 收益参考（加算方向：相对当前预览物品）
+
+/** 收益参考行：词条 + 候选物品 + 满档数值预览 */
+interface GainReferenceRow {
+    kind: "random" | "temper"
+    affix: DnaSeasonAffix
+    key: string
+    /** 候选物品（词条数超上限 / 淬炼不成立时为 null，该行收益不可计算） */
+    item: TranscendGearItemConfig | null
+    title: string
+    valueText: string
+}
+
+/** 随机词条参考行：候选 = 预览物品追加该词条（与点击添加后重新组装同口径） */
+const randomGainRows = computed<GainReferenceRow[]>(() =>
+    availableAffixes.value.map(affix => {
+        const roll = { ...createAffixRoll(affix, "random", Math.max(1, strength.value)), masterworkLevel: craftState.value.masterworkLevel }
+        return {
+            kind: "random",
+            affix,
+            key: getAdditiveAffixIncomeKey(affix.id),
+            item: createAdditiveAffixCandidate(previewItem.value, affix, Math.max(1, strength.value)),
+            title: affixTitle(affix),
+            valueText: getAffixFinalValueText(affix, roll, props.slotId),
+        }
+    })
+)
+
+/** 收益参考候选（可计算的行）：喂给 worker 的物品集合 */
+const gainCandidates = computed<AdditiveIncomeCandidate[]>(() =>
+    randomGainRows.value.flatMap(row => (row.item ? [{ key: row.key, item: row.item }] : []))
+)
+
+const gainReference = useGearGainReference({
+    source: () => props.affixIncomeSource,
+    item: () => previewItem.value,
+    slotId: () => props.slotId,
+    candidates: () => gainCandidates.value,
+})
+const gainLoading = computed(() => gainReference.loading.value)
+
+/**
+ * 行收益数值。
+ * @param key 候选 key
+ * @returns 比例；未算出 undefined，算不出 null
+ */
+function gainOf(key: string): number | null | undefined {
+    return gainReference.incomes.value[key]
+}
+
+/**
+ * 参考行排序键：数值收益降序，未算出 / 算不出排在最后（保持原顺序稳定）。
+ * @param rows 参考行
+ * @returns 排序后的行
+ */
+function sortGainRows(rows: readonly GainReferenceRow[]): GainReferenceRow[] {
+    return [...rows].sort(gainSortCompare(row => gainOf(row.key)))
+}
+
+/** 计算结束后是否有非正收益参考行（收益 ≤ 0 / 算不出 / 加载完成后仍未算出） */
+function hasNonPositiveGain(key: string): boolean {
+    return isNonPositiveGain(gainOf(key), gainLoading.value)
+}
+
+const sortedRandomGainRows = computed(() => sortGainRows(randomGainRows.value))
+/** 默认展示的正收益随机词条行 */
+const visibleRandomGainRows = computed(() => sortedRandomGainRows.value.filter(row => !hasNonPositiveGain(row.key)))
+/** 默认折叠的无收益随机词条行（≤ 0 / 算不出 / 未算出） */
+const collapsedRandomGainRows = computed(() => sortedRandomGainRows.value.filter(row => hasNonPositiveGain(row.key)))
+/** 折叠组展开态：默认收起 */
+const showCollapsedGains = ref(false)
+
+/**
+ * 收益展示文本：未算出为 …，算不出为 —，其余带符号百分比（含 0.0%，参考列表需要区分零收益）。
+ * @param key 候选 key
+ * @returns 展示文本
+ */
+function gainTextOf(key: string): string {
+    const value = gainOf(key)
+    if (value === undefined) return "…"
+    return formatRelativeGain(value)
+}
+
+/**
+ * 收益文本配色：正收益主色，负收益警示，零 / 未知弱化。
+ * @param key 候选 key
+ * @returns 类名
+ */
+function gainClassOf(key: string): string {
+    return gainValueClass(gainOf(key))
+}
+
+/** 收益参考是否可展示（有构筑上下文且有候选） */
+const showGainReference = computed(() => Boolean(props.affixIncomeSource) && randomGainRows.value.length > 0)
+
+//#endregion 收益参考
 </script>
 
 <template>
@@ -937,6 +1044,71 @@ const hasAncientCapable = computed(() => randomOnlyAffixes.value.some(roll => ca
                         </p>
                     </div>
                     <p v-else class="text-[0.625em] text-base-content/40">{{ $t("transcend-build.gear_rarity_no_random") }}</p>
+
+                    <div v-if="showGainReference" class="space-y-1.5 border-t border-base-content/10 pt-2" data-gain-reference>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-[0.6875em] font-medium text-base-content/60">{{ $t("transcend-build.gear_gain_reference") }}</span>
+                            <span v-if="gainLoading" class="text-[0.625em] text-base-content/40" data-gain-reference-loading>{{ $t("transcend-build.gear_income_loading") }}</span>
+                        </div>
+                        <p class="text-[0.625em] leading-relaxed text-base-content/40">{{ $t("transcend-build.gear_gain_reference_note") }}</p>
+                        <div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5" data-gain-reference-random>
+                            <FullTooltip v-for="row in visibleRandomGainRows" :key="row.key" side="top">
+                                <button
+                                    type="button"
+                                    class="flex w-full min-w-0 items-center gap-1.5 rounded-xs border border-base-content/12 px-1.5 py-1 text-left transition-colors duration-150 hover:border-primary/50 hover:bg-primary/5"
+                                    :data-gain-affix-id="row.affix.id"
+                                    :data-gain-kind="row.kind"
+                                    :data-gain-value="gainTextOf(row.key)"
+                                    @click="addAffix(row.affix.id)"
+                                >
+                                    <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/80">{{ row.title }}</span>
+                                    <span v-if="row.valueText" class="shrink-0 text-[0.625em] text-base-content/45">{{ row.valueText }}</span>
+                                    <span class="shrink-0 text-[0.6875em] font-medium tabular-nums" :class="gainClassOf(row.key)">{{ gainTextOf(row.key) }}</span>
+                                </button>
+                                <template #tooltip>
+                                    <div class="space-y-0.5 text-[0.75em]">
+                                        <div class="font-medium">{{ row.title }}</div>
+                                        <div v-if="row.valueText" class="text-base-content/60">{{ row.valueText }}</div>
+                                        <div class="tabular-nums" :class="gainClassOf(row.key)">{{ gainTextOf(row.key) }}</div>
+                                    </div>
+                                </template>
+                            </FullTooltip>
+                        </div>
+                        <template v-if="collapsedRandomGainRows.length">
+                            <button
+                                type="button"
+                                class="flex items-center gap-1 text-[0.625em] text-base-content/45 hover:text-base-content/70"
+                                data-gain-collapsed-toggle
+                                @click="showCollapsedGains = !showCollapsedGains"
+                            >
+                                <Icon :icon="showCollapsedGains ? 'ri:arrow-up-s-line' : 'ri:arrow-down-s-line'" class="size-3.5" />
+                                {{ $t("transcend-build.gear_gain_collapsed", { count: collapsedRandomGainRows.length }) }}
+                            </button>
+                            <div v-if="showCollapsedGains" class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5" data-gain-collapsed>
+                                <FullTooltip v-for="row in collapsedRandomGainRows" :key="row.key" side="top">
+                                    <button
+                                        type="button"
+                                        class="flex w-full min-w-0 items-center gap-1.5 rounded-xs border border-base-content/12 px-1.5 py-1 text-left opacity-75 transition-colors duration-150 hover:border-primary/50 hover:bg-primary/5"
+                                        :data-gain-affix-id="row.affix.id"
+                                        :data-gain-kind="row.kind"
+                                        :data-gain-value="gainTextOf(row.key)"
+                                        @click="addAffix(row.affix.id)"
+                                    >
+                                        <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/80">{{ row.title }}</span>
+                                        <span v-if="row.valueText" class="shrink-0 text-[0.625em] text-base-content/45">{{ row.valueText }}</span>
+                                        <span class="shrink-0 text-[0.6875em] font-medium tabular-nums" :class="gainClassOf(row.key)">{{ gainTextOf(row.key) }}</span>
+                                    </button>
+                                    <template #tooltip>
+                                        <div class="space-y-0.5 text-[0.75em]">
+                                            <div class="font-medium">{{ row.title }}</div>
+                                            <div v-if="row.valueText" class="text-base-content/60">{{ row.valueText }}</div>
+                                            <div class="tabular-nums" :class="gainClassOf(row.key)">{{ gainTextOf(row.key) }}</div>
+                                        </div>
+                                    </template>
+                                </FullTooltip>
+                            </div>
+                        </template>
+                    </div>
                 </section>
 
                 <TranscendGearCraftPanel
@@ -946,6 +1118,7 @@ const hasAncientCapable = computed(() => randomOnlyAffixes.value.some(roll => ca
                     :preserve-unknown="isEdit"
                     :rng="rng"
                     :can-undo="canUndoCraft"
+                    :affix-income-source="affixIncomeSource"
                     @apply="syncFromItem"
                     @undo="undoCraft"
                 />

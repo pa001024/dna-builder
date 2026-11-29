@@ -463,19 +463,34 @@ fn income_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
         .and_then(serde_json::Value::as_array)
         .cloned()
         .unwrap_or_default();
-    let base_value =
-        crate::income::build_value(&payload, base.char_id, &base.settings, base.timeline.as_ref());
+    // target 条目自带完整 settings，不消费基准值：全 target 批量（装备收益）跳过 base 装配求值
+    let needs_base = items
+        .iter()
+        .any(|item| item.get("kind").and_then(serde_json::Value::as_str) != Some("target"));
+    let base_value = if needs_base {
+        crate::income::build_value(&payload, base.char_id, &base.settings, base.timeline.as_ref())
+    } else {
+        0.0
+    };
     let mut values = serde_json::Map::new();
+    let mut errors = serde_json::Map::new();
     for item in &items {
         let key = item
             .get("key")
             .and_then(serde_json::Value::as_str)
             .unwrap_or("")
             .to_string();
-        let value = income_item_value(&payload, &base, skill_inherit, item, base_value);
-        values.insert(key, serde_json::json!(value));
+        match income_item_value(&payload, &base, skill_inherit, item, base_value) {
+            Ok(value) => {
+                values.insert(key, serde_json::json!(value));
+            }
+            Err(error) => {
+                values.insert(key.clone(), serde_json::json!(0.0));
+                errors.insert(key, serde_json::json!(error));
+            }
+        }
     }
-    ok_envelope(serde_json::json!({"base": base_value, "values": values}))
+    ok_envelope(serde_json::json!({"base": base_value, "values": values, "errors": errors}))
 }
 
 fn income_item_value(
@@ -484,7 +499,7 @@ fn income_item_value(
     skill_inherit: Option<&str>,
     item: &serde_json::Value,
     base_value: f64,
-) -> f64 {
+) -> Result<f64, String> {
     let text = |key: &str| item.get(key).and_then(serde_json::Value::as_str).unwrap_or("");
     let num = |key: &str| item.get(key).and_then(serde_json::Value::as_f64);
     let kind = text("kind");
@@ -495,37 +510,37 @@ fn income_item_value(
             let level = num("level");
             let coverage = num("coverage").unwrap_or(1.0);
             let Some(raw) = payload.buffs.get(name).cloned() else {
-                return 0.0;
+                return Err(format!("未知 BUFF：{name}"));
             };
             let mut buff = crate::models::LeveledBuff::new(raw, level);
             buff.coverage = coverage;
             buff.update_properties();
-            crate::income::calc_income_buff(
+            Ok(crate::income::calc_income_buff(
                 payload,
                 base.char_id,
                 &base.settings,
                 &buff,
                 timeline,
                 Some(base_value),
-            )
+            ))
         }
         "buff_remove" => {
             let name = text("name");
-            crate::income::calc_equipped_buff_income(
+            Ok(crate::income::calc_equipped_buff_income(
                 payload,
                 base.char_id,
                 &base.settings,
                 name,
                 timeline,
                 Some(base_value),
-            )
+            ))
         }
         "effect_set" => {
             let id = item.get("id").and_then(crate::config::json_id).unwrap_or(0);
             let level = num("level").unwrap_or(0.0);
             // 挂载点与上游 `buff.pt` 一致：Weapon 特效走 `w:<id>`，其余（Mod）走 `m:<id>`
             let prefix = if text("owner") == "Weapon" { "w" } else { "m" };
-            crate::income::calc_effect_income(
+            Ok(crate::income::calc_effect_income(
                 payload,
                 base.char_id,
                 &base.settings,
@@ -534,24 +549,24 @@ fn income_item_value(
                 level,
                 timeline,
                 Some(base_value),
-            )
+            ))
         }
         "mod_add" => {
             let id = item.get("id").and_then(crate::config::json_id).unwrap_or(0);
             let level = num("level");
             let buff_level = num("buffLevel");
             let Some(source) = payload.mods.get(&id) else {
-                return 0.0;
+                return Err(format!("未知 MOD：{id}"));
             };
             let candidate = crate::models::LeveledMod::from_source(source, level, buff_level);
-            crate::income::calc_income_mod(
+            Ok(crate::income::calc_income_mod(
                 payload,
                 base.char_id,
                 &base.settings,
                 &candidate,
                 timeline,
                 Some(base_value),
-            )
+            ))
         }
         "mod_replace" => {
             let id = item.get("id").and_then(crate::config::json_id).unwrap_or(0);
@@ -563,10 +578,10 @@ fn income_item_value(
                 .and_then(crate::income::ModSlotKey::from_json_value)
                 .unwrap_or(crate::income::ModSlotKey::Char);
             let Some(source) = payload.mods.get(&id) else {
-                return 0.0;
+                return Err(format!("未知 MOD：{id}"));
             };
             let candidate = crate::models::LeveledMod::from_source(source, level, buff_level);
-            crate::income::calc_replacement_mod_income(
+            Ok(crate::income::calc_replacement_mod_income(
                 payload,
                 base.char_id,
                 &base.settings,
@@ -576,7 +591,7 @@ fn income_item_value(
                 &candidate,
                 timeline,
                 Some(base_value),
-            )
+            ))
         }
         "mod_remove" => {
             let index = num("index").unwrap_or(0.0) as usize;
@@ -584,7 +599,7 @@ fn income_item_value(
                 .get("slot")
                 .and_then(crate::income::ModSlotKey::from_json_value)
                 .unwrap_or(crate::income::ModSlotKey::Char);
-            crate::income::calc_equipped_mod_income(
+            Ok(crate::income::calc_equipped_mod_income(
                 payload,
                 base.char_id,
                 &base.settings,
@@ -593,7 +608,7 @@ fn income_item_value(
                 index,
                 timeline,
                 Some(base_value),
-            )
+            ))
         }
         "target" => {
             let settings = item
@@ -604,8 +619,32 @@ fn income_item_value(
                 .get("charId")
                 .and_then(crate::config::json_id)
                 .unwrap_or(base.char_id);
-            crate::income::build_value(payload, char_id, &settings, timeline)
+            // 协战侧目标值：按 `createAssistBuildFromSettings` 口径装配 peer（restricted 命名空间、
+            // 跨侧装备来源 / `等级来源` 从完整 settings 派生），缺角色 / 无武器 / 缺 loadout 即条目错误。
+            let side = match text("side") {
+                "" | "main" => None,
+                "assist1" => Some(crate::context::AssistSide::Assist1),
+                "assist2" => Some(crate::context::AssistSide::Assist2),
+                other => return Err(format!("未知构筑位：{other}")),
+            };
+            match side {
+                Some(side) => {
+                    let peer = crate::context::assemble_assist_side(payload, &settings, side, char_id)
+                        .ok_or_else(|| "协战侧不可装配：缺角色 / 无武器 / 缺 loadout".to_string())?;
+                    crate::timeline::finish_calculate_peer_try(*peer, timeline)
+                }
+                None => crate::timeline::calculate_request_try(
+                    payload,
+                    &BuildRequest {
+                        char_id,
+                        settings,
+                        panels: None,
+                        seed: None,
+                        timeline: timeline.cloned(),
+                    },
+                ),
+            }
         }
-        _ => 0.0,
+        _ => Ok(0.0),
     }
 }

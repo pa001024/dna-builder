@@ -5,7 +5,7 @@ import { normalizeTeamCharId } from "./charSettings"
 import { buffMap, charMap } from "./d"
 import type { Buff } from "./data-types"
 import { collectTraceEffects, isOwnLegacyTraceBuff } from "./traceEffects"
-import { buildTranscendTeamSides, collectTranscendEffects, type TranscendTeamSideContext } from "./transcend"
+import { buildTranscendTeamSides, collectTranscendEffects, type TranscendGearSuppress, type TranscendTeamSideContext } from "./transcend"
 import type { TranscendSlotGroup } from "./transcendSettings"
 import type { TranscendSkillReplacement } from "./transcendSkills"
 
@@ -88,9 +88,10 @@ export function buildWasmTranscendEffectSet(
     side: TranscendSlotGroup,
     charId?: number,
     teamSides?: readonly TranscendTeamSideContext[],
-    mainCharId?: number
+    mainCharId?: number,
+    suppress?: TranscendGearSuppress
 ): WasmTranscendEffectSet {
-    return toWasmEffectSet(buildWasmSidePlan(settings, side, charId, mainCharId ?? charId, teamSides))
+    return toWasmEffectSet(buildWasmSidePlan(settings, side, charId, mainCharId ?? charId, teamSides, undefined, suppress))
 }
 
 /** 单个构筑位的 wasm 请求计划：效果集 + 手动 BUFF 副本 + 规则覆盖后的合成 BUFF */
@@ -147,7 +148,8 @@ function buildWasmSidePlan(
     charId: number | undefined,
     mainCharId: number | undefined,
     teamSides?: readonly TranscendTeamSideContext[],
-    sharedLevels?: Map<TranscendWasmSide, CharSkillLevels>
+    sharedLevels?: Map<TranscendWasmSide, CharSkillLevels>,
+    suppress?: TranscendGearSuppress
 ): WasmSidePlan {
     // 装备来源 / 溯源 BUFF 由 Rust 从完整 settings 直接派生：wasm 载荷只保留升华效果与规则覆盖
     const effectConfigOf = (target: TranscendSlotGroup): Record<string, number> | undefined =>
@@ -159,6 +161,8 @@ function buildWasmSidePlan(
             teamSides,
             effectConfig: effectConfigOf(side),
             effectConfigOf,
+            // 收益候选的组件抑制（专属词条固定属性 / 建模行隔离）：ownerSide / slotId 收敛由 transcend.ts 判定
+            suppress,
         }),
         buffOverrides: collectTraceEffects(settings, side, { charId, teamSides }).buffOverrides,
     }
@@ -230,14 +234,15 @@ function buildWasmSidePlan(
 function createWasmSidePlans(
     charId: number | undefined,
     settings: CharSettings,
-    teamSides: readonly TranscendTeamSideContext[]
+    teamSides: readonly TranscendTeamSideContext[],
+    suppress?: TranscendGearSuppress
 ): WasmSidePlan[] {
     const assist1Id = sideCharId(settings.team1)
     const assist2Id = sideCharId(settings.team2)
     const sharedLevels = new Map<TranscendWasmSide, CharSkillLevels>()
-    const plans = [buildWasmSidePlan(settings, "main", charId, charId, teamSides, sharedLevels)]
-    if (assist1Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist1", assist1Id, charId, teamSides, sharedLevels))
-    if (assist2Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist2", assist2Id, charId, teamSides, sharedLevels))
+    const plans = [buildWasmSidePlan(settings, "main", charId, charId, teamSides, sharedLevels, suppress)]
+    if (assist1Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist1", assist1Id, charId, teamSides, sharedLevels, suppress))
+    if (assist2Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist2", assist2Id, charId, teamSides, sharedLevels, suppress))
     return plans
 }
 
@@ -267,9 +272,13 @@ function toWasmPayload(plans: readonly WasmSidePlan[]): WasmTranscendPayload | u
  * @param settings 完整角色配置
  * @returns 三侧载荷；三侧均为空时为 undefined
  */
-export function buildWasmTranscendPayload(charId: number | undefined, settings: CharSettings): WasmTranscendPayload | undefined {
+export function buildWasmTranscendPayload(
+    charId: number | undefined,
+    settings: CharSettings,
+    suppress?: TranscendGearSuppress
+): WasmTranscendPayload | undefined {
     const teamSides = buildTranscendTeamSides(settings, charId)
-    return toWasmPayload(createWasmSidePlans(charId, settings, teamSides))
+    return toWasmPayload(createWasmSidePlans(charId, settings, teamSides, suppress))
 }
 
 /**
@@ -279,15 +288,17 @@ export function buildWasmTranscendPayload(charId: number | undefined, settings: 
  * @param charId 本次求值的角色 id
  * @param settings 完整角色配置
  * @param side Rust 装配使用的构筑位：该侧效果集会被应用（默认主控）
+ * @param suppress 收益候选的组件抑制（专属词条组件隔离；正常构筑不传）
  * @returns 带 `transcendEffects` / `transcendSide` 的请求配置
  */
 export function withWasmTranscendPayload(
     charId: number | undefined,
     settings: CharSettings,
-    side: TranscendWasmSide = "main"
+    side: TranscendWasmSide = "main",
+    suppress?: TranscendGearSuppress
 ): WasmCharSettings {
     const teamSides = buildTranscendTeamSides(settings, charId)
-    const plans = createWasmSidePlans(charId, settings, teamSides)
+    const plans = createWasmSidePlans(charId, settings, teamSides, suppress)
     const payload = toWasmPayload(plans)
     if (!payload && !plans.some(plan => plan.changed)) return settings
     const mainPlan = plans.find(plan => plan.side === "main")!

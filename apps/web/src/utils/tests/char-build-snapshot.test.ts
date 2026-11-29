@@ -4,7 +4,6 @@ import { createDefaultCharSettings, normalizeCharSettings } from "@/composables/
 import { CharBuild, LeveledChar, LeveledWeapon } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { createBuildFromSnapshot, createWorkerSnapshot } from "@/data/CharBuildSnapshot"
-import { calculateSnapshotDamage } from "@/utils/transcend-gear/income-core"
 
 /**
  * 快照跨线程前的 JSON 洗消回归：配装页设置是深层 ref，customVariables 等数组按引用
@@ -68,10 +67,9 @@ describe("升华技能替换快照（U83b-fix）", () => {
         expect(restored.calculate()).toBeCloseTo(build.calculate(), 9)
     })
 
-    it("worker 快照伤害与主线程一致（calculateSnapshotDamage）", () => {
+    it("worker 快照重建伤害与主线程一致", () => {
         const build = buildWithSkillReplacement()
-        const result = calculateSnapshotDamage(createWorkerSnapshot(build))
-        expect(result.error).toBeUndefined()
-        expect(result.damage).toBeCloseTo(build.calculate(), 8)
+        const restored = createBuildFromSnapshot(createWorkerSnapshot(build))
+        expect(restored.calculate()).toBeCloseTo(build.calculate(), 8)
     })
 })

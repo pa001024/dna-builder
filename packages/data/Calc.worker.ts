@@ -768,7 +768,13 @@ async function handleIncomeWasm(request: CalcIncomeRequest & { charId: number; s
             items,
         })
         // 全部收益项（含已装备 BUFF 的移除收益）都由同一次 wasm 调用的基线换算
-        postResult({ id, incomes: { ...call.value.values }, engine: "wasm" }, call.elapsedMs)
+        // 逐 key 装配 / 求值错误（未知 BUFF / MOD 等）：值保持 0 并入 failed，
+        // 与 TS 路径同口径——0 是失败占位，不是真实零收益
+        const failedKeys = Object.keys(call.value.errors ?? {})
+        postResult(
+            { id, incomes: { ...call.value.values }, ...(failedKeys.length ? { failed: failedKeys } : {}), engine: "wasm" },
+            call.elapsedMs
+        )
     } catch (error) {
         // 模块不可用（环境）才允许走 TS；执行错误原样上报，不得用 TS 结果顶替
         if (isWasmUnavailable(error)) {
@@ -811,7 +817,12 @@ async function handleTargetValues(request: CalcTargetValuesRequest) {
             })
             elapsedMs = call.elapsedMs
             wasmUsed = true
-            Object.assign(values, call.value.values)
+            // 逐 key 装配 / 求值错误：不进 values，直接标记失败（与 TS 路径的 catch 分支同归宿）
+            const errors = call.value.errors ?? {}
+            for (const [key, value] of Object.entries(call.value.values)) {
+                if (errors[key]) failed.push(key)
+                else values[key] = value
+            }
         } catch (error) {
             // 模块不可用（环境）才整批转 TS；执行错误原样上报，不得用 TS 结果顶替
             if (isWasmUnavailable(error)) {

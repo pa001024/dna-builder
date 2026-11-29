@@ -153,13 +153,18 @@ fn hp_percent_at_time(time: f64, hp_data: &[(f64, f64)]) -> f64 {
 
 /// 求一次目标函数（无状态；`calculateTargetFunction` 的取值部分）。
 fn target_value_of(context: &mut BuildContext<'_>) -> f64 {
+    target_value_try_of(context).unwrap_or(0.0)
+}
+
+/// 求一次目标函数（错误透出变体）：表达式解析 / 求值错误原样返回。
+fn target_value_try_of(context: &mut BuildContext<'_>) -> Result<f64, String> {
     let target_function = if context.settings.target_function.is_empty() {
         "伤害".to_string()
     } else {
         context.settings.target_function.clone()
     };
     let mut evaluator = super::ast_eval::Evaluator::new(context);
-    evaluator.evaluate(&target_function).unwrap_or(0.0)
+    evaluator.evaluate(&target_function)
 }
 
 impl<'a> BuildContext<'a> {
@@ -215,26 +220,31 @@ impl<'a> BuildContext<'a> {
     /// `radio = after / final` 折算生命伤害（`radio` 口径照 TS `4080-4083`；
     /// `final == 0` 不会进此分支，无除零）。每次调用推进 `state`。
     pub fn calculate_one_time(&mut self, state: &mut EnemyState) -> f64 {
-        let final_value = self.target_value();
+        self.calculate_one_time_try(state).unwrap_or(0.0)
+    }
+
+    /// 单次目标函数求值（错误透出变体）：目标函数表达式错误原样返回，状态机口径同 `calculate_one_time`。
+    pub fn calculate_one_time_try(&mut self, state: &mut EnemyState) -> Result<f64, String> {
+        let final_value = target_value_try_of(self)?;
         if final_value <= 0.0 {
-            return 0.0;
+            return Ok(0.0);
         }
         if state.shield > 0.0 {
             if final_value >= state.shield {
                 let over = final_value - state.shield;
                 state.shield = 0.0;
-                let after = self.target_value();
+                let after = target_value_try_of(self)?;
                 let radio = after / final_value;
                 let hp_damage = over * radio;
                 state.hp -= hp_damage;
-                state.shield + hp_damage
+                Ok(state.shield + hp_damage)
             } else {
                 state.shield -= final_value;
-                final_value
+                Ok(final_value)
             }
         } else {
             state.hp -= final_value;
-            final_value
+            Ok(final_value)
         }
     }
 
@@ -248,10 +258,19 @@ impl<'a> BuildContext<'a> {
     /// `timelineDPS` 为真时按总时长折算（总时长 `0 → 0`，除零保护，`4196-4198`）。
     /// 入口先满血（`enemy.resetHP`，`4101`）。
     pub fn calculate_with_timeline(&mut self, timeline: &RawTimelineData) -> f64 {
-        let hydrated = match hydrate_timeline_buffs(self, timeline) {
-            Ok(buffs) => buffs,
-            Err(_) => return 0.0,
-        };
+        self.calculate_with_timeline_impl(timeline, false).unwrap_or(0.0)
+    }
+
+    /// 时间轴主计算（错误透出变体）：水合失败 / 事件装配失败 / 表达式错误都透出；
+    /// 事件一旦失败整体求值失败（更接近 TS `calculate` 的抛错语义）。
+    pub fn calculate_with_timeline_try(&mut self, timeline: &RawTimelineData) -> Result<f64, String> {
+        self.calculate_with_timeline_impl(timeline, true)
+    }
+
+    /// 时间轴主计算共享实现：strict 时水合 / 装配 / 表达式错误透出（求值即败）；
+    /// 宽松模式跳过装配失败的事件、事件求值错误归零（历史 calculate 口径）。
+    fn calculate_with_timeline_impl(&mut self, timeline: &RawTimelineData, strict: bool) -> Result<f64, String> {
+        let hydrated = hydrate_timeline_buffs(self, timeline)?;
         let mut buff_items: Vec<(&TimelineItem, LeveledBuff)> = Vec::new();
         let mut skill_indices: Vec<usize> = Vec::new();
         for (index, item) in timeline.items.iter().enumerate() {
@@ -263,7 +282,6 @@ impl<'a> BuildContext<'a> {
                 skill_indices.push(index);
             }
         }
-        // 技能轨道键（升序，供 BUFF 采样定上界，`4117-4118`；`f64` 无 `Hash/Eq`，排序去重）。
         let skill_layer_keys: Vec<f64> = {
             let mut keys: Vec<f64> = skill_indices
                 .iter()
@@ -277,15 +295,12 @@ impl<'a> BuildContext<'a> {
         let mut state = EnemyState::fresh(&self.enemy);
         let mut total = 0.0;
         let hp_curve: Vec<(f64, f64)> = timeline.hp.clone().unwrap_or_default();
-        // 事件间只差 3 个字段：复用一份 working 配置，每事件重置后改写，
-        // 省掉每事件一次全量 `CharSettings` 克隆。
         let mut owned_settings = self.settings.clone();
         let base_buffs = self.settings.buffs.clone();
         let base_name = self.settings.base_name.clone();
         let base_hp = self.settings.hp_percent;
         for index in skill_indices {
             let item = &timeline.items[index];
-            // BUFF 采样（`4120-4126 getBuffsAtTime`，起止含端点）。
             let max_track = skill_layer_keys
                 .iter()
                 .copied()
@@ -301,7 +316,6 @@ impl<'a> BuildContext<'a> {
                 })
                 .map(|(_, buff)| buff.clone())
                 .collect();
-            // 每事件重建上下文（`4166 clone().applyBuffs` 等价实现，见文件头注释）。
             owned_settings.buffs.clone_from(&base_buffs);
             owned_settings.base_name.clone_from(&base_name);
             owned_settings.hp_percent = base_hp;
@@ -315,7 +329,6 @@ impl<'a> BuildContext<'a> {
                     .iter_mut()
                     .find(|entry| entry.0 == buff.name)
                 {
-                    // 同名 BUFF 等级 +1（`applyBuffs:4266-4270`），`LeveledBuff::new` 内钳 `lx..mx`。
                     entry.1 += 1.0;
                 } else {
                     owned_settings
@@ -326,9 +339,16 @@ impl<'a> BuildContext<'a> {
             let Some(mut owned) =
                 BuildContext::new_excluding(self.tables, self.char.id, &owned_settings, &self.excluded_buffs)
             else {
+                if strict {
+                    return Err(format!("时间轴事件 \"{}\" 装配失败", item.n));
+                }
                 continue;
             };
-            total += owned.event_damage(item, &mut state);
+            total += if strict {
+                owned.event_damage_try(item, &mut state)?
+            } else {
+                owned.event_damage(item, &mut state)
+            };
         }
         if self.settings.timeline_dps {
             let total_time: f64 = timeline
@@ -337,12 +357,12 @@ impl<'a> BuildContext<'a> {
                 .map(|item| item.t + item.d)
                 .fold(0.0, f64::max);
             if total_time > 0.0 {
-                total / total_time
+                Ok(total / total_time)
             } else {
-                0.0
+                Ok(0.0)
             }
         } else {
-            total
+            Ok(total)
         }
     }
 
@@ -354,9 +374,14 @@ impl<'a> BuildContext<'a> {
     /// `attackTimes = floor(事件长 × at × 攻速)`（`at = 攻击时间/(攻击时间+装填)`，
     /// `4186-4189`；面板缺失或武器无射速时不折算）。
     fn event_damage(&mut self, item: &TimelineItem, state: &mut EnemyState) -> f64 {
+        self.event_damage_try(item, state).unwrap_or(0.0)
+    }
+
+    /// 单事件伤害（错误透出变体）：折算口径同 `event_damage`，目标函数错误透出。
+    fn event_damage_try(&mut self, item: &TimelineItem, state: &mut EnemyState) -> Result<f64, String> {
         let attrs = self.calculate_weapon_attributes(None);
         let panel = attrs.panel.clone();
-        let mut event_damage = self.calculate_one_time(state);
+        let mut event_damage = self.calculate_one_time_try(state)?;
         // 召唤物（`4171-4179`）：技能名按当前事件名解析。
         if let Some(skill) = self.all_skills().find(|skill| skill.name == item.n)
             && let Some(map) = skill.summon_map(&attrs.char)
@@ -387,7 +412,7 @@ impl<'a> BuildContext<'a> {
             let attack_times = (item.d * at * attack_speed).floor();
             event_damage *= attack_times;
         }
-        event_damage
+        Ok(event_damage)
     }
 }
 
@@ -435,6 +460,17 @@ fn finish_calculate(mut context: BuildContext, timeline: Option<&RawTimelineData
     }
 }
 
+/// 装配后求值收尾（错误透出变体）。
+fn finish_calculate_try(mut context: BuildContext, timeline: Option<&RawTimelineData>) -> Result<f64, String> {
+    match timeline {
+        Some(timeline) => context.calculate_with_timeline_try(timeline),
+        None => {
+            let mut state = EnemyState::fresh(&context.enemy);
+            context.calculate_one_time_try(&mut state)
+        }
+    }
+}
+
 /// 从 `BuildRequest` 顶层求值（`request.timeline` 自动分发）。
 pub fn calculate_request(tables: &BuildTables, request: &BuildRequest) -> f64 {
     calculate_with_settings(
@@ -443,4 +479,17 @@ pub fn calculate_request(tables: &BuildTables, request: &BuildRequest) -> f64 {
         &request.settings,
         request.timeline.as_ref(),
     )
+}
+
+/// 从 `BuildRequest` 顶层求值（错误透出变体）：装配失败 / 表达式 / 时间轴错误原样透出。
+pub fn calculate_request_try(tables: &BuildTables, request: &BuildRequest) -> Result<f64, String> {
+    let Some(context) = BuildContext::new(tables, request.char_id, &request.settings) else {
+        return Err(format!("角色 {} 构筑装配失败", request.char_id));
+    };
+    finish_calculate_try(context, request.timeline.as_ref())
+}
+
+/// 按已装配上下文求值（错误透出变体，供收益协战侧 peer 求值复用）。
+pub fn finish_calculate_peer_try(context: BuildContext, timeline: Option<&RawTimelineData>) -> Result<f64, String> {
+    finish_calculate_try(context, timeline)
 }

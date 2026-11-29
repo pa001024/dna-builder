@@ -2,6 +2,7 @@
 import { ref } from "vue"
 import type { TranscendGearItemConfig } from "@/data"
 import type { CraftRng } from "@/utils/transcend-gear/craft"
+import type { GearAffixIncomeSource } from "@/utils/transcend-gear/income"
 import TranscendCraftEnchantTab from "./craft/TranscendCraftEnchantTab.vue"
 import TranscendCraftForgeTab from "./craft/TranscendCraftForgeTab.vue"
 import TranscendCraftPunchTab from "./craft/TranscendCraftPunchTab.vue"
@@ -23,10 +24,12 @@ const props = withDefaults(
         preserveUnknown: boolean
         rng?: CraftRng
         canUndo: boolean
+        /** 淬炼收益上下文（具备完整构筑时传入；缺省候选卡不显示收益） */
+        affixIncomeSource?: GearAffixIncomeSource | null
         /** 初始 tab（缺省回收） */
         initialTab?: CraftTab
     }>(),
-    { initialTab: "sell" }
+    { initialTab: "sell", affixIncomeSource: null }
 )
 
 const emit = defineEmits<{
@@ -149,6 +152,7 @@ function apply(item: TranscendGearItemConfig): void {
             :char-id="props.charId"
             :slot-id="props.slotId"
             :preserve-unknown="props.preserveUnknown"
+            :affix-income-source="props.affixIncomeSource"
             @apply="apply"
         />
     </section>

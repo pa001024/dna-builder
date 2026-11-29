@@ -187,6 +187,14 @@ async function refreshIncomes(): Promise<void> {
         incomeLoading.value = false
         return
     }
+    // 无宿主构筑上下文（纯库存 / DB）不求收益：没有可对照的完整构筑
+    if (!props.gainContext) {
+        incomes.value = {}
+        incomeFailures.value = {}
+        incomeError.value = ""
+        incomeLoading.value = false
+        return
+    }
     const rows = filteredRows.value
     if (!rows.length) {
         incomes.value = {}
@@ -226,14 +234,15 @@ async function refreshIncomes(): Promise<void> {
         for (let start = 0; start < entries.length; start += INCOME_BATCH_SIZE) {
             const batch = entries.slice(start, start + INCOME_BATCH_SIZE)
             const result = await requestGearIncomes({
-                settings: JSON.parse(JSON.stringify(props.settings)),
+                // 基准 = 当前装备组（槽位里是现装备物品）；候选替换该槽求「换上这件」的收益
+                baselineGear: getTranscendSideGearGroup(props.settings.transcend, props.side),
                 side: props.side,
                 slotId: props.slot.slotId,
                 candidates: batch.map(([, entry], index) => ({
                     key: `candidate:${start + index}`,
                     item: entry.item,
                 })),
-                gainContext: props.gainContext ?? undefined,
+                gainContext: props.gainContext,
             })
             if (id !== incomeRequestId) return
             const failuresByKey = new Map((result.failures ?? []).map(failure => [failure.key, failure.error]))

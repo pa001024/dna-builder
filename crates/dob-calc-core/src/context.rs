@@ -785,59 +785,7 @@ impl<'a> BuildContext<'a> {
 
     /// 按 `createAssistBuildFromSettings` 口径装配 peer 上下文。
     fn build_peer_context(&self, side: AssistSide) -> Option<Box<BuildContext<'a>>> {
-        let char_id = Self::side_char_id(&self.settings, side)?;
-        let weapon_id = match side {
-            AssistSide::Assist1 => self.settings.team1_weapon,
-            AssistSide::Assist2 => self.settings.team2_weapon,
-        }
-        .filter(|id| *id > 0)?;
-        // 与 TS `createAssistBuildFromSettings` 的 `if (!assist) return undefined` 一致：
-        // teamN 有效但 assistN 缺失时该侧不可查询（TS 归一化路径总会补默认 loadout）。
-        let assist = match side {
-            AssistSide::Assist1 => self.settings.assist1.as_ref(),
-            AssistSide::Assist2 => self.settings.assist2.as_ref(),
-        }?;
-        let peer_settings = self.peer_settings(side, char_id, weapon_id, assist);
-        // 装备来源始终从主控完整 settings 派生（peer_settings 已清空 team 字段）；
-        // 溯源在请求带载荷时由 TS 合成，Rust 不再派生（避免双计）。
-        let side_group = match side {
-            AssistSide::Assist1 => TranscendSide::Assist1,
-            AssistSide::Assist2 => TranscendSide::Assist2,
-        };
-        let carried =
-            crate::carried::carried_buffs_for_side(self.tables, &self.settings, Some(self.char.id), side_group);
-        // 溯源：载荷声明 `excludesTrace` 时从主控完整 settings 派生；旧载荷已由 TS 合成。
-        let derive_trace = self
-            .settings
-            .transcend_effects
-            .as_ref()
-            .map_or(true, |payload| payload.excludes_trace);
-        let trace = if derive_trace {
-            crate::trace_effects::collect_trace_effects(
-                self.tables,
-                &self.settings,
-                side_group,
-                Some(self.char.id),
-            )
-        } else {
-            crate::trace_effects::TraceCollect::default()
-        };
-        let buff_levels = crate::buff_level::resolve_side_buff_levels(
-            self.tables,
-            &self.settings,
-            side_group,
-            Some(self.char.id),
-        );
-        let mut peer = BuildContext::new_with_extras(
-            self.tables,
-            char_id,
-            &peer_settings,
-            carried,
-            trace,
-            Some(buff_levels),
-        )?;
-        peer.restricted_namespaces = true;
-        Some(Box::new(peer))
+        assemble_assist_side(self.tables, &self.settings, side, self.char.id)
     }
 
     /// 协战位角色 id（`teamN` 为正数时有效）。
@@ -847,104 +795,6 @@ impl<'a> BuildContext<'a> {
             AssistSide::Assist2 => settings.team2,
         }
         .filter(|id| *id > 0)
-    }
-
-    /// 由主控配置派生 peer 配置：loadout 取 assistN，环境 / 血量 / 共振 / 失衡继承主控。
-    fn peer_settings(
-        &self,
-        side: AssistSide,
-        char_id: i64,
-        weapon_id: i64,
-        assist: &AssistSettings,
-    ) -> CharSettings {
-        let mut peer = self.settings.clone();
-        let is_melee = self
-            .tables
-            .weapons
-            .get(&weapon_id)
-            .is_some_and(|source| source.data.texts("类型").first().map(String::as_str) == Some("近战"));
-
-        peer.char_level = assist.char_level;
-        peer.char_skill_level = assist.char_skill_level;
-        peer.base_name = self.peer_base_name(char_id, &assist.base_name);
-        peer.extra_mastery = assist.extra_mastery.clone();
-        peer.target_function = assist.target_function.clone();
-        peer.custom_variables = assist.custom_variables.clone();
-        peer.dot_settings = assist.dot_settings.clone();
-        peer.trace_level = assist.trace_level;
-        peer.trace_off_roots = assist.trace_off_roots.clone();
-        peer.trace_stacks = assist.trace_stacks.clone();
-        peer.aura_mod = assist.aura_mod;
-        peer.char_mods = round_mod_slots(&assist.char_mods);
-        peer.melee_mods = round_mod_slots(&assist.melee_mods);
-        peer.ranged_mods = round_mod_slots(&assist.ranged_mods);
-        peer.skill_mods = round_mod_slots(&assist.skill_mods);
-        peer.mod_variant_index = assist.mod_variant_index;
-        peer.mod_variants = assist
-            .mod_variants
-            .iter()
-            .map(|variant| ModVariant {
-                aura: variant.aura,
-                char_mods: round_mod_slots(&variant.char_mods),
-                melee_mods: round_mod_slots(&variant.melee_mods),
-                ranged_mods: round_mod_slots(&variant.ranged_mods),
-                skill_mods: round_mod_slots(&variant.skill_mods),
-            })
-            .collect();
-        // TS `createCharBuildFromSettings` 对单条 BUFF 构造失败是 catch + 跳过；
-        // 下线/改名的 BUFF 只跳过自身，不能让整个 peer 变成不可查询。
-        peer.buffs = assist
-            .buffs
-            .iter()
-            .filter(|(name, _, _)| name == "自定义BUFF" || self.tables.buffs.contains_key(name))
-            .cloned()
-            .collect();
-        peer.custom_buff = assist.custom_buff.clone();
-        peer.use_global = assist.use_global;
-        peer.effect_config = assist.effect_config.clone();
-        // 单武器按类型落槽，另一槽置空（与 teamBuild 的协战口径一致）
-        peer.melee_weapon = if is_melee { weapon_id } else { 0 };
-        peer.melee_weapon_level = assist.weapon_level;
-        peer.melee_weapon_refine = assist.weapon_refine;
-        peer.ranged_weapon = if is_melee { 0 } else { weapon_id };
-        peer.ranged_weapon_level = assist.weapon_level;
-        peer.ranged_weapon_refine = assist.weapon_refine;
-        // 协战不参与队伍 / 魔灵 / 潜质 / 时间线：清空递归字段，避免 peer 内再构造协战
-        peer.team1 = None;
-        peer.team1_weapon = None;
-        peer.team2 = None;
-        peer.team2_weapon = None;
-        peer.pet_id = 0;
-        peer.pet_level = 0.0;
-        peer.pet_coverage = 1.0;
-        peer.pet_auto_coverage = true;
-        peer.traits = Vec::new();
-        peer.assist1 = None;
-        peer.assist2 = None;
-        // 升华载荷按该协战位选侧：协战不吃天赋由 TS 载荷（assistN 集）保证
-        peer.transcend_side = match side {
-            AssistSide::Assist1 => TranscendSide::Assist1,
-            AssistSide::Assist2 => TranscendSide::Assist2,
-        };
-        peer
-    }
-
-    /// peer 技能名归一化：不在该角色技能表时回退首个技能（镜像 `normalizeAssistSideSettings`）。
-    fn peer_base_name(&self, char_id: i64, base_name: &str) -> String {
-        // 与 TS `charMap.get(Math.round(teamId))` 一致：不做 6 位 id 右移
-        let Some(record) = self.tables.chars.get(&char_id) else {
-            return String::new();
-        };
-        let names: Vec<String> = record
-            .objs("技能")
-            .iter()
-            .filter_map(|skill| skill.str_ref("名称").map(str::to_string))
-            .collect();
-        if names.iter().any(|name| name == base_name) {
-            base_name.to_string()
-        } else {
-            names.first().cloned().unwrap_or_default()
-        }
     }
 
     /// 角色名（与 TS `charMap.get(charId)` 一致，不做 6 位 id 右移）。
@@ -2415,6 +2265,155 @@ impl<'a> BuildContext<'a> {
         names.extend(self.valid_custom_functions().keys().cloned());
         names
     }
+}
+
+/// peer 技能名归一化：不在该角色技能表时回退首个技能（镜像 `normalizeAssistSideSettings`）。
+fn peer_base_name_of(tables: &BuildTables, char_id: i64, base_name: &str) -> String {
+    // 与 TS `charMap.get(Math.round(teamId))` 一致：不做 6 位 id 右移
+    let Some(record) = tables.chars.get(&char_id) else {
+        return String::new();
+    };
+    let names: Vec<String> = record
+        .objs("技能")
+        .iter()
+        .filter_map(|skill| skill.str_ref("名称").map(str::to_string))
+        .collect();
+    if names.iter().any(|name| name == base_name) {
+        base_name.to_string()
+    } else {
+        names.first().cloned().unwrap_or_default()
+    }
+}
+
+/// 由主控配置派生 peer 配置：loadout 取 assistN，环境 / 血量 / 共振 / 失衡继承主控。
+fn derive_peer_settings(
+    tables: &BuildTables,
+    settings: &CharSettings,
+    side: AssistSide,
+    char_id: i64,
+    weapon_id: i64,
+    assist: &AssistSettings,
+) -> CharSettings {
+    let mut peer = settings.clone();
+    let is_melee = tables
+        .weapons
+        .get(&weapon_id)
+        .is_some_and(|source| source.data.texts("类型").first().map(String::as_str) == Some("近战"));
+
+    peer.char_level = assist.char_level;
+    peer.char_skill_level = assist.char_skill_level;
+    peer.base_name = peer_base_name_of(tables, char_id, &assist.base_name);
+    peer.extra_mastery = assist.extra_mastery.clone();
+    peer.target_function = assist.target_function.clone();
+    peer.custom_variables = assist.custom_variables.clone();
+    peer.dot_settings = assist.dot_settings.clone();
+    peer.trace_level = assist.trace_level;
+    peer.trace_off_roots = assist.trace_off_roots.clone();
+    peer.trace_stacks = assist.trace_stacks.clone();
+    peer.aura_mod = assist.aura_mod;
+    peer.char_mods = round_mod_slots(&assist.char_mods);
+    peer.melee_mods = round_mod_slots(&assist.melee_mods);
+    peer.ranged_mods = round_mod_slots(&assist.ranged_mods);
+    peer.skill_mods = round_mod_slots(&assist.skill_mods);
+    peer.mod_variant_index = assist.mod_variant_index;
+    peer.mod_variants = assist
+        .mod_variants
+        .iter()
+        .map(|variant| ModVariant {
+            aura: variant.aura,
+            char_mods: round_mod_slots(&variant.char_mods),
+            melee_mods: round_mod_slots(&variant.melee_mods),
+            ranged_mods: round_mod_slots(&variant.ranged_mods),
+            skill_mods: round_mod_slots(&variant.skill_mods),
+        })
+        .collect();
+    // TS `createCharBuildFromSettings` 对单条 BUFF 构造失败是 catch + 跳过；
+    // 下线/改名的 BUFF 只跳过自身，不能让整个 peer 变成不可查询。
+    peer.buffs = assist
+        .buffs
+        .iter()
+        .filter(|(name, _, _)| name == "自定义BUFF" || tables.buffs.contains_key(name))
+        .cloned()
+        .collect();
+    peer.custom_buff = assist.custom_buff.clone();
+    peer.use_global = assist.use_global;
+    peer.effect_config = assist.effect_config.clone();
+    // 单武器按类型落槽，另一槽置空（与 teamBuild 的协战口径一致）
+    peer.melee_weapon = if is_melee { weapon_id } else { 0 };
+    peer.melee_weapon_level = assist.weapon_level;
+    peer.melee_weapon_refine = assist.weapon_refine;
+    peer.ranged_weapon = if is_melee { 0 } else { weapon_id };
+    peer.ranged_weapon_level = assist.weapon_level;
+    peer.ranged_weapon_refine = assist.weapon_refine;
+    // 协战不参与队伍 / 魔灵 / 潜质 / 时间线：清空递归字段，避免 peer 内再构造协战
+    peer.team1 = None;
+    peer.team1_weapon = None;
+    peer.team2 = None;
+    peer.team2_weapon = None;
+    peer.pet_id = 0;
+    peer.pet_level = 0.0;
+    peer.pet_coverage = 1.0;
+    peer.pet_auto_coverage = true;
+    peer.traits = Vec::new();
+    peer.assist1 = None;
+    peer.assist2 = None;
+    // 升华载荷按该协战位选侧：协战不吃天赋由 TS 载荷（assistN 集）保证
+    peer.transcend_side = match side {
+        AssistSide::Assist1 => TranscendSide::Assist1,
+        AssistSide::Assist2 => TranscendSide::Assist2,
+    };
+    peer
+}
+
+/// 按 `createAssistBuildFromSettings` 口径装配某一协战侧的 peer 上下文。
+///
+/// 收益计算的逐侧目标值求值与 `build_peer_context` 共用同一装配：
+/// restricted 命名空间、跨侧装备来源 / 溯源 / `等级来源` 均从主控完整 settings 派生。
+/// 返回 `None` 表示该侧不可查询（未配置角色 / 无武器 / 缺 loadout / 装配失败）。
+pub fn assemble_assist_side<'a>(
+    tables: &'a BuildTables,
+    settings: &CharSettings,
+    side: AssistSide,
+    main_char_id: i64,
+) -> Option<Box<BuildContext<'a>>> {
+    let char_id = match side {
+        AssistSide::Assist1 => settings.team1,
+        AssistSide::Assist2 => settings.team2,
+    }
+    .filter(|id| *id > 0)?;
+    let weapon_id = match side {
+        AssistSide::Assist1 => settings.team1_weapon,
+        AssistSide::Assist2 => settings.team2_weapon,
+    }
+    .filter(|id| *id > 0)?;
+    // 与 TS `createAssistBuildFromSettings` 的 `if (!assist) return undefined` 一致：
+    // teamN 有效但 assistN 缺失时该侧不可查询（TS 归一化路径总会补默认 loadout）。
+    let assist = match side {
+        AssistSide::Assist1 => settings.assist1.as_ref(),
+        AssistSide::Assist2 => settings.assist2.as_ref(),
+    }?;
+    let peer_settings = derive_peer_settings(tables, settings, side, char_id, weapon_id, assist);
+    // 装备来源始终从主控完整 settings 派生（peer_settings 已清空 team 字段）；
+    // 溯源在请求带载荷时由 TS 合成，Rust 不再派生（避免双计）。
+    let side_group = match side {
+        AssistSide::Assist1 => TranscendSide::Assist1,
+        AssistSide::Assist2 => TranscendSide::Assist2,
+    };
+    let carried = crate::carried::carried_buffs_for_side(tables, settings, Some(main_char_id), side_group);
+    // 溯源：载荷声明 `excludesTrace` 时从主控完整 settings 派生；旧载荷已由 TS 合成。
+    let derive_trace = settings
+        .transcend_effects
+        .as_ref()
+        .map_or(true, |payload| payload.excludes_trace);
+    let trace = if derive_trace {
+        crate::trace_effects::collect_trace_effects(tables, settings, side_group, Some(main_char_id))
+    } else {
+        crate::trace_effects::TraceCollect::default()
+    };
+    let buff_levels = crate::buff_level::resolve_side_buff_levels(tables, settings, side_group, Some(main_char_id));
+    let mut peer = BuildContext::new_with_extras(tables, char_id, &peer_settings, carried, trace, Some(buff_levels))?;
+    peer.restricted_namespaces = true;
+    Some(Box::new(peer))
 }
 
 /// 判断一个自定义变量键是否是函数定义（`f(x) = …`）；对应上游 `parseCustomFunctionDefinition`。

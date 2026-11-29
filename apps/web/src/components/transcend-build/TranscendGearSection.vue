@@ -18,8 +18,8 @@ import { useUIStore } from "@/store/ui"
 import { copyText, pasteText } from "@/util"
 import { dataPackHydrationKey, isDataAvailable } from "@/utils/data-pack/data-pack-bridge"
 import { getSideGearSlots, type TranscendGearSlot } from "@/utils/transcend-build"
-import { createRelativeGainCache, gearItemKey, relativeGain, withoutItem } from "@/utils/transcend-gear/gain"
-import { type GearAffixIncomeSource, type GearGainContext, requestGearIncomes } from "@/utils/transcend-gear/income"
+import { createRelativeGainCache, gearItemKey, relativeGain } from "@/utils/transcend-gear/gain"
+import { type GearAffixIncomeSource, type GearGainContext, requestGearIncomes, withGearItem } from "@/utils/transcend-gear/income"
 import { getEquippedItem, getLegacySlotEntries, getSideGearGroup, setSlotItem } from "@/utils/transcend-gear/settings"
 import { transcendGearStock } from "@/utils/transcend-gear/stock"
 import TranscendGearCraftDialog from "./TranscendGearCraftDialog.vue"
@@ -179,7 +179,8 @@ function gainPrefix(): string {
  */
 async function refreshSlotGains(): Promise<void> {
     const inputs = slotGainInputs()
-    if (!inputs.length || !dataReady.value) {
+    const gainContext = props.gainContext
+    if (!inputs.length || !dataReady.value || !gainContext) {
         slotGains.value = {}
         return
     }
@@ -200,11 +201,12 @@ async function refreshSlotGains(): Promise<void> {
             try {
                 const key = `slot:${entry.slotId}`
                 const result = await requestGearIncomes({
-                    settings: withoutItem(props.settings, entry.side, entry.slotId),
+                    // 基准 = 该槽清空后的装备组（候选 = 基准 + 当前物品），差分即「穿这件」的收益
+                    baselineGear: withGearItem(getSideGearGroup(props.settings.transcend, entry.side), entry.slotId, null),
                     side: entry.side,
                     slotId: entry.slotId,
                     candidates: [{ key, item: entry.item }],
-                    gainContext: props.gainContext ?? undefined,
+                    gainContext,
                 })
                 const delta = result.incomes[key]
                 // 无启用侧时回退的是装备者自身侧，不是目标卡合计：不显示，避免冒充团队收益

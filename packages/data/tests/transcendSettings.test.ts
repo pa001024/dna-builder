@@ -226,23 +226,6 @@ describe("装备变体归一化与分享", () => {
         expect(normalized.gearVariants[0].assist2Gear).toEqual([equipped(13, 8)])
     })
 
-    it("post-U32b 兼容读取：旧 assistGear 归入协战一、协战二为空，不写回旧字段", () => {
-        const normalized = normalizeTranscendSettings({
-            enabled: true,
-            mainGear: [equipped(1, 1)],
-            assistGear: [equipped(9, 8)],
-            gearVariants: [{ id: "A", mainGear: [], assistGear: [equipped(10, 9)] }],
-            activeGearVariant: "A",
-        })
-        expect(normalized.mainGear).toEqual([equipped(1, 1)])
-        expect(normalized.assist1Gear).toEqual([equipped(9, 8)])
-        expect(normalized.assist2Gear).toEqual([])
-        expect(normalized.gearVariants[0].assist1Gear).toEqual([equipped(9, 8)])
-        expect(normalized.gearVariants[0].assist2Gear).toEqual([])
-        expect("assistGear" in normalized).toBe(false)
-        expect("assistGear" in normalized.gearVariants[0]).toBe(false)
-    })
-
     it("半写项目加载：缺 gearVariants / 协战装备、非法 active id 归一化为合法变体", () => {
         const normalized = normalizeTranscendSettings({
             enabled: true,

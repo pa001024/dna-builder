@@ -124,6 +124,7 @@ watch(
                             :preserve-unknown="true"
                             :rng="props.rng"
                             :can-undo="canUndo"
+                            :affix-income-source="affixIncomeSource"
                             initial-tab="punch"
                             @apply="apply"
                             @undo="undo"

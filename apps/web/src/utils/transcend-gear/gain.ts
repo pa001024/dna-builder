@@ -1,4 +1,10 @@
-import { canonicalGearString, type TranscendBuildSettings, type TranscendGearItemConfig, type TranscendSlotGroup } from "@/data"
+import {
+    canonicalGearString,
+    type TranscendBuildSettings,
+    type TranscendGearItemConfig,
+    type TranscendSlotGroup,
+    transcendGearKeyOf,
+} from "@/data"
 
 /**
  * 升华装备相对收益：统一 `(dps_with - dps_without) / dps_without` 口径。
@@ -48,7 +54,7 @@ export function formatRelativeGain(gain: number | null | undefined): string {
  * @returns 去掉该槽物品后的新设置
  */
 export function withoutItem(settings: TranscendBuildSettings, side: TranscendSlotGroup, slotId: number): TranscendBuildSettings {
-    const key = side === "main" ? "mainGear" : side === "assist1" ? "assist1Gear" : "assist2Gear"
+    const key = transcendGearKeyOf(side)
     const source = settings.transcend[key] as { slotId?: number }[] | undefined
     const group = (Array.isArray(source) ? source : []).filter(entry => Math.round(Number(entry.slotId)) !== slotId)
     return {
