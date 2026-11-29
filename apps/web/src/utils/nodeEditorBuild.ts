@@ -24,13 +24,7 @@ import {
     serializeCharSettings,
 } from "@/data/charSettings"
 import { isPetRelatedBuffName, normalizeTraitSlots } from "@/data/petTrait"
-import {
-    isOwnLegacyTraceBuff,
-    normalizeTraceStacks,
-    resolveHighestActiveRoot,
-    resolveTraceOffRoots,
-    TRACE_LEVEL_MAX,
-} from "@/data/traceEffects"
+import { normalizeTraceStacks, resolveHighestActiveRoot, resolveTraceOffRoots, TRACE_LEVEL_MAX } from "@/data/traceEffects"
 import { NodeType } from "@/store/nodeEditorTypes"
 import { convertTopSettingsToAssist } from "@/utils/char-assist"
 import {
@@ -1102,18 +1096,6 @@ export function createSettingsFromNodeInputs(
 }
 
 /**
- * 计算用配置：本侧角色已由溯源区接管的旧 `*溯` 条目不再进入计算（溯源自动注入）；
- * 配置本身保留条目，导出 / 迁移口径与标准构筑一致（对标原版页 `selectedBuffs` 的过滤）。
- * @param settings 组装出的完整配置
- * @param charId 主控角色 id
- * @returns 传入构筑工厂的配置（无命中时返回原对象，避免多余拷贝）
- */
-export function withCalcBuffs(settings: CharSettings, charId: number): CharSettings {
-    if (!(charId > 0) || !settings.buffs.some(([name]) => isOwnLegacyTraceBuff(name, charId))) return settings
-    return { ...settings, buffs: settings.buffs.filter(([name]) => !isOwnLegacyTraceBuff(name, charId)) }
-}
-
-/**
  * 从节点图输入创建构筑上下文（含 CharBuild 实例，供 MOD/BUFF 编辑器与表达式校验使用）。
  * @param inputs 输入节点集合
  * @param coreData 核心节点数据
@@ -1130,7 +1112,7 @@ export function createBuildContextFromInputs(
         return { missing }
     }
     try {
-        const charBuild = createCharBuildFromSettings(charId, withCalcBuffs(settings, charId))
+        const charBuild = createCharBuildFromSettings(charId, settings)
         return { context: { charId, settings, charBuild, missing }, missing }
     } catch (error) {
         console.error("节点图构筑创建失败", error)
@@ -1683,7 +1665,7 @@ function createContextForCombo(
         if (position >= 0) settings.customVariables[position] = [definition.vector.variable, String(value)]
     })
     try {
-        const charBuild = createCharBuildFromSettings(charId, withCalcBuffs(settings, charId))
+        const charBuild = createCharBuildFromSettings(charId, settings)
         return { context: { charId, settings, charBuild, missing }, label, missing }
     } catch (error) {
         return { label, missing, error: error instanceof Error ? error.message : String(error) }
@@ -1837,7 +1819,7 @@ export function createBuildContextFromSettings(charId: number, rawSettings: unkn
     if (!rawSettings || typeof rawSettings !== "object") return { error: "缺少构筑配置（charSettings）" }
     try {
         const settings = normalizeCharSettings(clonePlain(rawSettings) as Partial<CharSettings>)
-        const charBuild = createCharBuildFromSettings(charId, withCalcBuffs(settings, charId))
+        const charBuild = createCharBuildFromSettings(charId, settings)
         return { context: { charId, settings, charBuild, missing: [] } }
     } catch (error) {
         return { error: `构筑创建失败: ${error instanceof Error ? error.message : String(error)}` }

@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use serde_json::{Map, Value};
 
 use crate::config::{AssistSettings, CharSettings, TranscendSide};
-use crate::models::LeveledBuff;
+use crate::models::{normalize_team_char_id, LeveledBuff};
 use crate::record::Record;
 use crate::tables::BuildTables;
 
@@ -237,14 +237,6 @@ struct TraceSideState {
     stacks: Vec<(i64, f64, Option<f64>)>,
     buff_names: HashSet<String>,
     base_skill_levels: [f64; 3],
-}
-
-fn normalize_char_id(value: Option<i64>) -> Option<i64> {
-    let id = value?;
-    if id <= 0 {
-        return None;
-    }
-    Some(if id > 9999 { id / 100 } else { id })
 }
 
 /// 角色最大溯源级：`min(7, 角色溯源原文条数)`。
@@ -624,7 +616,7 @@ fn own_trace_skill_bonus(tables: &BuildTables, source: &TraceSideState, grade: i
 fn side_settings(settings: &CharSettings, side: TranscendSide, main_char_id: Option<i64>) -> TraceSideState {
     let (char_id, trace_level, off_roots, stacks, buffs, base_skill_levels) = match side {
         TranscendSide::Main => (
-            normalize_char_id(main_char_id),
+            normalize_team_char_id(main_char_id),
             settings.trace_level,
             settings.trace_off_roots.clone(),
             settings.trace_stacks.clone(),
@@ -640,7 +632,7 @@ fn side_settings(settings: &CharSettings, side: TranscendSide, main_char_id: Opt
             let empty = AssistSettings::default();
             let assist = assist.unwrap_or(&empty);
             (
-                normalize_char_id(team_id),
+                normalize_team_char_id(team_id),
                 assist.trace_level,
                 assist.trace_off_roots.clone(),
                 assist.trace_stacks.clone(),
@@ -696,7 +688,8 @@ pub fn collect_trace_effects(
             continue;
         }
         let own = source.side == side;
-        let effects = tables.trace_effects.get(&char_id).cloned().unwrap_or_default();
+        // 按引用迭代静态溯源表：收集过程不改动表，深拷贝纯属分配开销（装配热路径）
+        let effects: &[TraceEffect] = tables.trace_effects.get(&char_id).map(Vec::as_slice).unwrap_or(&[]);
         let layers = resolve_layers(tables, char_id, grade, |root| !off.contains(&root));
         let element_count = count_q_damage_elements(tables, &target_names);
         let condition_context = TraceConditionContext {
@@ -737,7 +730,7 @@ pub fn collect_trace_effects(
                 }
             }
         };
-        for effect in &effects {
+        for effect in effects {
             if effect.grade as i64 > grade || off.contains(&(effect.grade as i64)) {
                 continue;
             }
@@ -745,7 +738,7 @@ pub fn collect_trace_effects(
                 apply_rule(rule);
             }
         }
-        for effect in &effects {
+        for effect in effects {
             let effect_grade = effect.grade as i64;
             if effect_grade > grade || off.contains(&effect_grade) {
                 continue;

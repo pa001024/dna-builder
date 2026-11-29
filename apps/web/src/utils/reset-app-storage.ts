@@ -6,8 +6,11 @@
  * IndexedDB 与 Web Storage 全部清空。本模块只负责清理，刷新页面由调用方决定。
  */
 
-/** 环境不支持枚举 IndexedDB 时，按这份已知库名兜底删除（对应 store/db 与 data-pack/pack-storage） */
-const KNOWN_INDEXEDDB_NAMES = ["dna", "dna-builder-pack"]
+import { APP_INDEXEDDB_NAME } from "@/store/db"
+import { PACK_INDEXEDDB_NAME } from "@/utils/data-pack/pack-storage"
+
+/** 环境不支持枚举 IndexedDB 时，按已知库名兜底删除（库名与各自创建点同源） */
+const KNOWN_INDEXEDDB_NAMES = [APP_INDEXEDDB_NAME, PACK_INDEXEDDB_NAME]
 
 /** 各存储层的清理结果 */
 export interface AppStorageResetReport {

@@ -51,15 +51,15 @@ import {
     isPetRelatedBuffName,
     resolvePetCoverage,
 } from "../packages/data/petTrait"
-import { createShardBuild1, shardBuild1, shardBuild1CharId } from "../packages/data/tests/fixtures/shardBuild1"
 import { liseFireBuild, liseFireBuildCharId } from "../packages/data/tests/fixtures/liseFireBuild"
+import { createShardBuild1, shardBuild1, shardBuild1CharId } from "../packages/data/tests/fixtures/shardBuild1"
+import { buildLegacyTraceBuffNames, buildTraceEffectTable } from "../packages/data/traceEffects"
 import {
-    withWasmTranscendPayload,
     buildWasmTranscendPayload,
     type WasmTranscendEffectSet,
     type WasmTranscendPayload,
+    withWasmTranscendPayload,
 } from "../packages/data/transcend-wasm"
-import { buildLegacyTraceBuffNames, buildTraceEffectTable } from "../packages/data/traceEffects"
 import { AST_VECTORS, createAstBuild } from "./ast-vectors"
 
 const TS_BASELINE: string = packageJson.version
@@ -130,6 +130,9 @@ function characterPayload(charId: number, settings: CharSettings): WasmTranscend
         return { ...set, buffs: set.buffs.filter(buff => !names.has(buff.data.名称)) }
     }
     return {
+        // 保留 `excludesCarried` / `excludesTrace` 标记：缺失时 Rust 按旧载荷口径跳过
+        // 手动过滤 / 溯源 / 装备来源派生，双端结算整体分叉
+        ...payload,
         main: filterSide(payload.main, settings.buffs)!,
         assist1: filterSide(payload.assist1, settings.assist1?.buffs),
         assist2: filterSide(payload.assist2, settings.assist2?.buffs),

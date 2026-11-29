@@ -75,15 +75,10 @@ fn buff_from_settings(
     coverage: f64,
 ) -> Option<LeveledBuff> {
     if name == "自定义BUFF" {
-        let mut attr = serde_json::Map::new();
-        for (property, value) in &context.settings.custom_buff {
-            attr.insert(property.clone(), serde_json::json!(*value));
-        }
-        let mut map = serde_json::Map::new();
-        map.insert("名称".to_string(), serde_json::json!("自定义BUFF"));
-        map.insert("描述".to_string(), serde_json::json!("自行填写"));
-        map.insert("attr".to_string(), serde_json::Value::Object(attr));
-        let mut buff = LeveledBuff::new(super::record::Record::from_map(map), Some(level));
+        let mut buff = LeveledBuff::new(
+            super::models::custom_buff_record(&context.settings.custom_buff),
+            Some(level),
+        );
         if coverage != 1.0 {
             buff.coverage = coverage;
             buff.update_properties();

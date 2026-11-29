@@ -13,7 +13,7 @@ import {
     warnUnknownChaseSuffix,
 } from "./leveled/additionalDamage"
 import { LeveledBuff } from "./leveled/LeveledBuff"
-import { resolveEffectiveSkillLevels, SKILL_LEVEL_ATTR_KEYS } from "./skillLevels"
+import { isSkillLevelAttrKey, resolveEffectiveSkillLevels, SKILL_LEVEL_ATTR_KEYS } from "./skillLevels"
 import { TRANSCEND_BUFF_MAP, type TranscendAffixMapping, UNIQUE_AFFIX_MAP } from "./transcendBuffs"
 import {
     flattenEquippedGear,
@@ -201,9 +201,6 @@ for (const prefix of Object.values(WEAPON_SCOPE_PREFIX)) {
         CANONICAL_ATTR_KEYS.add(`${prefix}${suffix}`)
     }
 }
-
-/** 技能等级三键：等级加成按整数计，逐条词条先取整再聚合（与角色属性面板同口径） */
-const SKILL_LEVEL_ATTR_KEY_SET = new Set<string>(SKILL_LEVEL_ATTR_KEYS)
 
 /** 规范名里的元素：`火属性攻击` → 火 */
 function canonicalElementAttack(attr: string): string | undefined {
@@ -468,7 +465,7 @@ function teamSideOrder(side: TranscendSlotGroup): number {
 }
 
 /** 角色 id 归一化：数字或数字字符串（与构筑工厂 `toId` 同口径），其余 / 非正数视为未配置 */
-function normalizeTeamCharId(value: unknown): number | undefined {
+function parseTeamCharIdRaw(value: unknown): number | undefined {
     const numeric = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN
     if (!Number.isFinite(numeric)) return undefined
     const id = Math.round(numeric)
@@ -493,9 +490,9 @@ export function buildTranscendTeamSides(
     source: TranscendTeamSidesSource | null | undefined,
     mainCharId?: number
 ): TranscendTeamSideContext[] {
-    const mainId = normalizeTeamCharId(mainCharId ?? source?.main?.charId ?? source?.charId)
-    const assist1Id = normalizeTeamCharId(source?.team1 ?? source?.assist1?.charId)
-    const assist2Id = normalizeTeamCharId(source?.team2 ?? source?.assist2?.charId)
+    const mainId = parseTeamCharIdRaw(mainCharId ?? source?.main?.charId ?? source?.charId)
+    const assist1Id = parseTeamCharIdRaw(source?.team1 ?? source?.assist1?.charId)
+    const assist2Id = parseTeamCharIdRaw(source?.team2 ?? source?.assist2?.charId)
     return [
         {
             side: "main",
@@ -1148,7 +1145,7 @@ export function resolveGearEffects(
                     resolved.note ??= "减伤数值为正，按原符号计入"
                 }
                 const raw = resolveSignedValue(value, mapping.negate)
-                const amount = SKILL_LEVEL_ATTR_KEY_SET.has(mapping.key) ? Math.round(raw) : raw
+                const amount = isSkillLevelAttrKey(mapping.key) ? Math.round(raw) : raw
                 resolved.attrs[mapping.key] = (resolved.attrs[mapping.key] ?? 0) + amount
                 result.attrs[mapping.key] = (result.attrs[mapping.key] ?? 0) + amount
                 if (mapping.status === "handwritten") {
@@ -1221,7 +1218,6 @@ export function resolveGearEffects(
 /**
  * 跨侧收集队友限定 BUFF：遍历其他已配置构筑位的装备组，按 BUFF `条件.队友`
  * （`other` / `all`）克隆为收益侧的派生 BUFF（不改来源构筑、不写持久化设置）。
- * 旧数据包没有 `条件` 时回退到 `team` 元数据。
  * @param settings 升华配置
  * @param targetSide 受益构筑位
  * @param options 解析选项（受益侧 `charElement` 用于过滤 BUFF `条件.属性`）
@@ -1328,9 +1324,7 @@ export function collectTranscendEffects(
     const buffs: LeveledBuff[] = []
     const seenKeys = new Set<string>()
     // 只给其他构筑位的 BUFF 不注入装备者自己（受益侧会从来源侧收集），跨侧派生条目不再过滤
-    const localBuffs = [...(talentsResult?.buffs ?? []), ...gearResult.buffs].filter(
-        sourced => buffTeamScope(sourced.buff) !== "other"
-    )
+    const localBuffs = [...(talentsResult?.buffs ?? []), ...gearResult.buffs].filter(sourced => buffTeamScope(sourced.buff) !== "other")
     // 候选来源顺序：本地副本按受益侧自身，跨侧副本按 `ownerSide`；`single` 全队去重按此稳定顺序取最早一份
     const candidates = [
         ...localBuffs.map(sourced => ({ sourced, order: teamSideOrder(side) })),

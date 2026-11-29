@@ -115,6 +115,37 @@ export function resolveCharSkillLevel(levels: CharSkillLevels | number | readonl
     return normalized[2]
 }
 
+/**
+ * 团队角色 id 归一化：数字或数字字符串，其余 / 非有限 / 非正数视为未配置；
+ * 6 位皎皎角 id 按角色表口径右移两位。各解析层（构筑工厂 / 装备来源 / 溯源 / wasm 载荷）共用同一真源。
+ * @param value 原始 teamN / 角色 id
+ * @returns 角色 id；未配置时 undefined
+ */
+export function normalizeTeamCharId(value: unknown): number | undefined {
+    const numeric = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN
+    if (!Number.isFinite(numeric)) return undefined
+    const id = Math.round(numeric)
+    if (id <= 0) return undefined
+    return id > 9999 ? Math.trunc(id / 100) : id
+}
+
+/**
+ * 合并并去重 BUFF 列表：同名只保留一条（后者等级生效），覆盖率向前保留。
+ * 等级非正的条目剔除；配装页与 build-api 的队友 BUFF 重写共用同口径。
+ * @param buffs BUFF 列表
+ * @returns 去重后的 BUFF 列表
+ */
+export function dedupeBuffs(buffs: [string, number, number?][]): [string, number, number?][] {
+    const unique = new Map<string, [number, number?]>()
+    for (const [name, level, coverage] of buffs) {
+        if (level <= 0) continue
+        const previousCoverage = unique.get(name)?.[1]
+        const nextCoverage = coverage ?? previousCoverage
+        unique.set(name, nextCoverage === undefined ? [level] : [level, nextCoverage])
+    }
+    return [...unique.entries()].map(([name, [level, coverage]]) => (coverage === undefined ? [name, level] : [name, level, coverage]))
+}
+
 /** MOD 变体字母：索引 0/1/2 依次对应配置 A/B/C */
 export const MOD_VARIANT_LETTERS = ["A", "B", "C"] as const
 

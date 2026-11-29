@@ -1,4 +1,6 @@
+import { isAutoProvidedBuff } from "./buffFilter"
 import { CharBuild, CharBuildTimeline } from "./CharBuild"
+import { buildCarriedBuffSides, type CarriedBuffSide, collectCarriedBuffs } from "./carriedBuffs"
 import {
     type CharSettings,
     type CharSkillLevels,
@@ -6,10 +8,10 @@ import {
     getModVariantAura,
     getModVariantSlots,
     normalizeCharSkillLevels,
+    normalizeTeamCharId,
 } from "./charSettings"
 import { buffMap, charMap, weaponMap } from "./d"
 import type { Buff, Weapon } from "./data-types"
-import { isAutoProvidedBuff } from "./buffFilter"
 import { getModBuffLvFromSetting, getWBuffLvFromSetting, isEffectToggleOn } from "./effectLv"
 import { toExprIdentifier } from "./expr-name"
 import { LeveledBuff } from "./leveled/LeveledBuff"
@@ -42,7 +44,6 @@ import {
     type TranscendGearSuppress,
     type TranscendTeamSideContext,
 } from "./transcend"
-import { buildCarriedBuffSides, collectCarriedBuffs, type CarriedBuffSide } from "./carriedBuffs"
 import type { TranscendSlotGroup } from "./transcendSettings"
 
 /**
@@ -218,10 +219,7 @@ function resolveSideTranscendSkillLevelBonus(
  * @returns 可并入 `CharBuild` 的装备来源、溯源与升华效果
  */
 export function resolveTranscendEffectsForSettings(
-    settings:
-        | (Pick<CharBuildSettingsInput, "transcend"> & Partial<TraceSettingsSource> & EffectConfigSource)
-        | null
-        | undefined,
+    settings: (Pick<CharBuildSettingsInput, "transcend"> & Partial<TraceSettingsSource> & EffectConfigSource) | null | undefined,
     side: TranscendSlotGroup,
     options: {
         charId?: number
@@ -493,14 +491,6 @@ const BUFF_LEVEL_SOURCE_INDEX: Record<"E" | "Q" | "P", number> = { E: 0, Q: 1, P
 
 /** 表达式中的技能命名空间引用：`技能标识符::`（字段名可含 `[标识符]`） */
 const SKILL_NAMESPACE_REFERENCE = /([\p{L}\p{N}_·[\]]+)::/gu
-
-/** 团队角色 id 归一化：非有限 / 非正数视为未配置，6 位 id 按角色表口径右移两位 */
-function normalizeTeamCharId(value: unknown): number | undefined {
-    if (typeof value !== "number" || !Number.isFinite(value)) return undefined
-    const id = Math.round(value)
-    if (id <= 0) return undefined
-    return id > 9999 ? Math.trunc(id / 100) : id
-}
 
 /** 技能标识符在该角色技能表中的下标（名称 / safeName / exprName 三种写法） */
 function matchCharacterSkillIndex(charId: number | undefined, namespace: string): number | undefined {

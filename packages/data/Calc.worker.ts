@@ -11,6 +11,7 @@ import { type CharBuild, type ModTypeKey, ModTypeMap } from "./CharBuild"
 import { createCharBuildFromSettings } from "./CharBuildHelper"
 import { type CharBuildWorkerSnapshot, createBuildFromSnapshot, createWorkerSnapshot } from "./CharBuildSnapshot"
 import type { CharSettings } from "./charSettings"
+import { normalizeTeamCharId } from "./charSettings"
 import type { Buff, Mod, Weapon } from "./data-types"
 import { LeveledBuff } from "./leveled/LeveledBuff"
 import { LeveledMod, LeveledModWithCount } from "./leveled/LeveledMod"
@@ -672,13 +673,6 @@ function handleIncomeTs(request: CalcIncomeRequest) {
     }
 }
 
-/** 协战侧角色 id（`teamN` 为数字时才算配置） */
-function toSideCharId(value: unknown): number | undefined {
-    if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return undefined
-    const rounded = Math.round(value)
-    return rounded > 9999 ? Math.trunc(rounded / 100) : rounded
-}
-
 /**
  * 溯源卡片收益（TS 口径，不进 wasm）：以当前配置复现的构筑为基线，
  * 逐个翻转某侧某根源的激活状态后重建重算；激活卡求关闭它的损失，关闭卡求打开它的收益。
@@ -708,7 +702,7 @@ function handleTraceIncome(request: CalcTraceIncomeRequest) {
                 incomes[item.key] = 0
                 continue
             }
-            const sideCharId = item.side === "main" ? charId : toSideCharId(item.side === "assist1" ? next.team1 : next.team2)
+            const sideCharId = item.side === "main" ? charId : normalizeTeamCharId(item.side === "assist1" ? next.team1 : next.team2)
             target.traceOffRoots = setTraceRootActive(target, item.root, !item.active, sideCharId)
             const value = createCharBuildFromSettings(charId, next).calculate()
             let income = 0

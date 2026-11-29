@@ -7,6 +7,17 @@ import { CHAR_SKILL_LEVEL_DEFAULT, CHAR_SKILL_LEVEL_MAX, CHAR_SKILL_LEVEL_MIN, t
  */
 export const SKILL_LEVEL_ATTR_KEYS = ["E技能等级", "Q技能等级", "P技能等级"] as const
 
+const SKILL_LEVEL_ATTR_KEY_SET = new Set<string>(SKILL_LEVEL_ATTR_KEYS)
+
+/**
+ * 判断属性键是否技能等级三键之一（组件 / 展示层共用，避免各自手写键表）。
+ * @param key 属性键
+ * @returns 命中为 true
+ */
+export function isSkillLevelAttrKey(key: string): boolean {
+    return SKILL_LEVEL_ATTR_KEY_SET.has(key)
+}
+
 /** 技能等级规范名（官方 TextMap 键）：展示层据此取官方六语言译名，不再手写「战技 / 终结技 / 被动」 */
 export const SKILL_TYPE_LEVEL_NAMES: Record<string, string> = {
     Skill1: "战技技能等级",

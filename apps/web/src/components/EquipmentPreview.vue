@@ -5,7 +5,7 @@ import { useAttrI18n } from "@/composables/useAttrI18n"
 import type { CharSettings } from "@/composables/useCharSettings"
 import { useGameText } from "@/composables/useGameText"
 import type { CharAttr, CharBuild } from "@/data"
-import { formatSkillLevelBonus, isAttrValueVisible } from "@/data/skillLevels"
+import { formatSkillLevelBonus, isAttrValueVisible, isSkillLevelAttrKey } from "@/data/skillLevels"
 import { formatSkillProp } from "@/util"
 import { getBuffDisplayName } from "@/utils/transcendence-display"
 
@@ -81,18 +81,13 @@ function attrName(key: string): string {
 }
 
 /**
- * 技能等级属性（U99b）：值为等级加成 `+N`，按带符号整数展示，不按百分比。
- */
-const SKILL_LEVEL_ATTR_KEYS = new Set(["E技能等级", "Q技能等级", "P技能等级"])
-
-/**
- * 角色属性的展示格式：技能等级按带符号整数（`+N`），数值型属性按平值，其余按百分比。
+ * 角色属性的展示格式：技能等级（U99b）按带符号整数（`+N`），数值型属性按平值，其余按百分比。
  * @param key 属性键名
  * @param value 属性值
  * @returns 展示字符串
  */
 function formatCharAttrValue(key: string, value: number): string {
-    if (SKILL_LEVEL_ATTR_KEYS.has(key)) return formatSkillLevelBonus(value)
+    if (isSkillLevelAttrKey(key)) return formatSkillLevelBonus(value)
     if (["攻击", "生命", "护盾", "防御", "神智", "有效生命"].includes(key)) return `${+value.toFixed(key === "攻击" ? 2 : 0)}`
     return `${+(value * 100).toFixed(2)}%`
 }

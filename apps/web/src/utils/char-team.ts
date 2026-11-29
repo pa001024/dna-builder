@@ -13,7 +13,7 @@ import {
     type TranscendSlotGroup,
 } from "@/data"
 import { createAssistBuildFromSettings, createCharBuildFromSettings } from "@/data/CharBuildHelper"
-import { withCalcBuffs, withExpressionSettings } from "@/utils/nodeEditorBuild"
+import { withExpressionSettings } from "@/utils/nodeEditorBuild"
 import type { TranscendSideState } from "@/utils/transcend-build"
 
 /** 目标面板单侧的状态副本：逐条复制变量，避免与设置对象共享数组 */
@@ -248,7 +248,7 @@ export function createTeamTargetResult(
     let main: CharBuild | null = mainBuild
     if (trimmed || !main) {
         try {
-            main = createCharBuildFromSettings(charId, withCalcBuffs(effective, charId))
+            main = createCharBuildFromSettings(charId, effective)
         } catch (error) {
             return {
                 total: null,

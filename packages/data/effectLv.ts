@@ -5,6 +5,17 @@ export function getEffectToggleKey(kind: "m" | "w", id: number) {
     return `t:${kind}:${id}`
 }
 
+/** 读取勾选状态：键缺省视为勾选（不可控条件计入） */
+function isToggleOn(effectConfig: Record<string, number> | undefined, key: string): boolean {
+    return effectConfig?.[key] !== 0
+}
+
+/** 写入勾选状态：勾选时删除键（默认态），取消勾选写 0（原地修改） */
+function setToggle(effectConfig: Record<string, number>, key: string, enabled: boolean): void {
+    if (enabled) delete effectConfig[key]
+    else effectConfig[key] = 0
+}
+
 /**
  * 读取特效条件勾选状态（不可控条件是否计入）。
  * @param effectConfig 构筑本地特效配置
@@ -13,20 +24,18 @@ export function getEffectToggleKey(kind: "m" | "w", id: number) {
  * @returns 是否计入
  */
 export function isEffectToggleOn(effectConfig: Record<string, number> | undefined, kind: "m" | "w", id: number): boolean {
-    return effectConfig?.[getEffectToggleKey(kind, id)] !== 0
+    return isToggleOn(effectConfig, getEffectToggleKey(kind, id))
 }
 
 /**
- * 写入特效条件勾选状态：勾选时删除键（默认态），取消勾选写 0。
+ * 写入特效条件勾选状态。
  * @param effectConfig 构筑本地特效配置（原地修改）
  * @param kind 特效挂载类型
  * @param id 挂载对象 id
  * @param enabled 是否计入
  */
 export function setEffectToggle(effectConfig: Record<string, number>, kind: "m" | "w", id: number, enabled: boolean): void {
-    const key = getEffectToggleKey(kind, id)
-    if (enabled) delete effectConfig[key]
-    else effectConfig[key] = 0
+    setToggle(effectConfig, getEffectToggleKey(kind, id), enabled)
 }
 
 /** 装备词条特效条件勾选键：`t:g:<affixId>:<effectIndex>`，缺省视为勾选 */
@@ -42,25 +51,18 @@ export function getGearEffectToggleKey(affixId: number, effectIndex = 0) {
  * @returns 是否计入
  */
 export function isGearEffectToggleOn(effectConfig: Record<string, number> | undefined, affixId: number, effectIndex = 0): boolean {
-    return effectConfig?.[getGearEffectToggleKey(affixId, effectIndex)] !== 0
+    return isToggleOn(effectConfig, getGearEffectToggleKey(affixId, effectIndex))
 }
 
 /**
- * 写入装备词条特效条件勾选状态：勾选时删除键（默认态），取消勾选写 0。
+ * 写入装备词条特效条件勾选状态。
  * @param effectConfig 构筑本地特效配置（原地修改）
  * @param affixId 词条 id
  * @param effectIndex 词条内 BUFF 下标
  * @param enabled 是否计入
  */
-export function setGearEffectToggle(
-    effectConfig: Record<string, number>,
-    affixId: number,
-    effectIndex = 0,
-    enabled: boolean
-): void {
-    const key = getGearEffectToggleKey(affixId, effectIndex)
-    if (enabled) delete effectConfig[key]
-    else effectConfig[key] = 0
+export function setGearEffectToggle(effectConfig: Record<string, number>, affixId: number, effectIndex = 0, enabled: boolean): void {
+    setToggle(effectConfig, getGearEffectToggleKey(affixId, effectIndex), enabled)
 }
 
 /**

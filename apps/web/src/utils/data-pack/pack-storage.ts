@@ -67,8 +67,8 @@ export interface PackStorageStore {
     listKeys(): Promise<string[]>
 }
 
-/** IndexedDB 数据库名（与业务库 dna 分开，便于整体清理与容量排查） */
-const INDEXEDDB_NAME = "dna-builder-pack"
+/** IndexedDB 数据库名（与业务库 dna 分开，便于整体清理与容量排查；重置存储的兜底清单与这里同源） */
+export const PACK_INDEXEDDB_NAME = "dna-builder-pack"
 
 /** IndexedDB 记录表名 */
 const INDEXEDDB_TABLE = "records"
@@ -143,7 +143,7 @@ function openPackDatabase(): Promise<PackStorageDatabase> {
     }
 
     const pending = (async () => {
-        const database = new Dexie(INDEXEDDB_NAME) as PackStorageDatabase
+        const database = new Dexie(PACK_INDEXEDDB_NAME) as PackStorageDatabase
         database.version(1).stores({ [INDEXEDDB_TABLE]: "key" })
         await database.open()
         return database

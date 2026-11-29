@@ -23,6 +23,7 @@ import type { ModTypeKey } from "@/data"
 import {
     buffData,
     charData,
+    dedupeBuffs,
     getBuffLvFromSnapshot,
     getWBuffLvFromSnapshot,
     LeveledBuffHelper,
@@ -66,6 +67,7 @@ import type {
     WeaponEntry,
 } from "@/utils/build-api.contract"
 import { clickBuildTarget, pressBuildKey, readBuildPage, selectBuildOption, typeBuildText } from "@/utils/build-ui-driver"
+import { toId } from "@/utils/char-assist"
 
 export interface BuildApiHost {
     charSettings: Ref<CharSettings>
@@ -131,12 +133,6 @@ function teamKeysOf(side: "assist1" | "assist2") {
     return side === "assist1"
         ? ({ char: "team1", weapon: "team1Weapon", build: "team1Build", variant: "team1BuildVariant" } as const)
         : ({ char: "team2", weapon: "team2Weapon", build: "team2Build", variant: "team2BuildVariant" } as const)
-}
-
-/** 任意 id 形状归一化为正整数，`"-"` / 0 / 非法值为 0 */
-function toPositiveId(value: unknown): number {
-    const id = Number(value)
-    return Number.isFinite(id) && id > 0 ? Math.round(id) : 0
 }
 
 function fail(error: string): ApiResult {
@@ -328,12 +324,12 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
 
     /** 协战位角色 id；未配置为 0 */
     function assistCharId(side: "assist1" | "assist2"): number {
-        return toPositiveId(host.charSettings.value[teamKeysOf(side).char])
+        return toId(host.charSettings.value[teamKeysOf(side).char])
     }
 
     /** 协战位单武器 id；未配置为 0 */
     function assistWeaponId(side: "assist1" | "assist2"): number {
-        return toPositiveId(host.charSettings.value[teamKeysOf(side).weapon])
+        return toId(host.charSettings.value[teamKeysOf(side).weapon])
     }
 
     /** 指定构筑位的可写配置对象 */
@@ -763,8 +759,8 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
     function readTeam(slot: 1 | 2, settings: CharSettings): BuildState["team"][1] {
         const side = slot === 1 ? "assist1" : "assist2"
         const keys = teamKeysOf(side)
-        const charId = toPositiveId(settings[keys.char])
-        const weaponId = toPositiveId(settings[keys.weapon])
+        const charId = toId(settings[keys.char])
+        const weaponId = toId(settings[keys.weapon])
 
         return {
             slot,
@@ -782,8 +778,8 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
         const keys = teamKeysOf(side)
         const settings = host.charSettings.value
         const assist = settings[side]
-        const charId = toPositiveId(settings[keys.char])
-        const weaponId = toPositiveId(settings[keys.weapon])
+        const charId = toId(settings[keys.char])
+        const weaponId = toId(settings[keys.weapon])
         const char = charId ? charById.get(charId) : undefined
         const weapon = weaponId ? weaponMap.get(weaponId) : undefined
         const auraId = getModVariantAura(assist)
@@ -812,18 +808,6 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             extraMastery: assist.extraMastery,
             useGlobal: assist.useGlobal,
         }
-    }
-
-    /** 合并并去重 BUFF：同名只保留一条，并保留覆盖率（与配装页 dedupeBuffs 同口径） */
-    function dedupeBuffs(buffs: [string, number, number?][]): [string, number, number?][] {
-        const unique = new Map<string, [number, number?]>()
-        for (const [name, level, coverage] of buffs) {
-            if (level <= 0) continue
-            const previousCoverage = unique.get(name)?.[1]
-            const nextCoverage = coverage ?? previousCoverage
-            unique.set(name, nextCoverage === undefined ? [level] : [level, nextCoverage])
-        }
-        return [...unique.entries()].map(([name, [level, coverage]]) => (coverage === undefined ? [name, level] : [name, level, coverage]))
     }
 
     /** 页面保存的队友 BUFF 等级偏好（`teamBuffLvs`）；测试 / 无 localStorage 时为空 */
@@ -1337,8 +1321,8 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             const changes: [number | "-", number | "-"][] = []
 
             if (input.clear) {
-                const oldChar = toPositiveId(settings[keys.char]) || "-"
-                const oldWeapon = toPositiveId(settings[keys.weapon]) || "-"
+                const oldChar = toId(settings[keys.char]) || "-"
+                const oldWeapon = toId(settings[keys.weapon]) || "-"
                 settings[keys.char] = "-"
                 settings[keys.weapon] = "-"
                 settings[keys.build] = "-"

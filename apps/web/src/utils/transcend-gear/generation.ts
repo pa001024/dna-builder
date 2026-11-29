@@ -130,19 +130,37 @@ export function getUniqueAffixIds(): Set<number> {
     return uniqueAffixIdsCache.ids
 }
 
+/** 随机词缀池缓存：数据包换入会替换数组，按引用校验后按槽型重建（与 `getGemAffixIds` 同模式） */
+let randomAffixPoolCache: {
+    sources: readonly unknown[]
+    /** `affixes` 长度：共享数组被原地追加 / 删除（测试注入、数据修补）时按长度失效重建 */
+    affixCount: number
+    pools: Map<number, DnaSeasonAffix[]>
+} | null = null
+
 /**
  * 槽型随机词缀池：优先读实测 `randomSlotTypes`；未实测的协战槽按 Plan 2 淬炼池回退。
- * 宝石 / 专属不进入随机池。
+ * 宝石 / 专属不进入随机池。结果按数据包引用缓存，校验 / 编辑热路径不重复全表扫描。
  * @param slotType 槽型 id
  * @returns 按 id 升序的词缀
  */
 export function getRandomAffixPool(slotType: number): DnaSeasonAffix[] {
     const slot = Math.round(slotType)
+    const sources = [affixes, slots, inlays, uniqueEquips]
+    if (
+        !randomAffixPoolCache ||
+        randomAffixPoolCache.affixCount !== affixes.length ||
+        randomAffixPoolCache.sources.some((source, index) => source !== sources[index])
+    ) {
+        randomAffixPoolCache = { sources, affixCount: affixes.length, pools: new Map() }
+    }
+    const cached = randomAffixPoolCache.pools.get(slot)
+    if (cached) return cached
     const slotData = getGearSlot(slot)
     const poolIds = new Set(slotData?.temperAffixPoolIds ?? [])
     const gemIds = getGemAffixIds()
     const uniqueIds = getUniqueAffixIds()
-    return affixes
+    const pool = affixes
         .filter(affix => {
             if (affix.plan !== 2 && affix.plan !== 3) return false
             if (gemIds.has(affix.id) || uniqueIds.has(affix.id)) return false
@@ -153,11 +171,8 @@ export function getRandomAffixPool(slotType: number): DnaSeasonAffix[] {
             return false
         })
         .sort((left, right) => left.id - right.id)
-}
-
-/** `getRandomAffixPool` 的同源别名（做装 / 附魔 / OCR 共用同一随机池）。 */
-export function getGearRandomAffixPool(slotType: number): DnaSeasonAffix[] {
-    return getRandomAffixPool(slotType)
+    randomAffixPoolCache.pools.set(slot, pool)
+    return pool
 }
 
 /**

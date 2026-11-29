@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 
 use crate::config::{AssistSettings, CharSettings, ModSlot, TranscendSide};
-use crate::models::LeveledBuff;
+use crate::models::{normalize_team_char_id, LeveledBuff};
 use crate::record::Record;
 use crate::tables::BuildTables;
 
@@ -28,15 +28,6 @@ pub struct CarriedSide {
     pub mastery: Vec<String>,
 }
 
-/// 角色 id 归一化：与构筑工厂同口径（6 位 id 右移两位）。
-fn normalize_char_id(value: Option<i64>) -> Option<i64> {
-    let id = value?;
-    if id <= 0 {
-        return None;
-    }
-    Some(if id > 9999 { id / 100 } else { id })
-}
-
 /// 由 `[id, 精炼]` 读取武器（同一 id 取最高精炼）。
 fn read_side_weapons(entries: &[(Option<i64>, f64)]) -> Vec<(i64, f64)> {
     let mut weapons: Vec<(i64, f64)> = Vec::new();
@@ -52,42 +43,6 @@ fn read_side_weapons(entries: &[(Option<i64>, f64)]) -> Vec<(i64, f64)> {
         }
     }
     weapons
-}
-
-/// 协战 loadout 当前激活变体的槽位；变体越界时回落到配置 A。
-fn assist_slots(assist: &AssistSettings, slot: usize) -> &Vec<ModSlot> {
-    let legacy = match slot {
-        0 => &assist.char_mods,
-        1 => &assist.melee_mods,
-        2 => &assist.ranged_mods,
-        _ => &assist.skill_mods,
-    };
-    if assist.mod_variant_index == 0 {
-        return legacy;
-    }
-    let Some(variant) = assist.mod_variants.get(assist.mod_variant_index - 1) else {
-        return legacy;
-    };
-    match slot {
-        0 => &variant.char_mods,
-        1 => &variant.melee_mods,
-        2 => &variant.ranged_mods,
-        _ => &variant.skill_mods,
-    }
-}
-
-/// 协战当前激活变体的中枢魔之楔（变体未设置时沿用配置 A）。
-fn assist_aura(assist: &AssistSettings) -> i64 {
-    if assist.mod_variant_index == 0 {
-        return assist.aura_mod;
-    }
-    let Some(variant) = assist.mod_variants.get(assist.mod_variant_index - 1) else {
-        return assist.aura_mod;
-    };
-    match variant.aura {
-        Some(value) if value > 0 => value,
-        _ => assist.aura_mod,
-    }
 }
 
 /// 读取一个变体的全部 MOD id（四槽 + 中枢，正数去重保序）。
@@ -129,7 +84,7 @@ fn mastery_of(tables: &BuildTables, char_id: Option<i64>, extra_mastery: &str) -
 
 /// 构造主控的装备来源上下文。
 fn build_main_side(tables: &BuildTables, settings: &CharSettings, main_char_id: Option<i64>) -> CarriedSide {
-    let char_id = normalize_char_id(main_char_id);
+    let char_id = normalize_team_char_id(main_char_id);
     CarriedSide {
         side: TranscendSide::Main,
         char_id,
@@ -167,7 +122,7 @@ fn build_assist_side(tables: &BuildTables, settings: &CharSettings, side: Transc
         ),
         TranscendSide::Main => unreachable!("main 不走协战构造"),
     };
-    let char_id = normalize_char_id(team_id);
+    let char_id = normalize_team_char_id(team_id);
     let empty = AssistSettings::default();
     let assist = assist.unwrap_or(&empty);
     CarriedSide {
@@ -178,12 +133,12 @@ fn build_assist_side(tables: &BuildTables, settings: &CharSettings, side: Transc
         weapons: read_side_weapons(&[(weapon_id, assist.weapon_refine)]),
         mods: collect_mods(
             [
-                assist_slots(assist, 0),
-                assist_slots(assist, 1),
-                assist_slots(assist, 2),
-                assist_slots(assist, 3),
+                assist.active_slots(0),
+                assist.active_slots(1),
+                assist.active_slots(2),
+                assist.active_slots(3),
             ],
-            assist_aura(assist),
+            assist.variant_aura(),
         ),
         mastery: mastery_of(tables, char_id, &assist.extra_mastery),
     }

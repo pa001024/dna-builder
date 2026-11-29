@@ -1,14 +1,15 @@
 import {
+    type AssistCharSettings,
+    type CharSettings,
     getModVariantAura,
     getModVariantSlots,
     MOD_SLOT_TYPES,
-    type AssistCharSettings,
-    type CharSettings,
     type ModSlot,
     type ModVariant,
+    normalizeTeamCharId,
 } from "./charSettings"
-import buffData from "./d/buff.data"
 import { charMap, weaponMap } from "./d"
+import buffData from "./d/buff.data"
 import type { Buff } from "./data-types"
 import type { TranscendSlotGroup } from "./transcendSettings"
 
@@ -85,14 +86,6 @@ function readSideMods(settings: Partial<CarriedBuffSettings> | null | undefined)
     return [...mods]
 }
 
-/** 角色 id 归一化：与构筑工厂同口径（6 位 id 右移两位） */
-function normalizeCharId(value: unknown): number | undefined {
-    if (typeof value !== "number" || !Number.isFinite(value)) return undefined
-    const id = Math.round(value)
-    if (id <= 0) return undefined
-    return id > 9999 ? Math.trunc(id / 100) : id
-}
-
 /** 由角色 id 查元素 */
 function elementOf(charId: number | undefined): string | undefined {
     return charId === undefined ? undefined : charMap.get(charId)?.属性
@@ -112,15 +105,12 @@ function masteryOf(charId: number | undefined, extraMastery: unknown): string[] 
  * @param mainCharId 主控角色 id
  * @returns 三侧上下文（顺序恒为 main → assist1 → assist2）
  */
-export function buildCarriedBuffSides(
-    settings: Partial<CarriedBuffSettings> | null | undefined,
-    mainCharId?: number
-): CarriedBuffSide[] {
-    const mainId = normalizeCharId(mainCharId)
+export function buildCarriedBuffSides(settings: Partial<CarriedBuffSettings> | null | undefined, mainCharId?: number): CarriedBuffSide[] {
+    const mainId = normalizeTeamCharId(mainCharId)
     const assist1 = settings?.assist1
     const assist2 = settings?.assist2
-    const assist1Id = normalizeCharId(settings?.team1)
-    const assist2Id = normalizeCharId(settings?.team2)
+    const assist1Id = normalizeTeamCharId(settings?.team1)
+    const assist2Id = normalizeTeamCharId(settings?.team2)
     return [
         {
             side: "main",
@@ -156,9 +146,7 @@ export function buildCarriedBuffSides(
 }
 
 /** 装备自动提供的 BUFF（静态表顺序） */
-const carriedBuffData: Buff[] = buffData.filter(
-    buff => buff.条件?.武器 !== undefined || (buff.条件?.魔之楔?.length ?? 0) > 0
-)
+const carriedBuffData: Buff[] = buffData.filter(buff => buff.条件?.武器 !== undefined || (buff.条件?.魔之楔?.length ?? 0) > 0)
 
 /** 属性范围是否覆盖目标角色（`all` / 缺省 / 元素未知时放行） */
 function isElementAllowed(scope: string | undefined, element: string | undefined): boolean {

@@ -359,11 +359,7 @@ impl<'a> BuildContext<'a> {
     ) -> Option<Self> {
         crate::prof!("context::new");
         // 角色：上游 `LeveledCharHelper.fromId` 支持「id > 9999 时右移两位」（皎皎角用的 6 位 id）
-        let lookup_id = if char_id > 9999 {
-            char_id / 100
-        } else {
-            char_id
-        };
+        let lookup_id = crate::models::normalize_team_char_id(Some(char_id)).unwrap_or(char_id);
         let char_raw = tables
             .chars
             .get(&lookup_id)
@@ -1175,10 +1171,7 @@ impl<'a> BuildContext<'a> {
             return;
         }
         self.char_skill_levels = levels;
-        let lookup_id = {
-            let id = self.char.id;
-            if id > 9999 { id / 100 } else { id }
-        };
+        let lookup_id = crate::models::normalize_team_char_id(Some(self.char.id)).unwrap_or(self.char.id);
         let char_level = self.settings.char_level;
         let raw = self.char.raw.clone();
         let mut char = self.tables.templates.char_cached(
@@ -1264,15 +1257,10 @@ impl<'a> BuildContext<'a> {
             let level_value = *level;
             let instance = if name == "自定义BUFF" {
                 // 自定义 BUFF：从配置里现拼一条新格式记录（数值进 `attr` 表）
-                let mut attr = serde_json::Map::new();
-                for (property, value) in &self.settings.custom_buff {
-                    attr.insert(property.clone(), serde_json::json!(value));
-                }
-                let mut map = serde_json::Map::new();
-                map.insert("名称".to_string(), serde_json::json!("自定义BUFF"));
-                map.insert("描述".to_string(), serde_json::json!("自行填写"));
-                map.insert("attr".to_string(), serde_json::Value::Object(attr));
-                let mut custom = LeveledBuff::new(Record::from_map(map), Some(level_value));
+                let mut custom = LeveledBuff::new(
+                    crate::models::custom_buff_record(&self.settings.custom_buff),
+                    Some(level_value),
+                );
                 if let Some(value) = coverage_value {
                     custom.coverage = value;
                     custom.update_properties();

@@ -356,6 +356,45 @@ impl AssistSettings {
         }
         value
     }
+
+    /// 取指定槽位类型在激活变体下的数组；变体越界时回落到配置 A。
+    ///
+    /// 与 `CharSettings::active_slots` 同一规则：变体存在即命中（空向量是清空待填中间态），
+    /// 仅序号超出已有变体数时回落。
+    pub fn active_slots(&self, slot: usize) -> &Vec<ModSlot> {
+        let legacy = match slot {
+            0 => &self.char_mods,
+            1 => &self.melee_mods,
+            2 => &self.ranged_mods,
+            _ => &self.skill_mods,
+        };
+        if self.mod_variant_index == 0 {
+            return legacy;
+        }
+        let Some(variant) = self.mod_variants.get(self.mod_variant_index - 1) else {
+            return legacy;
+        };
+        match slot {
+            0 => &variant.char_mods,
+            1 => &variant.melee_mods,
+            2 => &variant.ranged_mods,
+            _ => &variant.skill_mods,
+        }
+    }
+
+    /// 当前激活变体的中枢魔之楔 id；变体未设置时沿用配置 A。
+    pub fn variant_aura(&self) -> i64 {
+        if self.mod_variant_index == 0 {
+            return self.aura_mod;
+        }
+        let Some(variant) = self.mod_variants.get(self.mod_variant_index - 1) else {
+            return self.aura_mod;
+        };
+        match variant.aura {
+            Some(value) if value > 0 => value,
+            _ => self.aura_mod,
+        }
+    }
 }
 
 /// 升华合成 BUFF 载荷：原始记录 + 等级 / 覆盖率（TS `new LeveledBuff(data, 1)` 的入参）。

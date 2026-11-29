@@ -75,6 +75,15 @@ const waitingDetails = new Map<string, { value: LogSessionDetail; observedRevisi
 const indexRequests = new Map<string, Promise<void>>()
 let cacheClock = 0
 
+/**
+ * 按事件行数估算会话详情的驻留字节：缓存预算是近似上限，不值得为此把整份会话再序列化两遍
+ * （kills / casts / 时间轴展开后可达数 MB，UI 线程会明显掉帧）。单事件按行定长估值，分析产物与之同阶。
+ */
+function estimateDetailBytes(events: readonly unknown[]): number {
+    const DETAIL_EVENT_BYTES = 1024
+    return events.length * DETAIL_EVENT_BYTES * 2
+}
+
 /** 会话切换项：index 为 sessions 数组下标，time 为 Unix epoch 秒。 */
 export interface LogAnalysisSessionOption {
     index: number
@@ -462,7 +471,7 @@ export const useLogAnalysisStore = defineStore("logAnalysis", {
                         payload,
                         version: detail.version,
                         contextVersion: detail.contextVersion,
-                        bytes: (JSON.stringify(value).length + JSON.stringify(payload).length) * 2,
+                        bytes: estimateDetailBytes(detail.events),
                         events: detail.events.length,
                         usedAt: cached?.version === detail.version ? cached.usedAt : ++cacheClock,
                     })

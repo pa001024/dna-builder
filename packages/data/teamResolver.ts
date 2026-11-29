@@ -55,6 +55,25 @@ interface SideInfo {
     name?: string
 }
 
+/** 技能字段投影：表达式标识符 / 安全名 / 原名三种写法 */
+function skillFieldEntries(skill: { 字段?: readonly { 名称: string }[] }) {
+    return (skill.字段 ?? []).map(field => ({
+        exprName: toExprIdentifier(field.名称),
+        safeName: field.名称.replace(/\//g, "_"),
+        名称: field.名称,
+    }))
+}
+
+/** 技能命名空间的注册键：表达式标识符 / 安全名 / 原名 */
+function skillNamespaceKeys(name: string): string[] {
+    return [toExprIdentifier(name), name.replace(/\//g, "_"), name]
+}
+
+/** 字段名命中判定：三种写法任一子串命中 */
+function matchesSkillField(fields: readonly { exprName: string; safeName: string; 名称: string }[], fieldName: string): boolean {
+    return fields.some(field => field.exprName.includes(fieldName) || field.safeName.includes(fieldName) || field.名称.includes(fieldName))
+}
+
 /**
  * 读取单侧协战角色信息。
  * @param settings 主控配置
@@ -110,12 +129,8 @@ export function createTeamResolver(
                 for (const skill of char.技能 ?? []) {
                     const name = skill.名称
                     if (!name) continue
-                    const fields = (skill.字段 ?? []).map(field => ({
-                        exprName: toExprIdentifier(field.名称),
-                        safeName: field.名称.replace(/\//g, "_"),
-                        名称: field.名称,
-                    }))
-                    for (const key of [name, name.replace(/\//g, "_"), toExprIdentifier(name)]) {
+                    const fields = skillFieldEntries(skill)
+                    for (const key of skillNamespaceKeys(name)) {
                         if (!index.has(key)) index.set(key, fields)
                     }
                 }
@@ -128,10 +143,7 @@ export function createTeamResolver(
             isTeamNamespace: ns => restricted.has(ns),
             attrOf: () => undefined,
             hasSkillNamespace: ns => getSkillIndex().has(ns),
-            hasSkillField: (ns, fieldName) =>
-                (getSkillIndex().get(ns) ?? []).some(
-                    field => field.exprName.includes(fieldName) || field.safeName.includes(fieldName) || field.名称.includes(fieldName)
-                ),
+            hasSkillField: (ns, fieldName) => matchesSkillField(getSkillIndex().get(ns) ?? [], fieldName),
             skillFieldOf: () => undefined,
         }
     }
@@ -215,12 +227,8 @@ export function createTeamResolver(
             for (const skill of charMap.get(info.charId)?.技能 ?? []) {
                 const skillName = skill.名称
                 if (!skillName) continue
-                const fields = (skill.字段 ?? []).map(field => ({
-                    exprName: toExprIdentifier(field.名称),
-                    safeName: field.名称.replace(/\//g, "_"),
-                    名称: field.名称,
-                }))
-                for (const key of [toExprIdentifier(skillName), skillName.replace(/\//g, "_"), skillName]) {
+                const fields = skillFieldEntries(skill)
+                for (const key of skillNamespaceKeys(skillName)) {
                     if (key && !byNamespace.has(key)) byNamespace.set(key, { fields })
                 }
             }
@@ -243,10 +251,7 @@ export function createTeamResolver(
         hasSkillField: (ns, fieldName) => {
             const binding = getSkillIndex().get(ns)
             if (!binding) return false
-            const fields = binding.skill?.字段 ?? binding.fields ?? []
-            return fields.some(
-                field => field.exprName.includes(fieldName) || field.safeName.includes(fieldName) || field.名称.includes(fieldName)
-            )
+            return matchesSkillField(binding.skill?.字段 ?? binding.fields ?? [], fieldName)
         },
         skillFieldOf: (ns, fieldName) => {
             const binding = getSkillIndex().get(ns)

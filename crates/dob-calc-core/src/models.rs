@@ -14,6 +14,29 @@ use super::config::resolve_skill_level;
 use super::record::Record;
 use super::tables::{ModSource, WeaponSource};
 
+/// 团队角色 id 归一化（上游 `normalizeTeamCharId`）：非正数视为未配置，
+/// 6 位皎皎角 id 按角色表口径右移两位。装配期各模块共用同一真源。
+pub fn normalize_team_char_id(value: Option<i64>) -> Option<i64> {
+    let id = value?;
+    if id <= 0 {
+        return None;
+    }
+    Some(if id > 9999 { id / 100 } else { id })
+}
+
+/// 由 `custom_buff` 现拼 `自定义BUFF` 记录（上游 `createCustomBuff`：名称 / 描述 / attr）。
+pub(crate) fn custom_buff_record(custom_buff: &[(String, f64)]) -> Record {
+    let mut attr = serde_json::Map::new();
+    for (property, value) in custom_buff {
+        attr.insert(property.clone(), serde_json::json!(value));
+    }
+    let mut map = serde_json::Map::new();
+    map.insert("名称".to_string(), serde_json::json!("自定义BUFF"));
+    map.insert("描述".to_string(), serde_json::json!("自行填写"));
+    map.insert("attr".to_string(), serde_json::Value::Object(attr));
+    Record::from_map(map)
+}
+
 /// MOD 品质 → 等级上限（上游 `LeveledMod.modQualityMaxLevel`）。
 pub fn mod_quality_max_level(quality: &str) -> f64 {
     match quality {

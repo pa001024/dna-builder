@@ -22,26 +22,23 @@ describe("U99b 技能等级加成属性展示", () => {
     })
 
     for (const [name, path] of [["BuildAttrPanel.vue", "../../components/char-build/BuildAttrPanel.vue"]] as const) {
-        it(`${name}：三键走共享格式化且先于百分比兜底，0 值走统一可见性过滤`, () => {
+        it(`${name}：三键走共享判定与格式化且先于百分比兜底，0 值走统一可见性过滤`, () => {
             const source = componentSource(path)
-            const levelIndex = source.indexOf('SKILL_LEVEL_ATTR_KEYS = new Set(["E技能等级", "Q技能等级", "P技能等级"])')
-            expect(levelIndex, "缺少等级键集合").toBeGreaterThan(-1)
-            const branch = source.indexOf(
-                '<template v-else-if="SKILL_LEVEL_ATTR_KEYS.has(key)">{{ formatDynamicSource(key, val) }}</template>'
-            )
+            expect(source, "缺少共享等级键判定").toContain("isSkillLevelAttrKey")
+            const branch = source.indexOf('<template v-else-if="isSkillLevelAttrKey(key)">{{ formatDynamicSource(key, val) }}</template>')
             const percent = source.indexOf("+(val * 100).toFixed(2)")
             expect(branch, "缺少 +N 展示分支").toBeGreaterThan(-1)
             expect(branch, "等级分支必须先于百分比兜底").toBeLessThan(percent)
             // 三键分支调用共享格式化（行为由上方用例覆盖），不是本地手写百分比 / Lv.
-            expect(source).toContain("if (SKILL_LEVEL_ATTR_KEYS.has(key)) {\n        return formatSkillLevelBonus(value)")
+            expect(source).toContain("if (isSkillLevelAttrKey(key)) {\n        return formatSkillLevelBonus(value)")
             expect(source).toContain("isAttrValueVisible(v)")
         })
     }
 
     it("EquipmentPreview.vue：角色属性卡片走共享格式化并隐藏 0 值", () => {
         const source = componentSource("../../components/EquipmentPreview.vue")
-        expect(source).toContain('const SKILL_LEVEL_ATTR_KEYS = new Set(["E技能等级", "Q技能等级", "P技能等级"])')
-        const formatLine = source.split("\n").find(line => line.includes("SKILL_LEVEL_ATTR_KEYS.has(key)) return"))
+        expect(source, "缺少共享等级键判定").toContain("isSkillLevelAttrKey")
+        const formatLine = source.split("\n").find(line => line.includes("isSkillLevelAttrKey(key)) return"))
         expect(formatLine, "缺少等级键格式化分支").toBeDefined()
         expect(formatLine).toContain("formatSkillLevelBonus(value)")
         expect(source).toContain("isAttrValueVisible(v)")

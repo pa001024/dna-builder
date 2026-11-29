@@ -49,6 +49,7 @@ import {
     CharBuildTimeline,
     charData,
     charMap,
+    dedupeBuffs,
     formatModName,
     LeveledBuff,
     LeveledChar,
@@ -435,13 +436,9 @@ const selectedBuffs = computed(() => {
         })
         .filter(b => b !== null)
     // 溯源规则覆盖同名手动 BUFF 的字段：列表展示值与构筑实际计算值保持一致（如 菲娜被动(团队) 45%）。
-    // 与工厂同源走 `resolveTranscendEffectsForSettings`，规则判定 `skillLevel` 条件时同样带上升华增量
-    const overrides = resolveTranscendEffectsForSettings(charSettings.value, "main", {
-        charId: selectedCharId.value,
-        charElement: charMap.get(selectedCharId.value)?.属性,
-        teamSides: buildTranscendTeamSides(charSettings.value, selectedCharId.value),
-    }).buffOverrides
-    return applyTraceBuffOverrides(buffs, overrides)
+    // 与工厂同源走 `resolveTranscendEffectsForSettings`，规则判定 `skillLevel` 条件时同样带上升华增量；
+    // 解析结果复用页面级共享效果集（与 charBuild 同一份，避免同一响应式周期内二次全量解析）
+    return applyTraceBuffOverrides(buffs, mainTranscendEffects.value.buffOverrides)
 })
 
 const team1Options = computed(() => [
@@ -509,6 +506,17 @@ const petLevelBonus = computed(() => getTraitPetLevelBonus(charSettings.value.tr
 /** 队友限定升华 BUFF 的三侧上下文：主控 id 取页面角色，协战 id / 启用位取 team1/team2 与 assistN */
 const transcendTeamSides = computed(() => buildTranscendTeamSides(charSettings.value, selectedCharId.value))
 
+/** 主控装备 / 溯源 / 升华的共享解析结果：selectedBuffs 的覆盖回写与 charBuild 的注入复用同一份（同源同参） */
+const mainTranscendEffects = computed(() => {
+    dataPackTick.value
+    return resolveTranscendEffectsForSettings(charSettings.value, "main", {
+        charId: selectedCharId.value,
+        charElement: charMap.get(selectedCharId.value)?.属性,
+        teamSides: transcendTeamSides.value,
+        carriedSides: buildCarriedBuffSides(charSettings.value, selectedCharId.value),
+    })
+})
+
 const charBuild = computed(() => {
     dataPackTick.value
     if (!isCharBuildReady.value) {
@@ -528,17 +536,15 @@ const charBuild = computed(() => {
             charSettings.value.rangedWeaponLevel,
             getWBuffLv(charSettings.value.rangedWeapon, char.属性)
         )
-        // 主控升华注入：总开关关闭时为空（天赋 + 主控装备）；顺序与工厂同口径
+        // 主控升华注入：总开关关闭时为空（天赋 + 主控装备）；顺序与工厂同口径。
+        // 效果集复用页面级共享解析（含装备来源 / 溯源 / 升华），不再二次全量解析
         const transcendInjection = resolveMainTranscendInjection({
             transcend: charSettings.value.transcend,
             charId: selectedCharId.value,
             charElement: char.属性,
             charSkillLevel: charSettings.value.charSkillLevel,
             buffs: [...selectedBuffs.value, ...traitBuffs.value, ...petBuffs.value],
-            teamSides: transcendTeamSides.value,
-            carriedSides: buildCarriedBuffSides(charSettings.value, selectedCharId.value),
-            traceSettings: charSettings.value,
-            effectConfig: charSettings.value.effectConfig,
+            effects: mainTranscendEffects.value,
         })
         const b = new CharBuild({
             char,
@@ -1586,23 +1592,6 @@ function handleTourStep(index: number) {
 //#endregion
 
 const teamBuffLvs = useLocalStorage("teamBuffLvs", {} as Record<string, number>)
-
-/**
- * 合并并去重 BUFF 列表，同名 BUFF 仅保留一条记录，并保留可选的覆盖率（第三元素）。
- * @param buffs BUFF 列表
- * @returns 去重后的 BUFF 列表
- */
-function dedupeBuffs(buffs: [string, number, number?][]): [string, number, number?][] {
-    const uniqueBuffs = new Map<string, [number, number?]>()
-    buffs.forEach(([name, level, coverage]) => {
-        if (level > 0) {
-            const previousCoverage = uniqueBuffs.get(name)?.[1]
-            const nextCoverage = coverage ?? previousCoverage
-            uniqueBuffs.set(name, nextCoverage === undefined ? [level] : [level, nextCoverage])
-        }
-    })
-    return [...uniqueBuffs.entries()].map(([name, [level, coverage]]) => (coverage === undefined ? [name, level] : [name, level, coverage]))
-}
 
 /** 助战 BUFF 来源：数字=来源 id（角色 / 武器），字符串=旧格式角色名子串 */
 type TeamBuffSource = string | number

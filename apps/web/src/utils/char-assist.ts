@@ -28,8 +28,8 @@ const TEAM_WEAPON_KEYS: Record<AssistSide, "team1Weapon" | "team2Weapon"> = {
     assist2: "team2Weapon",
 }
 
-/** `"-"` / 0 / 非法值统一视为未选择 */
-function toId(value: unknown): number {
+/** `"-"` / 0 / 非法值统一视为未选择（构筑 / 装备 id 归一化的共享口径） */
+export function toId(value: unknown): number {
     const id = Number(value)
     return Number.isFinite(id) && id > 0 ? Math.round(id) : 0
 }

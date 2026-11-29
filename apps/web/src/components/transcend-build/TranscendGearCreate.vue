@@ -48,8 +48,8 @@ import {
     createAffixRoll,
     getAffixRollRange,
     getBaseAffix,
-    getGearRandomAffixPool,
     getGearSlot,
+    getRandomAffixPool,
     getRandomAffixState,
     isGearDraftValid,
     type TranscendGearDraft,
@@ -253,7 +253,7 @@ function toggleSocket(index: number): void {
 const rowCharId = computed(() => props.gatingCharId ?? props.charId)
 
 const poolAffixes = computed(() =>
-    getGearRandomAffixPool(props.slotType).filter(
+    getRandomAffixPool(props.slotType).filter(
         affix => props.charId <= 0 || !affix.charIds?.length || affix.charIds.includes(props.charId)
     )
 )
@@ -281,7 +281,7 @@ const previewItem = computed<TranscendGearItemConfig>(() =>
 )
 
 /** 槽位随机池 id（与校验层同源；判定初值是否自带池外词缀） */
-const randomPoolIds = computed(() => new Set(getGearRandomAffixPool(props.slotType).map(affix => affix.id)))
+const randomPoolIds = computed(() => new Set(getRandomAffixPool(props.slotType).map(affix => affix.id)))
 
 /**
  * 初值是否自带池外随机词缀：已入库的 OCR 导入物品再编辑时放行保存。

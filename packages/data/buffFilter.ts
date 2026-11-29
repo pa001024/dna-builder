@@ -1,4 +1,4 @@
-import { charMap, weaponMap } from "./d"
+import { charMap } from "./d"
 import type { Buff } from "./data-types"
 import { isHiddenLegacyTraceBuff } from "./traceEffects"
 
@@ -114,8 +114,6 @@ export function isBuffSelectable(buff: Buff, ctx: BuffSelectContext): boolean {
     if (charMap.has(buff.id)) {
         return ctx.mainIds.has(buff.id) || ctx.phantomIds.has(buff.id)
     }
-    // 武器来源：武器 BUFF 只看助战武器
-    if (weaponMap.has(buff.id)) return ctx.phantomIds.has(buff.id)
-    // 未知来源 id：仅在助战集合中才显示
+    // 武器来源词条全部带 `条件.武器`，已在 isAutoProvidedBuff 排除；其余来源 id 仅在助战集合中才显示
     return ctx.phantomIds.has(buff.id)
 }

@@ -50,7 +50,6 @@ import {
     getAffixRollRange,
     getBaseAffix,
     getFallbackPlanRollRange,
-    getGearRandomAffixPool,
     getPlanRollRange,
     getRandomAffixPool,
     getRandomAffixState,
@@ -175,8 +174,6 @@ describe("品质与生成规则", () => {
         const assistPool = getRandomAffixPool(9)
         expect(assistPool.some(affix => affix.id === 1039)).toBe(false)
         expect(assistPool.every(affix => affix.plan === 2 || affix.slotTypes?.includes(9))).toBe(true)
-        // 两个入口同源
-        expect(getGearRandomAffixPool(3).map(affix => affix.id)).toEqual(poolOf(3))
     })
 
     it("草稿校验：技能等级词条只接受各自部位", () => {

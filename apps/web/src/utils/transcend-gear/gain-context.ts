@@ -28,7 +28,12 @@ import {
     type TranscendTeamSideContext,
     talents,
 } from "@/data"
-import { createAssistBuildFromSettings, createCharBuildFromSettings, resolveTranscendEffectsForSettings } from "@/data/CharBuildHelper"
+import {
+    createAssistBuildFromSettings,
+    createCharBuildFromSettings,
+    type ResolvedCharEffects,
+    resolveTranscendEffectsForSettings,
+} from "@/data/CharBuildHelper"
 import { type CharBuildWorkerSnapshot, createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { applyTraceBuffOverrides, type TraceSettingsSource } from "@/data/traceEffects"
 import { getAssistFacade } from "@/utils/char-assist"
@@ -258,21 +263,25 @@ export function resolveMainTranscendInjection(args: {
     traceSettings?: TraceSettingsSource | null
     /** 特效条件勾选（暗金词条二次勾选）：缺省全部勾选 */
     effectConfig?: Record<string, number>
+    /** 调用方已按相同上下文解析过的效果集：传入后复用，避免同一响应式周期内二次全量解析 */
+    effects?: ResolvedCharEffects
 }): MainTranscendInjection {
-    const effects = resolveTranscendEffectsForSettings(
-        {
-            transcend: args.transcend,
-            ...(args.traceSettings ?? {}),
-            ...(args.effectConfig ? { effectConfig: args.effectConfig } : {}),
-        },
-        "main",
-        {
-            charId: args.charId,
-            charElement: args.charElement,
-            teamSides: args.teamSides,
-            carriedSides: args.carriedSides,
-        }
-    )
+    const effects =
+        args.effects ??
+        resolveTranscendEffectsForSettings(
+            {
+                transcend: args.transcend,
+                ...(args.traceSettings ?? {}),
+                ...(args.effectConfig ? { effectConfig: args.effectConfig } : {}),
+            },
+            "main",
+            {
+                charId: args.charId,
+                charElement: args.charElement,
+                teamSides: args.teamSides,
+                carriedSides: args.carriedSides,
+            }
+        )
     // 溯源规则的字段覆盖作用于同名手动 BUFF（与工厂同口径）
     const buffs = applyTraceBuffOverrides(args.buffs, effects.buffOverrides)
     return {

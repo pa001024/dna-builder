@@ -1685,11 +1685,11 @@ export class CharBuild {
         // 属性攻击（角色攻击乘区）：泛化 `属性攻击` + 本角色元素对应的具体口径 `<元素>属性攻击` 双兼容；
         // mod.data/buff.data 已迁移到具体口径（如 雷属性攻击），泛化兜底兼容旧档/旧包与动态 code（如 法露茜Q 的 `(1+属性攻击)`）
         let elemDamageBonus = bonuses[characterBonusIndex.属性攻击] + this.getTotalBonus(`${this.char.属性}属性攻击`)
-        // 计算基础值为1的属性
+        // 计算基础值为1的属性（四个封顶属性与 `原*` 标识符共用同一聚合口径，见 getUncappedCappedAttrTotals）
         let power = 1 + bonuses[characterBonusIndex.技能威力]
-        let durability = 1 + bonuses[characterBonusIndex.技能耐久]
-        let efficiency = 1 + bonuses[characterBonusIndex.技能效益]
-        let range = 1 + bonuses[characterBonusIndex.技能范围]
+        const durability = this.getCappedAttrTotal("技能耐久")
+        const efficiency = this.getCappedAttrTotal("技能效益")
+        const range = this.getCappedAttrTotal("技能范围")
 
         // 计算基础值为0的属性
         let boost = bonuses[characterBonusIndex.昂扬]
@@ -1715,7 +1715,7 @@ export class CharBuild {
         let skillDamage = bonuses[characterBonusIndex.技能伤害]
         // 技能追伤（0 起始）：技能伤害的独立乘区，效果与武器的追加伤害类似
         let skillAdditionalDamage = bonuses[characterBonusIndex.技能追伤]
-        let skillSpeed = 1 + bonuses[characterBonusIndex.技能速度]
+        const skillSpeed = this.getCappedAttrTotal("技能速度")
         let penetration = bonuses[characterBonusIndex.属性穿透]
         // 赛季增伤（0 起始）：赛季专属伤害率分区，自身累加后作为独立乘区
         let seasonDamageIncrease = bonuses[characterBonusIndex.赛季增伤]
@@ -1775,9 +1775,6 @@ export class CharBuild {
                 modAttributeBonus *
                 (this.getModsBonus(modsBySeries, "属性攻击") + this.getModsBonus(modsBySeries, `${this.char.属性}属性攻击`))
             power += modAttributeBonus * this.getModsBonus(modsBySeries, "技能威力")
-            durability += modAttributeBonus * this.getModsBonus(modsBySeries, "技能耐久")
-            efficiency += modAttributeBonus * this.getModsBonus(modsBySeries, "技能效益")
-            range += modAttributeBonus * this.getModsBonus(modsBySeries, "技能范围")
             boost += modAttributeBonus * this.getModsBonus(modsBySeries, "昂扬")
             desperate += modAttributeBonus * this.getModsBonus(modsBySeries, "背水")
             damageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "增伤")
@@ -1792,7 +1789,6 @@ export class CharBuild {
             weaponDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "武器伤害")
             skillDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "技能伤害")
             skillAdditionalDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "技能追伤")
-            skillSpeed += modAttributeBonus * this.getModsBonus(modsBySeries, "技能速度")
             penetration += modAttributeBonus * this.getModsBonus(modsBySeries, "属性穿透")
             seasonDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "赛季增伤")
             imbalanceDamageBonus += modAttributeBonus * this.getModsBonus(modsBySeries, "失衡易伤")
@@ -1972,19 +1968,25 @@ export class CharBuild {
     }
 
     /**
+     * 单个封顶属性的上限前合计（基准 1）：公共加成 + MOD属性加权。
+     * `calculateAttributes` 的初值与 `原*` 标识符共用这一唯一定义，避免两处口径漂移。
+     * @param key 封顶属性名（技能效益 / 技能耐久 / 技能范围 / 技能速度）
+     * @returns 未截断合计
+     */
+    private getCappedAttrTotal(key: (typeof CAPPED_SKILL_ATTRS)[number]): number {
+        const modAttributeBonus = this.getTotalBonus(`${this.char.属性}MOD属性`)
+        if (modAttributeBonus <= 0) return 1 + this.getTotalBonus(key)
+        const modsBySeries = this.charMods.filter((mod): mod is LeveledMod => mod !== null && CharBuild.elmSeries.includes(mod.系列))
+        return 1 + this.getTotalBonus(key) + modAttributeBonus * this.getModsBonus(modsBySeries, key)
+    }
+
+    /**
      * 上限前合计（基准 1）：供 `原技能效益` / `原技能耐久` / `原技能范围` / `原技能速度` 标识符求值。
-     * 与 calculateAttributes 的「公共加成 + MOD属性加权」口径一致。
      * @returns 四个封顶属性的未截断合计
      */
     public getUncappedAttrValues(): Record<string, number> {
-        const modAttributeBonus = this.getTotalBonus(`${this.char.属性}MOD属性`)
-        const modsBySeries =
-            modAttributeBonus > 0
-                ? this.charMods.filter((mod): mod is LeveledMod => mod !== null && CharBuild.elmSeries.includes(mod.系列))
-                : []
-        const weighted = (key: string) => (modAttributeBonus > 0 ? modAttributeBonus * this.getModsBonus(modsBySeries, key) : 0)
         const values: Record<string, number> = {}
-        for (const key of CAPPED_SKILL_ATTRS) values[`原${key}`] = 1 + this.getTotalBonus(key) + weighted(key)
+        for (const key of CAPPED_SKILL_ATTRS) values[`原${key}`] = this.getCappedAttrTotal(key)
         return values
     }
 

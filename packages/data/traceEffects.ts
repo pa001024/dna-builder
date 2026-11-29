@@ -1,5 +1,5 @@
 import type { CharSettings, CharSkillLevels } from "./charSettings"
-import { normalizeCharSkillLevels } from "./charSettings"
+import { normalizeCharSkillLevels, normalizeTeamCharId } from "./charSettings"
 import { buffMap, charMap } from "./d"
 import type { Buff } from "./data-types"
 import { LeveledBuff } from "./leveled/LeveledBuff"
@@ -768,9 +768,9 @@ function getDerivedTraceTable(): { effects: Map<number, TraceEffect[]>; names: S
  * @returns 溯源效果列表；无溯源时为空
  */
 export function getTraceEffects(charId: number): TraceEffect[] {
-    const derived = charId === FEINA_ID ? [] : (getDerivedTraceTable().effects.get(charId) ?? [])
-    const explicit = charId === FEINA_ID ? FEINA_TRACE_EFFECTS : []
-    return [...explicit, ...derived].sort((left, right) => left.grade - right.grade)
+    // 派生表已按 grade 升序且无显式条目的角色直接复用缓存数组（只读），避免每次调用复制 + 重排
+    if (charId !== FEINA_ID) return getDerivedTraceTable().effects.get(charId) ?? []
+    return [...FEINA_TRACE_EFFECTS].sort((left, right) => left.grade - right.grade)
 }
 
 /**
@@ -1127,14 +1127,6 @@ interface TraceSideState {
     baseSkillLevels: CharSkillLevels
 }
 
-/** 团队角色 id 归一化（与 `CharSettings` 的 teamN 口径一致） */
-function toCharId(value: unknown): number | undefined {
-    const id = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN
-    if (!Number.isFinite(id) || id <= 0) return undefined
-    const rounded = Math.round(id)
-    return rounded > 9999 ? Math.trunc(rounded / 100) : rounded
-}
-
 /** 从设置读取一侧的溯级 / 关闭根源 / 层数设置与 BUFF 名称 */
 function readSideSettings(settings: TraceSettingsSource, side: TranscendSlotGroup) {
     if (side === "main") {
@@ -1166,9 +1158,9 @@ function readSideSettings(settings: TraceSettingsSource, side: TranscendSlotGrou
 function buildTraceSides(settings: TraceSettingsSource, options: TraceCollectOptions): TraceSideState[] {
     const teamSides = options.teamSides
     const sideOf = (side: TranscendSlotGroup) => teamSides?.find(context => context.side === side)
-    const mainId = toCharId(sideOf("main")?.charId ?? options.charId)
-    const assist1Id = toCharId(sideOf("assist1")?.charId ?? settings.team1)
-    const assist2Id = toCharId(sideOf("assist2")?.charId ?? settings.team2)
+    const mainId = normalizeTeamCharId(sideOf("main")?.charId ?? options.charId)
+    const assist1Id = normalizeTeamCharId(sideOf("assist1")?.charId ?? settings.team1)
+    const assist2Id = normalizeTeamCharId(sideOf("assist2")?.charId ?? settings.team2)
     const make = (side: TranscendSlotGroup, charId: number | undefined): TraceSideState => {
         const sideSettings = readSideSettings(settings, side)
         const names = new Set<string>(options.buffNames?.[side] ?? sideSettings.buffs?.map(entry => entry[0]) ?? [])

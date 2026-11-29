@@ -1,7 +1,11 @@
 import type { EntityTable, TypedDB, Version } from "dexie"
 import Dexie from "dexie"
 import type { ChatImage } from "@/utils/chat-image"
-export const db = new Dexie("dna") as unknown as TypedDB<DB>
+
+/** 应用主库名（重置存储的兜底清单与这里保持同源） */
+export const APP_INDEXEDDB_NAME = "dna"
+
+export const db = new Dexie(APP_INDEXEDDB_NAME) as unknown as TypedDB<DB>
 declare module "dexie" {
     interface DBTable {
         id: number | string

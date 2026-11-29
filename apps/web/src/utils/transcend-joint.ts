@@ -3,6 +3,7 @@ import { getTranscendExtraMasteryOptions, type TranscendBuildSettings, weaponMap
 import type { ModVariantLetter } from "@/data/charSettings"
 import { PET_BREAKTHROUGH_MAX_LEVEL } from "@/data/leveled/LeveledPet"
 import { TRAIT_SLOT_COUNT, type TraitSlot } from "@/data/petTrait"
+import { toId } from "@/utils/char-assist"
 
 /**
  * 升华页的 joint facade：把 `TranscendBuildSettings` 投影成原构筑页组件（TeamEditor / PetEditor /
@@ -49,16 +50,6 @@ const TEAM_SIDES = ["assist1", "assist2"] as const
 type TeamSide = (typeof TEAM_SIDES)[number]
 
 /**
- * 归一化 facade 传入的角色 / 武器选择：正整数取整，"-" 与非法值按未选择（0）。
- * @param value 原始值
- * @returns 角色 / 武器 id
- */
-function toOptionalId(value: unknown): number {
-    const id = Number(value)
-    return Number.isFinite(id) && id > 0 ? Math.round(id) : 0
-}
-
-/**
  * 判断武器是否属于近战类型（与 `resolveSingleWeaponSelection` 同口径）。
  * @param weaponId 武器 id
  * @returns 近战武器为 true
@@ -93,7 +84,7 @@ export function createTranscendJointFacade(
      */
     function setTeamChar(side: TeamSide, value: TranscendTeamFacadeValue): void {
         const loadout = settings.value[side]
-        const charId = toOptionalId(value)
+        const charId = toId(value)
         if (loadout.charId === charId) return
         loadout.charId = charId
         loadout.baseName = ""
@@ -113,7 +104,7 @@ export function createTranscendJointFacade(
      */
     function setTeamWeapon(side: TeamSide, value: TranscendTeamFacadeValue): void {
         const loadout = settings.value[side]
-        const weaponId = toOptionalId(value)
+        const weaponId = toId(value)
         if (weaponId <= 0) {
             if (loadout.meleeWeapon === 0 && loadout.rangedWeapon === 0) return
             loadout.meleeWeapon = 0
@@ -194,7 +185,7 @@ export function createTranscendJointFacade(
             return settings.value.petId
         },
         set petId(value) {
-            const id = toOptionalId(value)
+            const id = toId(value)
             if (settings.value.petId === id) return
             settings.value.petId = id
             onChange()

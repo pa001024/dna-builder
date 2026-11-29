@@ -2,7 +2,7 @@
 import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useGameText } from "@/composables/useGameText"
-import { SKILL_LEVEL_ATTR_KEYS } from "@/data"
+import { isSkillLevelAttrKey } from "@/data"
 import type { DnaSeasonAffix } from "@/data/d/dnaseasonequip.data"
 import { calculateAffixValue, formatCalcValue, getAffixAttrs } from "@/utils/transcendence-gear"
 
@@ -22,8 +22,7 @@ const attrs = computed(() => getAffixAttrs(props.affix))
 const hasNumericValue = computed(() => attrs.value.length > 0)
 const canCalculate = computed(() => hasNumericValue.value)
 /** 技能等级三键是标准属性：仅用于补充最终等级的汇总钳制说明 */
-const SKILL_LEVEL_ATTR_KEY_SET = new Set<string>(SKILL_LEVEL_ATTR_KEYS)
-const hasSkillLevelAttr = computed(() => attrs.value.some(attr => SKILL_LEVEL_ATTR_KEY_SET.has(attr.attr)))
+const hasSkillLevelAttr = computed(() => attrs.value.some(attr => isSkillLevelAttrKey(attr.attr)))
 
 const rollLevel = ref(totalLevel.value)
 const masterworkLevel = ref(0)

@@ -1,12 +1,11 @@
-import { resolveBuffSkillLevel, resolveSideEffectiveSkillLevels, type ResolvedCharEffects } from "./CharBuildHelper"
-import { collectTranscendEffects } from "./transcend"
-import { collectTraceEffects } from "./traceEffects"
 import { isAutoProvidedBuff } from "./buffFilter"
+import { type ResolvedCharEffects, resolveBuffSkillLevel, resolveSideEffectiveSkillLevels } from "./CharBuildHelper"
 import type { CharSettings, CharSkillLevels } from "./charSettings"
+import { normalizeTeamCharId } from "./charSettings"
 import { buffMap, charMap } from "./d"
 import type { Buff } from "./data-types"
-import { isOwnLegacyTraceBuff } from "./traceEffects"
-import { buildTranscendTeamSides, type TranscendTeamSideContext } from "./transcend"
+import { collectTraceEffects, isOwnLegacyTraceBuff } from "./traceEffects"
+import { buildTranscendTeamSides, collectTranscendEffects, type TranscendTeamSideContext } from "./transcend"
 import type { TranscendSlotGroup } from "./transcendSettings"
 import type { TranscendSkillReplacement } from "./transcendSkills"
 
@@ -139,6 +138,7 @@ function ownerBuffsOf(settings: CharSettings, side: TranscendWasmSide): CharSett
  * @param charId 该侧角色 id
  * @param mainCharId 主控角色 id（覆盖条目等级跨侧解析用）
  * @param teamSides 三侧团队上下文
+ * @param sharedLevels 跨计划共享的有效技能等级缓存（三侧计划共用，跨侧引用不重复解析）
  * @returns 请求计划
  */
 function buildWasmSidePlan(
@@ -146,15 +146,12 @@ function buildWasmSidePlan(
     side: TranscendWasmSide,
     charId: number | undefined,
     mainCharId: number | undefined,
-    teamSides?: readonly TranscendTeamSideContext[]
+    teamSides?: readonly TranscendTeamSideContext[],
+    sharedLevels?: Map<TranscendWasmSide, CharSkillLevels>
 ): WasmSidePlan {
     // 装备来源 / 溯源 BUFF 由 Rust 从完整 settings 直接派生：wasm 载荷只保留升华效果与规则覆盖
     const effectConfigOf = (target: TranscendSlotGroup): Record<string, number> | undefined =>
-        target === "main"
-            ? settings.effectConfig
-            : target === "assist1"
-              ? settings.assist1?.effectConfig
-              : settings.assist2?.effectConfig
+        target === "main" ? settings.effectConfig : target === "assist1" ? settings.assist1?.effectConfig : settings.assist2?.effectConfig
     const effects: ResolvedCharEffects = {
         ...collectTranscendEffects(settings.transcend, side, {
             charId,
@@ -174,12 +171,16 @@ function buildWasmSidePlan(
     for (const override of effects.buffOverrides) {
         overrideAttrs.set(override.target, { ...(overrideAttrs.get(override.target) ?? {}), ...override.attrs })
     }
-    const sideLevels = new Map<TranscendWasmSide, CharSkillLevels>()
+    const sideLevels = sharedLevels ?? new Map<TranscendWasmSide, CharSkillLevels>()
     const levelsOf = (target: TranscendWasmSide): CharSkillLevels => {
         let levels = sideLevels.get(target)
         if (!levels) {
             const targetCharId =
-                target === "main" ? mainCharId : target === "assist1" ? normalizeCharId(settings.team1) : normalizeCharId(settings.team2)
+                target === "main"
+                    ? mainCharId
+                    : target === "assist1"
+                      ? normalizeTeamCharId(settings.team1)
+                      : normalizeTeamCharId(settings.team2)
             levels = resolveSideEffectiveSkillLevels(settings, target, targetCharId)
             sideLevels.set(target, levels)
         }
@@ -233,11 +234,10 @@ function createWasmSidePlans(
 ): WasmSidePlan[] {
     const assist1Id = sideCharId(settings.team1)
     const assist2Id = sideCharId(settings.team2)
-    const plans = [buildWasmSidePlan(settings, "main", charId, charId, teamSides)]
-    if (assist1Id !== undefined)
-        plans.push(buildWasmSidePlan(settings, "assist1", assist1Id, charId, teamSides))
-    if (assist2Id !== undefined)
-        plans.push(buildWasmSidePlan(settings, "assist2", assist2Id, charId, teamSides))
+    const sharedLevels = new Map<TranscendWasmSide, CharSkillLevels>()
+    const plans = [buildWasmSidePlan(settings, "main", charId, charId, teamSides, sharedLevels)]
+    if (assist1Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist1", assist1Id, charId, teamSides, sharedLevels))
+    if (assist2Id !== undefined) plans.push(buildWasmSidePlan(settings, "assist2", assist2Id, charId, teamSides, sharedLevels))
     return plans
 }
 
@@ -270,14 +270,6 @@ function toWasmPayload(plans: readonly WasmSidePlan[]): WasmTranscendPayload | u
 export function buildWasmTranscendPayload(charId: number | undefined, settings: CharSettings): WasmTranscendPayload | undefined {
     const teamSides = buildTranscendTeamSides(settings, charId)
     return toWasmPayload(createWasmSidePlans(charId, settings, teamSides))
-}
-
-/** 团队角色 id 归一化（与 build 工厂 / 角色表同口径） */
-function normalizeCharId(value: unknown): number | undefined {
-    if (typeof value !== "number" || !Number.isFinite(value)) return undefined
-    const id = Math.round(value)
-    if (id <= 0) return undefined
-    return id > 9999 ? Math.trunc(id / 100) : id
 }
 
 /**

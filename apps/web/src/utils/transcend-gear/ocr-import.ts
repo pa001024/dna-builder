@@ -14,8 +14,8 @@ import {
     buildGearItem,
     getAffixRollRange,
     getBaseAffix,
-    getGearRandomAffixPool,
     getGemAffixIds,
+    getRandomAffixPool,
     getUniqueAffixIds,
     isAffixAllowedForChar,
 } from "./generation"
@@ -720,7 +720,7 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
     const unique = nameMatch.kind === "unique" ? uniqueEquips.find(item => item.id === nameMatch.uniqueId) : undefined
     const uniqueAffix = unique ? affixes.find(item => item.id === unique.affixId) : undefined
     const candidateMap = new Map<number, { affix: DnaSeasonAffix; source: "base" | "random" | "unique"; inPool: boolean }>()
-    const inPoolAffixes = getGearRandomAffixPool(slot)
+    const inPoolAffixes = getRandomAffixPool(slot)
     for (const affix of inPoolAffixes) {
         if (!isAffixAllowedForChar(affix, options.charId ?? 0)) continue
         candidateMap.set(affix.id, { affix, source: "random", inPool: true })

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { affixes, resolveAffixValue, type TranscendGearAffixRoll } from "@/data"
 import { quantizeAffixDisplayValue } from "@/utils/transcendence-gear"
 import { getItemAffixLines } from "./display"
-import { getGearRandomAffixPool } from "./generation"
+import { getRandomAffixPool } from "./generation"
 import { type GearOcrLine, type GearOcrParseResult, parseGearOcrCards, parseGearOcrLines } from "./ocr-import"
 
 const LEFT_CARD = [
@@ -409,7 +409,7 @@ describe("parseGearOcrLines — 边界用例", () => {
 
     it("主候选池外 Plan 2 词条只经 fallback 命中并标记池外（行为不变）", () => {
         // 移速 1012（池 204）在护胸淬炼池内但不在护胸随机池：主候选不可信时由 fallback 兜底
-        expect(getGearRandomAffixPool(2).some(affix => affix.id === 1012)).toBe(false)
+        expect(getRandomAffixPool(2).some(affix => affix.id === 1012)).toBe(false)
         const texts = ["精致海蚀护胸", "强度 50", "升华装备·护胸", "生命 +262%", "移动速度 +5.4% [5.3-5.5]%"]
         const result = parseGearOcrLines(makeCard(texts))
         const speed = randomAffixes(result).find(affix => affix.affixId === 1012)

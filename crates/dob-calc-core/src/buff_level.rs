@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use crate::config::{CharSettings, TranscendSide};
-use crate::models::to_expr_identifier;
+use crate::models::{normalize_team_char_id, to_expr_identifier};
 use crate::record::Record;
 use crate::tables::BuildTables;
 
@@ -20,12 +20,6 @@ fn level_source_index(source: &str) -> Option<usize> {
         "P" => Some(2),
         _ => None,
     }
-}
-
-fn normalize_char_id(value: Option<i64>) -> Option<i64> {
-    value
-        .map(|id| if id > 9999 { id / 100 } else { id })
-        .filter(|id| *id > 0)
 }
 
 /// 某构筑位的设置投影（角色 id / 基础等级 / 手动 BUFF）。
@@ -43,7 +37,7 @@ fn projection<'a>(
 ) -> SideProjection<'a> {
     match side {
         TranscendSide::Main => SideProjection {
-            char_id: normalize_char_id(main_char_id),
+            char_id: normalize_team_char_id(main_char_id),
             base: settings.char_skill_level,
             buffs: &settings.buffs,
             custom: &settings.custom_buff,
@@ -55,13 +49,13 @@ fn projection<'a>(
             };
             match assist {
                 Some(assist) => SideProjection {
-                    char_id: normalize_char_id(team),
+                    char_id: normalize_team_char_id(team),
                     base: assist.char_skill_level,
                     buffs: &assist.buffs,
                     custom: &assist.custom_buff,
                 },
                 None => SideProjection {
-                    char_id: normalize_char_id(team),
+                    char_id: normalize_team_char_id(team),
                     base: [10.0; 3],
                     buffs: &[],
                     custom: &[],
@@ -81,14 +75,7 @@ fn settings_buff_skill_attrs(
     for (name, stored_level, stored_coverage) in buffs {
         let custom_data;
         let data: &Record = if name == "自定义BUFF" {
-            let mut attr_map = serde_json::Map::new();
-            for (key, value) in custom {
-                attr_map.insert(key.clone(), serde_json::json!(value));
-            }
-            custom_data = Record::from_value(&serde_json::json!({
-                "名称": name,
-                "attr": attr_map,
-            }));
+            custom_data = crate::models::custom_buff_record(custom);
             &custom_data
         } else {
             let Some(record) = tables.buffs.get(name) else {
@@ -250,7 +237,7 @@ fn resolve_source_side(
         (TranscendSide::Assist2, settings.team2),
     ];
     for (side, raw_id) in candidates {
-        let Some(char_id) = normalize_char_id(raw_id) else {
+        let Some(char_id) = normalize_team_char_id(raw_id) else {
             continue;
         };
         if namespaces
@@ -271,11 +258,25 @@ pub fn resolve_side_buff_levels(
     main_char_id: Option<i64>,
 ) -> Vec<f64> {
     let projection = projection(settings, side, main_char_id);
+    // 无任何 `等级来源` 条目时等级全部保留存档值：跳过有效技能等级的整趟解析
+    // （手动 / 升华 / 溯源扫描在当前装配里结果必然被丢弃）。
+    let needs_levels = projection.buffs.iter().any(|(name, _, _)| {
+        tables
+            .buffs
+            .get(name)
+            .and_then(|data| data.str_ref("等级来源"))
+            .is_some()
+    });
+    if !needs_levels {
+        return projection.buffs.iter().map(|(_, stored_level, _)| *stored_level).collect();
+    }
+    // 各侧有效技能等级按需懒算并缓存：首个 `等级来源` 条目触发，后续条目复用。
     let mut cache: HashMap<u8, [f64; 3]> = HashMap::new();
-    cache.insert(
-        side as u8,
-        side_effective_levels(tables, settings, side, main_char_id),
-    );
+    let levels_of = |cache: &mut HashMap<u8, [f64; 3]>, target: TranscendSide| -> [f64; 3] {
+        *cache
+            .entry(target as u8)
+            .or_insert_with(|| side_effective_levels(tables, settings, target, main_char_id))
+    };
     let mut levels = Vec::with_capacity(projection.buffs.len());
     for (name, stored_level, _) in projection.buffs {
         let Some(data) = tables.buffs.get(name) else {
@@ -287,9 +288,7 @@ pub fn resolve_side_buff_levels(
             continue;
         };
         let source = resolve_source_side(tables, settings, side, projection.char_id, data);
-        let source_levels = *cache
-            .entry(source as u8)
-            .or_insert_with(|| side_effective_levels(tables, settings, source, main_char_id));
+        let source_levels = levels_of(&mut cache, source);
         levels.push(source_levels[index]);
     }
     levels
