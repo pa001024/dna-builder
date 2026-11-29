@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { getTranscendExtraMasteryOptions, LeveledWeapon } from "@/data"
+
+const { t } = useTranslation()
 
 // 额外精通面板：主控与协战共用；只读写调用方传入的值，不直接访问构筑存档
 
@@ -28,13 +31,13 @@ function toggle(item: string): void {
         :data-char-id="charId"
         class="rounded-xs border border-base-content/10 bg-base-100/70 p-3 shadow-sm backdrop-blur-sm space-y-3"
     >
-        <SectionHeader :title="$t('UI_Armory_ExtraExcelWeponTitle')" no-animate compact>
+        <SectionHeader :title="t('UI_Armory_ExtraExcelWeponTitle')" no-animate compact>
             <template #trailing>
                 <button
                     v-if="value"
                     type="button"
                     class="btn btn-ghost btn-xs"
-                    :title="$t('char-build.extra_mastery_clear')"
+                    :title="t('char-build.extra_mastery_clear')"
                     data-extra-mastery-clear
                     @click="emit('update:value', '')"
                 >
@@ -42,7 +45,7 @@ function toggle(item: string): void {
                 </button>
             </template>
         </SectionHeader>
-        <p class="text-xs text-base-content/55">{{ $t("char-build.extra_mastery_desc") }}</p>
+        <p class="text-xs text-base-content/55">{{ t("char-build.extra_mastery_desc") }}</p>
         <div v-if="options.length" class="grid grid-cols-4 gap-2">
             <button
                 v-for="item in options"
@@ -58,11 +61,11 @@ function toggle(item: string): void {
                 @click="toggle(item)"
             >
                 <div class="size-9 shrink-0 bg-current" :style="{ mask: `url(${LeveledWeapon.typeUrl(item)}) no-repeat center/contain` }" />
-                <span class="text-xs">{{ $t(item) }}</span>
+                <span class="text-xs">{{ t(item) }}</span>
             </button>
         </div>
         <p v-else class="rounded-xs border border-dashed border-base-content/15 px-3 py-2.5 text-xs text-base-content/50">
-            {{ charId > 0 ? $t("transcend-build.extra_mastery_none") : $t("char-build.select_character") }}
+            {{ charId > 0 ? t("transcend-build.extra_mastery_none") : t("char-build.select_character") }}
         </p>
     </div>
 </template>

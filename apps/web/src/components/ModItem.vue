@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { CharBuild, LeveledMod } from "@/data"
 import { format100r } from "@/util"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 /**
  * 根据品质返回右上角斜切楔形的背景色，用于区分稀有度。
@@ -226,7 +229,7 @@ function handleMouseUp(event: MouseEvent) {
                 </span>
                 <!-- 名称 / 等级 / 耐受共用一条基线，避免不同字体（等宽等级）在 flex 居中时上下错位 -->
                 <span class="flex min-w-0 items-baseline gap-1.5">
-                    <span class="min-w-0 truncate text-[0.9em] font-semibold leading-none text-base-content/80">{{ $t(mod.名称) }}</span>
+                    <span class="min-w-0 truncate text-[0.9em] font-semibold leading-none text-base-content/80">{{ t(mod.名称) }}</span>
                     <span v-if="!nolv" class="shrink-0 font-mono text-[0.85em] leading-none tabular-nums text-base-content/50">Lv.{{ mod.等级 }}</span>
                     <span
                         class="shrink-0 whitespace-nowrap text-[0.85em] leading-none tabular-nums"
@@ -244,7 +247,7 @@ function handleMouseUp(event: MouseEvent) {
         <!-- 空槽位：虚线占位 -->
         <span v-else class="flex min-w-0 items-center gap-1 text-base-content/40 transition-colors duration-200 group-hover/mod:text-primary/80">
             <Icon icon="ri:add-line" :style="{ width: `${barMetrics.icon}px`, height: `${barMetrics.icon}px` }" class="shrink-0" />
-            <span class="truncate text-[0.9em] leading-none">{{ $t("char-build.simple_aura") }}</span>
+            <span class="truncate text-[0.9em] leading-none">{{ t("char-build.simple_aura") }}</span>
         </span>
     </div>
     <!-- 方形卡片：固定高度（aspect-square），底部信息半透明叠加，hover 无位移动画，避免闪烁 -->
@@ -276,7 +279,7 @@ function handleMouseUp(event: MouseEvent) {
                     <!-- 名称 -->
                     <div class="flex items-center gap-1 text-sm leading-tight font-bold text-base-content/80">
                         <Icon v-if="selected" icon="ri:checkbox-circle-fill" class="shrink-0 text-primary" />
-                        <span class="truncate">{{ $t(mod.名称) }}</span>
+                        <span class="truncate">{{ t(mod.名称) }}</span>
                     </div>
                     <!-- 状态行：固定高度 -->
                     <div class="relative h-6 text-xs leading-8 text-base-content/80">
@@ -289,7 +292,7 @@ function handleMouseUp(event: MouseEvent) {
                             "
                         >
                             <span class="truncate">
-                                {{ control && selected === false && !nolv ? $t("未拥有") : `Lv.${mod.等级}` }}
+                                {{ control && selected === false && !nolv ? t("未拥有") : `Lv.${mod.等级}` }}
                             </span>
                             <span v-if="income" class="shrink-0">{{ format100r(income, 1) }}</span>
                             <span v-if="count" class="shrink-0">×{{ count }}</span>
@@ -351,7 +354,7 @@ function handleMouseUp(event: MouseEvent) {
             v-if="mod && !noremove"
             type="button"
             class="group/rm absolute -top-3 -right-3 z-30 h-14 w-14 cursor-pointer"
-            :title="$t('common.delete')"
+            :title="t('common.delete')"
             @click.stop="emit('removeMod')"
         >
             <!-- hover 时右上角变红（覆盖稀有度楔形） -->

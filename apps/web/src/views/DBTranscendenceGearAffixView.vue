@@ -159,36 +159,36 @@ const selectedAffixIndex = computed(() => {
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-transcendence.gear.search_affix')"
+                            :placeholder="t('db-transcendence.gear.search_affix')"
                             :count="filteredAffixes.length"
                         />
                         <div class="mt-3 flex flex-wrap gap-1.5">
                             <FilterSelect
                                 v-model="planFilter"
                                 :options="planOptions"
-                                :label="$t('db-transcendence.gear.filter_plan')"
+                                :label="t('db-transcendence.gear.filter_plan')"
                                 :clear-value="0"
-                                :clear-title="$t('common.clear')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="poolFilter"
                                 :options="poolOptions"
-                                :label="$t('db-transcendence.gear.filter_pool')"
+                                :label="t('db-transcendence.gear.filter_pool')"
                                 :clear-value="0"
-                                :clear-title="$t('common.clear')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="slotFilter"
                                 :options="slotOptions"
-                                :label="$t('db-transcendence.gear.filter_slot')"
+                                :label="t('db-transcendence.gear.filter_slot')"
                                 :clear-value="0"
-                                :clear-title="$t('common.clear')"
+                                :clear-title="t('common.clear')"
                             />
                         </div>
                     </div>
 
                     <div v-if="!filteredAffixes.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
-                        {{ $t("db-transcendence.gear.no_match") }}
+                        {{ t("db-transcendence.gear.no_match") }}
                     </div>
                     <VirtualList
                         v-else
@@ -219,13 +219,13 @@ const selectedAffixIndex = computed(() => {
                                         :class="{ 'text-primary': selectedAffixId === affix.id }"
                                         @click.stop="selectedAffixId = affix.id"
                                     >
-                                        {{ cleanGameMarkup(summaryOf(affix)) || $t(getPlanLabelKey(affix.plan)) }}
+                                        {{ cleanGameMarkup(summaryOf(affix)) || t(getPlanLabelKey(affix.plan)) }}
                                     </button>
                                     <span class="shrink-0 rounded-xs border border-primary/30 px-1 text-[0.625em] leading-4 text-primary/80">
-                                        {{ $t(getPlanLabelKey(affix.plan)) }}
+                                        {{ t(getPlanLabelKey(affix.plan)) }}
                                     </span>
                                     <span class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/45">
-                                        {{ affix.pool ? $t(getPoolLabelKey(affix.pool)) : "—" }}
+                                        {{ affix.pool ? t(getPoolLabelKey(affix.pool)) : "—" }}
                                     </span>
                                     <span class="ml-auto shrink-0"><CopyID :id="affix.id" /></span>
                                 </div>
@@ -234,25 +234,25 @@ const selectedAffixIndex = computed(() => {
                                         v-if="hasTierRange(affix)"
                                         class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/40"
                                     >
-                                        {{ $t("db-transcendence.gear.all_tiers") }}
+                                        {{ t("db-transcendence.gear.all_tiers") }}
                                     </span>
                                     <span
                                         v-if="modeledBadgeOf(affix) === 'partial'"
                                         class="shrink-0 rounded-xs border border-warning/30 px-1 text-[0.625em] leading-4 text-warning/70"
-                                        :title="$t('db-transcendence.gear.modeled_tag')"
+                                        :title="t('db-transcendence.gear.modeled_tag')"
                                     >
-                                        {{ $t("db-transcendence.gear.mapping_handwritten") }}
+                                        {{ t("db-transcendence.gear.mapping_handwritten") }}
                                     </span>
                                     <span
                                         v-else-if="modeledBadgeOf(affix) === 'exact'"
                                         class="shrink-0 rounded-xs border border-success/30 px-1 text-[0.625em] leading-4 text-success/70"
                                     >
-                                        {{ $t("db-transcendence.gear.modeled_exact") }}
+                                        {{ t("db-transcendence.gear.modeled_exact") }}
                                     </span>
                                     <span v-if="valueHintOf(affix)" class="truncate">{{ valueHintOf(affix) }}</span>
                                 </p>
                                 <p class="mt-1 text-[0.625em] text-base-content/35">
-                                    {{ $t("db-transcendence.gear.roll_short", { max: affix.totalValueLevel }) }} · {{ $t("db-transcendence.gear.slot_count", { count: getAffixSlotIds(affix).length }) }}
+                                    {{ t("db-transcendence.gear.roll_short", { max: affix.totalValueLevel }) }} · {{ t("db-transcendence.gear.slot_count", { count: getAffixSlotIds(affix).length }) }}
                                 </p>
                             </div>
                         </article>
@@ -260,11 +260,11 @@ const selectedAffixIndex = computed(() => {
 
                     <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredAffixes.length }}</b>
-                            {{ $t("db-transcendence.gear.affix_count") }}
+                            {{ t("db-transcendence.gear.affix_count") }}
                         </p>
-                        <p v-if="!selectedAffix" class="text-[0.6875em] text-base-content/40">{{ $t("db-transcendence.gear.select_hint") }}</p>
+                        <p v-if="!selectedAffix" class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.gear.select_hint") }}</p>
                     </div>
                 </div>
             </template>

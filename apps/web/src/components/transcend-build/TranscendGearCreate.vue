@@ -764,8 +764,8 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
             <div class="space-y-4">
                 <section class="space-y-2" data-create-section="rarity">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.gear_rarity") }}</span>
-                        <span class="text-[0.625em] text-base-content/40">{{ $t("transcend-build.gear_rarity_note") }}</span>
+                        <span class="text-xs font-semibold text-base-content/80">{{ t("transcend-build.gear_rarity") }}</span>
+                        <span class="text-[0.625em] text-base-content/40">{{ t("transcend-build.gear_rarity_note") }}</span>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button
@@ -784,23 +784,23 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                         >
                             <span :class="getShowRarityClass(getGearRarity(id)?.showRarityId ?? 1)" />
                             <span class="text-[0.6875em] text-base-content/75">{{ gt(getGearRarity(id)?.name) }}</span>
-                            <span class="font-mono text-[0.625em] text-base-content/40">{{ $t("transcend-build.gear_affix_count_short", { count: getGearRarityAffixCount(id) }) }}</span>
+                            <span class="font-mono text-[0.625em] text-base-content/40">{{ t("transcend-build.gear_affix_count_short", { count: getGearRarityAffixCount(id) }) }}</span>
                         </button>
                     </div>
                     <p v-if="rarityId === TRANSCEND_UNIQUE_RARITY_ID && !canUseUniqueRarity(slotType)" class="text-[0.625em] text-warning/80">
-                        {{ $t("transcend-build.gear_no_unique_for_slot") }}
+                        {{ t("transcend-build.gear_no_unique_for_slot") }}
                     </p>
                 </section>
 
                 <section class="flex flex-wrap items-center gap-2" data-create-section="slot">
-                    <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.gear_slot_label") }}</span>
+                    <span class="text-xs font-semibold text-base-content/80">{{ t("transcend-build.gear_slot_label") }}</span>
                     <span class="border border-base-content/20 px-1.5 py-0.5 text-[0.6875em] text-base-content/70">{{ gt(slot?.name) }}</span>
-                    <span class="text-[0.625em] text-base-content/40">{{ $t("transcend-build.gear_slot_locked") }}</span>
-                    <span class="ml-auto text-[0.625em] text-base-content/40">{{ $t("transcend-build.gear_strength") }} · 1–{{ TRANSCEND_EQUIP_BASE_SCORE_MAX }}</span>
+                    <span class="text-[0.625em] text-base-content/40">{{ t("transcend-build.gear_slot_locked") }}</span>
+                    <span class="ml-auto text-[0.625em] text-base-content/40">{{ t("transcend-build.gear_strength") }} · 1–{{ TRANSCEND_EQUIP_BASE_SCORE_MAX }}</span>
                 </section>
 
                 <section class="space-y-2" data-create-section="subject">
-                    <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.gear_subject") }}</span>
+                    <span class="text-xs font-semibold text-base-content/80">{{ t("transcend-build.gear_subject") }}</span>
                     <template v-if="isUnique">
                         <div v-if="uniqueOptions.length" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                             <button
@@ -821,16 +821,16 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                                 </ImageFallback>
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate text-xs font-medium text-base-content/85">{{ gt(equip.name) }}</span>
-                                    <span class="mt-0.5 block text-[0.625em] text-base-content/40">{{ $t("transcend-build.gear_kind_unique") }}</span>
+                                    <span class="mt-0.5 block text-[0.625em] text-base-content/40">{{ t("transcend-build.gear_kind_unique") }}</span>
                                 </span>
                                 <Icon v-if="uniqueId === equip.id" icon="ri:checkbox-circle-fill" class="size-4 shrink-0 text-warning" />
                             </button>
                         </div>
-                        <p v-else class="text-[0.6875em] text-base-content/40">{{ $t("transcend-build.gear_no_unique_for_slot") }}</p>
+                        <p v-else class="text-[0.6875em] text-base-content/40">{{ t("transcend-build.gear_no_unique_for_slot") }}</p>
                         <div v-if="uniqueAffix" class="space-y-1 rounded-xs border border-warning/30 bg-warning/5 p-2.5" data-create-unique-affix>
                             <TranscendGearAffixRow v-if="uniqueEditorLine" :line="uniqueEditorLine" :slot-id="slotId" :char-id="rowCharId" :show-roll="false" class="min-w-0" />
                         </div>
-                        <p v-else-if="!uniqueId" class="text-[0.625em] text-warning/80">{{ $t("transcend-build.gear_unique_required") }}</p>
+                        <p v-else-if="!uniqueId" class="text-[0.625em] text-warning/80">{{ t("transcend-build.gear_unique_required") }}</p>
                     </template>
                     <template v-else>
                         <div class="grid gap-2 sm:grid-cols-3">
@@ -857,17 +857,17 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                                 <Icon v-if="iconId === base.id" icon="ri:checkbox-circle-fill" class="size-4 shrink-0 text-primary" />
                             </button>
                         </div>
-                        <p v-if="!baseOptions.length" class="text-[0.6875em] text-base-content/40">{{ $t("transcend-build.gear_no_base_names") }}</p>
+                        <p v-if="!baseOptions.length" class="text-[0.6875em] text-base-content/40">{{ t("transcend-build.gear_no_base_names") }}</p>
                     </template>
                     <div class="flex items-center gap-2 text-[0.6875em] text-base-content/55">
-                        <span class="text-base-content/40">{{ $t("transcend-build.gear_name_preview") }}</span>
+                        <span class="text-base-content/40">{{ t("transcend-build.gear_name_preview") }}</span>
                         <span class="font-medium text-base-content/80" data-name-preview="true">{{ isUnique ? gt(uniqueEquip?.name) : normalNamePreview }}</span>
                     </div>
                 </section>
 
                 <section class="space-y-2" data-create-section="strength">
                     <div class="flex items-center gap-2">
-                        <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.gear_strength") }}</span>
+                        <span class="text-xs font-semibold text-base-content/80">{{ t("transcend-build.gear_strength") }}</span>
                         <b class="font-orbitron text-base font-semibold text-primary">{{ strength || "—" }}</b>
                     </div>
                     <input
@@ -884,10 +884,10 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
 
                 <section v-if="maxInlay > 0" class="space-y-2" data-create-section="sockets">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.craft_initial_sockets") }}</span>
+                        <span class="text-xs font-semibold text-base-content/80">{{ t("transcend-build.craft_initial_sockets") }}</span>
                         <b class="font-orbitron text-base font-semibold text-primary" :data-create-socket-count="socketCount">{{ socketCount }} / {{ maxInlay }}</b>
                         <span class="text-[0.625em] text-base-content/45">
-                            {{ $t("transcend-build.gear_socket_used") }} {{ sockets.length }}
+                            {{ t("transcend-build.gear_socket_used") }} {{ sockets.length }}
                         </span>
                     </div>
                     <div class="flex flex-wrap gap-1.5" data-create-socket-cards>
@@ -930,20 +930,20 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                             </span>
                         </button>
                     </div>
-                    <p class="text-[0.625em] leading-relaxed text-base-content/40">{{ $t("transcend-build.craft_initial_sockets_pick") }}</p>
-                    <p class="text-[0.625em] leading-relaxed text-base-content/40">{{ $t("transcend-build.craft_initial_sockets_note") }}</p>
+                    <p class="text-[0.625em] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_initial_sockets_pick") }}</p>
+                    <p class="text-[0.625em] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_initial_sockets_note") }}</p>
                 </section>
 
                 <section class="space-y-2" data-create-section="affixes">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.gear_affixes") }}</span>
-                        <span class="text-[0.625em] text-base-content/45">{{ $t("transcend-build.gear_random_affix_count", { current: randomOnlyAffixes.length, max: maxRandom }) }}</span>
+                        <span class="text-xs font-semibold text-base-content/80">{{ t("transcend-build.gear_affixes") }}</span>
+                        <span class="text-[0.625em] text-base-content/45">{{ t("transcend-build.gear_random_affix_count", { current: randomOnlyAffixes.length, max: maxRandom }) }}</span>
                     </div>
 
                     <div v-if="baseAffixLine" class="rounded-xs border border-base-content/12 bg-base-100/50 p-2" data-create-base-affix>
                         <TranscendGearAffixRow :line="baseAffixLine" :char-id="rowCharId" :show-roll="false" />
                     </div>
-                    <p v-else class="text-[0.6875em] text-warning/80">{{ $t("transcend-build.gear_base_affix_missing") }}</p>
+                    <p v-else class="text-[0.6875em] text-warning/80">{{ t("transcend-build.gear_base_affix_missing") }}</p>
 
                     <div
                         v-for="roll in randomOnlyAffixes"
@@ -965,9 +965,9 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                                 class="min-w-0 flex-1"
                                 :model-value="roll.affixId"
                                 :options="affixOptionsFor(roll)"
-                                :label="$t('transcend-build.gear_affix_pick')"
+                                :label="t('transcend-build.gear_affix_pick')"
                                 :clear-value="0"
-                                :clear-title="$t('transcend-build.gear_remove')"
+                                :clear-title="t('transcend-build.gear_remove')"
                                 data-random-affix-select
                                 @update:model-value="value => replaceRandomAffix(roll, value)"
                             />
@@ -975,7 +975,7 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                         </div>
                         <template v-if="roll.source !== 'enchant' && getAffixById(roll.affixId)">
                             <label class="flex items-center gap-2 text-[0.625em] text-base-content/45">
-                                <span class="shrink-0">{{ $t("transcend-build.gear_roll") }} {{ rollRange(roll).min }}–{{ rollRange(roll).max }}</span>
+                                <span class="shrink-0">{{ t("transcend-build.gear_roll") }} {{ rollRange(roll).min }}–{{ rollRange(roll).max }}</span>
                                 <input
                                     :value="roll.rollLevel"
                                     type="range"
@@ -997,12 +997,12 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                                         :data-ancient-affix-id="roll.affixId"
                                         @change="updateRandomAffix(roll, { ancient: ($event.target as HTMLInputElement).checked })"
                                     />
-                                    {{ $t("transcend-build.gear_ancient") }}
+                                    {{ t("transcend-build.gear_ancient") }}
                                 </label>
                                 <label
                                     v-if="canSetFinalMasterwork(roll.affixId)"
                                     class="inline-flex items-center gap-1 text-[0.6875em] text-base-content/65"
-                                    :title="masterworkLevel < masterworkMax ? $t('transcend-build.craft_gate_masterwork_required') : undefined"
+                                    :title="masterworkLevel < masterworkMax ? t('transcend-build.craft_gate_masterwork_required') : undefined"
                                 >
                                     <input
                                         type="checkbox"
@@ -1012,9 +1012,9 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                                         :data-final-masterwork-affix-id="roll.affixId"
                                         @change="setFinalMasterwork(roll.affixId, ($event.target as HTMLInputElement).checked)"
                                     />
-                                    {{ $t("transcend-build.craft_final_masterwork") }}
+                                    {{ t("transcend-build.craft_final_masterwork") }}
                                 </label>
-                                <span v-if="roll.ancient" class="text-warning/80">{{ $t("transcend-build.gear_ancient_roll_ignored") }}</span>
+                                <span v-if="roll.ancient" class="text-warning/80">{{ t("transcend-build.gear_ancient_roll_ignored") }}</span>
                             </div>
                         </template>
                     </div>
@@ -1024,33 +1024,33 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                         class="rounded-xs border border-warning/30 bg-warning/5 px-2 py-1 text-[0.625em] leading-relaxed text-warning/80"
                         :class="{ 'opacity-60': !hasAncient }"
                     >
-                        {{ $t("transcend-build.gear_ancient_warning") }}
+                        {{ t("transcend-build.gear_ancient_warning") }}
                     </p>
 
                     <div v-if="maxRandom > 0" class="space-y-1.5 border-t border-base-content/10 pt-2" data-create-affix-add>
-                        <span class="block text-[0.6875em] font-medium text-base-content/60">{{ $t("transcend-build.gear_affix_add") }}</span>
+                        <span class="block text-[0.6875em] font-medium text-base-content/60">{{ t("transcend-build.gear_affix_add") }}</span>
                         <SearchSelect
                             v-if="randomOnlyAffixes.length < maxRandom"
                             :model-value="newAffixId"
                             :options="addAffixOptions"
-                            :label="$t('transcend-build.gear_affix_add')"
+                            :label="t('transcend-build.gear_affix_add')"
                             :clear-value="0"
                             data-affix-add-select
                             @update:model-value="addAffix"
                         />
-                        <p v-else class="text-[0.625em] text-base-content/40">{{ $t("transcend-build.gear_affix_full") }}</p>
+                        <p v-else class="text-[0.625em] text-base-content/40">{{ t("transcend-build.gear_affix_full") }}</p>
                         <p v-if="!addAffixOptions.length && randomOnlyAffixes.length < maxRandom" class="text-[0.625em] text-base-content/35">
-                            {{ $t("transcend-build.gear_no_affix_candidates") }}
+                            {{ t("transcend-build.gear_no_affix_candidates") }}
                         </p>
                     </div>
-                    <p v-else class="text-[0.625em] text-base-content/40">{{ $t("transcend-build.gear_rarity_no_random") }}</p>
+                    <p v-else class="text-[0.625em] text-base-content/40">{{ t("transcend-build.gear_rarity_no_random") }}</p>
 
                     <div v-if="showGainReference" class="space-y-1.5 border-t border-base-content/10 pt-2" data-gain-reference>
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-[0.6875em] font-medium text-base-content/60">{{ $t("transcend-build.gear_gain_reference") }}</span>
-                            <span v-if="gainLoading" class="text-[0.625em] text-base-content/40" data-gain-reference-loading>{{ $t("transcend-build.gear_income_loading") }}</span>
+                            <span class="text-[0.6875em] font-medium text-base-content/60">{{ t("transcend-build.gear_gain_reference") }}</span>
+                            <span v-if="gainLoading" class="text-[0.625em] text-base-content/40" data-gain-reference-loading>{{ t("transcend-build.gear_income_loading") }}</span>
                         </div>
-                        <p class="text-[0.625em] leading-relaxed text-base-content/40">{{ $t("transcend-build.gear_gain_reference_note") }}</p>
+                        <p class="text-[0.625em] leading-relaxed text-base-content/40">{{ t("transcend-build.gear_gain_reference_note") }}</p>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5" data-gain-reference-random>
                             <FullTooltip v-for="row in visibleRandomGainRows" :key="row.key" side="top">
                                 <button
@@ -1082,7 +1082,7 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                                 @click="showCollapsedGains = !showCollapsedGains"
                             >
                                 <Icon :icon="showCollapsedGains ? 'ri:arrow-up-s-line' : 'ri:arrow-down-s-line'" class="size-3.5" />
-                                {{ $t("transcend-build.gear_gain_collapsed", { count: collapsedRandomGainRows.length }) }}
+                                {{ t("transcend-build.gear_gain_collapsed", { count: collapsedRandomGainRows.length }) }}
                             </button>
                             <div v-if="showCollapsedGains" class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5" data-gain-collapsed>
                                 <FullTooltip v-for="row in collapsedRandomGainRows" :key="row.key" side="top">
@@ -1127,19 +1127,19 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
 
         <aside class="flex h-[calc(92vh-11rem)] min-h-0 flex-col gap-2 border-t border-base-content/10 pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-3" data-create-preview>
             <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.gear_final_preview") }}</span>
+                <span class="text-xs font-semibold text-base-content/80">{{ t("transcend-build.gear_final_preview") }}</span>
             </div>
             <ScrollArea class="min-h-0 flex-1">
                 <div class="space-y-2 pr-1">
                     <TranscendGearItemCard :item="previewItem" :slot-id="slotId" :char-id="rowCharId" bare preview :affix-income-source="affixIncomeSource" />
-                    <p v-if="strength <= 0" class="text-[0.625em] text-warning/80">{{ $t("transcend-build.gear_strength_required") }}</p>
-                    <p v-if="rarityId <= 0" class="text-[0.625em] text-warning/80">{{ $t("transcend-build.gear_rarity_required") }}</p>
-                    <p v-if="disabled" class="text-[0.625em] text-warning/80">{{ $t("transcend-build.gear_data_missing") }}</p>
-                    <p class="text-[0.625em] leading-relaxed text-base-content/35">{{ $t("transcend-build.gear_generate_group_note") }}</p>
+                    <p v-if="strength <= 0" class="text-[0.625em] text-warning/80">{{ t("transcend-build.gear_strength_required") }}</p>
+                    <p v-if="rarityId <= 0" class="text-[0.625em] text-warning/80">{{ t("transcend-build.gear_rarity_required") }}</p>
+                    <p v-if="disabled" class="text-[0.625em] text-warning/80">{{ t("transcend-build.gear_data_missing") }}</p>
+                    <p class="text-[0.625em] leading-relaxed text-base-content/35">{{ t("transcend-build.gear_generate_group_note") }}</p>
                 </div>
             </ScrollArea>
             <button type="button" class="btn btn-primary w-full" :disabled="!canSubmit" data-create-submit @click="submit">
-                {{ isEdit ? $t("transcend-build.gear_save_changes") : $t("transcend-build.gear_add_equip") }}
+                {{ isEdit ? t("transcend-build.gear_save_changes") : t("transcend-build.gear_add_equip") }}
             </button>
         </aside>
     </div>

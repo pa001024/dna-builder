@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Handle, Position } from "@vue-flow/core"
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import ExprInput from "@/components/ExprInput.vue"
 import { CharBuild } from "@/data/CharBuild"
@@ -9,6 +10,8 @@ import { copyText, formatExpressionValue, pasteText } from "@/util"
 import { formatCustomVariablesClipboardText, parseCustomVariablesClipboardText } from "@/utils/custom-variable-clipboard"
 import { customVariableVectorPortId, PORT_META, PortType } from "@/utils/nodeEditorPorts"
 import BaseNode from "./BaseNode.vue"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     id: string
@@ -186,7 +189,7 @@ async function pasteVariables() {
                         <button
                             type="button"
                             class="grid size-5 shrink-0 cursor-pointer place-items-center text-base-content/40 transition-colors duration-150 hover:bg-red-500/10 hover:text-red-400 active:scale-[0.95]"
-                            :title="$t('common.delete')"
+                            :title="t('common.delete')"
                             @click="removeVariable(index)"
                         >
                             <Icon icon="codicon:chrome-close" class="size-3" />

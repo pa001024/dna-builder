@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { LeveledMonster, monsterData } from "@/data"
@@ -6,6 +7,8 @@ import type { Monster } from "@/data/d/monster.data"
 import { formatBigNumber } from "@/util"
 import { getMonsterType } from "@/utils/monster-utils"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     selectedId?: number
@@ -120,7 +123,7 @@ function selectMonster(monster: Monster) {
                             <input
                                 v-model="searchQuery"
                                 type="text"
-                                :placeholder="$t('db-monster-list.search_placeholder')"
+                                :placeholder="t('db-monster-list.search_placeholder')"
                                 class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-7 pr-12 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                             />
                             <span
@@ -144,7 +147,7 @@ function selectMonster(monster: Monster) {
                                     "
                                     @click="activeTab = tab.key"
                                 >
-                                    {{ $t(tab.label) }}
+                                    {{ t(tab.label) }}
                                 </button>
                             </div>
                         </ScrollArea>
@@ -154,7 +157,7 @@ function selectMonster(monster: Monster) {
                 <main class="flex-1 py-6 md:py-8">
                     <div v-if="filteredMonsters.length === 0" class="flex flex-col items-center justify-center py-24 text-base-content/50">
                         <Icon icon="ri:emotion-sad-line" class="mb-5 h-14 w-14 opacity-40" />
-                        <p class="text-base">{{ $t("common.no_data") }}</p>
+                        <p class="text-base">{{ t("common.no_data") }}</p>
                     </div>
 
                     <div
@@ -186,7 +189,7 @@ function selectMonster(monster: Monster) {
                                     class="absolute left-1.5 top-1.5 rounded-xs px-1.5 py-0.5 text-[0.625em] font-medium text-primary-content"
                                     :class="getTypeStyle(getMonsterTab(monster)).color"
                                 >
-                                    {{ $t(getTypeStyle(getMonsterTab(monster)).key) }}
+                                    {{ t(getTypeStyle(getMonsterTab(monster)).key) }}
                                 </span>
                                 <span
                                     v-if="level"
@@ -203,20 +206,20 @@ function selectMonster(monster: Monster) {
                                     {{ gt(monster.n) }}
                                 </h3>
                                 <div class="mt-auto grid grid-cols-3 gap-1 border-t border-base-content/10 pt-1.5">
-                                    <div class="flex min-w-0 flex-col gap-0.5" :title="$t('生命')">
-                                        <span class="truncate text-[0.625em] text-base-content/50">{{ $t("生命") }}</span>
+                                    <div class="flex min-w-0 flex-col gap-0.5" :title="t('生命')">
+                                        <span class="truncate text-[0.625em] text-base-content/50">{{ t("生命") }}</span>
                                         <span class="truncate font-orbitron text-[0.6875em] font-semibold tabular-nums text-error">
                                             {{ formatBigNumber(getDisplayStats(monster).hp, 0) }}
                                         </span>
                                     </div>
-                                    <div class="flex min-w-0 flex-col gap-0.5" :title="$t('护盾')">
-                                        <span class="truncate text-[0.625em] text-base-content/50">{{ $t("护盾") }}</span>
+                                    <div class="flex min-w-0 flex-col gap-0.5" :title="t('护盾')">
+                                        <span class="truncate text-[0.625em] text-base-content/50">{{ t("护盾") }}</span>
                                         <span class="truncate font-orbitron text-[0.6875em] font-semibold tabular-nums text-info">
                                             {{ formatBigNumber(getDisplayStats(monster).es, 0) }}
                                         </span>
                                     </div>
-                                    <div class="flex min-w-0 flex-col gap-0.5" :title="$t('防御')">
-                                        <span class="truncate text-[0.625em] text-base-content/50">{{ $t("防御") }}</span>
+                                    <div class="flex min-w-0 flex-col gap-0.5" :title="t('防御')">
+                                        <span class="truncate text-[0.625em] text-base-content/50">{{ t("防御") }}</span>
                                         <span class="truncate font-orbitron text-[0.6875em] font-semibold tabular-nums text-success">
                                             {{ formatBigNumber(getDisplayStats(monster).def) }}
                                         </span>
@@ -239,13 +242,13 @@ function selectMonster(monster: Monster) {
                         >
                             {{ filteredMonsters.length }}
                         </span>
-                        <span class="text-xs text-base-content/45">{{ $t("monster-list.title") }}</span>
+                        <span class="text-xs text-base-content/45">{{ t("monster-list.title") }}</span>
                     </div>
                     <span
                         v-if="activeTab !== 'all'"
                         class="border border-primary/60 px-2 py-[0.15rem] text-[0.625em] tracking-[0.2em] text-primary"
                     >
-                        {{ $t(getTypeStyle(activeTab).key) }}
+                        {{ t(getTypeStyle(activeTab).key) }}
                     </span>
                 </footer>
             </div>

@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
 import { type Music, type MusicScore, musicData, musicScoreData } from "@/data/d/music.data"
 import { formatSequenceNumber, getMusicAlbumPosition } from "@/utils/music-album"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 interface MusicScoreGroup {
     score: MusicScore
@@ -97,7 +100,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-music-list.search_placeholder')"
+                            :placeholder="t('db-music-list.search_placeholder')"
                             :count="filteredTrackCount"
                         />
                     </div>
@@ -111,7 +114,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
                             >
                                 <Icon icon="ri:file-music-line" class="mb-4 h-12 w-12 opacity-40" />
-                                <p class="text-sm">{{ $t("db-music-list.no_match") }}</p>
+                                <p class="text-sm">{{ t("db-music-list.no_match") }}</p>
                             </div>
 
                             <div v-else class="space-y-5">
@@ -127,7 +130,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                         >
                                             <img
                                                 :src="`/imgs/music/${group.score.icon}.webp`"
-                                                :alt="$t(group.score.name)"
+                                                :alt="t(group.score.name)"
                                                 class="h-full w-full object-cover"
                                             />
                                         </div>
@@ -143,7 +146,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                                     class="min-w-0 truncate text-sm font-semibold transition-colors duration-200"
                                                     :class="isGroupActive(group) ? 'text-primary' : 'text-base-content'"
                                                 >
-                                                    {{ $t(group.score.name) }}
+                                                    {{ t(group.score.name) }}
                                                 </h3>
                                                 <!-- CopyID 是 fragment 根，布局类需外包一层 -->
                                                 <span class="ml-auto shrink-0">
@@ -198,7 +201,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                                 class="mt-0.5 block text-sm font-medium leading-tight wrap-break-word transition-colors duration-200"
                                                 :class="selectedSheetId === sheet.id ? 'text-primary' : 'text-base-content/85'"
                                             >
-                                                {{ $t(sheet.name) }}
+                                                {{ t(sheet.name) }}
                                             </span>
                                         </button>
                                     </div>
@@ -210,14 +213,14 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredTrackCount }}</b>
-                            {{ $t("db-music-list.track_count") }}
+                            {{ t("db-music-list.track_count") }}
                             <span class="mx-1.5 text-base-content/20" aria-hidden="true">·</span>
                             <b class="font-orbitron text-sm font-semibold text-base-content/70 tabular-nums">{{
                                 filteredScoreGroups.length
                             }}</b>
-                            {{ $t("db-music-list.album_count") }}
+                            {{ t("db-music-list.album_count") }}
                         </p>
                     </div>
                 </div>

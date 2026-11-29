@@ -1,5 +1,8 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { useGameText } from "@/composables/useGameText"
+
+const { t } = useTranslation()
 
 type AchievementItem = typeof import("@/data/d/achievement.data").default[number]
 
@@ -56,7 +59,7 @@ function getQualityIcon(quality: number): string {
                             :to="`/db/achievement/${achievement.id}`"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(achievement.名称) }}
+                            {{ t(achievement.名称) }}
                         </SRouterLink>
                         <CopyID :id="achievement.id" />
                     </div>
@@ -64,7 +67,7 @@ function getQualityIcon(quality: number): string {
                 <img
                     v-if="achievement.品质"
                     :src="`/imgs/webp/Icon_Achievement_${getQualityIcon(achievement.品质)}.webp`"
-                    :alt="$t('common.quality')"
+                    :alt="t('common.quality')"
                     class="size-8 shrink-0 sm:size-10"
                 />
             </div>
@@ -72,26 +75,26 @@ function getQualityIcon(quality: number): string {
 
         <!-- 基本信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="BASIC" :title="$t('achievement-detail.basicInfo')" />
+            <SectionHeader no-animate compact kicker="BASIC" :title="t('achievement-detail.basicInfo')" />
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="shrink-0 text-xs text-base-content/60">{{ $t("achievement-detail.name") }}</span>
-                    <span class="truncate text-sm font-medium">{{ $t(achievement.名称) }}</span>
+                    <span class="shrink-0 text-xs text-base-content/60">{{ t("achievement-detail.name") }}</span>
+                    <span class="truncate text-sm font-medium">{{ t(achievement.名称) }}</span>
                 </div>
                 <div class="flex items-start justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="shrink-0 pt-0.5 text-xs text-base-content/60">{{ $t("achievement-detail.desc") }}</span>
-                    <span class="text-right text-sm leading-relaxed">{{ $t(achievement.描述) }}</span>
+                    <span class="shrink-0 pt-0.5 text-xs text-base-content/60">{{ t("achievement-detail.desc") }}</span>
+                    <span class="text-right text-sm leading-relaxed">{{ t(achievement.描述) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="shrink-0 text-xs text-base-content/60">{{ $t("achievement-detail.category") }}</span>
-                    <span class="truncate text-sm font-medium">{{ $t(achievement.分类) }}</span>
+                    <span class="shrink-0 text-xs text-base-content/60">{{ t("achievement-detail.category") }}</span>
+                    <span class="truncate text-sm font-medium">{{ t(achievement.分类) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="shrink-0 text-xs text-base-content/60">{{ $t("achievement-detail.version") }}</span>
+                    <span class="shrink-0 text-xs text-base-content/60">{{ t("achievement-detail.version") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ achievement.版本 }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="shrink-0 text-xs text-base-content/60">{{ $t("achievement-detail.quality") }}</span>
+                    <span class="shrink-0 text-xs text-base-content/60">{{ t("achievement-detail.quality") }}</span>
                     <span class="shrink-0 text-sm font-medium">{{ gt(getQualityLabel(achievement.品质)) }}</span>
                 </div>
             </div>
@@ -99,7 +102,7 @@ function getQualityIcon(quality: number): string {
 
         <!-- 奖励 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="REWARD" :title="$t('achievement-detail.reward')" />
+            <SectionHeader no-animate compact kicker="REWARD" :title="t('achievement-detail.reward')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                 <ResourceCostItem v-for="(value, key) in achievement.奖励" :name="key" :value="value!" :key="key" />
             </div>

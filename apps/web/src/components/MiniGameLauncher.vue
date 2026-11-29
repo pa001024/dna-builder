@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import * as dialog from "@tauri-apps/plugin-dialog"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { useRouter } from "vue-router"
 import { pathExists } from "@/api/app"
 import { useGameStore } from "@/store/game"
 import { useGameUpdateStore } from "@/store/gameUpdate"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 // 迷你游戏启动器：首页 header 内的紧凑启动入口（仅 app 端）
 // 状态机：checking(检测中) / no-path(未设置路径) / needs-update(需要更新) / downloading(热更下载中) / ready(就绪)
@@ -257,8 +259,8 @@ watch(() => game.path, refreshLauncherState)
         <RouterLink
             to="/game-launcher"
             class="inline-flex h-11 w-11 items-center justify-center rounded-xs text-base-content/50 transition-colors duration-150 hover:bg-base-content/10 hover:text-base-content"
-            :aria-label="$t('mini-game-launcher.open_launcher')"
-            :title="$t('game-launcher.title')"
+            :aria-label="t('mini-game-launcher.open_launcher')"
+            :title="t('game-launcher.title')"
         >
             <Icon icon="ri:more-line" class="h-5 w-5" />
         </RouterLink>

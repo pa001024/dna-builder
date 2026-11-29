@@ -102,13 +102,13 @@ function reset(): void {
 <template>
     <div class="space-y-3">
         <div v-if="!canCalculate" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-[0.6875em] leading-relaxed text-base-content/55">
-            {{ $t("db-transcendence.gear.calc_plan4_note") }}
+            {{ t("db-transcendence.gear.calc_plan4_note") }}
         </div>
         <template v-else>
             <div class="grid gap-3 sm:grid-cols-2">
                 <label class="space-y-1">
                     <span class="flex items-center justify-between text-[0.6875em] text-base-content/55">
-                        {{ $t("db-transcendence.gear.calc_roll_level") }}
+                        {{ t("db-transcendence.gear.calc_roll_level") }}
                         <b class="font-orbitron text-[0.6875em] font-semibold text-primary">1–{{ totalLevel }}</b>
                     </span>
                     <input v-model.number="rollLevel" type="range" min="1" :max="totalLevel" step="1" class="range range-primary range-xs w-full" />
@@ -123,7 +123,7 @@ function reset(): void {
                 </label>
                 <label class="space-y-1">
                     <span class="flex items-center justify-between text-[0.6875em] text-base-content/55">
-                        {{ $t("db-transcendence.gear.calc_masterwork_level") }}
+                        {{ t("db-transcendence.gear.calc_masterwork_level") }}
                         <b class="font-orbitron text-[0.6875em] font-semibold text-primary">0–{{ MAX_MASTERWORK }}</b>
                     </span>
                     <input v-model.number="masterworkLevel" type="range" min="0" :max="MAX_MASTERWORK" step="1" class="range range-primary range-xs w-full" />
@@ -141,7 +141,7 @@ function reset(): void {
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs" :class="affix.ancientFunc ? '' : 'cursor-not-allowed opacity-45'">
                     <input v-model="ancient" type="checkbox" class="checkbox checkbox-primary checkbox-xs" :disabled="!affix.ancientFunc" />
-                    {{ $t("db-transcendence.gear.calc_ancient") }}
+                    {{ t("db-transcendence.gear.calc_ancient") }}
                 </label>
                 <label
                     class="inline-flex cursor-pointer items-center gap-1.5 text-xs"
@@ -153,10 +153,10 @@ function reset(): void {
                         class="checkbox checkbox-primary checkbox-xs"
                         :disabled="!affix.maxAffixUpdateFunc"
                     />
-                    {{ $t("db-transcendence.gear.calc_final") }}
+                    {{ t("db-transcendence.gear.calc_final") }}
                 </label>
                 <button type="button" class="btn btn-xs ml-auto whitespace-nowrap" @click="reset">
-                    {{ $t("db-transcendence.gear.calc_reset") }}
+                    {{ t("db-transcendence.gear.calc_reset") }}
                 </button>
             </div>
 
@@ -173,12 +173,12 @@ function reset(): void {
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-xs border border-primary/40 bg-primary/10 px-2.5 py-2">
-                <span class="text-[0.6875em] font-medium text-primary">{{ $t("db-transcendence.gear.calc_final_value") }}</span>
+                <span class="text-[0.6875em] font-medium text-primary">{{ t("db-transcendence.gear.calc_final_value") }}</span>
                 <span class="font-orbitron text-lg font-bold text-primary">{{ finalText }}</span>
             </div>
 
             <p v-if="hasSkillLevelAttr" class="text-[0.6875em] leading-relaxed text-base-content/40">
-                {{ $t("db-transcendence.gear.calc_skill_clamp") }}
+                {{ t("db-transcendence.gear.calc_skill_clamp") }}
             </p>
             <p v-if="attrs.length" class="text-[0.6875em] leading-relaxed text-base-content/40">
                 {{ attrs.map(attr => gt(attr.attr)).join(" · ") }}

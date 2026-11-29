@@ -197,7 +197,7 @@ const noteKeys = [
                     <div class="mt-2 flex flex-wrap items-center gap-1.5">
                         <span v-if="slotName" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/60">{{ slotName }}</span>
                         <span v-if="positions.length" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/60">
-                            {{ $t("db-transcendence.gear.slot_positions") }} {{ positions.join(" / ") }}
+                            {{ t("db-transcendence.gear.slot_positions") }} {{ positions.join(" / ") }}
                         </span>
                     </div>
                 </div>
@@ -206,7 +206,7 @@ const noteKeys = [
 
         <!-- 强度：固定词条档位与随机词条 roll 区间共用 -->
         <section v-if="profile" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="POWER" :title="$t('db-transcendence.gear.power')">
+            <SectionHeader no-animate compact kicker="POWER" :title="t('db-transcendence.gear.power')">
                 <template #trailing>
                     <span class="font-orbitron text-base font-semibold text-primary" data-base-power-value>{{ power }}</span>
                 </template>
@@ -220,12 +220,12 @@ const noteKeys = [
                 class="range range-primary range-sm w-full"
                 data-base-power
             />
-            <p class="mt-1.5 text-[0.6875em] text-base-content/45">{{ $t("db-transcendence.gear.strength_plan2_formula") }}</p>
+            <p class="mt-1.5 text-[0.6875em] text-base-content/45">{{ t("db-transcendence.gear.strength_plan2_formula") }}</p>
         </section>
 
         <!-- 固定词条：槽位 BaseAffixId（Plan 1），恒 1 条，单值 -->
         <section v-if="baseAffix" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="FIXED" :title="$t('db-transcendence.gear.fixed_affix')" />
+            <SectionHeader no-animate compact kicker="FIXED" :title="t('db-transcendence.gear.fixed_affix')" />
             <div class="flex flex-wrap items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                 <SRouterLink
                     :to="`/db/transcendence/gear/affix?id=${baseAffix.id}`"
@@ -234,11 +234,11 @@ const noteKeys = [
                 >
                     {{ baseAffixName }}
                 </SRouterLink>
-                <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] text-primary">{{ $t("db-transcendence.gear.fixed_affix") }}</span>
+                <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] text-primary">{{ t("db-transcendence.gear.fixed_affix") }}</span>
                 <CopyID :id="baseAffix.id" compact />
                 <span class="ml-auto font-orbitron text-[0.8125em] font-semibold text-primary" data-base-fixed-value>{{ fixedValueText }}</span>
             </div>
-            <p class="mt-1.5 text-[0.6875em] text-base-content/45">{{ $t("db-transcendence.gear.fixed_affix_note") }}</p>
+            <p class="mt-1.5 text-[0.6875em] text-base-content/45">{{ t("db-transcendence.gear.fixed_affix_note") }}</p>
         </section>
 
         <!-- 词缀池：随机词缀池（实测部位表）与淬炼池（槽位池）分开展示 -->
@@ -248,10 +248,10 @@ const noteKeys = [
             class="@container rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
             :data-base-pool-section="section.key"
         >
-            <SectionHeader no-animate compact :kicker="section.kicker" :title="$t(section.titleKey)" :count="section.total" />
+            <SectionHeader no-animate compact :kicker="section.kicker" :title="t(section.titleKey)" :count="section.total" />
 
             <!-- 淬炼池按池分 tab；随机池单组不显示 tab -->
-            <div v-if="section.groups.length > 1" class="flex flex-wrap items-center gap-1.5" role="tablist" :aria-label="$t(section.titleKey)">
+            <div v-if="section.groups.length > 1" class="flex flex-wrap items-center gap-1.5" role="tablist" :aria-label="t(section.titleKey)">
                 <button
                     v-for="group in section.groups"
                     :key="group.id"
@@ -273,9 +273,9 @@ const noteKeys = [
                     <div
                         class="hidden border-b border-base-content/10 px-2.5 py-1.5 text-[0.625em] tracking-wide text-base-content/40 @md:grid @md:grid-cols-[minmax(0,1fr)_5.5rem_6rem_4.5rem] @md:gap-x-4"
                     >
-                        <span>{{ $t("db-transcendence.gear.affix_name") }}</span>
-                        <span class="text-right">{{ $t("db-transcendence.gear.roll_range") }}</span>
-                        <span class="text-right">{{ $t("db-transcendence.gear.value_range") }}</span>
+                        <span>{{ t("db-transcendence.gear.affix_name") }}</span>
+                        <span class="text-right">{{ t("db-transcendence.gear.roll_range") }}</span>
+                        <span class="text-right">{{ t("db-transcendence.gear.value_range") }}</span>
                         <span class="text-right">ID</span>
                     </div>
                     <div class="divide-y divide-base-content/8">
@@ -294,11 +294,11 @@ const noteKeys = [
                                 {{ row.name }}
                             </SRouterLink>
                             <span class="inline-flex items-baseline gap-1 @md:justify-end">
-                                <span class="text-[0.625em] text-base-content/40 @md:hidden">{{ $t("db-transcendence.gear.roll_range") }}</span>
+                                <span class="text-[0.625em] text-base-content/40 @md:hidden">{{ t("db-transcendence.gear.roll_range") }}</span>
                                 <span class="font-mono text-[0.6875em] text-base-content/55">{{ row.rollText }}</span>
                             </span>
                             <span class="inline-flex items-baseline gap-1 @md:justify-end">
-                                <span class="text-[0.625em] text-base-content/40 @md:hidden">{{ $t("db-transcendence.gear.value_range") }}</span>
+                                <span class="text-[0.625em] text-base-content/40 @md:hidden">{{ t("db-transcendence.gear.value_range") }}</span>
                                 <span class="font-orbitron text-[0.6875em] font-semibold text-primary">{{ row.valueText || "—" }}</span>
                             </span>
                             <span class="justify-self-end"><CopyID :id="row.id" /></span>
@@ -309,15 +309,15 @@ const noteKeys = [
                 <!-- 排斥关系：只列当前分组，按词条给出不可共存的词缀 -->
                 <div v-if="section.active.exclusionRelations.length" class="mt-2 rounded-xs border border-warning/25 bg-warning/5 p-2.5" data-base-exclusive>
                     <div class="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <p class="text-[0.6875em] font-semibold text-warning/80">{{ $t("db-transcendence.gear.exclusion_relations") }}</p>
-                        <p class="text-[0.625em] text-base-content/40">{{ $t("db-transcendence.gear.exclusion_hint") }}</p>
+                        <p class="text-[0.6875em] font-semibold text-warning/80">{{ t("db-transcendence.gear.exclusion_relations") }}</p>
+                        <p class="text-[0.625em] text-base-content/40">{{ t("db-transcendence.gear.exclusion_hint") }}</p>
                     </div>
                     <div class="overflow-hidden rounded-xs border border-warning/15 bg-base-100/30">
                         <div
                             class="hidden border-b border-warning/15 px-2.5 py-1 text-[0.625em] tracking-wide text-warning/50 @md:grid @md:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] @md:gap-x-4"
                         >
-                            <span>{{ $t("db-transcendence.gear.affix_name") }}</span>
-                            <span>{{ $t("db-transcendence.gear.excluded_affixes") }}</span>
+                            <span>{{ t("db-transcendence.gear.affix_name") }}</span>
+                            <span>{{ t("db-transcendence.gear.excluded_affixes") }}</span>
                         </div>
                         <div class="divide-y divide-warning/10">
                             <p
@@ -339,10 +339,10 @@ const noteKeys = [
 
         <!-- 条数：品质 1–5 选择，随机 0–4 / 含固定共 1–5 -->
         <section v-if="profile" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="COUNT" :title="$t('db-transcendence.gear.base_count_title')">
+            <SectionHeader no-animate compact kicker="COUNT" :title="t('db-transcendence.gear.base_count_title')">
                 <template #trailing>
                     <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875em] text-primary" data-base-count-badge>
-                        {{ $t("db-transcendence.gear.base_count_badge", { total: totalCount }) }}
+                        {{ t("db-transcendence.gear.base_count_badge", { total: totalCount }) }}
                     </span>
                 </template>
             </SectionHeader>
@@ -362,23 +362,23 @@ const noteKeys = [
                 </button>
             </div>
             <p class="mt-2 text-[0.6875em] text-base-content/55" data-base-count-selected>
-                {{ $t("db-transcendence.gear.base_count_selected", { rarity: selectedRow?.name ?? "", random: selectedRandomCount, total: totalCount }) }}
+                {{ t("db-transcendence.gear.base_count_selected", { rarity: selectedRow?.name ?? "", random: selectedRandomCount, total: totalCount }) }}
             </p>
             <p class="mt-1 text-[0.6875em] text-base-content/45">
-                {{ $t("db-transcendence.gear.base_count_range", { min: countRange.min, max: countRange.max, fixedMin: countRange.fixedMin, fixedMax: countRange.fixedMax }) }}
+                {{ t("db-transcendence.gear.base_count_range", { min: countRange.min, max: countRange.max, fixedMin: countRange.fixedMin, fixedMax: countRange.fixedMax }) }}
             </p>
         </section>
 
         <!-- 脚注：随机池 / 淬炼池口径、Plan 3、强度不改条数、暗金不在本页 -->
         <section v-if="profile" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="NOTES" :title="$t('db-transcendence.gear.notes')" />
+            <SectionHeader no-animate compact kicker="NOTES" :title="t('db-transcendence.gear.notes')" />
             <ul class="space-y-1 text-[0.6875em] leading-relaxed text-base-content/55">
-                <li v-for="key in noteKeys" :key="key">{{ $t(key) }}</li>
+                <li v-for="key in noteKeys" :key="key">{{ t(key) }}</li>
             </ul>
         </section>
 
         <div v-if="!profile" class="flex flex-1 items-center justify-center p-6 text-sm text-base-content/70">
-            {{ $t("db-transcendence.detail.not_found") }}
+            {{ t("db-transcendence.detail.not_found") }}
         </div>
     </div>
 </template>

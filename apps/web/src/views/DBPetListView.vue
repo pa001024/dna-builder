@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
@@ -9,6 +10,8 @@ import { LeveledPet } from "@/data/leveled/LeveledPet"
 import { getPetQualityName, getPetTypeName } from "@/utils/pet-labels"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getRarityGradientClass, getRaritySwatchClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 const { gt, petSkillText } = useGameText()
 
@@ -145,7 +148,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-pet-list.search_placeholder')"
+                            :placeholder="t('db-pet-list.search_placeholder')"
                             :count="filteredPets.length"
                         />
                     </div>
@@ -154,7 +157,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                     <div class="flex-none space-y-3 border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <!-- 类型筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ $t("common.type") }}</span>
+                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ t("common.type") }}</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -164,7 +167,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                             "
                                 @click="selectedType = 0"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 v-for="type in types"
@@ -177,13 +180,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                             "
                                 @click="selectedType = type"
                             >
-                                {{ $t(getPetTypeName(type)) }}
+                                {{ t(getPetTypeName(type)) }}
                             </button>
                         </div>
 
                         <!-- 品质筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ $t("common.quality") }}</span>
+                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ t("common.quality") }}</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -193,7 +196,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                             "
                                 @click="selectedQuality = 0"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 v-for="quality in qualities"
@@ -219,7 +222,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                                 v-if="filteredPets.length === 0"
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
                             >
-                                <p class="text-sm">{{ $t("common.no_match") }}</p>
+                                <p class="text-sm">{{ t("common.no_match") }}</p>
                             </div>
 
                             <div v-else class="space-y-2">
@@ -266,7 +269,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                     :class="{ 'text-primary': selectedPetId === item.id }"
                                                 >
-                                                    {{ $t(item.name) }}
+                                                    {{ t(item.name) }}
                                                 </h3>
                                                 <div class="mt-0.5 truncate text-[0.6875em] text-base-content/45">
                                                     {{ gt(item.desc) }}
@@ -278,14 +281,14 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                     :class="{ 'text-primary': selectedPetId === item.id }"
                                                 >
-                                                    {{ $t(item.名称) }}
+                                                    {{ t(item.名称) }}
                                                 </h3>
                                                 <div
                                                     class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                                 >
-                                                    <span>{{ $t(getPetTypeName(item.类型)) }}</span>
-                                                    <span>{{ $t("pet_detail.max_level") }}: {{ item.最大等级 }}</span>
-                                                    <span>{{ $t("pet_detail.capture_exp") }}: {{ item.捕获经验 }}</span>
+                                                    <span>{{ t(getPetTypeName(item.类型)) }}</span>
+                                                    <span>{{ t("pet_detail.max_level") }}: {{ item.最大等级 }}</span>
+                                                    <span>{{ t("pet_detail.capture_exp") }}: {{ item.捕获经验 }}</span>
                                                 </div>
                                             </template>
                                         </div>
@@ -293,10 +296,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                                     <!-- 普通魔灵技能显示 -->
                                     <template v-if="selectedType !== 999 && '主动' in item">
                                         <div v-if="item.主动" class="mt-2 px-3 pb-3 text-[0.6875em] leading-relaxed text-base-content/55">
-                                            <div>{{ $t("pet_detail.active_short") }}: {{ formatSkillDescription(item, "主动") }}</div>
+                                            <div>{{ t("pet_detail.active_short") }}: {{ formatSkillDescription(item, "主动") }}</div>
                                         </div>
                                         <div v-if="item.被动" class="-mt-1.5 px-3 pb-3 text-[0.6875em] leading-relaxed text-base-content/55">
-                                            <div>{{ $t("pet_detail.passive_short") }}: {{ formatSkillDescription(item, "被动") }}</div>
+                                            <div>{{ t("pet_detail.passive_short") }}: {{ formatSkillDescription(item, "被动") }}</div>
                                         </div>
                                     </template>
                                 </article>
@@ -307,9 +310,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("pet_detail.total_prefix") }}
+                            {{ t("pet_detail.total_prefix") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredPets.length }}</b>
-                            {{ selectedType === 999 ? $t("pet_detail.unit_entry") : $t("pet_detail.unit_pet") }}
+                            {{ selectedType === 999 ? t("pet_detail.unit_entry") : t("pet_detail.unit_pet") }}
                         </p>
                     </div>
                 </div>

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { DNARoleInfoBean, DNAWeaponBean } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 const ui = useUIStore()
 defineProps<{
@@ -53,7 +56,7 @@ function getWeaponUnlockProgress(weapons: DNAWeaponBean[]) {
                 <div
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t('dna-game-info-show.achievement_progress') }}</span>
+                    <span class="text-xs text-base-content/60">{{ t('dna-game-info-show.achievement_progress') }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">
                         {{ roleInfo.roleShow.roleAchv?.total }}
                     </span>
@@ -69,7 +72,7 @@ function getWeaponUnlockProgress(weapons: DNAWeaponBean[]) {
                 >
                     <img
                         :src="`/imgs/webp/Icon_Achievement_${{ bronze: 'Copper', silver: 'Silver', gold: 'Gold' }[k]}.webp`"
-                        :alt="$t('common.quality')"
+                        :alt="t('common.quality')"
                         class="size-8 shrink-0 object-contain"
                     />
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">
@@ -116,10 +119,10 @@ function getWeaponUnlockProgress(weapons: DNAWeaponBean[]) {
         </section>
 
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ROGUELIKE" :title="$t('迷津')" />
+            <SectionHeader no-animate compact kicker="ROGUELIKE" :title="t('迷津')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-4">
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                    <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ $t('dna-game-info-show.progress') }}</div>
+                    <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ t('dna-game-info-show.progress') }}</div>
                     <div class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">
                         {{ ["0", "I", "II", "III", "IV", "V", "VI"][roleInfo.roleShow.rougeLikeInfo.maxPassed >> 4] }}
                     </div>
@@ -128,14 +131,14 @@ function getWeaponUnlockProgress(weapons: DNAWeaponBean[]) {
                     </div>
                 </div>
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                    <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ $t('dna-game-info-show.weekly_trace') }}</div>
+                    <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ t('dna-game-info-show.weekly_trace') }}</div>
                     <div class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">
                         {{ roleInfo.roleShow.rougeLikeInfo.rewardCount }}
                     </div>
                     <div class="mt-0.5 text-xs text-base-content/50">/ {{ roleInfo.roleShow.rougeLikeInfo.rewardTotal }}</div>
                 </div>
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                    <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ $t('dna-game-info-show.reset_time') }}</div>
+                    <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ t('dna-game-info-show.reset_time') }}</div>
                     <div class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">
                         {{ ui.timeDistanceFuture(+roleInfo.roleShow.rougeLikeInfo.resetTime * 1000) }}
                     </div>
@@ -187,7 +190,7 @@ function getWeaponUnlockProgress(weapons: DNAWeaponBean[]) {
                         <img
                             v-if="roleInfo.abyssInfo.bestTimeVo1.charIcon"
                             :src="roleInfo.abyssInfo.bestTimeVo1.charIcon"
-                            :alt="$t('角色')"
+                            :alt="t('角色')"
                             class="size-40 rounded-xs border border-base-content/10 object-cover"
                         />
                         <div v-else class="size-12 rounded-xs border border-base-content/10 bg-base-content/5" />
@@ -195,21 +198,21 @@ function getWeaponUnlockProgress(weapons: DNAWeaponBean[]) {
                             <img
                                 v-if="roleInfo.abyssInfo.bestTimeVo1.closeWeaponIcon"
                                 :src="roleInfo.abyssInfo.bestTimeVo1.closeWeaponIcon"
-                                :alt="$t('dna-game-info-show.melee_weapon')"
+                                :alt="t('dna-game-info-show.melee_weapon')"
                                 class="size-12 rounded-xs border border-base-content/10 object-cover"
                             />
                             <div v-else class="size-12 rounded-xs border border-base-content/10 bg-base-content/5" />
                             <img
                                 v-if="roleInfo.abyssInfo.bestTimeVo1.langRangeWeaponIcon"
                                 :src="roleInfo.abyssInfo.bestTimeVo1.langRangeWeaponIcon"
-                                :alt="$t('dna-game-info-show.ranged_weapon')"
+                                :alt="t('dna-game-info-show.ranged_weapon')"
                                 class="size-12 rounded-xs border border-base-content/10 object-cover"
                             />
                             <div v-else class="size-12 rounded-xs border border-base-content/10 bg-base-content/5" />
                             <img
                                 v-if="roleInfo.abyssInfo.bestTimeVo1.petIcon"
                                 :src="roleInfo.abyssInfo.bestTimeVo1.petIcon"
-                                :alt="$t('魔灵')"
+                                :alt="t('魔灵')"
                                 class="size-12 rounded-xs border border-base-content/10 object-cover"
                             />
                             <div v-else class="size-12 rounded-xs border border-base-content/10 bg-base-content/5" />
@@ -218,14 +221,14 @@ function getWeaponUnlockProgress(weapons: DNAWeaponBean[]) {
                             <img
                                 v-if="roleInfo.abyssInfo.bestTimeVo1.phantomCharIcon1"
                                 :src="roleInfo.abyssInfo.bestTimeVo1.phantomCharIcon1"
-                                :alt="$t('dna-game-info-show.coop_char_1')"
+                                :alt="t('dna-game-info-show.coop_char_1')"
                                 class="size-19 rounded-xs border border-base-content/10 object-cover"
                             />
                             <div v-else class="size-12 rounded-xs border border-base-content/10 bg-base-content/5" />
                             <img
                                 v-if="roleInfo.abyssInfo.bestTimeVo1.phantomCharIcon2"
                                 :src="roleInfo.abyssInfo.bestTimeVo1.phantomCharIcon2"
-                                :alt="$t('dna-game-info-show.coop_char_2')"
+                                :alt="t('dna-game-info-show.coop_char_2')"
                                 class="size-19 rounded-xs border border-base-content/10 object-cover"
                             />
                             <div v-else class="size-12 rounded-xs border border-base-content/10 bg-base-content/5" />
@@ -234,20 +237,20 @@ function getWeaponUnlockProgress(weapons: DNAWeaponBean[]) {
                             <img
                                 v-if="roleInfo.abyssInfo.bestTimeVo1.phantomWeaponIcon1"
                                 :src="roleInfo.abyssInfo.bestTimeVo1.phantomWeaponIcon1"
-                                :alt="$t('dna-game-info-show.coop_weapon_1')"
+                                :alt="t('dna-game-info-show.coop_weapon_1')"
                                 class="size-19 rounded-xs border border-base-content/10 object-cover"
                             />
                             <div v-else class="size-12 rounded-xs border border-base-content/10 bg-base-content/5" />
                             <img
                                 v-if="roleInfo.abyssInfo.bestTimeVo1.phantomWeaponIcon2"
                                 :src="roleInfo.abyssInfo.bestTimeVo1.phantomWeaponIcon2"
-                                :alt="$t('dna-game-info-show.coop_weapon_2')"
+                                :alt="t('dna-game-info-show.coop_weapon_2')"
                                 class="size-19 rounded-xs border border-base-content/10 object-cover"
                             />
                             <div v-else class="size-12 rounded-xs border border-base-content/10 bg-base-content/5" />
                         </div>
                     </div>
-                    <span v-else class="text-sm text-base-content/45">{{ $t('common.no_data') }}</span>
+                    <span v-else class="text-sm text-base-content/45">{{ t('common.no_data') }}</span>
                 </div>
             </div>
         </section>

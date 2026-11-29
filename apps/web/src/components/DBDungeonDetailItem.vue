@@ -809,7 +809,7 @@ watch(
                             :to="`/db/dungeon/${dungeon.id}`"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(dungeon.n) }}
+                            {{ t(dungeon.n) }}
                         </SRouterLink>
                         <CopyID :id="dungeon.id" />
                     </div>
@@ -817,15 +817,15 @@ watch(
                         <span
                             v-if="dungeon.waves != null"
                             class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] tracking-wide text-base-content/55"
-                            :title="$t('db-dungeon-detail.waves_per_stage')"
+                            :title="t('db-dungeon-detail.waves_per_stage')"
                         >
-                            {{ $t("common.count_waves", { count: dungeon.waves }) }}
+                            {{ t("common.count_waves", { count: dungeon.waves }) }}
                         </span>
                         <span
                             v-if="dungeon.mod != null"
                             class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] tracking-wide text-base-content/55"
                         >
-                            {{ $t("db-dungeon-detail.level_requirement", { level: dungeon.mod }) }}
+                            {{ t("db-dungeon-detail.level_requirement", { level: dungeon.mod }) }}
                         </span>
                         <span
                             class="rounded-xs px-1.5 py-0.5 text-[0.625em] tracking-wide"
@@ -857,10 +857,10 @@ watch(
 
         <!-- 无尽副本区间调整 -->
         <section v-if="isEndlessDungeon" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ENDLESS" :title="$t('db-dungeon-detail.endless_dungeon_settings')" />
+            <SectionHeader no-animate compact kicker="ENDLESS" :title="t('db-dungeon-detail.endless_dungeon_settings')" />
             <template v-if="isIronSurvivalDungeon">
                 <div class="mb-1 mt-2 flex items-center justify-between text-sm">
-                    <span>{{ $t("db-dungeon-detail.monster_level_range") }}</span>
+                    <span>{{ t("db-dungeon-detail.monster_level_range") }}</span>
                     <span class="font-orbitron text-[0.8125em] font-semibold text-primary">
                         Lv.{{ selectedIronStartLevel }}
                         ~ Lv.{{ selectedIronEndLevel }}
@@ -874,19 +874,19 @@ watch(
                     :max="maxMonsterLevel"
                     :step="ENDLESS_LEVEL_STEP"
                     :min-gap="ENDLESS_LEVEL_STEP"
-                    :start-label="$t('db-dungeon-detail.start_level')"
-                    :end-label="$t('db-dungeon-detail.end_level')"
+                    :start-label="t('db-dungeon-detail.start_level')"
+                    :end-label="t('db-dungeon-detail.end_level')"
                 />
                 <div class="mt-1 text-xs text-base-content/70">
-                    {{ $t("db-dungeon-detail.range_cover_level", { start: endlessStartLevelBase, end: endlessLevelBase }) }}
+                    {{ t("db-dungeon-detail.range_cover_level", { start: endlessStartLevelBase, end: endlessLevelBase }) }}
                 </div>
             </template>
             <template v-else>
                 <div class="mb-1 mt-2 flex items-center justify-between text-sm">
-                    <span>{{ $t("db-dungeon-detail.endless_waves") }}</span>
+                    <span>{{ t("db-dungeon-detail.endless_waves") }}</span>
                     <span class="font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{
-                            $t("db-dungeon-detail.wave_range_over_max", {
+                            t("db-dungeon-detail.wave_range_over_max", {
                                 start: selectedEndlessStartWave,
                                 end: selectedEndlessWave - 1,
                                 max: endlessMaxWave - 1,
@@ -901,12 +901,12 @@ watch(
                     :max="endlessMaxWave"
                     :step="1"
                     :min-gap="1"
-                    :start-label="$t('db-dungeon-detail.start_wave')"
-                    :end-label="$t('db-dungeon-detail.end_wave')"
+                    :start-label="t('db-dungeon-detail.start_wave')"
+                    :end-label="t('db-dungeon-detail.end_wave')"
                 />
                 <div class="mt-1 text-xs text-base-content/70">
                     {{
-                        $t("db-dungeon-detail.range_cover_wave_level", {
+                        t("db-dungeon-detail.range_cover_wave_level", {
                             start: displayStartWave,
                             end: displayEndWave,
                             lvStart: endlessStartLevelBase,
@@ -922,10 +922,10 @@ watch(
         <template v-if="activeTab === 'monster'">
             <!-- 普通怪物 -->
             <section v-if="dungeon.m?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="MONSTERS" :title="$t('db-dungeon-detail.normal_monsters')">
+                <SectionHeader no-animate compact kicker="MONSTERS" :title="t('db-dungeon-detail.normal_monsters')">
                     <template #trailing>
                         <span class="text-[0.6875em] tabular-nums text-base-content/40">{{
-                            $t("common.count_kinds", { count: dungeon.m.length })
+                            t("common.count_kinds", { count: dungeon.m.length })
                         }}</span>
                     </template>
                 </SectionHeader>
@@ -941,7 +941,7 @@ watch(
                         :max="MonsterLevelUpperLimit"
                         step="1"
                     />
-                    <span v-else class="text-xs text-base-content/70">{{ $t("db-dungeon-detail.endless_level_hint") }}</span>
+                    <span v-else class="text-xs text-base-content/70">{{ t("db-dungeon-detail.endless_level_hint") }}</span>
                 </div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2">
                     <DBMonsterCompactCard
@@ -954,10 +954,10 @@ watch(
 
             <!-- 特殊怪物 -->
             <section v-if="dungeon.sm?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="ELITE" :title="$t('db-dungeon-detail.elite_monsters')">
+                <SectionHeader no-animate compact kicker="ELITE" :title="t('db-dungeon-detail.elite_monsters')">
                     <template #trailing>
                         <span class="text-[0.6875em] tabular-nums text-base-content/40">{{
-                            $t("common.count_kinds", { count: dungeon.sm.length })
+                            t("common.count_kinds", { count: dungeon.sm.length })
                         }}</span>
                     </template>
                 </SectionHeader>
@@ -974,7 +974,7 @@ watch(
                 v-if="!dungeon.m?.length && !dungeon.sm?.length"
                 class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm text-sm text-base-content/70"
             >
-                {{ $t("db-dungeon-detail.no_monster_data") }}
+                {{ t("db-dungeon-detail.no_monster_data") }}
             </div>
         </template>
 
@@ -987,25 +987,25 @@ watch(
             />
             <template v-else>
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="SPAWN" :title="$t('db-dungeon-detail.spawn_range_title')" />
+                    <SectionHeader no-animate compact kicker="SPAWN" :title="t('db-dungeon-detail.spawn_range_title')" />
                     <div class="mt-2 flex items-center justify-between">
-                        <span class="text-sm">{{ $t("db-dungeon-detail.spawn_range_title") }}</span>
+                        <span class="text-sm">{{ t("db-dungeon-detail.spawn_range_title") }}</span>
                         <label class="label cursor-pointer gap-2 p-0">
-                            <span class="text-xs text-base-content/70">{{ $t("db-dungeon-detail.mobile") }}</span>
+                            <span class="text-xs text-base-content/70">{{ t("db-dungeon-detail.mobile") }}</span>
                             <input v-model="useMobileSpawnRadius" type="checkbox" class="checkbox checkbox-xs" />
                         </label>
                     </div>
                     <div class="mt-1 text-xs text-base-content/70">
-                        {{ $t("db-dungeon-detail.current_platform", { platform: getSpawnRadiusPlatformText() }) }}
+                        {{ t("db-dungeon-detail.current_platform", { platform: getSpawnRadiusPlatformText() }) }}
                     </div>
                 </section>
 
                 <!-- 怪物波次 -->
                 <section v-if="dungeon.spawn?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="WAVES" :title="$t('db-dungeon-detail.monster_waves')">
+                    <SectionHeader no-animate compact kicker="WAVES" :title="t('db-dungeon-detail.monster_waves')">
                         <template #trailing>
                             <span class="text-[0.6875em] tabular-nums text-base-content/40">{{
-                                $t("common.count_waves", { count: dungeon.spawn.length })
+                                t("common.count_waves", { count: dungeon.spawn.length })
                             }}</span>
                         </template>
                     </SectionHeader>
@@ -1016,7 +1016,7 @@ watch(
                             class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                         >
                             <div class="mb-2 flex items-center justify-between gap-2">
-                                <span class="text-sm font-medium">{{ $t("db-dungeon-detail.wave_n", { n: waveIndex + 1 }) }}</span>
+                                <span class="text-sm font-medium">{{ t("db-dungeon-detail.wave_n", { n: waveIndex + 1 }) }}</span>
                                 <span class="text-[0.6875em] tabular-nums text-base-content/55">{{ getSpawnWaveSummaryText(wave) }}</span>
                             </div>
 
@@ -1030,7 +1030,7 @@ watch(
                                         <div
                                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                         >
-                                            <span>{{ $t("db-dungeon-detail.generator_id") }}</span>
+                                            <span>{{ t("db-dungeon-detail.generator_id") }}</span>
                                             <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                 spawnGenerator.id
                                             }}</span>
@@ -1038,7 +1038,7 @@ watch(
                                         <div
                                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                         >
-                                            <span>{{ $t("db-dungeon-detail.check_time") }}</span>
+                                            <span>{{ t("db-dungeon-detail.check_time") }}</span>
                                             <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                 spawnGenerator.time ? `${spawnGenerator.time}s` : "-"
                                             }}</span>
@@ -1046,7 +1046,7 @@ watch(
                                         <div
                                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                         >
-                                            <span>{{ $t("db-dungeon-detail.spawn_interval") }}</span>
+                                            <span>{{ t("db-dungeon-detail.spawn_interval") }}</span>
                                             <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                 spawnGenerator.th ? `${spawnGenerator.th}s` : "-"
                                             }}</span>
@@ -1055,7 +1055,7 @@ watch(
                                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                         >
                                             <span>{{
-                                                $t("db-dungeon-detail.spawn_radius", { platform: getSpawnRadiusPlatformText() })
+                                                t("db-dungeon-detail.spawn_radius", { platform: getSpawnRadiusPlatformText() })
                                             }}</span>
                                             <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                 formatSpawnRadius(spawnGenerator.radius)
@@ -1066,7 +1066,7 @@ watch(
                                     <div v-if="getSpawnGeneratorMonsters(spawnGenerator).length" class="mb-2">
                                         <div class="text-xs text-base-content/55 mb-2">
                                             {{
-                                                $t("db-dungeon-detail.normal_monsters_count", {
+                                                t("db-dungeon-detail.normal_monsters_count", {
                                                     count: getSpawnGeneratorMonsters(spawnGenerator).length,
                                                 })
                                             }}
@@ -1090,7 +1090,7 @@ watch(
                                                 <div
                                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5 text-xs"
                                                 >
-                                                    <span>{{ $t("db-dungeon-detail.quantity") }}</span>
+                                                    <span>{{ t("db-dungeon-detail.quantity") }}</span>
                                                     <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary"
                                                         >x{{ getSpawnMonsterCountText(spawnMonster) }}</span
                                                     >
@@ -1102,7 +1102,7 @@ watch(
                                     <div v-if="getSpawnGeneratorGroups(spawnGenerator).length" class="mb-2">
                                         <div class="text-xs text-base-content/55 mb-2">
                                             {{
-                                                $t("db-dungeon-detail.group_spawns_count", {
+                                                t("db-dungeon-detail.group_spawns_count", {
                                                     count: getSpawnGeneratorGroups(spawnGenerator).length,
                                                 })
                                             }}
@@ -1117,7 +1117,7 @@ watch(
                                                     <div
                                                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.group_id") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.group_id") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                             spawnGroup.id
                                                         }}</span>
@@ -1125,7 +1125,7 @@ watch(
                                                     <div
                                                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.quantity") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.quantity") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                             getSpawnGroupCountText(spawnGroup)
                                                         }}</span>
@@ -1133,7 +1133,7 @@ watch(
                                                     <div
                                                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.weight") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.weight") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                             getSpawnGroupWeightText(spawnGroup)
                                                         }}</span>
@@ -1141,7 +1141,7 @@ watch(
                                                     <div
                                                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.detect_time") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.detect_time") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                             spawnGroup.gt ? `${spawnGroup.gt}s` : "-"
                                                         }}</span>
@@ -1149,7 +1149,7 @@ watch(
                                                     <div
                                                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.detect_delay") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.detect_delay") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                             spawnGroup.gdt ? `${spawnGroup.gdt}s` : "-"
                                                         }}</span>
@@ -1157,7 +1157,7 @@ watch(
                                                     <div
                                                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.refill_interval") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.refill_interval") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                             spawnGroup.gri ? `${spawnGroup.gri}s` : "-"
                                                         }}</span>
@@ -1165,7 +1165,7 @@ watch(
                                                     <div
                                                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.threshold") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.threshold") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                             spawnGroup.gth || "-"
                                                         }}</span>
@@ -1173,7 +1173,7 @@ watch(
                                                     <div
                                                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.group_limit") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.group_limit") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                             spawnGroup.gl || "-"
                                                         }}</span>
@@ -1181,7 +1181,7 @@ watch(
                                                     <div
                                                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.group_radius_z") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.group_radius_z") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary"
                                                             >{{ spawnGroup.gar || "-" }}
                                                             / {{ spawnGroup.gz || "-" }}</span
@@ -1190,7 +1190,7 @@ watch(
                                                     <div
                                                         class="col-span-full flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5 md:col-span-3"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.initial_center_range") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.initial_center_range") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                             formatSpawnRadius(spawnGroup.gir)
                                                         }}</span>
@@ -1198,7 +1198,7 @@ watch(
                                                     <div
                                                         class="col-span-full flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5 md:col-span-3"
                                                     >
-                                                        <span>{{ $t("db-dungeon-detail.spawn_center_range") }}</span>
+                                                        <span>{{ t("db-dungeon-detail.spawn_center_range") }}</span>
                                                         <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{
                                                             formatSpawnRadius(spawnGroup.gr)
                                                         }}</span>
@@ -1208,7 +1208,7 @@ watch(
                                                 <div v-if="getSpawnGroupMembers(spawnGroup).length">
                                                     <div class="text-xs text-base-content/55 mb-2">
                                                         {{
-                                                            $t("db-dungeon-detail.group_members_count", {
+                                                            t("db-dungeon-detail.group_members_count", {
                                                                 count: getSpawnGroupMembers(spawnGroup).length,
                                                             })
                                                         }}
@@ -1232,7 +1232,7 @@ watch(
                                                             <div
                                                                 class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5 text-xs"
                                                             >
-                                                                <span>{{ $t("db-dungeon-detail.probability") }}</span>
+                                                                <span>{{ t("db-dungeon-detail.probability") }}</span>
                                                                 <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">
                                                                     {{ groupMonster.p ? `${Math.round(groupMonster.p * 100)}%` : "100%" }}
                                                                 </span>
@@ -1248,9 +1248,9 @@ watch(
                                         <div
                                             class="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-medium text-base-content/70"
                                         >
-                                            <span>{{ $t("db-dungeon-detail.commander_count", { count: spawnGenerator.sm.length }) }}</span>
+                                            <span>{{ t("db-dungeon-detail.commander_count", { count: spawnGenerator.sm.length }) }}</span>
                                             <span class="font-normal text-base-content/55">{{
-                                                $t("db-dungeon-detail.spawn_num_pool", {
+                                                t("db-dungeon-detail.spawn_num_pool", {
                                                     value: formatSpawnCommanderNumText(spawnGenerator.smnum),
                                                 })
                                             }}</span>
@@ -1274,7 +1274,7 @@ watch(
                                                 <div
                                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5 text-xs"
                                                 >
-                                                    <span>{{ $t("db-dungeon-detail.weight") }}</span>
+                                                    <span>{{ t("db-dungeon-detail.weight") }}</span>
                                                     <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">
                                                         {{ spawnTagMonster.w }}
                                                         ({{ getSpawnTagMonsterWeightPercentText(spawnGenerator, spawnTagMonster) }}%)
@@ -1293,14 +1293,14 @@ watch(
                     v-else
                     class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm text-sm text-base-content/70"
                 >
-                    {{ $t("db-dungeon-detail.no_wave_data") }}
+                    {{ t("db-dungeon-detail.no_wave_data") }}
                 </div>
             </template>
         </template>
 
         <template v-else>
             <section v-if="dungeon.ac?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="SELECT" :title="$t('奖励选择')" />
+                <SectionHeader no-animate compact kicker="SELECT" :title="t('奖励选择')" />
                 <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                     <button
                         v-if="asyncCombatFreeRooms.length"
@@ -1312,11 +1312,11 @@ watch(
                         "
                         @click="asyncCombatIsFree = !asyncCombatIsFree"
                     >
-                        {{ $t("db-dungeon-detail.async_combat_free_room") }} (1000%)
+                        {{ t("db-dungeon-detail.async_combat_free_room") }} (1000%)
                     </button>
                     <template v-if="!asyncCombatIsFree">
                         <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
-                            $t("db-dungeon-detail.async_combat_multiplier")
+                            t("db-dungeon-detail.async_combat_multiplier")
                         }}</span>
                         <button
                             v-for="rate in ASYNC_COMBAT_MULTIPLIERS"
@@ -1333,7 +1333,7 @@ watch(
                         </button>
                     </template>
                     <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
-                        $t("db-dungeon-detail.async_combat_lead_count")
+                        t("db-dungeon-detail.async_combat_lead_count")
                     }}</span>
                     <input
                         v-model.number="asyncCombatLeadCount"
@@ -1345,13 +1345,13 @@ watch(
                 </div>
                 <div class="mt-2 text-xs tabular-nums text-base-content/55">
                     {{ asyncCombatIsFree ? "1000%" : `${asyncCombatMultiplier * 100}%` }} ×
-                    {{ $t(asyncCombatIsFree ? "db-dungeon-detail.async_combat_free_room" : "db-dungeon-detail.async_combat_normal_room") }}
+                    {{ t(asyncCombatIsFree ? "db-dungeon-detail.async_combat_free_room" : "db-dungeon-detail.async_combat_normal_room") }}
                 </div>
                 <div class="mt-3 space-y-3">
                     <div>
                         <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
-                            <span class="font-medium">{{ $t("db-dungeon-detail.async_combat_participation_reward") }}: 5%</span>
-                            <span class="text-base-content/55">{{ $t("db-dungeon-detail.async_combat_require_contribution") }}</span>
+                            <span class="font-medium">{{ t("db-dungeon-detail.async_combat_participation_reward") }}: 5%</span>
+                            <span class="text-base-content/55">{{ t("db-dungeon-detail.async_combat_require_contribution") }}</span>
                         </div>
                         <div class="mt-1 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
                             <ResourceCostItem
@@ -1365,13 +1365,13 @@ watch(
                     <div>
                         <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
                             <span class="font-medium"
-                                >{{ $t("db-dungeon-detail.async_combat_mvp_reward") }}({{
-                                    $t("db-dungeon-detail.async_combat_including_participation")
+                                >{{ t("db-dungeon-detail.async_combat_mvp_reward") }}({{
+                                    t("db-dungeon-detail.async_combat_including_participation")
                                 }}):
                                 {{ asyncCombatMvpTotalPercent }}% = 5% + 30% + 3% ×
                                 {{ Math.max(0, Math.floor(asyncCombatLeadCount)) }}</span
                             >
-                            <span class="text-base-content/55">{{ $t("db-dungeon-detail.async_combat_mvp_per_lead") }}</span>
+                            <span class="text-base-content/55">{{ t("db-dungeon-detail.async_combat_mvp_per_lead") }}</span>
                         </div>
                         <div class="mt-1 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
                             <ResourceCostItem
@@ -1384,8 +1384,8 @@ watch(
                     </div>
                     <div>
                         <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
-                            <span class="font-medium">{{ $t("db-dungeon-detail.async_combat_lead_reward") }}: 100%</span>
-                            <span class="text-base-content/55">{{ $t("db-dungeon-detail.async_combat_require_lead") }}</span>
+                            <span class="font-medium">{{ t("db-dungeon-detail.async_combat_lead_reward") }}: 100%</span>
+                            <span class="text-base-content/55">{{ t("db-dungeon-detail.async_combat_require_lead") }}</span>
                         </div>
                         <div class="mt-1 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
                             <ResourceCostItem
@@ -1406,7 +1406,7 @@ watch(
                     <SectionHeader no-animate compact kicker="CUMULATIVE" :title="`波数累计奖励 (${displayStartWave}~${displayEndWave}波)`">
                         <template #trailing>
                             <label class="label cursor-pointer gap-2 p-0 text-xs">
-                                <span>{{ $t("db-dungeon-detail.hello_box") }}</span>
+                                <span>{{ t("db-dungeon-detail.hello_box") }}</span>
                                 <input v-model="useNihaoBoxBonus" type="checkbox" class="checkbox checkbox-xs" />
                             </label>
                         </template>
@@ -1414,7 +1414,7 @@ watch(
                     <div v-if="cumulativeWaveRewards.length" class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
                         <ResourceCostItem v-for="item in cumulativeWaveRewards" :key="item.key" :name="item.name" :value="item.value" />
                     </div>
-                    <div v-else class="mt-2 text-sm text-base-content/70">{{ $t("db-dungeon-detail.no_cumulative_reward") }}</div>
+                    <div v-else class="mt-2 text-sm text-base-content/70">{{ t("db-dungeon-detail.no_cumulative_reward") }}</div>
                 </section>
                 <!-- 深境探险奖励表 -->
                 <DBIronSurvivalDetailItem
@@ -1426,7 +1426,7 @@ watch(
                 />
                 <!-- 奖励列表 -->
                 <section v-if="dungeon.r?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="REWARDS" :title="$t('奖励列表')" />
+                    <SectionHeader no-animate compact kicker="REWARDS" :title="t('奖励列表')" />
                     <div class="mt-2 space-y-3">
                         <div
                             v-for="item in mergedDungeonRewards"
@@ -1441,10 +1441,10 @@ watch(
 
                 <!-- 特殊奖励 -->
                 <section v-if="dungeon.sr?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="SPECIAL" :title="$t('db-dungeon-detail.special_reward')">
+                    <SectionHeader no-animate compact kicker="SPECIAL" :title="t('db-dungeon-detail.special_reward')">
                         <template #trailing>
                             <span class="text-[0.6875em] tabular-nums text-base-content/40">{{
-                                $t("common.count_groups", { count: dungeon.sr.length })
+                                t("common.count_groups", { count: dungeon.sr.length })
                             }}</span>
                         </template>
                     </SectionHeader>
@@ -1455,7 +1455,7 @@ watch(
                             class="rounded-xs border border-base-content/10 bg-base-content/3 p-2 transition-colors duration-200 hover:border-primary/40 hover:bg-base-content/5"
                         >
                             <!-- 使用 RewardItem 组件显示奖励 -->
-                            <RewardItem :reward="reward" :header="$t('db-dungeon-detail.special_reward_group')" />
+                            <RewardItem :reward="reward" :header="t('db-dungeon-detail.special_reward_group')" />
                         </div>
                     </div>
                 </section>
@@ -1464,7 +1464,7 @@ watch(
                     v-if="!dungeon.r?.length && !dungeon.sr?.length"
                     class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm text-sm text-base-content/70"
                 >
-                    {{ $t("db-dungeon-detail.no_reward_data") }}
+                    {{ t("db-dungeon-detail.no_reward_data") }}
                 </div>
             </template>
         </template>
@@ -1475,8 +1475,8 @@ watch(
             v-if="isRiftDungeon && !riftFloor"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="RIFT" :title="$t('db-transcendence.tab.rift')" />
-            <p class="text-[0.6875em] leading-relaxed text-base-content/45">{{ $t("db-transcendence.rift.type_hint") }}</p>
+            <SectionHeader no-animate compact kicker="RIFT" :title="t('db-transcendence.tab.rift')" />
+            <p class="text-[0.6875em] leading-relaxed text-base-content/45">{{ t("db-transcendence.rift.type_hint") }}</p>
             <div class="mt-2 grid gap-2 sm:grid-cols-2">
                 <SRouterLink
                     v-for="type in RIFT_FLOOR_TYPES"
@@ -1485,9 +1485,9 @@ watch(
                     class="group rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 transition-colors duration-150 hover:border-primary/50"
                 >
                     <span class="block text-xs font-semibold text-base-content/80 group-hover:text-primary">
-                        {{ $t(getRiftTypeLabelKey(type)) }}
+                        {{ t(getRiftTypeLabelKey(type)) }}
                     </span>
-                    <span class="mt-1 block text-[0.625em] text-base-content/40">{{ $t("db-transcendence.rift.view_floors") }}</span>
+                    <span class="mt-1 block text-[0.625em] text-base-content/40">{{ t("db-transcendence.rift.view_floors") }}</span>
                 </SRouterLink>
             </div>
         </section>
@@ -1499,7 +1499,7 @@ watch(
                     no-animate
                     compact
                     kicker="SEASON"
-                    :title="nest ? $t('db-transcendence.nest.title') : $t('db-transcendence.overview.commissions')"
+                    :title="nest ? t('db-transcendence.nest.title') : t('db-transcendence.overview.commissions')"
                 />
                 <div class="flex flex-wrap items-center gap-1.5">
                     <template v-if="nest">
@@ -1508,7 +1508,7 @@ watch(
                             v-if="nest.level !== undefined"
                             class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875em] text-primary"
                         >
-                            {{ $t("db-transcendence.common.lv", { level: nest.level }) }}
+                            {{ t("db-transcendence.common.lv", { level: nest.level }) }}
                         </span>
                         <CopyID :id="nest.difficulty" />
                         <SRouterLink
@@ -1516,21 +1516,21 @@ watch(
                             :to="`/db/hardboss/${nest.hardBossId}`"
                             class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                         >
-                            {{ $t("database.hard_boss") }}
+                            {{ t("database.hard_boss") }}
                         </SRouterLink>
                         <span v-else class="rounded-xs border border-warning/40 px-1.5 py-0.5 text-[0.6875em] text-warning">
-                            {{ $t("db-transcendence.nest.hardboss_unmapped") }}
+                            {{ t("db-transcendence.nest.hardboss_unmapped") }}
                         </span>
                     </template>
                     <template v-else-if="commission">
                         <span v-if="commission.typeKey" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/60">
-                            {{ $t(commission.typeKey) }}
+                            {{ t(commission.typeKey) }}
                         </span>
                         <CopyID :id="commission.ruleId" />
                     </template>
                 </div>
                 <div v-if="nest" class="mt-2 flex flex-wrap items-center gap-2">
-                    <span class="shrink-0 text-[0.6875em] text-base-content/45">{{ $t("db-transcendence.nest.key") }}</span>
+                    <span class="shrink-0 text-[0.6875em] text-base-content/45">{{ t("db-transcendence.nest.key") }}</span>
                     <SRouterLink
                         :to="`/db/resource/${nest.key.id}`"
                         class="inline-flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 text-xs text-base-content/75 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
@@ -1550,7 +1550,7 @@ watch(
                     no-animate
                     compact
                     kicker="SEASON REWARD"
-                    :title="$t('db-transcendence.nest.tiers')"
+                    :title="t('db-transcendence.nest.tiers')"
                     :count="seasonTierRows.length"
                 />
                 <div v-if="seasonTierRows.length" class="mt-2 space-y-2">
@@ -1564,30 +1564,30 @@ watch(
                             :reward="tier.reward"
                             :reward-id="tier.rewardId"
                             hide-id
-                            :header="tier.nameKey ? `${$t(tier.nameKey)} ${tier.nameTier}` : '—'"
+                            :header="tier.nameKey ? `${t(tier.nameKey)} ${tier.nameTier}` : '—'"
                         />
                     </div>
                 </div>
-                <p v-else class="text-[0.6875em] text-base-content/40">{{ $t("common.no_data") }}</p>
-                <p v-if="nest" class="mt-2 text-[0.625em] leading-relaxed text-base-content/35">{{ $t("db-transcendence.nest.chest_missing") }}</p>
+                <p v-else class="text-[0.6875em] text-base-content/40">{{ t("common.no_data") }}</p>
+                <p v-if="nest" class="mt-2 text-[0.625em] leading-relaxed text-base-content/35">{{ t("db-transcendence.nest.chest_missing") }}</p>
             </section>
         </template>
 
         <!-- 螺旋迷境楼层字段：楼层身份 / 副本切换 / 基础信息（未传 riftFloor 时不渲染） -->
         <template v-if="riftFloor">
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="RIFT FLOOR" :title="$t('db-transcendence.rift.floor_title', { n: riftFloor.floor })">
+                <SectionHeader no-animate compact kicker="RIFT FLOOR" :title="t('db-transcendence.rift.floor_title', { n: riftFloor.floor })">
                     <template #trailing>
                         <span class="inline-flex items-center gap-1.5">
                             <span class="rounded-xs border border-primary/40 px-1.5 text-[0.625em] leading-4 text-primary">
-                                {{ $t(getRiftTypeLabelKey(riftFloor.floorType)) }}
+                                {{ t(getRiftTypeLabelKey(riftFloor.floorType)) }}
                             </span>
                             <CopyID :id="riftFloor.id" />
                         </span>
                     </template>
                 </SectionHeader>
                 <div v-if="(riftDungeonOptions?.length ?? 0) > 1" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-base-content/8 pb-2.5">
-                    <span class="shrink-0 text-[0.6875em] text-base-content/45">{{ $t("db-transcendence.rift.dungeons") }}</span>
+                    <span class="shrink-0 text-[0.6875em] text-base-content/45">{{ t("db-transcendence.rift.dungeons") }}</span>
                     <button
                         v-for="option in riftDungeonOptions"
                         :key="option.id"
@@ -1596,36 +1596,36 @@ watch(
                         :class="option.id === dungeon.id ? 'border-primary bg-primary font-semibold text-primary-content' : 'border-base-content/20 text-base-content/60 hover:border-primary/60 hover:text-primary'"
                         @click="emit('select-rift-dungeon', option.id)"
                     >
-                        {{ gt(option.name) || $t("db-transcendence.unknown_entity", { id: option.id }) }}
+                        {{ gt(option.name) || t("db-transcendence.unknown_entity", { id: option.id }) }}
                         <span class="font-orbitron text-[0.625em] tabular-nums opacity-70">#{{ option.id }}</span>
                     </button>
                 </div>
                 <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[0.6875em] text-base-content/50">{{ $t("db-transcendence.rift.monster_level") }}</span>
+                        <span class="text-[0.6875em] text-base-content/50">{{ t("db-transcendence.rift.monster_level") }}</span>
                         <span class="font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{ riftFloor.monsterLevel }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[0.6875em] text-base-content/50">{{ $t("db-transcendence.rift.time_limit") }}</span>
+                        <span class="text-[0.6875em] text-base-content/50">{{ t("db-transcendence.rift.time_limit") }}</span>
                         <span class="font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{ formatRiftSeconds(riftFloor.completeTime) }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[0.6875em] text-base-content/50">{{ $t("db-transcendence.rift.normal_kinds") }}</span>
+                        <span class="text-[0.6875em] text-base-content/50">{{ t("db-transcendence.rift.normal_kinds") }}</span>
                         <span class="font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{ riftFloor.normalKinds }}</span>
                     </div>
                 </div>
                 <div v-if="riftFloor.scoreRuleIds.length" class="mt-2 flex flex-wrap items-center gap-2">
-                    <span class="text-[0.6875em] text-base-content/50">{{ $t("db-transcendence.rift.score_rules") }}</span>
+                    <span class="text-[0.6875em] text-base-content/50">{{ t("db-transcendence.rift.score_rules") }}</span>
                     <CopyID v-for="scoreRuleId in riftFloor.scoreRuleIds" :key="scoreRuleId" :id="scoreRuleId" />
                 </div>
                 <div v-if="riftTiers?.length" class="mt-2 flex flex-wrap items-center gap-2">
-                    <span class="text-[0.6875em] text-base-content/50">{{ $t("db-transcendence.rift.unlock_tiers") }}</span>
+                    <span class="text-[0.6875em] text-base-content/50">{{ t("db-transcendence.rift.unlock_tiers") }}</span>
                     <span
                         v-for="tier in riftTiers"
                         :key="tier.id"
                         class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 text-[0.625em] leading-4 text-primary"
                     >
-                        {{ $t(tier.nameKey) }} {{ tier.nameTier }}
+                        {{ t(tier.nameKey) }} {{ tier.nameTier }}
                     </span>
                 </div>
             </section>
@@ -1638,41 +1638,41 @@ watch(
             <!-- 奖励：通关奖励 + 挑战与掉落加成 + 跳层 -->
             <template v-if="riftTab === 'reward'">
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="REWARD" :title="$t('db-transcendence.rift.rewards')" />
+                    <SectionHeader no-animate compact kicker="REWARD" :title="t('db-transcendence.rift.rewards')" />
                     <div v-if="riftFloor.rewardId !== undefined" class="mt-2">
-                        <RewardItem :reward="riftFloorReward" :reward-id="riftFloor.rewardId" hide-id :header="$t('db-transcendence.rift.rewards')" />
+                        <RewardItem :reward="riftFloorReward" :reward-id="riftFloor.rewardId" hide-id :header="t('db-transcendence.rift.rewards')" />
                     </div>
-                    <p v-else class="text-[0.6875em] text-base-content/40">{{ $t("common.no_data") }}</p>
+                    <p v-else class="text-[0.6875em] text-base-content/40">{{ t("common.no_data") }}</p>
                 </section>
 
                 <section v-if="riftChallenges?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="CHALLENGE" :title="$t('db-transcendence.rift.challenges')" :count="riftChallenges.length" />
+                    <SectionHeader no-animate compact kicker="CHALLENGE" :title="t('db-transcendence.rift.challenges')" :count="riftChallenges.length" />
                     <div class="space-y-2">
                         <div v-for="challenge in riftChallenges" :key="challenge.id" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-xs font-semibold text-base-content/80">
-                                    {{ challenge.title || $t("db-transcendence.unknown_entity", { id: challenge.id }) }}
+                                    {{ challenge.title || t("db-transcendence.unknown_entity", { id: challenge.id }) }}
                                 </span>
                                 <CopyID :id="challenge.id" />
                             </div>
                             <p v-if="challenge.detailTitle" class="mt-1 text-[0.6875em] text-base-content/60">{{ challenge.detailTitle }}</p>
                             <p v-if="challenge.detailDesc" class="mt-1 text-[0.6875em] text-base-content/45">{{ challenge.detailDesc }}</p>
                             <p v-if="challenge.rates.length" class="mt-1 text-[0.6875em] text-primary">
-                                {{ challenge.rates.map(rate => $t("db-transcendence.rift.drop_rate", { rate })).join(" · ") }}
+                                {{ challenge.rates.map(rate => t("db-transcendence.rift.drop_rate", { rate })).join(" · ") }}
                             </p>
                         </div>
                     </div>
                 </section>
 
                 <section v-if="riftFloor.jumps.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="SKIP" :title="$t('db-transcendence.rift.jumps')" :count="riftFloor.jumps.length" />
+                    <SectionHeader no-animate compact kicker="SKIP" :title="t('db-transcendence.rift.jumps')" :count="riftFloor.jumps.length" />
                     <div class="flex flex-wrap gap-1.5">
                         <span
                             v-for="jump in riftFloor.jumps"
                             :key="`${jump.floor}-${jump.time}`"
                             class="rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1 text-[0.6875em] tabular-nums text-base-content/60"
                         >
-                            {{ $t("db-transcendence.rift.jump_row", { time: formatRiftSeconds(jump.time), floor: jump.floor }) }}
+                            {{ t("db-transcendence.rift.jump_row", { time: formatRiftSeconds(jump.time), floor: jump.floor }) }}
                         </span>
                     </div>
                 </section>
@@ -1695,18 +1695,18 @@ watch(
                             :monster="LeveledMonsterHelper.fromId(unitId, riftFloor.monsterLevel, false, getDungeonMonsterHpMultiplier())"
                         />
                     </div>
-                    <p v-else class="mt-2 text-sm text-base-content/70">{{ $t("db-dungeon-detail.no_monster_data") }}</p>
+                    <p v-else class="mt-2 text-sm text-base-content/70">{{ t("db-dungeon-detail.no_monster_data") }}</p>
                 </section>
             </template>
 
             <!-- 精英：来源提示 + 种类数 + 精英池卡片（前 24 组） -->
             <template v-else>
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="ELITE" :title="$t('db-transcendence.rift.elite_pool')" :count="riftFloor.eliteGroups.length" />
+                    <SectionHeader no-animate compact kicker="ELITE" :title="t('db-transcendence.rift.elite_pool')" :count="riftFloor.eliteGroups.length" />
                     <p class="text-[0.6875em] leading-relaxed text-base-content/45">
-                        {{ $t(riftFloor.eliteFromFloor ? "db-transcendence.rift.elite_pool_from_floor" : "db-transcendence.rift.elite_pool_top") }}
+                        {{ t(riftFloor.eliteFromFloor ? "db-transcendence.rift.elite_pool_from_floor" : "db-transcendence.rift.elite_pool_top") }}
                     </p>
-                    <p class="mt-1 text-[0.6875em] text-base-content/50">{{ $t("common.count_kinds", { count: riftFloor.eliteKinds }) }}</p>
+                    <p class="mt-1 text-[0.6875em] text-base-content/50">{{ t("common.count_kinds", { count: riftFloor.eliteKinds }) }}</p>
                     <div
                         v-if="riftElitePreviewUnits.length"
                         data-rift-monster-grid
@@ -1718,9 +1718,9 @@ watch(
                             :monster="LeveledMonsterHelper.fromId(unitId, riftFloor.monsterLevel, false, getDungeonMonsterHpMultiplier())"
                         />
                     </div>
-                    <p v-else class="mt-2 text-[0.6875em] text-base-content/35">{{ $t("common.no_data") }}</p>
+                    <p v-else class="mt-2 text-[0.6875em] text-base-content/35">{{ t("common.no_data") }}</p>
                     <p v-if="riftEliteHiddenCount > 0" class="mt-2 text-[0.6875em] text-base-content/40">
-                        {{ $t("db-transcendence.rift.elite_pool_more", { count: riftEliteHiddenCount }) }}
+                        {{ t("db-transcendence.rift.elite_pool_more", { count: riftEliteHiddenCount }) }}
                     </p>
                 </section>
             </template>

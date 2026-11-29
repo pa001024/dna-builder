@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { useExprDrag } from "@/composables/useExprDrag"
+
+const { t } = useTranslation()
 
 /**
  * 表达式字段拖拽反馈（共享）：跟随指针的浮动 ghost + 底部「已抓起」提示条。
@@ -25,9 +28,9 @@ const { floatingPayload, ghostPosition, dragging, clearExprDrag } = useExprDrag(
             class="fixed bottom-4 left-1/2 z-10000 flex -translate-x-1/2 items-center gap-2 rounded-xs border border-primary/40 bg-base-100/95 px-3 py-1.5 text-xs text-base-content shadow-lg"
         >
             <Icon icon="ri:drag-move-line" class="size-3.5 shrink-0 text-primary" />
-            <span>{{ $t("char-build.drag_field_armed", { name: floatingPayload.label }) }}</span>
+            <span>{{ t("char-build.drag_field_armed", { name: floatingPayload.label }) }}</span>
             <button type="button" class="cursor-pointer font-semibold text-primary hover:underline" @click="clearExprDrag">
-                {{ $t("取消") }}
+                {{ t("取消") }}
             </button>
         </div>
     </Teleport>

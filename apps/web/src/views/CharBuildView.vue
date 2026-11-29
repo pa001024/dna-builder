@@ -2822,7 +2822,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
     <div v-if="!isCharBuildReady" class="flex h-full flex-col items-center justify-center gap-2">
         <span class="loading loading-spinner loading-md" />
         <span class="text-sm text-base-content/60">{{
-            dataPackBootstrapLoading ? $t("ai.loading") : $t("startup-modal.pack_install_hint")
+            dataPackBootstrapLoading ? t("ai.loading") : t("startup-modal.pack_install_hint")
         }}</span>
     </div>
     <template v-else>
@@ -2854,9 +2854,9 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                 class="fixed bottom-4 left-1/2 z-10000 flex -translate-x-1/2 items-center gap-2 rounded-xs border border-primary/40 bg-base-100/95 px-3 py-1.5 text-xs text-base-content shadow-lg"
             >
                 <Icon icon="ri:drag-move-line" class="size-3.5 shrink-0 text-primary" />
-                <span>{{ $t("char-build.drag_field_armed", { name: exprDragPayload.label }) }}</span>
+                <span>{{ t("char-build.drag_field_armed", { name: exprDragPayload.label }) }}</span>
                 <button type="button" class="cursor-pointer font-semibold text-primary hover:underline" @click="clearExprDrag">
-                    {{ $t("取消") }}
+                    {{ t("取消") }}
                 </button>
             </div>
         </Teleport>
@@ -2873,10 +2873,10 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                 <div class="modal-action">
                     <form class="flex justify-end gap-2" method="dialog">
                         <button class="btn btn-primary" @click="applyAutobuild">
-                            {{ $t("应用") }}
+                            {{ t("应用") }}
                         </button>
                         <button class="btn" @click="autobuild_model_show = false">
-                            {{ $t("取消") }}
+                            {{ t("取消") }}
                         </button>
                     </form>
                 </div>
@@ -2898,10 +2898,10 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                 <div class="modal-action">
                     <form class="flex justify-end gap-2" method="dialog">
                         <button class="btn btn-primary" @click="applyWeaponSelection">
-                            {{ $t("应用") }}
+                            {{ t("应用") }}
                         </button>
                         <button class="btn" @click="weapon_select_model_show = false">
-                            {{ $t("取消") }}
+                            {{ t("取消") }}
                         </button>
                     </form>
                 </div>
@@ -2917,7 +2917,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                     @select="selectEnemy"
                 />
                 <div class="modal-action">
-                    <button class="btn" @click="monster_select_model_show = false">{{ $t("common.close") }}</button>
+                    <button class="btn" @click="monster_select_model_show = false">{{ t("common.close") }}</button>
                 </div>
             </div>
             <div class="modal-backdrop" @click="monster_select_model_show = false" />
@@ -2925,29 +2925,29 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
         <!-- 配装分享弹窗 -->
         <DialogModel v-model="share_model_show" @submit="confirmShare">
             <div class="space-y-4">
-                <SectionHeader no-animate compact kicker="SHARE" :title="$t('char-build.share_build')" />
+                <SectionHeader no-animate compact kicker="SHARE" :title="t('char-build.share_build')" />
                 <div>
                     <label class="label" for="share-title">
-                        <span class="label-text">{{ $t("char-build.title") }}</span>
+                        <span class="label-text">{{ t("char-build.title") }}</span>
                     </label>
                     <input
                         id="share-title"
                         v-model="share_title"
                         type="text"
                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                        :placeholder="$t('char-build.enter_title')"
+                        :placeholder="t('char-build.enter_title')"
                         maxlength="50"
                     />
                 </div>
                 <div>
                     <label class="label" for="share-desc">
-                        <span class="label-text">{{ $t("char-build.description") }}</span>
+                        <span class="label-text">{{ t("char-build.description") }}</span>
                     </label>
                     <textarea
                         id="share-desc"
                         v-model="share_desc"
                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
-                        :placeholder="$t('char-build.enter_description')"
+                        :placeholder="t('char-build.enter_description')"
                         rows="3"
                         maxlength="2000"
                     ></textarea>
@@ -2991,13 +2991,13 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             <img
                                 v-if="charBuild.char.属性"
                                 :src="LeveledChar.elementUrl(charBuild.char.属性)"
-                                :alt="$t(charBuild.char.属性 + '属性')"
+                                :alt="t(charBuild.char.属性 + '属性')"
                                 class="absolute -right-1.5 -bottom-1 h-5 w-2.5 object-cover drop-shadow"
                             />
                         </div>
                         <div class="min-w-0">
                             <h1 class="truncate text-sm leading-tight font-bold">
-                                {{ $t(selectedChar) || $t("char-build.title") }}
+                                {{ t(selectedChar) || t("char-build.title") }}
                             </h1>
                             <div class="mt-0.5 flex items-center gap-1.5">
                                 <span class="border border-base-content/20 px-1 font-mono text-[0.5625em] leading-3.5 tracking-wider text-base-content/55">
@@ -3014,7 +3014,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             v-if="headerResult"
                             data-build-result
                             class="ml-2 hidden min-w-0 items-center gap-2.5 border-l border-base-content/15 pl-3 md:flex"
-                            :title="$t('char-build.target_function')"
+                            :title="t('char-build.target_function')"
                         >
                             <Icon icon="ri:crosshair-2-line" class="size-4 shrink-0 text-primary/70" />
                             <div class="min-w-0">
@@ -3034,7 +3034,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             data-agent-allow
                             class="btn btn-xs btn-square shrink-0"
                             :class="transcendEnabled ? 'border-primary/50 bg-primary/15 text-primary' : 'btn-ghost'"
-                            :title="$t('transcend-build.enabled')"
+                            :title="t('transcend-build.enabled')"
                             :aria-pressed="transcendEnabled"
                             @click="toggleTranscend"
                         >
@@ -3042,7 +3042,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         </button>
                         <button
                             class="btn btn-xs btn-square btn-ghost shrink-0"
-                            :title="$t('char-build.switch_to_simple')"
+                            :title="t('char-build.switch_to_simple')"
                             @click="buildViewMode = 'simple'"
                         >
                             <Icon icon="ri:focus-3-line" class="size-3.5" />
@@ -3050,7 +3050,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         <button
                             class="btn btn-xs btn-square btn-ghost shrink-0"
                             data-tour="tour-button"
-                            :title="$t('char-build.tour')"
+                            :title="t('char-build.tour')"
                             @click="tour?.startTour()"
                         >
                             <Icon icon="ri:question-line" class="size-3.5" />
@@ -3059,14 +3059,14 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         <button
                             v-if="['黎瑟', '赛琪'].includes(selectedChar)"
                             class="btn btn-xs btn-square btn-ghost shrink-0"
-                            :title="$t('char-build.simulator')"
+                            :title="t('char-build.simulator')"
                             @click="simulator_model_show = true"
                         >
                             <Icon icon="ri:game-line" class="size-3.5" />
                         </button>
                         <button
                             class="btn btn-xs btn-square btn-ghost shrink-0"
-                            :title="$t('build-compare.title')"
+                            :title="t('build-compare.title')"
                             @click="$router.push('/char-build-compare')"
                         >
                             <Icon icon="ri:bar-chart-line" class="size-3.5" />
@@ -3075,14 +3075,14 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             data-agent="open-auto-build"
                             data-agent-allow
                             class="btn btn-xs shrink-0 gap-1 border-primary/40 text-primary hover:bg-primary/10"
-                            :title="$t('char-build.auto_build')"
+                            :title="t('char-build.auto_build')"
                             @click="autobuild_model_show = true"
                         >
                             <Icon icon="ri:robot-2-line" class="size-3.5" />
-                            <span class="hidden xl:inline">{{ $t("char-build.auto_build") }}</span>
+                            <span class="hidden xl:inline">{{ t("char-build.auto_build") }}</span>
                         </button>
                         <span class="mx-1 h-4 w-px shrink-0 bg-base-content/15" aria-hidden="true" />
-                        <button class="btn btn-xs btn-square btn-ghost shrink-0" :title="$t('char-build.share')" @click="openShareModal">
+                        <button class="btn btn-xs btn-square btn-ghost shrink-0" :title="t('char-build.share')" @click="openShareModal">
                             <Icon icon="ri:share-line" class="size-3.5" />
                         </button>
                         <OpenInAppButton
@@ -3091,9 +3091,9 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             class="btn btn-xs btn-square btn-ghost shrink-0"
                             icon-class="size-3.5"
                         >
-                            <span class="sr-only">{{ $t("deep-link.open_in_app") }}</span>
+                            <span class="sr-only">{{ t("deep-link.open_in_app") }}</span>
                         </OpenInAppButton>
-                        <button class="btn btn-xs btn-square btn-ghost shrink-0" :title="$t('char-build.reset_config')" @click="resetConfig">
+                        <button class="btn btn-xs btn-square btn-ghost shrink-0" :title="t('char-build.reset_config')" @click="resetConfig">
                             <Icon icon="ri:refresh-line" class="size-3.5" />
                         </button>
                         <div class="dropdown dropdown-end shrink-0">
@@ -3101,17 +3101,17 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 tabindex="0"
                                 role="button"
                                 class="btn btn-xs btn-primary shrink-0 gap-1"
-                                :title="$t('char-build.save_project')"
+                                :title="t('char-build.save_project')"
                             >
                                 <Icon icon="ri:save-fill" class="size-3.5" />
-                                <span class="hidden lg:inline">{{ $t("char-build.save_project") }}</span>
+                                <span class="hidden lg:inline">{{ t("char-build.save_project") }}</span>
                             </div>
                             <div
                                 tabindex="0"
                                 class="dropdown-content z-1 mt-1 w-80 rounded-xs border border-base-content/15 bg-base-100/90 p-3 shadow-lg backdrop-blur-md sm:w-96"
                             >
                                 <div class="space-y-3">
-                                    <SectionHeader no-animate compact kicker="PROJECTS" :title="$t('char-build.save_project')" />
+                                    <SectionHeader no-animate compact kicker="PROJECTS" :title="t('char-build.save_project')" />
                                     <ul v-if="charProject.projects.length > 0" class="max-h-[60vh] space-y-1 overflow-y-auto">
                                         <li
                                             v-for="(project, index) in charProject.projects"
@@ -3137,28 +3137,28 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                                 v-else
                                                 class="min-w-0 cursor-pointer truncate text-sm font-medium transition-colors duration-150 hover:text-primary"
                                                 :class="{ 'text-primary': project.name === charProject.selected }"
-                                                :title="$t('char-build.click_to_load')"
+                                                :title="t('char-build.click_to_load')"
                                                 @click="loadConfigByIndex(index)"
                                             >
                                                 {{ project.name }}
                                             </span>
                                             <div
                                                 class="ml-auto btn btn-xs btn-ghost btn-square border-0"
-                                                :title="$t('char-build.rename')"
+                                                :title="t('char-build.rename')"
                                                 @click="renameProject(index)"
                                             >
                                                 <Icon icon="ri:pencil-fill" class="size-3.5" />
                                             </div>
                                             <div
                                                 class="btn btn-xs btn-ghost btn-square border-0"
-                                                :title="$t('char-build.save')"
+                                                :title="t('char-build.save')"
                                                 @click="saveConfig(index)"
                                             >
                                                 <Icon icon="ri:save-fill" class="size-3.5" />
                                             </div>
                                             <div
                                                 class="btn btn-xs btn-ghost btn-square border-0 hover:text-error"
-                                                :title="$t('common.delete')"
+                                                :title="t('common.delete')"
                                                 @click="deleteProject(index)"
                                             >
                                                 <Icon icon="ri:delete-bin-2-fill" class="size-3.5" />
@@ -3170,17 +3170,17 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                         class="flex items-center gap-2 rounded-xs border border-dashed border-base-content/15 px-3 py-2.5 text-xs text-base-content/50"
                                     >
                                         <Icon icon="ri:save-fill" class="size-4 shrink-0 opacity-50" />
-                                        {{ $t("char-build.no_saved_projects") }}
+                                        {{ t("char-build.no_saved_projects") }}
                                     </div>
                                     <div class="flex flex-wrap gap-2 border-t border-base-content/10 pt-3">
                                         <button class="btn btn-primary btn-sm flex-1 min-w-20" @click="addProject()">
-                                            {{ $t("char-build.new_project") }}
+                                            {{ t("char-build.new_project") }}
                                         </button>
                                         <button class="btn btn-sm flex-1 min-w-20" @click="copyBuildToClipboard()">
-                                            {{ $t("char-build.copy_to_clipboard") }}
+                                            {{ t("char-build.copy_to_clipboard") }}
                                         </button>
                                         <button class="btn btn-sm flex-1 min-w-20" @click="importBuildFromClipboard()">
-                                            {{ $t("char-build.import_from_clipboard") }}
+                                            {{ t("char-build.import_from_clipboard") }}
                                         </button>
                                     </div>
                                 </div>
@@ -3213,7 +3213,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             data-char-tab-panel="main-char"
                             class="rounded-xs border border-base-content/10 bg-base-100/60 backdrop-blur-sm shadow-sm p-3 space-y-3"
                         >
-                            <SectionHeader kicker="CHARACTER" :title="$t(selectedChar) || $t('char-build.title')" no-animate compact>
+                            <SectionHeader kicker="CHARACTER" :title="t(selectedChar) || t('char-build.title')" no-animate compact>
                                 <template #trailing>
                                     <span class="font-orbitron text-sm font-semibold text-primary">Lv. {{ charSettings.charLevel }}</span>
                                 </template>
@@ -3234,7 +3234,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 :aria-expanded="charDetailExpend"
                                 @click="charDetailExpend = !charDetailExpend"
                             >
-                                {{ charDetailExpend ? $t("view.collapse") : $t("view.expand") }}
+                                {{ charDetailExpend ? t("view.collapse") : t("view.expand") }}
                                 <Icon icon="ri:arrow-down-s-line" class="size-4 transition-transform duration-200" :class="{ 'rotate-180': charDetailExpend }" />
                             </button>
                             <!-- 技能选择 -->
@@ -3285,15 +3285,15 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 <template #title>
                                     <div
                                         class="flex min-w-0 cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content/70 transition-colors duration-150 hover:text-primary"
-                                        :title="$t('char-build.equip_weapon', { slot: $t('近战') })"
+                                        :title="t('char-build.equip_weapon', { slot: t('近战') })"
                                         @click="openWeaponSelectForSlot('近战')"
                                     >
-                                        <span class="truncate">{{ $t("近战") }} · {{ $t("char-build.weapon_slot_not_equipped") }}</span>
+                                        <span class="truncate">{{ t("近战") }} · {{ t("char-build.weapon_slot_not_equipped") }}</span>
                                         <Icon icon="ri:exchange-line" class="h-4 w-4 shrink-0 text-primary" />
                                     </div>
                                 </template>
                             </SectionHeader>
-                            <p class="flex items-start gap-2 text-xs text-base-content/50"><Icon icon="ri:sword-line" class="mt-0.5 size-3.5 shrink-0 opacity-60" />{{ $t("char-build.weapon_slot_empty_desc") }}</p>
+                            <p class="flex items-start gap-2 text-xs text-base-content/50"><Icon icon="ri:sword-line" class="mt-0.5 size-3.5 shrink-0 opacity-60" />{{ t("char-build.weapon_slot_empty_desc") }}</p>
                         </div>
                         <WeaponTab
                             v-if="leftTabKey === 'main:ranged' && !rangedWeaponEmpty"
@@ -3314,15 +3314,15 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 <template #title>
                                     <div
                                         class="flex min-w-0 cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content/70 transition-colors duration-150 hover:text-primary"
-                                        :title="$t('char-build.equip_weapon', { slot: $t('远程') })"
+                                        :title="t('char-build.equip_weapon', { slot: t('远程') })"
                                         @click="openWeaponSelectForSlot('远程')"
                                     >
-                                        <span class="truncate">{{ $t("远程") }} · {{ $t("char-build.weapon_slot_not_equipped") }}</span>
+                                        <span class="truncate">{{ t("远程") }} · {{ t("char-build.weapon_slot_not_equipped") }}</span>
                                         <Icon icon="ri:exchange-line" class="h-4 w-4 shrink-0 text-primary" />
                                     </div>
                                 </template>
                             </SectionHeader>
-                            <p class="flex items-start gap-2 text-xs text-base-content/50"><Icon icon="ri:sword-line" class="mt-0.5 size-3.5 shrink-0 opacity-60" />{{ $t("char-build.weapon_slot_empty_desc") }}</p>
+                            <p class="flex items-start gap-2 text-xs text-base-content/50"><Icon icon="ri:sword-line" class="mt-0.5 size-3.5 shrink-0 opacity-60" />{{ t("char-build.weapon_slot_empty_desc") }}</p>
                         </div>
                         <WeaponTab
                             v-if="leftTabKey === 'main:skillweapon' && !skillWeaponInheritBaseEmpty"
@@ -3343,8 +3343,8 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                         class="flex min-w-0 cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content/70 transition-colors duration-150 hover:text-primary"
                                         :title="
                                         charBuild.skillWeapon?.inherit
-                                            ? $t('char-build.equip_weapon', {
-                                                  slot: $t(charBuild.skillWeapon.inherit === 'melee' ? '近战' : '远程'),
+                                            ? t('char-build.equip_weapon', {
+                                                  slot: t(charBuild.skillWeapon.inherit === 'melee' ? '近战' : '远程'),
                                               })
                                             : undefined
                                     "
@@ -3354,7 +3354,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                             : undefined
                                     "
                                     >
-                                        <span class="truncate">{{ $t("同律") }} · {{ $t("char-build.weapon_slot_not_equipped") }}</span>
+                                        <span class="truncate">{{ t("同律") }} · {{ t("char-build.weapon_slot_not_equipped") }}</span>
                                         <Icon
                                             v-if="charBuild.skillWeapon?.inherit"
                                             icon="ri:exchange-line"
@@ -3363,7 +3363,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                     </div>
                                 </template>
                             </SectionHeader>
-                            <p class="flex items-start gap-2 text-xs text-base-content/50"><Icon icon="ri:sword-line" class="mt-0.5 size-3.5 shrink-0 opacity-60" />{{ $t("char-build.skill_weapon_empty_desc") }}</p>
+                            <p class="flex items-start gap-2 text-xs text-base-content/50"><Icon icon="ri:sword-line" class="mt-0.5 size-3.5 shrink-0 opacity-60" />{{ t("char-build.skill_weapon_empty_desc") }}</p>
                         </div>
 
                         <!-- 主控额外精通（替代页签行尾的加号圆钮） -->
@@ -3461,11 +3461,11 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             @click="recallTargetCard"
                         >
                             <span class="truncate">
-                                {{ targetDock === "right" ? $t("char-build.target_docked_hint") : $t("char-build.target_floating_hint") }}
+                                {{ targetDock === "right" ? t("char-build.target_docked_hint") : t("char-build.target_floating_hint") }}
                             </span>
                             <span class="flex shrink-0 items-center gap-1 text-xs">
                                 <Icon icon="ri:arrow-left-line" class="size-3.5" />
-                                {{ $t("char-build.target_recall") }}
+                                {{ t("char-build.target_recall") }}
                             </span>
                         </button>
                     </div>
@@ -3483,7 +3483,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         <nav
                             ref="sectionNavRef"
                             data-section-nav
-                            :aria-label="$t('char-build.section_nav')"
+                            :aria-label="t('char-build.section_nav')"
                             class="sticky top-0 z-20 -mx-2 -mt-2 flex items-center gap-1 overflow-x-auto border-b border-base-content/10 bg-base-100/70 px-2 py-1.5 backdrop-blur-md scrollbar-none"
                         >
                             <template v-for="(group, groupIndex) in sectionGroups" :key="group.key">
@@ -3506,7 +3506,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         </nav>
                         <div class="flex items-center gap-2.5 px-1 pt-1" data-section-group="build">
                             <span class="font-mono text-[0.625em] tracking-[0.3em] text-primary uppercase">BUILD</span>
-                            <span class="text-xs font-semibold text-base-content/70">{{ $t("char-build.group_build") }}</span>
+                            <span class="text-xs font-semibold text-base-content/70">{{ t("char-build.group_build") }}</span>
                             <span class="h-px flex-1 bg-linear-to-r from-base-content/15 to-transparent" aria-hidden="true" />
                         </div>
                         <!-- 基本设置卡片：我方 / 敌方两栏 + 背水昂扬曲线 -->
@@ -3515,7 +3515,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             class="scroll-mt-14"
                             :number="sectionNumbers.basic"
                             kicker="SETTINGS"
-                            :title="$t('char-build.basic_settings')"
+                            :title="t('char-build.basic_settings')"
                             :is-open="!collapsedSections.basic"
                             lazy
                             @toggle="toggleSection('basic')"
@@ -3524,18 +3524,18 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 <div class="flex flex-col gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-3">
                                     <div class="flex items-center gap-2">
                                         <span class="h-3 w-0.75 bg-primary" aria-hidden="true" />
-                                        <span class="text-sm font-semibold text-base-content/85">{{ $t("char-build.side_ally") }}</span>
+                                        <span class="text-sm font-semibold text-base-content/85">{{ t("char-build.side_ally") }}</span>
                                         <span class="font-mono text-[0.625em] tracking-[0.2em] text-base-content/35 uppercase">ALLY</span>
                                     </div>
                                     <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
                                         <label class="flex flex-col gap-1">
-                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.hp_percent") }}</span>
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-build.hp_percent") }}</span>
                                             <Select v-model="charSettings.hpPercent" variant="chip" class="w-32 min-w-0" @change="updateCharBuild">
                                                 <SelectItem v-for="hp in hpPercentOptions" :key="hp" :value="hp / 100">{{ hp }}%</SelectItem>
                                             </Select>
                                         </label>
                                         <label class="flex flex-col gap-1">
-                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.resonance_gain") }}</span>
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-build.resonance_gain") }}</span>
                                             <Select v-model="charSettings.resonanceGain" variant="chip" class="w-32 min-w-0" @change="updateCharBuild">
                                                 <SelectItem v-for="rg in resonanceGainOptions" :key="rg" :value="rg">{{ rg * 100 }}%</SelectItem>
                                             </Select>
@@ -3546,12 +3546,12 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 <div class="flex flex-col gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-3">
                                     <div class="flex items-center gap-2">
                                         <span class="h-3 w-0.75 bg-error/80" aria-hidden="true" />
-                                        <span class="text-sm font-semibold text-base-content/85">{{ $t("char-build.side_enemy") }}</span>
+                                        <span class="text-sm font-semibold text-base-content/85">{{ t("char-build.side_enemy") }}</span>
                                         <span class="font-mono text-[0.625em] tracking-[0.2em] text-base-content/35 uppercase">ENEMY</span>
                                     </div>
                                     <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
                                         <div class="flex flex-col gap-1">
-                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.enemy") }}</span>
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-build.enemy") }}</span>
                                             <button
                                                 type="button"
                                                 class="inline-flex w-36 min-w-0 cursor-pointer items-center justify-between gap-1.5 appearance-none rounded-xs border border-base-content/5 bg-base-content/5 px-2 py-1.5 text-xs backdrop-blur-xs transition-colors duration-150 hover:border-primary/40 hover:bg-base-content/10"
@@ -3562,19 +3562,19 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                             </button>
                                         </div>
                                         <label class="flex flex-col gap-1">
-                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.enemy_resistance") }}</span>
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-build.enemy_resistance") }}</span>
                                             <Select v-model="charSettings.enemyResistance" variant="chip" class="w-28 min-w-0" @change="updateCharBuild">
                                                 <SelectItem v-for="res in enemyResistanceOptions" :key="res" :value="res">{{ res * 100 }}%</SelectItem>
                                             </Select>
                                         </label>
                                         <label class="flex flex-col gap-1">
-                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-build.enemy_level") }}</span>
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-build.enemy_level") }}</span>
                                             <Select v-model="charSettings.enemyLevel" variant="chip" class="w-24 min-w-0" @change="updateCharBuild">
                                                 <SelectItem v-for="lv in enemyLevelOptions" :key="lv" :value="lv">{{ lv }}</SelectItem>
                                             </Select>
                                         </label>
                                         <label class="flex cursor-pointer flex-col gap-1">
-                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("失衡") }}</span>
+                                            <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("失衡") }}</span>
                                             <span class="flex h-7.5 items-center">
                                                 <input v-model="charSettings.imbalance" type="checkbox" class="toggle toggle-primary toggle-sm" />
                                             </span>
@@ -3582,15 +3582,15 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                     </div>
                                     <div class="grid grid-cols-3 gap-2 border-t border-base-content/10 pt-3">
                                         <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5">
-                                            <span class="text-[0.6875em] text-base-content/55">{{ $t("生命") }}</span>
+                                            <span class="text-[0.6875em] text-base-content/55">{{ t("生命") }}</span>
                                             <span class="font-orbitron text-[0.8125em] font-semibold text-primary" :title="`${charBuild.enemy.hp}`">{{ formatBigNumber(charBuild.enemy.hp) }}</span>
                                         </div>
                                         <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5">
-                                            <span class="text-[0.6875em] text-base-content/55">{{ $t("防御") }}</span>
+                                            <span class="text-[0.6875em] text-base-content/55">{{ t("防御") }}</span>
                                             <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ charBuild.enemy.def }}</span>
                                         </div>
                                         <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5">
-                                            <span class="text-[0.6875em] text-base-content/55">{{ $t("护盾") }}</span>
+                                            <span class="text-[0.6875em] text-base-content/55">{{ t("护盾") }}</span>
                                             <span class="font-orbitron text-[0.8125em] font-semibold text-primary" :title="`${charBuild.enemy.es || 0}`">{{ formatBigNumber(charBuild.enemy.es || 0) }}</span>
                                         </div>
                                     </div>
@@ -3604,16 +3604,16 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                     @click="hpCurveManualOpen = !hpCurveManualOpen"
                                 >
                                     <Icon icon="ri:line-chart-line" class="size-4 shrink-0 text-primary/80" />
-                                    <span class="text-sm font-semibold text-base-content/85">{{ $t("char-build.hp_curve") }}</span>
+                                    <span class="text-sm font-semibold text-base-content/85">{{ t("char-build.hp_curve") }}</span>
                                     <span class="flex items-baseline gap-1 text-[0.6875em] text-base-content/50">
-                                        {{ $t("背水") }}<span class="font-orbitron text-primary">{{ +(attributes.背水 * 100).toFixed(1) }}%</span>
+                                        {{ t("背水") }}<span class="font-orbitron text-primary">{{ +(attributes.背水 * 100).toFixed(1) }}%</span>
                                     </span>
                                     <span class="flex items-baseline gap-1 text-[0.6875em] text-base-content/50">
-                                        {{ $t("昂扬") }}<span class="font-orbitron text-primary">{{ +(attributes.昂扬 * 100).toFixed(1) }}%</span>
+                                        {{ t("昂扬") }}<span class="font-orbitron text-primary">{{ +(attributes.昂扬 * 100).toFixed(1) }}%</span>
                                     </span>
                                     <span v-if="!hasHpCurveBonus" class="ml-auto flex items-center gap-1 text-[0.6875em] text-base-content/45">
-                                        <span class="hidden lg:inline">{{ $t("char-build.hp_curve_inactive") }}</span>
-                                        <span class="text-primary">{{ hpCurveOpen ? $t("view.collapse") : $t("view.expand") }}</span>
+                                        <span class="hidden lg:inline">{{ t("char-build.hp_curve_inactive") }}</span>
+                                        <span class="text-primary">{{ hpCurveOpen ? t("view.collapse") : t("view.expand") }}</span>
                                         <Icon icon="ri:arrow-down-s-line" class="size-4 transition-transform duration-200" :class="{ 'rotate-180': hpCurveOpen }" />
                                     </span>
                                 </button>
@@ -3638,7 +3638,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             :number="sectionNumbers.mods"
                             kicker="MODS"
                             :title="modSectionTitle"
-                            :badge="$t('char-build.mod_count', { count: modPolset.length })"
+                            :badge="t('char-build.mod_count', { count: modPolset.length })"
                             :is-open="!collapsedSections.mods"
                             lazy
                             @toggle="toggleSection('mods')"
@@ -3685,7 +3685,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             data-transcend-section="gear"
                             :number="sectionNumbers.transcendGear"
                             kicker="GEAR"
-                            :title="$t('transcend-build.section_gear')"
+                            :title="t('transcend-build.section_gear')"
                             :is-open="!collapsedSections.transcendGear"
                             lazy
                             @toggle="toggleSection('transcendGear')"
@@ -3711,7 +3711,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             data-transcend-section="talent"
                             :number="sectionNumbers.transcendTalent"
                             kicker="TALENT"
-                            :title="$t('transcend-build.section_talent')"
+                            :title="t('transcend-build.section_talent')"
                             :is-open="!collapsedSections.transcendTalent"
                             lazy
                             @toggle="toggleSection('transcendTalent')"
@@ -3734,7 +3734,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             v-if="charBuild.modsWithWeapons.some(v => v.buff) || gearEffectConditions.length"
                             :number="sectionNumbers.effects"
                             kicker="EFFECTS"
-                            :title="$t('char-build.special_effect_config')"
+                            :title="t('char-build.special_effect_config')"
                             :badge="charBuild.modsWithWeapons.filter(v => v.buff).length + gearEffectConditions.length"
                             :is-open="!collapsedSections.effects"
                             lazy
@@ -3760,7 +3760,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             class="scroll-mt-14"
                             :number="sectionNumbers.buffs"
                             kicker="BUFFS"
-                            :title="$t('char-build.buff_list')"
+                            :title="t('char-build.buff_list')"
                             :badge="selectedBuffs.length"
                             :is-open="!collapsedSections.buffs"
                             lazy
@@ -3799,7 +3799,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
 
                         <div class="flex items-center gap-2.5 px-1 pt-1" data-section-group="analysis">
                             <span class="font-mono text-[0.625em] tracking-[0.3em] text-primary uppercase">ANALYSIS</span>
-                            <span class="text-xs font-semibold text-base-content/70">{{ $t("char-build.group_analysis") }}</span>
+                            <span class="text-xs font-semibold text-base-content/70">{{ t("char-build.group_analysis") }}</span>
                             <span class="h-px flex-1 bg-linear-to-r from-base-content/15 to-transparent" aria-hidden="true" />
                         </div>
                         <!-- 动作序列 -->
@@ -3808,7 +3808,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             class="scroll-mt-14"
                             :number="sectionNumbers.actions"
                             kicker="ACTIONS"
-                            :title="$t('char-build.actions')"
+                            :title="t('char-build.actions')"
                             :is-open="!collapsedSections.actions"
                             lazy
                             @toggle="toggleSection('actions')"
@@ -3824,7 +3824,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             class="scroll-mt-14"
                             :number="sectionNumbers.preview"
                             kicker="LOADOUT"
-                            :title="$t('char-build.equipment_preview')"
+                            :title="t('char-build.equipment_preview')"
                             :is-open="!collapsedSections.preview"
                             lazy
                             @toggle="toggleSection('preview')"
@@ -3841,7 +3841,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
 
                         <div class="flex items-center gap-2.5 px-1 pt-1" data-section-group="reference">
                             <span class="font-mono text-[0.625em] tracking-[0.3em] text-primary uppercase">REFERENCE</span>
-                            <span class="text-xs font-semibold text-base-content/70">{{ $t("char-build.group_reference") }}</span>
+                            <span class="text-xs font-semibold text-base-content/70">{{ t("char-build.group_reference") }}</span>
                             <span class="h-px flex-1 bg-linear-to-r from-base-content/15 to-transparent" aria-hidden="true" />
                         </div>
                         <!-- 配装分享 -->
@@ -3850,7 +3850,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             class="scroll-mt-14"
                             :number="sectionNumbers.share"
                             kicker="SHARE"
-                            :title="$t('char-build.share_build')"
+                            :title="t('char-build.share_build')"
                             :is-open="!collapsedSections.share"
                             lazy
                             @toggle="toggleSection('share')"
@@ -3867,7 +3867,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             class="scroll-mt-14"
                             :number="sectionNumbers.detail"
                             kicker="PROFILE"
-                            :title="$t('dna-role-detail.title')"
+                            :title="t('dna-role-detail.title')"
                             :is-open="!collapsedSections.detail"
                             lazy
                             @toggle="toggleSection('detail')"
@@ -3885,7 +3885,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             class="scroll-mt-14"
                             :number="sectionNumbers.comments"
                             kicker="COMMENTS"
-                            :title="$t('comment-section.comment')"
+                            :title="t('comment-section.comment')"
                             :badge="buildCommentCount"
                             :is-open="!collapsedSections.comments"
                             lazy

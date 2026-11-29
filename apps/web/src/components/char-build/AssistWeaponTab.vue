@@ -36,7 +36,7 @@ const emit = defineEmits<{
     (event: "update", patch: Partial<TranscendSideLoadout>): void
 }>()
 
-const { t: translate } = useTranslation()
+const { t } = useTranslation()
 const { gt } = useGameText()
 const { getAttrName, getAttrDesc } = useAttrI18n()
 const { startExprDrag } = useExprDrag()
@@ -64,7 +64,7 @@ const slot = computed(() => {
     const tab = isMelee ? "近战" : "远程"
     return {
         weaponId,
-        name: weapon ? gt(weapon.名称) : `${translate(tab)} · ${translate("char-build.weapon_slot_not_equipped")}`,
+        name: weapon ? gt(weapon.名称) : `${t(tab)} · ${t("char-build.weapon_slot_not_equipped")}`,
         tab,
         level: isMelee ? props.loadout.meleeWeaponLevel : props.loadout.rangedWeaponLevel,
         refine: isMelee ? props.loadout.meleeWeaponRefine : props.loadout.rangedWeaponRefine,
@@ -121,7 +121,7 @@ function weaponAttrExpression(key: string): string {
  * @param event 指针按下事件
  */
 function startWeaponAttrDrag(key: string, event: PointerEvent): void {
-    startExprDrag({ expr: weaponAttrExpression(key), label: translate(attrName(key)) }, event)
+    startExprDrag({ expr: weaponAttrExpression(key), label: t(attrName(key)) }, event)
 }
 
 /**
@@ -302,7 +302,7 @@ function formatBaseValue(key: string, value: number): string {
 }
 
 /** 拖拽/双击时使用的 i18n 文案 */
-const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
+const dragFieldHint = computed(() => t("char-build.drag_field_hint"))
 </script>
 
 <template>
@@ -318,7 +318,7 @@ const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
                     <div class="flex min-w-0 flex-col gap-1" data-tour="weapon-select">
                         <div
                             class="flex cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content"
-                            :title="$t('char-build.equip_weapon', { slot: $t(slot.tab) })"
+                            :title="t('char-build.equip_weapon', { slot: t(slot.tab) })"
                             @click="openWeaponPicker"
                         >
                             <span class="truncate">{{ slot.name }}</span>
@@ -339,14 +339,14 @@ const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
                             class="text-sm text-primary"
                             @update:model-value="emit('update', { [slot.refineKey]: $event } as Partial<TranscendSideLoadout>)"
                         >
-                            <SelectItem v-for="i in [0, 1, 2, 3, 4, 5]" :key="i" :value="i">{{ $t("char-build.refine") + i }}</SelectItem>
+                            <SelectItem v-for="i in [0, 1, 2, 3, 4, 5]" :key="i" :value="i">{{ t("char-build.refine") + i }}</SelectItem>
                         </Select>
                     </div>
                 </template>
                 <template #trailing>
                     <div v-if="slot.weaponId > 0" class="flex items-center gap-2">
                         <span class="shrink-0 font-orbitron text-sm font-semibold text-primary tabular-nums">Lv. {{ levelDraft ?? slot.level }}</span>
-                        <button type="button" class="btn btn-ghost btn-xs" :title="$t('transcend-build.unequip')" @click="unequipWeapon">
+                        <button type="button" class="btn btn-ghost btn-xs" :title="t('transcend-build.unequip')" @click="unequipWeapon">
                             <Icon icon="ri:delete-bin-line" class="size-4" />
                         </button>
                     </div>
@@ -377,7 +377,7 @@ const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
                 <FullTooltip v-for="[key, val] in weaponAttrRows" :key="key" side="bottom">
                     <template #tooltip>
                         <div class="flex flex-col gap-2">
-                            <div class="text-xs text-base-content/50">{{ $t(attrName(key)) }}</div>
+                            <div class="text-xs text-base-content/50">{{ t(attrName(key)) }}</div>
                             <div v-if="weaponAttrDescMap[key]" class="max-w-75 whitespace-pre-line text-xs text-base-content/60">
                                 {{ weaponAttrDescMap[key] }}
                             </div>
@@ -386,14 +386,14 @@ const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
                                     <div class="text-base-content/80">
                                         {{
                                             key === "攻击"
-                                                ? $t("char-build.base_weapon_attack_label", { dmg: $t(weapon?.伤害类型 ?? "") })
-                                                : $t("char-build.base_attr_label", { attr: $t(key) })
+                                                ? t("char-build.base_weapon_attack_label", { dmg: t(weapon?.伤害类型 ?? "") })
+                                                : t("char-build.base_attr_label", { attr: t(key) })
                                         }}
                                     </div>
                                     {{ formatBaseValue(key, baseValueOf(key)!) }}
                                 </li>
                                 <li v-if="key === '攻速'" class="flex justify-between gap-8 text-sm text-primary">
-                                    <div class="text-base-content/80">{{ $t("char-build.base_attr_label", { attr: $t(key) }) }}</div>
+                                    <div class="text-base-content/80">{{ t("char-build.base_attr_label", { attr: t(key) }) }}</div>
                                     {{ formatWeaponProp("基础攻击", baseWeapon?.射速 ?? 1) }}
                                 </li>
                                 <li
@@ -425,7 +425,7 @@ const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
                         @pointerdown="startWeaponAttrDrag(key, $event)"
                         @dblclick="handleWeaponAttrDblClick(key)"
                     >
-                        <span class="min-w-0 truncate text-sm text-base-content/70">{{ $t(attrName(key)) }}</span>
+                        <span class="min-w-0 truncate text-sm text-base-content/70">{{ t(attrName(key)) }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold whitespace-nowrap text-primary">{{ formatAttrValue(key, val) }}</span>
                     </div>
                 </FullTooltip>
@@ -439,7 +439,7 @@ const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
                     :char-build="charBuild ?? undefined"
                     :attributes="attributes"
                 />
-                <div v-else class="flex items-center justify-center text-sm opacity-60">{{ $t("char-build.select_skill_weapon") }}</div>
+                <div v-else class="flex items-center justify-center text-sm opacity-60">{{ t("char-build.select_skill_weapon") }}</div>
             </template>
         </div>
 
@@ -457,8 +457,8 @@ const dragFieldHint = computed(() => translate("char-build.drag_field_hint"))
                         />
                     </div>
                     <div class="modal-action shrink-0 px-4 pb-3">
-                        <button type="button" class="btn btn-primary" @click="applyWeaponSelection">{{ $t("transcend-build.craft_apply") }}</button>
-                        <button type="button" class="btn" @click="weaponPickerOpen = false">{{ $t("transcend-build.craft_cancel") }}</button>
+                        <button type="button" class="btn btn-primary" @click="applyWeaponSelection">{{ t("transcend-build.craft_apply") }}</button>
+                        <button type="button" class="btn" @click="weaponPickerOpen = false">{{ t("transcend-build.craft_cancel") }}</button>
                     </div>
                 </div>
                 <div class="modal-backdrop" @click="weaponPickerOpen = false" />

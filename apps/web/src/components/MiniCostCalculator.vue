@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue"
 import { useRouter } from "vue-router"
 import { useLevelUpPlan } from "@/composables/useLevelUpPlan"
@@ -7,6 +8,8 @@ import { type Dungeon, dungeonMap, LeveledChar, type LeveledMod, modMap } from "
 import { dataPackBootstrapLoading, isDataAvailable } from "@/utils/data-pack/data-pack-bridge"
 import { getDungeonName, getDungeonType } from "@/utils/dungeon-utils"
 import { LevelUpCalculator, type LevelUpResult, type TimeEstimateConfig } from "@/utils/LevelUpCalculator"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     mods: (LeveledMod | null)[]
@@ -254,7 +257,7 @@ const dungeonTimeFields = [
         <div class="flex items-center gap-2 px-3 py-2.5">
             <div class="flex items-center gap-1.5 text-xs font-medium tracking-wide text-base-content/70">
                 <Icon icon="ri:calculator-line" class="text-primary" />
-                {{ $t("mini-cost-calculator.title") }}
+                {{ t("mini-cost-calculator.title") }}
             </div>
             <div class="ml-auto flex items-center gap-1.5">
                 <button
@@ -264,7 +267,7 @@ const dungeonTimeFields = [
                     @click="isConfigOpen = !isConfigOpen"
                 >
                     <Icon icon="ri:settings-3-line" />
-                    {{ $t("mini-cost-calculator.settings") }}
+                    {{ t("mini-cost-calculator.settings") }}
                 </button>
                 <button
                     type="button"
@@ -272,7 +275,7 @@ const dungeonTimeFields = [
                     @click="jumpToFullCalculator"
                 >
                     <Icon icon="ri:arrow-right-up-line" />
-                    {{ $t("mini-cost-calculator.full_calculator") }}
+                    {{ t("mini-cost-calculator.full_calculator") }}
                 </button>
             </div>
         </div>
@@ -311,19 +314,19 @@ const dungeonTimeFields = [
                     />
                 </label>
             </div>
-            <p class="mt-2 text-[0.6875em] text-base-content/40">{{ $t("mini-cost-calculator.params_note") }}</p>
+            <p class="mt-2 text-[0.6875em] text-base-content/40">{{ t("mini-cost-calculator.params_note") }}</p>
         </div>
 
         <!-- 计算中 -->
         <div v-if="calculating" class="flex items-center justify-center gap-2 px-3 py-6">
             <span class="loading loading-spinner loading-sm text-primary"></span>
-            <span class="text-xs text-base-content/50">{{ $t("mini-cost-calculator.estimating") }}</span>
+            <span class="text-xs text-base-content/50">{{ t("mini-cost-calculator.estimating") }}</span>
         </div>
 
         <!-- 无魔之楔 -->
         <div v-else-if="mods.length === 0" class="flex items-center justify-center gap-2 px-3 py-6">
             <Icon icon="po-A" class="text-xl text-base-content/25" />
-            <span class="text-xs text-base-content/50">{{ $t("mini-cost-calculator.no_mod_equipped") }}</span>
+            <span class="text-xs text-base-content/50">{{ t("mini-cost-calculator.no_mod_equipped") }}</span>
         </div>
 
         <!-- 估算结果 -->
@@ -331,16 +334,16 @@ const dungeonTimeFields = [
             <div class="flex flex-wrap items-end gap-x-5 gap-y-2 px-3 pb-2.5">
                 <div class="flex items-baseline gap-2">
                     <span class="font-orbitron text-3xl font-bold tabular-nums text-primary">{{ result.timeEstimate.days }}</span>
-                    <span class="text-xs text-base-content/60">{{ $t("common.day") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.day") }}</span>
                     <span class="font-orbitron text-xl font-bold tabular-nums text-primary">{{ result.timeEstimate.hours }}</span>
-                    <span class="text-xs text-base-content/60">{{ $t("common.hour") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.hour") }}</span>
                     <span class="font-orbitron text-xl font-bold tabular-nums text-primary">{{ result.timeEstimate.mins }}</span>
-                    <span class="text-xs text-base-content/60">{{ $t("common.minute") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.minute") }}</span>
                 </div>
                 <span class="text-[0.6875em] text-base-content/40">
-                    {{ $t("mini-cost-calculator.need_challenge") }}
+                    {{ t("mini-cost-calculator.need_challenge") }}
                     <b class="font-orbitron tabular-nums">{{ Object.keys(result.timeEstimate.dungeonTimes).length }}</b>
-                    {{ $t("mini-cost-calculator.dungeon_kinds") }}
+                    {{ t("mini-cost-calculator.dungeon_kinds") }}
                 </span>
             </div>
             <div class="p-2 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">

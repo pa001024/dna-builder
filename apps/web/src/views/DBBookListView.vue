@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
 import { regionMap, subRegionMap } from "@/data/d"
 import { type Book, booksData } from "@/data/d/book.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedBookId = useSearchParam<number>("id", 0)
@@ -149,7 +152,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbb-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="showFullTextSearch ? $t('book-list.searchPlaceholder') : $t('book-list.searchPlaceholderPinyin')"
+                            :placeholder="showFullTextSearch ? t('book-list.searchPlaceholder') : t('book-list.searchPlaceholderPinyin')"
                             :count="filteredBooks.length"
                         />
                     </div>
@@ -161,7 +164,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbb-item-active" })
                     >
                         <label class="flex cursor-pointer select-none items-center gap-2 text-[0.6875em] text-base-content/55">
                             <input v-model="showFullTextSearch" type="checkbox" class="checkbox checkbox-xs" />
-                            <span>{{ $t("book-list.enableFullTextSearch") }}</span>
+                            <span>{{ t("book-list.enableFullTextSearch") }}</span>
                         </label>
 
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -175,7 +178,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbb-item-active" })
                             "
                                 @click="selectedRegionId = 0"
                             >
-                                {{ $t("book-list.allRegions") }}
+                                {{ t("book-list.allRegions") }}
                             </button>
                             <button
                                 v-for="region in allRegions"
@@ -188,7 +191,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbb-item-active" })
                             "
                                 @click="selectedRegionId = region.id"
                             >
-                                {{ $t(region.name) }}
+                                {{ t(region.name) }}
                             </button>
                         </div>
                     </div>
@@ -228,7 +231,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbb-item-active" })
                                         class="text-sm font-medium leading-tight whitespace-normal wrap-break-word transition-colors duration-200 group-hover:text-primary"
                                         :class="{ 'text-primary': selectedBookId === book.id }"
                                     >
-                                        {{ $t(book.name) }}
+                                        {{ t(book.name) }}
                                     </div>
                                     <div
                                         class="mt-1 flex items-center justify-center gap-2 font-mono text-[0.625em] tabular-nums text-base-content/40"
@@ -244,7 +247,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbb-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("book-list.totalCount", { count: filteredBooks.length }) }}
+                            {{ t("book-list.totalCount", { count: filteredBooks.length }) }}
                         </p>
                     </div>
                 </div>

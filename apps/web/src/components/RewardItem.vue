@@ -236,18 +236,18 @@ function shouldRenderRewardNode(item: RewardItemType | null): boolean {
         v-if="!reward"
         class="inline-flex max-w-full flex-col gap-1 rounded-xs border border-dashed border-base-content/20 p-2.5 text-left text-[0.6875em] leading-5 text-base-content/45"
     >
-        <span>{{ $t("dbAgent.card.notFound") }}</span>
+        <span>{{ t("dbAgent.card.notFound") }}</span>
         <span v-if="fallbackRewardLabel()" class="truncate text-[0.625em] text-base-content/35">{{ fallbackRewardLabel() }}</span>
     </div>
     <div v-else class="space-y-1">
         <div class="flex items-center gap-2 mb-1" v-if="reward && header">
             <span class="text-xs font-medium"
-                >{{ typeof header === "string" ? header : $t("reward-item.reward_group") }} <CopyID v-if="!hideId" :id="reward.id" /></span
+                >{{ typeof header === "string" ? header : t("reward-item.reward_group") }} <CopyID v-if="!hideId" :id="reward.id" /></span
             >
             <slot></slot>
             <span class="badge badge-sm" :class="reward.m === 'Independent' ? 'badge-success' : 'badge-warning'">
-                {{ $t(getDropModeText(reward.m || "")) }}
-                <span v-if="reward.totalP">{{ $t("reward-item.total_capacity", { count: reward.totalP }) }}</span>
+                {{ t(getDropModeText(reward.m || "")) }}
+                <span v-if="reward.totalP">{{ t("reward-item.total_capacity", { count: reward.totalP }) }}</span>
             </span>
         </div>
         <!-- 递归奖励显示 -->
@@ -272,20 +272,20 @@ function shouldRenderRewardNode(item: RewardItemType | null): boolean {
                                         :class="getRewardBackgroundColor(item)"
                                     />
                                     <SRouterLink v-if="hasRewardLink(item)" :to="getRewardLink(item)" class="min-w-0 truncate hover:underline">
-                                        {{ item.dp ? `${$t("reward-item.drop_item")} ` : "" }}
-                                        {{ item.d ? $t("UI_FORGING_BLUEPRINT") : "" }}
+                                        {{ item.dp ? `${t("reward-item.drop_item")} ` : "" }}
+                                        {{ item.d ? t("UI_FORGING_BLUEPRINT") : "" }}
                                         {{ getRewardDisplayName(item) }}
                                     </SRouterLink>
                                     <span v-else>
-                                        {{ item.dp ? `${$t("reward-item.drop_item")} ` : "" }}
-                                        {{ item.d ? $t("UI_FORGING_BLUEPRINT") : "" }}
+                                        {{ item.dp ? `${t("reward-item.drop_item")} ` : "" }}
+                                        {{ item.d ? t("UI_FORGING_BLUEPRINT") : "" }}
                                         {{ getRewardDisplayName(item) }}
                                     </span>
-                                    <span class="text-xs text-base-content/50">({{ $t(getRewardTypeText(item.t)) }})</span>
+                                    <span class="text-xs text-base-content/50">({{ t(getRewardTypeText(item.t)) }})</span>
                                 </span>
                             </TooltipWrapper>
                             <span v-if="item.c !== undefined" class="text-base-content/70">x{{ item.c }}</span>
-                            <span v-if="isFixedRewardGroup(item)" class="text-base-content/70">{{ $t("reward-item.fixed") }}</span>
+                            <span v-if="isFixedRewardGroup(item)" class="text-base-content/70">{{ t("reward-item.fixed") }}</span>
                             <span v-if="getParentShareText(item)" class="text-base-content/70">{{ getParentShareText(item) }}</span>
                             <!-- 显示掉落模式 -->
                             <span
@@ -293,8 +293,8 @@ function shouldRenderRewardNode(item: RewardItemType | null): boolean {
                                 class="badge badge-sm"
                                 :class="item.m === 'Independent' ? 'badge-success' : 'badge-warning'"
                             >
-                                {{ $t(getDropModeText(item.m || "")) }}
-                                <span v-if="item.totalP">{{ $t("reward-item.total_capacity", { count: item.totalP }) }}</span>
+                                {{ t(getDropModeText(item.m || "")) }}
+                                <span v-if="item.totalP">{{ t("reward-item.total_capacity", { count: item.totalP }) }}</span>
                             </span>
                         </div>
                         <!-- 递归显示子奖励 -->

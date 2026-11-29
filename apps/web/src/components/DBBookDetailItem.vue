@@ -204,25 +204,25 @@ useReaderArticle(() => readerMeta.value)
                                 :to="`/db/book/${book.id}`"
                                 class="block truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                             >
-                                {{ $t(book.name) }}
+                                {{ t(book.name) }}
                             </SRouterLink>
                         </h1>
                         <CopyID :id="book.id" />
                     </div>
-                    <p class="mt-2 text-xs text-base-content/55">{{ $t("book-detail.countSuffix", { count: book.res.length }) }}</p>
+                    <p class="mt-2 text-xs text-base-content/55">{{ t("book-detail.countSuffix", { count: book.res.length }) }}</p>
                 </div>
             </div>
         </header>
 
         <!-- 简介 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SUMMARY" :title="$t('book-detail.summary')" />
+            <SectionHeader no-animate compact kicker="SUMMARY" :title="t('book-detail.summary')" />
             <p class="text-sm leading-relaxed whitespace-pre-wrap wrap-break-word text-base-content/85">{{ gt(book.desc) }}</p>
         </section>
 
         <!-- 条目阅读 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ENTRIES" :title="$t('book-detail.entries')">
+            <SectionHeader no-animate compact kicker="ENTRIES" :title="t('book-detail.entries')">
                 <template #trailing>
                     <button
                         type="button"
@@ -238,7 +238,7 @@ useReaderArticle(() => readerMeta.value)
             <div v-if="selectedResource" class="mt-2 space-y-3">
                 <div class="flex items-start justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
-                        <div class="text-base font-semibold wrap-break-word">{{ $t(getResourceDisplayName(selectedResource)) }}</div>
+                        <div class="text-base font-semibold wrap-break-word">{{ t(getResourceDisplayName(selectedResource)) }}</div>
                         <CopyID :id="selectedResource.id" />
                     </div>
                     <span
@@ -254,7 +254,7 @@ useReaderArticle(() => readerMeta.value)
                         v-if="selectedResourceLocation && selectedResource.srId"
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="shrink-0 text-xs text-base-content/60">{{ $t("book-detail.subRegion") }}</span>
+                        <span class="shrink-0 text-xs text-base-content/60">{{ t("book-detail.subRegion") }}</span>
                         <SubRegionLink :sub-region-id="selectedResource.srId" />
                     </div>
 
@@ -262,15 +262,15 @@ useReaderArticle(() => readerMeta.value)
                         v-if="selectedResourceLocation"
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="shrink-0 text-xs text-base-content/60">{{ $t("book-detail.region") }}</span>
-                        <span class="text-right text-xs wrap-break-word">{{ $t(selectedResourceLocation.regionName) }}</span>
+                        <span class="shrink-0 text-xs text-base-content/60">{{ t("book-detail.region") }}</span>
+                        <span class="text-right text-xs wrap-break-word">{{ t(selectedResourceLocation.regionName) }}</span>
                     </div>
 
                     <div
                         v-if="selectedResource.mId"
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("book-detail.mechanismId") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("book-detail.mechanismId") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ selectedResource.mId }}</span>
                     </div>
 
@@ -278,7 +278,7 @@ useReaderArticle(() => readerMeta.value)
                         v-if="selectedResource.srId && selectedResource.pos"
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="shrink-0 text-xs text-base-content/60">{{ $t("book-detail.point") }}</span>
+                        <span class="shrink-0 text-xs text-base-content/60">{{ t("book-detail.point") }}</span>
                         <MapPosLink
                             :sub-region-id="selectedResource.srId"
                             :point="selectedResource.pos"
@@ -291,11 +291,11 @@ useReaderArticle(() => readerMeta.value)
                         v-if="selectedResource.srId && selectedResource.treasurePos"
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="shrink-0 text-xs text-base-content/60">{{ $t("book-detail.treasurePoint") }}</span>
+                        <span class="shrink-0 text-xs text-base-content/60">{{ t("book-detail.treasurePoint") }}</span>
                         <MapPosLink
                             :sub-region-id="selectedResource.srId"
                             :point="selectedResource.treasurePos"
-                            :point-name="`${getResourceDisplayName(selectedResource)} ${$t('book-detail.treasurePointSuffix')}`"
+                            :point-name="`${getResourceDisplayName(selectedResource)} ${t('book-detail.treasurePointSuffix')}`"
                             :point-icon="book.icon"
                         />
                     </div>

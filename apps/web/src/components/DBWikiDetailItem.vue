@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { conditionsMap } from "@/data/d/condition.data"
@@ -6,6 +7,8 @@ import { wikiData } from "@/data/d/wiki.data"
 import { useSettingStore } from "@/store/setting"
 import { replaceStoryPlaceholders, type StoryTextConfig } from "@/utils/story-text"
 import type { WikiListEntry } from "@/views/DBWikiListView.vue"
+
+const { t } = useTranslation()
 
 const { gt } = useGameText()
 const settingStore = useSettingStore()
@@ -122,18 +125,18 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
 
         <!-- 归属信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SOURCE" :title="$t('wiki-detail.sourceSection')" />
+            <SectionHeader no-animate compact kicker="SOURCE" :title="t('wiki-detail.sourceSection')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("wiki-detail.mainType") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("wiki-detail.mainType") }}</span>
                     <span class="shrink-0 text-sm font-semibold text-primary">{{ gt(entry.mainTypeName) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("wiki-detail.subType") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("wiki-detail.subType") }}</span>
                     <span class="truncate text-sm font-semibold text-primary">{{ gt(entry.subTypeName) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("wiki-detail.textCount") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("wiki-detail.textCount") }}</span>
                     <span class="shrink-0 font-mono text-sm font-semibold text-primary">{{ entry.entry.texts.length }}</span>
                 </div>
             </div>
@@ -141,7 +144,7 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
 
         <!-- 关联条目：点击跳转对应条目详情页 -->
         <section v-if="relatedEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="RELATED" :title="$t('wiki-detail.relatedSection')" />
+            <SectionHeader no-animate compact kicker="RELATED" :title="t('wiki-detail.relatedSection')" />
             <div class="flex flex-wrap gap-1.5">
                 <SRouterLink
                     v-for="related in relatedEntries"
@@ -157,8 +160,8 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
 
         <!-- 正文段落 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ENTRIES" :title="$t('wiki-detail.texts')" />
-            <p v-if="entry.entry.texts.length === 0" class="text-xs text-base-content/50">{{ $t("wiki-detail.emptyTexts") }}</p>
+            <SectionHeader no-animate compact kicker="ENTRIES" :title="t('wiki-detail.texts')" />
+            <p v-if="entry.entry.texts.length === 0" class="text-xs text-base-content/50">{{ t("wiki-detail.emptyTexts") }}</p>
             <div v-else class="space-y-2.5">
                 <article
                     v-for="text in entry.entry.texts"
@@ -171,7 +174,7 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
                             v-for="dialogueId in text.dialogues ?? []"
                             :key="dialogueId"
                             :id="dialogueId"
-                            :name="$t('wiki-detail.triggerDialogue')"
+                            :name="t('wiki-detail.triggerDialogue')"
                         />
                     </div>
                     <p class="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">{{ formatText(text.text) }}</p>

@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { resourceMap } from "@/data/d"
 import { type CharExtraExcelWeapon, charExtraExcelWeapon } from "@/data/d/charext.data"
 import type { Char } from "@/data/data-types"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     char: Char
@@ -41,7 +44,7 @@ function getResourceName(id: number): string {
 
 <template>
     <section v-if="unlockList.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="UNLOCK" :title="$t('UI_Armory_ExtraExcelWeponTitle')" />
+        <SectionHeader no-animate compact kicker="UNLOCK" :title="t('UI_Armory_ExtraExcelWeponTitle')" />
 
         <!-- 额外精通切换方章（与技能切换一致） -->
         <div class="mt-2 flex flex-wrap gap-1.5">
@@ -57,16 +60,16 @@ function getResourceName(id: number): string {
                 "
                 @click="activeType = item.名称"
             >
-                {{ $t(item.名称) }}
+                {{ t(item.名称) }}
             </button>
         </div>
 
         <div v-if="selectedItem" class="mt-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
-                <div class="text-sm font-semibold">{{ $t(selectedItem.名称) }}</div>
+                <div class="text-sm font-semibold">{{ t(selectedItem.名称) }}</div>
                 <div class="shrink-0 font-mono text-[0.625em] tracking-[0.2em] text-base-content/40 uppercase">{{ selectedItem.id }}</div>
             </div>
-            <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("UI_Armory_ExtraExcelResource") }}</div>
+            <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ t("UI_Armory_ExtraExcelResource") }}</div>
             <div class="grid gap-1.5 grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
                 <ResourceCostItem
                     v-for="[ resourceId, count ] in Object.entries(selectedItem.消耗)"

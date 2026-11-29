@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { resourceMap } from "@/data"
 import { modMap, weaponMap } from "@/data/d"
@@ -8,6 +8,8 @@ import { LeveledMod } from "@/data/leveled/LeveledMod"
 import { LeveledWeapon } from "@/data/leveled/LeveledWeapon"
 import { type ResourceDraftSourceInfo } from "@/utils/draft-source"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     draftSources: ResourceDraftSourceInfo[]
@@ -70,7 +72,7 @@ function getDraftProductIcon(draft: Draft): string {
 
 <template>
     <div v-if="props.draftSources.length > 0" class="space-y-2">
-        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("database.draft") }}</div>
+        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("database.draft") }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 text-sm">
             <div
                 v-for="source in props.draftSources"

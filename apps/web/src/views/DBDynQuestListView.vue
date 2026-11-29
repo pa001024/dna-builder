@@ -721,7 +721,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                             "
                                 @click="showFullTextSearch = !showFullTextSearch"
                             >
-                                {{ $t("db-dynquest-list.story_full_text_search") }}
+                                {{ t("db-dynquest-list.story_full_text_search") }}
                             </button>
                             <button
                                 type="button"
@@ -733,19 +733,19 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                             "
                                 @click="showImprIncreaseOnly = !showImprIncreaseOnly"
                             >
-                                {{ $t("印象") }}
+                                {{ t("印象") }}
                             </button>
                             <FilterSelect
                                 v-model="selectedRegion"
                                 :options="regionFilterOptions"
-                                :label="$t('db-dynquest-list.filter_region')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('db-dynquest-list.filter_region')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedLevel"
                                 :options="levelFilterOptions"
-                                :label="$t('db-dynquest-list.filter_level')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('db-dynquest-list.filter_level')"
+                                :clear-title="t('common.clear')"
                             />
                         </div>
                     </div>
@@ -808,21 +808,21 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                                                                 v-if="hasDynQuestImprIncrease(questResult.quest.id)"
                                                                 class="rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625em] leading-4 tracking-wide text-success"
                                                             >
-                                                                {{ $t("common.impression_increase") }}
+                                                                {{ t("common.impression_increase") }}
                                                             </span>
                                                             <span
-                                                                >{{ $t("common.cooldown") }}
+                                                                >{{ t("common.cooldown") }}
                                                                 <span class="font-mono tabular-nums">{{ questResult.quest.cd }}</span
                                                                 >m</span
                                                             >
                                                             <span
-                                                                >{{ $t("common.player_count") }}
+                                                                >{{ t("common.player_count") }}
                                                                 <span class="font-mono tabular-nums">{{
                                                                     questResult.quest.person
                                                                 }}</span></span
                                                             >
                                                             <span
-                                                                >{{ $t("common.weight") }}
+                                                                >{{ t("common.weight") }}
                                                                 <span class="font-mono tabular-nums">{{
                                                                     questResult.quest.weight
                                                                 }}</span></span
@@ -842,8 +842,8 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                                                     <span
                                                         class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875em] text-primary"
                                                     >
-                                                        {{ $t(getRegionName(questResult.quest.regionId)) }}·
-                                                        <span>{{ $t(getSubRegionName(questResult.quest.subRegionId)) }}</span>
+                                                        {{ t(getRegionName(questResult.quest.regionId)) }}·
+                                                        <span>{{ t(getSubRegionName(questResult.quest.subRegionId)) }}</span>
                                                     </span>
                                                 </div>
                                             </div>
@@ -854,7 +854,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                                             v-if="showFullTextSearch && searchKeyword.trim() && questResult.snippet"
                                             class="mt-2 text-xs leading-relaxed text-base-content/70"
                                         >
-                                            <span class="text-base-content/45">{{ $t("common.match") }}</span>
+                                            <span class="text-base-content/45">{{ t("common.match") }}</span>
                                             <span v-if="questResult.snippet.prefixEllipsis">...</span>
                                             <template
                                                 v-for="(segment, index) in questResult.snippet.segments"

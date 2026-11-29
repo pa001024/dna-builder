@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { LeveledMonster, monsterData } from "@/data"
 import { FloatingText, GameSettings, Monster, PlayerStats } from "@/game/types"
@@ -16,6 +17,7 @@ const emit = defineEmits<{
     "update:settings": [settings: GameSettings]
 }>()
 
+const { t } = useTranslation()
 const isSettingsOpen = ref(false)
 const localSettings = ref<GameSettings>({ ...props.settings })
 
@@ -77,7 +79,7 @@ const currentMonster = computed(() => {
                     v-if="playerStats.currentSanity < 50"
                     class="bg-purple-900/40 border border-purple-500 text-purple-300 px-3 py-1 rounded-full text-xs font-bold"
                 >
-                    {{ $t("game-overlay.low_sanity") }}
+                    {{ t("game-overlay.low_sanity") }}
                 </div>
             </div>
 
@@ -126,7 +128,7 @@ const currentMonster = computed(() => {
         <!-- --- HUD: Top Right DPS --- -->
         <div class="absolute top-4 right-4 bg-black/40 backdrop-blur-sm p-4 rounded-xl border border-white/10 text-right">
             <div class="flex items-center justify-end gap-2 text-slate-300 text-xs font-bold uppercase tracking-wider mb-1">
-                <Icon icon="ri:line-chart-line" /> {{ $t("game-overlay.statistics") }}
+                <Icon icon="ri:line-chart-line" /> {{ t("game-overlay.statistics") }}
             </div>
             <div class="text-2xl font-black font-mono text-white">
                 {{ dps.current.toLocaleString() }} <span class="text-sm text-slate-400">DPS</span>
@@ -224,7 +226,7 @@ const currentMonster = computed(() => {
                             @update:modelValue="(val: number) => { localSettings.monsterId = val; updateSettings() }"
                         >
                             <SelectItem v-for="monster in monsterData" :key="monster.id" :value="monster.id">
-                                {{ $t(monster.n) }}
+                                {{ t(monster.n) }}
                             </SelectItem>
                         </Select>
                         <div class="text-right text-xs text-slate-500">

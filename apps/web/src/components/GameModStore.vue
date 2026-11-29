@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { gameModsCountQuery, gameModsQuery } from "@/api/gen/api-queries"
 import type { GameMod } from "@/api/gen/api-types"
@@ -11,6 +11,8 @@ import { useModDownloadStore } from "@/store/modDownload"
 import { useUIStore } from "@/store/ui"
 import { useUserStore } from "@/store/user"
 import { latestVersionLabel, resolveModInstallState } from "@/utils/mod-download"
+
+const { t } = useTranslation()
 
 /**
  * 在线 MOD 商店（分享列表 + 上传/新版本弹窗）。
@@ -473,7 +475,7 @@ async function submitVersion() {
                 class="flex items-center gap-1 px-2 py-1.5 bg-base-content/5 hover:bg-base-content/10 backdrop-blur-xs rounded-xs border border-base-content/5 text-xs w-48"
             >
                 <Icon icon="ri:search-line" class="size-4 shrink-0 opacity-50" />
-                <input v-model="shareSearch" type="text" :placeholder="$t('game-launcher.searchMod')" class="grow min-w-0 outline-none" />
+                <input v-model="shareSearch" type="text" :placeholder="t('game-launcher.searchMod')" class="grow min-w-0 outline-none" />
             </label>
             <Select v-model="shareCategory" variant="chip" class="w-32 min-w-0">
                 <SelectItem v-for="opt in shareCategoryOptions" :key="opt.value" :value="opt.value">
@@ -483,31 +485,31 @@ async function submitVersion() {
             <label
                 v-if="isLoggedIn"
                 class="flex items-center gap-1.5 text-xs cursor-pointer select-none tooltip tooltip-bottom"
-                :data-tip="$t('game-launcher.myModsHint')"
+                :data-tip="t('game-launcher.myModsHint')"
             >
                 <input v-model="shareMine" type="checkbox" class="checkbox checkbox-primary checkbox-xs" />
                 <Icon icon="ri:user-line" class="size-3.5 opacity-70" />
-                {{ $t("game-launcher.myMods") }}
+                {{ t("game-launcher.myMods") }}
             </label>
             <div class="ml-auto flex items-center gap-2">
                 <!-- 使用教程入口：关闭自动弹出后可从这里再次查看 -->
                 <button
                     type="button"
                     class="btn btn-square btn-ghost btn-sm tooltip tooltip-bottom"
-                    :data-tip="$t('mods-guide.title')"
+                    :data-tip="t('mods-guide.title')"
                     @click="guideOpen = true"
                 >
                     <Icon icon="ri:question-line" class="size-4" />
                 </button>
                 <span v-if="!isLoggedIn" class="flex items-center gap-1 text-xs opacity-60">
                     <Icon icon="ri:lock-line" class="size-4" />
-                    {{ $t("game-launcher.loginToDownload") }}
+                    {{ t("game-launcher.loginToDownload") }}
                 </span>
                 <!-- 未登录：下载/上传都需要账号，工具栏常驻登录入口 -->
                 <LoginButton v-if="!isLoggedIn" variant="outline" />
                 <button class="btn btn-primary btn-sm" @click="openUploadModal">
                     <Icon icon="ri:upload-2-line" class="size-4" />
-                    {{ $t("game-launcher.uploadMod") }}
+                    {{ t("game-launcher.uploadMod") }}
                 </button>
             </div>
         </div>
@@ -516,7 +518,7 @@ async function submitVersion() {
                 <span class="loading loading-spinner loading-sm"></span>
             </div>
             <div v-else-if="shareFiltered.length === 0" class="h-40 flex justify-center items-center opacity-60">
-                {{ $t("game-launcher.noSharedMods") }}
+                {{ t("game-launcher.noSharedMods") }}
             </div>
             <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 p-3">
                 <div
@@ -540,21 +542,21 @@ async function submitVersion() {
                         </div>
                         <span v-if="!mod.source" class="absolute bottom-4 left-4 badge badge-sm gap-1 bg-primary/85 border-0 text-base-100">
                             <Icon icon="ri:pencil-fill" class="size-3" />
-                            {{ $t("game-launcher.isOriginal") }}
+                            {{ t("game-launcher.isOriginal") }}
                         </span>
                         <span
                             v-else
                             class="absolute bottom-4 left-4 badge badge-sm gap-1 bg-base-100/85 border-base-300 text-base-content/80"
                         >
                             <Icon icon="ri:external-link-line" class="size-3" />
-                            {{ $t("game-launcher.reprint") }}
+                            {{ t("game-launcher.reprint") }}
                         </span>
                         <span
                             v-if="shareMine && mod.status !== 'approved'"
                             class="absolute top-4 right-4 badge badge-sm gap-1"
                             :class="mod.status === 'pending' ? 'badge-warning' : 'badge-error'"
                         >
-                            {{ mod.status === "pending" ? $t("game-launcher.statusPending") : $t("game-launcher.statusRejected") }}
+                            {{ mod.status === "pending" ? t("game-launcher.statusPending") : t("game-launcher.statusRejected") }}
                         </span>
                         <!-- 本地安装状态（已下载 / 可更新） -->
                         <span
@@ -562,14 +564,14 @@ async function submitVersion() {
                             class="absolute top-4 left-4 badge badge-sm gap-1 border-0 bg-success/85 text-base-100"
                         >
                             <Icon icon="ri:check-line" class="size-3" />
-                            {{ $t("game-launcher.installed") }}
+                            {{ t("game-launcher.installed") }}
                         </span>
                         <span
                             v-else-if="cardInstallState(mod) === 'outdated'"
                             class="absolute top-4 left-4 badge badge-sm gap-1 border-0 bg-warning/90 text-base-100"
                         >
                             <Icon icon="ri:refresh-line" class="size-3" />
-                            {{ $t("game-launcher.updateAvailable") }}
+                            {{ t("game-launcher.updateAvailable") }}
                         </span>
                     </figure>
                     <div class="flex flex-1 flex-col p-4">
@@ -595,7 +597,7 @@ async function submitVersion() {
                             <div class="line-clamp-2">{{ stripMarkdown(mod.description) }}</div>
                         </div>
                         <div v-if="mod.requires?.length" class="text-xs opacity-60 truncate mb-2">
-                            {{ $t("game-launcher.modRequires") }}: {{ mod.requires.join(", ") }}
+                            {{ t("game-launcher.modRequires") }}: {{ mod.requires.join(", ") }}
                         </div>
 
                         <!-- 用户信息 -->
@@ -629,21 +631,21 @@ async function submitVersion() {
                         <div class="card-actions mt-2 flex gap-2">
                             <button v-if="routeMode" class="btn btn-primary btn-sm flex-1" @click.stop="$router.push(`/mods/${mod.id}`)">
                                 <Icon icon="ri:eye-line" class="size-4" />
-                                {{ $t("mods-list.viewDetail") }}
+                                {{ t("mods-list.viewDetail") }}
                             </button>
                             <!-- 未登录：下载需要账号，点击就地登录 -->
                             <LoginButton
                                 v-else-if="!isLoggedIn"
                                 class="flex-1"
                                 variant="ghost"
-                                :label="$t('game-launcher.loginToDownload')"
+                                :label="t('game-launcher.loginToDownload')"
                             />
                             <!-- 队列中：进度条 + 取消 -->
                             <div v-else-if="cardTask(mod)" class="flex min-w-0 flex-1 flex-col gap-1">
                                 <div class="flex items-center gap-1.5 text-xs">
                                     <span v-if="cardTask(mod)?.status === 'pending'" class="flex items-center gap-1 opacity-70">
                                         <Icon icon="ri:time-line" class="size-3.5" />
-                                        {{ $t("game-launcher.queuePending") }}
+                                        {{ t("game-launcher.queuePending") }}
                                     </span>
                                     <span v-else class="flex items-center gap-1 text-primary">
                                         <Icon
@@ -652,8 +654,8 @@ async function submitVersion() {
                                         />
                                         {{
                                             cardTask(mod)?.status === "installing"
-                                                ? $t("game-launcher.installing")
-                                                : $t("game-launcher.queueDownloading")
+                                                ? t("game-launcher.installing")
+                                                : t("game-launcher.queueDownloading")
                                         }}
                                     </span>
                                     <span class="ml-auto font-orbitron tabular-nums">
@@ -661,7 +663,7 @@ async function submitVersion() {
                                     </span>
                                     <button
                                         class="btn btn-square btn-ghost btn-xs"
-                                        :data-tip="$t('game-launcher.queueCancel')"
+                                        :data-tip="t('game-launcher.queueCancel')"
                                         @click.stop="download.cancelTask(cardTask(mod)?.key || '')"
                                     >
                                         <Icon icon="ri:close-line" class="size-3.5" />
@@ -674,7 +676,7 @@ async function submitVersion() {
                                 <button
                                     v-if="cardInstallState(mod) === 'installed'"
                                     class="btn btn-sm btn-outline flex-1 tooltip tooltip-top"
-                                    :data-tip="$t('game-launcher.reinstall')"
+                                    :data-tip="t('game-launcher.reinstall')"
                                     @click.stop="download.enqueue(mod)"
                                 >
                                     <Icon icon="ri:check-line" class="size-4 text-success" />
@@ -691,17 +693,17 @@ async function submitVersion() {
                                 </button>
                                 <button v-else class="btn btn-primary btn-sm flex-1" @click.stop="download.enqueue(mod)">
                                     <Icon icon="ri:download-2-line" class="size-4" />
-                                    {{ $t("game-launcher.download") }}
+                                    {{ t("game-launcher.download") }}
                                 </button>
                             </template>
                             <button
                                 v-if="shareMine"
                                 class="btn btn-sm btn-outline btn-primary tooltip tooltip-top"
-                                :data-tip="$t('game-launcher.uploadNewVersion')"
+                                :data-tip="t('game-launcher.uploadNewVersion')"
                                 @click.stop="openVersionModal(mod)"
                             >
                                 <Icon icon="ri:upload-cloud-line" class="size-4" />
-                                <span class="hidden lg:inline">{{ $t("game-launcher.newVersion") }}</span>
+                                <span class="hidden lg:inline">{{ t("game-launcher.newVersion") }}</span>
                             </button>
                         </div>
                     </div>
@@ -710,7 +712,7 @@ async function submitVersion() {
             <div v-if="shareHasMore" class="flex justify-center pb-3">
                 <button class="btn btn-sm btn-ghost" :class="{ 'btn-disabled': shareLoadingMore }" @click="loadShareMods(true)">
                     <span v-if="shareLoadingMore" class="loading loading-spinner loading-xs"></span>
-                    {{ $t("game-launcher.loadMore") }}
+                    {{ t("game-launcher.loadMore") }}
                 </button>
             </div>
         </ScrollArea>
@@ -722,7 +724,7 @@ async function submitVersion() {
             >
                 <h3 class="flex-none text-lg font-bold flex items-center gap-2">
                     <Icon icon="ri:upload-2-line" class="size-5 text-primary" />
-                    {{ $t("game-launcher.uploadMod") }}
+                    {{ t("game-launcher.uploadMod") }}
                 </h3>
                 <input ref="zipInput" type="file" accept=".zip,application/zip" class="hidden" @change="onZipInputChange" />
                 <input ref="coverInput" type="file" accept="image/*" class="hidden" @change="onCoverInputChange" />
@@ -731,25 +733,25 @@ async function submitVersion() {
                     <!-- 格式要求提示 -->
                     <div class="text-xs bg-primary/10 border border-primary/30 rounded-lg p-2.5 text-base-content/80 flex gap-2">
                         <Icon icon="ri:file-zip-line" class="size-4 text-primary flex-none mt-0.5" />
-                        <span>{{ $t("game-launcher.modFormatHint") }}</span>
+                        <span>{{ t("game-launcher.modFormatHint") }}</span>
                     </div>
                     <div class="flex items-center gap-2">
                         <button class="btn btn-sm btn-primary btn-outline" @click="zipInput?.click()">
                             <Icon icon="ri:file-zip-line" class="size-4" />
-                            {{ $t("game-launcher.selectZipFile") }}
+                            {{ t("game-launcher.selectZipFile") }}
                         </button>
-                        <span class="text-xs opacity-70 truncate flex-1">{{ uploadFile?.name || $t("game-launcher.noFileSelected") }}</span>
+                        <span class="text-xs opacity-70 truncate flex-1">{{ uploadFile?.name || t("game-launcher.noFileSelected") }}</span>
                     </div>
 
                     <!-- 预览图（非封面）多选 -->
                     <div class="flex items-center justify-between">
                         <span class="text-sm font-semibold flex items-center gap-1.5">
                             <Icon icon="ri:image-line" class="size-4 text-primary" />
-                            {{ $t("game-launcher.previewImages") }}
+                            {{ t("game-launcher.previewImages") }}
                         </span>
                         <button class="btn btn-sm btn-ghost" @click="imagesInput?.click()">
                             <Icon icon="ri:image-add-line" class="size-4" />
-                            {{ $t("game-launcher.addPreviewImages") }}
+                            {{ t("game-launcher.addPreviewImages") }}
                         </button>
                     </div>
                     <div v-if="uploadImages.length" class="flex flex-wrap gap-2">
@@ -771,7 +773,7 @@ async function submitVersion() {
                     <!-- 封面选择：预览图作封面或上传独立封面 -->
                     <div class="text-sm font-semibold flex items-center gap-1.5">
                         <Icon icon="ri:image-add-line" class="size-4 text-primary" />
-                        {{ $t("game-launcher.coverSource") }}
+                        {{ t("game-launcher.coverSource") }}
                     </div>
                     <div class="flex flex-wrap gap-2 items-center">
                         <button
@@ -781,7 +783,7 @@ async function submitVersion() {
                             :class="{ 'border-primary ring-2 ring-primary/40': uploadCoverIndex === -1 }"
                             @click="selectUploadedCover()"
                         >
-                            <img :src="objectUrl(uploadCover)" :alt="$t('game-launcher.coverSource')" class="w-full h-full object-cover" />
+                            <img :src="objectUrl(uploadCover)" :alt="t('game-launcher.coverSource')" class="w-full h-full object-cover" />
                             <span
                                 v-if="uploadCoverIndex === -1"
                                 class="absolute inset-0 flex items-center justify-center bg-primary/40 text-white"
@@ -808,7 +810,7 @@ async function submitVersion() {
                         <button
                             type="button"
                             class="w-16 aspect-video border border-dashed border-base-300 rounded-lg flex items-center justify-center hover:border-primary hover:text-primary transition-colors tooltip tooltip-top"
-                            :data-tip="$t('game-launcher.coverUpload')"
+                            :data-tip="t('game-launcher.coverUpload')"
                             @click="coverInput?.click()"
                         >
                             <Icon icon="ri:upload-cloud-line" class="size-5" />
@@ -818,13 +820,13 @@ async function submitVersion() {
                     <input
                         v-model="uploadName"
                         type="text"
-                        :placeholder="$t('game-launcher.modName')"
+                        :placeholder="t('game-launcher.modName')"
                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
                     <div class="relative">
                         <textarea
                             v-model="uploadDescription"
-                            :placeholder="$t('game-launcher.modDescription')"
+                            :placeholder="t('game-launcher.modDescription')"
                             class="w-full pr-16 rounded-none border-b border-base-content/20 bg-transparent text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none"
                             rows="4"
                         ></textarea>
@@ -842,7 +844,7 @@ async function submitVersion() {
                         <input
                             v-model="uploadEntity"
                             type="text"
-                            :placeholder="$t('game-launcher.modEntity')"
+                            :placeholder="t('game-launcher.modEntity')"
                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :disabled="uploadCategory === 'standalone'"
                         />
@@ -850,7 +852,7 @@ async function submitVersion() {
                     <input
                         v-model="uploadRequires"
                         type="text"
-                        :placeholder="$t('game-launcher.modRequiresPlaceholder')"
+                        :placeholder="t('game-launcher.modRequiresPlaceholder')"
                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
 
@@ -859,9 +861,9 @@ async function submitVersion() {
                         <input v-model="uploadIsOriginal" type="checkbox" class="checkbox checkbox-primary checkbox-sm" />
                         <span class="flex items-center gap-1">
                             <Icon icon="ri:pencil-fill" class="size-4 text-primary" />
-                            {{ $t("game-launcher.isOriginal") }}
+                            {{ t("game-launcher.isOriginal") }}
                         </span>
-                        <span v-if="uploadIsOriginal" class="text-xs opacity-50">{{ $t("game-launcher.originalHint") }}</span>
+                        <span v-if="uploadIsOriginal" class="text-xs opacity-50">{{ t("game-launcher.originalHint") }}</span>
                     </label>
                     <div v-if="!uploadIsOriginal" class="flex flex-col gap-1">
                         <div class="relative">
@@ -869,11 +871,11 @@ async function submitVersion() {
                             <input
                                 v-model="uploadSource"
                                 type="text"
-                                :placeholder="$t('game-launcher.sourcePlaceholder')"
+                                :placeholder="t('game-launcher.sourcePlaceholder')"
                                 class="w-full pl-8 rounded-none border-b border-base-content/20 bg-transparent text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             />
                         </div>
-                        <span class="text-[0.6875em] opacity-50">{{ $t("game-launcher.sourceRequired") }}</span>
+                        <span class="text-[0.6875em] opacity-50">{{ t("game-launcher.sourceRequired") }}</span>
                     </div>
 
                     <!-- 首个版本信息 -->
@@ -881,13 +883,13 @@ async function submitVersion() {
                         <input
                             v-model="uploadVersion"
                             type="text"
-                            :placeholder="$t('game-launcher.versionLabel')"
+                            :placeholder="t('game-launcher.versionLabel')"
                             class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         />
                         <input
                             v-model="uploadChangelog"
                             type="text"
-                            :placeholder="$t('game-launcher.changelog')"
+                            :placeholder="t('game-launcher.changelog')"
                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         />
                     </div>
@@ -896,9 +898,9 @@ async function submitVersion() {
                 <div class="flex-none flex justify-end gap-2">
                     <button class="min-w-20 btn btn-primary" :class="{ 'btn-disabled': uploadSubmitting }" @click="submitUpload()">
                         <span v-if="uploadSubmitting" class="loading loading-spinner loading-xs"></span>
-                        {{ $t("game-launcher.publish") }}
+                        {{ t("game-launcher.publish") }}
                     </button>
-                    <button class="min-w-20 btn" @click="uploadOpen = false">{{ $t("取消") }}</button>
+                    <button class="min-w-20 btn" @click="uploadOpen = false">{{ t("取消") }}</button>
                 </div>
             </div>
             <div class="modal-backdrop" @click="uploadOpen = false" />
@@ -911,7 +913,7 @@ async function submitVersion() {
             >
                 <h3 class="text-lg font-bold flex items-center gap-2">
                     <Icon icon="ri:upload-cloud-line" class="size-5 text-primary" />
-                    {{ $t("game-launcher.uploadNewVersion") }}
+                    {{ t("game-launcher.uploadNewVersion") }}
                 </h3>
                 <div v-if="versionMod" class="text-xs opacity-70 flex items-center gap-1.5 flex-wrap">
                     <span class="font-medium text-base-content">{{ versionMod.name }}</span>
@@ -920,36 +922,36 @@ async function submitVersion() {
                 <!-- 格式要求提示 -->
                 <div class="text-xs bg-primary/10 border border-primary/30 rounded-lg p-2.5 text-base-content/80 flex gap-2">
                     <Icon icon="ri:file-zip-line" class="size-4 text-primary flex-none mt-0.5" />
-                    <span>{{ $t("game-launcher.modFormatHint") }}</span>
+                    <span>{{ t("game-launcher.modFormatHint") }}</span>
                 </div>
                 <input ref="versionZipInput" type="file" accept=".zip,application/zip" class="hidden" @change="onVersionZipChange" />
                 <div class="flex items-center gap-2">
                     <button class="btn btn-sm btn-primary btn-outline" @click="versionZipInput?.click()">
                         <Icon icon="ri:file-zip-line" class="size-4" />
-                        {{ $t("game-launcher.selectZipFile") }}
+                        {{ t("game-launcher.selectZipFile") }}
                     </button>
-                    <span class="text-xs opacity-70 truncate flex-1">{{ versionFile?.name || $t("game-launcher.noFileSelected") }}</span>
+                    <span class="text-xs opacity-70 truncate flex-1">{{ versionFile?.name || t("game-launcher.noFileSelected") }}</span>
                 </div>
                 <div class="flex gap-2">
                     <input
                         v-model="versionLabel"
                         type="text"
-                        :placeholder="$t('game-launcher.versionLabel')"
+                        :placeholder="t('game-launcher.versionLabel')"
                         class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
                     <input
                         v-model="versionChangelog"
                         type="text"
-                        :placeholder="$t('game-launcher.changelog')"
+                        :placeholder="t('game-launcher.changelog')"
                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
                 </div>
                 <div class="flex justify-end gap-2">
                     <button class="min-w-20 btn btn-primary" :class="{ 'btn-disabled': versionSubmitting }" @click="submitVersion()">
                         <span v-if="versionSubmitting" class="loading loading-spinner loading-xs"></span>
-                        {{ $t("game-launcher.publish") }}
+                        {{ t("game-launcher.publish") }}
                     </button>
-                    <button class="min-w-20 btn" @click="versionOpen = false">{{ $t("取消") }}</button>
+                    <button class="min-w-20 btn" @click="versionOpen = false">{{ t("取消") }}</button>
                 </div>
             </div>
             <div class="modal-backdrop" @click="versionOpen = false" />

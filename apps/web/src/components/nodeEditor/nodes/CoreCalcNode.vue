@@ -126,23 +126,23 @@ function setBuildMode(mode: "override" | "append") {
 
             <!-- 缺少输入列表 -->
             <div v-if="hasMissingInputs">
-                <div class="mb-0.5 font-medium text-red-600">{{ $t("node-editor.coreCalc.missingInputs") }}</div>
+                <div class="mb-0.5 font-medium text-red-600">{{ t("node-editor.coreCalc.missingInputs") }}</div>
                 <ul class="list-inside list-disc text-[0.625em] text-red-500">
                     <li v-for="input in data.missingInputs" :key="input">{{ input }}</li>
                 </ul>
             </div>
             <!-- 错误信息 -->
             <div v-else-if="data.error">
-                <div class="mb-0.5 font-medium text-red-600">{{ $t("node-editor.coreCalc.errorInfo") }}</div>
+                <div class="mb-0.5 font-medium text-red-600">{{ t("node-editor.coreCalc.errorInfo") }}</div>
                 <div class="text-[0.625em] text-red-500">{{ data.error }}</div>
             </div>
             <!-- 技能选择 -->
             <div v-else-if="data.charBuild">
-                <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ $t("node-editor.coreCalc.defaultSkill") }}</div>
+                <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ t("node-editor.coreCalc.defaultSkill") }}</div>
                 <Select
                     class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     :model-value="data.selectedSkill || ''"
-                    :placeholder="$t('node-editor.coreCalc.selectSkill')"
+                    :placeholder="t('node-editor.coreCalc.selectSkill')"
                     @update:model-value="handleSkillChange"
                 >
                     <SelectItem v-for="skill in availableSkills" :key="skill.名称" :value="skill.名称">

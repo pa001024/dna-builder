@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { t } from "i18next"
 import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
@@ -35,7 +34,7 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 /** i18n 实例（代理访问会登记语言切换重渲染依赖，保证相对时间随语言刷新）。 */
-const { i18next } = useTranslation()
+const { t, i18next } = useTranslation()
 
 const selectedCharacterId = ref<number>()
 const selectedSkinId = ref<number>()
@@ -834,7 +833,7 @@ onBeforeUnmount(() => {
     <div ref="viewRoot" class="relative flex h-full min-h-0 w-full flex-col">
         <div class="min-h-0 flex-1 overflow-y-auto p-4 lg:@container-size">
             <div v-if="!characters.length" class="flex h-full items-center justify-center text-sm text-base-content/50">
-                {{ $t("skin-colorize.no_data") }}
+                {{ t("skin-colorize.no_data") }}
             </div>
             <div v-else class="mx-auto grid max-w-7xl items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
                 <!-- 左列：页面主线内容，随外层容器整体滚动 -->
@@ -865,7 +864,7 @@ onBeforeUnmount(() => {
                             </template>
                         </SectionHeader>
 
-                        <div v-if="planLoading" class="py-6 text-center text-sm text-base-content/50">{{ $t("common.loading") }}</div>
+                        <div v-if="planLoading" class="py-6 text-center text-sm text-base-content/50">{{ t("common.loading") }}</div>
                         <template v-else>
                             <!-- 新建模式：直接编辑标题与描述 -->
                             <template v-if="isCreateMode">
@@ -883,7 +882,7 @@ onBeforeUnmount(() => {
                                     class="mt-2 w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 text-[0.8125em] leading-relaxed text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     rows="2"
                                     maxlength="500"
-                                    :placeholder="$t('skin-colorize.desc_placeholder')"
+                                    :placeholder="t('skin-colorize.desc_placeholder')"
                                 />
                                 <div v-if="selectedSkin" class="mt-2 text-[0.6875em] tracking-wide text-base-content/50">
                                     {{ selectedSkin.name }} · 新方案

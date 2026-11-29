@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import {
     cutoffMap,
@@ -24,6 +25,8 @@ import { getImprType, getRegionType } from "@/utils/quest-utils"
 import { getRewardDetails } from "@/utils/reward-utils"
 import { SHOP_MATCH_FIELD_LABEL_KEYS, type ShopItemSearchHit } from "@/utils/shop-search"
 import { formatDateTime } from "@/utils/time"
+
+const { t } = useTranslation()
 
 // 定义带有子项的商品类型
 interface ShopItemWithChildren extends ShopItem {
@@ -366,20 +369,20 @@ function getPriceIcon(name: string) {
                     <h4
                         class="order-first w-full min-w-0 shrink-0 truncate text-sm font-semibold text-base-content transition-colors duration-200 group-hover:text-primary sm:order-0 sm:w-auto sm:flex-1 sm:shrink"
                     >
-                        <SRouterLink v-if="itemDetail?.link" :to="itemDetail?.link" class="hover:underline" :title="$t(itemDisplayName)">
-                            <HighlightKeywordText :text="$t(itemDisplayName)" :keyword="keyword" />
+                        <SRouterLink v-if="itemDetail?.link" :to="itemDetail?.link" class="hover:underline" :title="t(itemDisplayName)">
+                            <HighlightKeywordText :text="t(itemDisplayName)" :keyword="keyword" />
                         </SRouterLink>
-                        <span v-else><HighlightKeywordText :text="$t(itemDisplayName)" :keyword="keyword" /></span>
+                        <span v-else><HighlightKeywordText :text="t(itemDisplayName)" :keyword="keyword" /></span>
                     </h4>
                     <span class="shrink-0 bg-base-content px-1 py-px text-[0.625em] uppercase text-base-100">
-                        {{ $t(getRewardTypeText(item.itemType)) }}
+                        {{ t(getRewardTypeText(item.itemType)) }}
                     </span>
                     <span class="shrink-0 text-[0.625em] text-base-content/60">x{{ item.num }}</span>
-                    <span class="shrink-0 text-[0.625em] text-base-content/60">{{ $t("shop-item.limit") }} {{ item.limit || "∞" }}</span>
+                    <span class="shrink-0 text-[0.625em] text-base-content/60">{{ t("shop-item.limit") }} {{ item.limit || "∞" }}</span>
                     <FullTooltip v-if="payInfo" side="top">
                         <template #tooltip>
                             <div class="flex flex-col gap-2 min-w-28">
-                                <div class="text-sm font-bold">{{ $t("shop-item.real_currency") }}</div>
+                                <div class="text-sm font-bold">{{ t("shop-item.real_currency") }}</div>
                                 <div
                                     v-for="currency in payInfo.currencies"
                                     :key="currency.code"
@@ -399,23 +402,23 @@ function getPriceIcon(name: string) {
                     <FullTooltip v-else-if="cutoffInfo" side="top">
                         <template #tooltip>
                             <div class="flex flex-col gap-2 max-w-75 min-w-28">
-                                <div class="text-sm font-bold">{{ $t("shop-detail.discountInfo") }}</div>
+                                <div class="text-sm font-bold">{{ t("shop-detail.discountInfo") }}</div>
                                 <div class="flex justify-between items-center gap-2 text-sm">
-                                    <div class="text-xs text-neutral-500 whitespace-nowrap">{{ $t("shop-detail.discount") }}</div>
+                                    <div class="text-xs text-neutral-500 whitespace-nowrap">{{ t("shop-detail.discount") }}</div>
                                     <div class="font-medium text-primary">{{ +(cutoffInfo.discount / 10).toFixed(1) }}折</div>
                                 </div>
                                 <div class="flex justify-between items-center gap-2 text-sm">
-                                    <div class="text-xs text-neutral-500 whitespace-nowrap">{{ $t("shop-detail.originalPrice") }}</div>
+                                    <div class="text-xs text-neutral-500 whitespace-nowrap">{{ t("shop-detail.originalPrice") }}</div>
                                     <div class="font-medium text-primary line-through">{{ cutoffInfo.originalPrice }}</div>
                                 </div>
                                 <div class="flex justify-between items-center gap-2 text-sm">
-                                    <div class="text-xs text-neutral-500 whitespace-nowrap">{{ $t("shop-detail.currentPrice") }}</div>
+                                    <div class="text-xs text-neutral-500 whitespace-nowrap">{{ t("shop-detail.currentPrice") }}</div>
                                     <div class="font-medium text-primary">{{ cutoffInfo.price }}</div>
                                 </div>
                                 <div class="text-xs text-neutral-500">
-                                    <div>{{ $t("shop-detail.startTime") }}：{{ formatCutoffTime(cutoffInfo.startTime) }}</div>
+                                    <div>{{ t("shop-detail.startTime") }}：{{ formatCutoffTime(cutoffInfo.startTime) }}</div>
                                     <div v-if="typeof cutoffInfo.endTime === 'number'">
-                                        {{ $t("shop-detail.endTime") }}：{{ formatCutoffTime(cutoffInfo.endTime) }}
+                                        {{ t("shop-detail.endTime") }}：{{ formatCutoffTime(cutoffInfo.endTime) }}
                                     </div>
                                 </div>
                             </div>
@@ -432,8 +435,8 @@ function getPriceIcon(name: string) {
                         v-else
                         class="ml-auto flex max-w-full min-w-0 shrink items-center gap-1 border border-base-content/25 bg-base-100/60 px-1 py-px text-xs wrap-break-word"
                     >
-                        <img :src="getPriceIcon(item.priceName)" class="size-3 object-cover rounded" :alt="$t(item.priceName)" />
-                        <HighlightKeywordText :text="$t(item.priceName)" :keyword="keyword" /> {{ currentPrice }}
+                        <img :src="getPriceIcon(item.priceName)" class="size-3 object-cover rounded" :alt="t(item.priceName)" />
+                        <HighlightKeywordText :text="t(item.priceName)" :keyword="keyword" /> {{ currentPrice }}
                     </span>
                 </div>
                 <!-- 搜索命中但命中字段不是名称时，补充展示命中内容 -->
@@ -441,18 +444,18 @@ function getPriceIcon(name: string) {
                     v-if="searchHit && searchHit.field !== 'name'"
                     class="mt-1 flex min-w-0 items-center gap-1 text-[0.6875em] text-base-content/55"
                 >
-                    <span class="shrink-0 text-base-content/40">{{ $t(SHOP_MATCH_FIELD_LABEL_KEYS[searchHit.field]) }}</span>
+                    <span class="shrink-0 text-base-content/40">{{ t(SHOP_MATCH_FIELD_LABEL_KEYS[searchHit.field]) }}</span>
                     <HighlightKeywordText :snippet="searchHit.snippet" class="min-w-0 truncate" />
                 </div>
                 <div class="flex flex-wrap gap-2 items-center mt-1">
                     <div v-if="item.lv || item.cond" class="flex gap-2 text-xs text-base-content/45">
                         <span v-if="item.lv">Lv.{{ item.lv }}</span>
-                        <span v-if="item.cond">{{ $t("shop-item.unlock_condition", { cond: $t(item.cond) }) }}</span>
+                        <span v-if="item.cond">{{ t("shop-item.unlock_condition", { cond: t(item.cond) }) }}</span>
                     </div>
                     <div v-if="imprCheckView">
                         <span class="rounded border border-info/40 bg-info/10 px-1.5 py-0.5 text-xs leading-none text-info">
-                            {{ $t("common.impression_check") }} {{ $t(getRegionType(imprCheckView.regionId)) }}·{{
-                                $t(getImprType(imprCheckView.imprType))
+                            {{ t("common.impression_check") }} {{ t(getRegionType(imprCheckView.regionId)) }}·{{
+                                t(getImprType(imprCheckView.imprType))
                             }}
                             ≥ {{ imprCheckView.threshold }}
                         </span>
@@ -461,12 +464,12 @@ function getPriceIcon(name: string) {
                         <span v-if="item.startTime">{{ formatDateTime(item.startTime) }}</span>
                         <span class="text-primary">~</span>
                         <span v-if="item.endTime">{{ formatDateTime(item.endTime) }}</span>
-                        <span v-else>{{ $t("database.until_now") }}</span>
+                        <span v-else>{{ t("database.until_now") }}</span>
                     </div>
                 </div>
                 <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-base-content/45">
                     <CopyID :id="item.id" />
-                    <CopyID :id="item.typeId" :name="$t('shop-item.item_id')" />
+                    <CopyID :id="item.typeId" :name="t('shop-item.item_id')" />
                 </div>
                 <div v-if="item.itemType === 'Reward'" class="mt-1">
                     <RewardItem :reward="getRewardDetails(item.typeId)!" />

@@ -2,7 +2,7 @@
 import { useLocalStorage } from "@vueuse/core"
 import { DNAAPI, PropInfo as DNAPropInfo, RoleInfo as DNARoleInfo, PropCategory } from "dna-api"
 import * as echarts from "echarts"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import { db, PropFlow } from "@/store/db"
 import { useSettingStore } from "@/store/setting"
@@ -731,6 +731,8 @@ import * as XLSX from "xlsx"
 import { exportBinaryFile } from "@/api/app"
 import { env } from "@/env"
 
+const { t } = useTranslation()
+
 const debouncedLoadDisplayData = debounce(() => {
     loadDisplayData()
 }, 300)
@@ -819,7 +821,7 @@ defineExpose({
         <!-- 刷新按钮 -->
         <div v-if="!nobtn" class="flex justify-between items-center">
             <span class="text-xs tracking-wide text-base-content/50">最后更新: {{ ui.timeDistancePassed(lastUpdateTime) }}</span>
-            <Tooltip :tooltip="$t('common.refresh')" side="bottom">
+            <Tooltip :tooltip="t('common.refresh')" side="bottom">
                 <button
                     type="button"
                     class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
@@ -837,7 +839,7 @@ defineExpose({
         <div class="space-y-3">
             <!-- 查询表单 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="QUERY" :title="$t('道具流水查询')">
+                <SectionHeader no-animate compact kicker="QUERY" :title="t('道具流水查询')">
                     <template #trailing>
                         <button
                             type="button"
@@ -846,7 +848,7 @@ defineExpose({
                             @click="exportToExcel"
                         >
                             <Icon icon="ri:file-excel-2-line" class="size-3.5" />
-                            {{ $t("dna-prop-flow.export_excel") }}
+                            {{ t("dna-prop-flow.export_excel") }}
                         </button>
                     </template>
                 </SectionHeader>
@@ -994,7 +996,7 @@ defineExpose({
 
             <!-- 流水列表 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="RECORDS" :title="$t('流水记录明细')" />
+                <SectionHeader no-animate compact kicker="RECORDS" :title="t('流水记录明细')" />
 
                 <div v-if="propFlowList.length === 0" class="flex flex-col items-center justify-center py-10">
                     <div class="mb-2 flex justify-center items-center text-base-content/30">

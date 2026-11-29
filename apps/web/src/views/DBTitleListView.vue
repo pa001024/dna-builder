@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
 import titleData from "@/data/d/title.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedTitleId = useSearchParam<number>("id", 0)
@@ -52,7 +55,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-title-list.search_placeholder')"
+                            :placeholder="t('db-title-list.search_placeholder')"
                             :count="filteredTitles.length"
                         />
                     </div>
@@ -70,7 +73,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
                             "
                                 @click="selectedType = 0"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
@@ -81,7 +84,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
                             "
                                 @click="selectedType = 1"
                             >
-                                {{ $t("db-title-list.prefix") }}
+                                {{ t("db-title-list.prefix") }}
                             </button>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
@@ -92,7 +95,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
                             "
                                 @click="selectedType = 2"
                             >
-                                {{ $t("db-title-list.suffix") }}
+                                {{ t("db-title-list.suffix") }}
                             </button>
                         </div>
                     </div>
@@ -124,7 +127,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
                                             class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                             :class="{ 'text-primary': selectedTitleId === title.id }"
                                         >
-                                            {{ $t(title.name) }}
+                                            {{ t(title.name) }}
                                         </h3>
                                         <span
                                             class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 tracking-wide text-base-content/55"
@@ -136,7 +139,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
                                         <CopyID :id="title.id" />
                                     </div>
                                     <p class="mt-2 line-clamp-2 break-all text-[0.6875em] leading-relaxed text-base-content/45">
-                                        {{ $t(title.src || "暂无来源说明") }}
+                                        {{ t(title.src || "暂无来源说明") }}
                                     </p>
                                 </div>
                             </article>
@@ -146,9 +149,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredTitles.length }}</b>
-                            {{ $t("db-title-list.title_count") }}
+                            {{ t("db-title-list.title_count") }}
                         </p>
                     </div>
                 </div>

@@ -435,7 +435,7 @@ const showExpCalculator = ref(false)
                         class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xs border border-base-content/15 bg-base-100/60 px-4 text-sm font-medium text-base-content/80 backdrop-blur-sm transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                         @click="showExpCalculator = true"
                     >
-                        {{ $t("inventory-edit.exp_calc") }}
+                        {{ t("inventory-edit.exp_calc") }}
                     </button>
                     <button
                         type="button"
@@ -450,20 +450,20 @@ const showExpCalculator = ref(false)
                         class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xs border border-base-content/15 bg-base-100/60 px-4 text-sm font-medium text-base-content/80 backdrop-blur-sm transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                         @click="handleImport"
                     >
-                        {{ $t("inventory-edit.import_json") }}
+                        {{ t("inventory-edit.import_json") }}
                     </button>
                     <button
                         type="button"
                         class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xs border border-base-content/15 bg-base-100/60 px-4 text-sm font-medium text-base-content/80 backdrop-blur-sm transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                         @click="handleExport"
                     >
-                        {{ $t("inventory-edit.copy_json") }}
+                        {{ t("inventory-edit.copy_json") }}
                     </button>
                 </div>
 
                 <!-- 拥有武器 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="WEAPONS" :title="$t('inventory-edit.owned_weapons')">
+                    <SectionHeader no-animate compact kicker="WEAPONS" :title="t('inventory-edit.owned_weapons')">
                         <template #trailing>
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                                 <div class="relative w-52">
@@ -474,7 +474,7 @@ const showExpCalculator = ref(false)
                                     <input
                                         v-model="weaponSearchQuery"
                                         type="search"
-                                        :placeholder="$t('inventory-edit.search_placeholder')"
+                                        :placeholder="t('inventory-edit.search_placeholder')"
                                         class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1 pl-7 pr-3 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                                     />
                                 </div>
@@ -494,11 +494,11 @@ const showExpCalculator = ref(false)
                                     }}
                                 </button>
                                 <label class="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/60">
-                                    {{ $t("近战") }}
+                                    {{ t("近战") }}
                                     <input v-model="inv.enableWeapons.近战" type="checkbox" class="toggle toggle-secondary toggle-sm" />
                                 </label>
                                 <label class="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/60">
-                                    {{ $t("远程") }}
+                                    {{ t("远程") }}
                                     <input v-model="inv.enableWeapons.远程" type="checkbox" class="toggle toggle-secondary toggle-sm" />
                                 </label>
                             </div>
@@ -541,7 +541,7 @@ const showExpCalculator = ref(false)
                                     <input
                                         v-model="modSearchQuery"
                                         type="search"
-                                        :placeholder="$t('inventory-edit.search_placeholder')"
+                                        :placeholder="t('inventory-edit.search_placeholder')"
                                         class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1 pl-7 pr-3 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                                     />
                                 </div>
@@ -671,14 +671,14 @@ const showExpCalculator = ref(false)
                             class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xs border border-base-content/15 bg-base-100/60 px-4 text-sm font-medium text-base-content/80 backdrop-blur-sm transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                             @click="handleImport"
                         >
-                            {{ $t("inventory-edit.import_json") }}
+                            {{ t("inventory-edit.import_json") }}
                         </button>
                         <button
                             type="button"
                             class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xs border border-base-content/15 bg-base-100/60 px-4 text-sm font-medium text-base-content/80 backdrop-blur-sm transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                             @click="handleExport"
                         >
-                            {{ $t("inventory-edit.copy_json") }}
+                            {{ t("inventory-edit.copy_json") }}
                         </button>
                     </div>
                     <PlayerExpCalculator />
@@ -689,7 +689,7 @@ const showExpCalculator = ref(false)
         <!-- 同步模式选择弹窗 -->
         <dialog class="modal" :class="{ 'modal-open': showSyncModeDialog }">
             <div class="modal-box bg-base-300 w-11/12 max-w-sm">
-                <h3 class="text-lg font-bold">{{ $t("inventory.sync_mode_title") }}</h3>
+                <h3 class="text-lg font-bold">{{ t("inventory.sync_mode_title") }}</h3>
                 <div class="mt-4 flex flex-col gap-2">
                     <button
                         type="button"
@@ -697,7 +697,7 @@ const showExpCalculator = ref(false)
                         @click="startSync('weapons')"
                     >
                         <Icon icon="ri:sword-line" class="size-4" />
-                        {{ $t("inventory.sync_mode_weapons_only") }}
+                        {{ t("inventory.sync_mode_weapons_only") }}
                     </button>
                     <button
                         type="button"
@@ -705,7 +705,7 @@ const showExpCalculator = ref(false)
                         @click="startSync('weapons_and_mods')"
                     >
                         <Icon icon="ri:puzzle-line" class="size-4" />
-                        {{ $t("inventory.sync_mode_weapons_and_mods") }}
+                        {{ t("inventory.sync_mode_weapons_and_mods") }}
                     </button>
                     <button
                         type="button"
@@ -713,13 +713,13 @@ const showExpCalculator = ref(false)
                         @click="startSync('weapons_and_all_mods')"
                     >
                         <Icon icon="ri:box-3-line" class="size-4" />
-                        {{ $t("inventory.sync_mode_weapons_and_all_mods") }}
+                        {{ t("inventory.sync_mode_weapons_and_all_mods") }}
                     </button>
                 </div>
                 <div class="modal-action">
                     <form method="dialog">
                         <button class="btn" @click="showSyncModeDialog = false">
-                            {{ $t("取消") }}
+                            {{ t("取消") }}
                         </button>
                     </form>
                 </div>

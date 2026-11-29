@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import type { NodeProps } from "@vue-flow/core"
 import { useVueFlow } from "@vue-flow/core"
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useNodeEditorStore } from "@/store/nodeEditor"
 import { formatDamage } from "@/util"
 import BaseNode from "./BaseNode.vue"
 import NumberRowInput from "./NumberRowInput.vue"
+
+const { t } = useTranslation()
 
 const props = defineProps<NodeProps>()
 const store = useNodeEditorStore()
@@ -54,18 +57,18 @@ watch(
         :data="data"
         :type="type"
         :selected="selected"
-        :title="$t('node-editor.expressionCalc.title')"
-        :description="$t('node-editor.expressionCalc.description')"
+        :title="t('node-editor.expressionCalc.title')"
+        :description="t('node-editor.expressionCalc.description')"
     >
         <!-- 节点内容 -->
         <div class="w-55 max-w-full space-y-1.5">
             <!-- 表达式输入 -->
             <div>
-                <label class="mb-0.5 block text-[0.625em] text-base-content/45">{{ $t("node-editor.expressionCalc.expression") }}</label>
+                <label class="mb-0.5 block text-[0.625em] text-base-content/45">{{ t("node-editor.expressionCalc.expression") }}</label>
                 <input
                     v-model="expression"
                     type="text"
-                    :placeholder="$t('node-editor.expressionCalc.expressionPlaceholder')"
+                    :placeholder="t('node-editor.expressionCalc.expressionPlaceholder')"
                     class="nodrag w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 font-mono text-[0.6875em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     @input="updateExpression"
                     @pointerdown.stop
@@ -75,7 +78,7 @@ watch(
 
             <!-- 输入数量设置 -->
             <div class="flex items-center gap-2">
-                <span class="text-[0.625em] text-base-content/45">{{ $t("node-editor.expressionCalc.inputCount") }}</span>
+                <span class="text-[0.625em] text-base-content/45">{{ t("node-editor.expressionCalc.inputCount") }}</span>
                 <NumberRowInput
                     class="min-w-0 flex-1"
                     :model-value="inputCount"
@@ -89,7 +92,7 @@ watch(
 
             <!-- 计算结果预览 -->
             <div>
-                <div class="text-[0.625em] text-base-content/45">{{ $t("node-editor.expressionCalc.result") }}</div>
+                <div class="text-[0.625em] text-base-content/45">{{ t("node-editor.expressionCalc.result") }}</div>
                 <div class="font-orbitron text-[0.8125em] font-bold tabular-nums text-primary">{{ formatDamage(result) }}</div>
             </div>
 

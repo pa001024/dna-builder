@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { watch } from "vue"
+
+const { t } = useTranslation()
 
 defineProps<{
     title?: string
@@ -57,7 +60,7 @@ watch(model, value => {
                         <slot name="actions">
                             <div class="flex justify-end gap-2">
                                 <button class="btn btn-primary w-full" type="submit">
-                                    {{ $t("setting.confirm") }}
+                                    {{ t("setting.confirm") }}
                                 </button>
                             </div>
                         </slot>

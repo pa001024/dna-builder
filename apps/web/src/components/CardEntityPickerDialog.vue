@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { charData, LeveledChar, LeveledWeapon, weaponData } from "@/data"
+
+const { t } = useTranslation()
 
 /** 卡片节点的角色 / 武器选择弹窗：弹窗结构与卡片网格参考 TeamEditor */
 const props = defineProps<{
@@ -123,7 +125,7 @@ function pickClass(id: number) {
                                         class="size-5 opacity-45"
                                     />
                                 </span>
-                                <span class="max-w-full truncate text-[0.6875em]">{{ $t(option.label) }}</span>
+                                <span class="max-w-full truncate text-[0.6875em]">{{ t(option.label) }}</span>
                             </button>
                         </div>
                     </div>

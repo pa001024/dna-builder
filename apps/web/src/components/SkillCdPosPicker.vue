@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { clampAnchorInside, clampAnchorPercent } from "@/utils/skill-cd-overlay"
+
+const { t } = useTranslation()
 
 /**
  * 浮窗位置选择器:用"游戏窗口客户区"的等比缩略盒表示实际屏幕区域,
@@ -161,7 +164,7 @@ function applyPointer(event: PointerEvent) {
         </div>
         <!-- 未检测到游戏窗口提示 -->
         <div v-if="!gameFound" class="pointer-events-none absolute inset-x-0 bottom-0 bg-warning/15 px-2 py-0.5 text-[0.6875em] text-warning">
-            {{ $t("skill-cd-pos-picker.no_game_window") }}
+            {{ t("skill-cd-pos-picker.no_game_window") }}
         </div>
     </div>
     <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[0.6875em] text-base-content/50">

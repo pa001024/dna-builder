@@ -2407,20 +2407,20 @@ onUnmounted(() => {
         @drop="handleNativeDrop"
     >
         <div class="flex flex-wrap items-center gap-2">
-            <button class="btn btn-sm btn-ghost" @click="backToScriptPage">{{ $t("script-color-tool.back_to_script") }}</button>
+            <button class="btn btn-sm btn-ghost" @click="backToScriptPage">{{ t("script-color-tool.back_to_script") }}</button>
             <button class="btn btn-sm btn-primary" @click="openFilePicker" :disabled="loading">
-                {{ loading ? $t("script-color-tool.loading") : $t("script-color-tool.load_image") }}
+                {{ loading ? t("script-color-tool.loading") : t("script-color-tool.load_image") }}
             </button>
             <button class="btn btn-sm btn-ghost" @click="clearImages" :disabled="loadedImages.length === 0">
-                {{ $t("script-color-tool.clear_images") }}
+                {{ t("script-color-tool.clear_images") }}
             </button>
             <button class="btn btn-sm btn-ghost" @click="clearPoints" :disabled="points.length === 0">
-                {{ $t("script-color-tool.clear_points") }}
+                {{ t("script-color-tool.clear_points") }}
             </button>
-            <button class="btn btn-sm btn-ghost" @click="openProjectImportPicker">{{ $t("script-color-tool.import_project") }}</button>
-            <button class="btn btn-sm btn-ghost" @click="exportProject">{{ $t("script-color-tool.export_project") }}</button>
+            <button class="btn btn-sm btn-ghost" @click="openProjectImportPicker">{{ t("script-color-tool.import_project") }}</button>
+            <button class="btn btn-sm btn-ghost" @click="exportProject">{{ t("script-color-tool.export_project") }}</button>
             <button class="btn btn-sm btn-ghost" @click="addRealtimeTestScreenshot" :disabled="!env.isApp || loading">
-                {{ $t("script-color-tool.screenshot") }}
+                {{ t("script-color-tool.screenshot") }}
             </button>
             <button
                 class="btn btn-sm"
@@ -2428,17 +2428,17 @@ onUnmounted(() => {
                 @click="toggleRealtimeTest"
                 :disabled="!env.isApp"
             >
-                {{ isRealtimeTesting ? $t("script-color-tool.stop_realtime") : $t("script-color-tool.start_realtime") }}
+                {{ isRealtimeTesting ? t("script-color-tool.stop_realtime") : t("script-color-tool.start_realtime") }}
             </button>
             <button
                 class="btn btn-sm btn-secondary"
                 @click="copyClassificationCode"
                 :disabled="loadedImages.length === 0 || points.length === 0"
             >
-                {{ $t("script-color-tool.copy_category_code") }}
+                {{ t("script-color-tool.copy_category_code") }}
             </button>
             <button class="btn btn-sm btn-accent" @click="runClassificationTestFromClipboard" :disabled="loadedImages.length === 0">
-                {{ $t("script-color-tool.clipboard_test_category") }}
+                {{ t("script-color-tool.clipboard_test_category") }}
             </button>
             <div class="flex items-center gap-1">
                 <button class="btn btn-sm btn-ghost btn-square" @click="zoomOut" :disabled="zoomScale <= 1">-</button>
@@ -2452,10 +2452,10 @@ onUnmounted(() => {
                     @change="handleZoomInput"
                 />
                 <button class="btn btn-sm btn-ghost btn-square" @click="zoomIn" :disabled="zoomScale >= 32">+</button>
-                <span class="text-xs text-base-content/70">{{ $t("script-color-tool.zoom_scale", { scale: zoomScale }) }}</span>
+                <span class="text-xs text-base-content/70">{{ t("script-color-tool.zoom_scale", { scale: zoomScale }) }}</span>
             </div>
             <div class="flex items-center gap-1">
-                <span class="text-xs text-base-content/70">{{ $t("script-color-tool.default_tolerance") }}</span>
+                <span class="text-xs text-base-content/70">{{ t("script-color-tool.default_tolerance") }}</span>
                 <input
                     type="number"
                     class="w-20 text-center rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -2465,10 +2465,10 @@ onUnmounted(() => {
                     step="1"
                     @change="handleToleranceInput"
                 />
-                <span class="text-xs text-base-content/70">{{ $t("script-color-tool.new_point_uses") }}</span>
+                <span class="text-xs text-base-content/70">{{ t("script-color-tool.new_point_uses") }}</span>
             </div>
             <label v-if="env.isApp" class="flex items-center gap-2 text-xs text-base-content/70">
-                <span>{{ $t("script-color-tool.cloud_game") }}</span>
+                <span>{{ t("script-color-tool.cloud_game") }}</span>
                 <input
                     v-model="realtimeTestCloudMode"
                     type="checkbox"
@@ -2485,7 +2485,7 @@ onUnmounted(() => {
                 @change="handleProjectImportSelection"
             />
             <div class="text-xs text-base-content/70">
-                {{ $t("script-color-tool.load_images_hint") }}
+                {{ t("script-color-tool.load_images_hint") }}
             </div>
         </div>
 
@@ -2493,7 +2493,7 @@ onUnmounted(() => {
             <div class="card bg-base-100 border border-base-300 min-h-0">
                 <div class="card-body min-h-0 p-3 gap-3">
                     <div class="text-sm font-medium flex items-center">
-                        <div>{{ $t("script-color-tool.current_image") }}</div>
+                        <div>{{ t("script-color-tool.current_image") }}</div>
 
                         <div v-if="loadedImages.length > 0" class="flex items-center gap-1">
                             <button
@@ -2520,13 +2520,13 @@ onUnmounted(() => {
                                 &gt;
                             </button>
                             <span class="text-xs text-base-content/70">{{
-                                $t("script-color-tool.current_image_index", { index: activeImageIndex + 1, total: loadedImages.length })
+                                t("script-color-tool.current_image_index", { index: activeImageIndex + 1, total: loadedImages.length })
                             }}</span>
                         </div>
                     </div>
                     <div class="flex-1 overflow-auto border border-base-300 rounded bg-base-200/30 p-2">
                         <div v-if="!referenceImage" class="h-full min-h-60 flex items-center justify-center text-base-content/50 text-sm">
-                            {{ $t("script-color-tool.no_images") }}
+                            {{ t("script-color-tool.no_images") }}
                         </div>
                         <div v-else class="relative" :style="referenceLayerStyle">
                             <img
@@ -2567,9 +2567,9 @@ onUnmounted(() => {
                     </div>
                     <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-base-content/60">
                         <div class="flex flex-wrap items-center gap-3">
-                            <span>{{ $t("script-color-tool.loaded_stats", { images: loadedImages.length, points: points.length }) }}</span>
+                            <span>{{ t("script-color-tool.loaded_stats", { images: loadedImages.length, points: points.length }) }}</span>
                             <span v-if="env.isApp">{{
-                                $t("script-color-tool.realtime_result", { value: realtimeTestResultText || "-" })
+                                t("script-color-tool.realtime_result", { value: realtimeTestResultText || "-" })
                             }}</span>
                             <span v-if="env.isApp">FPS {{ realtimeTestFpsText || "-" }}</span>
                         </div>
@@ -2592,23 +2592,23 @@ onUnmounted(() => {
 
             <div class="card bg-base-100 border border-base-300 min-h-0">
                 <div class="card-body min-h-0 p-3 gap-3">
-                    <div class="text-sm font-medium">{{ $t("script-color-tool.same_coord_colors") }}</div>
+                    <div class="text-sm font-medium">{{ t("script-color-tool.same_coord_colors") }}</div>
                     <div class="flex-1 overflow-auto border border-base-300 rounded">
                         <div
                             v-if="points.length === 0 || loadedImages.length === 0"
                             class="h-full min-h-60 flex items-center justify-center text-base-content/50 text-sm"
                         >
-                            {{ $t("script-color-tool.load_image_first") }}
+                            {{ t("script-color-tool.load_image_first") }}
                         </div>
                         <table v-else class="table table-xs">
                             <thead>
                                 <tr>
-                                    <th class="min-w-42">{{ $t("script-color-tool.image_label") }}</th>
-                                    <th class="min-w-36">{{ $t("script-color-tool.classify_result") }}</th>
+                                    <th class="min-w-42">{{ t("script-color-tool.image_label") }}</th>
+                                    <th class="min-w-36">{{ t("script-color-tool.classify_result") }}</th>
                                     <th v-for="row in pointColorRows" :key="row.point.id" class="align-top">
                                         <div class="flex items-center justify-between gap-2">
                                             <div class="font-semibold">
-                                                {{ $t("script-color-tool.point_label", { index: row.pointIndex }) }}
+                                                {{ t("script-color-tool.point_label", { index: row.pointIndex }) }}
                                             </div>
                                             <button
                                                 class="btn btn-ghost btn-xs text-error h-5 min-h-0 px-1"
@@ -2628,7 +2628,7 @@ onUnmounted(() => {
                                                     class="w-28 font-mono rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary tabular-nums"
                                                     :class="row.checkColorInputInvalid ? 'border-b-error text-error' : ''"
                                                     :value="row.checkColorInput"
-                                                    :placeholder="$t('script-color-tool.color_placeholder')"
+                                                    :placeholder="t('script-color-tool.color_placeholder')"
                                                     @input="updatePointCheckColorInput(row.point.id, $event)"
                                                     @blur="endEditPointCheckColor(row.point.id)"
                                                     @keydown.enter.prevent="endEditPointCheckColor(row.point.id)"
@@ -2645,12 +2645,12 @@ onUnmounted(() => {
                                                     :style="{ backgroundColor: row.checkColor ? row.checkColor.hex : 'transparent' }"
                                                 />
                                                 <span class="font-mono">{{
-                                                    row.checkColorDisplay || $t("script-color-tool.invalid")
+                                                    row.checkColorDisplay || t("script-color-tool.invalid")
                                                 }}</span>
                                             </button>
                                             <div class="flex items-center gap-1">
                                                 <span class="text-[0.625em] text-base-content/60">{{
-                                                    $t("script-color-tool.tolerance")
+                                                    t("script-color-tool.tolerance")
                                                 }}</span>
                                                 <input
                                                     type="number"
@@ -2704,7 +2704,7 @@ onUnmounted(() => {
                                                 type="text"
                                                 class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                                 :value="imageLabels[imageRow.image.id] ?? ''"
-                                                :placeholder="$t('script-color-tool.label_placeholder')"
+                                                :placeholder="t('script-color-tool.label_placeholder')"
                                                 @input="updateImageLabelInput(imageRow.image.id, $event)"
                                                 @blur="endEditImageLabel(imageRow.image.id)"
                                                 @keydown.enter.prevent="endEditImageLabel(imageRow.image.id)"
@@ -2734,7 +2734,7 @@ onUnmounted(() => {
                                         >
                                             {{ classificationTestResults[imageRow.image.id].result }}
                                         </div>
-                                        <div v-else class="text-xs text-base-content/50">{{ $t("script-color-tool.untested") }}</div>
+                                        <div v-else class="text-xs text-base-content/50">{{ t("script-color-tool.untested") }}</div>
                                     </td>
                                     <td v-for="entry in imageRow.colors" :key="`${imageRow.image.id}-${entry.point.id}`">
                                         <div v-if="entry.color" class="flex items-center gap-2">
@@ -2747,7 +2747,7 @@ onUnmounted(() => {
                                             <div class="leading-tight">
                                                 <div>{{ entry.color.hex }}</div>
                                                 <div class="text-[0.625em]">
-                                                    <span class="text-base-content/60">{{ $t("script-color-tool.match") }}</span>
+                                                    <span class="text-base-content/60">{{ t("script-color-tool.match") }}</span>
                                                     <span class="ml-1 font-semibold" :class="entry.match ? 'text-success' : 'text-error'">
                                                         {{ entry.match ? 1 : 0 }}
                                                     </span>
@@ -2784,7 +2784,7 @@ onUnmounted(() => {
                                                 </div>
                                             </div>
                                         </div>
-                                        <div v-else class="text-base-content/50">{{ $t("script-color-tool.out_of_range") }}</div>
+                                        <div v-else class="text-base-content/50">{{ t("script-color-tool.out_of_range") }}</div>
                                     </td>
                                 </tr>
                             </tbody>
@@ -2799,8 +2799,8 @@ onUnmounted(() => {
             class="absolute inset-0 z-50 bg-base-100/70 backdrop-blur-sm border-2 border-dashed border-primary rounded-lg flex items-center justify-center pointer-events-none"
         >
             <div class="text-center">
-                <div class="text-lg font-medium text-primary">{{ $t("script-color-tool.drop_image_hint") }}</div>
-                <div class="text-xs text-base-content/70 mt-1">{{ $t("script-color-tool.supported_formats") }}</div>
+                <div class="text-lg font-medium text-primary">{{ t("script-color-tool.drop_image_hint") }}</div>
+                <div class="text-xs text-base-content/70 mt-1">{{ t("script-color-tool.supported_formats") }}</div>
             </div>
         </div>
     </div>

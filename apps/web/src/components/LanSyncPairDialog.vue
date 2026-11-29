@@ -3,6 +3,8 @@ import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import type { LanSyncPairRequestPayload } from "@/api/lanSync"
 
+const { t } = useTranslation()
+
 /**
  * 局域网同步配对确认弹窗（Teleport 到 body 顶层，任意页面可弹出）。
  * 待确认请求按队列逐条展示；单条请求 60 秒无响应自动按拒绝处理，
@@ -73,7 +75,7 @@ onBeforeUnmount(stopCountdown)
                     <div class="flex size-14 items-center justify-center rounded-full bg-primary/15">
                         <Icon icon="ri:login-box-line" class="size-7 text-primary" />
                     </div>
-                    <h3 class="text-sm font-semibold">{{ $t("setting.lanSyncPairRequest") }}</h3>
+                    <h3 class="text-sm font-semibold">{{ t("setting.lanSyncPairRequest") }}</h3>
                 </div>
 
                 <!-- 请求设备与说明 -->
@@ -82,7 +84,7 @@ onBeforeUnmount(stopCountdown)
                         {{ current.deviceName }}
                     </p>
                     <p class="mt-1 text-xs leading-relaxed text-base-content/60">
-                        {{ $t("setting.lanSyncPairRequestBody", { name: current.deviceName }) }}
+                        {{ t("setting.lanSyncPairRequestBody", { name: current.deviceName }) }}
                     </p>
                 </div>
 
@@ -99,10 +101,10 @@ onBeforeUnmount(stopCountdown)
                     <span class="text-xs tabular-nums text-base-content/40">{{ remain }}s</span>
                     <div class="flex gap-2">
                         <button type="button" class="btn btn-ghost btn-sm" @click="decide(false)">
-                            {{ $t("setting.lanSyncPairDeny") }}
+                            {{ t("setting.lanSyncPairDeny") }}
                         </button>
                         <button type="button" class="btn btn-primary btn-sm" @click="decide(true)">
-                            {{ $t("setting.lanSyncPairAllow") }}
+                            {{ t("setting.lanSyncPairAllow") }}
                         </button>
                     </div>
                 </div>

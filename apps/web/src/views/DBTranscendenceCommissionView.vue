@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, watch } from "vue"
 import { useRoute } from "vue-router"
 import { useGameText } from "@/composables/useGameText"
@@ -8,6 +9,8 @@ import { dungeonMap } from "@/data/d"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
 import { buildJourneyCommissionRows } from "@/utils/transcendence-journey"
+
+const { t } = useTranslation()
 
 const { gt } = useGameText()
 
@@ -87,7 +90,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbcommission-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-transcendence.journey.commission_search_placeholder')"
+                            :placeholder="t('db-transcendence.journey.commission_search_placeholder')"
                             :count="filteredCommissionRows.length"
                         />
                     </div>
@@ -96,7 +99,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbcommission-active" })
                         v-if="!filteredCommissionRows.length"
                         class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45"
                     >
-                        {{ commissionRows.length ? $t("common.no_match") : $t("common.no_data") }}
+                        {{ commissionRows.length ? t("common.no_match") : t("common.no_data") }}
                     </div>
                     <ScrollArea v-else class="flex-1">
                         <div class="space-y-2 p-3">
@@ -135,7 +138,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbcommission-active" })
                                         >
                                             {{
                                                 gt(row.name) ||
-                                                $t("db-transcendence.unknown_entity", { id: row.dungeonId })
+                                                t("db-transcendence.unknown_entity", { id: row.dungeonId })
                                             }}
                                         </button>
                                         <CopyID :id="row.dungeonId" />
@@ -145,12 +148,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbcommission-active" })
                                             v-if="row.typeKey"
                                             class="rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 text-base-content/55"
                                         >
-                                            {{ $t(row.typeKey) }}
+                                            {{ t(row.typeKey) }}
                                         </span>
                                         <span
                                             class="rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 text-base-content/55"
                                         >
-                                            {{ $t("db-transcendence.journey.tier_total", { count: row.tiers.length }) }}
+                                            {{ t("db-transcendence.journey.tier_total", { count: row.tiers.length }) }}
                                         </span>
                                         <CopyID :id="row.ruleId" />
                                     </div>
@@ -161,15 +164,15 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbcommission-active" })
 
                     <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("db-transcendence.journey.commission_count", { count: filteredCommissionRows.length }) }}
+                            {{ t("db-transcendence.journey.commission_count", { count: filteredCommissionRows.length }) }}
                             <span class="mx-1 text-base-content/25">·</span>
-                            {{ $t("db-transcendence.journey.tier_total", { count: commissionTierCount }) }}
+                            {{ t("db-transcendence.journey.tier_total", { count: commissionTierCount }) }}
                         </p>
                         <p v-if="!selectedCommission" class="text-[0.6875em] text-base-content/40">
-                            {{ $t("db-transcendence.journey.commission_select_hint") }}
+                            {{ t("db-transcendence.journey.commission_select_hint") }}
                         </p>
                         <p v-else class="truncate text-[0.6875em] text-base-content/50">
-                            {{ gt(selectedCommission.name) || $t("db-transcendence.unknown_entity", { id: selectedCommission.dungeonId }) }}
+                            {{ gt(selectedCommission.name) || t("db-transcendence.unknown_entity", { id: selectedCommission.dungeonId }) }}
                         </p>
                     </div>
                 </div>
@@ -179,7 +182,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbcommission-active" })
                     <DBDungeonDetailItem :key="selectedCommission.dungeonId" :dungeon="selectedDungeon" :commission="selectedCommission" />
                 </ScrollArea>
                 <div v-else class="flex flex-1 items-center justify-center p-6 text-sm text-base-content/60">
-                    {{ $t("common.no_data") }}
+                    {{ t("common.no_data") }}
                 </div>
             </template>
         </SplitView>

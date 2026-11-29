@@ -55,7 +55,7 @@ const titlePreview = computed(() => {
                     </p>
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <h2 class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content sm:text-2xl">
-                            {{ $t(title.name) }}
+                            {{ t(title.name) }}
                         </h2>
                         <CopyID :id="title.id" />
                     </div>
@@ -70,14 +70,14 @@ const titlePreview = computed(() => {
 
         <!-- 称号预览 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="PREVIEW" :title="$t('db-title-detail.title_preview')" />
+            <SectionHeader no-animate compact kicker="PREVIEW" :title="t('db-title-detail.title_preview')" />
             <p class="text-sm leading-relaxed text-base-content/85">{{ titlePreview }}</p>
         </section>
 
         <!-- 来源 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SOURCE" :title="$t('common.source')" />
-            <p class="break-all text-sm leading-relaxed text-base-content/85">{{ $t(title.src || "暂无来源说明") }}</p>
+            <SectionHeader no-animate compact kicker="SOURCE" :title="t('common.source')" />
+            <p class="break-all text-sm leading-relaxed text-base-content/85">{{ t(title.src || "暂无来源说明") }}</p>
         </section>
     </div>
 </template>

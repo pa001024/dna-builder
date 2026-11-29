@@ -224,46 +224,46 @@ watch(treeId, id => {
             <DbSearchBox
                 v-if="activeView === 'nodes'"
                 v-model="searchKeyword"
-                :placeholder="$t('db-transcendence.talent.search_placeholder')"
+                :placeholder="t('db-transcendence.talent.search_placeholder')"
                 :count="filteredTalents.length"
             />
             <div class="flex flex-wrap gap-1.5">
                 <FilterSelect
                     v-model="treeFilterValue"
                     :options="treeOptions"
-                    :label="$t('db-transcendence.talent.tree')"
+                    :label="t('db-transcendence.talent.tree')"
                     :clearable="false"
                 />
                 <FilterSelect
                     v-model="viewFilterValue"
                     :options="viewOptions"
-                    :label="$t('db-transcendence.talent.view')"
+                    :label="t('db-transcendence.talent.view')"
                     :clearable="false"
                 />
                 <template v-if="activeView === 'nodes'">
                     <FilterSelect
                         v-model="kindFilterValue"
                         :options="kindOptions"
-                        :label="$t('common.type')"
+                        :label="t('common.type')"
                         :clear-value="0"
-                        :clear-title="$t('common.clear')"
+                        :clear-title="t('common.clear')"
                     />
                     <FilterSelect
                         v-model="maxLevelFilterValue"
                         :options="maxLevelOptions"
-                        :label="$t('db-transcendence.talent.max_level')"
+                        :label="t('db-transcendence.talent.max_level')"
                         :clear-value="0"
-                        :clear-title="$t('common.clear')"
+                        :clear-title="t('common.clear')"
                     />
                 </template>
             </div>
             <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.625em] leading-relaxed text-base-content/40">
                 <span v-if="currentTree?.locked" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-warning">
-                    {{ $t("db-transcendence.talent.stage_locked") }}
+                    {{ t("db-transcendence.talent.stage_locked") }}
                 </span>
-                <span v-if="!levelRows.length">{{ $t("db-transcendence.talent.stage_data_note") }}</span>
-                <span v-if="activeTreeId > 1">{{ $t("db-transcendence.talent.stage_gate_hint") }}</span>
-                <span>{{ $t("db-transcendence.talent.stage_order_hint") }}</span>
+                <span v-if="!levelRows.length">{{ t("db-transcendence.talent.stage_data_note") }}</span>
+                <span v-if="activeTreeId > 1">{{ t("db-transcendence.talent.stage_gate_hint") }}</span>
+                <span>{{ t("db-transcendence.talent.stage_order_hint") }}</span>
             </p>
         </div>
 
@@ -276,7 +276,7 @@ watch(treeId, id => {
                         :class="{ 'sm:border-r border-base-content/10': selectedTalent }"
                     >
                         <div v-if="!treeTalents.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
-                            {{ $t("common.no_data") }}
+                            {{ t("common.no_data") }}
                         </div>
                         <DBTranscendenceTalentTree
                             v-else
@@ -290,11 +290,11 @@ watch(treeId, id => {
 
                         <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
                             <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                                {{ $t("common.total_count") }}
+                                {{ t("common.total_count") }}
                                 <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredTalents.length }}</b>
-                                {{ $t("db-transcendence.talent.node_count") }}
+                                {{ t("db-transcendence.talent.node_count") }}
                             </p>
-                            <p v-if="!selectedTalent" class="text-[0.6875em] text-base-content/40">{{ $t("db-transcendence.talent.select_hint") }}</p>
+                            <p v-if="!selectedTalent" class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.talent.select_hint") }}</p>
                         </div>
                     </div>
                 </template>
@@ -314,14 +314,14 @@ watch(treeId, id => {
         <!-- 等级曲线：1–100 升华等级 -->
         <div v-else class="flex min-h-0 flex-1 flex-col">
             <div v-if="!levelRows.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
-                {{ $t("db-transcendence.talent.curve_missing") }}
+                {{ t("db-transcendence.talent.curve_missing") }}
             </div>
             <template v-else>
                 <div class="flex flex-none items-center gap-2 border-b border-base-content/15 px-4 py-2 text-[0.6875em] text-base-content/45">
-                    <span class="w-16 shrink-0">{{ $t("common.level") }}</span>
-                    <span class="w-32 shrink-0">{{ $t("db-transcendence.talent.curve_exp") }}</span>
-                    <span class="min-w-0 flex-1">{{ $t("db-transcendence.talent.curve_reward") }}</span>
-                    <span class="shrink-0">{{ $t("db-transcendence.talent.curve_cap") }}</span>
+                    <span class="w-16 shrink-0">{{ t("common.level") }}</span>
+                    <span class="w-32 shrink-0">{{ t("db-transcendence.talent.curve_exp") }}</span>
+                    <span class="min-w-0 flex-1">{{ t("db-transcendence.talent.curve_reward") }}</span>
+                    <span class="shrink-0">{{ t("db-transcendence.talent.curve_cap") }}</span>
                 </div>
                 <VirtualList
                     class="flex-1"
@@ -337,10 +337,10 @@ watch(treeId, id => {
                         :style="{ minHeight: `${LEVEL_ROW_HEIGHT - 8}px` }"
                     >
                         <span class="w-16 shrink-0 font-orbitron text-xs font-semibold text-base-content/65">
-                            {{ $t("db-transcendence.talent.max_lv", { level: row.level }) }}
+                            {{ t("db-transcendence.talent.max_lv", { level: row.level }) }}
                         </span>
                         <span class="w-32 shrink-0 text-[0.6875em] text-base-content/50">
-                            {{ $t("db-transcendence.talent.curve_exp") }}
+                            {{ t("db-transcendence.talent.curve_exp") }}
                             <b class="font-orbitron text-[0.6875em] font-semibold text-primary">{{ row.requiredExp }}</b>
                         </span>
                         <span class="flex min-w-0 items-center gap-1.5">
@@ -354,7 +354,7 @@ watch(treeId, id => {
                             v-if="row.cap"
                             class="ml-auto shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] text-primary"
                         >
-                            {{ $t("db-transcendence.talent.curve_cap") }}
+                            {{ t("db-transcendence.talent.curve_cap") }}
                         </span>
                     </div>
                 </VirtualList>

@@ -16,7 +16,7 @@ import { formatRelativeTime } from "@/utils/time"
 const router = useRouter()
 const ui = useUIStore()
 /** i18n 实例（代理访问会登记语言切换重渲染依赖，保证相对时间随语言刷新）。 */
-const { i18next } = useTranslation()
+const { t, i18next } = useTranslation()
 
 const plans = ref<DyePlan[]>([])
 const loading = ref(false)
@@ -182,13 +182,13 @@ watch(filterSkinIds, () => {
                     type="button"
                     @click="clearFilter"
                 >
-                    {{ $t('skin-colorize-gallery.all_schemes') }}
+                    {{ t('skin-colorize-gallery.all_schemes') }}
                 </button>
             </div>
             <ScrollArea class="min-h-0 flex-1">
                 <div class="flex flex-col gap-5 px-4 pb-4">
                     <div class="flex flex-col gap-1.5">
-                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ $t('skin-colorize-gallery.by_character') }}</div>
+                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ t('skin-colorize-gallery.by_character') }}</div>
                         <div class="grid grid-cols-2 gap-1.5">
                             <button
                                 v-for="character in characters"
@@ -219,8 +219,8 @@ watch(filterSkinIds, () => {
                     </div>
 
                     <div class="flex flex-col gap-1.5">
-                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ $t('skin-colorize-gallery.by_series') }}</div>
-                        <div v-if="!seriesList.length" class="text-[0.6875em] text-base-content/45">{{ $t('skin-colorize-gallery.no_series') }}</div>
+                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ t('skin-colorize-gallery.by_series') }}</div>
+                        <div v-if="!seriesList.length" class="text-[0.6875em] text-base-content/45">{{ t('skin-colorize-gallery.no_series') }}</div>
                         <div v-else class="grid grid-cols-2 gap-1.5">
                             <button
                                 v-for="series in seriesList"
@@ -243,7 +243,7 @@ watch(filterSkinIds, () => {
                                     loading="lazy"
                                 />
                                 <div v-else class="flex h-full w-full items-center justify-center bg-base-content/5 text-[0.625em] text-base-content/45">
-                                    {{ $t('skin-colorize-gallery.no_icon') }}
+                                    {{ t('skin-colorize-gallery.no_icon') }}
                                 </div>
                                 <span
                                     class="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/75 to-transparent px-1.5 pb-0.5 pt-3 text-[0.625em] font-medium text-white"
@@ -289,7 +289,7 @@ watch(filterSkinIds, () => {
                     type="button"
                     @click="goCreate"
                 >
-                    {{ $t('skin-colorize-gallery.publish_scheme') }}
+                    {{ t('skin-colorize-gallery.publish_scheme') }}
                 </button>
             </div>
 
@@ -298,13 +298,13 @@ watch(filterSkinIds, () => {
             </div>
 
             <div v-else-if="!plans.length" class="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-base-content/45">
-                <span>{{ $t('skin-colorize-gallery.no_schemes') }}</span>
+                <span>{{ t('skin-colorize-gallery.no_schemes') }}</span>
                 <button
                     class="inline-flex h-7 cursor-pointer items-center rounded-xs border border-base-content/20 px-3 text-xs text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.98]"
                     type="button"
                     @click="loadPlans(true)"
                 >
-                    {{ $t('common.refresh') }}
+                    {{ t('common.refresh') }}
                 </button>
             </div>
 
@@ -337,7 +337,7 @@ watch(filterSkinIds, () => {
                                     class="h-16 w-16 rounded-xs object-cover"
                                 />
                                 <span v-if="!plan.colorIds?.some(id => id !== 0)" class="text-[0.6875em] text-base-content/55">{{
-                                    $t('skin-colorize-gallery.default_colors')
+                                    t('skin-colorize-gallery.default_colors')
                                 }}</span>
                             </div>
                             <span
@@ -354,7 +354,7 @@ watch(filterSkinIds, () => {
                                 v-if="plan.hairCode"
                                 class="absolute right-2 top-2 rounded-xs border border-primary/50 bg-primary/85 px-1.5 py-0.5 text-[0.625em] font-medium leading-none text-primary-content backdrop-blur-sm"
                             >
-                                {{ $t('skin-colorize-gallery.include_hair') }}
+                                {{ t('skin-colorize-gallery.include_hair') }}
                             </span>
                         </div>
 
@@ -402,7 +402,7 @@ watch(filterSkinIds, () => {
                     >
                         {{ loadingMore ? "加载中..." : "加载更多" }}
                     </button>
-                    <span v-else class="text-[0.6875em] tracking-wide text-base-content/45">{{ $t('skin-colorize-gallery.end_of_list') }}</span>
+                    <span v-else class="text-[0.6875em] tracking-wide text-base-content/45">{{ t('skin-colorize-gallery.end_of_list') }}</span>
                 </div>
             </template>
         </main>

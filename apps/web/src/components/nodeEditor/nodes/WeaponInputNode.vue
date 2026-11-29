@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { LeveledWeaponHelper, weaponMap } from "@/data"
 import { useNodeEditorStore } from "@/store/nodeEditor"
@@ -7,6 +7,8 @@ import { getNodePorts } from "@/utils/nodeEditorPorts"
 import BaseNode from "./BaseNode.vue"
 import NodePortRow from "./NodePortRow.vue"
 import NumberRowInput from "./NumberRowInput.vue"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     id: string
@@ -143,7 +145,7 @@ function handleWeaponSelection(melee: number, ranged: number) {
                 </div>
                 <div class="min-w-0 flex-1">
                     <div class="truncate text-sm font-semibold" :class="weaponName ? 'text-base-content' : 'text-base-content/40'">
-                        {{ weaponName ? $t(weaponName) : $t(labels.choose) }}
+                        {{ weaponName ? t(weaponName) : t(labels.choose) }}
                     </div>
                     <div class="mt-1 truncate text-[0.625em] text-base-content/45">{{ weaponMeta || "—" }}</div>
                     <div class="mt-1 flex items-center gap-2 text-[0.625em] text-base-content/45">
@@ -157,7 +159,7 @@ function handleWeaponSelection(melee: number, ranged: number) {
             <template v-if="!focusMode">
                 <NumberRowInput
                     :model-value="refineLevel"
-                    :label="$t(labels.refine)"
+                    :label="t(labels.refine)"
                     handle-id="refine"
                     :min="0"
                     :max="5"
@@ -168,7 +170,7 @@ function handleWeaponSelection(melee: number, ranged: number) {
                 />
                 <NumberRowInput
                     :model-value="weaponLevel"
-                    :label="$t(labels.level)"
+                    :label="t(labels.level)"
                     handle-id="level"
                     :min="1"
                     :max="90"
@@ -194,7 +196,7 @@ function handleWeaponSelection(melee: number, ranged: number) {
                         @change="handleWeaponSelection"
                     />
                     <div class="modal-action">
-                        <button class="btn" @click="weaponDialogShow = false">{{ $t("common.close") }}</button>
+                        <button class="btn" @click="weaponDialogShow = false">{{ t("common.close") }}</button>
                     </div>
                 </div>
                 <div class="modal-backdrop" @click="weaponDialogShow = false" />

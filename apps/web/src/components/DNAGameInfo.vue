@@ -2,7 +2,8 @@
 import { useLocalStorage } from "@vueuse/core"
 import { DNAAPI, DNAItemWeeklyReport, DNARoleEntity, DNAShortNoteEntity, DNAWeaponBean } from "dna-api"
 import { toPng } from "html-to-image"
-import i18next, { t } from "i18next"
+import i18next from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref } from "vue"
 import { useRouter } from "vue-router"
 import { submitAbyssUsageMutation } from "@/api/graphql"
@@ -26,6 +27,8 @@ import { imgRemoteToLocal } from "@/utils/remoteImg"
 import { getRewardDetailLink } from "@/utils/reward-link"
 import { SHORT_NOTE_STORAGE_KEY } from "@/utils/screen-bar"
 import { formatTimeOnly } from "@/utils/time"
+
+const { t } = useTranslation()
 
 defineProps<{
     nobtn?: boolean
@@ -529,7 +532,7 @@ async function generateScreenshot() {
         <div v-if="!nobtn" class="flex justify-between items-center">
             <span class="text-xs tracking-wide text-base-content/50">最后更新: {{ ui.timeDistancePassed(lastUpdateTime) }}</span>
             <div class="flex gap-2">
-                <Tooltip :tooltip="$t('common.refresh')" side="bottom">
+                <Tooltip :tooltip="t('common.refresh')" side="bottom">
                     <button
                         type="button"
                         class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
@@ -579,7 +582,7 @@ async function generateScreenshot() {
                         >
                             <Icon v-if="isScreenshotLoading" icon="ri:refresh-line" class="size-3.5 animate-spin" />
                             <Icon v-else icon="ri:screenshot-line" class="size-3.5" />
-                            {{ $t('dna-game-info.generate_screenshot') }}
+                            {{ t('dna-game-info.generate_screenshot') }}
                         </button>
                         <button
                             type="button"
@@ -587,7 +590,7 @@ async function generateScreenshot() {
                             @click="syncInventory"
                         >
                             <Icon icon="ri:refresh-line" class="size-3.5" />
-                            {{ $t('dna-game-info.sync_inventory') }}
+                            {{ t('dna-game-info.sync_inventory') }}
                         </button>
                     </div>
                 </div>
@@ -598,7 +601,7 @@ async function generateScreenshot() {
                 v-if="roleInfo.instanceInfo.length > 0"
                 class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm print:hidden"
             >
-                <SectionHeader no-animate compact kicker="MISSIONS" :title="$t('委托密函')">
+                <SectionHeader no-animate compact kicker="MISSIONS" :title="t('委托密函')">
                     <template #trailing>
                         <button
                             type="button"
@@ -606,7 +609,7 @@ async function generateScreenshot() {
                             @click="ui.mihanVisible = true"
                         >
                             <Icon icon="ri:settings-3-line" class="size-3.5" />
-                            {{ $t('dna-game-info.push_settings') }}
+                            {{ t('dna-game-info.push_settings') }}
                         </button>
                     </template>
                 </SectionHeader>
@@ -619,7 +622,7 @@ async function generateScreenshot() {
 
             <!-- 道具获取周报 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="WEEKLY REPORT" :title="$t('道具获取周报')">
+                <SectionHeader no-animate compact kicker="WEEKLY REPORT" :title="t('道具获取周报')">
                     <template #trailing>
                         <div class="flex items-center gap-1.5">
                             <button
@@ -680,7 +683,7 @@ async function generateScreenshot() {
 
             <!-- 基本信息 -->
             <section v-if="shortNoteInfo" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="BASIC INFO" :title="$t('基本信息')" />
+                <SectionHeader no-animate compact kicker="BASIC INFO" :title="t('基本信息')" />
                 <div class="mt-2 grid grid-cols-2 gap-1.5 md:grid-cols-4">
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
@@ -809,8 +812,8 @@ async function generateScreenshot() {
                                             "
                                             :title="
                                                 isAlarmArmed(draft)
-                                                    ? $t('dna-game-info.forge_alarm_hint_cancel')
-                                                    : $t('dna-game-info.forge_alarm_hint_add')
+                                                    ? t('dna-game-info.forge_alarm_hint_cancel')
+                                                    : t('dna-game-info.forge_alarm_hint_add')
                                             "
                                             @click="toggleForgeAlarm(draft)"
                                         >
@@ -856,7 +859,7 @@ async function generateScreenshot() {
                 v-if="roleInfo.roleInfo.roleShow.params.length > 0"
                 class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
             >
-                <SectionHeader no-animate compact kicker="PARAMS" :title="$t('角色数据')" />
+                <SectionHeader no-animate compact kicker="PARAMS" :title="t('角色数据')" />
                 <div class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-1.5">
                     <div
                         v-for="(p, index) in roleInfo.roleInfo.roleShow.params"
@@ -897,7 +900,7 @@ async function generateScreenshot() {
 
             <!-- 角色列表 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="CHARS" :title="$t('角色')">
+                <SectionHeader no-animate compact kicker="CHARS" :title="t('角色')">
                     <template #trailing>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ roleInfo.roleInfo.roleShow.roleChars.filter(v => v.unLocked).length }}/{{
@@ -913,7 +916,7 @@ async function generateScreenshot() {
 
             <!-- 远程武器 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="RANGED" :title="$t('远程武器')">
+                <SectionHeader no-animate compact kicker="RANGED" :title="t('远程武器')">
                     <template #trailing>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                             getWeaponUnlockProgress(roleInfo.roleInfo.roleShow.langRangeWeapons)
@@ -931,7 +934,7 @@ async function generateScreenshot() {
 
             <!-- 近战武器 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="MELEE" :title="$t('近战武器')">
+                <SectionHeader no-animate compact kicker="MELEE" :title="t('近战武器')">
                     <template #trailing>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                             getWeaponUnlockProgress(roleInfo.roleInfo.roleShow.closeWeapons)
@@ -949,7 +952,7 @@ async function generateScreenshot() {
 
             <!-- 迷津 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="MAZE" :title="$t('迷津')" />
+                <SectionHeader no-animate compact kicker="MAZE" :title="t('迷津')" />
                 <div class="mt-2 grid grid-cols-2 gap-1.5 md:grid-cols-4">
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"

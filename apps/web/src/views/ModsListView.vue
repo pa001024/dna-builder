@@ -1,3 +1,9 @@
+<script setup lang="ts">
+import { useTranslation } from "i18next-vue"
+
+const { t } = useTranslation()
+</script>
+
 <template>
     <div class="h-full flex flex-col min-h-0">
         <!-- 页头（首页设计语言：纸面 + 主色强调线 + 引导网格 + 斜切楔形） -->
@@ -25,7 +31,7 @@
                     MOD SHARE
                 </p>
                 <h1 class="font-orbitron text-3xl font-bold leading-none tracking-tight text-base-content sm:text-4xl">
-                    {{ $t("mods-list.title") }}
+                    {{ t("mods-list.title") }}
                 </h1>
             </div>
         </header>

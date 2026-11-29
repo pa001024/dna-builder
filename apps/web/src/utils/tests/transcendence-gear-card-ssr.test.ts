@@ -171,7 +171,7 @@ describe("U120-fix：预览卡底部 Shift 提示行", () => {
             "utf8"
         )
 
-        expect(source).toContain('$t("transcend-build.gear_shift_hint")')
+        expect(source).toContain('t("transcend-build.gear_shift_hint")')
         expect(source).toMatch(/v-if="preview"[^>]*data-gear-shift-hint/)
     })
 

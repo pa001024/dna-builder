@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRouter } from "vue-router"
 import { LeveledCharHelper, LeveledMod, LeveledWeaponHelper } from "@/data"
@@ -8,6 +8,8 @@ import type { Char, Mod, Weapon } from "@/data/data-types"
 import { LeveledPet } from "@/data/leveled/LeveledPet"
 import { getElementAccentColor, getElementSoftBgClass } from "@/utils/element-utils"
 import { getPetQualityName, getPetTypeName } from "@/utils/pet-labels"
+
+const { t } = useTranslation()
 
 export type DBLatestItemKind = "char" | "weapon" | "mod" | "pet"
 
@@ -151,7 +153,7 @@ const targetPath = computed(() => {
 
         <div class="flex flex-none flex-col gap-1 p-2.5">
             <h4 class="truncate text-sm font-semibold text-base-content transition-colors duration-200 group-hover:text-primary">
-                {{ $t(name) }}
+                {{ t(name) }}
             </h4>
             <div class="flex items-center gap-1.5 text-[0.625em] text-base-content/45">
                 <span v-if="accent" class="size-1.5 shrink-0" :style="{ backgroundColor: accent }" />

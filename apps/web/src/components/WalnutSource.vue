@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { walnutMap } from "@/data/d"
 import type { Walnut } from "@/data/d/walnut.data"
 import type { ModWalnutSourceInfo } from "@/utils/resource-source"
 import { getWalnutProduct, type WalnutProduct } from "@/utils/walnut-product"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     walnutSources: ModWalnutSourceInfo[]
@@ -54,7 +57,7 @@ const showDetailDialog = computed({
 
 <template>
     <div v-if="displayWalnutSources.length > 0" class="space-y-2">
-        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("密函") }}</div>
+        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("密函") }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 text-sm">
             <div
                 v-for="source in displayWalnutSources"
@@ -78,13 +81,13 @@ const showDetailDialog = computed({
                             class="truncate text-sm font-semibold text-base-content transition-colors duration-200 group-hover:text-primary"
                         >
                             <SRouterLink :to="`/db/walnut/${source.walnut.id}`" stop class="hover:underline">
-                                {{ $t(source.walnut.名称) }}
+                                {{ t(source.walnut.名称) }}
                             </SRouterLink>
                         </h4>
                         <span
                             class="ml-auto shrink-0 border border-base-content/25 px-1 py-px font-mono text-[0.5625em] tracking-[0.12em] text-base-content/70"
                         >
-                            {{ $t(source.tierKey) }}
+                            {{ t(source.tierKey) }}
                         </span>
                     </div>
                     <div class="mt-0.5 flex items-center gap-1.5 text-[0.625em] text-base-content/45">
@@ -93,9 +96,9 @@ const showDetailDialog = computed({
                         >
                             WALNUT
                         </span>
-                        <span v-if="source.isDraft" class="shrink-0 truncate">{{ $t("UI_FORGING_BLUEPRINT") }}</span>
+                        <span v-if="source.isDraft" class="shrink-0 truncate">{{ t("UI_FORGING_BLUEPRINT") }}</span>
                         <span v-if="source.expectedText" class="truncate">{{
-                            $t("walnut-source.expected_opens", { n: source.expectedText })
+                            t("walnut-source.expected_opens", { n: source.expectedText })
                         }}</span>
                         <Icon
                             icon="ri:arrow-right-up-line"

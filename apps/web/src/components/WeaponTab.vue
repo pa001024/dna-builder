@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import BuildAttrPanel from "@/components/char-build/BuildAttrPanel.vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
@@ -9,6 +9,8 @@ import { CharAttr, CharBuild, LeveledMod, LeveledWeapon } from "@/data"
 import { format100, format100r, formatWeaponProp } from "@/util"
 import { copyExprField } from "@/utils/expr-field-copy"
 import { collectWeaponAttrSources, type WeaponAttrSource } from "@/utils/weapon-attr-sources"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     charBuild: CharBuild
@@ -254,7 +256,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                         class="flex cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content"
                         @click="wkey !== 'skill' && openWeaponSelect()"
                     >
-                        <span class="truncate">{{ $t(charBuild[`${wkey}Weapon`]!.名称 || "") }}</span>
+                        <span class="truncate">{{ t(charBuild[`${wkey}Weapon`]!.名称 || "") }}</span>
                         <Icon v-if="wkey !== 'skill'" icon="ri:exchange-line" class="h-4 w-4 shrink-0 text-primary" />
                     </div>
                     <Select
@@ -263,7 +265,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                         hidebtn
                         class="text-sm text-primary"
                     >
-                        <SelectItem v-for="i in [0, 1, 2, 3, 4, 5]" :key="i" :value="i">{{ $t("精炼") + i }}</SelectItem>
+                        <SelectItem v-for="i in [0, 1, 2, 3, 4, 5]" :key="i" :value="i">{{ t("精炼") + i }}</SelectItem>
                     </Select>
                 </div>
             </template>
@@ -312,7 +314,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
             >
                 <template #tooltip>
                     <div class="flex flex-col gap-2">
-                        <div class="text-base-content/50 text-xs">{{ $t(attrName(key)) }}</div>
+                        <div class="text-base-content/50 text-xs">{{ t(attrName(key)) }}</div>
                         <div v-if="weaponAttrDescMap[key]" class="max-w-75 text-xs text-base-content/60 whitespace-pre-line">
                             {{ weaponAttrDescMap[key] }}
                         </div>
@@ -321,8 +323,8 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                                 <div class="text-base-content/80">
                                     {{
                                         key === "攻击"
-                                            ? $t("char-build.base_weapon_attack_label", { dmg: $t(getWeaponAttackLabelPrefix(key)) })
-                                            : $t("char-build.base_attr_label", { attr: $t(key) })
+                                            ? t("char-build.base_weapon_attack_label", { dmg: t(getWeaponAttackLabelPrefix(key)) })
+                                            : t("char-build.base_attr_label", { attr: t(key) })
                                     }}
                                 </div>
                                 {{
@@ -333,7 +335,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                                 }}
                             </li>
                             <li v-if="key === '攻速'" class="flex justify-between gap-8 text-sm text-primary">
-                                <div class="text-base-content/80">{{ $t("char-build.base_attr_label", { attr: $t(key) }) }}</div>
+                                <div class="text-base-content/80">{{ t("char-build.base_attr_label", { attr: t(key) }) }}</div>
                                 {{ formatWeaponProp("基础攻击", (baseWeapon as LeveledWeapon)["射速"] ?? 1) }}
                             </li>
                             <!-- 加成来源：角色加成 / 武器词条 / 武器效果 / MOD / BUFF（含「近战触发」这类带作用域前缀的来源） -->
@@ -342,7 +344,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                                 :key="`${source.name}-${key}-${index}`"
                                 class="flex justify-between gap-8 text-sm text-primary"
                             >
-                                <div class="text-base-content/80">{{ $t(source.name) }}</div>
+                                <div class="text-base-content/80">{{ t(source.name) }}</div>
                                 {{ format100r(source.value) }}
                             </li>
                             <li
@@ -382,7 +384,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                                 }}
                             </li>
                         </ul>
-                        <div class="text-xs text-base-content/50">{{ $t("char-build.drag_field_hint") }}</div>
+                        <div class="text-xs text-base-content/50">{{ t("char-build.drag_field_hint") }}</div>
                     </div>
                 </template>
                 <div
@@ -391,11 +393,11 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                     @dblclick="handleWeaponAttrDblClick(key)"
                 >
                     <div class="flex min-w-0 items-center gap-1 truncate text-sm text-base-content/70">
-                        <span>{{ $t(attrName(key)) }}</span>
+                        <span>{{ t(attrName(key)) }}</span>
                         <FullTooltip v-if="isInheritedAttackLabel(key)" side="top">
                             <template #tooltip>
                                 <div class="text-sm text-base-content">
-                                    {{ $t("char-build.weapon_attack_converted_from", { dmg: $t(getInheritedAttackTooltip()) }) }}
+                                    {{ t("char-build.weapon_attack_converted_from", { dmg: t(getInheritedAttackTooltip()) }) }}
                                 </div>
                             </template>
                             <button class="inline-flex text-base-content/60 hover:text-primary" @click.stop>
@@ -422,6 +424,6 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
             :char-build="charBuild"
             :attributes="attributes"
         />
-        <div v-else class="flex justify-center items-center text-sm opacity-60">{{ $t("char-build.select_skill_weapon") }}</div>
+        <div v-else class="flex justify-center items-center text-sm opacity-60">{{ t("char-build.select_skill_weapon") }}</div>
     </div>
 </template>

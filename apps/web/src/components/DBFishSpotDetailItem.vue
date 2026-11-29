@@ -12,7 +12,7 @@ const props = defineProps<{
     spot: FishingSpot
 }>()
 
-const { t: $t } = useTranslation()
+const { t } = useTranslation()
 const { gt } = useGameText()
 
 const selectedFish = ref<Fish | null>(null)
@@ -87,7 +87,7 @@ const LURE_NAMES: Record<number, string> = {
  * @returns 当前语言的鱼饵名
  */
 function getLureName(lure: number): string {
-    return $t(LURE_NAMES[lure] ?? String(lure))
+    return t(LURE_NAMES[lure] ?? String(lure))
 }
 
 /**
@@ -347,7 +347,7 @@ function clearHistory() {
                         <div class="stagger-rise space-y-3 p-3 sm:p-4">
                             <!-- 池子信息 -->
                             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                                <SectionHeader no-animate compact kicker="SPOT INFO" :title="$t('db-fish-spot.spot_info')" />
+                                <SectionHeader no-animate compact kicker="SPOT INFO" :title="t('db-fish-spot.spot_info')" />
                                 <!-- 池子名片 -->
                                 <div
                                     class="mb-2.5 flex items-center gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
@@ -361,7 +361,7 @@ function clearHistory() {
                                                 :to="`/db/fishspot/${spot.id}`"
                                                 class="truncate text-lg font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary"
                                             >
-                                                {{ $t(spot.name) }}
+                                                {{ t(spot.name) }}
                                             </SRouterLink>
                                             <CopyID :id="spot.id" />
                                         </div>
@@ -373,7 +373,7 @@ function clearHistory() {
                                     <div v-if="extraRewardDetail" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                                         <div class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">
                                             {{
-                                                $t("db-fish-spot.extra_reward", {
+                                                t("db-fish-spot.extra_reward", {
                                                     prob:
                                                         spot.extraRewardProb !== undefined
                                                             ? `${(spot.extraRewardProb * 100).toFixed(2)}%`
@@ -387,7 +387,7 @@ function clearHistory() {
                                         <div v-if="spotPet" class="mt-2">
                                             <div class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">
                                                 {{
-                                                    $t("db-fish-spot.pet_reward", {
+                                                    t("db-fish-spot.pet_reward", {
                                                         prob: spot.petProb !== undefined ? `${(spot.petProb * 100).toFixed(2)}%` : "-",
                                                     })
                                                 }}
@@ -399,26 +399,26 @@ function clearHistory() {
                                         v-else-if="spot.extraReward !== undefined"
                                         class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-xs text-warning"
                                     >
-                                        {{ $t("db-fish-spot.no_extra_reward") }}
+                                        {{ t("db-fish-spot.no_extra_reward") }}
                                     </div>
 
                                     <div
                                         v-else-if="spot.petId !== undefined"
                                         class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-xs text-warning"
                                     >
-                                        {{ $t("db-fish-spot.no_pet_data") }}
+                                        {{ t("db-fish-spot.no_pet_data") }}
                                     </div>
                                 </div>
                             </section>
 
                             <!-- 期望值 -->
                             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                                <SectionHeader no-animate compact kicker="EXPECTED" :title="$t('db-fish-spot.expected')" />
+                                <SectionHeader no-animate compact kicker="EXPECTED" :title="t('db-fish-spot.expected')" />
                                 <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">
                                     {{
-                                        $t("db-fish-spot.expected_hint", {
+                                        t("db-fish-spot.expected_hint", {
                                             lure: getLureName(lure),
-                                            mode: s2bCompare ? $t("db-fish-spot.skip_low_value") : $t("db-fish-spot.always_s2b"),
+                                            mode: s2bCompare ? t("db-fish-spot.skip_low_value") : t("db-fish-spot.always_s2b"),
                                         })
                                     }}
                                 </div>
@@ -433,7 +433,7 @@ function clearHistory() {
                                             {{ (timeExpected.value * 100).toFixed(2) }}
                                         </div>
                                         <div class="text-[0.6875em] tabular-nums text-base-content/50">
-                                            {{ $t("db-fish-spot.per_fish_expected", { value: timeExpected.value.toFixed(2) }) }}
+                                            {{ t("db-fish-spot.per_fish_expected", { value: timeExpected.value.toFixed(2) }) }}
                                         </div>
                                     </div>
                                 </div>
@@ -445,7 +445,7 @@ function clearHistory() {
                                     no-animate
                                     compact
                                     kicker="SPECIES"
-                                    :title="$t('db-fish-spot.fish_list')"
+                                    :title="t('db-fish-spot.fish_list')"
                                     :count="spotFish.length"
                                 />
                                 <div class="space-y-2">
@@ -472,7 +472,7 @@ function clearHistory() {
                                                         class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                         :class="{ 'text-primary': selectedFish?.id === fish.id }"
                                                     >
-                                                        {{ $t(fish.name) }}
+                                                        {{ t(fish.name) }}
                                                     </span>
                                                     <CopyID :id="fish.id" />
                                                 </div>
@@ -487,42 +487,42 @@ function clearHistory() {
                                                         v-if="calculateFishPrice(fish, 1).length !== calculateFishPrice(fish, 10000).length"
                                                         class="rounded-xs border border-base-content/15 px-1 tabular-nums"
                                                     >
-                                                        {{ $t("db-fish-detail.length") }}:
+                                                        {{ t("db-fish-detail.length") }}:
                                                         {{ calculateFishPrice(fish, 1).length }}~{{
                                                             calculateFishPrice(fish, 10000).length
                                                         }}
                                                     </span>
                                                     <span v-else class="rounded-xs border border-base-content/15 px-1 tabular-nums">
-                                                        {{ $t("db-fish-detail.length") }}: {{ calculateFishPrice(fish, 10000).length }}
+                                                        {{ t("db-fish-detail.length") }}: {{ calculateFishPrice(fish, 10000).length }}
                                                     </span>
                                                     <span
                                                         v-if="calculateFishPrice(fish, 1).price !== calculateFishPrice(fish, 10000).price"
                                                         class="rounded-xs border border-base-content/15 px-1 tabular-nums"
                                                     >
-                                                        {{ $t("common.price") }}:
+                                                        {{ t("common.price") }}:
                                                         {{ calculateFishPrice(fish, 1).price }}~{{ calculateFishPrice(fish, 10000).price }}
                                                     </span>
                                                     <span v-else class="rounded-xs border border-base-content/15 px-1 tabular-nums">
-                                                        {{ $t("common.price") }}: {{ calculateFishPrice(fish, 10000).price }}
+                                                        {{ t("common.price") }}: {{ calculateFishPrice(fish, 10000).price }}
                                                     </span>
                                                     <span
                                                         v-if="spot.weights[index]"
                                                         class="rounded-xs border border-base-content/15 px-1 tabular-nums"
                                                     >
-                                                        {{ $t("db-fish-spot.weight") }}: {{ spot.weights[index] }}
+                                                        {{ t("db-fish-spot.weight") }}: {{ spot.weights[index] }}
                                                     </span>
                                                     <span class="rounded-xs border border-base-content/15 px-1"
-                                                        >{{ $t("db-fish-detail.appearance_time") }}:
+                                                        >{{ t("db-fish-detail.appearance_time") }}:
                                                         {{ gt(getAppearNames(fish.appear)) }}</span
                                                     >
                                                     <span
                                                         v-if="fish.varProb"
                                                         class="rounded-xs border border-base-content/15 px-1 tabular-nums"
                                                     >
-                                                        {{ $t("db-fish-spot.variant") }}: {{ +(fish.varProb * 100).toFixed(2) }}%
+                                                        {{ t("db-fish-spot.variant") }}: {{ +(fish.varProb * 100).toFixed(2) }}%
                                                     </span>
                                                     <span v-if="fish.s2b" class="rounded-xs border border-base-content/15 px-1">
-                                                        {{ $t("db-fish-spot.s2b") }}: {{ $t(fishMap.get(fish.s2b)!.name) }}({{
+                                                        {{ t("db-fish-spot.s2b") }}: {{ t(fishMap.get(fish.s2b)!.name) }}({{
                                                             calculateFishPrice(fishMap.get(fish.s2b)!, 10000).price
                                                         }})
                                                     </span>
@@ -535,13 +535,13 @@ function clearHistory() {
 
                             <!-- 钓鱼模拟 -->
                             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                                <SectionHeader no-animate compact kicker="SIMULATOR" :title="$t('db-fish-spot.fishing_sim')" />
+                                <SectionHeader no-animate compact kicker="SIMULATOR" :title="t('db-fish-spot.fishing_sim')" />
                                 <div class="space-y-1">
                                     <div
                                         class="flex flex-wrap items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                                     >
                                         <span class="w-16 shrink-0 text-xs text-base-content/55">{{
-                                            $t("db-fish-spot.fishing_time")
+                                            t("db-fish-spot.fishing_time")
                                         }}</span>
                                         <label v-for="time in [1, 2, 3]" :key="time" class="cursor-pointer text-xs text-base-content/70">
                                             <input v-model="selectTime" type="radio" :value="time" class="radio radio-sm" />
@@ -551,16 +551,16 @@ function clearHistory() {
                                     <div
                                         class="flex flex-wrap items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                                     >
-                                        <span class="w-16 shrink-0 text-xs text-base-content/55">{{ $t("db-fish-spot.other") }}</span>
+                                        <span class="w-16 shrink-0 text-xs text-base-content/55">{{ t("db-fish-spot.other") }}</span>
                                         <label class="cursor-pointer text-xs text-base-content/70">
                                             <input v-model="s2bCompare" type="checkbox" class="toggle toggle-sm" />
-                                            {{ $t("db-fish-spot.skip_low_value") }}
+                                            {{ t("db-fish-spot.skip_low_value") }}
                                         </label>
                                     </div>
                                     <div
                                         class="flex flex-wrap items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                                     >
-                                        <span class="w-16 shrink-0 text-xs text-base-content/55">{{ $t("db-fish-spot.bait_type") }}</span>
+                                        <span class="w-16 shrink-0 text-xs text-base-content/55">{{ t("db-fish-spot.bait_type") }}</span>
                                         <label
                                             v-for="lureType in [0, 1, 2]"
                                             :key="lureType"
@@ -577,21 +577,21 @@ function clearHistory() {
                                         class="btn btn-xs justify-center btn-primary"
                                         @click="fishOnce"
                                     >
-                                        {{ $t("db-fish-spot.fish_once") }}
+                                        {{ t("db-fish-spot.fish_once") }}
                                     </button>
                                     <button
                                         type="button"
                                         class="btn btn-xs justify-center border-primary/50 text-primary hover:bg-primary/10"
                                         @click="fishMultiple(100)"
                                     >
-                                        {{ $t("db-fish-spot.fish_100") }}
+                                        {{ t("db-fish-spot.fish_100") }}
                                     </button>
                                     <button
                                         type="button"
                                         class="btn btn-xs justify-center border-base-content/20 text-base-content/60 hover:border-error/60 hover:text-error"
                                         @click="clearHistory"
                                     >
-                                        {{ $t("db-fish-spot.clear_records") }}
+                                        {{ t("db-fish-spot.clear_records") }}
                                     </button>
                                 </div>
                             </section>
@@ -602,11 +602,11 @@ function clearHistory() {
                                     no-animate
                                     compact
                                     kicker="RECORDS"
-                                    :title="$t('db-fish-spot.fishing_records')"
+                                    :title="t('db-fish-spot.fishing_records')"
                                     :count="catchCount"
                                 />
                                 <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">
-                                    {{ $t("db-fish-spot.total_value") }}
+                                    {{ t("db-fish-spot.total_value") }}
                                     <b class="font-orbitron text-sm font-semibold text-primary">{{
                                         +reducedCatchHistory.reduce((acc, cur) => acc + cur.price * cur.count, 0).toFixed(2)
                                     }}</b>
@@ -625,7 +625,7 @@ function clearHistory() {
                                             />
                                             <div class="min-w-0 flex-1">
                                                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                                    <span class="truncate text-sm font-semibold">{{ $t(record.finalFish.name) }}</span>
+                                                    <span class="truncate text-sm font-semibold">{{ t(record.finalFish.name) }}</span>
                                                     <span
                                                         class="shrink-0 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] leading-4 tabular-nums text-base-content/60"
                                                     >
@@ -633,14 +633,14 @@ function clearHistory() {
                                                     </span>
                                                 </div>
                                                 <div class="mt-1 text-[0.6875em] tabular-nums text-base-content/55">
-                                                    {{ $t("common.price") }}:
+                                                    {{ t("common.price") }}:
                                                     {{ record.originPrice ? `${record.originPrice} -> ${record.price}` : record.price }}
                                                     <span v-if="record.mutated" class="ml-1 font-medium text-success">{{
-                                                        $t("db-fish-spot.mutation")
+                                                        t("db-fish-spot.mutation")
                                                     }}</span>
                                                     <span v-if="record.originFish" class="ml-1 font-medium text-info"
-                                                        >{{ $t("db-fish-spot.s2b") }}
-                                                        ({{ $t(record.originFish.name) }})</span
+                                                        >{{ t("db-fish-spot.s2b") }}
+                                                        ({{ t(record.originFish.name) }})</span
                                                     >
                                                     <span class="ml-1">{{ +record.length.toFixed(2) }}cm</span>
                                                 </div>
@@ -648,7 +648,7 @@ function clearHistory() {
                                         </div>
                                     </div>
                                     <div v-if="reducedCatchHistory.length === 0" class="py-6 text-center text-sm text-base-content/45">
-                                        {{ $t("db-fish-spot.no_records") }}
+                                        {{ t("db-fish-spot.no_records") }}
                                     </div>
                                 </div>
                             </section>

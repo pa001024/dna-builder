@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import {
@@ -21,6 +22,8 @@ import {
 } from "@/utils/iron-survival-reward-utils"
 import { getRewardIconBackground, getRewardIconUrl } from "@/utils/reward-icon"
 import { getRewardDetails } from "@/utils/reward-utils"
+
+const { t } = useTranslation()
 
 interface MonsterLevelDropRow {
     level: number
@@ -285,7 +288,7 @@ const rewardRowDetails = computed(() => {
                     :to="`/db/dungeon/${dungeonBase.id}`"
                     class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary"
                 >
-                    {{ $t(dungeonBase.n) }}
+                    {{ t(dungeonBase.n) }}
                 </SRouterLink>
                 <CopyID :id="dungeonBase.id" />
                 <div class="flex-1"></div>
@@ -302,14 +305,14 @@ const rewardRowDetails = computed(() => {
         </div>
 
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="CUMULATIVE" :title="$t('db-iron-survival-detail.cumulative_rewards')">
+            <SectionHeader no-animate compact kicker="CUMULATIVE" :title="t('db-iron-survival-detail.cumulative_rewards')">
                 <template #trailing>
                     <div class="flex items-center gap-2">
                         <span v-if="useCompoundReward" class="text-xs text-base-content/70">{{
-                            $t("db-iron-survival-detail.with_compound")
+                            t("db-iron-survival-detail.with_compound")
                         }}</span>
                         <label class="label cursor-pointer gap-1 p-0">
-                            <span class="text-xs text-base-content/70">{{ $t("db-iron-survival-detail.compound") }}</span>
+                            <span class="text-xs text-base-content/70">{{ t("db-iron-survival-detail.compound") }}</span>
                             <input v-model="useCompoundReward" type="checkbox" class="checkbox checkbox-xs" />
                         </label>
                         <span class="text-[0.6875em] text-base-content/55">
@@ -349,12 +352,12 @@ const rewardRowDetails = computed(() => {
             <SectionHeader no-animate compact kicker="STRONG DROP" title="强敌掉落表" :count="`${strongKillCount}击杀/强敌`" />
             <div v-if="strongDropOptions.length > 1" class="mt-2 mb-2">
                 <div class="mb-1.5 text-xs font-medium text-base-content/70">
-                    {{ $t("db-iron-survival-detail.directional_drop_select") }}
+                    {{ t("db-iron-survival-detail.directional_drop_select") }}
                 </div>
                 <div
                     class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2"
                     role="radiogroup"
-                    :aria-label="$t('db-iron-survival-detail.directional_drop_select')"
+                    :aria-label="t('db-iron-survival-detail.directional_drop_select')"
                 >
                     <button
                         v-for="option in strongDropOptions"
@@ -372,11 +375,11 @@ const rewardRowDetails = computed(() => {
                     >
                         <img
                             :src="getRewardIconUrl('Resource', option.viewId)"
-                            :alt="$t(option.name)"
+                            :alt="t(option.name)"
                             class="size-8 shrink-0 rounded-xs bg-linear-45"
                             :class="getRewardIconBackground('Resource', option.viewId)"
                         />
-                        <span class="min-w-0 flex-1 truncate text-xs font-medium">{{ $t(option.name) }}</span>
+                        <span class="min-w-0 flex-1 truncate text-xs font-medium">{{ t(option.name) }}</span>
                         <span
                             class="size-3.5 shrink-0 rounded-full border-2"
                             :class="selectedStrongDropId === option.dropId ? 'border-primary bg-primary' : 'border-base-content/30'"

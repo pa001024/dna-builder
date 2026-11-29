@@ -16,10 +16,13 @@ function computeCurrentDay(): number {
 </script>
 
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { type RaceLotteryInsideBuff, type RaceLotteryPlayer } from "@/data/d/race-lottery.data"
 import { RACE_BUFF_MARKS, RACE_SPRINT_TIME } from "@/utils/race-lottery-sim"
 import { DEFAULT_STORY_TEXT_CONFIG, parseStoryTextSegments, type StoryTextSegment } from "@/utils/story-text"
+
+const { t } = useTranslation()
 
 interface RaceLotterySimPlayer {
     player: RaceLotteryPlayer
@@ -292,19 +295,19 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId))
             <button
                 type="button"
                 class="btn btn-ghost btn-xs"
-                :aria-label="$t('common.close_simulation')"
-                :title="$t('common.close_simulation')"
+                :aria-label="t('common.close_simulation')"
+                :title="t('common.close_simulation')"
                 @click="emit('close')"
             >
                 <Icon icon="ri:close-line" />
             </button>
             <Icon icon="ri:play-fill" class="text-lg text-primary" />
-            <span class="text-sm font-bold">{{ $t("race-lottery-simulator.race_simulation") }}</span>
+            <span class="text-sm font-bold">{{ t("race-lottery-simulator.race_simulation") }}</span>
             <span class="badge badge-sm badge-outline">第 {{ props.day }} 天</span>
             <span class="text-xs tabular-nums text-base-content/50">{{ raceTime.toFixed(1) }}s</span>
             <span v-if="state === 'running'" class="text-xs text-base-content/50">{{ finishedCount }}/{{ runners.length }} 完赛</span>
             <div class="ml-auto flex items-center gap-1">
-                <span class="mr-1 text-xs text-base-content/50">{{ $t("race-lottery-simulator.speed") }}</span>
+                <span class="mr-1 text-xs text-base-content/50">{{ t("race-lottery-simulator.speed") }}</span>
                 <button
                     v-for="speed in SPEED_OPTIONS"
                     :key="speed"
@@ -317,7 +320,7 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId))
                 </button>
                 <button v-if="state === 'running'" type="button" class="btn btn-ghost btn-xs gap-1" @click="skip">
                     <Icon icon="ri:skip-forward-line" />
-                    {{ $t("race-lottery-simulator.skip") }}
+                    {{ t("race-lottery-simulator.skip") }}
                 </button>
             </div>
         </div>

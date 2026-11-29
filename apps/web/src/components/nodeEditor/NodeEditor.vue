@@ -4,6 +4,7 @@ import { Controls } from "@vue-flow/controls"
 import { SelectionMode, useVueFlow, VueFlow } from "@vue-flow/core"
 import { MiniMap } from "@vue-flow/minimap"
 import { useLocalStorage } from "@vueuse/core"
+import { useTranslation } from "i18next-vue"
 import "@vue-flow/core/dist/style.css"
 import "@vue-flow/core/dist/theme-default.css"
 import type { Connection, EdgeMouseEvent, NodeMouseEvent } from "@vue-flow/core"
@@ -70,6 +71,8 @@ import {
     type PaletteItem,
     paletteNodeDefaults,
 } from "./types"
+
+const { t } = useTranslation()
 
 // Store
 const store = useNodeEditorStore()
@@ -2010,12 +2013,12 @@ async function handleTransfer(charName: string) {
     <div class="relative flex h-full min-h-0 bg-base-200 text-base-content" style="touch-action: manipulation">
         <DialogModel v-model="transferDialogShow">
             <div class="flex flex-col gap-2">
-                <div>{{ $t("node-editor.import_from_build") }}</div>
+                <div>{{ t("node-editor.import_from_build") }}</div>
                 <CharSelect v-model="selectedCharName" />
             </div>
             <template #action>
                 <button class="btn btn-xs btn-primary" :disabled="!selectedCharName" @click="handleTransfer(selectedCharName)">
-                    {{ $t("node-editor.migrate") }}
+                    {{ t("node-editor.migrate") }}
                 </button>
             </template>
         </DialogModel>
@@ -2253,7 +2256,7 @@ async function handleTransfer(charName: string) {
                     class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
                     icon-class="size-3"
                 >
-                    <span class="hidden sm:inline">{{ $t("deep-link.open_in_app") }}</span>
+                    <span class="hidden sm:inline">{{ t("deep-link.open_in_app") }}</span>
                 </OpenInAppButton>
 
                 <!-- 自动保存 -->
@@ -2289,12 +2292,12 @@ async function handleTransfer(charName: string) {
                     </button>
                     <button
                         class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
-                        :title="$t('node-editor.migrate')"
-                        :aria-label="$t('node-editor.migrate')"
+                        :title="t('node-editor.migrate')"
+                        :aria-label="t('node-editor.migrate')"
                         @click="transferDialogShow = true"
                     >
                         <Icon icon="ri:file-transfer-line" class="size-3" />
-                        <span class="hidden sm:inline">{{ $t("node-editor.migrate") }}</span>
+                        <span class="hidden sm:inline">{{ t("node-editor.migrate") }}</span>
                     </button>
                     <button
                         class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"

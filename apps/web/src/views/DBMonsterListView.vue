@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { parseNumberOrEmptySearchParam, useSearchParam } from "@/composables/useSearchParam"
@@ -9,6 +10,8 @@ import { getMonsterTagGroupByMonster, monsterTagGroups } from "@/utils/monster-t
 import { getMonsterListRarity } from "@/utils/monster-utils"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 type MonsterListType = "allMonster" | "normalMonster" | "commanderMonster" | "monsterTag" | "monster"
 type NormalizedMonsterListType = Exclude<MonsterListType, "monster">
@@ -187,7 +190,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-monster-list.search_placeholder')"
+                            :placeholder="t('db-monster-list.search_placeholder')"
                             :count="normalizedSelectedType === 'monsterTag' ? filteredMonsterTags.length : filteredMonsters.length"
                         />
 
@@ -202,7 +205,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
                             "
                                 @click="selectedType = 'allMonster'"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
@@ -213,7 +216,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
                             "
                                 @click="selectedType = 'normalMonster'"
                             >
-                                {{ $t("db-monster-list.normal") }}
+                                {{ t("db-monster-list.normal") }}
                             </button>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
@@ -224,7 +227,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
                             "
                                 @click="selectedType = 'commanderMonster'"
                             >
-                                {{ $t("db-monster-list.commander") }}
+                                {{ t("db-monster-list.commander") }}
                             </button>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
@@ -235,7 +238,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
                             "
                                 @click="selectedType = 'monsterTag'"
                             >
-                                {{ $t("db-monster-list.commander_affixes") }}
+                                {{ t("db-monster-list.commander_affixes") }}
                             </button>
                         </div>
 
@@ -250,7 +253,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
                             "
                                 @click="selectedFaction = ''"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 v-for="faction in factions"
@@ -263,7 +266,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
                             "
                                 @click="selectedFaction = faction"
                             >
-                                {{ $t(getFactionName(faction)) }}
+                                {{ t(getFactionName(faction)) }}
                             </button>
                         </div>
                     </div>
@@ -307,10 +310,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
                                                 class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                 :class="{ 'text-primary': selectedMonsterId === monster.id }"
                                             >
-                                                {{ $t(monster.n) }}
+                                                {{ t(monster.n) }}
                                             </div>
                                             <div class="mt-1 truncate text-[0.6875em] text-base-content/55">
-                                                {{ $t(getFactionName(monster.f)) }}
+                                                {{ t(getFactionName(monster.f)) }}
                                             </div>
                                         </div>
                                         <CopyID :id="monster.id" />

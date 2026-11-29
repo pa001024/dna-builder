@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { useGameText } from "@/composables/useGameText"
 import { MIHAN_TYPES } from "@/store/mihan"
 import { MIHAN_TYPE_META } from "@/utils/mihan-meta"
 import type { ResolvedScreenBarItem, ScreenBarMihanEmptyReason } from "@/utils/screen-bar"
+
+const { t } = useTranslation()
 
 /**
  * 屏幕信息条的纯展示组件。
@@ -64,8 +67,8 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
             >
                 <Icon icon="ri:timer-flash-line" class="size-3 shrink-0 opacity-70" />
                 <span v-if="item.title" class="text-base-content/60">{{ item.title }}</span>
-                <span v-if="item.status === 'unset'" class="text-base-content/45">{{ $t("screenBar.countdownUnset") }}</span>
-                <span v-else-if="item.status === 'expired'" class="text-base-content/45">{{ $t("screenBar.countdownExpired") }}</span>
+                <span v-if="item.status === 'unset'" class="text-base-content/45">{{ t("screenBar.countdownUnset") }}</span>
+                <span v-else-if="item.status === 'expired'" class="text-base-content/45">{{ t("screenBar.countdownExpired") }}</span>
                 <span v-else class="font-mono font-semibold text-primary">{{ item.text }}</span>
             </span>
 
@@ -75,9 +78,9 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
             >
                 <Icon icon="ri:hammer-line" class="size-3 shrink-0 opacity-70" />
-                <span class="text-base-content/60">{{ $t("screenBar.forge") }}</span>
+                <span class="text-base-content/60">{{ t("screenBar.forge") }}</span>
                 <span v-if="item.title" class="font-medium text-base-content/85">{{ item.title }}</span>
-                <span v-if="item.status === 'expired'" class="text-base-content/45">{{ $t("screenBar.countdownExpired") }}</span>
+                <span v-if="item.status === 'expired'" class="text-base-content/45">{{ t("screenBar.countdownExpired") }}</span>
                 <span v-else class="font-mono font-semibold text-primary">{{ item.text }}</span>
             </span>
 
@@ -91,7 +94,7 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                     class="size-3 shrink-0"
                     :class="item.completed > 0 ? 'text-success' : 'opacity-70'"
                 />
-                <span class="text-base-content/60">{{ item.completed > 0 ? $t("screenBar.forge") : $t("screenBar.forgeDoing") }}</span>
+                <span class="text-base-content/60">{{ item.completed > 0 ? t("screenBar.forge") : t("screenBar.forgeDoing") }}</span>
                 <span class="font-mono font-semibold" :class="item.completed > 0 ? 'text-success' : 'text-primary'">
                     {{ item.completed }}/{{ item.total }}
                 </span>
@@ -110,7 +113,7 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                     :class="item.status === 'expired' ? 'text-success' : 'opacity-70'"
                 />
                 <span v-if="item.title" class="font-medium text-base-content/85">{{ gt(item.title) }}</span>
-                <span v-if="item.status === 'expired'" class="text-success">{{ $t("screenBar.forge") }}</span>
+                <span v-if="item.status === 'expired'" class="text-success">{{ t("screenBar.forge") }}</span>
                 <span v-else class="font-mono font-semibold text-primary">{{ item.text }}</span>
             </span>
 
@@ -120,18 +123,18 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
             >
                 <template v-for="(entry, entryIndex) in item.entries" :key="entry.typeIndex">
-                    <img class="size-3.5 shrink-0" :src="MIHAN_TYPE_META[entry.typeIndex].icon" :alt="$t(MIHAN_TYPES[entry.typeIndex])" />
+                    <img class="size-3.5 shrink-0" :src="MIHAN_TYPE_META[entry.typeIndex].icon" :alt="t(MIHAN_TYPES[entry.typeIndex])" />
                     <span class="shrink-0 font-medium" :style="{ color: MIHAN_TYPE_META[entry.typeIndex].color }">
-                        {{ $t(MIHAN_TYPES[entry.typeIndex]) }}
+                        {{ t(MIHAN_TYPES[entry.typeIndex]) }}
                     </span>
                     <template v-for="(mission, missionIndex) in entry.missions" :key="mission.name">
-                        <span :class="mission.matched ? 'font-medium text-secondary' : 'text-base-content/55'">{{ $t(mission.name) }}</span>
+                        <span :class="mission.matched ? 'font-medium text-secondary' : 'text-base-content/55'">{{ t(mission.name) }}</span>
                         <span v-if="missionIndex < entry.missions.length - 1" class="text-base-content/25">·</span>
                     </template>
                     <span v-if="entryIndex < item.entries.length - 1" class="mx-0.5 text-base-content/20">|</span>
                 </template>
                 <span v-if="item.entries.length === 0" class="text-base-content/45">
-                    {{ $t(MIHAN_EMPTY_KEYS[item.emptyReason]) }}
+                    {{ t(MIHAN_EMPTY_KEYS[item.emptyReason]) }}
                 </span>
             </span>
 
@@ -141,7 +144,7 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
             >
                 <Icon icon="ri:refresh-line" class="size-3 shrink-0 text-primary" />
-                <span class="text-base-content/60">{{ $t(`screenBar.${item.type}`) }}</span>
+                <span class="text-base-content/60">{{ t(`screenBar.${item.type}`) }}</span>
                 <span class="font-mono font-semibold">{{ item.text }}</span>
             </span>
 
@@ -152,9 +155,9 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
             >
                 <Icon icon="ri:bar-chart-line" class="size-3 shrink-0 text-primary" />
                 <span v-if="item.sourceName" class="font-medium text-base-content/85">{{ item.sourceName }}</span>
-                <span class="text-base-content/55">{{ $t(AFK_PERIOD_KEYS[item.period]) }}</span>
+                <span class="text-base-content/55">{{ t(AFK_PERIOD_KEYS[item.period]) }}</span>
                 <span class="font-mono font-semibold text-primary">{{ item.value }}</span>
-                <span class="text-base-content/55">{{ $t(AFK_UNIT_KEYS[item.metric]) }}</span>
+                <span class="text-base-content/55">{{ t(AFK_UNIT_KEYS[item.metric]) }}</span>
             </span>
 
             <!-- 狩月账本物品:范围内最后掉落的物品(图标+名称+数量),无掉落时给占位不画空图 -->
@@ -167,7 +170,7 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 <span v-if="item.sourceName" class="font-medium text-base-content/85">{{ item.sourceName }}</span>
                 <span v-if="item.last" class="max-w-32 truncate font-medium text-base-content/85">{{ gt(item.last.itemName) }}</span>
                 <span v-if="item.last" class="font-mono font-semibold text-primary">×{{ item.last.count }}</span>
-                <span v-else class="text-base-content/45">{{ $t("screenBar.afkNoDrop") }}</span>
+                <span v-else class="text-base-content/45">{{ t("screenBar.afkNoDrop") }}</span>
             </span>
         </template>
     </div>

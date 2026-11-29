@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
@@ -7,6 +8,8 @@ import { type WikiEntry, wikiData } from "@/data/d/wiki.data"
 import { useSettingStore } from "@/store/setting"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { replaceStoryPlaceholders, type StoryTextConfig } from "@/utils/story-text"
+
+const { t } = useTranslation()
 
 /** 百科里的一个条目：把「大类 → 子类 → 条目」三层摊平成列表可用的扁平结构 */
 export interface WikiListEntry {
@@ -171,7 +174,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('wiki-list.searchPlaceholder')"
+                            :placeholder="t('wiki-list.searchPlaceholder')"
                             :count="filteredEntries.length"
                         />
                     </div>
@@ -191,7 +194,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                                 "
                                 @click="selectedMainTypeId = 0"
                             >
-                                {{ $t("wiki-list.allCategories") }}
+                                {{ t("wiki-list.allCategories") }}
                             </button>
                             <button
                                 v-for="tab in mainTypeOptions"
@@ -273,7 +276,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
 
                             <!-- 空结果 -->
                             <p v-if="filteredEntries.length === 0" class="px-1 py-8 text-center text-xs text-base-content/50">
-                                {{ $t("wiki-list.emptyResult") }}
+                                {{ t("wiki-list.emptyResult") }}
                             </p>
                         </div>
                     </ScrollArea>
@@ -281,7 +284,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("wiki-list.totalCount", { count: filteredEntries.length }) }}
+                            {{ t("wiki-list.totalCount", { count: filteredEntries.length }) }}
                         </p>
                     </div>
                 </div>

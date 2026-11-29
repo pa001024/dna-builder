@@ -28,7 +28,7 @@ const rows = computed(() =>
 
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="BOSSES" :title="$t('log-analysis.boss_title')">
+        <SectionHeader no-animate compact kicker="BOSSES" :title="t('log-analysis.boss_title')">
             <template #trailing>
                 <span class="font-orbitron text-sm font-semibold text-primary">{{ session.bossKills.length }}</span>
             </template>
@@ -38,10 +38,10 @@ const rows = computed(() =>
             <table class="w-full min-w-136 text-left text-xs">
                 <thead>
                     <tr class="border-b border-base-content/10 text-[0.6875em] tracking-wide text-base-content/45">
-                        <th class="py-1.5 pr-3 font-medium">{{ $t("log-analysis.boss_col_name") }}</th>
-                        <th class="py-1.5 pr-3 font-medium">{{ $t("log-analysis.boss_col_spawn") }}</th>
-                        <th class="py-1.5 pr-3 font-medium">{{ $t("log-analysis.boss_col_kill") }}</th>
-                        <th class="py-1.5 pr-3 font-medium">{{ $t("log-analysis.boss_col_lifetime") }}</th>
+                        <th class="py-1.5 pr-3 font-medium">{{ t("log-analysis.boss_col_name") }}</th>
+                        <th class="py-1.5 pr-3 font-medium">{{ t("log-analysis.boss_col_spawn") }}</th>
+                        <th class="py-1.5 pr-3 font-medium">{{ t("log-analysis.boss_col_kill") }}</th>
+                        <th class="py-1.5 pr-3 font-medium">{{ t("log-analysis.boss_col_lifetime") }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -64,7 +64,7 @@ const rows = computed(() =>
         </div>
         <div v-else class="flex flex-col items-center justify-center py-10 text-base-content/40">
             <Icon icon="ri:skull-line" class="mb-2 size-8 opacity-50" />
-            <p class="text-xs">{{ $t("log-analysis.boss_empty") }}</p>
+            <p class="text-xs">{{ t("log-analysis.boss_empty") }}</p>
         </div>
     </section>
 </template>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
+
+const { t } = useTranslation()
 /**
  * 溯源展示组件，入参仅需要角色的溯源字段。
  * 同时兼容 Char（数据库详情）与 LeveledChar（构筑页）。
@@ -21,7 +24,7 @@ function getTraceOrdinal(index: number): string {
 <template>
     <!-- 溯源信息 -->
     <section v-if="char.溯源 && char.溯源.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="TRACE" :title="$t('溯源')" />
+        <SectionHeader no-animate compact kicker="TRACE" :title="t('溯源')" />
         <div class="space-y-3">
             <div v-for="(trace, index) in char.溯源" :key="index" class="flex items-start gap-2.5">
                 <span
@@ -31,8 +34,8 @@ function getTraceOrdinal(index: number): string {
                     }}</span
                 >
                 <div class="min-w-0 pt-0.5">
-                    <div class="text-[0.6875em] tracking-wide text-base-content/45">{{ $t("第" + getTraceOrdinal(index) + "根源") }}</div>
-                    <div class="mt-0.5 text-sm leading-relaxed text-base-content/90">{{ $t(trace) }}</div>
+                    <div class="text-[0.6875em] tracking-wide text-base-content/45">{{ t("第" + getTraceOrdinal(index) + "根源") }}</div>
+                    <div class="mt-0.5 text-sm leading-relaxed text-base-content/90">{{ t(trace) }}</div>
                 </div>
             </div>
         </div>

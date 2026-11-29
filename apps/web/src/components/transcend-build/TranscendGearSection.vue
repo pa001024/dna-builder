@@ -409,7 +409,7 @@ function closeInventory(): void {
                 type="button"
                 class="btn btn-sm btn-square shrink-0 border"
                 :class="variant.id === activeVariantId ? 'btn-secondary border-secondary' : 'btn-ghost border-base-content/15'"
-                :title="$t('transcend-build.gear_variant_switch', { letter: variant.id })"
+                :title="t('transcend-build.gear_variant_switch', { letter: variant.id })"
                 :data-gear-variant="variant.id"
                 @click="emit('select-gear-variant', variant.id)"
             >
@@ -419,7 +419,7 @@ function closeInventory(): void {
                 v-if="canAddVariant"
                 type="button"
                 class="btn btn-ghost btn-sm btn-square shrink-0 border border-dashed border-base-content/30 text-base-content/60"
-                :title="$t('transcend-build.gear_variant_add')"
+                :title="t('transcend-build.gear_variant_add')"
                 data-gear-variant-add
                 @click="emit('add-gear-variant')"
             >
@@ -428,7 +428,7 @@ function closeInventory(): void {
             <button
                 type="button"
                 class="btn btn-ghost btn-sm btn-square shrink-0 border border-base-content/15 text-base-content/45 disabled:opacity-40"
-                :title="$t('transcend-build.gear_variant_remove')"
+                :title="t('transcend-build.gear_variant_remove')"
                 :disabled="!canRemoveVariant"
                 data-gear-variant-remove
                 @click="emit('remove-gear-variant', activeVariantId)"
@@ -441,7 +441,7 @@ function closeInventory(): void {
             <button
                 type="button"
                 class="btn btn-ghost btn-sm btn-square shrink-0 border border-base-content/15"
-                :title="$t('transcend-build.gear_code_copy')"
+                :title="t('transcend-build.gear_code_copy')"
                 data-transcend-gear-code-copy
                 @click="copyGearCode"
             >
@@ -450,7 +450,7 @@ function closeInventory(): void {
             <button
                 type="button"
                 class="btn btn-ghost btn-sm btn-square shrink-0 border border-base-content/15"
-                :title="$t('transcend-build.gear_code_import')"
+                :title="t('transcend-build.gear_code_import')"
                 data-transcend-gear-code-import
                 @click="importGearCode"
             >
@@ -462,16 +462,16 @@ function closeInventory(): void {
             <button
                 type="button"
                 class="btn btn-ghost btn-sm btn-square shrink-0 border border-base-content/15"
-                :title="$t('transcend-build.gear_stock_manage')"
+                :title="t('transcend-build.gear_stock_manage')"
                 data-gear-inventory-open
                 @click="openInventory"
             >
                 <Icon icon="ri:box-3-line" class="size-4" />
             </button>
             <span class="ml-0.5 shrink-0 text-[0.6875em] text-base-content/55">
-                {{ $t("transcend-build.gear_owned_total", { count: stock.rows.value.length }) }}
+                {{ t("transcend-build.gear_owned_total", { count: stock.rows.value.length }) }}
             </span>
-            <span v-if="stock.usingMemory.value" class="shrink-0 text-[0.625em] text-warning/80">{{ $t("transcend-build.gear_memory_short") }}</span>
+            <span v-if="stock.usingMemory.value" class="shrink-0 text-[0.625em] text-warning/80">{{ t("transcend-build.gear_memory_short") }}</span>
         </div>
 
         <!-- @container：槽位列数按槽位区自身宽度算（同 ModEditer），不受页面外层容器影响 -->
@@ -511,7 +511,7 @@ function closeInventory(): void {
                     <div class="mb-2 flex flex-wrap items-center gap-2">
                         <span class="text-xs font-semibold text-base-content/80">{{ group.label }}</span>
                         <span v-if="!group.enabled" class="border border-warning/40 px-1 py-px text-[0.625em] leading-none text-warning/80">
-                            {{ $t("transcend-build.assist_not_enabled") }}
+                            {{ t("transcend-build.assist_not_enabled") }}
                         </span>
                     </div>
                     <div class="grid grid-cols-2 gap-2 @xs:grid-cols-4">

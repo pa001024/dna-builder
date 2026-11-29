@@ -116,7 +116,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-weapon-list.search_placeholder')"
+                            :placeholder="t('db-weapon-list.search_placeholder')"
                             :count="filteredWeapons.length"
                         />
 
@@ -132,25 +132,25 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                             "
                                 @click="onlyCalamity = !onlyCalamity"
                             >
-                                {{ $t("database.forge") }}
+                                {{ t("database.forge") }}
                             </button>
                             <FilterSelect
                                 v-model="selectedCategory"
                                 :options="categoryFilterOptions"
-                                :label="$t('common.weapon_category')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('common.weapon_category')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedDamageType"
                                 :options="damageTypeFilterOptions"
-                                :label="$t('伤害类型')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('伤害类型')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedVersion"
                                 :options="versionFilterOptions"
-                                :label="$t('char-build.version')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.version')"
+                                :clear-title="t('common.clear')"
                             />
                         </div>
                     </div>
@@ -185,7 +185,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                                         >
                                             <img
                                                 :src="LeveledWeapon.url(weapon.icon)"
-                                                :alt="$t('db-weapon-list.weapon_icon')"
+                                                :alt="t('db-weapon-list.weapon_icon')"
                                                 class="h-full w-full object-cover"
                                             />
                                         </div>
@@ -196,7 +196,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                     :class="{ 'text-primary': selectedWeaponId === weapon.id }"
                                                 >
-                                                    {{ $t(weapon.名称) }}
+                                                    {{ t(weapon.名称) }}
                                                 </h3>
                                                 <span class="ml-auto shrink-0"><CopyID :id="weapon.id" /></span>
                                             </div>
@@ -204,8 +204,8 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
-                                                <span>{{ weapon.类型.map(t => $t(t)).join(", ") }}</span>
-                                                <span>{{ $t(weapon.伤害类型) }}</span>
+                                                <span>{{ weapon.类型.map((x) => t(x)).join(", ") }}</span>
+                                                <span>{{ t(weapon.伤害类型) }}</span>
                                                 <span>v{{ weapon.版本 }}</span>
                                             </div>
                                             <!-- 数值行：攻击 / 暴击 / 暴伤 / 触发 -->
@@ -213,19 +213,19 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
                                                 <span class="inline-flex items-center gap-1">
-                                                    {{ $t("攻击") }}
+                                                    {{ t("攻击") }}
                                                     <span class="font-medium tabular-nums">{{ formatProp("基础攻击", weapon.攻击) }}</span>
                                                 </span>
                                                 <span class="inline-flex items-center gap-1">
-                                                    {{ $t("暴击") }}
+                                                    {{ t("暴击") }}
                                                     <span class="font-medium tabular-nums">{{ formatProp("基础暴击", weapon.暴击) }}</span>
                                                 </span>
                                                 <span class="inline-flex items-center gap-1">
-                                                    {{ $t("暴伤") }}
+                                                    {{ t("暴伤") }}
                                                     <span class="font-medium tabular-nums">{{ formatProp("基础暴伤", weapon.暴伤) }}</span>
                                                 </span>
                                                 <span class="inline-flex items-center gap-1">
-                                                    {{ $t("触发") }}
+                                                    {{ t("触发") }}
                                                     <span class="font-medium tabular-nums">{{ formatProp("基础触发", weapon.触发) }}</span>
                                                 </span>
                                             </div>
@@ -239,9 +239,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredWeapons.length }}</b>
-                            {{ $t("db-weapon-list.weapon_count") }}
+                            {{ t("db-weapon-list.weapon_count") }}
                         </p>
                     </div>
                 </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, reactive, ref, watch } from "vue"
 import type { CharSettings } from "@/composables/useCharSettings"
 import { buffData, buildTranscendTeamSides, charData, charMap, LeveledBuff, LeveledChar, LeveledWeapon, type TranscendSlotGroup, weaponData } from "@/data"
@@ -18,6 +19,8 @@ import { useNodeEditorStore } from "@/store/nodeEditor"
 import { clonePlain, deriveTeamBuffs, readNodeBuffEntries, reconcileTeamBuffs } from "@/utils/nodeEditorBuild"
 import BaseNode from "./BaseNode.vue"
 import TraceSideEditor from "./TraceSideEditor.vue"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     id: string
@@ -447,7 +450,7 @@ function replaceCustomBuff(nextCustomBuff: [string, number][]) {
             <template v-if="hasCustomBuff">
                 <div class="flex items-center gap-3">
                     <span class="text-[0.625em] font-semibold tracking-[0.3em] text-base-content/45 uppercase">
-                        {{ $t("char-build.custom_buff") }}
+                        {{ t("char-build.custom_buff") }}
                     </span>
                     <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 </div>

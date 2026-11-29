@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { defenceData, dungeonMap, ironSurvivalData, LeveledMonsterHelper } from "@/data"
 import { IronSurvivalMonsterLevelLimit } from "@/data/d/const.data"
 import { ironSurvivalMonsterSpawnData } from "@/data/d/ironsurvival.data"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     dungeonId: number
@@ -47,7 +50,7 @@ function getSpawnMonsterIds(spawnId: number): number[] {
 <template>
     <div v-if="dungeon || defence" class="space-y-3">
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SPAWN" :title="$t('db-iron-survival-spawn.normal_spawn')" />
+            <SectionHeader no-animate compact kicker="SPAWN" :title="t('db-iron-survival-spawn.normal_spawn')" />
             <div class="space-y-2">
                 <div
                     v-for="(spawnGroup, index) in spawnGroups"
@@ -57,7 +60,7 @@ function getSpawnMonsterIds(spawnId: number): number[] {
                     <div class="flex items-center justify-between gap-2 mb-2">
                         <div class="text-sm font-medium">第 {{ index + 1 }} 组</div>
                         <span class="rounded-xs bg-primary/10 px-2 py-0.5 text-[0.6875em] font-semibold text-primary">{{
-                            $t("db-iron-survival-spawn.monster_id_group")
+                            t("db-iron-survival-spawn.monster_id_group")
                         }}</span>
                     </div>
                     <div class="space-y-2">
@@ -67,7 +70,7 @@ function getSpawnMonsterIds(spawnId: number): number[] {
                             class="rounded-xs border border-base-content/10 bg-base-content/3 p-2"
                         >
                             <div class="mb-2 flex items-center justify-between text-xs text-base-content/70">
-                                <span>{{ $t("common.generator") }}</span>
+                                <span>{{ t("common.generator") }}</span>
                                 <CopyID :id="spawnId" />
                             </div>
                             <p class="mb-2 text-xs text-base-content/55">{{ strongKillCount }} 小怪后生成 1 个精英</p>
@@ -96,7 +99,7 @@ function getSpawnMonsterIds(spawnId: number): number[] {
             v-if="dungeon?.StrongLoopSpawnId?.length"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="STRONG SPAWN" :title="$t('db-iron-survival-spawn.elite_spawn')" />
+            <SectionHeader no-animate compact kicker="STRONG SPAWN" :title="t('db-iron-survival-spawn.elite_spawn')" />
             <div class="space-y-2">
                 <div
                     v-for="(spawnGroup, index) in dungeon.StrongLoopSpawnId"
@@ -106,7 +109,7 @@ function getSpawnMonsterIds(spawnId: number): number[] {
                     <div class="flex items-center justify-between gap-2 mb-2">
                         <div class="text-sm font-medium">阶段 {{ index + 1 }}</div>
                         <span class="rounded-xs bg-primary/10 px-2 py-0.5 text-[0.6875em] font-semibold text-primary">{{
-                            $t("db-iron-survival-spawn.elite_id_group")
+                            t("db-iron-survival-spawn.elite_id_group")
                         }}</span>
                     </div>
                     <div class="space-y-2">
@@ -116,7 +119,7 @@ function getSpawnMonsterIds(spawnId: number): number[] {
                             class="rounded-xs border border-base-content/10 bg-base-content/3 p-2"
                         >
                             <div class="mb-2 flex items-center justify-between text-xs text-base-content/70">
-                                <span>{{ $t("common.generator") }}</span>
+                                <span>{{ t("common.generator") }}</span>
                                 <CopyID :id="spawnId" />
                             </div>
                             <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2">
@@ -145,7 +148,7 @@ function getSpawnMonsterIds(spawnId: number): number[] {
                 no-animate
                 compact
                 kicker="BUTCHER"
-                :title="$t('db-iron-survival-spawn.butcher_spawn')"
+                :title="t('db-iron-survival-spawn.butcher_spawn')"
                 :count="`${defence.MonsterTotalBaseNum} 总怪 / 每 ${defence.WavesPerStage} 波`"
             />
             <div class="space-y-2">

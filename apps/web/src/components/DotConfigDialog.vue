@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { DotFrequencySettings } from "@/composables/useCharSettings"
 import { useExprDrag } from "@/composables/useExprDrag"
 import { type CharBuild, type DotFrequencyResult, type DotSourceConfig } from "@/data/CharBuild"
 import { format100 } from "@/util"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     charBuild: CharBuild
@@ -110,13 +113,13 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
     >
         <!-- 弹窗头：英文小标 + 中文标题 + 关闭按钮 -->
         <div class="flex items-center gap-2 pr-1">
-            <SectionHeader no-animate compact kicker="DOT" :title="$t('dot-config.title')" class="grow" />
+            <SectionHeader no-animate compact kicker="DOT" :title="t('dot-config.title')" class="grow" />
             <button class="btn btn-sm btn-ghost btn-circle shrink-0" @click="$emit('close')">
                 <Icon icon="radix-icons:cross2" />
             </button>
         </div>
         <p class="mt-1 text-[0.6875em] tracking-wide text-base-content/55">
-            {{ $t("dot-config.formula_desc") }}
+            {{ t("dot-config.formula_desc") }}
         </p>
 
         <!-- 各来源频率配置（无触发来源整块隐藏，不占位） -->
@@ -132,13 +135,13 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
                         <span v-if="source.type !== 'skill'" class="ml-1 font-normal text-base-content/55">{{ source.label }}</span>
                     </span>
                     <span class="text-[0.6875em] tracking-wide text-base-content/55">
-                        {{ $t("dot-config.trigger") }}
+                        {{ t("dot-config.trigger") }}
                         <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             formatTrigger(source.trigger)
                         }}</span>
-                        {{ $t("dot-config.upper_limit") }}
+                        {{ t("dot-config.upper_limit") }}
                         <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{ formatFreq(source.cap) }}</span>
-                        {{ $t("dot-config.per_second") }}
+                        {{ t("dot-config.per_second") }}
                     </span>
                 </div>
                 <div class="mt-2.5 flex items-center gap-3">
@@ -168,25 +171,25 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
                 </div>
                 <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.6875em] text-base-content/55">
                     <span v-if="source.type !== 'skill' && source.otherElementCount > 0">
-                        {{ $t("dot-config.other_elements") }}
+                        {{ t("dot-config.other_elements") }}
                         <span class="font-orbitron tabular-nums text-primary">{{ source.otherElementCount }}</span>
-                        {{ $t("dot-config.kinds") }}
+                        {{ t("dot-config.kinds") }}
                     </span>
                     <span v-if="source.hasAdditionalDamage" class="text-primary">
-                        {{ $t("dot-config.self_elem_bonus_cond") }}
+                        {{ t("dot-config.self_elem_bonus_cond") }}
                     </span>
                     <span v-if="source.doubled" class="text-secondary">
-                        {{ $t("dot-config.frequency_doubled") }}
+                        {{ t("dot-config.frequency_doubled") }}
                         <span class="font-orbitron tabular-nums">{{ formatFreq(source.effectiveFreq) }}</span>
-                        {{ $t("dot-config.per_second") }}
+                        {{ t("dot-config.per_second") }}
                     </span>
                     <span v-if="source.otherFreq > 0">
-                        {{ $t("dot-config.other_elements") }}
-                        <span class="font-orbitron tabular-nums">{{ formatFreq(source.otherFreq) }}</span> {{ $t("dot-config.per_second") }}
+                        {{ t("dot-config.other_elements") }}
+                        <span class="font-orbitron tabular-nums">{{ formatFreq(source.otherFreq) }}</span> {{ t("dot-config.per_second") }}
                     </span>
                     <span v-if="source.ownFreq > 0">
-                        {{ $t("dot-config.char_own_element") }}
-                        <span class="font-orbitron tabular-nums">{{ formatFreq(source.ownFreq) }}</span> {{ $t("dot-config.per_second") }}
+                        {{ t("dot-config.char_own_element") }}
+                        <span class="font-orbitron tabular-nums">{{ formatFreq(source.ownFreq) }}</span> {{ t("dot-config.per_second") }}
                     </span>
                 </div>
             </div>
@@ -194,13 +197,13 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
 
         <label class="mt-3 flex items-center gap-2 text-[0.6875em] text-base-content/65">
             <input v-model="dotSettings.forceOwnAdditionalDamage" type="checkbox" class="checkbox checkbox-xs checkbox-primary" />
-            <span>{{ $t("dot-config.manual_self_elem_note") }}</span>
+            <span>{{ t("dot-config.manual_self_elem_note") }}</span>
         </label>
 
         <!-- 频率分解汇总 -->
         <div class="mt-3 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ $t("dot-config.char_self_dot_freq") }}</span>
+                <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ t("dot-config.char_self_dot_freq") }}</span>
                 <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
                     >{{ formatFreq(dotFrequencies.ownFreq) }}
                     次/秒</span
@@ -209,14 +212,14 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
             <div
                 class="mt-2 flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
-                <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ $t("dot-config.other_elem_dot_freq") }}</span>
+                <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ t("dot-config.other_elem_dot_freq") }}</span>
                 <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
                     >{{ formatFreq(dotFrequencies.otherFreq) }}
                     次/秒</span
                 >
             </div>
             <div class="mt-2 flex items-center justify-between gap-2 rounded-xs border border-primary/30 bg-primary/5 px-2.5 py-2">
-                <span class="text-[0.6875em] font-semibold tracking-wide text-base-content/80">{{ $t("dot-config.total_frequency") }}</span>
+                <span class="text-[0.6875em] font-semibold tracking-wide text-base-content/80">{{ t("dot-config.total_frequency") }}</span>
                 <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
                     >{{ formatFreq(dotFrequencies.totalFreq) }}
                     次/秒</span
@@ -226,20 +229,20 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
 
         <!-- 各命名空间每秒 DOT 伤害（全部为每秒，语义由区块标题统一） -->
         <div class="mt-3 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DPS" :title="$t('dot-config.dot_per_second_by_source')" />
+            <SectionHeader no-animate compact kicker="DPS" :title="t('dot-config.dot_per_second_by_source')" />
             <div
                 class="cursor-grab flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 transition-colors duration-200 select-none hover:bg-base-content/5 active:cursor-grabbing"
-                :title="$t('dot-config.drag_hint')"
+                :title="t('dot-config.drag_hint')"
                 @pointerdown="startSourceDrag('', $event)"
             >
-                <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ $t("dot-config.all_sources") }}</span>
+                <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ t("dot-config.all_sources") }}</span>
                 <DamageShow :value="charBuild.calculateDotDamage()" />
             </div>
             <div
                 v-for="source in visibleSources"
                 :key="source.type"
                 class="mt-2 cursor-grab flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 transition-colors duration-200 select-none hover:bg-base-content/5 active:cursor-grabbing"
-                :title="$t('dot-config.drag_hint')"
+                :title="t('dot-config.drag_hint')"
                 @pointerdown="startSourceDrag(sourceNamespace(source.type), $event)"
             >
                 <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ sourceNamespace(source.type) }}::DOT伤害</span>
@@ -248,7 +251,7 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
         </div>
 
         <div class="mt-3 flex justify-end">
-            <button class="btn btn-sm btn-ghost" @click="$emit('close')">{{ $t("dot-config.close") }}</button>
+            <button class="btn btn-sm btn-ghost" @click="$emit('close')">{{ t("dot-config.close") }}</button>
         </div>
     </div>
 </template>

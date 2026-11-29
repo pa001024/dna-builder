@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { petMap } from "@/data"
 import { type PetEntry, petToEntey } from "@/data/d/pet.data"
 import { getPetTypeName } from "@/utils/pet-labels"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     entry: PetEntry
@@ -118,14 +121,14 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
             </p>
             <div class="relative flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h2 class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content sm:text-2xl">
-                    {{ $t(entry.name) }}
+                    {{ t(entry.name) }}
                 </h2>
                 <CopyID :id="entry.id" />
             </div>
             <div class="relative mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
-                <span>{{ $t("pet_detail.base_id") }}: {{ entry.bid }}</span>
+                <span>{{ t("pet_detail.base_id") }}: {{ entry.bid }}</span>
                 <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                <span>{{ $t("pet_detail.name") }}: {{ $t(entry.name) }}</span>
+                <span>{{ t("pet_detail.name") }}: {{ t(entry.name) }}</span>
             </div>
         </header>
 
@@ -143,7 +146,7 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
 
         <!-- 效果 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="EFFECT" :title="$t('pet_detail.effect')" />
+            <SectionHeader no-animate compact kicker="EFFECT" :title="t('pet_detail.effect')" />
             <div class="mt-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-relaxed text-base-content/85">
                 {{ gt(entry.desc) }}
             </div>
@@ -151,10 +154,10 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
 
         <!-- 下一级 -->
         <section v-if="entry.upid" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="NEXT" :title="$t('pet_detail.next_level')" />
+            <SectionHeader no-animate compact kicker="NEXT" :title="t('pet_detail.next_level')" />
             <div class="mt-2 flex items-center gap-2 text-sm">
                 <SRouterLink :to="`/db/pet/${entry.upid}`" class="transition-colors duration-150 hover:text-primary">
-                    {{ $t(entry.name) }}
+                    {{ t(entry.name) }}
                 </SRouterLink>
                 <CopyID :id="entry.upid" />
             </div>
@@ -162,17 +165,17 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
 
         <!-- 对应失活魔灵 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SOURCE" :title="$t('pet_detail.corresponding_inactive')" />
+            <SectionHeader no-animate compact kicker="SOURCE" :title="t('pet_detail.corresponding_inactive')" />
             <div v-if="entryPetSources.length" class="mt-2 space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("pet_detail.group_by_weight") }}</span>
+                    <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("pet_detail.group_by_weight") }}</span>
                     <input v-model="groupSourcePetsByWeight" type="checkbox" class="toggle toggle-primary toggle-sm" />
                 </div>
 
                 <template v-if="groupSourcePetsByWeight">
                     <div v-for="group in groupedEntryPetSources" :key="group.weight" class="space-y-1">
                         <div class="text-[0.6875em] tabular-nums text-base-content/45 px-1">
-                            {{ formatWeight(group.weight) }} · {{ group.sources.length }} {{ $t("pet_detail.count_suffix") }}
+                            {{ formatWeight(group.weight) }} · {{ group.sources.length }} {{ t("pet_detail.count_suffix") }}
                         </div>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
                             <div
@@ -191,7 +194,7 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
                                             :to="`/db/pet/${source.petId}`"
                                             class="truncate text-sm font-medium transition-colors duration-150 hover:text-primary"
                                         >
-                                            {{ $t(source.petName) }}
+                                            {{ t(source.petName) }}
                                         </SRouterLink>
                                     </div>
                                 </div>
@@ -216,7 +219,7 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
                                     :to="`/db/pet/${source.petId}`"
                                     class="truncate text-sm font-medium transition-colors duration-150 hover:text-primary"
                                 >
-                                    {{ $t(source.petName) }}
+                                    {{ t(source.petName) }}
                                 </SRouterLink>
                             </div>
                             <span class="shrink-0 text-[0.6875em] text-base-content/55">{{
@@ -225,13 +228,13 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
                         </div>
                         <div class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
                             <span>ID: {{ source.petId }}</span>
-                            <span>{{ $t(getPetTypeName(source.petType)) }}</span>
+                            <span>{{ t(getPetTypeName(source.petType)) }}</span>
                             <span class="truncate">{{ gt(source.petDesc) }}</span>
                         </div>
                     </div>
                 </template>
             </div>
-            <div v-else class="mt-2 text-sm text-base-content/70">{{ $t("pet_detail.no_sources") }}</div>
+            <div v-else class="mt-2 text-sm text-base-content/70">{{ t("pet_detail.no_sources") }}</div>
         </section>
     </div>
 </template>

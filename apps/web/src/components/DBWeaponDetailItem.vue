@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { forgeLevelData } from "@/data"
@@ -13,6 +14,8 @@ import { LeveledWeapon } from "@/data/leveled/LeveledWeapon"
 import { formatProp } from "@/util"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
 import { collectWeaponSources, type WeaponSourceInfo } from "@/utils/weapon-source"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     weapon: Weapon
@@ -272,7 +275,7 @@ watch(
                             :to="`/db/weapon/${weapon.id}`"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(weapon.名称) }}
+                            {{ t(weapon.名称) }}
                         </SRouterLink>
                         <CopyID :id="weapon.id" />
                         <span class="ml-auto inline-flex"><AddToLevelUpButton kind="weapon" :id="weapon.id" /></span>
@@ -280,9 +283,9 @@ watch(
 
                     <!-- 元信息行：类型 / 伤害类型 / 版本 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
-                        <span>{{ weapon.类型.map(t => $t(t)).join(", ") }}</span>
+                        <span>{{ weapon.类型.map((x) => t(x)).join(", ") }}</span>
                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                        <span>{{ $t(weapon.伤害类型) }}</span>
+                        <span>{{ t(weapon.伤害类型) }}</span>
                         <template v-if="weapon.版本">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                             <span class="font-mono tabular-nums">v{{ weapon.版本 }}</span>
@@ -294,39 +297,39 @@ watch(
 
         <!-- 描述 -->
         <section v-if="weapon.描述" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('common.description')" />
-            <div class="text-sm leading-relaxed text-base-content/85">{{ $t(weapon.描述) }}</div>
+            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('common.description')" />
+            <div class="text-sm leading-relaxed text-base-content/85">{{ t(weapon.描述) }}</div>
         </section>
 
         <!-- 等级调整 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LEVEL" :title="$t('等级调整')" />
+            <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')" />
             <LevelSlider v-model="currentLevel" />
             <WeaponRefineTabs v-if="!weapon.熔炉 || weapon.熔炉.length === 0" v-model="currentRefine" />
         </section>
 
         <!-- 基础属性 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="$t('char-build.base_attr')" />
+            <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('char-build.base_attr')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-4">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("攻击") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("攻击") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ leveledWeapon.基础攻击 }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("暴击") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("暴击") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("基础暴击", weapon.暴击)
                     }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("暴伤") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("暴伤") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("基础暴伤", weapon.暴伤)
                     }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("触发") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("触发") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("基础触发", weapon.触发)
                     }}</span>
@@ -335,21 +338,21 @@ watch(
                     v-if="weapon.弹匣"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("弹匣") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("弹匣") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ weapon.弹匣 }}</span>
                 </div>
                 <div
                     v-if="weapon.最大弹药"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("最大弹药") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("最大弹药") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ weapon.最大弹药 }}</span>
                 </div>
                 <div
                     v-if="weapon.弹药转化率 !== undefined"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("弹药转化率") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("弹药转化率") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         `${+(weapon.弹药转化率 * 100).toFixed(1)}%`
                     }}</span>
@@ -358,7 +361,7 @@ watch(
                     v-if="weapon.最大射程"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("最大射程") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("最大射程") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         `${+(weapon.最大射程 / 100).toFixed(1)}m`
                     }}</span>
@@ -367,7 +370,7 @@ watch(
                     v-if="weapon.装填"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("装填") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("装填") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("基础装填", weapon.装填)
                     }}</span>
@@ -376,7 +379,7 @@ watch(
                     v-if="weapon.射击间隔"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("射击间隔") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("射击间隔") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("基础装填", weapon.射击间隔)
                     }}</span>
@@ -385,7 +388,7 @@ watch(
                     v-if="leveledWeapon.射速"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("射速") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("射速") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp("攻击", leveledWeapon.射速)
                     }}</span>
@@ -395,14 +398,14 @@ watch(
 
         <!-- 加成属性 -->
         <section v-if="bonusAttributes.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="BONUS" :title="$t('char-build.bonus_attr')" />
+            <SectionHeader no-animate compact kicker="BONUS" :title="t('char-build.bonus_attr')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div
                     v-for="attr in bonusAttributes"
                     :key="attr.name"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t(attr.name) }}</span>
+                    <span class="text-xs text-base-content/60">{{ t(attr.name) }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp(attr.name, attr.value)
                     }}</span>
@@ -415,7 +418,7 @@ watch(
             v-if="refineEffectText && (!weapon.熔炉 || weapon.熔炉.length === 0)"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="REFINE" :title="$t('属性')" />
+            <SectionHeader no-animate compact kicker="REFINE" :title="t('属性')" />
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-relaxed text-base-content/85">
                 {{ refineEffectText }}
             </div>
@@ -426,7 +429,7 @@ watch(
             v-if="leveledWeapon.技能 && leveledWeapon.技能.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="SKILLS" :title="$t('技能')" />
+            <SectionHeader no-animate compact kicker="SKILLS" :title="t('技能')" />
             <div class="space-y-3">
                 <div
                     v-for="skill in leveledWeapon.技能"
@@ -434,7 +437,7 @@ watch(
                     class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                 >
                     <div class="text-sm font-semibold text-primary">
-                        {{ $t(skill.名称) }}
+                        {{ t(skill.名称) }}
                     </div>
                     <SkillDetailBlock :skill="skill" />
                 </div>
@@ -446,7 +449,7 @@ watch(
             v-if="weapon.熔炉 && weapon.熔炉.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="FORGE" :title="$t('灾厄熔炼')" />
+            <SectionHeader no-animate compact kicker="FORGE" :title="t('灾厄熔炼')" />
             <div class="space-y-3">
                 <div v-for="forge in weapon.熔炉" :key="forge.lv" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <div class="border-l-2 border-l-primary pl-2 font-orbitron text-sm font-bold tabular-nums text-primary">
@@ -467,7 +470,7 @@ watch(
                                     class="size-10 shrink-0 bg-base-content"
                                     :style="{ mask: `url(${`/imgs/webp/${skill.icon}.webp`}) no-repeat center/contain` }"
                                 />
-                                <div class="text-sm font-medium text-primary">{{ $t(skill.名称) }}</div>
+                                <div class="text-sm font-medium text-primary">{{ t(skill.名称) }}</div>
                                 <CopyID :id="skill.id" />
                             </div>
                             <div v-if="skill.描述" class="mt-1 text-sm text-base-content/70">
@@ -479,7 +482,7 @@ watch(
                                     :key="name"
                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                                 >
-                                    <span class="text-xs text-base-content/60">{{ $t(name) }}</span>
+                                    <span class="text-xs text-base-content/60">{{ t(name) }}</span>
                                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                                         formatProp(name, value)
                                     }}</span>
@@ -488,14 +491,14 @@ watch(
                         </div>
                     </div>
                     <div v-if="forge.解锁" class="mb-1 text-[0.6875em] tracking-wide text-base-content/45">
-                        {{ $t("weapon-detail.unlock") }}
+                        {{ t("weapon-detail.unlock") }}
                     </div>
                     <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                         <ResourceCostItem v-for="(value, name) in forge.解锁" :key="name" :name="name" :value="value" />
                     </div>
                     <template v-if="forge.技能 && forge.技能.length > 0 && forge.技能[0].解锁">
                         <div class="mt-2 mb-1 text-[0.6875em] tracking-wide text-base-content/45">
-                            {{ $t("weapon-detail.secondaryUnlock") }}
+                            {{ t("weapon-detail.secondaryUnlock") }}
                         </div>
                         <div v-if="forge.技能[0].解锁" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                             <ResourceCostItem v-for="(value, name) in forge.技能[0].解锁" :key="name" :name="name" :value="value" />
@@ -510,12 +513,12 @@ watch(
             v-if="weaponSkillReplaceGroups.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="REPLACE" :title="$t('weapon-detail.moveDemonWedges')" />
+            <SectionHeader no-animate compact kicker="REPLACE" :title="t('weapon-detail.moveDemonWedges')" />
             <div class="space-y-4">
                 <div v-for="group in weaponSkillReplaceGroups" :key="group.skillId">
                     <!-- 技能分组标签行 -->
                     <div class="mb-2 flex items-center gap-2">
-                        <span class="text-sm font-medium">{{ $t(group.skillName) }}</span>
+                        <span class="text-sm font-medium">{{ t(group.skillName) }}</span>
                         <CopyID :id="group.skillId" />
                         <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                     </div>
@@ -546,7 +549,7 @@ watch(
                                             <CopyID :id="item.mod.id" />
                                             <span v-if="item.mod.版本" class="font-mono tabular-nums">v{{ item.mod.版本 }}</span>
                                             <span v-if="item.mod.耐受" class="inline-flex items-center gap-1">
-                                                {{ $t("耐受") }}
+                                                {{ t("耐受") }}
                                                 <Icon v-if="item.mod.极性" :icon="`po-${item.mod.极性}`" />
                                                 <span class="font-mono tabular-nums"
                                                     >{{ item.mod.耐受 }}~{{ item.mod.耐受 - (item.mod.品质 === "金" ? 10 : 5) }}</span
@@ -584,7 +587,7 @@ watch(
         <section
             v-if="(weapon.突破 && weapon.突破.length > 0) || weaponDraft || isCalamityWeapon"
             data-scroll-section="craft"
-            :data-scroll-title="`${$t('weapon-detail.ascension')} / ${$t('weapon-detail.crafting')}`"
+            :data-scroll-title="`${t('weapon-detail.ascension')} / ${t('weapon-detail.crafting')}`"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
             <AniTabs
@@ -592,20 +595,20 @@ watch(
                 :tabs="
                     isCalamityWeapon
                         ? [
-                              { label: $t('weapon-detail.applicable'), value: 'applicable' },
-                              { label: $t('weapon-detail.ascension'), value: 'breakthrough' },
-                              { label: $t('weapon-detail.crafting'), value: 'manufacture' },
-                              { label: $t('database.forge'), value: 'calamity' },
+                              { label: t('weapon-detail.applicable'), value: 'applicable' },
+                              { label: t('weapon-detail.ascension'), value: 'breakthrough' },
+                              { label: t('weapon-detail.crafting'), value: 'manufacture' },
+                              { label: t('database.forge'), value: 'calamity' },
                           ]
                         : [
-                              { label: $t('weapon-detail.ascension'), value: 'breakthrough' },
-                              { label: $t('weapon-detail.crafting'), value: 'manufacture' },
+                              { label: t('weapon-detail.ascension'), value: 'breakthrough' },
+                              { label: t('weapon-detail.crafting'), value: 'manufacture' },
                           ]
                 "
             />
 
             <div v-if="weaponInfoTab === 'applicable' && isCalamityWeapon" class="mt-2">
-                <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/45">{{ $t("weapon-detail.mastery") }}</div>
+                <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/45">{{ t("weapon-detail.mastery") }}</div>
                 <div v-if="masteryChars.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                     <SRouterLink
                         v-for="char in masteryChars"
@@ -618,16 +621,16 @@ watch(
                             :alt="char.名称"
                             class="size-8 shrink-0 rounded-xs bg-base-200 object-cover object-top"
                         />
-                        <span class="min-w-0 flex-1 truncate transition-colors duration-150 hover:text-primary">{{ $t(char.名称) }}</span>
+                        <span class="min-w-0 flex-1 truncate transition-colors duration-150 hover:text-primary">{{ t(char.名称) }}</span>
                         <span class="shrink-0 text-xs whitespace-nowrap text-primary">{{
                             matchedProficiencyTypes(char, "mastery")
-                                .map(type => $t(type))
+                                .map(type => t(type))
                                 .join("、")
                         }}</span>
                     </SRouterLink>
                 </div>
                 <div v-else class="text-sm text-base-content/60">-</div>
-                <div class="mt-2 mb-1 text-[0.6875em] tracking-wide text-base-content/45">{{ $t("weapon-detail.extraMastery") }}</div>
+                <div class="mt-2 mb-1 text-[0.6875em] tracking-wide text-base-content/45">{{ t("weapon-detail.extraMastery") }}</div>
                 <div v-if="extraMasteryChars.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                     <SRouterLink
                         v-for="char in extraMasteryChars"
@@ -640,10 +643,10 @@ watch(
                             :alt="char.名称"
                             class="size-8 shrink-0 rounded-xs bg-base-200 object-cover object-top"
                         />
-                        <span class="min-w-0 flex-1 truncate transition-colors duration-150 hover:text-primary">{{ $t(char.名称) }}</span>
+                        <span class="min-w-0 flex-1 truncate transition-colors duration-150 hover:text-primary">{{ t(char.名称) }}</span>
                         <span class="shrink-0 text-xs whitespace-nowrap text-primary">{{
                             matchedProficiencyTypes(char, "extra")
-                                .map(type => $t(type))
+                                .map(type => t(type))
                                 .join("、")
                         }}</span>
                     </SRouterLink>
@@ -659,14 +662,14 @@ watch(
                         class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                     >
                         <div class="mb-2 text-[0.6875em] font-semibold tracking-wide text-primary">
-                            {{ $t("weapon-detail.ascension") }} {{ ["I", "II", "III", "IV", "V", "VI"][index] }}
+                            {{ t("weapon-detail.ascension") }} {{ ["I", "II", "III", "IV", "V", "VI"][index] }}
                         </div>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                             <ResourceCostItem v-for="(value, key) in cost" :key="key" :name="key" :value="value" />
                         </div>
                     </div>
                 </div>
-                <div v-else class="text-sm text-base-content/60">{{ $t("weapon-detail.noAscensionData") }}</div>
+                <div v-else class="text-sm text-base-content/60">{{ t("weapon-detail.noAscensionData") }}</div>
             </div>
 
             <div v-else-if="weaponInfoTab === 'manufacture' && weaponDraft" class="mt-2">
@@ -683,7 +686,7 @@ watch(
             v-if="exclusiveRelatedChars.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="RELATED" :title="$t('weapon-detail.relatedCharacters')" />
+            <SectionHeader no-animate compact kicker="RELATED" :title="t('weapon-detail.relatedCharacters')" />
             <div class="space-y-1.5 text-sm">
                 <div
                     v-for="char in exclusiveRelatedChars"
@@ -691,10 +694,10 @@ watch(
                     class="flex min-w-0 items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 transition-colors duration-200 hover:border-primary/40"
                 >
                     <SRouterLink :to="`/db/char/${char.id}`" class="min-w-0 truncate transition-colors duration-150 hover:text-primary">
-                        {{ $t(char.名称) }}
+                        {{ t(char.名称) }}
                     </SRouterLink>
                     <span class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/50">{{
-                        $t("common.signature_weapon")
+                        t("common.signature_weapon")
                     }}</span>
                 </div>
             </div>
@@ -702,7 +705,7 @@ watch(
 
         <!-- 来源 -->
         <section v-if="weaponSources.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SOURCE" :title="$t('weapon-detail.source')" />
+            <SectionHeader no-animate compact kicker="SOURCE" :title="t('weapon-detail.source')" />
             <div class="space-y-3 text-sm">
                 <BossSource :boss-sources="hardbossSources" />
                 <ShopSource :shop-sources="shopSources" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { requestBuildIncomes } from "@/composables/useBuildIncomeWorker"
 import { type CharBuild, type LeveledMod, LeveledModHelper, RModTypeMap } from "@/data"
@@ -7,6 +7,8 @@ import { createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { useInvStore } from "@/store/inv"
 import type { ModPickerOption } from "@/utils/modPicker"
 import { getRaritySwatchClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 /**
  * 魔之楔选择弹窗：构筑页的 ModEditer 与卡片节点共用。
@@ -185,11 +187,11 @@ const propertyOptions = ["攻击", "生命", "防御", "护盾", "威力", "耐�
                         <button
                             v-if="auraOnly && equippedAura"
                             class="btn btn-ghost btn-sm gap-1 text-base-content/60"
-                            :title="$t('common.delete')"
+                            :title="t('common.delete')"
                             @click="clearAura"
                         >
                             <Icon icon="ri:delete-bin-line" class="size-4" />
-                            {{ $t("common.delete") }}
+                            {{ t("common.delete") }}
                         </button>
                         <button class="btn btn-ghost btn-sm btn-square" @click="close">
                             <Icon bold icon="codicon:chrome-close" />
@@ -205,9 +207,9 @@ const propertyOptions = ["攻击", "生命", "防御", "护盾", "威力", "耐�
                                 type="radio"
                                 :name="`mod_pick_${slotType ?? 'card'}`"
                                 :value="quality"
-                                :aria-label="quality === '全部' ? $t('common.all') : quality"
+                                :aria-label="quality === '全部' ? t('common.all') : quality"
                             />
-                            <span v-if="quality === '全部'">{{ $t("common.all") }}</span>
+                            <span v-if="quality === '全部'">{{ t("common.all") }}</span>
                             <span v-else :class="getRaritySwatchClass(quality)" :title="quality" />
                         </label>
                         <div v-if="selectedQuality === quality" class="tab-content py-2">

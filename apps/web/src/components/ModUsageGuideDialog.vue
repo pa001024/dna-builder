@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { onMounted, ref } from "vue"
 import { useTourStore } from "@/store/tour"
 import { buildCdnUrl } from "@/utils/cdn"
+
+const { t } = useTranslation()
 
 /**
  * MOD 使用教程弹窗：MOD 分享页首次进入时自动展示。
@@ -62,11 +65,11 @@ function openImagePreview() {
             <!-- 标题栏 -->
             <header class="flex flex-none items-center gap-2 border-b border-base-300 px-4 py-3">
                 <Icon icon="ri:book-open-line" class="size-5 text-primary" />
-                <h3 class="text-base font-bold text-base-content">{{ $t("mods-guide.title") }}</h3>
+                <h3 class="text-base font-bold text-base-content">{{ t("mods-guide.title") }}</h3>
                 <button
                     type="button"
                     class="btn btn-square btn-ghost btn-sm ml-auto tooltip tooltip-bottom"
-                    :data-tip="$t('mods-guide.close')"
+                    :data-tip="t('mods-guide.close')"
                     @click="closeGuide()"
                 >
                     <Icon icon="ri:close-line" class="size-4" />
@@ -82,8 +85,8 @@ function openImagePreview() {
                         >1</span
                     >
                     <div class="min-w-0 flex-1 space-y-1">
-                        <p class="text-sm font-semibold text-base-content">{{ $t("mods-guide.step1Title") }}</p>
-                        <p class="text-xs leading-relaxed text-base-content/70">{{ $t("mods-guide.step1Desc") }}</p>
+                        <p class="text-sm font-semibold text-base-content">{{ t("mods-guide.step1Title") }}</p>
+                        <p class="text-xs leading-relaxed text-base-content/70">{{ t("mods-guide.step1Desc") }}</p>
                     </div>
                 </section>
 
@@ -94,23 +97,23 @@ function openImagePreview() {
                         >2</span
                     >
                     <div class="min-w-0 flex-1 space-y-2">
-                        <p class="text-sm font-semibold text-base-content">{{ $t("mods-guide.step2Title") }}</p>
-                        <p class="text-xs leading-relaxed text-base-content/70">{{ $t("mods-guide.step2Desc") }}</p>
+                        <p class="text-sm font-semibold text-base-content">{{ t("mods-guide.step2Title") }}</p>
+                        <p class="text-xs leading-relaxed text-base-content/70">{{ t("mods-guide.step2Desc") }}</p>
                         <button
                             type="button"
                             class="group relative block cursor-zoom-in overflow-hidden rounded-xs border border-base-content/10"
                             @click="openImagePreview()"
                         >
-                            <ImageFallback :src="GUIDE_IMAGE_URL" :alt="$t('mods-guide.imageAlt')" class="block max-h-[40vh] w-auto">
+                            <ImageFallback :src="GUIDE_IMAGE_URL" :alt="t('mods-guide.imageAlt')" class="block max-h-[40vh] w-auto">
                                 <span class="flex h-32 w-48 items-center justify-center text-xs opacity-60">
-                                    {{ $t("mods-guide.imageFailed") }}
+                                    {{ t("mods-guide.imageFailed") }}
                                 </span>
                             </ImageFallback>
                             <span
                                 class="pointer-events-none absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-base-100/85 px-2 py-0.5 text-[0.6875em] text-base-content/70 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100"
                             >
                                 <Icon icon="ri:zoom-in-line" class="size-3.5" />
-                                {{ $t("mods-guide.imageHint") }}
+                                {{ t("mods-guide.imageHint") }}
                             </span>
                         </button>
                     </div>
@@ -121,9 +124,9 @@ function openImagePreview() {
             <footer class="flex flex-none flex-wrap items-center justify-between gap-2 border-t border-base-300 px-4 py-3">
                 <label class="flex cursor-pointer items-center gap-2 text-xs text-base-content/70 select-none">
                     <input v-model="dontShowAgain" type="checkbox" class="checkbox checkbox-primary checkbox-xs" />
-                    {{ $t("mods-guide.dontShowAgain") }}
+                    {{ t("mods-guide.dontShowAgain") }}
                 </label>
-                <button type="button" class="btn btn-primary btn-sm" @click="closeGuide()">{{ $t("mods-guide.confirm") }}</button>
+                <button type="button" class="btn btn-primary btn-sm" @click="closeGuide()">{{ t("mods-guide.confirm") }}</button>
             </footer>
         </div>
         <div class="modal-backdrop" @click="closeGuide()" />

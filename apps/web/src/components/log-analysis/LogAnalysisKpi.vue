@@ -56,7 +56,7 @@ const cells = computed(() => {
 
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="KPI" :title="$t('log-analysis.kpi_title')" />
+        <SectionHeader no-animate compact kicker="KPI" :title="t('log-analysis.kpi_title')" />
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
             <div
                 v-for="cell in cells"

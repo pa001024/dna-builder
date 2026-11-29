@@ -465,8 +465,8 @@ watch(
 <template>
     <div class="flex flex-col gap-2.5 rounded-xs border border-base-content/10 bg-base-200/40 p-3">
         <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span class="text-sm font-semibold text-base-content/80">{{ $t("char-build.team") }}</span>
-            <span class="text-xs text-base-content/50">{{ $t("char-build.team_pick_hint") }}</span>
+            <span class="text-sm font-semibold text-base-content/80">{{ t("char-build.team") }}</span>
+            <span class="text-xs text-base-content/50">{{ t("char-build.team_pick_hint") }}</span>
         </div>
 
         <!-- 两个协战槽位：面板够宽时并排，放不下（单槽不足 280px）时才换行，不再固定各占一行 -->
@@ -479,7 +479,7 @@ watch(
                     <button
                         type="button"
                         class="group grid grid-cols-[28px_minmax(0,1fr)_14px] items-center gap-1.5 rounded-xs border border-transparent px-1.25 py-0.75 text-left transition-[border-color,background-color] duration-150 ease-[ease] hover:border-primary/55 hover:bg-primary/8 focus-visible:border-primary/55 focus-visible:bg-primary/8"
-                        :title="$t('char-build.team_char_pick')"
+                        :title="t('char-build.team_char_pick')"
                         @click="openPicker('char', slot)"
                     >
                         <span
@@ -490,16 +490,16 @@ watch(
                                 v-if="charInfo(teamChar(slot)).icon"
                                 class="size-full object-cover object-top"
                                 :src="charInfo(teamChar(slot)).icon"
-                                :alt="$t(charInfo(teamChar(slot)).name)"
+                                :alt="t(charInfo(teamChar(slot)).name)"
                             />
                             <Icon v-else icon="ri:user-line" class="size-3.5 opacity-45" />
                         </span>
                         <span class="flex min-w-0 flex-col">
                             <span class="truncate text-xs font-semibold">{{
-                                charInfo(teamChar(slot)).name ? $t(charInfo(teamChar(slot)).name) : "—"
+                                charInfo(teamChar(slot)).name ? t(charInfo(teamChar(slot)).name) : "—"
                             }}</span>
                             <span v-if="charInfo(teamChar(slot)).element" class="truncate text-[0.625em] text-base-content/55">
-                                {{ $t(`${charInfo(teamChar(slot)).element}属性`) }}
+                                {{ t(`${charInfo(teamChar(slot)).element}属性`) }}
                             </span>
                         </span>
                         <Icon
@@ -511,7 +511,7 @@ watch(
                     <button
                         type="button"
                         class="group grid grid-cols-[28px_minmax(0,1fr)_14px] items-center gap-1.5 rounded-xs border border-transparent px-1.25 py-0.75 text-left transition-[border-color,background-color] duration-150 ease-[ease] hover:border-primary/55 hover:bg-primary/8 focus-visible:border-primary/55 focus-visible:bg-primary/8"
-                        :title="$t('char-build.team_weapon_pick')"
+                        :title="t('char-build.team_weapon_pick')"
                         @click="openPicker('weapon', slot)"
                     >
                         <!-- 队友武器框沿用简洁模式的虚线样式，与角色框区分 -->
@@ -523,16 +523,16 @@ watch(
                                 v-if="weaponInfo(teamWeapon(slot)).icon"
                                 class="size-full object-cover object-top"
                                 :src="weaponInfo(teamWeapon(slot)).icon"
-                                :alt="$t(weaponInfo(teamWeapon(slot)).name)"
+                                :alt="t(weaponInfo(teamWeapon(slot)).name)"
                             />
                             <Icon v-else icon="ri:sword-line" class="size-3.5 opacity-45" />
                         </span>
                         <span class="flex min-w-0 flex-col">
                             <span class="truncate text-xs font-semibold">{{
-                                weaponInfo(teamWeapon(slot)).name ? $t(weaponInfo(teamWeapon(slot)).name) : "—"
+                                weaponInfo(teamWeapon(slot)).name ? t(weaponInfo(teamWeapon(slot)).name) : "—"
                             }}</span>
                             <span v-if="weaponInfo(teamWeapon(slot)).type" class="truncate text-[0.625em] text-base-content/55">
-                                {{ $t(weaponInfo(teamWeapon(slot)).type) }}
+                                {{ t(weaponInfo(teamWeapon(slot)).type) }}
                             </span>
                         </span>
                         <Icon
@@ -547,18 +547,18 @@ watch(
                     type="button"
                     class="flex items-center gap-1.5 rounded-xs border border-dashed border-base-content/20 px-1.5 py-1 text-left text-[0.6875em] text-base-content/60 transition-[border-color,color] duration-150 ease-[ease] enabled:hover:border-primary/55 enabled:hover:text-primary focus-visible:border-primary/55 focus-visible:text-primary disabled:cursor-not-allowed disabled:opacity-45"
                     :disabled="typeof teamChar(slot) !== 'number'"
-                    :title="$t('char-build.team_build_hint')"
+                    :title="t('char-build.team_build_hint')"
                     @click="openPicker('build', slot)"
                 >
                     <Icon icon="ri:external-link-line" class="size-3.5 shrink-0" />
                     <!-- min-w-0：槽位并排变窄后长构筑名要能被 truncate 收缩，而不是把整行撑出按钮 -->
-                    <span class="min-w-0 truncate">{{ buildTitle(slot) || $t("char-build.team_build_none") }}</span>
+                    <span class="min-w-0 truncate">{{ buildTitle(slot) || t("char-build.team_build_none") }}</span>
                     <span class="ml-auto flex shrink-0 items-center gap-1.5">
                         <!-- 已关联时标出查看的是哪一份 MOD 配置（A/B/C） -->
                         <span
                             v-if="teamBuild(slot) !== EMPTY_VALUE"
                             class="rounded-xs border border-primary/40 px-1 text-[0.625em] leading-4 text-primary/85"
-                            :title="$t('char-build.team_build_variant')"
+                            :title="t('char-build.team_build_variant')"
                         >
                             {{ teamBuildVariant(slot) }}
                         </span>
@@ -594,16 +594,16 @@ watch(
                                     :class="
                                         pickerVariant === letter ? 'btn-secondary' : 'btn-ghost border border-base-content/20 text-base-content/70'
                                     "
-                                    :title="$t('char-build.mod_variant_switch', { letter })"
+                                    :title="t('char-build.mod_variant_switch', { letter })"
                                     @click="pickerVariant = letter"
                                 >
                                     {{ letter }}
                                 </button>
                             </span>
-                            <span class="text-[0.6875em] text-base-content/45">{{ $t("char-build.team_build_variant_hint") }}</span>
+                            <span class="text-[0.6875em] text-base-content/45">{{ t("char-build.team_build_variant_hint") }}</span>
                         </div>
                         <p v-if="pickerBuildsLoading" class="py-4 text-sm text-base-content/60">
-                            {{ $t("char-build.team_build_loading") }}
+                            {{ t("char-build.team_build_loading") }}
                         </p>
                         <template v-else>
                             <!-- 列表限高滚动：描述区与底部「确定」按钮始终可见 -->
@@ -614,7 +614,7 @@ watch(
                                     :class="pickRowClass(isBuildPicked(EMPTY_VALUE))"
                                     @click="pickerBuild = EMPTY_VALUE"
                                 >
-                                    <span class="min-w-0 truncate">{{ $t("char-build.team_build_none") }}</span>
+                                    <span class="min-w-0 truncate">{{ t("char-build.team_build_none") }}</span>
                                 </button>
                                 <button
                                     v-for="build in pickerBuilds"
@@ -628,14 +628,14 @@ watch(
                                     <span v-if="build.author" class="ml-auto shrink-0 text-xs text-base-content/50">{{ build.author }}</span>
                                 </button>
                                 <p v-if="!pickerBuilds.length" class="py-4 text-center text-sm text-base-content/45">
-                                    {{ $t("char-build.team_build_empty_list") }}
+                                    {{ t("char-build.team_build_empty_list") }}
                                 </p>
                             </div>
 
                             <!-- 选中构筑的描述：先读描述再决定关联哪一份，未选中/选「不关联」时回落到关联说明 -->
                             <div class="mt-3 flex flex-col gap-1.5 rounded-xs border border-base-content/12 bg-base-content/5 px-2.5 py-2">
                                 <div class="flex items-baseline gap-2">
-                                    <span class="shrink-0 text-xs font-semibold text-base-content/70">{{ $t("common.description") }}</span>
+                                    <span class="shrink-0 text-xs font-semibold text-base-content/70">{{ t("common.description") }}</span>
                                     <span v-if="pickerBuildDetail?.title" class="min-w-0 truncate text-[0.6875em] text-base-content/50">
                                         {{ pickerBuildDetail.title }}
                                     </span>
@@ -644,18 +644,18 @@ watch(
                                     v-if="pickerBuildDetail"
                                     class="max-h-32 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap wrap-break-word text-base-content/75"
                                 >
-                                    {{ pickerBuildDetail.desc || $t("char-build.team_build_desc_empty") }}
+                                    {{ pickerBuildDetail.desc || t("char-build.team_build_desc_empty") }}
                                 </p>
-                                <p v-else class="text-xs leading-relaxed text-base-content/45">{{ $t("char-build.team_build_hint") }}</p>
+                                <p v-else class="text-xs leading-relaxed text-base-content/45">{{ t("char-build.team_build_hint") }}</p>
                             </div>
 
                             <!-- 选中不写入，点确定才关联（与角色/武器的点击即选区分开，因为要先看描述） -->
                             <div class="mt-3 flex items-center justify-end gap-2 border-t border-base-content/10 pt-3">
                                 <button type="button" class="btn btn-sm btn-ghost" @click="closePicker">
-                                    {{ $t("common.close") }}
+                                    {{ t("common.close") }}
                                 </button>
                                 <button type="button" class="btn btn-sm btn-primary" @click="commitBuild">
-                                    {{ $t("common.confirm") }}
+                                    {{ t("common.confirm") }}
                                 </button>
                             </div>
                         </template>
@@ -690,7 +690,7 @@ watch(
                                             class="size-5 opacity-45"
                                         />
                                     </span>
-                                    <span class="max-w-full truncate text-[0.6875em]">{{ $t(option.label) }}</span>
+                                    <span class="max-w-full truncate text-[0.6875em]">{{ t(option.label) }}</span>
                                 </button>
                             </div>
                         </div>

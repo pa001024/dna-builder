@@ -74,9 +74,9 @@ function confirm() {
             >
                 <div class="flex flex-col items-center gap-1 px-5 pt-5">
                     <Icon icon="ri:sword-line" class="size-6 text-primary" />
-                    <h3 class="text-sm font-semibold">{{ $t("abyss-usage.calamityTitle") }}</h3>
+                    <h3 class="text-sm font-semibold">{{ t("abyss-usage.calamityTitle") }}</h3>
                     <p class="text-center text-xs leading-relaxed text-base-content/60">
-                        {{ $t("abyss-usage.calamityDesc") }}
+                        {{ t("abyss-usage.calamityDesc") }}
                     </p>
                 </div>
 
@@ -85,7 +85,7 @@ function confirm() {
                         <div class="flex items-center gap-1.5 text-[0.6875em] font-semibold tracking-wide text-base-content/55">
                             <span>{{ slotLabel(slot.slot) }}</span>
                             <span v-if="isSupportSlot(slot.slot)" class="font-normal text-[0.625em] text-base-content/35">
-                                {{ $t("abyss-usage.calamitySupportHint") }}
+                                {{ t("abyss-usage.calamitySupportHint") }}
                             </span>
                         </div>
                         <div class="flex flex-wrap gap-1.5">
@@ -116,10 +116,10 @@ function confirm() {
 
                 <div class="flex items-center justify-end gap-2 border-t border-base-content/10 p-4">
                     <button type="button" class="btn btn-ghost btn-sm" @click="emit('cancel')">
-                        {{ $t("abyss-usage.calamityCancel") }}
+                        {{ t("abyss-usage.calamityCancel") }}
                     </button>
                     <button type="button" class="btn btn-primary btn-sm" :disabled="!canConfirm" @click="confirm">
-                        {{ $t("abyss-usage.calamityConfirm") }}
+                        {{ t("abyss-usage.calamityConfirm") }}
                     </button>
                 </div>
             </div>

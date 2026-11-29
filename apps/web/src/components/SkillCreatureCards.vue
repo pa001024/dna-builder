@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { SkillCreature } from "@/data"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     creatures: SkillCreature[]
@@ -80,16 +83,16 @@ const creatureCards = computed(() =>
                     class="w-full flex-1 flex gap-1.5 justify-center items-center text-center text-[0.6875em] wrap-break-word text-base-content/55"
                 >
                     <Icon icon="ri:box-1-line" class="size-4 text-primary/70" />
-                    <span>{{ titlePrefix ? `${titlePrefix}${$t("skill-creature.entity")}` : $t("skill-creature.entity") }}</span>
+                    <span>{{ titlePrefix ? `${titlePrefix}${t("skill-creature.entity")}` : t("skill-creature.entity") }}</span>
                 </div>
                 <CopyID :id="card.creature.id ?? '-'" class="text-[0.625em]" />
             </div>
         </div>
         <div class="flex min-w-0 flex-1 flex-col justify-center gap-1">
             <div v-for="field in card.fields" :key="field.key" class="flex items-baseline justify-between gap-3 text-xs">
-                <span class="truncate text-base-content/55">{{ $t(field.key) }}</span>
+                <span class="truncate text-base-content/55">{{ t(field.key) }}</span>
                 <span class="shrink-0 font-semibold text-primary">{{
-                    field.shapeKey ? `${$t(field.shapeKey)}${field.value}` : field.value
+                    field.shapeKey ? `${t(field.shapeKey)}${field.value}` : field.value
                 }}</span>
             </div>
         </div>

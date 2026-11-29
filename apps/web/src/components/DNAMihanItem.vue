@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { MIHAN_TYPES } from "@/store/mihan"
 import { timeStr, useGameTimer } from "@/util"
+
+const { t } = useTranslation()
 
 const { mihan } = useGameTimer()
 
@@ -30,7 +33,7 @@ defineProps<{
                             color: ['#ba9011', '#1171ba', '#ba1111'][missionId],
                         }"
                     >
-                        {{ $t(MIHAN_TYPES[missionId]) }}
+                        {{ t(MIHAN_TYPES[missionId]) }}
                     </div>
                 </div>
                 <div class="mx-2 my-1 h-px w-full bg-base-content/10" />
@@ -40,12 +43,12 @@ defineProps<{
                     class="text-sm p-1 whitespace-nowrap"
                     :class="{ 'text-secondary': mihanNotifyMissions?.includes(mission) }"
                 >
-                    {{ $t(mission) }}
+                    {{ t(mission) }}
                 </div>
             </div>
         </div>
     </div>
     <div class="mt-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-center text-xs text-base-content/80">
-        {{ $t("resizeableWindow.nextRefresh") }}: <span class="font-orbitron tabular-nums text-primary">{{ timeStr(mihan) }}</span>
+        {{ t("resizeableWindow.nextRefresh") }}: <span class="font-orbitron tabular-nums text-primary">{{ timeStr(mihan) }}</span>
     </div>
 </template>

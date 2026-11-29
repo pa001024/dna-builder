@@ -418,7 +418,7 @@ function handleCardClick() {
                     class="size-5 rounded-xs"
                     :class="getRewardIconBackground('Mod', value[1])"
                 />
-                <span class="text-xs">{{ $t(mod.名称) }}</span>
+                <span class="text-xs">{{ t(mod.名称) }}</span>
                 <span class="text-xs">{{ value[0] }}</span>
             </SRouterLink>
         </TooltipWrapper>
@@ -439,7 +439,7 @@ function handleCardClick() {
                     class="size-5 rounded-xs"
                     :class="getRewardIconBackground('Weapon', value[1])"
                 />
-                <span class="text-xs">{{ $t(weapon.名称) }}</span>
+                <span class="text-xs">{{ t(weapon.名称) }}</span>
                 <span class="text-xs">{{ value[0] }}</span>
             </SRouterLink>
         </TooltipWrapper>
@@ -460,7 +460,7 @@ function handleCardClick() {
                     class="size-5 rounded-xs"
                     :class="getRewardIconBackground('Char', value[1])"
                 />
-                <span class="text-xs">{{ $t(char.名称) }}</span>
+                <span class="text-xs">{{ t(char.名称) }}</span>
                 <span class="text-xs">{{ value[0] }}</span>
             </SRouterLink>
         </TooltipWrapper>
@@ -475,7 +475,7 @@ function handleCardClick() {
                 class="size-5 rounded-xs"
                 :class="getDraftBackgroundColor(value[1])"
             />
-            <span class="text-xs">{{ $t("设计稿") }}: {{ tName(getDraftByIdOrProductId(value[1])!.n) }}</span>
+            <span class="text-xs">{{ t("设计稿") }}: {{ tName(getDraftByIdOrProductId(value[1])!.n) }}</span>
             <span class="text-xs">{{ value[0] }}</span>
         </SRouterLink>
         <SRouterLink
@@ -489,7 +489,7 @@ function handleCardClick() {
                 class="size-5 rounded-xs"
                 :class="getRewardIconBackground(value[2], value[1])"
             />
-            <span class="text-xs">{{ $t(nameString) }}</span>
+            <span class="text-xs">{{ t(nameString) }}</span>
             <span class="text-xs">{{ value[0] }}</span>
         </SRouterLink>
         <span v-else class="inline-flex items-center gap-1">
@@ -499,7 +499,7 @@ function handleCardClick() {
                 class="size-5 rounded-xs"
                 :class="getRewardIconBackground(value[2], value[1])"
             />
-            <span class="text-xs">{{ $t(nameString) }}</span>
+            <span class="text-xs">{{ t(nameString) }}</span>
             <span class="text-xs">{{ value[0] }}</span>
         </span>
     </template>
@@ -520,7 +520,7 @@ function handleCardClick() {
                     :class="[iconClass, getRarityGradientClass(mod.品质)]"
                 />
                 <SRouterLink v-if="!iconOnly" :to="getRewardDetailLink('Mod', mod.id)" stop :class="nameClass">
-                    {{ value[2] === "Mod" ? $t(mod.名称) : `${$t("UI_FORGING_BLUEPRINT")}${mod.名称}` }}
+                    {{ value[2] === "Mod" ? t(mod.名称) : `${t("UI_FORGING_BLUEPRINT")}${mod.名称}` }}
                 </SRouterLink>
             </span>
             <span v-if="showCount" :class="countClass">{{ value[0] }}</span>
@@ -542,7 +542,7 @@ function handleCardClick() {
                     :class="[iconClass, getRarityGradientClass(5)]"
                 />
                 <SRouterLink v-if="!iconOnly" :to="getRewardDetailLink('Weapon', weapon.id)" stop :class="nameClass">
-                    {{ $t(weapon.名称) }}
+                    {{ t(weapon.名称) }}
                 </SRouterLink>
             </span>
             <span v-if="showCount" :class="countClass">{{ value[0] }}</span>
@@ -564,7 +564,7 @@ function handleCardClick() {
                     :class="[iconClass, getRarityGradientClass(5)]"
                 />
                 <SRouterLink v-if="!iconOnly" :to="getRewardDetailLink('Char', char.id)" stop :class="nameClass">
-                    {{ $t(char.名称) }}
+                    {{ t(char.名称) }}
                 </SRouterLink>
             </span>
             <span v-if="showCount" :class="countClass">{{ value[0] }}</span>
@@ -584,7 +584,7 @@ function handleCardClick() {
                 :class="[iconClass, getDraftBackgroundColor(value[1])]"
             />
             <SRouterLink v-if="!iconOnly" :to="getRewardDetailLink('Draft', value[1])" stop :class="nameClass">
-                {{ $t("设计稿") }}: {{ tName(Array.isArray(name) ? name : getDraftByIdOrProductId(value[1])!.n) }}
+                {{ t("设计稿") }}: {{ tName(Array.isArray(name) ? name : getDraftByIdOrProductId(value[1])!.n) }}
             </SRouterLink>
         </span>
         <span v-if="showCount" :class="countClass">{{ value[0] }}</span>
@@ -734,9 +734,9 @@ function handleCardClick() {
                     :class="[iconClass, getRarityColor(nameString)]"
                 />
                 <SRouterLink v-if="!iconOnly && fallbackName" :to="getRewardDetailLink('Resource', fallbackName)" stop :class="nameClass">
-                    {{ $t(fallbackName) }}
+                    {{ t(fallbackName) }}
                 </SRouterLink>
-                <span v-else-if="!iconOnly" :class="nameClass">{{ $t(fallbackName) }}</span>
+                <span v-else-if="!iconOnly" :class="nameClass">{{ t(fallbackName) }}</span>
             </span>
             <span v-if="showCount" :class="countClass">{{ Array.isArray(value) ? value[0] : value }}</span>
         </div>

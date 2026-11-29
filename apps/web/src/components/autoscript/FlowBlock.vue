@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import type { IconTypes } from "@/components/Icon.vue"
 import { useAutoScriptStore } from "@/store/autoScript"
 import type { FlowNode } from "@/utils/autoscript/types"
 import FlowList from "./FlowList.vue"
 import { CONTAINER_KINDS, getNodeSlots, NODE_LABELS } from "./palette"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     node: FlowNode
@@ -120,14 +123,14 @@ const slots = () => getNodeSlots(props.node)
             <div class="hidden group-hover:flex items-center gap-0.5 h-4">
                 <button
                     class="inline-flex shrink-0 items-center justify-center w-4 h-4 min-w-0 min-h-0 p-0 border-0 rounded bg-transparent text-base-content/60 cursor-pointer hover:bg-base-content/10"
-                    :title="$t('flow-block.clone')"
+                    :title="t('flow-block.clone')"
                     @click="onClone"
                 >
                     <Icon icon="ri:file-copy-line" class="w-3 h-3" />
                 </button>
                 <button
                     class="inline-flex shrink-0 items-center justify-center w-4 h-4 min-w-0 min-h-0 p-0 border-0 rounded bg-transparent text-error cursor-pointer hover:bg-error/10"
-                    :title="$t('common.delete')"
+                    :title="t('common.delete')"
                     @click="onRemove"
                 >
                     <Icon icon="ri:delete-bin-line" class="w-3 h-3" />

@@ -272,7 +272,7 @@ watch(
     <Teleport v-if="open" to="body">
         <dialog class="modal modal-open" data-transcend-gear-ocr>
             <div class="modal-box relative max-w-11/12" :class="imageUrl || cards.length ? 'h-11/12' : 'h-auto max-h-11/12'">
-                <SectionHeader number="04" kicker="OCR IMPORT" :title="$t('transcend-build.gear_ocr_title')" no-animate compact>
+                <SectionHeader number="04" kicker="OCR IMPORT" :title="t('transcend-build.gear_ocr_title')" no-animate compact>
                     <template #trailing>
                         <button class="btn btn-ghost btn-sm btn-square" :disabled="saving" data-gear-ocr-close @click="close">
                             <Icon bold icon="codicon:chrome-close" />
@@ -292,9 +292,9 @@ watch(
                         @drop.prevent="onDrop"
                     >
                         <img v-if="imageUrl" :src="imageUrl" alt="" class="max-h-40 max-w-full object-contain" data-gear-ocr-preview />
-                        <span class="text-[0.6875em] leading-relaxed text-base-content/45">{{ $t("transcend-build.gear_ocr_hint") }}</span>
+                        <span class="text-[0.6875em] leading-relaxed text-base-content/45">{{ t("transcend-build.gear_ocr_hint") }}</span>
                         <button type="button" class="btn btn-xs btn-outline" :disabled="recognizing || saving" data-gear-ocr-pick @click="pickImage">
-                            {{ $t("transcend-build.gear_ocr_pick") }}
+                            {{ t("transcend-build.gear_ocr_pick") }}
                         </button>
                         <input
                             ref="fileInput"
@@ -309,7 +309,7 @@ watch(
 
                     <div class="flex min-w-0 flex-col gap-2">
                         <p v-if="!env.isApp" class="border border-warning/30 bg-warning/5 px-2 py-1 text-[0.625em] text-warning/80" data-gear-ocr-not-desktop>
-                            {{ $t("transcend-build.gear_ocr_not_desktop") }}
+                            {{ t("transcend-build.gear_ocr_not_desktop") }}
                         </p>
                         <p v-if="error" class="border border-error/30 bg-error/5 px-2 py-1 text-[0.625em] text-error/80" data-gear-ocr-error>
                             {{ error }}
@@ -317,14 +317,14 @@ watch(
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" class="btn btn-sm btn-primary" :disabled="!canRun" data-gear-ocr-run @click="run">
                                 <span v-if="recognizing" class="loading loading-spinner loading-xs" />
-                                {{ recognizing ? $t("transcend-build.gear_ocr_recognizing") : $t("transcend-build.gear_ocr_run") }}
+                                {{ recognizing ? t("transcend-build.gear_ocr_recognizing") : t("transcend-build.gear_ocr_run") }}
                             </button>
-                            <p class="text-[0.625em] text-base-content/40">{{ $t("transcend-build.gear_ocr_limitations") }}</p>
+                            <p class="text-[0.625em] text-base-content/40">{{ t("transcend-build.gear_ocr_limitations") }}</p>
                         </div>
 
                         <div v-if="cards.length > 1" class="flex flex-col gap-1" data-gear-ocr-card-list>
                             <p class="text-[0.625em] text-base-content/45">
-                                {{ $t("transcend-build.gear_ocr_found_count", { count: cards.length }) }}
+                                {{ t("transcend-build.gear_ocr_found_count", { count: cards.length }) }}
                             </p>
                             <div class="flex flex-wrap gap-1">
                                 <button
@@ -347,11 +347,11 @@ watch(
                         </div>
 
                         <p v-if="(activeResult && !activeResult.item) || (hasRun && cards.length === 0)" class="border border-warning/30 bg-warning/5 px-2 py-1 text-[0.625em] text-warning/80" data-gear-ocr-parse-failed>
-                            {{ $t("transcend-build.gear_ocr_parse_failed") }}
+                            {{ t("transcend-build.gear_ocr_parse_failed") }}
                         </p>
                         <details v-if="activeResult && activeResult.warnings.length" class="border border-base-content/10" open>
                             <summary class="cursor-pointer px-2 py-1 text-[0.625em] font-semibold text-base-content/60">
-                                {{ $t("transcend-build.gear_ocr_warnings") }} ({{ activeResult.warnings.length }})
+                                {{ t("transcend-build.gear_ocr_warnings") }} ({{ activeResult.warnings.length }})
                             </summary>
                             <div class="max-h-28 overflow-auto px-2 py-1" data-gear-ocr-warnings>
                                 <p
@@ -365,7 +365,7 @@ watch(
                             </div>
                         </details>
                         <p v-if="activeResult?.item" class="text-[0.625em] text-base-content/45" data-gear-ocr-review>
-                            {{ $t("transcend-build.gear_ocr_review") }}
+                            {{ t("transcend-build.gear_ocr_review") }}
                         </p>
                     </div>
                 </div>

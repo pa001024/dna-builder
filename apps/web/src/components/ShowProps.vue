@@ -1,4 +1,5 @@
 <script setup lang="tsx">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { ModCardSource } from "@/components/ModTooltip.vue"
 import { useGameText } from "@/composables/useGameText"
@@ -8,6 +9,8 @@ import { formatSkillLevelBonus, isSkillLevelAttrKey } from "@/data/skillLevels"
 import { formatProp } from "@/util"
 import { getParamTemplate, splitByPolarity } from "@/utils/param-text"
 import { getRaritySwatchClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 /**
  * 属性数值展示：技能等级加成走带符号整数（与角色 / 装备 / 升华属性面板同口径），其余沿用通用格式化。
@@ -133,7 +136,7 @@ function formatDesc(): string[] {
                     {{ note }}
                 </div>
                 <div v-if="applicableSkill" class="flex justify-between items-center gap-2 text-sm">
-                    <div class="text-xs text-neutral-500 whitespace-nowrap">{{ $t("char-build.buff_applicable") }}</div>
+                    <div class="text-xs text-neutral-500 whitespace-nowrap">{{ t("char-build.buff_applicable") }}</div>
                     <div class="font-medium text-primary">{{ applicableSkillText }}</div>
                 </div>
                 <div
@@ -142,7 +145,7 @@ function formatDesc(): string[] {
                     class="flex justify-between items-center gap-2 text-sm"
                 >
                     <div class="text-xs text-neutral-500 whitespace-nowrap">
-                        {{ prop.startsWith("基础") ? `${$t("基础")}${$t(prop.slice(2))}` : $t(prop) }}
+                        {{ prop.startsWith("基础") ? `${t("基础")}${t(prop.slice(2))}` : t(prop) }}
                     </div>
                     <div class="flex flex-col items-end">
                         <div class="font-medium text-primary">
@@ -160,7 +163,7 @@ function formatDesc(): string[] {
                     :class="{ 'line-through': !eff?.isEffective }"
                 >
                     <div class="text-xs text-neutral-500">
-                        {{ $t(prop) }}
+                        {{ t(prop) }}
                     </div>
                     <div class="font-medium text-primary">
                         {{ formatPropValue(prop, val) }}
@@ -172,7 +175,7 @@ function formatDesc(): string[] {
                             <span v-if="index !== 1">{{ part }}</span>
                             <span v-else>
                                 <Icon class="inline-block mx-1" :icon="`po-${part as 'A' | 'D' | 'V' | 'O'}`" />
-                                {{ $t("趋向") }}
+                                {{ t("趋向") }}
                             </span>
                         </template>
                     </span>
@@ -181,7 +184,7 @@ function formatDesc(): string[] {
 
                 <div v-if="code" class="text-xs text-gray-400">
                     <div class="text-xs text-neutral-500">
-                        {{ $t("char-build.dynamic_prop") }}
+                        {{ t("char-build.dynamic_prop") }}
                     </div>
                     {{ code }}
                 </div>

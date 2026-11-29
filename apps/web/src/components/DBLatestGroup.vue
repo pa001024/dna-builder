@@ -1,6 +1,9 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { type ComponentPublicInstance, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { type DBLatestItem } from "./DBLatestItemCard.vue"
+
+const { t } = useTranslation()
 
 const props = withDefaults(
     defineProps<{
@@ -514,7 +517,7 @@ onBeforeUnmount(() => {
                 class="shrink-0 cursor-pointer rounded-xs border border-base-content/25 px-3 py-1 text-[0.625em] text-base-content/60 transition-colors duration-200 hover:border-primary/60 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97]"
                 @click="toggle"
             >
-                {{ isExpanded ? $t("view.collapse") : `${$t("view.expand")} +${stackedEntries.length}` }}
+                {{ isExpanded ? t("view.collapse") : `${t("view.expand")} +${stackedEntries.length}` }}
             </button>
         </div>
 

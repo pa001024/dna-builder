@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { type GearAffixLine, getGearLineMarkState } from "@/utils/transcend-gear/display"
 import { TRANSCEND_LINE_MARKS, TRANSCEND_MARK_BORDER_CSS } from "@/utils/transcendence-icon"
 import TranscendGearMark from "./TranscendGearMark.vue"
+
+const { t } = useTranslation()
 
 /**
  * 词条行行首标记（官方 tips 标记槽内的 PointStyle，槽 1.6em 随宿主字号缩放）：
@@ -120,8 +123,8 @@ const pointStyle = computed(() => state.value.pointStyle)
             :data-mark-source-unknown="state.unknown ? '' : undefined"
             :style="layer.style"
             :role="layer.dot || state.unknown ? 'img' : undefined"
-            :aria-label="layer.dot || state.unknown ? $t(layer.dot ? layer.labelKey : 'transcend-build.gear_source_unknown') : undefined"
-            :title="(layer.dot || state.unknown) && !preview ? $t(layer.dot ? layer.labelKey : 'transcend-build.gear_source_unknown') : undefined"
+            :aria-label="layer.dot || state.unknown ? t(layer.dot ? layer.labelKey : 'transcend-build.gear_source_unknown') : undefined"
+            :title="(layer.dot || state.unknown) && !preview ? t(layer.dot ? layer.labelKey : 'transcend-build.gear_source_unknown') : undefined"
         >
             <TranscendGearMark v-if="layer.key === 'ancient'" kind="ancient" variant="line" :suppress-title="preview" />
             <TranscendGearMark v-else-if="layer.key === 'finalMasterwork'" kind="finalMasterwork" variant="line" :suppress-title="preview" />

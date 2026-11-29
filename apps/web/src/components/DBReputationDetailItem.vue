@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { resourceMap } from "@/data/d"
 import type { Reputation } from "@/data/d/reputation.data"
 import { getRewardDetails } from "@/utils/reward-utils"
+
+const { t } = useTranslation()
 
 interface EntrustItemDisplay {
     type: string
@@ -152,7 +155,7 @@ const totalLevelExp = computed(() => {
                             :to="`/db/reputation/${reputation.id}`"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(reputation.name) }}
+                            {{ t(reputation.name) }}
                         </SRouterLink>
                         <CopyID :id="reputation.id" />
                         <span class="ml-auto shrink-0 font-orbitron text-sm font-semibold text-primary"
@@ -165,28 +168,28 @@ const totalLevelExp = computed(() => {
 
         <!-- 基本信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="INFO" :title="$t('reputation.info')" />
+            <SectionHeader no-animate compact kicker="INFO" :title="t('reputation.info')" />
             <div class="mt-2 grid grid-cols-1 gap-1.5 text-sm md:grid-cols-2">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("reputation.weeklyExpLimit") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("reputation.weeklyExpLimit") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ reputation.weekLimit }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("reputation.totalLevel") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("reputation.totalLevel") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ reputation.levels.length }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("reputation.totalExp") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("reputation.totalExp") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ totalLevelExp }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("reputation.entrustCount") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("reputation.entrustCount") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ reputation.entrusts.length }}</span>
                 </div>
             </div>
 
             <div class="mt-3 space-y-1.5">
-                <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("reputation.refreshCost") }}</div>
+                <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("reputation.refreshCost") }}</div>
                 <div class="flex flex-wrap gap-1.5">
                     <div
                         v-for="[ name, value ] in refreshCostEntries"
@@ -194,7 +197,7 @@ const totalLevelExp = computed(() => {
                         class="inline-flex items-center gap-1.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1 text-sm"
                     >
                         <img :src="getResourceIcon(resourceMap.get(name)?.icon)" :alt="name" class="size-5 rounded-xs" />
-                        <span>{{ $t(name) }}</span>
+                        <span>{{ t(name) }}</span>
                         <span class="font-orbitron text-xs font-semibold text-primary">x{{ value }}</span>
                     </div>
                 </div>
@@ -205,35 +208,35 @@ const totalLevelExp = computed(() => {
         <AniTabs
             v-model="activeTab"
             :tabs="[
-                { label: `${$t('reputation.level')} (${reputation.levels.length})`, value: 'levels' },
-                { label: `${$t('reputation.entrust')} (${reputation.entrusts.length})`, value: 'entrusts' },
+                { label: `${t('reputation.level')} (${reputation.levels.length})`, value: 'levels' },
+                { label: `${t('reputation.entrust')} (${reputation.entrusts.length})`, value: 'entrusts' },
             ]"
         />
 
         <!-- 等级明细 -->
         <section v-if="activeTab === 'levels'" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LEVELS" :title="$t('reputation.level')" />
+            <SectionHeader no-animate compact kicker="LEVELS" :title="t('reputation.level')" />
             <div class="mt-2 space-y-2">
                 <div v-for="level in levelDetails" :key="level.lv" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                         <span class="font-orbitron text-[0.8125em] font-semibold text-primary"
-                            >{{ $t("reputation.level") }} {{ level.lv }}</span
+                            >{{ t("reputation.level") }} {{ level.lv }}</span
                         >
                         <span class="text-[0.6875em] tabular-nums text-base-content/50"
-                            >{{ $t("reputation.accumulatedExp") }}: {{ level.totalExp }}</span
+                            >{{ t("reputation.accumulatedExp") }}: {{ level.totalExp }}</span
                         >
                     </div>
-                    <div class="mt-1 text-xs text-base-content/70">{{ $t("reputation.levelUpExp") }}: {{ level.exp }}</div>
+                    <div class="mt-1 text-xs text-base-content/70">{{ t("reputation.levelUpExp") }}: {{ level.exp }}</div>
 
                     <div class="mt-2">
                         <div class="mb-1 flex items-center gap-1.5 text-[0.6875em] tracking-wide text-base-content/55">
-                            {{ $t("reputation.levelReward") }}
+                            {{ t("reputation.levelReward") }}
                             <CopyID :id="level.reward" />
                         </div>
                         <div v-if="level.rewardDetail" class="pl-2">
                             <RewardItem :reward="level.rewardDetail" />
                         </div>
-                        <div v-else class="text-sm text-base-content/60">{{ $t("reputation.rewardNotFound") }}</div>
+                        <div v-else class="text-sm text-base-content/60">{{ t("reputation.rewardNotFound") }}</div>
                     </div>
                 </div>
             </div>
@@ -241,7 +244,7 @@ const totalLevelExp = computed(() => {
 
         <!-- 委托明细 -->
         <section v-else class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ENTRUSTS" :title="$t('reputation.entrust')" />
+            <SectionHeader no-animate compact kicker="ENTRUSTS" :title="t('reputation.entrust')" />
             <div class="mt-2 space-y-2">
                 <div
                     v-for="entrust in entrustDetails"
@@ -256,7 +259,7 @@ const totalLevelExp = computed(() => {
                                 class="size-10 shrink-0 rounded-xs bg-base-content/3 object-cover"
                             />
                             <div class="min-w-0">
-                                <div class="truncate text-sm font-medium">{{ $t(entrust.name) }}</div>
+                                <div class="truncate text-sm font-medium">{{ t(entrust.name) }}</div>
                                 <CopyID :id="entrust.id" />
                             </div>
                         </div>
@@ -266,12 +269,12 @@ const totalLevelExp = computed(() => {
                             >
                                 EXP +{{ entrust.exp }}
                             </div>
-                            <div class="mt-1 tabular-nums text-base-content/50">{{ $t("reputation.weight") }}: {{ entrust.weight }}</div>
+                            <div class="mt-1 tabular-nums text-base-content/50">{{ t("reputation.weight") }}: {{ entrust.weight }}</div>
                         </div>
                     </div>
 
                     <div class="mt-2 text-sm leading-relaxed wrap-break-word text-base-content/85">
-                        {{ $t(entrust.desc) }}
+                        {{ t(entrust.desc) }}
                     </div>
 
                     <div class="flex flex-wrap gap-1.5">
@@ -281,7 +284,7 @@ const totalLevelExp = computed(() => {
                             class="inline-flex items-center gap-1.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1 text-sm"
                         >
                             <img :src="item.icon" :alt="item.name" class="size-5 rounded-xs" />
-                            <span>{{ $t(item.name) }}</span>
+                            <span>{{ t(item.name) }}</span>
                             <span class="font-orbitron text-xs font-semibold text-primary">x{{ item.count }}</span>
                         </div>
                     </div>

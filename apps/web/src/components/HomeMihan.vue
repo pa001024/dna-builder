@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import { MIHAN_MISSIONS, MIHAN_TYPES, useMihanNotify } from "@/store/mihan"
 import { timeStr, useGameTimer } from "@/util"
 import { MIHAN_TYPE_META } from "@/utils/mihan-meta"
+
+const { t } = useTranslation()
 
 const mihanNotify = useMihanNotify()
 // 从 store 单例解构顶层 ref，便于模板直接 v-model
@@ -94,7 +97,7 @@ onUnmounted(() => {
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"
         >
             <Icon icon="ri:mail-send-line" class="h-7 w-7 opacity-50" />
-            <span class="text-sm">{{ $t("home.mihanEmpty") }}</span>
+            <span class="text-sm">{{ t("home.mihanEmpty") }}</span>
             <button
                 type="button"
                 class="mt-1 inline-flex h-7 cursor-pointer items-center gap-1 rounded-xs border border-base-content/20 px-2.5 text-xs text-base-content/70 transition-colors hover:border-primary/50 hover:text-primary"
@@ -102,7 +105,7 @@ onUnmounted(() => {
                 @click="refreshData()"
             >
                 <Icon icon="ri:refresh-line" class="h-3.5 w-3.5" :class="{ 'animate-spin': refreshing }" />
-                {{ $t("home.mihanRefresh") }}
+                {{ t("home.mihanRefresh") }}
             </button>
         </div>
 
@@ -110,15 +113,15 @@ onUnmounted(() => {
         <div v-else class="grid gap-2 md:grid-cols-3">
             <div v-for="(list, typeIndex) in missions" :key="typeIndex" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3">
                 <div class="mb-2 flex items-center gap-2">
-                    <img class="size-6 shrink-0" :src="MIHAN_TYPE_META[typeIndex].icon" :alt="`${$t(MIHAN_TYPES[typeIndex])}密函`" />
+                    <img class="size-6 shrink-0" :src="MIHAN_TYPE_META[typeIndex].icon" :alt="`${t(MIHAN_TYPES[typeIndex])}密函`" />
                     <span class="text-sm font-semibold" :style="{ color: MIHAN_TYPE_META[typeIndex].color }">
-                        {{ $t(MIHAN_TYPES[typeIndex]) }}
+                        {{ t(MIHAN_TYPES[typeIndex]) }}
                     </span>
                     <span
                         v-if="matchedInType(list) > 0"
                         class="ml-auto inline-flex h-4 items-center rounded-xs bg-secondary/15 px-1 text-[0.625em] font-semibold text-secondary tabular-nums"
                     >
-                        {{ $t("home.mihanMatched", { count: matchedInType(list) }) }}
+                        {{ t("home.mihanMatched", { count: matchedInType(list) }) }}
                     </span>
                 </div>
                 <div class="flex flex-wrap gap-1">
@@ -132,7 +135,7 @@ onUnmounted(() => {
                                 : 'border-base-content/10 bg-base-100 text-base-content/65'
                         "
                     >
-                        {{ $t(mission) }}
+                        {{ t(mission) }}
                     </span>
                 </div>
             </div>
@@ -141,7 +144,7 @@ onUnmounted(() => {
         <!-- 状态条：下次刷新倒计时 + 过期提示 + 刷新 / 推送设置 -->
         <div class="mt-3 flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2">
             <Icon icon="ri:time-line" class="h-4 w-4 shrink-0 text-primary" />
-            <span class="text-xs whitespace-nowrap text-base-content/70">{{ $t("resizeableWindow.nextRefresh") }}</span>
+            <span class="text-xs whitespace-nowrap text-base-content/70">{{ t("resizeableWindow.nextRefresh") }}</span>
             <span class="font-orbitron text-sm font-semibold text-base-content tabular-nums">{{ timeStr(mihan) }}</span>
             <span
                 v-if="mihanEnableNotify"
@@ -151,21 +154,21 @@ onUnmounted(() => {
                     <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
                     <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
                 </span>
-                {{ $t("home.mihanWatching") }}
+                {{ t("home.mihanWatching") }}
             </span>
             <span
                 v-if="stale"
                 class="inline-flex items-center gap-1 rounded-xs bg-warning/15 px-1.5 py-0.5 text-[0.625em] font-medium text-warning"
             >
                 <Icon icon="ri:error-warning-line" class="h-3 w-3" />
-                {{ $t("home.mihanStale") }}
+                {{ t("home.mihanStale") }}
             </span>
             <button
                 type="button"
                 class="ml-auto inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-xs text-base-content/50 transition-colors duration-150 hover:bg-base-content/10 hover:text-base-content disabled:pointer-events-none disabled:opacity-40"
                 :disabled="refreshing"
-                :title="$t('home.mihanRefresh')"
-                :aria-label="$t('home.mihanRefresh')"
+                :title="t('home.mihanRefresh')"
+                :aria-label="t('home.mihanRefresh')"
                 @click="refreshData()"
             >
                 <Icon icon="ri:refresh-line" class="h-3.5 w-3.5" :class="{ 'animate-spin': refreshing }" />
@@ -174,8 +177,8 @@ onUnmounted(() => {
                 type="button"
                 class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-xs text-base-content/50 transition-colors duration-150 hover:bg-base-content/10 hover:text-base-content"
                 :class="{ 'bg-base-content/10 text-base-content': settingsOpen }"
-                :title="$t('resizeableWindow.monitorSettings')"
-                :aria-label="$t('resizeableWindow.monitorSettings')"
+                :title="t('resizeableWindow.monitorSettings')"
+                :aria-label="t('resizeableWindow.monitorSettings')"
                 @click="settingsOpen = !settingsOpen"
             >
                 <Icon icon="ri:list-check-2" class="h-3.5 w-3.5" />
@@ -187,11 +190,11 @@ onUnmounted(() => {
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <label class="flex cursor-pointer items-center gap-2 py-0">
                     <input v-model="mihanEnableNotify" type="checkbox" class="toggle toggle-sm toggle-primary rounded-xs" />
-                    <span class="text-xs text-base-content/80">{{ $t("resizeableWindow.enableNotify") }}</span>
+                    <span class="text-xs text-base-content/80">{{ t("resizeableWindow.enableNotify") }}</span>
                 </label>
                 <label v-if="mihanEnableNotify" class="flex cursor-pointer items-center gap-2 py-0">
                     <input v-model="mihanNotifyOnce" type="checkbox" class="toggle toggle-sm toggle-primary rounded-xs" />
-                    <span class="text-xs text-base-content/80">{{ $t("resizeableWindow.onlyOnce") }}</span>
+                    <span class="text-xs text-base-content/80">{{ t("resizeableWindow.onlyOnce") }}</span>
                 </label>
                 <button
                     type="button"
@@ -199,13 +202,13 @@ onUnmounted(() => {
                     @click="mihanNotify.showMihanNotification()"
                 >
                     <Icon icon="ri:notification-3-line" class="h-3 w-3" />
-                    {{ $t("common.test") }}
+                    {{ t("common.test") }}
                 </button>
             </div>
 
             <template v-if="mihanEnableNotify">
                 <div class="mt-3 border-t border-base-content/10 pt-3">
-                    <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ $t("home.mihanNotifyTypes") }}</div>
+                    <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ t("home.mihanNotifyTypes") }}</div>
                     <div class="flex flex-wrap gap-1.5">
                         <label
                             v-for="(type, val) in MIHAN_TYPES"
@@ -219,12 +222,12 @@ onUnmounted(() => {
                                 type="checkbox"
                                 class="checkbox checkbox-xs rounded-xs"
                             />
-                            {{ $t(type) }}
+                            {{ t(type) }}
                         </label>
                     </div>
                 </div>
                 <div class="mt-3">
-                    <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ $t("home.mihanNotifyMissions") }}</div>
+                    <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ t("home.mihanNotifyMissions") }}</div>
                     <div class="flex flex-wrap gap-1.5">
                         <label
                             v-for="mission in MIHAN_MISSIONS"
@@ -238,7 +241,7 @@ onUnmounted(() => {
                                 type="checkbox"
                                 class="checkbox checkbox-xs rounded-xs"
                             />
-                            {{ $t(mission) }}
+                            {{ t(mission) }}
                         </label>
                     </div>
                 </div>

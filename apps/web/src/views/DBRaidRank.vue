@@ -639,7 +639,7 @@ function onRankImgError(key: string): void {
                             "
                             @click="selectedDungeon = dungeon.DungeonId"
                         >
-                            {{ $t(getDungeonName(dungeon.DungeonId)) }} ({{
+                            {{ t(getDungeonName(dungeon.DungeonId)) }} ({{
                                 t("db-raid-rank.difficulty_label", { level: dungeon.DifficultyLevel })
                             }})
                         </button>
@@ -659,7 +659,7 @@ function onRankImgError(key: string): void {
                             "
                             @click="isFloorPreRaid = period.value"
                         >
-                            {{ period.value ? $t("分组赛") : $t("巅峰排名") }}
+                            {{ period.value ? t("分组赛") : t("巅峰排名") }}
                         </button>
                         <span class="text-[0.6875em] tabular-nums text-base-content/45">
                             {{ t("db-raid-rank.unlocked_up_to", { value: floorHighestUnlocked }) }}
@@ -672,21 +672,21 @@ function onRankImgError(key: string): void {
             <!-- 词缀说明：打分制取选中副本，爬塔制取选中楼层 -->
             <p v-if="!currentSeasonIsFloor" class="flex flex-wrap items-center gap-x-2 text-sm leading-relaxed text-base-content/70">
                 <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">BUFF</span>
-                {{ RaidDungeon[selectedDungeon]?.RaidBuffID.map(id => $t(RaidBuff[id].RaidBuffDes)).join("、") }}
+                {{ RaidDungeon[selectedDungeon]?.RaidBuffID.map(id => t(RaidBuff[id].RaidBuffDes)).join("、") }}
             </p>
             <p v-else class="flex flex-wrap items-center gap-x-2 text-sm leading-relaxed text-base-content/70">
                 <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">BUFF</span>
-                {{ currentFloorData?.RaidBuffID.map(id => $t(RaidBuff[id].RaidBuffDes)).join("、") }}
+                {{ currentFloorData?.RaidBuffID.map(id => t(RaidBuff[id].RaidBuffDes)).join("、") }}
             </p>
 
             <!-- 赛季时间线：活动开始 / 分组赛结束·巅峰赛开始 / 巅峰赛结束 / 活动结束（北京时间） -->
             <section v-if="seasonPeriod" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="TIMELINE" :title="$t('db-raid-rank.season_timeline')" />
+                <SectionHeader no-animate compact kicker="TIMELINE" :title="t('db-raid-rank.season_timeline')" />
                 <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.period_event_start") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("db-raid-rank.period_event_start") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                             formatRaidDateTime(seasonPeriod.eventStart)
                         }}</span>
@@ -694,7 +694,7 @@ function onRankImgError(key: string): void {
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.period_peak_start") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("db-raid-rank.period_peak_start") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                             formatRaidDateTime(seasonPeriod.peakStart)
                         }}</span>
@@ -702,7 +702,7 @@ function onRankImgError(key: string): void {
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.period_raid_end") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("db-raid-rank.period_raid_end") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                             formatRaidDateTime(seasonPeriod.raidEnd)
                         }}</span>
@@ -710,16 +710,16 @@ function onRankImgError(key: string): void {
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.period_event_end") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("db-raid-rank.period_event_end") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
                             formatRaidDateTime(seasonPeriod.eventEnd)
                         }}</span>
                     </div>
                 </div>
                 <p class="mt-1 text-[0.6875em] tabular-nums text-base-content/45">
-                    {{ $t("db-raid-rank.period_beijing") }}
+                    {{ t("db-raid-rank.period_beijing") }}
                 </p>
-                <p class="mt-1 text-[0.6875em] leading-relaxed text-base-content/55">{{ $t("db-raid-rank.settle_period_note") }}</p>
+                <p class="mt-1 text-[0.6875em] leading-relaxed text-base-content/55">{{ t("db-raid-rank.settle_period_note") }}</p>
             </section>
 
             <!-- 信息分页 -->
@@ -729,16 +729,16 @@ function onRankImgError(key: string): void {
             <div v-if="activeInfoTab === 'score' && !currentSeasonIsFloor" class="space-y-3">
                 <!-- 分数计算器 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="CALCULATOR" :title="$t('db-raid-rank.score_calc')" />
+                    <SectionHeader no-animate compact kicker="CALCULATOR" :title="t('db-raid-rank.score_calc')" />
                     <!-- 当前分数 -->
                     <div class="flex items-baseline gap-2">
-                        <span class="text-sm text-base-content/60">{{ $t("common.score") }}</span>
+                        <span class="text-sm text-base-content/60">{{ t("common.score") }}</span>
                         <span class="font-orbitron text-2xl font-bold text-primary">{{ currentScore }}</span>
                     </div>
                     <!-- 分数 / 剩余时间输入 -->
                     <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
                         <label class="block">
-                            <span class="mb-1 block text-sm font-medium text-base-content/80">{{ $t("common.score") }}</span>
+                            <span class="mb-1 block text-sm font-medium text-base-content/80">{{ t("common.score") }}</span>
                             <input
                                 :value="scoreInput"
                                 @input="handleScoreInput"
@@ -746,7 +746,7 @@ function onRankImgError(key: string): void {
                                 type="number"
                                 :min="minScore"
                                 :max="maxScore"
-                                :placeholder="$t('db-raid-rank.input_score')"
+                                :placeholder="t('db-raid-rank.input_score')"
                                 class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 font-orbitron text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 placeholder:font-sans focus:border-primary"
                             />
                             <span class="mt-1 block text-[0.6875em] tabular-nums text-base-content/45">{{
@@ -754,7 +754,7 @@ function onRankImgError(key: string): void {
                             }}</span>
                         </label>
                         <label class="block">
-                            <span class="mb-1 block text-sm font-medium text-base-content/80">{{ $t("db-raid-rank.remaining_time") }}</span>
+                            <span class="mb-1 block text-sm font-medium text-base-content/80">{{ t("db-raid-rank.remaining_time") }}</span>
                             <input
                                 :value="remainingTime"
                                 @input="handleRemainingTimeInput"
@@ -762,7 +762,7 @@ function onRankImgError(key: string): void {
                                 min="0"
                                 :max="maxAllowedTime"
                                 step="0.1"
-                                :placeholder="$t('db-raid-rank.input_remaining_time')"
+                                :placeholder="t('db-raid-rank.input_remaining_time')"
                                 class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 font-orbitron text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 placeholder:font-sans focus:border-primary"
                             />
                             <span class="mt-1 block text-[0.6875em] tabular-nums text-base-content/45">
@@ -785,10 +785,10 @@ function onRankImgError(key: string): void {
 
                 <!-- 公式说明 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="FORMULA" :title="$t('db-raid-rank.score_calc_desc')" />
+                    <SectionHeader no-animate compact kicker="FORMULA" :title="t('db-raid-rank.score_calc_desc')" />
                     <p class="text-sm leading-relaxed text-base-content/90">
-                        {{ $t("db-raid-rank.formula") }}
-                        <span class="ml-1 text-xs opacity-80">{{ $t("db-raid-rank.formula_note") }}</span>
+                        {{ t("db-raid-rank.formula") }}
+                        <span class="ml-1 text-xs opacity-80">{{ t("db-raid-rank.formula_note") }}</span>
                     </p>
                     <div class="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
                         <div
@@ -808,7 +808,7 @@ function onRankImgError(key: string): void {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.base_score") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("db-raid-rank.base_score") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                                 RaidDungeon[selectedDungeon]?.BaseRaidPoint ?? 0
                             }}</span>
@@ -816,7 +816,7 @@ function onRankImgError(key: string): void {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.bonus_full_time") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("db-raid-rank.bonus_full_time") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{ maxAllowedTime }}s</span>
                         </div>
                     </div>
@@ -824,18 +824,18 @@ function onRankImgError(key: string): void {
 
                 <!-- 奖励数量展示 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="REWARD" :title="$t('db-raid-rank.score_reward_calc')" />
+                    <SectionHeader no-animate compact kicker="REWARD" :title="t('db-raid-rank.score_reward_calc')" />
                     <p class="text-sm leading-relaxed text-base-content/90">
-                        {{ $t("db-raid-rank.per_1000_points") }} <b class="font-orbitron text-primary">1</b>
-                        {{ $t("db-raid-rank.rewards_max") }}
+                        {{ t("db-raid-rank.per_1000_points") }} <b class="font-orbitron text-primary">1</b>
+                        {{ t("db-raid-rank.rewards_max") }}
                         <b class="font-orbitron text-primary">{{ rewardConfig.maxTime ?? 0 }}</b>
-                        {{ $t("common.times") }}
+                        {{ t("common.times") }}
                     </p>
                     <div class="mt-3">
-                        <p class="text-sm font-medium text-base-content/80">{{ $t("db-raid-rank.current_rewards") }}</p>
+                        <p class="text-sm font-medium text-base-content/80">{{ t("db-raid-rank.current_rewards") }}</p>
                         <div class="mt-1 flex items-baseline gap-1">
                             <span class="font-orbitron text-lg font-bold text-primary">{{ currentRewardCount }}</span>
-                            <span class="text-sm text-base-content/55">{{ $t("common.times") }}</span>
+                            <span class="text-sm text-base-content/55">{{ t("common.times") }}</span>
                         </div>
 
                         <!-- 奖励组（内层小卡，只展示奖励内容） -->
@@ -851,7 +851,7 @@ function onRankImgError(key: string): void {
             <div v-if="activeInfoTab === 'floor' && currentSeasonIsFloor" class="space-y-3">
                 <!-- 爬塔进度：规则与模拟合一（状态行 + 跳层档位 + 操作提示） -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="SIMULATOR" :title="$t('db-raid-rank.jump_simulator')" />
+                    <SectionHeader no-animate compact kicker="SIMULATOR" :title="t('db-raid-rank.jump_simulator')" />
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <span class="font-orbitron text-xl font-bold text-primary">
                             {{ t("db-raid-rank.simulated_unlock_x", { value: floorHighestUnlocked }) }}
@@ -861,10 +861,10 @@ function onRankImgError(key: string): void {
                             class="btn btn-xs border-primary/50 text-primary hover:bg-primary hover:text-primary-content"
                             @click="gotoHighestUnlocked"
                         >
-                            {{ $t("db-raid-rank.goto_unlock") }}
+                            {{ t("db-raid-rank.goto_unlock") }}
                         </button>
                         <span class="text-[0.6875em] tabular-nums text-base-content/55">
-                            {{ $t("db-raid-rank.passed_floor") }}：{{
+                            {{ t("db-raid-rank.passed_floor") }}：{{
                                 floorPassed > 0 ? t("db-raid-rank.floor_name", { value: floorPassed }) : "–"
                             }}
                         </span>
@@ -874,7 +874,7 @@ function onRankImgError(key: string): void {
                             class="cursor-pointer rounded-xs border border-base-content/20 px-1.5 py-0.5 text-[0.6875em] text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                             @click="resetFloorProgress"
                         >
-                            {{ $t("db-raid-rank.reset_progress") }}
+                            {{ t("db-raid-rank.reset_progress") }}
                         </button>
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-1.5">
@@ -889,14 +889,14 @@ function onRankImgError(key: string): void {
                             ≥{{ tier.jumpTime }}s → +{{ tier.jumpFloor }}
                         </span>
                     </div>
-                    <p class="mt-2 text-[0.6875em] leading-relaxed text-base-content/55">{{ $t("db-raid-rank.progress_note") }}</p>
-                    <p class="mt-1 text-[0.6875em] leading-relaxed text-base-content/45">{{ $t("db-raid-rank.floor_no_time_note") }}</p>
+                    <p class="mt-2 text-[0.6875em] leading-relaxed text-base-content/55">{{ t("db-raid-rank.progress_note") }}</p>
+                    <p class="mt-1 text-[0.6875em] leading-relaxed text-base-content/45">{{ t("db-raid-rank.floor_no_time_note") }}</p>
                 </section>
 
                 <div class="grid grid-cols-1 items-start gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
                     <!-- 楼层列表 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm lg:sticky lg:top-3">
-                        <SectionHeader no-animate compact kicker="FLOORS" :title="$t('db-raid-rank.floor_list')" />
+                        <SectionHeader no-animate compact kicker="FLOORS" :title="t('db-raid-rank.floor_list')" />
                         <div ref="floorListBox">
                             <ScrollArea :style="{ height: `${floorListHeight}px` }">
                                 <div class="grid grid-cols-2 gap-1.5">
@@ -905,7 +905,7 @@ function onRankImgError(key: string): void {
                                         :key="item.FloorId"
                                         type="button"
                                         class="relative cursor-pointer rounded-xs border px-2 py-1.5 text-left transition-colors duration-150 active:scale-[0.97]"
-                                        :title="item.Floor > floorHighestUnlocked ? $t('db-raid-rank.locked_preview') : ''"
+                                        :title="item.Floor > floorHighestUnlocked ? t('db-raid-rank.locked_preview') : ''"
                                         :class="
                                 currentFloorData?.FloorId === item.FloorId
                                     ? 'border-primary bg-primary font-semibold text-primary-content'
@@ -923,20 +923,20 @@ function onRankImgError(key: string): void {
                                             v-if="item.Floor > floorHighestUnlocked"
                                             class="mt-1 inline-block rounded-xs bg-base-content/10 px-1 text-[0.625em] leading-4"
                                         >
-                                            {{ $t("db-raid-rank.locked") }}
+                                            {{ t("db-raid-rank.locked") }}
                                         </span>
                                         <span class="mt-1 flex flex-wrap gap-1">
                                             <span
                                                 v-if="isCurrentKeyFloor(item.Floor)"
                                                 class="rounded-xs bg-warning px-1 text-[0.625em] leading-4 text-warning-content"
                                             >
-                                                {{ $t("db-raid-rank.key_floor") }}
+                                                {{ t("db-raid-rank.key_floor") }}
                                             </span>
                                             <span
                                                 v-if="isCurrentBubbleFloor(item.Floor)"
                                                 class="rounded-xs bg-info px-1 text-[0.625em] leading-4 text-info-content"
                                             >
-                                                {{ $t("db-raid-rank.bubble_tip") }}
+                                                {{ t("db-raid-rank.bubble_tip") }}
                                             </span>
                                         </span>
                                     </button>
@@ -947,7 +947,7 @@ function onRankImgError(key: string): void {
                     <!-- 选中楼层详情（与列表同页分栏） -->
                     <div v-if="currentFloorData" class="min-w-0 space-y-3">
                         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                            <SectionHeader no-animate compact kicker="FLOOR" :title="$t('db-raid-rank.floor_detail')" />
+                            <SectionHeader no-animate compact kicker="FLOOR" :title="t('db-raid-rank.floor_detail')" />
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-orbitron text-2xl font-bold text-primary">
                                     {{ t("db-raid-rank.floor_name", { value: currentFloorData.Floor }) }}
@@ -956,20 +956,20 @@ function onRankImgError(key: string): void {
                                     v-if="isCurrentKeyFloor(currentFloorData.Floor)"
                                     class="rounded-xs bg-warning px-1.5 py-0.5 text-[0.625em] leading-4 text-warning-content"
                                 >
-                                    {{ $t("db-raid-rank.key_floor") }}
+                                    {{ t("db-raid-rank.key_floor") }}
                                 </span>
                             </div>
                             <p
                                 v-if="isCurrentFloorLocked"
                                 class="mt-2 rounded-xs border border-warning/40 bg-warning/10 p-2 text-sm leading-relaxed text-base-content/80"
                             >
-                                {{ $t("db-raid-rank.locked_preview") }}
+                                {{ t("db-raid-rank.locked_preview") }}
                             </p>
                             <div class="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
                                 <div
                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                                 >
-                                    <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.monster_level") }}</span>
+                                    <span class="text-xs text-base-content/60">{{ t("db-raid-rank.monster_level") }}</span>
                                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary"
                                         >Lv.{{ currentFloorData.MonsterLevel }}</span
                                     >
@@ -977,7 +977,7 @@ function onRankImgError(key: string): void {
                                 <div
                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                                 >
-                                    <span class="text-xs text-base-content/60">{{ $t("db-raid-rank.rec_level") }}</span>
+                                    <span class="text-xs text-base-content/60">{{ t("db-raid-rank.rec_level") }}</span>
                                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary"
                                         >Lv.{{ currentFloorData.RecLevel }}</span
                                     >
@@ -985,7 +985,7 @@ function onRankImgError(key: string): void {
                                 <div
                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                                 >
-                                    <span class="shrink-0 text-xs text-base-content/60">{{ $t("db-raid-rank.min_damage") }}</span>
+                                    <span class="shrink-0 text-xs text-base-content/60">{{ t("db-raid-rank.min_damage") }}</span>
                                     <span
                                         class="min-w-0 break-all text-right font-orbitron text-[0.8125em] font-semibold text-primary"
                                         >{{ currentFloorData.MinCompleteDamage }}</span
@@ -997,7 +997,7 @@ function onRankImgError(key: string): void {
                                 <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
                                     <label class="block w-36">
                                         <span class="mb-1 block text-sm font-medium text-base-content/80">{{
-                                            $t("db-raid-rank.pass_time")
+                                            t("db-raid-rank.pass_time")
                                         }}</span>
                                         <input
                                             :value="floorPassTime"
@@ -1012,11 +1012,11 @@ function onRankImgError(key: string): void {
                                     <button
                                         type="button"
                                         :disabled="isCurrentFloorLocked"
-                                        :title="isCurrentFloorLocked ? $t('db-raid-rank.locked_preview') : ''"
+                                        :title="isCurrentFloorLocked ? t('db-raid-rank.locked_preview') : ''"
                                         class="cursor-pointer rounded-xs border border-primary/50 px-2 py-1 text-xs text-primary transition-colors duration-150 hover:bg-primary hover:text-primary-content active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-primary"
                                         @click="settleCurrentFloor"
                                     >
-                                        {{ $t("db-raid-rank.settle_floor") }}
+                                        {{ t("db-raid-rank.settle_floor") }}
                                     </button>
                                     <span class="pb-1 text-[0.6875em] tabular-nums text-base-content/55">
                                         {{
@@ -1038,11 +1038,11 @@ function onRankImgError(key: string): void {
                             </div>
                             <div class="mt-3 space-y-3">
                                 <div>
-                                    <p class="mb-1 text-sm font-medium text-base-content/80">{{ $t("db-raid-rank.first_reward") }}</p>
+                                    <p class="mb-1 text-sm font-medium text-base-content/80">{{ t("db-raid-rank.first_reward") }}</p>
                                     <RewardItem v-if="currentFloorFirstReward" :reward="currentFloorFirstReward" />
                                 </div>
                                 <div>
-                                    <p class="mb-1 text-sm font-medium text-base-content/80">{{ $t("db-raid-rank.normal_reward") }}</p>
+                                    <p class="mb-1 text-sm font-medium text-base-content/80">{{ t("db-raid-rank.normal_reward") }}</p>
                                     <RewardItem v-if="currentFloorNormalReward" :reward="currentFloorNormalReward" />
                                 </div>
                             </div>
@@ -1058,7 +1058,7 @@ function onRankImgError(key: string): void {
                             />
                         </div>
                         <p v-else class="text-[0.6875em] text-base-content/45">
-                            {{ $t("db-raid-rank.dungeon_missing") }}
+                            {{ t("db-raid-rank.dungeon_missing") }}
                         </p>
                     </div>
                 </div>
@@ -1067,16 +1067,16 @@ function onRankImgError(key: string): void {
             <!-- 副本信息（打分制）：老赛季 RaidDungeon 逐日错开，先列本赛季副本开启时间 -->
             <div v-if="activeInfoTab === 'dungeon' && !currentSeasonIsFloor && currentDungeon" class="space-y-3">
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="SCHEDULE" :title="$t('db-raid-rank.season_dungeon_schedule')" />
+                    <SectionHeader no-animate compact kicker="SCHEDULE" :title="t('db-raid-rank.season_dungeon_schedule')" />
                     <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                         <div
                             v-for="dungeon in seasonDungeonsSorted"
                             :key="dungeon.DungeonId"
-                            :title="$t(getDungeonName(dungeon.DungeonId))"
+                            :title="t(getDungeonName(dungeon.DungeonId))"
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="min-w-0 truncate text-xs text-base-content/60"
-                                >{{ $t(getDungeonName(dungeon.DungeonId)) }} ·
+                                >{{ t(getDungeonName(dungeon.DungeonId)) }} ·
                                 {{ t("db-raid-rank.difficulty_label", { level: dungeon.DifficultyLevel }) }}</span
                             >
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">{{
@@ -1096,7 +1096,7 @@ function onRankImgError(key: string): void {
                     v-if="currentSeasonIsFloor"
                     class="rounded-xs border border-info/30 bg-info/5 p-2.5 text-sm leading-relaxed text-base-content/80"
                 >
-                    {{ $t("db-raid-rank.rank_floor_note") }}
+                    {{ t("db-raid-rank.rank_floor_note") }}
                 </p>
                 <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
                     <article
@@ -1138,7 +1138,7 @@ function onRankImgError(key: string): void {
                                 v-if="getTitleFrameId(item.reward)"
                                 class="h-16 w-full shrink-0"
                                 :title-frame-id="getTitleFrameId(item.reward)"
-                                :title="$t(item.reward.child?.[0].n || '')"
+                                :title="t(item.reward.child?.[0].n || '')"
                             />
                             <img
                                 v-else-if="!rankImgFailed.has(`${selectedSeason}_${item.rank}`)"
@@ -1148,7 +1148,7 @@ function onRankImgError(key: string): void {
                                 @error="onRankImgError(`${selectedSeason}_${item.rank}`)"
                             />
                             <div v-if="!getTitleFrameId(item.reward)" class="absolute inset-0 flex items-center justify-center">
-                                <p class="text-sm font-bold text-white">{{ $t(item.reward.child?.[0].n || "") }}</p>
+                                <p class="text-sm font-bold text-white">{{ t(item.reward.child?.[0].n || "") }}</p>
                             </div>
                         </div>
                         <!-- 奖励明细（内层小卡） -->

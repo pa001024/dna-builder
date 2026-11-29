@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
+
+const { t } = useTranslation()
 
 /**
  * 覆盖率编辑控件——按钮展示当前覆盖率百分比，点击弹出「预设 + 步进 + 手输」弹窗。
@@ -69,7 +72,7 @@ const commitPercent = () => {
     <button
         type="button"
         class="btn btn-ghost btn-xs gap-1 border border-base-content/10"
-        :title="hint || title || $t('char-build.coverage')"
+        :title="hint || title || t('char-build.coverage')"
         @click.stop="coverageOpen = true"
     >
         <Icon icon="ri:percent-line" class="size-3" />
@@ -85,7 +88,7 @@ const commitPercent = () => {
                     <div class="flex flex-col">
                         <span class="font-mono text-[0.625em] tracking-[0.2em] text-primary/70 uppercase">COVERAGE</span>
                         <DialogTitle class="text-sm font-semibold text-base-content">
-                            {{ title || $t("char-build.coverage") }}
+                            {{ title || t("char-build.coverage") }}
                         </DialogTitle>
                     </div>
                     <DialogClose
@@ -117,7 +120,7 @@ const commitPercent = () => {
                     <button
                         type="button"
                         class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-sm leading-none text-base-content/60 transition-colors duration-150 active:scale-[0.97] hover:border-primary/50 hover:text-primary"
-                        :aria-label="$t('coverage-dialog.coverage_minus')"
+                        :aria-label="t('coverage-dialog.coverage_minus')"
                         @click="stepCoverage(-1)"
                     >
                         −
@@ -128,7 +131,7 @@ const commitPercent = () => {
                             type="text"
                             inputmode="numeric"
                             class="w-10 bg-transparent text-center font-orbitron text-[0.8125em] font-semibold text-primary outline-none"
-                            :aria-label="$t('coverage-dialog.coverage_percent')"
+                            :aria-label="t('coverage-dialog.coverage_percent')"
                             @blur="commitPercent"
                             @keydown.enter.prevent="commitPercent"
                         />
@@ -137,7 +140,7 @@ const commitPercent = () => {
                     <button
                         type="button"
                         class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-sm leading-none text-base-content/60 transition-colors duration-150 active:scale-[0.97] hover:border-primary/50 hover:text-primary"
-                        :aria-label="$t('coverage-dialog.coverage_plus')"
+                        :aria-label="t('coverage-dialog.coverage_plus')"
                         @click="stepCoverage(1)"
                     >
                         +

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import CardEntityPickerDialog from "@/components/CardEntityPickerDialog.vue"
 import { charMap, LeveledCharHelper } from "@/data"
@@ -20,6 +20,8 @@ import BaseNode from "./BaseNode.vue"
 import NodePortRow from "./NodePortRow.vue"
 import NumberRowInput from "./NumberRowInput.vue"
 import TraceSideEditor from "./TraceSideEditor.vue"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     id: string
@@ -213,7 +215,7 @@ const outputPort = computed(() => ports.value.outputs[0])
                 </div>
                 <div class="min-w-0 flex-1">
                     <div class="truncate text-sm font-semibold" :class="charName ? 'text-base-content' : 'text-base-content/40'">
-                        {{ charName ? $t(charName) : $t("char-build.select_character") }}
+                        {{ charName ? t(charName) : t("char-build.select_character") }}
                     </div>
                     <div class="mt-1 flex items-center gap-1 text-[0.625em] text-base-content/45">
                         <span v-if="charAccent" class="size-1.5 shrink-0" :style="{ backgroundColor: charAccent }" />
@@ -226,7 +228,7 @@ const outputPort = computed(() => ports.value.outputs[0])
             <template v-if="!focusMode">
                 <NumberRowInput
                     v-model="charLevel"
-                    :label="$t('char-build.level')"
+                    :label="t('char-build.level')"
                     handle-id="charLevel"
                     :min="1"
                     :max="80"
@@ -236,7 +238,7 @@ const outputPort = computed(() => ports.value.outputs[0])
                 />
                 <div class="flex h-6 items-center gap-1.5">
                     <span class="w-16 shrink-0 truncate text-[0.625em] leading-none text-base-content/45">
-                        {{ $t("weapon-detail.extraMastery") }}
+                        {{ t("weapon-detail.extraMastery") }}
                     </span>
                     <Select
                         v-model="extraMastery"
@@ -252,7 +254,7 @@ const outputPort = computed(() => ports.value.outputs[0])
                 </div>
 
                 <div class="space-y-0.5">
-                    <div class="text-[0.625em] text-base-content/45">{{ $t("char-build.skill_level") }}</div>
+                    <div class="text-[0.625em] text-base-content/45">{{ t("char-build.skill_level") }}</div>
                     <NumberRowInput
                         v-model="skillE"
                         label="E"
@@ -275,7 +277,7 @@ const outputPort = computed(() => ports.value.outputs[0])
                     />
                     <NumberRowInput
                         v-model="skillPassive"
-                        :label="$t('被动')"
+                        :label="t('被动')"
                         handle-id="skillPassive"
                         :min="CHAR_SKILL_LEVEL_MIN"
                         :max="SKILL_LEVEL_UI_MAX"
@@ -287,7 +289,7 @@ const outputPort = computed(() => ports.value.outputs[0])
 
                 <div class="grid grid-cols-2 gap-x-2 gap-y-1.5">
                     <label class="block min-w-0">
-                        <span class="mb-0.5 block text-[0.625em] text-base-content/45">{{ $t("char-build.hp_percent") }}</span>
+                        <span class="mb-0.5 block text-[0.625em] text-base-content/45">{{ t("char-build.hp_percent") }}</span>
                         <Select v-model="hpPercent" :class="UNDERLINE_SELECT">
                             <SelectItem
                                 v-for="hp in [
@@ -304,7 +306,7 @@ const outputPort = computed(() => ports.value.outputs[0])
                         </Select>
                     </label>
                     <label class="block min-w-0">
-                        <span class="mb-0.5 block text-[0.625em] text-base-content/45">{{ $t("char-build.resonance_gain") }}</span>
+                        <span class="mb-0.5 block text-[0.625em] text-base-content/45">{{ t("char-build.resonance_gain") }}</span>
                         <Select v-model="resonanceGain" :class="UNDERLINE_SELECT">
                             <SelectItem v-for="rg in [0, 0.5, 1, 1.5, 2, 2.5, 3]" :key="rg" :value="rg">{{ rg * 100 }}%</SelectItem>
                         </Select>

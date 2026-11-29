@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, useAttrs, watch } from "vue"
 import Icon from "./Icon.vue"
+
+const { t } = useTranslation()
 
 defineOptions({ inheritAttrs: false })
 
@@ -127,7 +130,7 @@ const handleMaxInput = (event: Event) => {
                 >
                     <div class="p-4">
                         <div class="flex justify-between items-center mb-4">
-                            <h3 class="text-lg font-semibold">{{ $t("common.select_level_range") }}</h3>
+                            <h3 class="text-lg font-semibold">{{ t("common.select_level_range") }}</h3>
                             <button type="button" @click="open = false" class="text-base-content/70 hover:text-base-content">
                                 <Icon icon="radix-icons:cross2" class="w-5 h-5" />
                             </button>
@@ -163,14 +166,14 @@ const handleMaxInput = (event: Event) => {
                                 @click="cancelSelection"
                                 class="flex-1 rounded-xs border border-base-content/20 px-3 py-1.5 text-sm text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary"
                             >
-                                {{ $t("取消") }}
+                                {{ t("取消") }}
                             </button>
                             <button
                                 type="button"
                                 @click="confirmSelection"
                                 class="flex-1 rounded-xs border border-primary bg-primary px-3 py-1.5 text-sm font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90"
                             >
-                                {{ $t("common.confirm") }}
+                                {{ t("common.confirm") }}
                             </button>
                         </div>
                     </div>
@@ -182,7 +185,7 @@ const handleMaxInput = (event: Event) => {
                 >
                     <div class="p-6">
                         <div class="flex justify-between items-center mb-4">
-                            <h3 class="text-lg font-semibold">{{ $t("common.select_level_range") }}</h3>
+                            <h3 class="text-lg font-semibold">{{ t("common.select_level_range") }}</h3>
                             <button type="button" @click="open = false" class="text-base-content/70 hover:text-base-content">
                                 <Icon icon="radix-icons:cross2" class="w-6 h-6" />
                             </button>
@@ -217,7 +220,7 @@ const handleMaxInput = (event: Event) => {
                             @click="confirmSelection"
                             class="w-full rounded-xs border border-primary bg-primary px-3 py-3 text-sm font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90"
                         >
-                            {{ $t("common.confirm") }}
+                            {{ t("common.confirm") }}
                         </button>
                     </div>
                 </div>

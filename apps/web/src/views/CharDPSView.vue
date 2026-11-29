@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { type DPS, dpsListQuery } from "@/api/graphql"
 import { charMap } from "@/data"
 import { formatDateTime } from "@/utils/time"
+
+const { t } = useTranslation()
 
 // 状态管理
 const searchQuery = ref("")
@@ -108,7 +111,7 @@ const filterDPSList = (dpsList: DPS[]) => {
 <template>
     <div class="char-dps-view">
         <div class="container mx-auto px-4 py-6">
-            <h1 class="text-3xl font-bold mb-6 text-center">{{ $t("dps-view.rankTitle") }}</h1>
+            <h1 class="text-3xl font-bold mb-6 text-center">{{ t("dps-view.rankTitle") }}</h1>
 
             <!-- 筛选和搜索区域 -->
             <div class="bg-white rounded-lg shadow-md p-4 mb-6">
@@ -117,7 +120,7 @@ const filterDPSList = (dpsList: DPS[]) => {
                         <input
                             v-model="searchQuery"
                             type="text"
-                            :placeholder="$t('dps-view.searchPlaceholder')"
+                            :placeholder="t('dps-view.searchPlaceholder')"
                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         />
                     </div>
@@ -126,8 +129,8 @@ const filterDPSList = (dpsList: DPS[]) => {
                             v-model="sortBy"
                             class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
-                            <SelectItem value="dpsValue">{{ $t("dps-view.sortByDpsValue") }}</SelectItem>
-                            <SelectItem value="createdAt">{{ $t("dps-view.sortByCreatedAt") }}</SelectItem>
+                            <SelectItem value="dpsValue">{{ t("dps-view.sortByDpsValue") }}</SelectItem>
+                            <SelectItem value="createdAt">{{ t("dps-view.sortByCreatedAt") }}</SelectItem>
                         </Select>
                     </div>
                 </div>
@@ -138,7 +141,7 @@ const filterDPSList = (dpsList: DPS[]) => {
                 <!-- Tier List -->
                 <div class="lg:col-span-1">
                     <div class="bg-white rounded-lg shadow-md p-4">
-                        <h2 class="text-xl font-bold mb-4">{{ $t("dps-view.tierList") }}</h2>
+                        <h2 class="text-xl font-bold mb-4">{{ t("dps-view.tierList") }}</h2>
                         <div class="space-y-2">
                             <div
                                 v-for="tier in tiers"
@@ -150,7 +153,7 @@ const filterDPSList = (dpsList: DPS[]) => {
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold">{{ tier.level }} Tier</span>
                                     <span class="bg-white text-gray-800 px-2 py-1 rounded-full text-sm">{{
-                                        $t("dps-view.tierCount", { count: tier.count })
+                                        t("dps-view.tierCount", { count: tier.count })
                                     }}</span>
                                 </div>
                                 <div class="text-sm text-white mt-1">{{ tier.range }}</div>
@@ -161,7 +164,7 @@ const filterDPSList = (dpsList: DPS[]) => {
 
                 <div class="lg:col-span-2">
                     <div class="bg-white rounded-lg shadow-md p-4">
-                        <h2 class="text-xl font-bold mb-4">{{ $t("dps-view.rankList") }}</h2>
+                        <h2 class="text-xl font-bold mb-4">{{ t("dps-view.rankList") }}</h2>
 
                         <GQAutoPage
                             v-slot="{ data: dpsList }"
@@ -203,13 +206,13 @@ const filterDPSList = (dpsList: DPS[]) => {
                                     <!-- 详细信息 -->
                                     <div class="mt-3 text-sm">
                                         <div v-if="dpsItem.buildId" class="mb-1">
-                                            <span class="font-semibold">{{ $t("dps-view.buildId") }}:</span> {{ dpsItem.buildId }}
+                                            <span class="font-semibold">{{ t("dps-view.buildId") }}:</span> {{ dpsItem.buildId }}
                                         </div>
                                         <div v-if="dpsItem.timelineId" class="mb-1">
-                                            <span class="font-semibold">{{ $t("dps-view.timelineId") }}:</span> {{ dpsItem.timelineId }}
+                                            <span class="font-semibold">{{ t("dps-view.timelineId") }}:</span> {{ dpsItem.timelineId }}
                                         </div>
                                         <div v-if="dpsItem.details" class="mt-2 p-2 bg-gray-50 rounded">
-                                            <span class="font-semibold">{{ $t("dps-view.details") }}:</span>
+                                            <span class="font-semibold">{{ t("dps-view.details") }}:</span>
                                             <p class="mt-1">{{ dpsItem.details }}</p>
                                         </div>
                                     </div>
@@ -218,7 +221,7 @@ const filterDPSList = (dpsList: DPS[]) => {
 
                             <!-- 无数据状态 -->
                             <div v-else class="text-center py-10 text-gray-500">
-                                <p>{{ $t("dps-view.empty") }}</p>
+                                <p>{{ t("dps-view.empty") }}</p>
                             </div>
                         </GQAutoPage>
                     </div>

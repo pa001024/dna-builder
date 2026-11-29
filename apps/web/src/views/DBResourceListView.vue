@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useSearchParam } from "@/composables/useSearchParam"
 import { resourceData } from "@/data/d/resource.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 /** 资源卡片高度的估算下界（px）：实测自然高度 130.5，首帧后由 VirtualList 按实测值校正。 */
 const RESOURCE_CARD_HEIGHT = 130
@@ -54,7 +57,7 @@ function closeSelectedResource(): void {
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('resource.searchPlaceholder')"
+                            :placeholder="t('resource.searchPlaceholder')"
                             :count="filteredResources.length"
                         />
                     </div>
@@ -101,10 +104,10 @@ function closeSelectedResource(): void {
                                         class="truncate text-sm font-medium transition-colors duration-200 group-hover:text-primary"
                                         :class="{ 'text-primary': selectedResourceId === resource.id }"
                                     >
-                                        {{ $t(resource.name) }}
+                                        {{ t(resource.name) }}
                                     </div>
                                     <div class="mt-1 text-[0.6875em] tabular-nums text-base-content/45">
-                                        {{ $t("resource.id") }}: {{ resource.id }}
+                                        {{ t("resource.id") }}: {{ resource.id }}
                                     </div>
                                 </div>
                             </div>
@@ -114,9 +117,9 @@ function closeSelectedResource(): void {
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredResources.length }}</b>
-                            {{ $t("db-resource-list.resource_count") }}
+                            {{ t("db-resource-list.resource_count") }}
                         </p>
                     </div>
                 </div>

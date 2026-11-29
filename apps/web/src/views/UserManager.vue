@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import i18next from "i18next"
+import { useTranslation } from "i18next-vue"
 import { onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { env } from "@/env"
 import type { DNAUser } from "@/store/db"
@@ -7,6 +8,8 @@ import { useSettingStore } from "@/store/setting"
 import { useUIStore } from "@/store/ui"
 import { copyText } from "@/util"
 import { formatDateTime, formatRelativeTime } from "@/utils/time"
+
+const { t } = useTranslation()
 
 const ui = useUIStore()
 const setting = useSettingStore()
@@ -172,20 +175,20 @@ onBeforeUnmount(() => {
         >
             <div class="flex items-center gap-2.5 text-warning">
                 <Icon icon="ri:error-warning-line" class="size-8" />
-                <span class="text-sm font-semibold tracking-wide">{{ $t("user-manager.web_unavailable") }}</span>
+                <span class="text-sm font-semibold tracking-wide">{{ t("user-manager.web_unavailable") }}</span>
             </div>
             <a
                 href="https://api.dna-builder.cn/api/download"
                 class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xs border border-primary bg-primary px-5 text-sm font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 active:scale-[0.97]"
             >
                 <Icon icon="ri:download-2-line" class="size-4" />
-                {{ $t("user-manager.download_app") }}
+                {{ t("user-manager.download_app") }}
             </a>
         </div>
 
         <!-- 页面标题行：kicker + hairline（子页面不做大标题 header） -->
         <div class="flex-none border-b border-base-content/15 px-4 pt-3 pb-3 stagger-rise">
-            <SectionHeader no-animate compact kicker="ACCOUNTS" :title="$t('user-manager.account_management')">
+            <SectionHeader no-animate compact kicker="ACCOUNTS" :title="t('user-manager.account_management')">
                 <template #trailing>
                     <div class="flex items-center gap-1.5">
                         <!-- 添加账号按钮 -->
@@ -195,10 +198,10 @@ onBeforeUnmount(() => {
                             @click="isAddIframeOpen = true"
                         >
                             <Icon icon="ri:add-line" class="size-3.5" />
-                            {{ $t("user-manager.add_account") }}
+                            {{ t("user-manager.add_account") }}
                         </button>
                         <!-- 通过JSON添加账号 -->
-                        <Tooltip :tooltip="$t('user-manager.add_account_tip')" side="bottom">
+                        <Tooltip :tooltip="t('user-manager.add_account_tip')" side="bottom">
                             <button
                                 type="button"
                                 class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary active:scale-[0.97]"
@@ -293,7 +296,7 @@ onBeforeUnmount(() => {
                                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                                         <!-- 上次续期/登录：登录即续期，用 time util 显示为相对时间 -->
                                         <span :title="formatLastAuthFull(user)">
-                                            {{ $t("user-manager.last_auth") }}：{{ formatLastAuth(user) || $t("user-manager.last_auth_never") }}
+                                            {{ t("user-manager.last_auth") }}：{{ formatLastAuth(user) || t("user-manager.last_auth_never") }}
                                         </span>
                                     </div>
                                 </div>
@@ -315,7 +318,7 @@ onBeforeUnmount(() => {
                                         {{ user.id === setting.dnaUserId ? "当前" : "使用" }}
                                     </button>
                                     <!-- 手动续期按钮 -->
-                                    <Tooltip :tooltip="$t('user-manager.renew')" side="bottom">
+                                    <Tooltip :tooltip="t('user-manager.renew')" side="bottom">
                                         <button
                                             type="button"
                                             class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
@@ -388,7 +391,7 @@ onBeforeUnmount(() => {
                             class="inline-flex h-8 w-full cursor-pointer items-center justify-center rounded-xs border border-primary bg-primary text-sm font-semibold text-primary-content transition-opacity duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
                             :disabled="!jsonInput.length"
                         >
-                            {{ $t("user-manager.add_account") }}
+                            {{ t("user-manager.add_account") }}
                         </button>
 
                         <!-- 辅助信息 -->

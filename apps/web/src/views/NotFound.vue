@@ -1,4 +1,11 @@
-<script lang="ts" setup></script>
+import { useTranslation } from "i18next-vue"
+
+const { t } = useTranslation()
+<script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
+
+const { t } = useTranslation()
+</script>
 
 <template>
     <div class="h-full flex flex-col items-center justify-center min-h-96">
@@ -12,12 +19,12 @@
             <h1 class="text-6xl sm:text-8xl font-bold text-primary">404</h1>
 
             <!-- 错误描述 -->
-            <p class="text-xl sm:text-2xl text-gray-500">{{ $t("notfound.title") }}</p>
+            <p class="text-xl sm:text-2xl text-gray-500">{{ t("notfound.title") }}</p>
 
             <!-- 返回首页按钮 -->
             <RouterLink to="/" class="btn btn-primary btn-lg">
                 <Icon icon="ri:home-line" class="w-6 h-6" />
-                <span>{{ $t("notfound.back_home") }}</span>
+                <span>{{ t("notfound.back_home") }}</span>
             </RouterLink>
         </div>
     </div>

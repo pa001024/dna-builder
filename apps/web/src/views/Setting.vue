@@ -1314,7 +1314,7 @@ onUnmounted(() => {
     <ScrollSpyLayout ref="scrollLayoutRef" :items="settingNavItems" nav-kicker="SETTINGS" :nav-description="t('setting.desc')">
         <div class="mx-auto flex max-w-2xl flex-col gap-4 p-4">
             <section data-scroll-section="appearance" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('setting.appearance')" />
+                <SectionHeader no-animate compact :title="t('setting.appearance')" />
                 <div
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                 >
@@ -1323,24 +1323,24 @@ onUnmounted(() => {
                             v-if="env.isApp"
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="label-text">{{ $t("setting.theme") }}</span>
+                            <span class="label-text">{{ t("setting.theme") }}</span>
                             <Select
                                 v-model="setting.theme"
                                 class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
-                                <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ $t("setting.lightTheme") }}</SelectLabel>
+                                <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ t("setting.lightTheme") }}</SelectLabel>
                                 <SelectGroup>
                                     <SelectItem v-for="th in lightThemes" :key="th" :value="th">{{ capitalize(th) }}</SelectItem>
                                 </SelectGroup>
                                 <SelectSeparator />
-                                <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ $t("setting.darkTheme") }}</SelectLabel>
+                                <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ t("setting.darkTheme") }}</SelectLabel>
                                 <SelectGroup>
                                     <SelectItem v-for="th in darkThemes" :key="th" :value="th">{{ capitalize(th) }}</SelectItem>
                                 </SelectGroup>
                                 <SelectSeparator />
-                                <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ $t("setting.customTheme") }}</SelectLabel>
+                                <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ t("setting.customTheme") }}</SelectLabel>
                                 <SelectGroup>
-                                    <SelectItem value="custom">{{ $t("setting.customThemeOption") }}</SelectItem>
+                                    <SelectItem value="custom">{{ t("setting.customThemeOption") }}</SelectItem>
                                 </SelectGroup>
                             </Select>
                         </div>
@@ -1350,8 +1350,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.windowTrasnparent") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.windowTrasnparentTip") }}</div>
+                                {{ t("setting.windowTrasnparent") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.windowTrasnparentTip") }}</div>
                             </span>
                             <input v-model="setting.windowTrasnparent" type="checkbox" class="toggle toggle-secondary" />
                         </div>
@@ -1360,8 +1360,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.customBackground") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.customBackgroundTip") }}</div>
+                                {{ t("setting.customBackground") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.customBackgroundTip") }}</div>
                             </span>
                             <div class="flex shrink-0 items-center gap-2">
                                 <!-- 预览图：hover 显示「更换」覆盖层，点击触发文件选择，替代独立更换按钮 -->
@@ -1373,19 +1373,19 @@ onUnmounted(() => {
                                 >
                                     <img
                                         :src="setting.customWallpaper"
-                                        :alt="$t('setting.customBackgroundPreview')"
+                                        :alt="t('setting.customBackgroundPreview')"
                                         class="h-full w-full object-cover"
                                     />
                                     <span
                                         class="absolute inset-0 flex items-center justify-center bg-base-content/55 text-[0.6875em] font-medium text-base-100 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
                                         >{{
-                                            $t("setting.replaceBackground")
+                                            t("setting.replaceBackground")
                                         }}</span
                                     >
                                 </button>
-                                <button v-else class="btn btn-sm" @click="pickWallpaper">{{ $t("setting.uploadBackground") }}</button>
+                                <button v-else class="btn btn-sm" @click="pickWallpaper">{{ t("setting.uploadBackground") }}</button>
                                 <button v-if="setting.customWallpaper" class="btn btn-sm btn-error" @click="clearWallpaper">
-                                    {{ $t("setting.clearBackground") }}
+                                    {{ t("setting.clearBackground") }}
                                 </button>
                             </div>
                         </div>
@@ -1396,8 +1396,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.backgroundOpacity") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.backgroundOpacityTip") }}</div>
+                                {{ t("setting.backgroundOpacity") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.backgroundOpacityTip") }}</div>
                             </span>
                             <div class="flex shrink-0 items-center gap-2">
                                 <input
@@ -1418,8 +1418,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.backgroundBlur") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.backgroundBlurTip") }}</div>
+                                {{ t("setting.backgroundBlur") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.backgroundBlurTip") }}</div>
                             </span>
                             <div class="flex shrink-0 items-center gap-2">
                                 <input
@@ -1439,8 +1439,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.customFont") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.customFontTip") }}</div>
+                                {{ t("setting.customFont") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.customFontTip") }}</div>
                             </span>
                             <div class="flex shrink-0 items-center gap-2">
                                 <Select
@@ -1448,9 +1448,9 @@ onUnmounted(() => {
                                     class="w-44 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :placeholder="'默认字体'"
                                 >
-                                    <SelectItem :value="FONT_DEFAULT_VALUE">{{ $t("setting.defaultFont") }}</SelectItem>
+                                    <SelectItem :value="FONT_DEFAULT_VALUE">{{ t("setting.defaultFont") }}</SelectItem>
                                     <SelectSeparator />
-                                    <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ $t("setting.systemFont") }}</SelectLabel>
+                                    <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ t("setting.systemFont") }}</SelectLabel>
                                     <SelectGroup>
                                         <template v-if="setting.systemFonts.length">
                                             <SelectItem
@@ -1485,7 +1485,7 @@ onUnmounted(() => {
                                     <span v-if="setting.systemFontsLoading" class="loading loading-spinner loading-xs" />
                                     <Icon v-else icon="ri:refresh-line" class="size-4" />
                                 </button>
-                                <button class="btn btn-sm" @click="pickFontFile">{{ $t("setting.uploadBackground") }}</button>
+                                <button class="btn btn-sm" @click="pickFontFile">{{ t("setting.uploadBackground") }}</button>
                                 <button v-if="isCustomFontSelected" class="btn btn-sm btn-error" @click="deleteSelectedCustomFont">
                                     删除
                                 </button>
@@ -1494,7 +1494,7 @@ onUnmounted(() => {
                                     class="btn btn-sm"
                                     @click="selectedFontFamily = FONT_DEFAULT_VALUE"
                                 >
-                                    {{ $t("setting.clearBackground") }}
+                                    {{ t("setting.clearBackground") }}
                                 </button>
                             </div>
                         </div>
@@ -1504,8 +1504,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.launchAtStartup") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.launchAtStartupTip") }}</div>
+                                {{ t("setting.launchAtStartup") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.launchAtStartupTip") }}</div>
                             </span>
                             <input
                                 :checked="setting.launchAtStartup"
@@ -1520,27 +1520,27 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.closeBehavior") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.closeBehaviorTip") }}</div>
+                                {{ t("setting.closeBehavior") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.closeBehaviorTip") }}</div>
                             </span>
                             <Select
                                 v-model="setting.closeAction"
                                 class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
-                                <SelectItem value="ask">{{ $t("setting.closeAsk") }}</SelectItem>
-                                <SelectItem value="minimize">{{ $t("setting.closeMinimize") }}</SelectItem>
-                                <SelectItem value="exit">{{ $t("setting.closeExit") }}</SelectItem>
+                                <SelectItem value="ask">{{ t("setting.closeAsk") }}</SelectItem>
+                                <SelectItem value="minimize">{{ t("setting.closeMinimize") }}</SelectItem>
+                                <SelectItem value="exit">{{ t("setting.closeExit") }}</SelectItem>
                             </Select>
                         </div>
                         <div
                             v-if="env.isApp"
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="label-text">{{ $t("setting.winMaterial") }}</span>
+                            <span class="label-text">{{ t("setting.winMaterial") }}</span>
                             <Select
                                 v-model="setting.winMaterial"
                                 class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                                :placeholder="$t('setting.winMaterial')"
+                                :placeholder="t('setting.winMaterial')"
                             >
                                 <SelectItem v-for="th in MATERIALS" :key="th" :value="th">{{ th }}</SelectItem>
                             </Select>
@@ -1548,11 +1548,11 @@ onUnmounted(() => {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="label-text">{{ $t("setting.lang") }}</span>
+                            <span class="label-text">{{ t("setting.lang") }}</span>
                             <Select
                                 v-model="setting.lang"
                                 class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                                :placeholder="$t('setting.lang')"
+                                :placeholder="t('setting.lang')"
                                 @update:model-value="setting.setLang($event)"
                             >
                                 <SelectItem v-for="lang in i18nLanguages" :key="lang.code" :value="lang.code">{{ lang.name }}</SelectItem>
@@ -1561,7 +1561,7 @@ onUnmounted(() => {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="label-text">{{ $t("setting.uiScale") }}</span>
+                            <span class="label-text">{{ t("setting.uiScale") }}</span>
                             <div class="min-w-56">
                                 <input
                                     :value="setting.uiScale"
@@ -1591,8 +1591,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.safeMode") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.safeModeHint") }}</div>
+                                {{ t("setting.safeMode") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.safeModeHint") }}</div>
                             </span>
                             <input
                                 :checked="setting.safeMode"
@@ -1605,7 +1605,7 @@ onUnmounted(() => {
                             v-if="env.isApp && !setting.safeMode"
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="label-text"> {{ $t("setting.initScriptHotkeysAtStartup") }} </span>
+                            <span class="label-text"> {{ t("setting.initScriptHotkeysAtStartup") }} </span>
                             <input v-model="setting.initScriptHotkeysAtStartup" type="checkbox" class="toggle toggle-secondary" />
                         </div>
                         <div
@@ -1622,19 +1622,19 @@ onUnmounted(() => {
             </section>
 
             <section data-scroll-section="sidebar" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('setting.sidebar')" />
+                <SectionHeader no-animate compact :title="t('setting.sidebar')" />
                 <div
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     :style="{ animationDelay: '0.02s' }"
                 >
                     <div class="flex flex-col gap-2">
-                        <div class="text-xs text-base-content/50 px-0.5">{{ $t("setting.sidebarTip") }}</div>
+                        <div class="text-xs text-base-content/50 px-0.5">{{ t("setting.sidebarTip") }}</div>
                         <div class="flex items-center justify-between gap-2 px-0.5">
                             <span class="text-xs font-medium text-base-content/70"
-                                >{{ $t("setting.sidebarItems") }} · {{ sidebarLayoutEntries.length }}</span
+                                >{{ t("setting.sidebarItems") }} · {{ sidebarLayoutEntries.length }}</span
                             >
                             <button v-if="ui.isSidebarLayoutCustomized" class="btn btn-ghost btn-xs" @click="ui.resetSidebarLayout()">
-                                {{ $t("setting.sidebarReset") }}
+                                {{ t("setting.sidebarReset") }}
                             </button>
                         </div>
                         <div
@@ -1645,9 +1645,9 @@ onUnmounted(() => {
                         >
                             <span class="flex min-w-0 items-center gap-2">
                                 <Icon v-if="item.icon" :icon="item.icon" class="size-4 shrink-0 text-primary" />
-                                <span class="truncate text-sm font-medium">{{ $t(`${item.name}.title`) }}</span>
+                                <span class="truncate text-sm font-medium">{{ t(`${item.name}.title`) }}</span>
                                 <span v-if="isSidebarLocked(item)" class="badge badge-ghost badge-sm shrink-0">{{
-                                    $t("setting.sidebarLocked")
+                                    t("setting.sidebarLocked")
                                 }}</span>
                             </span>
                             <span class="flex shrink-0 items-center gap-1">
@@ -1676,7 +1676,7 @@ onUnmounted(() => {
                                 </button>
                             </span>
                         </div>
-                        <div class="mt-1 px-0.5 text-xs font-medium text-base-content/70">{{ $t("setting.sidebarAvailable") }}</div>
+                        <div class="mt-1 px-0.5 text-xs font-medium text-base-content/70">{{ t("setting.sidebarAvailable") }}</div>
                         <div
                             v-for="item in sidebarCandidateEntries"
                             :key="item.path"
@@ -1685,8 +1685,8 @@ onUnmounted(() => {
                             <span class="flex min-w-0 items-center gap-2">
                                 <Icon v-if="item.icon" :icon="item.icon" class="size-4 shrink-0 text-base-content/60" />
                                 <span class="min-w-0">
-                                    <span class="block truncate text-sm">{{ $t(`${item.name}.title`) }}</span>
-                                    <span class="block truncate text-[0.6875em] text-base-content/50">{{ $t(`${item.name}.desc`) }}</span>
+                                    <span class="block truncate text-sm">{{ t(`${item.name}.title`) }}</span>
+                                    <span class="block truncate text-[0.6875em] text-base-content/50">{{ t(`${item.name}.desc`) }}</span>
                                 </span>
                             </span>
                             <button class="btn btn-sm btn-outline shrink-0" @click="ui.addSidebarPath(item.path)">
@@ -1698,7 +1698,7 @@ onUnmounted(() => {
             </section>
 
             <section v-if="env.isApp" data-scroll-section="skill-cd" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('skill-cd-overlay.title')" />
+                <SectionHeader no-animate compact :title="t('skill-cd-overlay.title')" />
                 <div
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     :style="{ animationDelay: '0.03s' }"
@@ -1755,22 +1755,22 @@ onUnmounted(() => {
             </section>
 
             <section v-if="env.isApp" data-scroll-section="screen-bar" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('screenBar.sectionTitle')" />
+                <SectionHeader no-animate compact :title="t('screenBar.sectionTitle')" />
                 <ScreenBarSetting />
             </section>
 
             <section v-if="env.isApp" data-scroll-section="desktop-clone" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('desktop_clone.section_title')" />
+                <SectionHeader no-animate compact :title="t('desktop_clone.section_title')" />
                 <DesktopCloneSetting />
             </section>
 
             <section v-if="env.isApp" data-scroll-section="afk-support" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('afk-support.title')" />
+                <SectionHeader no-animate compact :title="t('afk-support.title')" />
                 <AfkSupportSetting />
             </section>
 
             <section v-if="env.isApp" data-scroll-section="lan-sync" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('setting.lanSync')" />
+                <SectionHeader no-animate compact :title="t('setting.lanSync')" />
                 <div
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     :style="{ animationDelay: '0.03s' }"
@@ -1781,8 +1781,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.lanSync") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.lanSyncDesc") }}</div>
+                                {{ t("setting.lanSync") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.lanSyncDesc") }}</div>
                                 <div v-if="lanSync.lastError" class="mt-0.5 text-xs text-error">
                                     {{ lanSync.lastError }}
                                 </div>
@@ -1790,7 +1790,7 @@ onUnmounted(() => {
                             <div class="flex shrink-0 items-center gap-2">
                                 <span v-if="lanSync.busy" class="loading loading-spinner loading-xs" />
                                 <span v-else class="text-xs" :class="lanSync.running ? 'text-success' : 'text-base-content/40'">
-                                    {{ lanSync.running ? $t("setting.lanSyncRunning") : $t("setting.lanSyncStopped") }}
+                                    {{ lanSync.running ? t("setting.lanSyncRunning") : t("setting.lanSyncStopped") }}
                                 </span>
                                 <input
                                     type="checkbox"
@@ -1818,7 +1818,7 @@ onUnmounted(() => {
                                 @change="lanSync.setTrustedConfirmed(($event.target as HTMLInputElement).checked)"
                             />
                             <span class="text-xs leading-relaxed text-base-content/70">
-                                {{ $t("setting.lanSyncTrustedConfirm") }}
+                                {{ t("setting.lanSyncTrustedConfirm") }}
                             </span>
                         </label>
 
@@ -1827,16 +1827,16 @@ onUnmounted(() => {
                             <div
                                 class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
-                                <span class="label-text">{{ $t("setting.lanSyncAddress") }}</span>
+                                <span class="label-text">{{ t("setting.lanSyncAddress") }}</span>
                                 <span class="font-mono text-xs text-base-content/70">
                                     https://{{ lanSync.status.address }}:{{ lanSync.status.httpsPort || LAN_SYNC_HTTPS_PORT }}
                                 </span>
                             </div>
 
                             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                                <div class="label-text mb-1.5">{{ $t("setting.lanSyncDevices") }}</div>
+                                <div class="label-text mb-1.5">{{ t("setting.lanSyncDevices") }}</div>
                                 <p v-if="lanSync.status.devices.length === 0" class="text-xs text-base-content/50">
-                                    {{ $t("setting.lanSyncNoDevices") }}
+                                    {{ t("setting.lanSyncNoDevices") }}
                                 </p>
                                 <div v-else class="flex flex-col gap-1">
                                     <div
@@ -1851,7 +1851,7 @@ onUnmounted(() => {
                                         <button
                                             type="button"
                                             class="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-xs text-error/70 transition-colors hover:bg-error/10 hover:text-error active:scale-[0.97]"
-                                            :title="$t('setting.lanSyncRemoveDevice')"
+                                            :title="t('setting.lanSyncRemoveDevice')"
                                             @click="lanSync.removeDevice(device.token)"
                                         >
                                             <Icon icon="ri:delete-bin-line" class="size-3.5" />
@@ -1859,8 +1859,8 @@ onUnmounted(() => {
                                     </div>
                                 </div>
                                 <p class="mt-1.5 text-xs text-base-content/50">
-                                    {{ $t("setting.lanSyncPairTip") }}
-                                    {{ $t("setting.lanSyncHint") }}
+                                    {{ t("setting.lanSyncPairTip") }}
+                                    {{ t("setting.lanSyncHint") }}
                                 </p>
                             </div>
                         </template>
@@ -1869,7 +1869,7 @@ onUnmounted(() => {
             </section>
 
             <section v-if="supportsMemClean" data-scroll-section="mem-clean" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('setting.memCleanTitle')" />
+                <SectionHeader no-animate compact :title="t('setting.memCleanTitle')" />
                 <div
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     :style="{ animationDelay: '0.03s' }"
@@ -1880,8 +1880,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.memCleanAuto") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.memCleanDesc") }}</div>
+                                {{ t("setting.memCleanAuto") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.memCleanDesc") }}</div>
                             </span>
                             <div class="flex shrink-0 items-center gap-2">
                                 <span v-if="setting.memCleanBusy" class="loading loading-spinner loading-xs" />
@@ -1891,7 +1891,7 @@ onUnmounted(() => {
                                     class="toggle toggle-secondary"
                                     :checked="setting.memCleanEnabled"
                                     :disabled="setting.memCleanBusy"
-                                    :aria-label="$t('setting.memCleanAuto')"
+                                    :aria-label="t('setting.memCleanAuto')"
                                     @change="onMemCleanToggle"
                                 />
                             </div>
@@ -1902,8 +1902,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.memCleanInterval") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.memCleanIntervalDesc") }}</div>
+                                {{ t("setting.memCleanInterval") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.memCleanIntervalDesc") }}</div>
                             </span>
                             <DragNumberInput
                                 v-model="setting.memCleanIntervalMin"
@@ -1912,7 +1912,7 @@ onUnmounted(() => {
                                 :step="1"
                                 :precision="0"
                                 suffix="min"
-                                :aria-label="$t('setting.memCleanInterval')"
+                                :aria-label="t('setting.memCleanInterval')"
                                 @change="setting.setMemCleanInterval"
                             />
                         </div>
@@ -1922,8 +1922,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text min-w-0">
-                                {{ $t("setting.memCleanUsage") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.memCleanUsageDesc") }}</div>
+                                {{ t("setting.memCleanUsage") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.memCleanUsageDesc") }}</div>
                             </span>
                             <div class="flex shrink-0 items-center gap-2.5">
                                 <svg
@@ -1960,8 +1960,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.memCleanThreshold") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.memCleanThresholdDesc") }}</div>
+                                {{ t("setting.memCleanThreshold") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.memCleanThresholdDesc") }}</div>
                             </span>
                             <DragNumberInput
                                 v-model="setting.memCleanThresholdMb"
@@ -1970,7 +1970,7 @@ onUnmounted(() => {
                                 :step="256"
                                 :precision="0"
                                 suffix="MB"
-                                :aria-label="$t('setting.memCleanThreshold')"
+                                :aria-label="t('setting.memCleanThreshold')"
                                 @change="setting.setMemCleanThreshold"
                             />
                         </div>
@@ -1980,7 +1980,7 @@ onUnmounted(() => {
                             class="flex items-start justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text min-w-0">
-                                {{ $t("setting.memCleanLastResult") }}
+                                {{ t("setting.memCleanLastResult") }}
                                 <div class="wrap-break-word text-xs text-base-content/50">{{ memCleanSummary }}</div>
                             </span>
                             <div class="flex shrink-0 items-center gap-2">
@@ -1990,7 +1990,7 @@ onUnmounted(() => {
                                     class="btn btn-sm btn-warning"
                                     @click="setting.runMemCleanAsAdmin()"
                                 >
-                                    {{ $t("setting.memCleanRunAsAdmin") }}
+                                    {{ t("setting.memCleanRunAsAdmin") }}
                                 </button>
                                 <button
                                     type="button"
@@ -1999,7 +1999,7 @@ onUnmounted(() => {
                                     @click="setting.trimMemoryNow()"
                                 >
                                     <span v-if="setting.memCleanBusy" class="loading loading-spinner loading-xs" />
-                                    {{ $t("setting.memCleanRunNow") }}
+                                    {{ t("setting.memCleanRunNow") }}
                                 </button>
                             </div>
                         </div>
@@ -2008,7 +2008,7 @@ onUnmounted(() => {
             </section>
 
             <section data-scroll-section="data-pack" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('setting.dataPackManagement')" />
+                <SectionHeader no-animate compact :title="t('setting.dataPackManagement')" />
                 <div
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     :style="{ animationDelay: '0.05s' }"
@@ -2020,17 +2020,17 @@ onUnmounted(() => {
                                 class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 @update:model-value="saveSourceKind($event as DataPackSourceKind)"
                             >
-                                <SelectItem value="auto">{{ $t("setting.autoSource") }}</SelectItem>
-                                <SelectItem value="official">{{ $t("setting.officialSource") }}</SelectItem>
-                                <SelectItem value="mirror">{{ $t("setting.mirrorSource") }}</SelectItem>
-                                <SelectItem value="custom">{{ $t("setting.customSource") }}</SelectItem>
+                                <SelectItem value="auto">{{ t("setting.autoSource") }}</SelectItem>
+                                <SelectItem value="official">{{ t("setting.officialSource") }}</SelectItem>
+                                <SelectItem value="mirror">{{ t("setting.mirrorSource") }}</SelectItem>
+                                <SelectItem value="custom">{{ t("setting.customSource") }}</SelectItem>
                             </Select>
                             <input
                                 v-if="dataPackSourceKind === 'custom'"
                                 v-model="dataPackSourceBaseUrl"
                                 type="text"
                                 class="min-w-40 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                                :placeholder="$t('setting.dataPackSourceAddress')"
+                                :placeholder="t('setting.dataPackSourceAddress')"
                                 @input="saveSourceBaseUrl()"
                             />
                             <div
@@ -2040,14 +2040,14 @@ onUnmounted(() => {
                             >
                                 {{ builtinSourceDisplay }}
                             </div>
-                            <button class="btn btn-sm" @click="importDataPack">{{ $t("achievement.import") }}</button>
+                            <button class="btn btn-sm" @click="importDataPack">{{ t("achievement.import") }}</button>
                             <button
                                 class="btn btn-sm"
                                 :disabled="isCleaningDataPackVersions || inactiveDataPackVersions.length === 0"
                                 @click="cleanInactiveDataPackVersions"
                             >
                                 <span v-if="isCleaningDataPackVersions" class="loading loading-spinner loading-xs" />
-                                {{ $t("setting.cleanInactiveDataPacks") }}
+                                {{ t("setting.cleanInactiveDataPacks") }}
                             </button>
                             <button class="btn btn-sm btn-error" :disabled="isClearingDataPackStorage" @click="clearDataPackStorage">
                                 清空
@@ -2060,7 +2060,7 @@ onUnmounted(() => {
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex min-w-0 items-center gap-2 text-xs text-base-content/60">
                                 <Icon icon="ri:image-2-line" class="size-3.5 shrink-0" />
-                                <span class="truncate">{{ $t("setting.imgsCacheTitle") }}</span>
+                                <span class="truncate">{{ t("setting.imgsCacheTitle") }}</span>
                             </div>
                             <div class="flex shrink-0 items-center gap-1.5">
                                 <button
@@ -2070,7 +2070,7 @@ onUnmounted(() => {
                                     @click="refreshImgsCacheStatus"
                                 >
                                     <span v-if="isLoadingImgsCacheStatus" class="loading loading-spinner loading-xs" />
-                                    {{ $t("setting.refresh") }}
+                                    {{ t("setting.refresh") }}
                                 </button>
                                 <button
                                     type="button"
@@ -2078,7 +2078,7 @@ onUnmounted(() => {
                                     :disabled="isClearingImgsCache || imgsDownloadState.active"
                                     @click="clearImgsCacheWithConfirm"
                                 >
-                                    {{ $t("setting.imgsCacheClear") }}
+                                    {{ t("setting.imgsCacheClear") }}
                                 </button>
                             </div>
                         </div>
@@ -2117,9 +2117,9 @@ onUnmounted(() => {
                     </div>
 
                     <div class="mt-3 mb-2 flex items-center justify-between gap-2">
-                        <div class="text-xs text-base-content/60">{{ $t("setting.versionList") }}</div>
+                        <div class="text-xs text-base-content/60">{{ t("setting.versionList") }}</div>
                         <button class="btn btn-ghost btn-xs" :disabled="dataPack.isBootstrapping" @click="refreshDataPackVersions">
-                            {{ $t("setting.refresh") }}
+                            {{ t("setting.refresh") }}
                         </button>
                     </div>
 
@@ -2128,7 +2128,7 @@ onUnmounted(() => {
                             v-if="dataPackVersions.length === 0"
                             class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-6 text-sm text-base-content/60 text-center"
                         >
-                            {{ $t("setting.noAvailableVersions") }}
+                            {{ t("setting.noAvailableVersions") }}
                         </div>
                         <div v-else class="flex flex-col gap-2">
                             <div
@@ -2150,27 +2150,27 @@ onUnmounted(() => {
                                             v-if="isCurrentDataPackVersion(version.version)"
                                             class="rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[0.6875em] font-medium text-primary"
                                             >{{
-                                                $t("setting.current")
+                                                t("setting.current")
                                             }}</span
                                         >
                                         <span
                                             v-else-if="isDownloadedVersion(version.version)"
                                             class="rounded-xs border border-success/30 bg-success/10 px-2 py-0.5 text-[0.6875em] font-medium text-success"
                                             >{{
-                                                $t("setting.downloaded")
+                                                t("setting.downloaded")
                                             }}</span
                                         >
                                         <span
                                             v-if="!isDataPackVersionCompatible(version)"
                                             class="rounded-xs border border-warning/30 bg-warning/10 px-2 py-0.5 text-[0.6875em] font-medium text-warning"
                                         >
-                                            {{ $t("setting.dataPackRequiresAppUpdate") }}
+                                            {{ t("setting.dataPackRequiresAppUpdate") }}
                                         </span>
                                     </div>
                                     <div class="text-xs text-base-content/60">
                                         <span>{{ formatVersionDate(version.builtAt) }}</span>
                                         <span class="mx-2">·</span>
-                                        <span>{{ version.notes || $t("setting.noDescription") }}</span>
+                                        <span>{{ version.notes || t("setting.noDescription") }}</span>
                                     </div>
                                 </div>
                                 <div class="sm:w-48">
@@ -2189,24 +2189,24 @@ onUnmounted(() => {
                                     </div>
                                     <div v-else-if="isDownloadedVersion(version.version)" class="flex gap-2">
                                         <button class="btn btn-error btn-sm flex-1" @click="uninstallDataPackVersion(version.version)">
-                                            {{ $t("setting.uninstall") }}
+                                            {{ t("setting.uninstall") }}
                                         </button>
                                         <button
                                             class="btn btn-primary btn-sm flex-1"
                                             :disabled="isCurrentDataPackVersion(version.version)"
                                             @click="useDataPackVersion(version.version)"
                                         >
-                                            {{ $t("setting.use") }}
+                                            {{ t("setting.use") }}
                                         </button>
                                     </div>
                                     <button
                                         v-else
                                         class="btn btn-primary btn-sm w-full"
                                         :disabled="dataPack.isDownloading || !isDataPackVersionCompatible(version)"
-                                        :title="isDataPackVersionCompatible(version) ? undefined : $t('setting.dataPackRequiresAppUpdate')"
+                                        :title="isDataPackVersionCompatible(version) ? undefined : t('setting.dataPackRequiresAppUpdate')"
                                         @click="downloadDataPack(version.version)"
                                     >
-                                        {{ $t("setting.download") }}
+                                        {{ t("setting.download") }}
                                     </button>
                                 </div>
                             </div>
@@ -2265,7 +2265,7 @@ onUnmounted(() => {
             </section>
 
             <section data-scroll-section="account" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('setting.account')" />
+                <SectionHeader no-animate compact :title="t('setting.account')" />
                 <div
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     :style="{ animationDelay: '0.1s' }"
@@ -2275,7 +2275,7 @@ onUnmounted(() => {
             </section>
 
             <section data-scroll-section="story" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('setting.storyText')" />
+                <SectionHeader no-animate compact :title="t('setting.storyText')" />
                 <div
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     :style="{ animationDelay: '0.15s' }"
@@ -2284,7 +2284,7 @@ onUnmounted(() => {
                         <div
                             class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="label-text">{{ $t("setting.protagonistName1") }}</span>
+                            <span class="label-text">{{ t("setting.protagonistName1") }}</span>
                             <input
                                 v-model="setting.protagonistName1"
                                 type="text"
@@ -2294,19 +2294,19 @@ onUnmounted(() => {
                         <div
                             class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="label-text">{{ $t("setting.protagonistGender1") }}</span>
+                            <span class="label-text">{{ t("setting.protagonistGender1") }}</span>
                             <Select
                                 v-model="setting.protagonistGender"
                                 class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
-                                <SelectItem value="female">{{ $t("setting.female") }}</SelectItem>
-                                <SelectItem value="male">{{ $t("setting.male") }}</SelectItem>
+                                <SelectItem value="female">{{ t("setting.female") }}</SelectItem>
+                                <SelectItem value="male">{{ t("setting.male") }}</SelectItem>
                             </Select>
                         </div>
                         <div
                             class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="label-text">{{ $t("setting.protagonistName2") }}</span>
+                            <span class="label-text">{{ t("setting.protagonistName2") }}</span>
                             <input
                                 v-model="setting.protagonistName2"
                                 type="text"
@@ -2316,13 +2316,13 @@ onUnmounted(() => {
                         <div
                             class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="label-text">{{ $t("setting.protagonistGender2") }}</span>
+                            <span class="label-text">{{ t("setting.protagonistGender2") }}</span>
                             <Select
                                 v-model="setting.protagonistGender2"
                                 class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
-                                <SelectItem value="female">{{ $t("setting.female") }}</SelectItem>
-                                <SelectItem value="male">{{ $t("setting.male") }}</SelectItem>
+                                <SelectItem value="female">{{ t("setting.female") }}</SelectItem>
+                                <SelectItem value="male">{{ t("setting.male") }}</SelectItem>
                             </Select>
                         </div>
                     </div>
@@ -2330,7 +2330,7 @@ onUnmounted(() => {
             </section>
 
             <section data-scroll-section="ai" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('setting.ai')" />
+                <SectionHeader no-animate compact :title="t('setting.ai')" />
                 <div
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     :style="{ animationDelay: '0.18s' }"
@@ -2340,8 +2340,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.showAIChat") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.showAIChatTip") }}</div>
+                                {{ t("setting.showAIChat") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.showAIChatTip") }}</div>
                             </span>
                             <input v-model="setting.showAIChat" type="checkbox" class="toggle toggle-secondary" />
                         </div>
@@ -2349,8 +2349,8 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.aiCustomModel") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.aiCustomModelTip") }}</div>
+                                {{ t("setting.aiCustomModel") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.aiCustomModelTip") }}</div>
                             </span>
                             <input v-model="setting.aiCustomModel" type="checkbox" class="toggle toggle-secondary" />
                         </div>
@@ -2359,12 +2359,12 @@ onUnmounted(() => {
                                 class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
                                 <span class="label-text">
-                                    {{ $t("setting.aiProvider") }}
-                                    <div class="text-xs text-base-content/50">{{ $t("setting.aiProviderTip") }}</div>
+                                    {{ t("setting.aiProvider") }}
+                                    <div class="text-xs text-base-content/50">{{ t("setting.aiProviderTip") }}</div>
                                 </span>
                                 <Select
                                     v-model="selectedAiProviderId"
-                                    :placeholder="$t('setting.aiProviderPlaceholder')"
+                                    :placeholder="t('setting.aiProviderPlaceholder')"
                                     class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 >
                                     <template v-for="(group, index) in aiProviderGroups" :key="group.key">
@@ -2382,12 +2382,12 @@ onUnmounted(() => {
                                 v-if="matchedAiProvider?.local"
                                 class="rounded-xs border border-primary/20 bg-primary/5 px-2.5 py-2 text-xs leading-relaxed text-base-content/60"
                             >
-                                {{ $t("setting.aiLocalGatewayTip") }}
+                                {{ t("setting.aiLocalGatewayTip") }}
                             </div>
                             <div
                                 class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
-                                <span class="label-text">{{ $t("setting.aiBaseUrl") }}</span>
+                                <span class="label-text">{{ t("setting.aiBaseUrl") }}</span>
                                 <input
                                     v-model="setting.aiBaseUrl"
                                     type="text"
@@ -2398,7 +2398,7 @@ onUnmounted(() => {
                             <div
                                 class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
-                                <span class="label-text">{{ $t("setting.aiApiKey") }}</span>
+                                <span class="label-text">{{ t("setting.aiApiKey") }}</span>
                                 <div class="flex w-64 items-center gap-1">
                                     <input
                                         v-model="setting.aiApiKey"
@@ -2411,8 +2411,8 @@ onUnmounted(() => {
                                     <button
                                         type="button"
                                         class="btn btn-ghost btn-xs h-6 min-h-0 w-6 shrink-0 p-0 text-base-content/50"
-                                        :title="$t('setting.aiApiKeyToggle')"
-                                        :aria-label="$t('setting.aiApiKeyToggle')"
+                                        :title="t('setting.aiApiKeyToggle')"
+                                        :aria-label="t('setting.aiApiKeyToggle')"
                                         @click="aiApiKeyVisible = !aiApiKeyVisible"
                                     >
                                         <Icon
@@ -2425,12 +2425,12 @@ onUnmounted(() => {
                             <div
                                 class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
-                                <span class="label-text">{{ $t("setting.aiModelName") }}</span>
+                                <span class="label-text">{{ t("setting.aiModelName") }}</span>
                                 <AiModelPicker
                                     v-model="setting.aiModelName"
                                     :models="aiModels"
                                     :loading="aiModelsBusy"
-                                    :placeholder="$t('setting.aiModelPlaceholder')"
+                                    :placeholder="t('setting.aiModelPlaceholder')"
                                     class="w-64"
                                     @refresh="refreshAiModels"
                                 />
@@ -2448,26 +2448,26 @@ onUnmounted(() => {
                                         class="size-3.5"
                                         :class="aiModelsBusy ? 'animate-spin' : ''"
                                     />
-                                    {{ $t("setting.aiFetchModels") }}
+                                    {{ t("setting.aiFetchModels") }}
                                 </button>
                             </div>
                             <div
                                 class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
-                                <span class="label-text">{{ $t("setting.aiReasoningEffort") }}</span>
+                                <span class="label-text">{{ t("setting.aiReasoningEffort") }}</span>
                                 <AiOptionPicker
                                     v-model="setting.aiReasoningEffort"
                                     :options="aiReasoningEffortOptions"
-                                    :placeholder="$t('setting.aiReasoningEffortDefault')"
-                                    :empty-text="$t('setting.aiReasoningEffortEmpty')"
-                                    :default-label="$t('setting.aiReasoningEffortDefault')"
+                                    :placeholder="t('setting.aiReasoningEffortDefault')"
+                                    :empty-text="t('setting.aiReasoningEffortEmpty')"
+                                    :default-label="t('setting.aiReasoningEffortDefault')"
                                     class="w-64"
                                 />
                             </div>
                             <div
                                 class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
-                                <span class="label-text">{{ $t("setting.aiContextWindow") }}</span>
+                                <span class="label-text">{{ t("setting.aiContextWindow") }}</span>
                                 <input
                                     v-model="setting.aiContextWindow"
                                     type="text"
@@ -2480,7 +2480,7 @@ onUnmounted(() => {
                             <div
                                 class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
-                                <span class="label-text">{{ $t("setting.aiMaxTokens") }}</span>
+                                <span class="label-text">{{ t("setting.aiMaxTokens") }}</span>
                                 <input
                                     v-model="setting.aiMaxTokens"
                                     type="text"
@@ -2493,10 +2493,10 @@ onUnmounted(() => {
                             <div
                                 class="flex items-center justify-between gap-4 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
-                                <span class="label-text">{{ $t("setting.aiTestConnection") }}</span>
+                                <span class="label-text">{{ t("setting.aiTestConnection") }}</span>
                                 <button class="btn btn-sm btn-secondary w-64" :disabled="aiTestBusy" @click="testAiConnection">
                                     <span v-if="aiTestBusy" class="loading loading-spinner loading-xs" />
-                                    {{ $t("setting.aiTestConnection") }}
+                                    {{ t("setting.aiTestConnection") }}
                                 </button>
                             </div>
                         </div>
@@ -2505,7 +2505,7 @@ onUnmounted(() => {
             </section>
 
             <section data-scroll-section="other" class="flex flex-col">
-                <SectionHeader no-animate compact :title="$t('setting.other')" />
+                <SectionHeader no-animate compact :title="t('setting.other')" />
                 <div
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     :style="{ animationDelay: '0.2s' }"
@@ -2516,21 +2516,21 @@ onUnmounted(() => {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="label-text">
-                                {{ $t("setting.diagnostics") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.diagnosticsTip") }}</div>
+                                {{ t("setting.diagnostics") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.diagnosticsTip") }}</div>
                             </span>
                             <div class="btn btn-secondary w-40" @click="diagnosticsOpen = true">
-                                {{ $t("setting.diagnosticsOpen") }}
+                                {{ t("setting.diagnosticsOpen") }}
                             </div>
                         </div>
                         <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                             <span class="label-text">
-                                {{ $t("setting.reset") }}
-                                <div class="text-xs text-base-content/50">{{ $t("setting.resetTip") }}</div>
+                                {{ t("setting.reset") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.resetTip") }}</div>
                             </span>
                             <div class="btn btn-secondary w-40" :disabled="isResettingStorage" @click="openResetConfirmDialog">
                                 <span v-if="isResettingStorage" class="loading loading-spinner loading-xs"></span>
-                                {{ $t("setting.confirm") }}
+                                {{ t("setting.confirm") }}
                             </div>
                         </div>
                     </div>

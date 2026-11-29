@@ -131,29 +131,29 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
                     <div class="flex-none space-y-2 border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-transcendence.nest.search_placeholder')"
+                            :placeholder="t('db-transcendence.nest.search_placeholder')"
                             :count="filteredNestRows.length"
                         />
                         <div class="flex flex-wrap gap-1.5">
                             <FilterSelect
                                 v-model="keyFilter"
                                 :options="keyOptions"
-                                :label="$t('db-transcendence.nest.key')"
+                                :label="t('db-transcendence.nest.key')"
                                 :clear-value="0"
-                                :clear-title="$t('common.clear')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="levelFilter"
                                 :options="levelOptions"
-                                :label="$t('common.level')"
+                                :label="t('common.level')"
                                 :clear-value="0"
-                                :clear-title="$t('common.clear')"
+                                :clear-title="t('common.clear')"
                             />
                         </div>
                     </div>
 
                     <div v-if="!filteredNestRows.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
-                        {{ nestRows.length ? $t("common.no_match") : $t("common.no_data") }}
+                        {{ nestRows.length ? t("common.no_match") : t("common.no_data") }}
                     </div>
                     <ScrollArea v-else class="flex-1">
                         <div class="space-y-2 p-3">
@@ -189,7 +189,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
                                     <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                                         <span v-if="row.type" class="rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 text-base-content/55">{{ row.type }}</span>
                                         <span v-if="row.level !== undefined" class="rounded-xs border border-primary/40 px-1.5 text-[0.625em] leading-4 text-primary">
-                                            {{ $t("db-transcendence.common.lv", { level: row.level }) }}
+                                            {{ t("db-transcendence.common.lv", { level: row.level }) }}
                                         </span>
                                         <span class="rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 text-base-content/55">{{ row.key.name }}</span>
                                         <SRouterLink
@@ -197,9 +197,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
                                             :to="`/db/hardboss/${row.hardBossId}`"
                                             stop
                                             class="rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 text-base-content/45 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
-                                            :title="$t('db-transcendence.nest.hardboss_source')"
+                                            :title="t('db-transcendence.nest.hardboss_source')"
                                         >
-                                            {{ $t("database.hard_boss") }}
+                                            {{ t("database.hard_boss") }}
                                         </SRouterLink>
                                     </div>
                                 </div>
@@ -209,11 +209,11 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
 
                     <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredNestRows.length }}</b>
-                            {{ $t("db-transcendence.nest.boss_count") }}
+                            {{ t("db-transcendence.nest.boss_count") }}
                         </p>
-                        <p v-if="!selectedNest" class="text-[0.6875em] text-base-content/40">{{ $t("db-transcendence.nest.select_hint") }}</p>
+                        <p v-if="!selectedNest" class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.nest.select_hint") }}</p>
                         <p v-else class="text-[0.6875em] text-base-content/50">{{ selectedNest.name }}</p>
                     </div>
                 </div>
@@ -223,7 +223,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
                     <DBDungeonDetailItem :key="selectedNest.dungeonId" :dungeon="selectedDungeon" :nest="selectedNest" />
                 </ScrollArea>
                 <div v-else class="flex flex-1 items-center justify-center p-6 text-sm text-base-content/60">
-                    {{ $t("common.no_data") }}
+                    {{ t("common.no_data") }}
                 </div>
             </template>
         </SplitView>

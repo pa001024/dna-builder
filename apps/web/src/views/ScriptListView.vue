@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { listen, type UnlistenFn } from "@tauri-apps/api/event"
 import { register, unregister } from "@tauri-apps/plugin-global-shortcut"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { debounce } from "lodash-es"
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import { useRouter } from "vue-router"
@@ -43,6 +43,8 @@ import { useUIStore } from "@/store/ui"
 import { copyText } from "@/util"
 import { parseScriptHeader, replaceScriptHeader } from "@/utils/script-header"
 import { formatDateTime, formatTimeOnly } from "@/utils/time"
+
+const { t } = useTranslation()
 
 const ui = useUIStore()
 const cloudgame = useCloudGameStore()
@@ -3553,7 +3555,7 @@ onUnmounted(async () => {
                             class="p-2 rounded-md text-xs font-bold cursor-pointer hover:bg-base-300"
                             :class="{ 'bg-base-300': viewMode === 'scheduler' }"
                             @click="switchToScheduler"
-                            :title="$t('script-list.scheduler')"
+                            :title="t('script-list.scheduler')"
                         >
                             <Icon icon="ri:git-branch-line" class="w-4 h-4" />
                         </button>
@@ -3563,7 +3565,7 @@ onUnmounted(async () => {
                             @click="switchToLocal"
                         >
                             <Icon icon="ri:folder-line" class="w-4 h-4" />
-                            {{ $t("script-list.local") }}
+                            {{ t("script-list.local") }}
                         </button>
                         <button
                             class="p-2 rounded-md text-xs flex gap-2 font-bold cursor-pointer hover:bg-base-300"
@@ -3571,7 +3573,7 @@ onUnmounted(async () => {
                             @click="switchToOnline"
                         >
                             <Icon icon="ri:cloud-line" class="w-4 h-4" />
-                            {{ $t("script-list.online") }}
+                            {{ t("script-list.online") }}
                         </button>
                         <div
                             class="p-2 rounded-md cursor-pointer hover:bg-base-300"
@@ -3585,7 +3587,7 @@ onUnmounted(async () => {
                     <input
                         v-model="searchKeyword"
                         type="text"
-                        :placeholder="$t('script-list.search_placeholder')"
+                        :placeholder="t('script-list.search_placeholder')"
                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         @input="handleSearch"
                     />
@@ -3608,7 +3610,7 @@ onUnmounted(async () => {
                             v-else-if="viewMode === 'local' && localScripts.length === 0"
                             class="flex justify-center items-center h-full text-base-content/50 p-4"
                         >
-                            {{ $t("script-list.empty_local") }}
+                            {{ t("script-list.empty_local") }}
                         </div>
                         <div
                             v-else-if="
@@ -3617,12 +3619,12 @@ onUnmounted(async () => {
                             "
                             class="flex justify-center items-center h-full text-base-content/50 p-4"
                         >
-                            {{ viewMode === "scheduler" ? $t("script-list.empty_scheduler") : $t("script-list.empty_online") }}
+                            {{ viewMode === "scheduler" ? t("script-list.empty_scheduler") : t("script-list.empty_online") }}
                         </div>
                         <div v-else>
                             <template v-if="viewMode === 'scheduler'">
                                 <div class="px-3 py-2 text-xs text-base-content/60 border-b border-base-200">
-                                    {{ $t("script-list.scheduler_script_list") }}
+                                    {{ t("script-list.scheduler_script_list") }}
                                 </div>
                                 <div
                                     v-for="(step, index) in schedulerConfig.steps"
@@ -3632,12 +3634,12 @@ onUnmounted(async () => {
                                 >
                                     <div class="text-xs font-mono text-base-content/60 w-7 shrink-0">#{{ index + 1 }}</div>
                                     <Icon icon="ri:file-line" class="w-4 h-4 shrink-0" />
-                                    <div class="flex-1 truncate">{{ step.scriptName || $t("script-list.no_script_selected") }}</div>
+                                    <div class="flex-1 truncate">{{ step.scriptName || t("script-list.no_script_selected") }}</div>
                                     <Icon
                                         v-if="step.flowControl.enabled"
                                         icon="ri:git-branch-line"
                                         class="w-4 h-4 text-warning shrink-0"
-                                        :title="$t('script-list.flow_control_enabled')"
+                                        :title="t('script-list.flow_control_enabled')"
                                     />
                                 </div>
                             </template>
@@ -3653,7 +3655,7 @@ onUnmounted(async () => {
                                         <button
                                             v-if="isLocalScriptRunning(script)"
                                             class="w-4 h-4 shrink-0 flex items-center justify-center cursor-pointer hover:opacity-80"
-                                            :title="$t('script-list.stop_script')"
+                                            :title="t('script-list.stop_script')"
                                             @click.stop="stopLocalScriptByName(script)"
                                         >
                                             <span class="w-3 h-3 bg-error rounded-xs" />
@@ -3661,7 +3663,7 @@ onUnmounted(async () => {
                                         <button
                                             v-else
                                             class="w-4 h-4 shrink-0 flex items-center justify-center cursor-pointer relative"
-                                            :title="$t('script-list.run_script')"
+                                            :title="t('script-list.run_script')"
                                             @click.stop="runLocalScriptFromList(script)"
                                         >
                                             <Icon icon="ri:file-line" class="w-4 h-4 transition-opacity group-hover:opacity-0" />
@@ -3695,21 +3697,21 @@ onUnmounted(async () => {
                                                 @click="resetNewScriptDialog"
                                             >
                                                 <Icon icon="ri:add-line" class="w-4 h-4 mr-2" />
-                                                {{ $t("script-list.new_script") }}
+                                                {{ t("script-list.new_script") }}
                                             </ContextMenuItem>
                                             <ContextMenuItem
                                                 class="text-sm p-2 leading-none text-base-content rounded flex items-center relative select-none outline-none data-highlighted:bg-primary data-highlighted:text-base-100"
                                                 @click="openScriptDirectory"
                                             >
                                                 <Icon icon="ri:folder-open-line" class="w-4 h-4 mr-2" />
-                                                {{ $t("script-list.open_directory") }}
+                                                {{ t("script-list.open_directory") }}
                                             </ContextMenuItem>
                                             <ContextMenuItem
                                                 class="text-sm p-2 leading-none text-base-content rounded flex items-center relative select-none outline-none data-highlighted:bg-primary data-highlighted:text-base-100"
                                                 @click.stop="startEditScript(script)"
                                             >
                                                 <Icon icon="ri:edit-line" class="w-4 h-4 mr-2" />
-                                                {{ $t("char-build.rename") }}
+                                                {{ t("char-build.rename") }}
                                             </ContextMenuItem>
                                             <ContextMenuItem
                                                 class="text-sm p-2 leading-none text-base-content rounded flex items-center relative select-none outline-none data-highlighted:bg-primary data-highlighted:text-base-100"
@@ -3725,8 +3727,8 @@ onUnmounted(async () => {
                                                 <Icon icon="ri:edit-line" class="w-4 h-4 mr-2" />
                                                 {{
                                                     scriptRuntime.scriptHotkeyStore[script]
-                                                        ? $t("script-list.edit_hotkey")
-                                                        : $t("script-list.save_hotkey")
+                                                        ? t("script-list.edit_hotkey")
+                                                        : t("script-list.save_hotkey")
                                                 }}
                                             </ContextMenuItem>
                                             <ContextMenuItem
@@ -3735,7 +3737,7 @@ onUnmounted(async () => {
                                                 @click="clearScriptHotkeyBinding(script)"
                                             >
                                                 <Icon icon="ri:close-circle-line" class="w-4 h-4 mr-2" />
-                                                {{ $t("script-list.clear_hotkey") }}
+                                                {{ t("script-list.clear_hotkey") }}
                                             </ContextMenuItem>
                                             <ContextMenuItem
                                                 v-if="scriptRuntime.scriptHotkeyStore[script]"
@@ -3745,8 +3747,8 @@ onUnmounted(async () => {
                                                 <Icon icon="ri:stop-circle-line" class="w-4 h-4 mr-2" />
                                                 {{
                                                     scriptRuntime.scriptHotkeyStore[script].enabled
-                                                        ? $t("script-list.disable_hotkey")
-                                                        : $t("script-list.enable_hotkey")
+                                                        ? t("script-list.disable_hotkey")
+                                                        : t("script-list.enable_hotkey")
                                                 }}
                                             </ContextMenuItem>
                                             <ContextMenuItem
@@ -3754,14 +3756,14 @@ onUnmounted(async () => {
                                                 @click="publishScript(script)"
                                             >
                                                 <Icon icon="ri:upload-cloud-line" class="w-4 h-4 mr-2" />
-                                                {{ $t("script-list.publish_update") }}
+                                                {{ t("script-list.publish_update") }}
                                             </ContextMenuItem>
                                             <ContextMenuItem
                                                 class="text-sm p-2 leading-none text-base-content rounded flex items-center relative select-none outline-none data-highlighted:bg-error data-highlighted:text-base-100"
                                                 @click="deleteScript(script)"
                                             >
                                                 <Icon icon="ri:delete-bin-line" class="w-4 h-4 mr-2" />
-                                                {{ $t("common.delete") }}
+                                                {{ t("common.delete") }}
                                             </ContextMenuItem>
                                         </template>
                                     </ContextMenu>
@@ -3795,10 +3797,10 @@ onUnmounted(async () => {
                                                 <button class="ml-auto btn btn-xs" @click.stop="downloadScript(script)">
                                                     {{
                                                         getOnlineScriptActionType(script) === "update"
-                                                            ? $t("script-list.update")
+                                                            ? t("script-list.update")
                                                             : getOnlineScriptActionType(script) === "latest"
-                                                              ? $t("script-list.latest")
-                                                              : $t("script-list.download")
+                                                              ? t("script-list.latest")
+                                                              : t("script-list.download")
                                                     }}
                                                 </button>
                                             </div>
@@ -3810,7 +3812,7 @@ onUnmounted(async () => {
                                             @click="deleteOnlineScript(script)"
                                         >
                                             <Icon icon="ri:delete-bin-line" class="w-4 h-4 mr-2" />
-                                            {{ $t("common.delete") }}
+                                            {{ t("common.delete") }}
                                         </ContextMenuItem>
                                     </template>
                                 </ContextMenu>
@@ -3818,7 +3820,7 @@ onUnmounted(async () => {
                         </div>
                         <div v-if="viewMode === 'online'" class="flex justify-center p-2">
                             <button v-if="onlineScripts.length < totalCount" class="btn btn-sm btn-ghost" @click="loadMore">
-                                {{ $t("script-list.load_more") }}
+                                {{ t("script-list.load_more") }}
                             </button>
                         </div>
                     </ScrollArea>
@@ -3828,14 +3830,14 @@ onUnmounted(async () => {
                             @click="resetNewScriptDialog"
                         >
                             <Icon icon="ri:add-line" class="w-4 h-4 mr-2" />
-                            {{ $t("script-list.new_script") }}
+                            {{ t("script-list.new_script") }}
                         </ContextMenuItem>
                         <ContextMenuItem
                             class="text-sm p-2 leading-none text-base-content rounded flex items-center relative select-none outline-none data-highlighted:bg-primary data-highlighted:text-base-100"
                             @click="openScriptDirectory"
                         >
                             <Icon icon="ri:folder-open-line" class="w-4 h-4 mr-2" />
-                            {{ $t("script-list.open_directory") }}
+                            {{ t("script-list.open_directory") }}
                         </ContextMenuItem>
                     </template>
                 </ContextMenu>
@@ -3878,13 +3880,13 @@ onUnmounted(async () => {
                                             class="text-sm p-2 leading-none text-base-content rounded flex items-center relative select-none outline-none data-highlighted:bg-primary data-highlighted:text-base-100"
                                             @click="closeOtherTabs(tab.id)"
                                         >
-                                            {{ $t("script-list.close_others") }}
+                                            {{ t("script-list.close_others") }}
                                         </ContextMenuItem>
                                         <ContextMenuItem
                                             class="text-sm p-2 leading-none text-base-content rounded flex items-center relative select-none outline-none data-highlighted:bg-primary data-highlighted:text-base-100"
                                             @click="closeAllTabs"
                                         >
-                                            {{ $t("script-list.close_all") }}
+                                            {{ t("script-list.close_all") }}
                                         </ContextMenuItem>
                                     </template>
                                 </ContextMenu>
@@ -3914,14 +3916,14 @@ onUnmounted(async () => {
                             <button
                                 class="btn btn-sm btn-ghost btn-square"
                                 @click="showConsole = !showConsole"
-                                :title="$t('script-list.toggle_console')"
+                                :title="t('script-list.toggle_console')"
                             >
                                 <Icon :icon="showConsole ? 'ri:terminal-box-line' : 'ri:terminal-line'" class="w-4 h-4" />
                             </button>
                             <button
                                 class="btn btn-sm btn-ghost btn-square"
                                 @click="toggleStatusPanel"
-                                :title="$t('script-list.toggle_status_panel')"
+                                :title="t('script-list.toggle_status_panel')"
                             >
                                 <Icon :icon="showStatusPanel ? 'ri:menu-fold-line' : 'ri:menu-unfold-line'" class="w-4 h-4" />
                             </button>
@@ -3939,7 +3941,7 @@ onUnmounted(async () => {
                                 class="btn btn-sm btn-primary btn-square"
                                 @click="saveCurrentTab"
                                 :disabled="!activeTab.modified"
-                                :title="$t('char-build.save')"
+                                :title="t('char-build.save')"
                             >
                                 <Icon icon="ri:save-line" class="w-4 h-4" />
                             </button>
@@ -3948,37 +3950,37 @@ onUnmounted(async () => {
                                     tabindex="0"
                                     role="button"
                                     class="btn btn-sm btn-ghost btn-square"
-                                    :title="$t('script-list.more_actions')"
+                                    :title="t('script-list.more_actions')"
                                 >
                                     <Icon icon="ri:more-line" class="w-4 h-4" />
                                 </div>
                                 <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-1 w-52 p-2 shadow-sm">
                                     <li>
-                                        <a @click="showAutoScriptDialog = true">{{ $t("script-list.visual_editor") }}</a>
+                                        <a @click="showAutoScriptDialog = true">{{ t("script-list.visual_editor") }}</a>
                                     </li>
                                     <li>
                                         <a @click="openScriptMcpDialog">MCP Server</a>
                                     </li>
                                     <li>
-                                        <a @click="openSchedulerDialog">{{ $t("script-list.scheduler_config") }}</a>
+                                        <a @click="openSchedulerDialog">{{ t("script-list.scheduler_config") }}</a>
                                     </li>
                                     <li>
-                                        <a @click="openSidePanel('config')">{{ $t("script-list.script_config") }}</a>
+                                        <a @click="openSidePanel('config')">{{ t("script-list.script_config") }}</a>
                                     </li>
                                     <li>
-                                        <a @click="openColorToolPage">{{ $t("script-list.color_tool") }}</a>
+                                        <a @click="openColorToolPage">{{ t("script-list.color_tool") }}</a>
                                     </li>
                                     <li>
-                                        <a @click="openRecordToolPage">{{ $t("script-list.record_tool") }}</a>
+                                        <a @click="openRecordToolPage">{{ t("script-list.record_tool") }}</a>
                                     </li>
                                     <li>
-                                        <a @click="restartAsAdmin">{{ $t("script-list.restart_as_admin") }}</a>
+                                        <a @click="restartAsAdmin">{{ t("script-list.restart_as_admin") }}</a>
                                     </li>
                                     <li>
                                         <a @click="toggleGlobalShortcut">{{
                                             globalShortcutEnabled
-                                                ? $t("script-list.disable_global_shortcut")
-                                                : $t("script-list.enable_global_shortcut")
+                                                ? t("script-list.disable_global_shortcut")
+                                                : t("script-list.enable_global_shortcut")
                                         }}</a>
                                     </li>
                                 </ul>
@@ -3994,7 +3996,7 @@ onUnmounted(async () => {
                                     :file="activeTab.name"
                                     ref="codeEditor"
                                     v-model="activeTab.content"
-                                    :placeholder="$t('script-list.script_content_placeholder')"
+                                    :placeholder="t('script-list.script_content_placeholder')"
                                     class="w-full h-full p-2 font-mono text-sm"
                                     @update:modelValue="onCodeEditorUpdate"
                                     @save="saveCurrentTab"
@@ -4004,7 +4006,7 @@ onUnmounted(async () => {
                         <div v-else class="flex-1 flex items-center justify-center text-base-content/50">
                             <div class="text-center">
                                 <Icon icon="ri:file-line" class="w-16 h-16 mx-auto mb-4" />
-                                <p>{{ $t("script-list.select_script_to_edit") }}</p>
+                                <p>{{ t("script-list.select_script_to_edit") }}</p>
                             </div>
                         </div>
                     </div>
@@ -4014,10 +4016,10 @@ onUnmounted(async () => {
                         <div class="h-8 bg-base-800 border-b border-base-700 flex items-center justify-between px-3 shrink-0">
                             <div class="flex items-center gap-2">
                                 <Icon icon="ri:terminal-line" class="w-4 h-4 text-base-content/60" />
-                                <span class="text-xs text-base-content/60">{{ $t("script-list.console") }}</span>
+                                <span class="text-xs text-base-content/60">{{ t("script-list.console") }}</span>
                                 <span v-if="isRunning" class="text-xs text-info">
                                     {{
-                                        $t("script-runtime-floating.runningLabel", {
+                                        t("script-runtime-floating.runningLabel", {
                                             count: runningScriptCount > 0 ? runningScriptCount : 1,
                                         })
                                     }}<span v-if="runningScriptName">: {{ runningScriptName }}</span>
@@ -4051,10 +4053,10 @@ onUnmounted(async () => {
                                         </li>
                                     </ul>
                                 </div>
-                                <button class="btn btn-xs btn-ghost" @click="clearConsole" :title="$t('script-list.clear')">
+                                <button class="btn btn-xs btn-ghost" @click="clearConsole" :title="t('script-list.clear')">
                                     <Icon icon="ri:delete-bin-line" class="w-3 h-3" />
                                 </button>
-                                <button class="btn btn-xs btn-ghost" @click="showConsole = false" :title="$t('script-list.close')">
+                                <button class="btn btn-xs btn-ghost" @click="showConsole = false" :title="t('script-list.close')">
                                     <Icon icon="ri:close-line" class="w-3 h-3" />
                                 </button>
                             </div>
@@ -4066,7 +4068,7 @@ onUnmounted(async () => {
                             @scroll="handleConsoleScroll"
                         >
                             <div v-if="consoleLogs.length === 0" class="text-base-content/40 text-center py-4">
-                                {{ $t("script-list.no_output") }}
+                                {{ t("script-list.no_output") }}
                             </div>
                             <div v-else class="space-y-1">
                                 <div v-for="log in consoleLogs" :key="log.seq" class="flex gap-2">
@@ -4102,11 +4104,11 @@ onUnmounted(async () => {
                                 class="btn btn-xs btn-ghost"
                                 :disabled="sidePanelTab === 'status' ? scriptStatuses.length === 0 : sortedScriptConfigItems.length === 0"
                                 @click="sidePanelTab === 'status' ? clearAllStatus() : clearAllScriptConfigItems()"
-                                :title="$t('script-list.clear')"
+                                :title="t('script-list.clear')"
                             >
                                 <Icon icon="ri:delete-bin-line" class="w-3 h-3" />
                             </button>
-                            <button class="btn btn-xs btn-ghost" @click="showStatusPanel = false" :title="$t('script-list.close')">
+                            <button class="btn btn-xs btn-ghost" @click="showStatusPanel = false" :title="t('script-list.close')">
                                 <Icon icon="ri:close-line" class="w-3 h-3" />
                             </button>
                         </div>
@@ -4114,13 +4116,13 @@ onUnmounted(async () => {
 
                     <template v-if="sidePanelTab === 'config'">
                         <div v-if="!currentConfigScope" class="flex-1 flex items-center justify-center text-base-content/50 text-sm p-3">
-                            {{ $t("script-list.open_and_run_local_first") }}
+                            {{ t("script-list.open_and_run_local_first") }}
                         </div>
                         <div
                             v-else-if="sortedScriptConfigItems.length === 0"
                             class="flex-1 flex items-center justify-center text-base-content/50 text-sm p-3"
                         >
-                            {{ $t("script-list.no_config_yet") }}
+                            {{ t("script-list.no_config_yet") }}
                         </div>
                         <div v-else class="flex-1 min-h-0">
                             <ScrollArea class="h-full p-2">
@@ -4135,13 +4137,13 @@ onUnmounted(async () => {
                                             <button
                                                 class="btn btn-xs btn-ghost"
                                                 @click="deleteScriptConfigItem(item.name)"
-                                                :title="$t('script-list.delete_config')"
+                                                :title="t('script-list.delete_config')"
                                             >
                                                 <Icon icon="ri:delete-bin-line" class="w-3 h-3" />
                                             </button>
                                         </div>
                                         <div v-if="item.desc" class="text-xs text-base-content/70 break-all">{{ item.desc }}</div>
-                                        <div class="text-[0.6875em] text-base-content/50">{{ $t("script-list.type") }}: {{ item.kind }}</div>
+                                        <div class="text-[0.6875em] text-base-content/50">{{ t("script-list.type") }}: {{ item.kind }}</div>
 
                                         <input
                                             v-if="item.kind === 'string'"
@@ -4172,7 +4174,7 @@ onUnmounted(async () => {
 
                                         <div v-else-if="item.kind === 'multi-select'" class="space-y-2">
                                             <div v-if="item.options.length === 0" class="text-xs text-base-content/60">
-                                                {{ $t("script-list.no_options") }}
+                                                {{ t("script-list.no_options") }}
                                             </div>
                                             <div v-else class="space-y-1">
                                                 <div
@@ -4203,7 +4205,7 @@ onUnmounted(async () => {
                                                             class="btn btn-xs btn-ghost"
                                                             :disabled="getScriptConfigMultiSelectOptionIndex(item, option) <= 0"
                                                             @click="moveScriptConfigMultiSelectOption(item.name, option, -1)"
-                                                            :title="$t('script-list.move_up')"
+                                                            :title="t('script-list.move_up')"
                                                         >
                                                             <Icon icon="ri:arrow-down-line" class="w-3 h-3 rotate-180" />
                                                         </button>
@@ -4214,7 +4216,7 @@ onUnmounted(async () => {
                                                                 getScriptConfigMultiSelectValues(item).length - 1
                                                             "
                                                             @click="moveScriptConfigMultiSelectOption(item.name, option, 1)"
-                                                            :title="$t('script-list.move_down')"
+                                                            :title="t('script-list.move_down')"
                                                         >
                                                             <Icon icon="ri:arrow-down-line" class="w-3 h-3" />
                                                         </button>
@@ -4230,7 +4232,7 @@ onUnmounted(async () => {
                                                 :checked="Boolean(item.value)"
                                                 @change="updateScriptConfigValue(item.name, ($event.target as HTMLInputElement).checked)"
                                             />
-                                            <span class="text-sm">{{ $t("script-list.enable") }}</span>
+                                            <span class="text-sm">{{ t("script-list.enable") }}</span>
                                         </label>
                                     </div>
                                 </div>
@@ -4243,7 +4245,7 @@ onUnmounted(async () => {
                             v-if="scriptStatuses.length === 0"
                             class="flex-1 flex items-center justify-center text-base-content/50 text-sm"
                         >
-                            {{ $t("script-list.no_status") }}
+                            {{ t("script-list.no_status") }}
                         </div>
                         <div v-else class="flex-1 min-h-0">
                             <ScrollArea class="h-full p-2">
@@ -4373,31 +4375,31 @@ onUnmounted(async () => {
 
         <dialog :open="showNewScriptDialog" class="modal">
             <div class="modal-box">
-                <h3 class="font-bold text-lg mb-4">{{ $t("script-list.new_script") }}</h3>
+                <h3 class="font-bold text-lg mb-4">{{ t("script-list.new_script") }}</h3>
                 <div class="mb-4">
                     <label class="label block">
-                        <div class="mb-2 text-sm">{{ $t("script-list.script_name") }}</div>
+                        <div class="mb-2 text-sm">{{ t("script-list.script_name") }}</div>
                         <input
                             v-model="newScriptName"
                             type="text"
-                            :placeholder="$t('script-list.enter_script_name')"
+                            :placeholder="t('script-list.enter_script_name')"
                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         />
                     </label>
                 </div>
                 <div class="mb-4">
                     <label class="label block">
-                        <div class="mb-2 text-sm">{{ $t("script-list.script_content") }}</div>
+                        <div class="mb-2 text-sm">{{ t("script-list.script_content") }}</div>
                         <textarea
                             v-model="newScriptContent"
-                            :placeholder="$t('script-list.enter_script_content')"
+                            :placeholder="t('script-list.enter_script_content')"
                             class="w-full h-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
                         />
                     </label>
                 </div>
                 <div class="flex justify-end gap-2">
-                    <button class="btn btn-ghost" @click="showNewScriptDialog = false">{{ $t("取消") }}</button>
-                    <button class="btn btn-primary" @click="createNewScript">{{ $t("script-list.create") }}</button>
+                    <button class="btn btn-ghost" @click="showNewScriptDialog = false">{{ t("取消") }}</button>
+                    <button class="btn btn-primary" @click="createNewScript">{{ t("script-list.create") }}</button>
                 </div>
             </div>
         </dialog>
@@ -4407,7 +4409,7 @@ onUnmounted(async () => {
                 <button
                     type="button"
                     class="btn btn-ghost btn-sm btn-circle absolute right-2 top-2"
-                    :aria-label="$t('setting.close')"
+                    :aria-label="t('setting.close')"
                     @click="showScriptHotkeyDialog = false"
                 >
                     <Icon icon="radix-icons:cross2" class="h-4 w-4" />
@@ -4417,9 +4419,9 @@ onUnmounted(async () => {
                         <Icon icon="ri:keyboard-line" class="h-5 w-5" />
                     </div>
                     <div>
-                        <h3 class="font-bold text-lg leading-tight">{{ $t("script-list.save_hotkey") }}</h3>
+                        <h3 class="font-bold text-lg leading-tight">{{ t("script-list.save_hotkey") }}</h3>
                         <p class="text-xs text-base-content/60">
-                            {{ $t("script-list.script_name") }}：<span class="font-mono">{{ editingHotkeyScriptName }}</span>
+                            {{ t("script-list.script_name") }}：<span class="font-mono">{{ editingHotkeyScriptName }}</span>
                         </p>
                     </div>
                 </div>
@@ -4428,32 +4430,32 @@ onUnmounted(async () => {
                         <div class="mb-2 flex items-center justify-between gap-3">
                             <div class="flex items-center gap-2 text-sm font-medium">
                                 <Icon icon="ri:keyboard-line" class="h-4 w-4 text-primary" />
-                                <span>{{ $t("script-list.ahk_hotkey") }}</span>
+                                <span>{{ t("script-list.ahk_hotkey") }}</span>
                             </div>
                             <label class="label cursor-pointer gap-2 py-0">
-                                <span class="label-text text-xs text-base-content/60">{{ $t("script-list.record") }}</span>
+                                <span class="label-text text-xs text-base-content/60">{{ t("script-list.record") }}</span>
                                 <input v-model="useHotkeyRecorder" type="checkbox" class="toggle toggle-sm toggle-primary" />
                             </label>
                         </div>
                         <template v-if="useHotkeyRecorder">
-                            <HotkeyInput v-model="editingHotkeyValue" size="md" :placeholder="$t('script-list.hotkey_example')" />
+                            <HotkeyInput v-model="editingHotkeyValue" size="md" :placeholder="t('script-list.hotkey_example')" />
                         </template>
                         <template v-else>
                             <input
                                 v-model="editingHotkeyValue"
                                 type="text"
                                 class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                                :placeholder="$t('script-list.hotkey_example')"
+                                :placeholder="t('script-list.hotkey_example')"
                             />
                         </template>
                     </div>
                     <div class="rounded-xl border border-base-300/70 bg-base-200/40 p-4 space-y-3">
                         <div class="flex items-center gap-2 text-sm font-medium">
                             <Icon icon="ri:crosshair-2-line" class="h-4 w-4 text-primary" />
-                            <span>{{ $t("script-list.hotif_condition") }}</span>
+                            <span>{{ t("script-list.hotif_condition") }}</span>
                         </div>
                         <div class="flex items-center justify-between gap-3">
-                            <span class="label-text text-xs text-base-content/60">{{ $t("script-list.game_only") }}</span>
+                            <span class="label-text text-xs text-base-content/60">{{ t("script-list.game_only") }}</span>
                             <input
                                 v-model="useGameWinActive"
                                 type="checkbox"
@@ -4466,13 +4468,13 @@ onUnmounted(async () => {
                             type="text"
                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :disabled="useGameWinActive"
-                            :placeholder="$t('script-list.hotif_example')"
+                            :placeholder="t('script-list.hotif_example')"
                         />
                     </div>
                     <div class="rounded-xl border border-base-300/70 bg-base-200/40 p-4 space-y-2">
                         <div class="flex items-center gap-2 text-sm font-medium">
                             <Icon icon="ri:loop-left-line" class="h-4 w-4 text-primary" />
-                            <span>{{ $t("script-list.loop_mode") }}</span>
+                            <span>{{ t("script-list.loop_mode") }}</span>
                         </div>
                         <label class="label cursor-pointer justify-start gap-3 py-1">
                             <input
@@ -4481,7 +4483,7 @@ onUnmounted(async () => {
                                 class="checkbox checkbox-sm"
                                 @change="setEditingHotkeyHoldToLoop(($event.target as HTMLInputElement).checked)"
                             />
-                            <span class="label-text text-sm">{{ $t("script-list.hold_to_loop") }}</span>
+                            <span class="label-text text-sm">{{ t("script-list.hold_to_loop") }}</span>
                         </label>
                         <label class="label cursor-pointer justify-start gap-3 py-1">
                             <input
@@ -4490,24 +4492,24 @@ onUnmounted(async () => {
                                 class="checkbox checkbox-sm"
                                 @change="setEditingHotkeyToggleToLoop(($event.target as HTMLInputElement).checked)"
                             />
-                            <span class="label-text text-sm">{{ $t("script-list.toggle_loop") }}</span>
+                            <span class="label-text text-sm">{{ t("script-list.toggle_loop") }}</span>
                         </label>
                     </div>
                     <div class="rounded-lg bg-base-200/60 px-3 py-2.5 text-xs text-base-content/60 leading-relaxed select-text">
                         <Icon icon="ri:information-line" class="mr-1 inline h-3.5 w-3.5 align-[-2px] text-base-content/40" />
-                        {{ $t("script-list.hotkey_help") }}
+                        {{ t("script-list.hotkey_help") }}
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 mt-5">
-                    <button class="btn btn-ghost" @click="showScriptHotkeyDialog = false">{{ $t("取消") }}</button>
+                    <button class="btn btn-ghost" @click="showScriptHotkeyDialog = false">{{ t("取消") }}</button>
                     <button
                         v-if="scriptRuntime.scriptHotkeyStore[editingHotkeyScriptName]"
                         class="btn btn-warning"
                         @click="(clearScriptHotkeyBinding(editingHotkeyScriptName), (showScriptHotkeyDialog = false))"
                     >
-                        {{ $t("script-list.clear_binding") }}
+                        {{ t("script-list.clear_binding") }}
                     </button>
-                    <button class="btn btn-primary" @click="saveScriptHotkeyBinding">{{ $t("char-build.save") }}</button>
+                    <button class="btn btn-primary" @click="saveScriptHotkeyBinding">{{ t("char-build.save") }}</button>
                 </div>
             </div>
         </dialog>
@@ -4580,17 +4582,17 @@ onUnmounted(async () => {
 
         <dialog :open="showSchedulerDialog" class="modal">
             <div class="modal-box max-w-5xl">
-                <h3 class="font-bold text-lg mb-4">{{ $t("script-list.scheduler_config") }}</h3>
+                <h3 class="font-bold text-lg mb-4">{{ t("script-list.scheduler_config") }}</h3>
                 <div class="mb-3 flex items-center gap-2">
-                    <button class="btn btn-sm btn-primary" @click="addSchedulerStep">{{ $t("script-list.add_local_script") }}</button>
-                    <span class="text-xs text-base-content/70">{{ $t("script-list.scheduler_help") }}</span>
+                    <button class="btn btn-sm btn-primary" @click="addSchedulerStep">{{ t("script-list.add_local_script") }}</button>
+                    <span class="text-xs text-base-content/70">{{ t("script-list.scheduler_help") }}</span>
                 </div>
                 <div class="space-y-3 max-h-[60vh] overflow-auto pr-1">
                     <div
                         v-if="schedulerDraftConfig.steps.length === 0"
                         class="border border-dashed border-base-300 rounded p-4 text-center text-base-content/60 text-sm"
                     >
-                        {{ $t("script-list.no_steps_config_hint") }}
+                        {{ t("script-list.no_steps_config_hint") }}
                     </div>
                     <div
                         v-for="(step, stepIndex) in schedulerDraftConfig.steps"
@@ -4601,7 +4603,7 @@ onUnmounted(async () => {
                             <div class="text-xs font-mono text-base-content/70 shrink-0">#{{ stepIndex + 1 }}</div>
                             <Select
                                 v-model="step.scriptName"
-                                :placeholder="$t('script-list.select_local_script')"
+                                :placeholder="t('script-list.select_local_script')"
                                 class="min-w-52 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
                                 <SelectItem v-for="script in localScripts" :key="script" :value="script">{{ script }}</SelectItem>
@@ -4611,35 +4613,35 @@ onUnmounted(async () => {
                                 :model-value="String(step.flowControl.enabled)"
                                 @update:model-value="step.flowControl.enabled = $event === 'true'"
                             >
-                                <SelectItem value="false">{{ $t("script-list.sequential_default") }}</SelectItem>
-                                <SelectItem value="true">{{ $t("script-list.enable_flow_control") }}</SelectItem>
+                                <SelectItem value="false">{{ t("script-list.sequential_default") }}</SelectItem>
+                                <SelectItem value="true">{{ t("script-list.enable_flow_control") }}</SelectItem>
                             </Select>
                             <button class="btn btn-xs" :disabled="stepIndex === 0" @click="moveSchedulerStep(stepIndex, -1)">
-                                {{ $t("script-list.move_up") }}
+                                {{ t("script-list.move_up") }}
                             </button>
                             <button
                                 class="btn btn-xs"
                                 :disabled="stepIndex === schedulerDraftConfig.steps.length - 1"
                                 @click="moveSchedulerStep(stepIndex, 1)"
                             >
-                                {{ $t("script-list.move_down") }}
+                                {{ t("script-list.move_down") }}
                             </button>
-                            <button class="btn btn-xs btn-error" @click="removeSchedulerStep(stepIndex)">{{ $t("common.delete") }}</button>
+                            <button class="btn btn-xs btn-error" @click="removeSchedulerStep(stepIndex)">{{ t("common.delete") }}</button>
                         </div>
 
                         <div v-if="step.flowControl.enabled" class="space-y-2 rounded border border-warning/40 p-2">
-                            <div class="text-xs font-medium text-warning-content">{{ $t("script-list.flow_control_switch") }}</div>
+                            <div class="text-xs font-medium text-warning-content">{{ t("script-list.flow_control_switch") }}</div>
                             <div
                                 v-for="(rule, caseIndex) in step.flowControl.cases"
                                 :key="rule.id"
                                 class="flex flex-wrap items-center gap-2"
                             >
-                                <span class="text-xs">{{ $t("script-list.case_label") }}</span>
+                                <span class="text-xs">{{ t("script-list.case_label") }}</span>
                                 <input
                                     v-model="rule.matchValue"
                                     type="text"
                                     class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                                    :placeholder="$t('script-list.return_value')"
+                                    :placeholder="t('script-list.return_value')"
                                 />
                                 <span class="text-xs">=></span>
                                 <Select
@@ -4647,36 +4649,36 @@ onUnmounted(async () => {
                                     :model-value="rule.targetStepId ?? '-'"
                                     @update:model-value="rule.targetStepId = $event === '-' ? null : $event"
                                 >
-                                    <SelectItem value="-">{{ $t("script-list.no_jump") }}</SelectItem>
+                                    <SelectItem value="-">{{ t("script-list.no_jump") }}</SelectItem>
                                     <SelectItem v-for="option in schedulerDraftStepOptions" :key="option.id" :value="option.id">
                                         {{ option.label }}
                                     </SelectItem>
                                 </Select>
                                 <button class="btn btn-xs btn-ghost" @click="removeSchedulerCase(stepIndex, caseIndex)">
-                                    {{ $t("script-list.delete_case") }}
+                                    {{ t("script-list.delete_case") }}
                                 </button>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="text-xs">{{ $t("script-list.default_label") }}</span>
+                                <span class="text-xs">{{ t("script-list.default_label") }}</span>
                                 <span class="text-xs">=></span>
                                 <Select
                                     class="min-w-52 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :model-value="step.flowControl.defaultTargetStepId ?? '-'"
                                     @update:model-value="step.flowControl.defaultTargetStepId = $event === '-' ? null : $event"
                                 >
-                                    <SelectItem value="-">{{ $t("script-list.next_step_default") }}</SelectItem>
+                                    <SelectItem value="-">{{ t("script-list.next_step_default") }}</SelectItem>
                                     <SelectItem v-for="option in schedulerDraftStepOptions" :key="option.id" :value="option.id">
                                         {{ option.label }}
                                     </SelectItem>
                                 </Select>
-                                <button class="btn btn-xs" @click="addSchedulerCase(stepIndex)">{{ $t("script-list.add_case") }}</button>
+                                <button class="btn btn-xs" @click="addSchedulerCase(stepIndex)">{{ t("script-list.add_case") }}</button>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 mt-4">
-                    <button class="btn btn-ghost" @click="showSchedulerDialog = false">{{ $t("取消") }}</button>
-                    <button class="btn btn-primary" @click="saveSchedulerConfig">{{ $t("script-list.save_and_switch") }}</button>
+                    <button class="btn btn-ghost" @click="showSchedulerDialog = false">{{ t("取消") }}</button>
+                    <button class="btn btn-primary" @click="saveSchedulerConfig">{{ t("script-list.save_and_switch") }}</button>
                 </div>
             </div>
         </dialog>

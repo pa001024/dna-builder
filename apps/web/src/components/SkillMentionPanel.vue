@@ -7,9 +7,9 @@ import { scopedI18nKey } from "@/utils/agent-chat"
 import { filterSkillMentions } from "@/utils/skill-mention"
 
 /**
- * 技能显式调用面板（`$` 触发）。
+ * 技能显式调用面板（`<script lang="ts" setup> 触发）。
  *
- * 对齐 ZCode 的 `$` 技能面板：单分组、按名称折叠、键盘上下选择 + Enter 采用、Esc 关闭。
+ * 对齐 ZCode 的 `<script lang="ts" setup> 技能面板：单分组、按名称折叠、键盘上下选择 + Enter 采用、Esc 关闭。
  * 选中后由宿主把 canonical markdown `[$名称](/名称/SKILL.md)` 写回输入框，
  * 面板自身不改输入框内容。
  */
@@ -17,7 +17,7 @@ const props = withDefaults(
     defineProps<{
         /** 是否展示 */
         open: boolean
-        /** `$` 之后的查询串 */
+        /** `<script lang="ts" setup> 之后的查询串 */
         query: string
         /** 文案键前缀（默认走资料库的一套） */
         i18nPrefix?: string
@@ -67,7 +67,7 @@ watch(
             return
         }
 
-        // 注册表清单平时只在「发送前」刷新；首次按 `$` 就打开面板时还没人拉过，
+        // 注册表清单平时只在「发送前」刷新；首次按 `<script lang="ts" setup> 就打开面板时还没人拉过，
         // 这里补一次（TTL 内直接返回），否则第一次打开会看到空面板。
         skills.value = getAgentSkillRegistry().getSkills()
         activeIndex.value = 0
@@ -142,13 +142,13 @@ defineExpose({ handleKeydown })
     >
         <!-- 头部：单分组标题 + 触发符提示（等宽只用于纯 ASCII 的 `$`） -->
         <div class="flex items-center justify-between gap-3 border-b border-base-content/10 px-3 py-2">
-            <p class="min-w-0 truncate text-[0.6875em] tracking-wide text-base-content/55">{{ $t(label("skillPanel.title")) }}</p>
+            <p class="min-w-0 truncate text-[0.6875em] tracking-wide text-base-content/55">{{ t(label("skillPanel.title")) }}</p>
             <span class="shrink-0 font-mono text-[0.625em] text-base-content/40">$</span>
         </div>
 
         <!-- 候选为空：说明当前没有可用技能，或查询词没命中 -->
         <p v-if="!candidates.length" class="px-3 py-2.5 text-xs text-base-content/45">
-            {{ $t(label(skills.length ? "skillPanel.empty" : "skillPanel.noSkills")) }}
+            {{ t(label(skills.length ? "skillPanel.empty" : "skillPanel.noSkills")) }}
         </p>
 
         <ul v-else ref="listRef" class="max-h-64 overflow-y-auto py-1">

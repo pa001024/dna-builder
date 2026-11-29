@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { ref } from "vue"
 import { env } from "@/env"
 import { useUIStore } from "@/store/ui"
 import { timeStr, useGameTimer } from "@/util"
 import { buildWeeklyHardbossGroups, getHardbossIcon, type WeeklyHardbossRewardGroup } from "@/utils/hardboss-rewards"
+
+const { t } = useTranslation()
 
 const ui = useUIStore()
 const showWeeklyHardbossModal = ref(false)
@@ -24,7 +27,7 @@ const { mihan, moling, zhouben } = useGameTimer()
     <div class="flex ml-4 gap-8 items-center text-xs text-base-content/80">
         <div class="inline-block text-center min-w-16 cursor-pointer" @click="ui.mihanVisible = true">
             <div class="whitespace-nowrap">
-                {{ $t("resizeableWindow.mihan") }}
+                {{ t("resizeableWindow.mihan") }}
             </div>
             <div class="font-orbitron tabular-nums">
                 {{ timeStr(mihan) }}
@@ -32,7 +35,7 @@ const { mihan, moling, zhouben } = useGameTimer()
         </div>
         <div class="text-center min-w-16" :class="[env.isApp ? 'hidden sm:inline-block' : 'inline-block']">
             <div class="whitespace-nowrap">
-                {{ $t("魔灵") }}
+                {{ t("魔灵") }}
             </div>
             <div class="font-orbitron tabular-nums">
                 {{ timeStr(moling) }}
@@ -40,7 +43,7 @@ const { mihan, moling, zhouben } = useGameTimer()
         </div>
         <button type="button" class="hidden sm:inline-block text-center min-w-16 cursor-pointer" @click="openWeeklyHardbossModal">
             <div class="whitespace-nowrap">
-                {{ $t("resizeableWindow.zhouben") }}
+                {{ t("resizeableWindow.zhouben") }}
             </div>
             <div class="font-orbitron tabular-nums">
                 {{ timeStr(zhouben) }}
@@ -50,7 +53,7 @@ const { mihan, moling, zhouben } = useGameTimer()
     <dialog class="modal" :class="{ 'modal-open': ui.mihanVisible }">
         <div class="modal-box rounded-xs border border-base-content/15 bg-base-100/85 text-md backdrop-blur-md">
             <div class="mb-3 flex items-center justify-between gap-3 border-b border-base-content/10 pb-2">
-                <h3 class="text-lg font-medium">{{ $t("委托密函") }}</h3>
+                <h3 class="text-lg font-medium">{{ t("委托密函") }}</h3>
                 <form class="flex justify-end gap-2" method="dialog">
                     <button class="btn btn-ghost btn-sm btn-square rounded-xs" @click="ui.mihanVisible = false">
                         <Icon bold icon="codicon:chrome-close" />
@@ -68,7 +71,7 @@ const { mihan, moling, zhouben } = useGameTimer()
     >
         <div class="space-y-4 p-4">
             <div class="flex items-center justify-between gap-3 border-b border-base-content/10 pb-3">
-                <h3 class="text-lg font-medium">{{ $t("resizeableWindow.zhouben") }}</h3>
+                <h3 class="text-lg font-medium">{{ t("resizeableWindow.zhouben") }}</h3>
             </div>
             <div v-if="weeklyGroups.length" class="space-y-3">
                 <div class="space-y-3">
@@ -91,7 +94,7 @@ const { mihan, moling, zhouben } = useGameTimer()
                         <div v-if="group.nextRotationTime" class="text-xs text-base-content/50">
                             下次轮换：{{ new Date(group.nextRotationTime * 1000).toLocaleString("zh-CN") }}
                         </div>
-                        <div v-else class="text-xs text-base-content/45">{{ $t("resizeable-window-timers.no_rotation_time") }}</div>
+                        <div v-else class="text-xs text-base-content/45">{{ t("resizeable-window-timers.no_rotation_time") }}</div>
                         <div class="flex flex-wrap gap-2">
                             <div v-for="slot in group.slots" :key="slot.key" class="flex w-16 shrink-0 flex-col items-center gap-1">
                                 <div class="relative">
@@ -124,7 +127,7 @@ const { mihan, moling, zhouben } = useGameTimer()
                 v-if="!weeklyGroups.length"
                 class="rounded-xs border border-dashed border-base-content/15 p-6 text-center text-sm text-base-content/45"
             >
-                {{ $t("common.no_data") }}
+                {{ t("common.no_data") }}
             </div>
         </div>
     </DialogModel>

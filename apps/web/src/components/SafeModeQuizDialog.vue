@@ -6,7 +6,7 @@
 // 解锁为双门控（不降级）：答题全对 + 解锁密码正确才 emit("passed")；
 // 解锁密码来自服务端下发的当期密码包分享（打开并转存后，从压缩包查看密码填入）。
 // 未答对即关闭（取消）时 emit("cancelled")。
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import type { SafeModeVaultStatus } from "@/api/safe-mode"
 import { getSafeModeVaultStatus, verifySafeModeVaultPassword } from "@/api/safe-mode"
@@ -15,6 +15,8 @@ import { copyText } from "@/util"
 import { createQrCode, createQrCodePath } from "@/utils/qr-code"
 import type { SafeModeQuestion } from "@/utils/safe-mode-questions"
 import { checkSafeModeAnswers, pickSafeModeQuestions, SAFE_MODE_REQUIRED_COUNT } from "@/utils/safe-mode-questions"
+
+const { t } = useTranslation()
 
 /** 答错后的冷却时长：5 分钟 */
 const QUIZ_COOLDOWN_MS = 5 * 60 * 1000
@@ -289,12 +291,12 @@ async function handleCopyShareLink() {
                 >
                     <Icon icon="radix-icons:cross2" class="block size-3.5" />
                 </DialogClose>
-                <DialogTitle class="sr-only">{{ $t("setting.safeModeQuizTitle") }}</DialogTitle>
+                <DialogTitle class="sr-only">{{ t("setting.safeModeQuizTitle") }}</DialogTitle>
 
                 <div class="flex min-h-0 flex-1 flex-col">
                     <!-- 头部：kicker + 标题 + 作答进度 -->
                     <div class="shrink-0 border-b border-base-content/10 px-4 pt-3 pb-2 pr-12">
-                        <SectionHeader no-animate compact kicker="SAFE MODE" :title="$t('setting.safeModeQuizTitle')">
+                        <SectionHeader no-animate compact kicker="SAFE MODE" :title="t('setting.safeModeQuizTitle')">
                             <template #trailing>
                                 <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                                     {{ answeredCount }}
@@ -307,7 +309,7 @@ async function handleCopyShareLink() {
                     <!-- 题目区（含下方追加的恢复密码区） -->
                     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3">
                         <p class="mb-3 text-[0.6875em] tracking-wide text-base-content/55">
-                            {{ $t("setting.safeModeQuizTip", { count: SAFE_MODE_REQUIRED_COUNT }) }}
+                            {{ t("setting.safeModeQuizTip", { count: SAFE_MODE_REQUIRED_COUNT }) }}
                         </p>
                         <div class="flex flex-col gap-2.5">
                             <div
@@ -345,7 +347,7 @@ async function handleCopyShareLink() {
                                     <input
                                         v-model="answers[index]"
                                         type="text"
-                                        :placeholder="$t('setting.safeModeQuizInputPlaceholder')"
+                                        :placeholder="t('setting.safeModeQuizInputPlaceholder')"
                                         class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-0.5 pr-10 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                                     />
                                 </div>
@@ -354,18 +356,18 @@ async function handleCopyShareLink() {
                         <p v-if="error" class="mt-3 text-xs text-error">{{ error }}</p>
                         <p v-if="inCooldown" class="mt-3 flex items-center gap-1.5 text-xs text-warning">
                             <Icon icon="ri:timer-flash-line" class="size-3.5 shrink-0" />
-                            {{ $t("setting.safeModeQuizCooldown", { time: cooldownText }) }}
+                            {{ t("setting.safeModeQuizCooldown", { time: cooldownText }) }}
                         </p>
                         <!-- 追加：恢复密码区（打开分享链接并转存后，从压缩包查看密码填入） -->
                         <div class="mt-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                             <div class="mb-1 text-sm text-base-content/90 font-wt">
-                                {{ $t("setting.safeModeRecoveryTitle") }}
+                                {{ t("setting.safeModeRecoveryTitle") }}
                             </div>
                             <p class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">
-                                {{ $t("setting.safeModeRecoveryTip") }}
+                                {{ t("setting.safeModeRecoveryTip") }}
                             </p>
                             <div v-if="!hasShareLink" class="py-2 text-xs text-warning">
-                                {{ $t("setting.safeModeRecoveryNoLink") }}
+                                {{ t("setting.safeModeRecoveryNoLink") }}
                             </div>
                             <div v-else class="flex flex-col gap-2">
                                 <div class="flex flex-wrap items-center gap-1.5">
@@ -376,7 +378,7 @@ async function handleCopyShareLink() {
                                             rel="noopener noreferrer"
                                             class="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-xs border border-primary bg-primary px-2 py-1 text-xs font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
                                         >
-                                            {{ $t("setting.safeModeRecoveryOpenLink") }}
+                                            {{ t("setting.safeModeRecoveryOpenLink") }}
                                         </a>
                                         <span
                                             v-if="qrCode"
@@ -387,7 +389,7 @@ async function handleCopyShareLink() {
                                                 <path :d="qrCode.path" fill="black" />
                                             </svg>
                                             <span class="mt-1 block text-center text-[0.6875em] text-base-content/60">{{
-                                                $t("setting.safeModeRecoveryQrCaption")
+                                                t("setting.safeModeRecoveryQrCaption")
                                             }}</span>
                                         </span>
                                     </span>
@@ -396,7 +398,7 @@ async function handleCopyShareLink() {
                                         class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-2 py-1 text-xs text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                                         @click="handleCopyShareLink"
                                     >
-                                        {{ linkCopied ? $t("setting.safeModeRecoveryCopied") : $t("setting.safeModeRecoveryCopyLink") }}
+                                        {{ linkCopied ? t("setting.safeModeRecoveryCopied") : t("setting.safeModeRecoveryCopyLink") }}
                                     </button>
                                     <span v-if="vaultStatus" class="shrink-0 text-[0.6875em] tabular-nums text-base-content/45">{{
                                         vaultUploadedText
@@ -406,14 +408,14 @@ async function handleCopyShareLink() {
                                     <span class="loading loading-spinner loading-xs" />
                                 </div>
                                 <div v-else-if="!vaultStatus" class="py-1 text-xs text-warning">
-                                    {{ $t("setting.safeModeRecoveryUnavailable") }}
+                                    {{ t("setting.safeModeRecoveryUnavailable") }}
                                 </div>
                                 <input
                                     v-model="recoveryPassword"
                                     type="text"
                                     autocomplete="off"
                                     spellcheck="false"
-                                    :placeholder="$t('setting.safeModeRecoveryPlaceholder')"
+                                    :placeholder="t('setting.safeModeRecoveryPlaceholder')"
                                     class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-0.5 pr-10 font-mono text-sm tracking-wider outline-none transition-colors duration-200 placeholder:text-base-content/35 placeholder:font-sans placeholder:tracking-normal focus:border-primary"
                                     @keyup.enter="handleSubmit"
                                 />
@@ -426,7 +428,7 @@ async function handleCopyShareLink() {
                     <div class="flex-none border-t border-base-content/10 px-4 py-2.5">
                         <div class="flex items-center justify-between gap-3">
                             <div class="min-w-0 text-[0.6875em] tracking-wide text-base-content/50">
-                                {{ $t("setting.safeModeHint") }}
+                                {{ t("setting.safeModeHint") }}
                             </div>
                             <div class="flex shrink-0 items-center gap-2">
                                 <button
@@ -434,7 +436,7 @@ async function handleCopyShareLink() {
                                     class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-3 py-1.5 text-xs text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                                     @click="handleCancel"
                                 >
-                                    {{ $t("setting.safeModeQuizCancel") }}
+                                    {{ t("setting.safeModeQuizCancel") }}
                                 </button>
                                 <button
                                     type="button"
@@ -443,7 +445,7 @@ async function handleCopyShareLink() {
                                     @click="handleSubmit"
                                 >
                                     <span v-if="submitting" class="loading loading-spinner loading-xs" />
-                                    {{ $t("setting.confirm") }}
+                                    {{ t("setting.confirm") }}
                                 </button>
                             </div>
                         </div>

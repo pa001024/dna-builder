@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { useSearchParam } from "@/composables/useSearchParam"
@@ -9,6 +10,8 @@ import { LeveledChar } from "@/data/leveled/LeveledChar"
 import { LeveledMonster } from "@/data/leveled/LeveledMonster"
 import { LeveledWeapon } from "@/data/leveled/LeveledWeapon"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 /** 条目展示行：名/icon 按组类型从对应实体表解析 */
 interface ArchiveEntryRow {
@@ -132,7 +135,7 @@ function closeDetail(): void {
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-archive-list.search_placeholder')"
+                            :placeholder="t('db-archive-list.search_placeholder')"
                             :count="filteredEntries.length"
                         />
                     </div>
@@ -217,9 +220,9 @@ function closeDetail(): void {
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredEntries.length }}</b>
-                            {{ $t("db-archive-list.entry_unit") }}
+                            {{ t("db-archive-list.entry_unit") }}
                         </p>
                     </div>
                 </div>

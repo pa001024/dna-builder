@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
 import {
@@ -35,6 +36,8 @@ import {
     rougeProTreasureGroups,
     rougeProTreasures,
 } from "@/data/d/rouge.data"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -126,7 +129,7 @@ const proItem = computed(() => (item.value && mode.value === "pro" ? (item.value
             </div>
         </div>
         <div v-else class="p-4">
-            <div class="text-base-content/70">{{ $t("db-rouge-detail-view.not_found") }}</div>
+            <div class="text-base-content/70">{{ t("db-rouge-detail-view.not_found") }}</div>
         </div>
     </ScrollSpyLayout>
 </template>

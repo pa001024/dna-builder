@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
 import { booksData } from "@/data/d/book.data"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -38,7 +41,7 @@ const book = computed(() => booksData.find(item => item.id === bookId.value))
         </ScrollSpyLayout>
 
         <div v-else class="flex-1 flex items-center justify-center">
-            <div class="text-base-content/70">{{ $t("book-detail.notFound") }}</div>
+            <div class="text-base-content/70">{{ t("book-detail.notFound") }}</div>
         </div>
     </div>
 </template>

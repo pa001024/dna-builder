@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
 import { charAccessoryData, hairData, headFrameData, skinData, weaponAccessoryData, weaponSkinData } from "@/data/d/accessory.data"
 import { headSculptureData } from "@/data/d/headsculpture.data"
 import { titleFrameData } from "@/data/d/titleframe.data"
 import { titleFrameIdToKey } from "@/utils/title-frame/title-frame.generated"
+
+const { t } = useTranslation()
 
 type AccessoryType = "char" | "weapon" | "skin" | "weaponskin" | "hair" | "headframe" | "head" | "titleframe"
 type AccessoryDetailItem =
@@ -86,7 +89,7 @@ const accessory = computed(() => {
         </ScrollSpyLayout>
 
         <div v-else class="flex-1 flex items-center justify-center">
-            <div class="text-base-content/70">{{ $t("accessory.notFound") }}</div>
+            <div class="text-base-content/70">{{ t("accessory.notFound") }}</div>
         </div>
     </div>
 </template>

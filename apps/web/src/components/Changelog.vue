@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { onMounted, ref } from "vue"
+
+const { t } = useTranslation()
 
 // 版本条目：来自 public/versions.json
 interface VersionEntry {
@@ -42,7 +45,7 @@ onMounted(fetchChangelog)
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"
         >
             <Icon icon="ri:file-list-line" class="h-7 w-7 opacity-50" />
-            <span class="text-sm">{{ $t("home.noupdate") }}</span>
+            <span class="text-sm">{{ t("home.noupdate") }}</span>
         </div>
 
         <!-- 版本列表 -->

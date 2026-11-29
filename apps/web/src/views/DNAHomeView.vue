@@ -135,7 +135,7 @@ function handleRefreshAll() {
                     "
                     @click="activeTab = HOME_TABS.announcement"
                 >
-                    {{ $t("dna-home.tabs.announcement") }}
+                    {{ t("dna-home.tabs.announcement") }}
                 </button>
                 <button
                     type="button"
@@ -147,7 +147,7 @@ function handleRefreshAll() {
                     "
                     @click="activeTab = HOME_TABS.gameInfo"
                 >
-                    {{ $t("dna-home.tabs.gameInfo") }}
+                    {{ t("dna-home.tabs.gameInfo") }}
                 </button>
                 <button
                     type="button"
@@ -159,7 +159,7 @@ function handleRefreshAll() {
                     "
                     @click="activeTab = HOME_TABS.forum"
                 >
-                    {{ $t("dna-home.tabs.forum") }}
+                    {{ t("dna-home.tabs.forum") }}
                 </button>
                 <button
                     type="button"
@@ -171,7 +171,7 @@ function handleRefreshAll() {
                     "
                     @click="activeTab = HOME_TABS.signIn"
                 >
-                    {{ $t("dna-home.tabs.signIn") }}
+                    {{ t("dna-home.tabs.signIn") }}
                 </button>
                 <button
                     type="button"
@@ -183,7 +183,7 @@ function handleRefreshAll() {
                     "
                     @click="activeTab = HOME_TABS.flowQuery"
                 >
-                    {{ $t("dna-home.tabs.flowQuery") }}
+                    {{ t("dna-home.tabs.flowQuery") }}
                 </button>
             </div>
             <div class="flex items-center gap-3">
@@ -201,9 +201,9 @@ function handleRefreshAll() {
                 </SRouterLink>
                 <span class="h-4 w-px bg-base-content/15" aria-hidden="true" />
                 <span class="text-xs tracking-wide text-base-content/50">
-                    {{ $t("dna-home.lastUpdate") }}: {{ ui.timeDistancePassed(lastUpdateTime) }}
+                    {{ t("dna-home.lastUpdate") }}: {{ ui.timeDistancePassed(lastUpdateTime) }}
                 </span>
-                <Tooltip :tooltip="$t('dna-home.refreshCurrentPage')" side="bottom">
+                <Tooltip :tooltip="t('dna-home.refreshCurrentPage')" side="bottom">
                     <button
                         type="button"
                         class="inline-flex size-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"

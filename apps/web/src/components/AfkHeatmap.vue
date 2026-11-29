@@ -208,9 +208,9 @@ const dungeonLabel = computed(() => {
                 :style="{ gap: `${GAP}px`, lineHeight: `${cell}px` }"
             >
                 <span v-for="dow in 7" :key="dow" :style="{ height: `${cell}px` }">
-                    <template v-if="dow === 1">{{ $t("afk-ledger.week_1") }}</template>
-                    <template v-else-if="dow === 3">{{ $t("afk-ledger.week_3") }}</template>
-                    <template v-else-if="dow === 5">{{ $t("afk-ledger.week_5") }}</template>
+                    <template v-if="dow === 1">{{ t("afk-ledger.week_1") }}</template>
+                    <template v-else-if="dow === 3">{{ t("afk-ledger.week_3") }}</template>
+                    <template v-else-if="dow === 5">{{ t("afk-ledger.week_5") }}</template>
                 </span>
             </div>
             <div ref="gridBox" class="relative min-w-0 flex-1 overflow-x-auto">
@@ -237,7 +237,7 @@ const dungeonLabel = computed(() => {
         <div class="mt-1 flex items-center gap-2 text-[0.625em] text-base-content/40">
             <span v-if="dungeonLabel" class="min-w-0 truncate">{{ dungeonLabel }}</span>
             <span class="ml-auto inline-flex items-center gap-1">
-                {{ $t("afk-ledger.heat_less") }}
+                {{ t("afk-ledger.heat_less") }}
                 <span
                     v-for="cls in levelClasses"
                     :key="cls"
@@ -245,7 +245,7 @@ const dungeonLabel = computed(() => {
                     :class="cls"
                     :style="{ width: `${Math.min(10, cell)}px`, height: `${Math.min(10, cell)}px` }"
                 />
-                {{ $t("afk-ledger.heat_more") }}
+                {{ t("afk-ledger.heat_more") }}
             </span>
         </div>
     </div>

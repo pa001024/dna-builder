@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import type { ColorCallExpr, ExprOperand, FlowExpr, RoiCallExpr, RoiPickOptions, RoiSelection } from "@/utils/autoscript/types"
+
+const { t } = useTranslation()
 
 const props = withDefaults(
     defineProps<{
@@ -220,15 +223,15 @@ function onNotItemUpdate(expr: FlowExpr | undefined) {
                     :model-value="expr?.op ?? 'call'"
                     @update:model-value="onKindChange"
                 >
-                    <SelectItem value="call">{{ $t('expr-editor.check') }}</SelectItem>
-                    <SelectItem value="cmp">{{ $t('expr-editor.compare') }}</SelectItem>
-                    <SelectItem value="and">{{ $t('expr-editor.all_match_and') }}</SelectItem>
-                    <SelectItem value="or">{{ $t('expr-editor.any_match_or') }}</SelectItem>
+                    <SelectItem value="call">{{ t('expr-editor.check') }}</SelectItem>
+                    <SelectItem value="cmp">{{ t('expr-editor.compare') }}</SelectItem>
+                    <SelectItem value="and">{{ t('expr-editor.all_match_and') }}</SelectItem>
+                    <SelectItem value="or">{{ t('expr-editor.any_match_or') }}</SelectItem>
                 </Select>
-                <button v-if="expr" class="btn btn-xs btn-ghost" :title="$t('expr-editor.negate')" @click="wrapNot">
-                    <Icon icon="ri:prohibited-line" class="w-3 h-3" />{{ $t('expr-editor.not') }}
+                <button v-if="expr" class="btn btn-xs btn-ghost" :title="t('expr-editor.negate')" @click="wrapNot">
+                    <Icon icon="ri:prohibited-line" class="w-3 h-3" />{{ t('expr-editor.not') }}
                 </button>
-                <button v-if="expr && clearable" class="btn btn-xs btn-ghost text-error" :title="$t('expr-editor.clear_conditions')" @click="update(undefined)">
+                <button v-if="expr && clearable" class="btn btn-xs btn-ghost text-error" :title="t('expr-editor.clear_conditions')" @click="update(undefined)">
                     <Icon icon="ri:close-line" class="w-3 h-3" />
                 </button>
             </template>

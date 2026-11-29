@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { iconticketMap } from "@/data/d"
 import { charAccessoryData } from "@/data/d/accessory.data"
@@ -9,6 +10,8 @@ import { getRewardTypeText } from "@/utils/i18n-utils"
 import { type ResourceDungeonSourceInfo } from "@/utils/resource-source"
 import { getDraftDropInfo } from "@/utils/reward-utils"
 import type { ShopSourceInfo } from "@/utils/weapon-source"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     draft: Draft
@@ -156,7 +159,7 @@ const productDisplay = computed(() => {
                 <SRouterLink
                     :to="`/db/draft/${draft.id}`"
                     class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
-                    >{{ $t("UI_FORGING_BLUEPRINT") }}{{ $t(draft.n) }}</SRouterLink
+                    >{{ t("UI_FORGING_BLUEPRINT") }}{{ t(draft.n) }}</SRouterLink
                 >
                 <CopyID :id="draft.id" />
             </div>
@@ -164,41 +167,41 @@ const productDisplay = computed(() => {
 
         <!-- 基本信息 -->
         <section :class="sectionClass">
-            <SectionHeader no-animate compact kicker="INFO" :title="$t('draft-detail.basicInfo')" />
+            <SectionHeader no-animate compact kicker="INFO" :title="t('draft-detail.basicInfo')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("draft-detail.rarity") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("draft-detail.rarity") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         <Icon v-for="i in draft.r" :key="i" class="mr-1 inline-block" icon="ri:star-fill" />
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("draft-detail.version") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("draft-detail.version") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ draft.v }}
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("draft-detail.type") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("draft-detail.type") }}</span>
                     <span class="shrink-0 text-sm font-semibold text-primary">
-                        {{ $t(getRewardTypeText(draft.t)) }}
+                        {{ t(getRewardTypeText(draft.t)) }}
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("draft-detail.craftDuration") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("draft-detail.craftDuration") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ formatDuration(draft.d) }}
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("draft-detail.batchCrafting") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("draft-detail.batchCrafting") }}</span>
                     <span class="shrink-0 text-sm font-semibold text-primary">
                         <Icon v-if="draft.b" class="mr-1 inline-block" icon="ri:checkbox-circle-fill" />
                         <Icon v-else class="mr-1 inline-block" icon="ri:close-line" />
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("draft-detail.unlimitedCrafting") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("draft-detail.unlimitedCrafting") }}</span>
                     <span class="shrink-0 text-sm font-semibold text-primary">
                         <Icon v-if="draft.i" class="mr-1 inline-block" icon="ri:checkbox-circle-fill" />
                         <Icon v-else class="mr-1 inline-block" icon="ri:close-line" />
@@ -209,13 +212,13 @@ const productDisplay = computed(() => {
 
         <!-- 产物信息 -->
         <section :class="sectionClass">
-            <SectionHeader no-animate compact kicker="PRODUCT" :title="$t('draft-detail.product')" />
+            <SectionHeader no-animate compact kicker="PRODUCT" :title="t('draft-detail.product')" />
             <ResourceCostItem :name="productDisplay.name" :value="productDisplay.value" />
         </section>
 
         <!-- 消耗资源 -->
         <section v-if="draft.x && draft.x.length > 0" :class="sectionClass">
-            <SectionHeader no-animate compact kicker="MATERIALS" :title="$t('draft-detail.materials')" />
+            <SectionHeader no-animate compact kicker="MATERIALS" :title="t('draft-detail.materials')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                 <ResourceCostItem name="铜币" :value="draft.m" />
                 <template v-for="item in draft.x" :key="item.id">
@@ -226,13 +229,13 @@ const productDisplay = computed(() => {
 
         <!-- 获取途径 -->
         <section v-if="draftShopSources.length > 0" :class="sectionClass">
-            <SectionHeader no-animate compact kicker="ACQUISITION" :title="$t('draft-detail.acquisition')" />
+            <SectionHeader no-animate compact kicker="ACQUISITION" :title="t('draft-detail.acquisition')" />
             <ShopSource :shop-sources="draftShopSources" />
         </section>
 
         <!-- 掉落来源 -->
         <section v-if="draftDungeons.length > 0" :class="sectionClass">
-            <SectionHeader no-animate compact kicker="DROP SOURCES" :title="$t('draft-detail.dropSources')" />
+            <SectionHeader no-animate compact kicker="DROP SOURCES" :title="t('draft-detail.dropSources')" />
             <DungeonSource :dungeon-sources="draftDungeons" />
         </section>
     </div>

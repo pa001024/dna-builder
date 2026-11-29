@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { LeveledWeapon } from "@/data"
 import { format100r } from "@/util"
+
+const { t } = useTranslation()
 
 defineProps<{
     weapon: LeveledWeapon | null
@@ -33,7 +36,7 @@ const emit = defineEmits<{
                         <!-- 名称 -->
                         <div class="flex items-center gap-1 text-sm leading-tight font-bold text-base-content/80">
                             <Icon v-if="selected" icon="ri:checkbox-circle-fill" class="shrink-0 text-green-500" />
-                            <span class="truncate">{{ $t(weapon.名称) }}</span>
+                            <span class="truncate">{{ t(weapon.名称) }}</span>
                         </div>
                         <!-- 状态行：固定高度 -->
                         <div class="relative h-6 text-xs leading-8 text-base-content/80">
@@ -41,7 +44,7 @@ const emit = defineEmits<{
                                 class="absolute inset-0 flex items-center justify-between gap-1"
                                 :class="control && selected ? 'transition-opacity duration-200 group-hover:opacity-0' : ''"
                             >
-                                <span class="truncate">{{ control && !selected ? $t("未拥有") : `精炼${weapon.精炼}` }}</span>
+                                <span class="truncate">{{ control && !selected ? t("未拥有") : `精炼${weapon.精炼}` }}</span>
                                 <span v-if="income" class="shrink-0">{{ format100r(income) }}</span>
                             </div>
                         </div>
@@ -75,7 +78,7 @@ const emit = defineEmits<{
             v-if="weapon && !noremove"
             type="button"
             class="group/rm absolute -top-3 -right-3 z-30 h-14 w-14 cursor-pointer"
-            :title="$t('common.delete')"
+            :title="t('common.delete')"
             @click.stop="emit('removeWeapon')"
         >
             <span

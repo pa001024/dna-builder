@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { parseNumberOrEmptySearchParam, useSearchParam } from "@/composables/useSearchParam"
 import { LeveledMod, LeveledWeapon } from "@/data"
@@ -8,6 +9,8 @@ import draftData, { type Draft } from "@/data/d/draft.data"
 import { getRewardTypeText } from "@/utils/i18n-utils"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getRarityGradientClass, getRarityName, getRaritySwatchClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedDraftId = useSearchParam<number>("id", 0)
@@ -124,7 +127,7 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-draft-list.search_placeholder')"
+                            :placeholder="t('db-draft-list.search_placeholder')"
                             :count="filteredDrafts.length"
                         />
                     </div>
@@ -133,7 +136,7 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                     <div class="flex-none space-y-3 border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <!-- 类型筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ $t("common.type") }}</span>
+                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ t("common.type") }}</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -143,7 +146,7 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                 "
                                 @click="selectedType = ''"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 v-for="type in types"
@@ -156,13 +159,13 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                 "
                                 @click="selectedType = type"
                             >
-                                {{ $t(getRewardTypeText(type)) }}
+                                {{ t(getRewardTypeText(type)) }}
                             </button>
                         </div>
 
                         <!-- 稀有度筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ $t("common.rarity") }}</span>
+                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ t("common.rarity") }}</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -172,7 +175,7 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                 "
                                 @click="selectedRarity = ''"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 v-for="rarity in rarities"
@@ -221,11 +224,11 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                 <!-- 产物图标：底色按稀有度渐变 -->
                                 <ImageFallback
                                     :src="getDraftIconUrl(draft)"
-                                    :alt="$t(draft.n)"
+                                    :alt="t(draft.n)"
                                     class="size-12 shrink-0 rounded-xs bg-linear-15"
                                     :class="getRarityGradientClass(draft.r)"
                                 >
-                                    <img src="/imgs/webp/T_Head_Empty.webp" :alt="$t(draft.n)" class="size-12 shrink-0 rounded-xs" />
+                                    <img src="/imgs/webp/T_Head_Empty.webp" :alt="t(draft.n)" class="size-12 shrink-0 rounded-xs" />
                                 </ImageFallback>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-start justify-between gap-3">
@@ -236,14 +239,14 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                     :class="{ 'text-primary': selectedDraftId === draft.id }"
                                                 >
-                                                    {{ $t(draft.n) }}
+                                                    {{ t(draft.n) }}
                                                 </h3>
                                             </div>
                                             <!-- 元信息行：类型 / 版本 / 制造时长 -->
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
-                                                <span>{{ $t(getRewardTypeText(draft.t)) }}</span>
+                                                <span>{{ t(getRewardTypeText(draft.t)) }}</span>
                                                 <span v-if="draft.v" class="font-mono tabular-nums">v{{ draft.v }}</span>
                                                 <span
                                                     class="inline-flex items-center rounded-xs border border-base-content/15 bg-base-content/3 px-1.5 py-0.5 font-mono tabular-nums"
@@ -256,12 +259,12 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                     <!-- 属性行：产物数量 / 批量 / 无限 / 隐藏 / ID -->
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
                                         <span
-                                            >{{ $t("db-draft-list.output_count") }}
+                                            >{{ t("db-draft-list.output_count") }}
                                             <span class="font-medium tabular-nums">{{ draft.c }}</span></span
                                         >
-                                        <span v-if="draft.b">{{ $t("db-draft-list.batch_craft") }}</span>
-                                        <span v-if="draft.i">{{ $t("db-draft-list.infinite_craft") }}</span>
-                                        <span v-if="!draft.s">{{ $t("db-draft-list.hidden") }}</span>
+                                        <span v-if="draft.b">{{ t("db-draft-list.batch_craft") }}</span>
+                                        <span v-if="draft.i">{{ t("db-draft-list.infinite_craft") }}</span>
+                                        <span v-if="!draft.s">{{ t("db-draft-list.hidden") }}</span>
                                         <span class="ml-auto shrink-0 font-mono tabular-nums text-base-content/35">ID: {{ draft.id }}</span>
                                     </div>
                                 </div>
@@ -272,9 +275,9 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredDrafts.length }}</b>
-                            {{ $t("db-draft-list.draft_count") }}
+                            {{ t("db-draft-list.draft_count") }}
                         </p>
                     </div>
                 </div>

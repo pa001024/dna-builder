@@ -1035,7 +1035,7 @@ onBeforeUnmount(() => {
                     <p v-if="props.emptyKicker" class="text-[0.6875em] uppercase tracking-[0.28em] text-base-content/35">
                         {{ props.emptyKicker }}
                     </p>
-                    <p class="mt-2 text-sm text-base-content/60">{{ $t(label("chatEmptyTip")) }}</p>
+                    <p class="mt-2 text-sm text-base-content/60">{{ t(label("chatEmptyTip")) }}</p>
                     <ul class="mt-3 flex flex-col gap-1.5">
                         <li v-for="question in exampleQuestions" :key="question" class="text-xs text-base-content/45">· {{ question }}</li>
                     </ul>
@@ -1052,7 +1052,7 @@ onBeforeUnmount(() => {
                                     :key="index"
                                     :src="chatImageDataUrl(image)"
                                     class="max-h-48 max-w-full border border-base-content/15 object-contain"
-                                    :alt="$t(label('userImage'))"
+                                    :alt="t(label('userImage'))"
                                 />
                             </div>
 
@@ -1086,8 +1086,8 @@ onBeforeUnmount(() => {
                                 <button
                                     type="button"
                                     class="grid size-4 cursor-pointer place-items-center text-base-content/35 transition-colors duration-200 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                                    :title="$t(label('copyUserTitle'))"
-                                    :aria-label="$t(label('copyUserTitle'))"
+                                    :title="t(label('copyUserTitle'))"
+                                    :aria-label="t(label('copyUserTitle'))"
                                     @click="copyMessage(message)"
                                 >
                                     <Icon :icon="copiedId === message.id ? 'ri:check-line' : 'ri:file-copy-line'" class="h-3.5 w-3.5" />
@@ -1104,7 +1104,7 @@ onBeforeUnmount(() => {
                             <span class="h-px min-w-0 flex-1 bg-base-content/12" />
                             <span class="flex shrink-0 items-center gap-1.5 text-[0.6875em] tracking-wide text-base-content/40">
                                 <Icon icon="ri:file-zip-line" class="h-3 w-3" />
-                                {{ $t(label("compactedSeparator")) }}
+                                {{ t(label("compactedSeparator")) }}
                             </span>
                             <span class="h-px min-w-0 flex-1 bg-base-content/12" />
                         </div>
@@ -1131,8 +1131,8 @@ onBeforeUnmount(() => {
                                     <span class="text-[0.6875em] text-base-content/45">
                                         {{
                                             message.processMs
-                                                ? $t(label("processDone"), { duration: formatProcessDuration(message.processMs) })
-                                                : $t(label("processDoneNoTime"))
+                                                ? t(label("processDone"), { duration: formatProcessDuration(message.processMs) })
+                                                : t(label("processDoneNoTime"))
                                         }}
                                     </span>
                                 </button>
@@ -1157,7 +1157,7 @@ onBeforeUnmount(() => {
                                                     "
                                                 />
                                                 <span class="shrink-0 text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">
-                                                    {{ $t(label("thinking")) }}
+                                                    {{ t(label("thinking")) }}
                                                 </span>
                                                 <span
                                                     v-if="!expandedReasoningKeys.includes(reasoningKey(message.id, item.index ?? 0))"
@@ -1186,8 +1186,8 @@ onBeforeUnmount(() => {
                                                 class="flex w-full cursor-pointer items-center gap-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                                                 :title="
                                                     expandedGroupKeys.includes(toolGroupKey(message.id, item.key))
-                                                        ? $t(label('traceCollapse'))
-                                                        : $t(label('traceExpand'))
+                                                        ? t(label('traceCollapse'))
+                                                        : t(label('traceExpand'))
                                                 "
                                                 :aria-expanded="expandedGroupKeys.includes(toolGroupKey(message.id, item.key))"
                                                 @click="toggleToolGroup(message.id, item.key)"
@@ -1208,7 +1208,7 @@ onBeforeUnmount(() => {
                                                 />
                                                 <span class="text-[0.6875em] text-base-content/45">
                                                     {{
-                                                        $t(label("toolsUsed"), {
+                                                        t(label("toolsUsed"), {
                                                             total: itemTraces(item).length,
                                                             tools: groupToolNames(itemTraces(item)),
                                                         })
@@ -1290,7 +1290,7 @@ onBeforeUnmount(() => {
                                     <div v-if="liveReasoningOf(message)" class="flex items-baseline gap-1.5">
                                         <Icon icon="ri:refresh-line" class="h-3 w-3 shrink-0 translate-y-0.5 animate-spin text-primary" />
                                         <span class="shrink-0 text-[0.625em] uppercase tracking-[0.2em] text-primary/70">{{
-                                            $t(label("thinkingLive"))
+                                            t(label("thinkingLive"))
                                         }}</span>
                                         <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/40">
                                             {{ reasoningPreview(liveReasoningOf(message) ?? "") }}
@@ -1312,7 +1312,7 @@ onBeforeUnmount(() => {
                                 class="flex items-center gap-1.5 text-xs text-base-content/40"
                             >
                                 <Icon icon="ri:refresh-line" class="h-3.5 w-3.5 animate-spin" />
-                                {{ $t(label("searching")) }}
+                                {{ t(label("searching")) }}
                             </p>
 
                             <!--
@@ -1344,8 +1344,8 @@ onBeforeUnmount(() => {
                                 <button
                                     type="button"
                                     class="grid size-4 cursor-pointer place-items-center text-base-content/35 transition-colors duration-200 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                                    :title="$t(label('copyAssistantTitle'))"
-                                    :aria-label="$t(label('copyAssistantTitle'))"
+                                    :title="t(label('copyAssistantTitle'))"
+                                    :aria-label="t(label('copyAssistantTitle'))"
                                     @click="copyMessage(message)"
                                 >
                                     <Icon :icon="copiedId === message.id ? 'ri:check-line' : 'ri:file-copy-line'" class="h-3.5 w-3.5" />

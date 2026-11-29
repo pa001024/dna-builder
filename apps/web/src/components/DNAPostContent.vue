@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { DNACommentContentBean, DNAPostContentBean, PostContentType } from "dna-api"
+import { useTranslation } from "i18next-vue"
+
+const { t } = useTranslation()
 
 defineProps<{
     contents: (DNAPostContentBean | DNACommentContentBean)[]
@@ -28,7 +31,7 @@ defineProps<{
                 controls
                 class="max-w-full rounded-xs border border-base-content/10 object-cover"
             >
-                {{ $t("dna-post-content.video_unsupported") }}
+                {{ t("dna-post-content.video_unsupported") }}
             </video>
             <img
                 v-else-if="(content as DNAPostContentBean).contentVideo?.coverUrl"

@@ -765,7 +765,7 @@ function formatShopTimeShort(timestamp: number): string {
                     :to="`/db/shop/${shop.id}`"
                     class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                 >
-                    {{ $t(shop.name) }}
+                    {{ t(shop.name) }}
                 </SRouterLink>
                 <CopyID :id="shop.id" />
             </div>
@@ -780,7 +780,7 @@ function formatShopTimeShort(timestamp: number): string {
         >
             <span class="inline-flex shrink-0 items-center gap-1 text-[0.6875em] text-base-content/55">
                 <Icon icon="ri:search-line" class="size-3.5 text-primary/70" />
-                {{ $t("db-shop-detail.search_hit_count", { count: searchHitMap.size }) }}
+                {{ t("db-shop-detail.search_hit_count", { count: searchHitMap.size }) }}
             </span>
             <template v-if="searchHitMap.size">
                 <button
@@ -788,7 +788,7 @@ function formatShopTimeShort(timestamp: number): string {
                     :key="hit.itemId"
                     type="button"
                     class="inline-flex max-w-44 items-center gap-1 rounded-xs border border-base-content/15 bg-base-100/60 px-1.5 py-0.5 text-[0.6875em] text-base-content/65 transition-colors duration-150 hover:border-primary/60 hover:text-primary"
-                    :title="$t('db-shop-list.jump_to_item')"
+                    :title="t('db-shop-list.jump_to_item')"
                     :data-shop-detail-hit-item="hit.itemId"
                     @click="focusSearchHit(hit)"
                 >
@@ -796,7 +796,7 @@ function formatShopTimeShort(timestamp: number): string {
                 </button>
                 <span v-if="searchHitMap.size > 8" class="text-[0.6875em] text-base-content/40">+{{ searchHitMap.size - 8 }}</span>
             </template>
-            <span v-else class="text-[0.6875em] text-base-content/40">{{ $t("db-shop-detail.search_hit_none") }}</span>
+            <span v-else class="text-[0.6875em] text-base-content/40">{{ t("db-shop-detail.search_hit_none") }}</span>
         </div>
 
         <!-- 时间过滤：工具条，不进滚动目录 -->
@@ -809,11 +809,11 @@ function formatShopTimeShort(timestamp: number): string {
             :current-index="currentTimePointIndex"
             data-scroll-nav-ignore
             kicker="FILTER"
-            :title="$t('db-shop-detail.time_filter')"
-            :desc="$t('db-shop-detail.timeline_desc')"
-            :count-text="$t('db-shop-detail.time_point_count', { count: shopTimePoints.length })"
-            :point-unit="$t('db-shop-detail.item_unit')"
-            :status-count-text="$t('db-shop-detail.purchasable_count', { count: selectedTimePoint?.activeCount ?? 0 })"
+            :title="t('db-shop-detail.time_filter')"
+            :desc="t('db-shop-detail.timeline_desc')"
+            :count-text="t('db-shop-detail.time_point_count', { count: shopTimePoints.length })"
+            :point-unit="t('db-shop-detail.item_unit')"
+            :status-count-text="t('db-shop-detail.purchasable_count', { count: selectedTimePoint?.activeCount ?? 0 })"
             :compare-label="previousSelectedTimePoint?.label ?? null"
         />
 
@@ -832,14 +832,14 @@ function formatShopTimeShort(timestamp: number): string {
                 "
             >
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="truncate text-sm font-semibold">{{ $t(subTab.name) }}</h2>
+                    <h2 class="truncate text-sm font-semibold">{{ t(subTab.name) }}</h2>
                     <span
                         v-if="timeFilterEnabled"
                         class="shrink-0 rounded-xs border border-base-content/15 bg-base-content/3 px-1.5 py-0.5 text-[0.6875em] tabular-nums text-base-content/60"
                     >
                         <template v-if="diffOnlyEnabled">
                             {{
-                                $t("db-shop-detail.changed_with_deps", {
+                                t("db-shop-detail.changed_with_deps", {
                                     changed: subTab.changedItemCount,
                                     deps: subTab.visibleItems.length - subTab.changedItemCount,
                                 })
@@ -847,7 +847,7 @@ function formatShopTimeShort(timestamp: number): string {
                         </template>
                         <template v-else>
                             {{
-                                $t("db-shop-detail.available_with_deps", {
+                                t("db-shop-detail.available_with_deps", {
                                     count: subTab.activeVisibleItemCount,
                                     deps: subTab.visibleItems.length - subTab.activeVisibleItemCount,
                                 })
@@ -875,7 +875,7 @@ function formatShopTimeShort(timestamp: number): string {
                     v-else
                     class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-6 text-center text-sm text-base-content/45"
                 >
-                    {{ diffOnlyEnabled ? $t("db-shop-detail.no_diff_items") : $t("db-shop-detail.no_available_items") }}
+                    {{ diffOnlyEnabled ? t("db-shop-detail.no_diff_items") : t("db-shop-detail.no_available_items") }}
                 </div>
             </section>
         </div>

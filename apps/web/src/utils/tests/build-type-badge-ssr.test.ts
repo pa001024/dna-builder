@@ -94,7 +94,7 @@ describe("U140 DOBBuildShow 接线", () => {
     it("筛选切换把 buildType 传入查询并重置分页；不支持时禁用控件", () => {
         expect(source).toContain("data-build-type-filter")
         expect(source).toContain(':disabled="!buildTypeSupported"')
-        expect(source).toContain('$t("build-info.filter_all")')
+        expect(source).toContain('t("build-info.filter_all")')
         expect(source).toContain("buildType: buildTypeFilter.value || undefined")
         expect(source).toContain("function handleBuildTypeSelect")
         expect(source).toContain("fetchBuilds(0)")

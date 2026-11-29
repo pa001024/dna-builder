@@ -193,16 +193,16 @@ function socketTitle(line: (typeof socketLines.value)[number]): string {
                     <TranscendGearAncientStar v-for="index in ancientCount" :key="index" variant="total" suppress-title aria-hidden="true" />
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5" data-gear-title-row>
-                    <span class="truncate text-sm font-semibold text-base-content/85" data-gear-title>{{ name || $t("transcend-build.gear_unknown") }}</span>
+                    <span class="truncate text-sm font-semibold text-base-content/85" data-gear-title>{{ name || t("transcend-build.gear_unknown") }}</span>
                 </div>
                 <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.625em] text-base-content/50">
-                    <span v-if="item.equipBaseScore">{{ $t("transcend-build.gear_strength") }} <b class="font-orbitron text-base-content/70" data-gear-strength>{{ item.equipBaseScore }}</b></span>
-                    <span v-else class="text-base-content/35">{{ $t("transcend-build.gear_strength_unset") }}</span>
-                    <span v-if="craftSummary.masterworkLevel > 0" class="text-warning/80" data-gear-masterwork>{{ $t("transcend-build.gear_masterwork_level", { level: craftSummary.masterworkLevel }) }}</span>
+                    <span v-if="item.equipBaseScore">{{ t("transcend-build.gear_strength") }} <b class="font-orbitron text-base-content/70" data-gear-strength>{{ item.equipBaseScore }}</b></span>
+                    <span v-else class="text-base-content/35">{{ t("transcend-build.gear_strength_unset") }}</span>
+                    <span v-if="craftSummary.masterworkLevel > 0" class="text-warning/80" data-gear-masterwork>{{ t("transcend-build.gear_masterwork_level", { level: craftSummary.masterworkLevel }) }}</span>
                     <span v-if="item.uniqueId && (!preview || showCopyId)"><CopyID :id="item.uniqueId" compact /></span>
                     <span v-if="socketState.max > 0" data-gear-socket-state>
-                        {{ $t("transcend-build.gear_socket_used") }} {{ socketState.used }} ·
-                        {{ $t("transcend-build.gear_socket_opened") }} {{ socketState.opened }}/{{ socketState.max }}
+                        {{ t("transcend-build.gear_socket_used") }} {{ socketState.used }} ·
+                        {{ t("transcend-build.gear_socket_opened") }} {{ socketState.opened }}/{{ socketState.max }}
                     </span>
                 </div>
             </div>
@@ -232,7 +232,7 @@ function socketTitle(line: (typeof socketLines.value)[number]): string {
                     :data-gear-socket-empty="row.line ? undefined : row.socketIndex"
                     :data-affix-type="row.line ? 'gem' : undefined"
                     :role="row.line ? 'group' : 'img'"
-                    :aria-label="row.line ? $t('transcend-build.gear_type_gem') : $t('transcend-build.gear_socket_empty')"
+                    :aria-label="row.line ? t('transcend-build.gear_type_gem') : t('transcend-build.gear_socket_empty')"
                 >
                     <span class="relative grid shrink-0 place-items-center" :style="grooveSlotStyle" data-gear-groove :data-gear-groove-point-style="row.pointStyle">
                         <img v-if="!row.line" :src="GROOVE_MARKS.emptyGroove.url" alt="" aria-hidden="true" class="shrink-0" :style="grooveFrameStyle" data-gear-groove-icon />
@@ -240,30 +240,30 @@ function socketTitle(line: (typeof socketLines.value)[number]): string {
                             <img :src="GROOVE_MARKS.emptyGroove.url" alt="" aria-hidden="true" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" :style="grooveFrameStyle" data-gear-groove-frame />
                             <ImageFallback :src="row.line.iconSrc" :alt="row.line.name" class="relative object-contain" :style="gemIconStyle" data-gear-groove-icon>
                                 <span class="flex items-center justify-center rounded-xs border border-base-content/15 text-[0.5625em] text-base-content/40" :style="gemIconStyle">
-                                    {{ $t("transcend-build.gear_type_gem").slice(0, 1) }}
+                                    {{ t("transcend-build.gear_type_gem").slice(0, 1) }}
                                 </span>
                             </ImageFallback>
                         </template>
                     </span>
                     <div class="min-w-0 flex-1">
                         <template v-if="row.line">
-                            <span v-if="row.line.unknownGem" class="text-affix-title" data-gear-groove-title>{{ $t("transcend-build.gear_unknown_gem") }}</span>
+                            <span v-if="row.line.unknownGem" class="text-affix-title" data-gear-groove-title>{{ t("transcend-build.gear_unknown_gem") }}</span>
                             <span v-else class="text-affix-title" data-gear-groove-title>{{ gt(row.line.name) }}</span>
                             <CopyID v-if="row.line.unknownGem && !preview" :id="row.line.gemId" compact />
                             <span class="ml-1.5 text-affix-title opacity-70">{{ socketTitle(row.line) }}</span>
                         </template>
-                        <span v-else :style="{ color: GROOVE_MARKS.emptyGroove.color }" data-gear-groove-label>{{ $t("transcend-build.gear_socket_empty") }}</span>
+                        <span v-else :style="{ color: GROOVE_MARKS.emptyGroove.color }" data-gear-groove-label>{{ t("transcend-build.gear_socket_empty") }}</span>
                     </div>
                     <span v-if="row.line?.valueText" class="shrink-0 font-orbitron text-[0.6875em] text-info">{{ row.line.valueText }}</span>
                 </div>
             </div>
             <p v-if="!affixLines.length && !grooveRows.length" class="py-1 text-[0.6875em] text-base-content/35">
-                {{ $t("transcend-build.gear_no_affix_selected") }}
+                {{ t("transcend-build.gear_no_affix_selected") }}
             </p>
         </div>
 
         <p v-if="preview" class="border-t border-base-content/8 px-2.5 py-1 text-center text-[0.625em] text-base-content/40" data-gear-shift-hint>
-            {{ $t("transcend-build.gear_shift_hint") }}
+            {{ t("transcend-build.gear_shift_hint") }}
         </p>
     </div>
 </template>

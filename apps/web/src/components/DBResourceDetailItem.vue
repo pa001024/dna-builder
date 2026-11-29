@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { RouteLocationRaw } from "vue-router"
 import { useGameText } from "@/composables/useGameText"
@@ -18,6 +19,8 @@ import {
     collectResourceShopSources,
 } from "@/utils/resource-source"
 import { getRewardDetails, type RewardItem } from "@/utils/reward-utils"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     resource: Resource
@@ -195,20 +198,20 @@ function getResourceIconUrl(icon: string): string {
                             :to="`/db/resource/${resource.id}`"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(resource.name) }}
+                            {{ t(resource.name) }}
                         </SRouterLink>
                         <CopyID :id="resource.id" />
                     </div>
                     <!-- 计数行：获取途径 / 地图点位 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span v-if="sourceCounts" class="inline-flex items-center gap-1.5">
-                            {{ $t("resource.source") }}
+                            {{ t("resource.source") }}
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ sourceCounts }}</span>
                         </span>
                         <template v-if="resource.source?.length">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                             <span class="inline-flex items-center gap-1.5">
-                                {{ $t("resource.mapPoints") }}
+                                {{ t("resource.mapPoints") }}
                                 <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                                     resource.source.length
                                 }}</span>
@@ -221,38 +224,38 @@ function getResourceIconUrl(icon: string): string {
 
         <!-- 资源描述 -->
         <section v-if="resource.desc" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('resource.description')" />
+            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('resource.description')" />
             <div class="text-sm leading-6 whitespace-pre-wrap text-base-content/90">{{ gt(resource.desc) }}</div>
         </section>
 
         <!-- 背景故事 -->
         <section v-if="resource.desc2" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LORE" :title="$t('resource.background')" />
+            <SectionHeader no-animate compact kicker="LORE" :title="t('resource.background')" />
             <div class="text-sm leading-6 whitespace-pre-wrap text-base-content/90">{{ gt(resource.desc2) }}</div>
         </section>
 
         <!-- 礼包奖励 -->
         <section v-if="packReward" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="PACK" :title="$t('resource.packReward')" />
+            <SectionHeader no-animate compact kicker="PACK" :title="t('resource.packReward')" />
             <RewardItem :reward="packReward" header />
         </section>
 
         <!-- 自选奖励 -->
         <section v-if="optReward" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SELECT" :title="$t('resource.selectReward')" />
+            <SectionHeader no-animate compact kicker="SELECT" :title="t('resource.selectReward')" />
             <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-base-content/70">
-                <span>{{ $t("resource.optionGroup") }} {{ optReward.id }}</span>
-                <span class="rounded-xs bg-warning px-1.5 py-0.5 text-warning-content">{{ $t("resource.selectRewardTag") }}</span>
+                <span>{{ t("resource.optionGroup") }} {{ optReward.id }}</span>
+                <span class="rounded-xs bg-warning px-1.5 py-0.5 text-warning-content">{{ t("resource.selectRewardTag") }}</span>
             </div>
             <RewardItem v-if="optRewardRoot" :reward="optRewardRoot" />
         </section>
 
         <!-- 关联书籍 -->
         <section v-if="bookLink && bookTarget" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="BOOK" :title="$t('resource.book')" />
+            <SectionHeader no-animate compact kicker="BOOK" :title="t('resource.book')" />
             <div class="flex items-center gap-2">
                 <SRouterLink :to="bookLink" class="wrap-break-word text-sm font-semibold transition-colors duration-150 hover:text-primary">
-                    {{ $t(bookTarget.name) }}
+                    {{ t(bookTarget.name) }}
                 </SRouterLink>
                 <CopyID :id="bookTarget.id" />
             </div>
@@ -260,10 +263,10 @@ function getResourceIconUrl(icon: string): string {
 
         <!-- 关联鱼类 -->
         <section v-if="fishLink && fishTarget" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="FISHING" :title="$t('resource.fish')" />
+            <SectionHeader no-animate compact kicker="FISHING" :title="t('resource.fish')" />
             <div class="flex items-center gap-2">
                 <SRouterLink :to="fishLink" class="wrap-break-word text-sm font-semibold transition-colors duration-150 hover:text-primary">
-                    {{ $t(fishTarget.name) }}
+                    {{ t(fishTarget.name) }}
                 </SRouterLink>
                 <CopyID :id="fishTarget.id" />
             </div>
@@ -271,7 +274,7 @@ function getResourceIconUrl(icon: string): string {
 
         <!-- 关联乐谱 -->
         <section v-if="musicTarget && musicLink" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="MUSIC" :title="$t('resource.music')" />
+            <SectionHeader no-animate compact kicker="MUSIC" :title="t('resource.music')" />
             <div class="flex items-center gap-3">
                 <img
                     v-if="musicAlbum"
@@ -281,23 +284,23 @@ function getResourceIconUrl(icon: string): string {
                 />
                 <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex min-w-0 items-center gap-2">
-                        <span class="shrink-0 text-xs text-base-content/50">{{ $t("resource.musicAlbum") }}</span>
+                        <span class="shrink-0 text-xs text-base-content/50">{{ t("resource.musicAlbum") }}</span>
                         <SRouterLink
                             v-if="musicAlbum"
                             :to="musicAlbumLink"
                             class="wrap-break-word truncate text-sm font-semibold transition-colors duration-150 hover:text-primary"
                         >
-                            {{ $t(musicAlbum.name) }}
+                            {{ t(musicAlbum.name) }}
                         </SRouterLink>
                         <CopyID v-if="musicAlbum" :id="musicAlbum.id" />
                     </div>
                     <div class="flex min-w-0 items-center gap-2">
-                        <span class="shrink-0 text-xs text-base-content/50">{{ $t("resource.musicScore") }}</span>
+                        <span class="shrink-0 text-xs text-base-content/50">{{ t("resource.musicScore") }}</span>
                         <SRouterLink
                             :to="musicLink"
                             class="wrap-break-word truncate text-sm font-semibold transition-colors duration-150 hover:text-primary"
                         >
-                            {{ $t(musicTarget.name) }}
+                            {{ t(musicTarget.name) }}
                         </SRouterLink>
                         <CopyID :id="musicTarget.id" />
                     </div>
@@ -320,7 +323,7 @@ function getResourceIconUrl(icon: string): string {
                 resource.source?.length
             "
         >
-            <SectionHeader no-animate compact kicker="SOURCE" :title="$t('resource.source')" />
+            <SectionHeader no-animate compact kicker="SOURCE" :title="t('resource.source')" />
             <div class="space-y-3">
                 <div v-if="resource.access?.length" class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2">
                     <div

@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
 import { reviewData } from "@/data/d/review.data"
 import type { ReviewEntry } from "@/views/DBReviewListView.vue"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -52,7 +55,7 @@ const entry = computed<ReviewEntry | null>(() => {
             <DBReviewDetailItem :entry="entry" />
         </div>
         <div v-else class="p-4">
-            <div class="text-base-content/70">{{ $t("review-detail.notFound") }}</div>
+            <div class="text-base-content/70">{{ t("review-detail.notFound") }}</div>
         </div>
     </ScrollSpyLayout>
 </template>

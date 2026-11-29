@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
+
+const { t } = useTranslation()
 
 defineOptions({
     name: "UnpackFileTree",
@@ -454,6 +457,6 @@ function getRowStyle(depth: number) {
             </div>
             <div :style="{ height: `${bottomPadding}px` }" />
         </div>
-        <div v-else class="px-2 py-3 text-sm text-base-content/45">{{ $t("unpack-file-tree.no_files") }}</div>
+        <div v-else class="px-2 py-3 text-sm text-base-content/45">{{ t("unpack-file-tree.no_files") }}</div>
     </ScrollArea>
 </template>

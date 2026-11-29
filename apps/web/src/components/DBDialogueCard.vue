@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { Dialogue, DialogueOption } from "@/data/d/quest.data"
 import { useSettingStore } from "@/store/setting"
 import { getDialogueDisplayContent } from "@/utils/dialogue"
 import { getImprType, getRegionType } from "@/utils/quest-utils"
 import type { StoryTextConfig } from "@/utils/story-text"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     dialogue: Dialogue
@@ -124,9 +127,9 @@ function getImpressionCheckEntries(option: DialogueOption): Array<{ regionId: nu
                 <span
                     v-if="showVoiceButton && voiceAi"
                     class="badge badge-xs shrink-0 border-info/40 bg-info/10 text-info"
-                    :title="$t('db-quest-story-nodes.ai_voice_tip')"
+                    :title="t('db-quest-story-nodes.ai_voice_tip')"
                 >
-                    {{ $t("db-quest-story-nodes.ai_voice") }}
+                    {{ t("db-quest-story-nodes.ai_voice") }}
                 </span>
             </div>
             <div v-if="dialogueContent" data-dialogue-content="true" class="w-full">
@@ -148,7 +151,7 @@ function getImpressionCheckEntries(option: DialogueOption): Array<{ regionId: nu
                         impression.value > 0 ? 'border-success/40 bg-success/10 text-success' : 'border-error/40 bg-error/10 text-error'
                     "
                 >
-                    {{ $t(getRegionType(impression.regionId)) }}·{{ $t(impression.typeLabel) }}
+                    {{ t(getRegionType(impression.regionId)) }}·{{ t(impression.typeLabel) }}
                     {{ impression.value > 0 ? `+${impression.value}` : impression.value }}
                 </span>
             </div>
@@ -198,7 +201,7 @@ function getImpressionCheckEntries(option: DialogueOption): Array<{ regionId: nu
                                     : 'border-error/40 bg-error/10 text-error'
                             "
                         >
-                            {{ $t(getRegionType(impression.regionId)) }}·{{ $t(impression.typeLabel) }}
+                            {{ t(getRegionType(impression.regionId)) }}·{{ t(impression.typeLabel) }}
                             {{ impression.value > 0 ? `+${impression.value}` : impression.value }}
                         </span>
 
@@ -207,8 +210,8 @@ function getImpressionCheckEntries(option: DialogueOption): Array<{ regionId: nu
                             :key="`${option.id}-${impressionCheck.regionId}-${impressionCheck.typeLabel}-impr-check`"
                             class="rounded-xs border border-info/40 bg-info/10 px-1.5 py-0.5 text-xs leading-none tabular-nums text-info"
                         >
-                            {{ $t("common.impression_check") }} {{ $t(getRegionType(impressionCheck.regionId)) }}·{{
-                                $t(impressionCheck.typeLabel)
+                            {{ t("common.impression_check") }} {{ t(getRegionType(impressionCheck.regionId)) }}·{{
+                                t(impressionCheck.typeLabel)
                             }}
                             ≥
                             {{ impressionCheck.threshold }}

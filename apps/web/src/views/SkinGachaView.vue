@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { charAccessoryData, skinData, weaponSkinData } from "@/data/d/accessory.data"
 import { resourceData } from "@/data/d/resource.data"
@@ -21,6 +21,8 @@ import { resolveSkinIconUrl } from "@/utils/accessory-utils"
 import { buildCdnUrl, swapCdnBase } from "@/utils/cdn"
 import { DEFAULT_GOLD_PITY, getGoldPityConfig, getGoldRate, PURPLE_PITY } from "@/utils/skin-gacha-probability"
 import { DEFAULT_STORY_TEXT_CONFIG, parseStoryTextSegments, type StoryTextSegment } from "@/utils/story-text"
+
+const { t } = useTranslation()
 
 /** 保底常量（紫色 10 抽 / 金色默认 90 抽）与金色软保底概率模型见 src/utils/skin-gacha-probability */
 /** 月石晶胚资源 id（充值货币，可 1:1 兑换月石） */
@@ -928,8 +930,8 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Skin Gacha
                     </p>
-                    <h1 class="font-orbitron text-2xl font-bold tracking-tight">{{ $t("skin-gacha.title") }}</h1>
-                    <p class="mt-1 text-xs text-base-content/55">{{ $t("skin-gacha.desc") }}</p>
+                    <h1 class="font-orbitron text-2xl font-bold tracking-tight">{{ t("skin-gacha.title") }}</h1>
+                    <p class="mt-1 text-xs text-base-content/55">{{ t("skin-gacha.desc") }}</p>
                 </header>
                 <ScrollArea class="min-h-0 flex-1">
                     <div class="space-y-3 p-3">
@@ -963,7 +965,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                         v-if="selectedTab?.tabId === tab.tabId"
                                         class="rounded-xs bg-white/20 px-1.5 py-px text-[0.625em] font-semibold text-white"
                                     >
-                                        {{ $t("skin-gacha.current_pool") }}
+                                        {{ t("skin-gacha.current_pool") }}
                                     </span>
                                 </div>
                             </div>
@@ -981,7 +983,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                     @click="showGachaDrawer = true"
                 >
                     <Icon icon="ri:menu-unfold-line" class="size-4" />
-                    {{ $t("skin-gacha.pool") }}
+                    {{ t("skin-gacha.pool") }}
                 </button>
                 <!-- 右上角：资源 / 累计消耗 / 描述小字 -->
                 <div class="absolute top-0 right-0 flex max-w-[70%] flex-col items-end gap-2 p-4">
@@ -990,10 +992,10 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                         <button
                             type="button"
                             class="flex h-9 cursor-pointer items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-100/80 px-2.5 backdrop-blur-sm transition-colors hover:border-primary/50"
-                            :title="$t('skin-gacha.moonstone_title', { name: $t('月石晶胚') })"
+                            :title="t('skin-gacha.moonstone_title', { name: t('月石晶胚') })"
                             @click="showShop = true"
                         >
-                            <img src="/imgs/res/T_Coin_Main_Lv1.webp" :alt="$t('月石晶胚')" class="size-5 object-contain" />
+                            <img src="/imgs/res/T_Coin_Main_Lv1.webp" :alt="t('月石晶胚')" class="size-5 object-contain" />
                             <span class="text-sm font-bold tabular-nums">{{ getResourceCount(RES_MOON_STONE) }}</span>
                             <Icon icon="ri:add-line" class="size-3.5 text-primary" />
                         </button>
@@ -1008,7 +1010,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                 v-if="resId === RES_LIMITED_TICKET"
                                 class="absolute -top-2 -left-1 rounded-xs bg-warning px-1 text-[0.5625em] font-bold text-warning-content"
                             >
-                                {{ $t("common.limited_time") }}
+                                {{ t("common.limited_time") }}
                             </span>
                             <img
                                 :src="resolveItem(resId, 'Resource').icon"
@@ -1034,7 +1036,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                         </button>
                     </div>
                     <div v-if="chargeEnabled" class="text-xs text-base-content/60">
-                        {{ $t("skin-gacha.total_spent") }} <span class="font-bold tabular-nums text-primary">¥{{ totalSpentCny }}</span>
+                        {{ t("skin-gacha.total_spent") }} <span class="font-bold tabular-nums text-primary">¥{{ totalSpentCny }}</span>
                     </div>
                     <!-- 卡池描述小字 -->
                     <div v-if="selectedGacha" class="max-w-96 text-right text-[0.6875em] leading-4 text-base-content/50">
@@ -1143,7 +1145,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                         </template>
                                         <template v-if="drawCost1.crystals > 0">
                                             <span v-if="drawCost1.tickets.length > 0" class="text-base-content/40">+</span>
-                                            <img src="/imgs/res/T_Coin_Main_Lv1.webp" :alt="$t('月石晶胚')" class="size-4 object-contain" />
+                                            <img src="/imgs/res/T_Coin_Main_Lv1.webp" :alt="t('月石晶胚')" class="size-4 object-contain" />
                                             <span>×{{ drawCost1.crystals }}</span>
                                         </template>
                                     </template>
@@ -1170,7 +1172,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                         </template>
                                         <template v-if="drawCost10.crystals > 0">
                                             <span v-if="drawCost10.tickets.length > 0" class="text-primary-content/50">+</span>
-                                            <img src="/imgs/res/T_Coin_Main_Lv1.webp" :alt="$t('月石晶胚')" class="size-4 object-contain" />
+                                            <img src="/imgs/res/T_Coin_Main_Lv1.webp" :alt="t('月石晶胚')" class="size-4 object-contain" />
                                             <span>×{{ drawCost10.crystals }}</span>
                                         </template>
                                     </template>
@@ -1384,11 +1386,11 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                             </div>
                             <div class="flex items-center gap-3 text-sm">
                                 <span class="flex items-center gap-1.5">
-                                    <img src="/imgs/res/T_Coin_Main_Lv1.webp" :alt="$t('月石晶胚')" class="size-5 object-contain" />
+                                    <img src="/imgs/res/T_Coin_Main_Lv1.webp" :alt="t('月石晶胚')" class="size-5 object-contain" />
                                     <b class="tabular-nums">{{ getResourceCount(RES_MOON_STONE) }}</b>
                                 </span>
                                 <span class="text-xs text-base-content/55">
-                                    {{ $t("skin-gacha.total_spent") }} <b class="tabular-nums text-primary">¥{{ totalSpentCny }}</b>
+                                    {{ t("skin-gacha.total_spent") }} <b class="tabular-nums text-primary">¥{{ totalSpentCny }}</b>
                                 </span>
                             </div>
                         </div>
@@ -1452,11 +1454,11 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                                         : 'bg-primary text-primary-content hover:bg-primary/90'
                                                 "
                                                 :disabled="getShopItemRemain(item) === 0"
-                                                :title="item.priceType === RES_MOON ? $t('skin-gacha.auto_buy_moon_tip', { name: $t('月石晶胚') }) : undefined"
+                                                :title="item.priceType === RES_MOON ? t('skin-gacha.auto_buy_moon_tip', { name: t('月石晶胚') }) : undefined"
                                                 @click="buyShopItem(item)"
                                             >
                                                 <Icon v-if="item.pay?.CNY" icon="ri:bank-card-line" class="size-3.5" />
-                                                {{ getShopItemRemain(item) === 0 ? $t("skin-gacha.sold_out") : getShopPriceText(item) }}
+                                                {{ getShopItemRemain(item) === 0 ? t("skin-gacha.sold_out") : getShopPriceText(item) }}
                                             </button>
                                         </div>
                                     </div>

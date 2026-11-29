@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { type RankingList, type RankingListItem, rankingListQuery, rankingListsQuery } from "@/api/graphql"
@@ -8,6 +9,8 @@ import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { useInvStore } from "@/store/inv"
 import { format100 } from "@/util"
 import { formatDateTime } from "@/utils/time"
+
+const { t } = useTranslation()
 
 type RankedItem = {
     id: string
@@ -323,7 +326,7 @@ onMounted(async () => {
                             <!-- 敌人抗性覆盖：选择抗性后覆盖榜单构筑中的敌人抗性字段并重算 DPS -->
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-base-content/8 pt-3">
                                 <span class="mr-1 shrink-0 text-xs text-base-content/55">{{
-                                    $t("ranking-view.enemy_resistance_coverage")
+                                    t("ranking-view.enemy_resistance_coverage")
                                 }}</span>
                                 <button
                                     type="button"
@@ -335,7 +338,7 @@ onMounted(async () => {
                                     "
                                     @click="setResistanceOverride(null)"
                                 >
-                                    {{ $t("默认") }}
+                                    {{ t("默认") }}
                                 </button>
                                 <button
                                     v-for="res in enemyResistanceOptions"
@@ -359,7 +362,7 @@ onMounted(async () => {
                             <!-- 敌人防御覆盖：把榜单构筑的敌人替换为对应防御木桩（怪物 id）并重算 DPS -->
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                                 <span class="mr-1 shrink-0 text-xs text-base-content/55">{{
-                                    $t("ranking-view.enemy_defense_coverage")
+                                    t("ranking-view.enemy_defense_coverage")
                                 }}</span>
                                 <button
                                     type="button"
@@ -371,7 +374,7 @@ onMounted(async () => {
                                     "
                                     @click="setDefenseOverride(null)"
                                 >
-                                    {{ $t("默认") }}
+                                    {{ t("默认") }}
                                 </button>
                                 <button
                                     v-for="def in enemyDefenseOptions"
@@ -394,7 +397,7 @@ onMounted(async () => {
 
                             <!-- 月阶 BUFF 覆盖：给榜单构筑追加所选月阶场地 BUFF 后重算 DPS -->
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                                <span class="mr-1 shrink-0 text-xs text-base-content/55">{{ $t("ranking-view.moon_rank_buff") }}</span>
+                                <span class="mr-1 shrink-0 text-xs text-base-content/55">{{ t("ranking-view.moon_rank_buff") }}</span>
                                 <button
                                     type="button"
                                     class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border px-3 py-1.5 text-xs transition-colors duration-150 active:scale-[0.97]"
@@ -405,7 +408,7 @@ onMounted(async () => {
                                     "
                                     @click="setMoonBuffOverride(null)"
                                 >
-                                    {{ $t("默认") }}
+                                    {{ t("默认") }}
                                 </button>
                                 <button
                                     v-for="buff in moonBuffOptions"
@@ -447,7 +450,7 @@ onMounted(async () => {
                         class="flex min-h-96 flex-col items-center justify-center rounded-xs border border-dashed border-base-content/15 px-6 py-12 text-center text-sm text-base-content/45"
                     >
                         <Icon icon="ri:trophy-line" class="mb-4 h-12 w-12 opacity-40" />
-                        {{ $t("ranking-view.no_entries") }}
+                        {{ t("ranking-view.no_entries") }}
                     </div>
 
                     <!-- 条目列表 -->
@@ -483,7 +486,7 @@ onMounted(async () => {
                                         <span
                                             class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875em] font-medium text-primary"
                                         >
-                                            {{ $t(item.charName) }}
+                                            {{ t(item.charName) }}
                                         </span>
                                         <SRouterLink
                                             :to="`/char/${item.charId}/${item.buildId}`"
@@ -515,7 +518,7 @@ onMounted(async () => {
                                         </div>
                                     </div>
                                     <div class="w-28 rounded-xs border border-primary/30 bg-primary/10 px-3 py-2">
-                                        <div class="text-[0.6875em] text-base-content/55">{{ $t("ranking-view.ranking") }}</div>
+                                        <div class="text-[0.6875em] text-base-content/55">{{ t("ranking-view.ranking") }}</div>
                                         <div class="mt-1 font-orbitron text-xl font-bold tabular-nums text-primary">#{{ index + 1 }}</div>
                                     </div>
                                 </div>

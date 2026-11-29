@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { env } from "@/env"
 import { isTaskActive, type ModDownloadTask, useModDownloadStore } from "@/store/modDownload"
+
+const { t } = useTranslation()
 
 /**
  * 分享 MOD 下载队列浮层：下载/安装全局可见，切页面或关闭详情弹窗都不会中断。
@@ -68,9 +70,9 @@ function statusIcon(task: ModDownloadTask) {
         <!-- 标题栏：点击折叠/展开 -->
         <button class="flex w-full items-center gap-2 bg-base-200/70 px-3 py-2 text-sm" @click="collapsed = !collapsed">
             <Icon :icon="download.busy ? 'ri:download-cloud-2-line' : 'ri:download-2-line'" class="size-4 text-primary" />
-            <span class="font-medium">{{ $t("game-launcher.downloadQueue") }}</span>
+            <span class="font-medium">{{ t("game-launcher.downloadQueue") }}</span>
             <span class="badge badge-xs badge-ghost">{{
-                $t("game-launcher.queueSummary", { done: doneCount, total: download.tasks.length })
+                t("game-launcher.queueSummary", { done: doneCount, total: download.tasks.length })
             }}</span>
             <Icon :icon="collapsed ? 'ri:arrow-up-line' : 'ri:arrow-down-line'" class="ml-auto size-4 opacity-60" />
         </button>
@@ -107,17 +109,17 @@ function statusIcon(task: ModDownloadTask) {
                     </span>
                     <template v-if="task.status === 'error'">
                         <button class="btn btn-xs btn-primary" @click="download.retryTask(task.key)">
-                            {{ $t("game-launcher.queueRetry") }}
+                            {{ t("game-launcher.queueRetry") }}
                         </button>
                         <button class="btn btn-xs btn-ghost" @click="download.removeTask(task.key)">
-                            {{ $t("game-launcher.queueDismiss") }}
+                            {{ t("game-launcher.queueDismiss") }}
                         </button>
                     </template>
                     <button v-else-if="isTaskActive(task)" class="btn btn-xs btn-ghost" @click="download.cancelTask(task.key)">
-                        {{ $t("game-launcher.queueCancel") }}
+                        {{ t("game-launcher.queueCancel") }}
                     </button>
                     <button v-else class="btn btn-xs btn-ghost" @click="download.removeTask(task.key)">
-                        {{ $t("game-launcher.queueDismiss") }}
+                        {{ t("game-launcher.queueDismiss") }}
                     </button>
                 </div>
 
@@ -130,10 +132,10 @@ function statusIcon(task: ModDownloadTask) {
                     class="btn btn-xs btn-ghost"
                     @click="download.clearFinishedTasks()"
                 >
-                    {{ $t("game-launcher.queueClearFinished") }}
+                    {{ t("game-launcher.queueClearFinished") }}
                 </button>
                 <button class="btn btn-xs btn-ghost" @click="download.clearTasks()">
-                    {{ $t("game-launcher.queueClear") }}
+                    {{ t("game-launcher.queueClear") }}
                 </button>
             </div>
         </div>

@@ -502,8 +502,8 @@ defineExpose({ focus })
                 <button
                     type="button"
                     class="absolute -top-1.5 -right-1.5 grid size-4 cursor-pointer place-items-center border border-base-content/25 bg-base-100 text-base-content/60 transition-colors duration-200 hover:border-error hover:text-error focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    :title="$t(label('removeImage'))"
-                    :aria-label="$t(label('removeImage'))"
+                    :title="t(label('removeImage'))"
+                    :aria-label="t(label('removeImage'))"
                     @click="removeImage(index)"
                 >
                     <Icon icon="ri:close-line" class="h-2.5 w-2.5" />

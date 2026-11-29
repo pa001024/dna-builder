@@ -1,9 +1,11 @@
 <script lang="ts" setup>
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { ResourceEventSourceInfo } from "@/utils/resource-source"
 import { formatTimeRange } from "@/utils/time"
 import type { IconTypes } from "./Icon.vue"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     eventSources: ResourceEventSourceInfo[]
@@ -57,7 +59,7 @@ const kindDescriptions = computed(() =>
 
 <template>
     <div v-if="kindDescriptions.length > 0" class="space-y-2">
-        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("resource.eventReward") }}</div>
+        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("resource.eventReward") }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2">
             <div
                 v-for="source in kindDescriptions"
@@ -73,7 +75,7 @@ const kindDescriptions = computed(() =>
                             class="truncate text-sm font-semibold text-base-content transition-colors duration-200 group-hover:text-primary"
                         >
                             <SRouterLink :to="`/db/event/${source.eventId}`" class="hover:underline">
-                                {{ $t(source.eventName) }}
+                                {{ t(source.eventName) }}
                             </SRouterLink>
                         </h4>
                         <span
@@ -92,7 +94,7 @@ const kindDescriptions = computed(() =>
                         <span class="truncate">{{ source.desc }}</span>
                     </div>
                     <div class="mt-0.5 truncate text-[0.625em] text-base-content/45">
-                        {{ formatTimeRange(source.startTime, source.endTime, $t("database.until_now")) }}
+                        {{ formatTimeRange(source.startTime, source.endTime, t("database.until_now")) }}
                     </div>
                 </div>
             </div>

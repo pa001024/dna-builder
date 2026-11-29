@@ -333,13 +333,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                         <Icon v-else icon="ri:user-line" class="tb-placeholder-icon" />
                     </span>
                     <div class="tb-head-text">
-                        <div class="tb-kicker">{{ $t("char-build.team_build_title") }}</div>
-                        <h3 class="tb-title">{{ heading || $t("char-build.team_build_empty") }}</h3>
+                        <div class="tb-kicker">{{ t("char-build.team_build_title") }}</div>
+                        <h3 class="tb-title">{{ heading || t("char-build.team_build_empty") }}</h3>
                         <div class="tb-head-meta">
-                            <span v-if="view?.charName">{{ $t(view.charName) }}</span>
+                            <span v-if="view?.charName">{{ t(view.charName) }}</span>
                             <span v-if="view?.charLevel">Lv.{{ view.charLevel }}</span>
                             <span v-if="view?.element">{{ view.element }}</span>
-                            <span v-if="view?.skillName">{{ $t(view.skillName) }} Lv.{{ view.skillLevel }}</span>
+                            <span v-if="view?.skillName">{{ t(view.skillName) }} Lv.{{ view.skillLevel }}</span>
                             <!-- 当前展示的 MOD 配置（A/B/C）：关联时选了目标构筑没有的配置会降级为 A -->
                             <span
                                 v-if="view"
@@ -347,26 +347,26 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                                 :class="{ 'is-fallback': view.variantFallenBack }"
                                 :title="
                                     view.variantFallenBack
-                                        ? $t('char-build.team_build_variant_fallback', { letter: variant ?? 'A' })
-                                        : $t('char-build.team_build_variant_hint')
+                                        ? t('char-build.team_build_variant_fallback', { letter: variant ?? 'A' })
+                                        : t('char-build.team_build_variant_hint')
                                 "
                             >
                                 {{ view.variant }}
                                 <template v-if="view.variantFallenBack">
-                                    （{{ $t("char-build.team_build_variant_missing", { letter: variant ?? "A" }) }}）
+                                    （{{ t("char-build.team_build_variant_missing", { letter: variant ?? "A" }) }}）
                                 </template>
                             </span>
                         </div>
                     </div>
-                    <button type="button" class="tb-close" :title="$t('char-build.simple_close')" @click="close">
+                    <button type="button" class="tb-close" :title="t('char-build.simple_close')" @click="close">
                         <Icon icon="ri:close-line" class="tb-close-icon" />
                     </button>
                 </header>
 
                 <div ref="bodyEl" class="tb-body">
-                    <p v-if="loading" class="tb-note">{{ $t("char-build.team_build_loading") }}</p>
-                    <p v-else-if="error" class="tb-note is-error">{{ $t("char-build.team_build_failed") }}：{{ error }}</p>
-                    <p v-else-if="!resolvedBuildId" class="tb-note">{{ $t("char-build.team_build_unlinked") }}</p>
+                    <p v-if="loading" class="tb-note">{{ t("char-build.team_build_loading") }}</p>
+                    <p v-else-if="error" class="tb-note is-error">{{ t("char-build.team_build_failed") }}：{{ error }}</p>
+                    <p v-else-if="!resolvedBuildId" class="tb-note">{{ t("char-build.team_build_unlinked") }}</p>
 
                     <template v-else-if="view">
                         <section
@@ -380,9 +380,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                                 <span class="tb-group-title">{{ group.label }}</span>
                                 <span v-if="group.weaponName" class="tb-group-weapon">
                                     <span class="tb-group-weapon-icon">
-                                        <img v-if="group.weaponIcon" :src="group.weaponIcon" :alt="$t(group.weaponName)" />
+                                        <img v-if="group.weaponIcon" :src="group.weaponIcon" :alt="t(group.weaponName)" />
                                     </span>
-                                    <span class="tb-group-weapon-name">{{ $t(group.weaponName) }}</span>
+                                    <span class="tb-group-weapon-name">{{ t(group.weaponName) }}</span>
                                     <span v-if="group.weaponMeta" class="tb-group-weapon-meta">{{ group.weaponMeta }}</span>
                                 </span>
                                 <span class="tb-group-line" />
@@ -391,12 +391,12 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                                     v-if="group.code"
                                     type="button"
                                     class="tb-copy"
-                                    :title="$t('char-build.team_build_copy_code')"
-                                    :aria-label="$t('char-build.team_build_copy_code')"
+                                    :title="t('char-build.team_build_copy_code')"
+                                    :aria-label="t('char-build.team_build_copy_code')"
                                     @click="copyGroupCode(group)"
                                 >
                                     <Icon icon="ri:file-copy-line" class="tb-copy-icon" />
-                                    <span>{{ $t("char-build.team_build_copy_code") }}</span>
+                                    <span>{{ t("char-build.team_build_copy_code") }}</span>
                                 </button>
                             </div>
 
@@ -406,11 +406,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                                     <ShowProps v-if="mod" :mod="mod" :eff="mod.getCondition()">
                                         <div class="tb-mod" :data-quality="mod.品质">
                                             <span class="tb-mod-icon">
-                                                <img :src="mod.url" :alt="$t(mod.名称)" />
+                                                <img :src="mod.url" :alt="t(mod.名称)" />
                                             </span>
                                             <span class="tb-mod-text">
-                                                <span class="tb-mod-name">{{ $t(mod.名称) }}</span>
-                                                <span class="tb-mod-sub">{{ $t(mod.系列) }}</span>
+                                                <span class="tb-mod-name">{{ t(mod.名称) }}</span>
+                                                <span class="tb-mod-sub">{{ t(mod.系列) }}</span>
                                             </span>
                                             <span class="tb-mod-lv">+{{ mod.等级 }}</span>
                                         </div>
@@ -420,7 +420,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                                             <span class="tb-mod-index">{{ index + 1 }}</span>
                                         </span>
                                         <span class="tb-mod-text">
-                                            <span class="tb-mod-sub">{{ $t("char-build.simple_empty_slot") }}</span>
+                                            <span class="tb-mod-sub">{{ t("char-build.simple_empty_slot") }}</span>
                                         </span>
                                     </div>
                                 </template>
@@ -429,13 +429,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                                 <ShowProps v-if="group.key === 'char' && group.aura" :mod="group.aura" :eff="group.aura.getCondition()">
                                     <div class="tb-mod" :data-quality="group.aura.品质">
                                         <span class="tb-mod-icon">
-                                            <img :src="group.aura.url" :alt="$t(group.aura.名称)" />
+                                            <img :src="group.aura.url" :alt="t(group.aura.名称)" />
                                         </span>
                                         <span class="tb-mod-text">
-                                            <span class="tb-mod-name">{{ $t(group.aura.名称) }}</span>
-                                            <span class="tb-mod-sub">{{ $t(group.aura.系列) }}</span>
+                                            <span class="tb-mod-name">{{ t(group.aura.名称) }}</span>
+                                            <span class="tb-mod-sub">{{ t(group.aura.系列) }}</span>
                                         </span>
-                                        <span class="tb-mod-tag">{{ $t("char-build.simple_aura") }}</span>
+                                        <span class="tb-mod-tag">{{ t("char-build.simple_aura") }}</span>
                                     </div>
                                 </ShowProps>
                             </div>

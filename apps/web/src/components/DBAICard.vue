@@ -1,6 +1,9 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { resolveDBCardEntry } from "@/utils/db-card-utils"
+
+const { t } = useTranslation()
 
 /**
  * AI 卡片：资料库条目卡片的中间层。
@@ -48,7 +51,7 @@ const requested = computed(() => {
         v-else-if="requested"
         class="mr-2 mb-2 inline-flex w-40 flex-col gap-1 rounded-xs border border-dashed border-base-content/20 p-2.5 align-top text-[0.6875em] leading-5 text-base-content/45"
     >
-        <span>{{ $t("dbAgent.card.notFound") }}</span>
+        <span>{{ t("dbAgent.card.notFound") }}</span>
         <span class="truncate text-[0.625em] text-base-content/35">{{ requested }}</span>
     </span>
 </template>

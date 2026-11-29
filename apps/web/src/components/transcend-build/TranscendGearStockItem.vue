@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import type { TranscendGearStockRow } from "@/utils/transcend-gear/repo"
 import TranscendGearSquareCard from "./TranscendGearSquareCard.vue"
+
+const { t } = useTranslation()
 
 /**
  * 库存卡：方形装备卡（自带 FullTooltip 富预览）+ 与构筑页槽位一致的顶部 hover 浮层（编辑 / 删除）。
@@ -141,7 +144,7 @@ watch(
             <button
                 type="button"
                 class="btn btn-ghost btn-xs h-5 min-h-0 px-1"
-                :aria-label="$t('transcend-build.gear_stock_edit')"
+                :aria-label="t('transcend-build.gear_stock_edit')"
                 :disabled="!dataReady"
                 :tabindex="actionsVisible ? undefined : -1"
                 data-gear-stock-edit
@@ -152,7 +155,7 @@ watch(
             <button
                 type="button"
                 class="btn btn-ghost btn-xs h-5 min-h-0 px-1 text-error/80"
-                :aria-label="$t('transcend-build.gear_stock_delete')"
+                :aria-label="t('transcend-build.gear_stock_delete')"
                 :tabindex="actionsVisible ? undefined : -1"
                 data-gear-stock-delete
                 @click.stop="onDelete"

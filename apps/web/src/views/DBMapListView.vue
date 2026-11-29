@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { DNAMapMatterCategorizeOption } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { getMapAPI } from "@/api/app"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
@@ -12,6 +13,8 @@ import {
     loadMapDetailWithCache,
 } from "@/data/d/onlinemapcache.data"
 import { env } from "@/env"
+
+const { t } = useTranslation()
 
 const dnaApi = getMapAPI()
 
@@ -130,7 +133,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbma-item-active" })
                 <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                     <DbSearchBox
                         v-model="searchKeyword"
-                        :placeholder="$t('db-map-list.search_placeholder')"
+                        :placeholder="t('db-map-list.search_placeholder')"
                         :count="filteredMaps.length"
                     />
                 </div>
@@ -162,7 +165,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbma-item-active" })
                                         class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                         :class="{ 'text-primary': selectedMap?.id === map.id }"
                                     >
-                                        {{ $t(map.n) }}
+                                        {{ t(map.n) }}
                                     </h3>
                                     <div class="mt-1.5 truncate text-[0.6875em] text-base-content/55">
                                         {{ map.desc }}
@@ -177,9 +180,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbma-item-active" })
                 <!-- 底部统计条 -->
                 <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                     <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                        {{ $t("common.total_count") }}
+                        {{ t("common.total_count") }}
                         <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredMaps.length }}</b>
-                        {{ $t("db-map-list.map_count") }}
+                        {{ t("db-map-list.map_count") }}
                     </p>
                 </div>
             </div>
@@ -190,7 +193,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbma-item-active" })
                     v-if="!showLeftPanel"
                     type="button"
                     class="absolute left-4 top-4 z-30 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xs border border-base-content/15 bg-base-100/80 text-base-content/60 backdrop-blur-sm transition-colors duration-150 hover:border-primary/50 hover:text-primary"
-                    :title="$t('db-map-list.show_map_list')"
+                    :title="t('db-map-list.show_map_list')"
                     @click="showLeftPanel = true"
                 >
                     <Icon icon="tabler:arrow-bar-to-right" class="h-5 w-5" />

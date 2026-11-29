@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useBuildIncomeWorker } from "@/composables/useBuildIncomeWorker"
 import type { CharSettings } from "@/composables/useCharSettings"
@@ -8,6 +9,8 @@ import type { Pet } from "@/data/d/pet.data"
 import { PET_BREAKTHROUGH_MAX_LEVEL } from "@/data/leveled/LeveledPet"
 import { getPetActiveDuration, getPetBuffData, PET_SKILL_LEVEL_OFFSET, resolvePetCoverage } from "@/data/petTrait"
 import { format1, format100, format100r, formatProp } from "@/util"
+
+const { t } = useTranslation()
 
 /**
  * 魔灵面板——专业模式 BUFF 面板顶部的魔灵（活力魔灵）配置。
@@ -215,17 +218,17 @@ function setPetCoverage(coverage: number) {
             <button
                 type="button"
                 class="group grid w-56 shrink-0 grid-cols-[36px_minmax(0,1fr)_14px] items-center gap-2 rounded-xs border border-transparent px-1.5 py-1 text-left transition-[border-color,background-color] duration-150 ease-[ease] hover:border-primary/55 hover:bg-primary/8 focus-visible:border-primary/55 focus-visible:bg-primary/8"
-                :title="$t('char-build.pet_pick')"
+                :title="t('char-build.pet_pick')"
                 @click="picker = true"
             >
                 <span
                     class="grid size-9 place-items-center overflow-hidden border bg-base-content/6 data-[empty=1]:border-dashed data-[empty=1]:border-base-content/28 data-[empty=1]:opacity-60"
                     :class="selectedPet ? qualityBorder(selectedPet.品质) : ''"
                 >
-                    <img v-if="selectedPet" class="size-full object-cover object-top" :src="selectedPet.url" :alt="$t(selectedPet.名称)" />
+                    <img v-if="selectedPet" class="size-full object-cover object-top" :src="selectedPet.url" :alt="t(selectedPet.名称)" />
                     <Icon v-else icon="ri:magic-line" class="size-4 opacity-45" />
                 </span>
-                <span class="truncate text-xs font-semibold">{{ selectedPet ? $t(selectedPet.名称) : "—" }}</span>
+                <span class="truncate text-xs font-semibold">{{ selectedPet ? t(selectedPet.名称) : "—" }}</span>
                 <Icon
                     icon="ri:exchange-line"
                     class="size-3.5 opacity-25 transition-opacity duration-150 ease-[ease] group-hover:text-primary group-hover:opacity-85 group-focus-visible:text-primary group-focus-visible:opacity-85"
@@ -235,7 +238,7 @@ function setPetCoverage(coverage: number) {
             <!-- 突破等级 / 主动技覆盖率 / 冷却：无魔灵时整块置灰 -->
             <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5" :class="selectedPet ? '' : 'opacity-45'">
                 <span class="flex items-center gap-1 text-[0.6875em] text-base-content/70">
-                    {{ $t("char-build.pet_breakthrough") }}
+                    {{ t("char-build.pet_breakthrough") }}
                     <NumberInput
                         :model-value="charSettings.petLevel"
                         :min="0"
@@ -245,13 +248,13 @@ function setPetCoverage(coverage: number) {
                     />
                 </span>
                 <span v-if="petBuffData.active" class="flex items-center gap-1 text-[0.6875em] text-base-content/70">
-                    {{ $t("char-build.pet_coverage") }}
+                    {{ t("char-build.pet_coverage") }}
                     <!-- 自动：按「持续时间 / 实际冷却」折算（只读）；取消勾选后改用覆盖率弹窗手动设置 -->
                     <button
                         v-if="charSettings.petAutoCoverage"
                         type="button"
                         class="btn btn-ghost btn-xs gap-1 border border-base-content/10"
-                        :title="$t('char-build.pet_coverage_auto_hint', { duration: format1(activeDuration), cd: format1(petCd) })"
+                        :title="t('char-build.pet_coverage_auto_hint', { duration: format1(activeDuration), cd: format1(petCd) })"
                         @click.stop="toggleAutoCoverage"
                     >
                         <Icon icon="ri:magic-line" class="size-3" />
@@ -260,12 +263,12 @@ function setPetCoverage(coverage: number) {
                     <CoverageDialog
                         v-else
                         :coverage="charSettings.petCoverage"
-                        :title="$t('char-build.pet_coverage')"
+                        :title="t('char-build.pet_coverage')"
                         @update-coverage="setPetCoverage"
                     />
                     <label
                         class="flex cursor-pointer items-center gap-1"
-                        :title="$t('char-build.pet_coverage_auto_hint', { duration: format1(activeDuration), cd: format1(petCd) })"
+                        :title="t('char-build.pet_coverage_auto_hint', { duration: format1(activeDuration), cd: format1(petCd) })"
                     >
                         <input
                             type="checkbox"
@@ -273,7 +276,7 @@ function setPetCoverage(coverage: number) {
                             :checked="charSettings.petAutoCoverage"
                             @change="toggleAutoCoverage"
                         />
-                        {{ $t("char-build.pet_coverage_auto") }}
+                        {{ t("char-build.pet_coverage_auto") }}
                     </label>
                 </span>
                 <span v-if="baseCd" class="font-mono text-[0.6875em] tabular-nums text-base-content/60">
@@ -291,12 +294,12 @@ function setPetCoverage(coverage: number) {
             <div v-if="selectedPet.主动" class="flex flex-col gap-0.5">
                 <div class="flex items-baseline gap-1.5">
                     <span class="text-[0.6875em] font-semibold text-base-content/45 uppercase">
-                        {{ $t("pet_detail.active_skill") }}
+                        {{ t("pet_detail.active_skill") }}
                     </span>
                     <span class="font-orbitron text-[0.6875em] font-bold text-base-content/80 tabular-nums">
                         Lv.{{ skillLevelLabel }}
                         <span v-if="petLevelBonus" class="text-primary"
-                            >（{{ $t("char-build.trait_level_bonus", { count: petLevelBonus }) }}）</span
+                            >（{{ t("char-build.trait_level_bonus", { count: petLevelBonus }) }}）</span
                         >
                     </span>
                     <span v-if="activeIncome" class="ml-auto font-orbitron text-xs tabular-nums text-primary">
@@ -306,7 +309,7 @@ function setPetCoverage(coverage: number) {
                 <FullTooltip side="bottom">
                     <template #tooltip>
                         <div class="flex flex-col gap-2">
-                            <div class="text-sm font-bold">{{ $t(selectedPet.名称) }}</div>
+                            <div class="text-sm font-bold">{{ t(selectedPet.名称) }}</div>
                             <div v-if="activeBuff?.等级 !== undefined" class="text-xs text-base-content/50">
                                 Lv.{{ activeBuff.等级 + PET_SKILL_LEVEL_OFFSET }}
                             </div>
@@ -316,7 +319,7 @@ function setPetCoverage(coverage: number) {
                                     :key="prop"
                                     class="flex justify-between gap-8 text-sm text-primary"
                                 >
-                                    <div class="text-base-content/80">{{ $t(prop) }}</div>
+                                    <div class="text-base-content/80">{{ t(prop) }}</div>
                                     {{ formatProp(prop, value) }}
                                 </li>
                             </ul>
@@ -330,12 +333,12 @@ function setPetCoverage(coverage: number) {
             <div v-if="selectedPet.被动" class="flex flex-col gap-0.5">
                 <div class="flex items-baseline gap-1.5">
                     <span class="text-[0.6875em] font-semibold text-base-content/45 uppercase">
-                        {{ $t("pet_detail.passive_skill") }}
+                        {{ t("pet_detail.passive_skill") }}
                     </span>
                     <span class="font-orbitron text-[0.6875em] font-bold text-base-content/80 tabular-nums">
                         Lv.{{ skillLevelLabel }}
                         <span v-if="petLevelBonus" class="text-primary"
-                            >（{{ $t("char-build.trait_level_bonus", { count: petLevelBonus }) }}）</span
+                            >（{{ t("char-build.trait_level_bonus", { count: petLevelBonus }) }}）</span
                         >
                     </span>
                     <span v-if="passiveIncome" class="ml-auto font-orbitron text-xs tabular-nums text-primary">
@@ -345,7 +348,7 @@ function setPetCoverage(coverage: number) {
                 <FullTooltip side="bottom">
                     <template #tooltip>
                         <div class="flex flex-col gap-2">
-                            <div class="text-sm font-bold">{{ $t(selectedPet.名称) }}</div>
+                            <div class="text-sm font-bold">{{ t(selectedPet.名称) }}</div>
                             <div v-if="passiveBuff?.等级 !== undefined" class="text-xs text-base-content/50">
                                 Lv.{{ passiveBuff.等级 + PET_SKILL_LEVEL_OFFSET }}
                             </div>
@@ -355,7 +358,7 @@ function setPetCoverage(coverage: number) {
                                     :key="prop"
                                     class="flex justify-between gap-8 text-sm text-primary"
                                 >
-                                    <div class="text-base-content/80">{{ $t(prop) }}</div>
+                                    <div class="text-base-content/80">{{ t(prop) }}</div>
                                     {{ formatProp(prop, value) }}
                                 </li>
                             </ul>
@@ -376,7 +379,7 @@ function setPetCoverage(coverage: number) {
                     <button type="button" class="btn btn-circle btn-ghost btn-sm absolute top-3 right-3" @click="picker = false">
                         <Icon icon="ri:close-line" class="size-4" />
                     </button>
-                    <h3 class="mb-4 text-lg font-bold">{{ $t("char-build.pet_pick") }}</h3>
+                    <h3 class="mb-4 text-lg font-bold">{{ t("char-build.pet_pick") }}</h3>
 
                     <!-- ScrollArea 必须给定高度才会滚动，与魔之楔挑选器保持同一档高度 -->
                     <ScrollArea class="h-[calc(110vh/1.2-10.5rem)] w-full">
@@ -397,7 +400,7 @@ function setPetCoverage(coverage: number) {
                                 >
                                     <Icon icon="ri:close-line" class="size-4 opacity-45" />
                                 </span>
-                                <span class="w-full truncate text-center text-xs font-semibold">{{ $t("char-build.pet_none") }}</span>
+                                <span class="w-full truncate text-center text-xs font-semibold">{{ t("char-build.pet_none") }}</span>
                             </button>
                             <button
                                 v-for="pet in petOptions"
@@ -417,7 +420,7 @@ function setPetCoverage(coverage: number) {
                                 >
                                     <img class="size-full object-cover object-top" :src="LeveledPet.url(pet.icon)" :alt="pet.名称" />
                                 </span>
-                                <span class="w-full truncate text-center text-xs font-semibold">{{ $t(pet.名称) }}</span>
+                                <span class="w-full truncate text-center text-xs font-semibold">{{ t(pet.名称) }}</span>
                                 <span v-if="pet.主动?.cd" class="font-mono text-[0.625em] tabular-nums text-base-content/50">
                                     CD {{ format1(pet.主动.cd) }}s
                                 </span>
@@ -425,7 +428,7 @@ function setPetCoverage(coverage: number) {
                         </div>
                     </ScrollArea>
                     <p v-if="!petOptions.length" class="py-4 text-center text-sm text-base-content/45">
-                        {{ $t("char-build.pet_empty") }}
+                        {{ t("char-build.pet_empty") }}
                     </p>
                 </div>
                 <div class="modal-backdrop" @click="picker = false" />

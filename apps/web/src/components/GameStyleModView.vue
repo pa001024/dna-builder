@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { CharBuild } from "@/data/CharBuild"
 import type { LeveledMod } from "@/data/leveled/LeveledMod"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     mods: (LeveledMod | null)[]
@@ -308,17 +311,17 @@ const cardLayout = {
             <!-- 耐受值显示 -->
             <div class="absolute -top-20 text-center">
                 <div class="text-white text-lg font-bold">{{ displayCurrentVolume }}/{{ displaySumVolume }}</div>
-                <div class="text-white/70 text-sm">{{ $t("game-style-mod.tolerance_value") }}</div>
+                <div class="text-white/70 text-sm">{{ t("game-style-mod.tolerance_value") }}</div>
             </div>
 
             <!-- 中心圆形卡片 -->
             <ShowProps
                 :props="mods[cardLayout.center]!.getProperties()"
-                :title="`${$t(mods[cardLayout.center]!.系列)}${$t(mods[cardLayout.center]!.名称)}`"
+                :title="`${t(mods[cardLayout.center]!.系列)}${t(mods[cardLayout.center]!.名称)}`"
                 :rarity="mods[cardLayout.center]!.品质"
                 :polarity="mods[cardLayout.center]!.极性"
                 :cost="mods[cardLayout.center]!.耐受"
-                :type="`${$t(mods[cardLayout.center]!.类型)}${mods[cardLayout.center]!.属性 ? `,${$t(mods[cardLayout.center]!.属性 + '属性')}` : ''}${mods[cardLayout.center]!.限定 ? `,${$t(mods[cardLayout.center]!.限定)}` : ''}`"
+                :type="`${t(mods[cardLayout.center]!.类型)}${mods[cardLayout.center]!.属性 ? `,${t(mods[cardLayout.center]!.属性 + '属性')}` : ''}${mods[cardLayout.center]!.限定 ? `,${t(mods[cardLayout.center]!.限定)}` : ''}`"
                 :effdesc="mods[cardLayout.center]!.效果"
                 :effindex="mods[cardLayout.center]!.等级"
                 :eff="getModEff(mods[cardLayout.center]!)"

@@ -347,11 +347,11 @@ function handleClose() {
                 >
                     <Icon icon="radix-icons:cross2" class="block size-3.5" />
                 </DialogClose>
-                <DialogTitle class="sr-only">{{ $t("diagnostics.title") }}</DialogTitle>
+                <DialogTitle class="sr-only">{{ t("diagnostics.title") }}</DialogTitle>
 
                 <div class="flex min-h-0 flex-1 flex-col">
                     <div class="shrink-0 border-b border-base-content/10 px-4 pt-3 pb-2 pr-12">
-                        <SectionHeader no-animate compact kicker="SYSTEM INFO" :title="$t('diagnostics.title')">
+                        <SectionHeader no-animate compact kicker="SYSTEM INFO" :title="t('diagnostics.title')">
                             <template #trailing>
                                 <button
                                     type="button"
@@ -359,7 +359,7 @@ function handleClose() {
                                     :disabled="loading"
                                     @click="load"
                                 >
-                                    {{ $t("diagnostics.refresh") }}
+                                    {{ t("diagnostics.refresh") }}
                                 </button>
                             </template>
                         </SectionHeader>
@@ -385,14 +385,14 @@ function handleClose() {
                                 @click="handleInstall"
                             >
                                 <span v-if="installing" class="loading loading-spinner loading-xs" />
-                                {{ installing ? $t("diagnostics.installing") : $t("diagnostics.install") }}
+                                {{ installing ? t("diagnostics.installing") : t("diagnostics.install") }}
                             </button>
                             <button
                                 type="button"
                                 class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-3 py-1.5 text-xs text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                                 @click="handleOpenOfficial"
                             >
-                                {{ $t("diagnostics.officialLink") }}
+                                {{ t("diagnostics.officialLink") }}
                             </button>
                         </div>
                         <p v-if="installMessage" class="mb-2 text-xs text-success">{{ installMessage }}</p>
@@ -401,10 +401,10 @@ function handleClose() {
 
                         <div v-if="loading && !info" class="flex items-center gap-2 py-6 text-xs text-base-content/55">
                             <span class="loading loading-spinner loading-xs" />
-                            {{ $t("diagnostics.loading") }}
+                            {{ t("diagnostics.loading") }}
                         </div>
                         <p v-else-if="loadError && !info" class="py-6 text-xs text-error">
-                            {{ $t("diagnostics.loadFailed", { error: loadError }) }}
+                            {{ t("diagnostics.loadFailed", { error: loadError }) }}
                         </p>
 
                         <div v-else class="flex flex-col gap-3">
@@ -428,7 +428,7 @@ function handleClose() {
                                 </div>
                             </div>
                             <p v-if="loadError" class="text-xs text-error">
-                                {{ $t("diagnostics.loadFailed", { error: loadError }) }}
+                                {{ t("diagnostics.loadFailed", { error: loadError }) }}
                             </p>
                         </div>
                     </div>
@@ -436,7 +436,7 @@ function handleClose() {
                     <div class="flex-none border-t border-base-content/10 px-4 py-2.5">
                         <div class="flex items-center justify-between gap-3">
                             <div class="min-w-0 text-[0.6875em] tracking-wide text-base-content/50">
-                                {{ $t("diagnostics.copyHint") }}
+                                {{ t("diagnostics.copyHint") }}
                             </div>
                             <div class="flex shrink-0 items-center gap-2">
                                 <button
@@ -444,7 +444,7 @@ function handleClose() {
                                     class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border border-base-content/20 px-3 py-1.5 text-xs text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                                     @click="handleClose"
                                 >
-                                    {{ $t("common.close") }}
+                                    {{ t("common.close") }}
                                 </button>
                                 <button
                                     type="button"
@@ -453,7 +453,7 @@ function handleClose() {
                                     @click="handleCopy"
                                 >
                                     <span v-if="copying" class="loading loading-spinner loading-xs" />
-                                    {{ copied ? $t("diagnostics.copied") : $t("diagnostics.copy") }}
+                                    {{ copied ? t("diagnostics.copied") : t("diagnostics.copy") }}
                                 </button>
                             </div>
                         </div>

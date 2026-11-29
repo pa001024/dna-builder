@@ -213,7 +213,7 @@ function bindWheel(element: Element | ComponentPublicInstance | null) {
         <PopoverTrigger class="btn btn-sm min-w-0 max-w-full gap-2">
             <Icon icon="radix-icons:calendar" class="size-4 shrink-0" />
             <span v-if="displayText" class="truncate font-mono text-sm">{{ displayText }}</span>
-            <span v-else class="truncate text-sm text-base-content/45">{{ placeholder ?? $t("datetimepicker.placeholder") }}</span>
+            <span v-else class="truncate text-sm text-base-content/45">{{ placeholder ?? t("datetimepicker.placeholder") }}</span>
         </PopoverTrigger>
         <PopoverPortal>
             <PopoverContent
@@ -327,7 +327,7 @@ function bindWheel(element: Element | ComponentPublicInstance | null) {
                         <SelectItem v-for="m in minutes" :key="m" :value="m">{{ String(m).padStart(2, "0") }}</SelectItem>
                     </Select>
                     <button type="button" class="btn btn-xs ml-auto whitespace-nowrap" @click="resetToNow">
-                        {{ $t("datetimepicker.now") }}
+                        {{ t("datetimepicker.now") }}
                     </button>
                 </div>
             </PopoverContent>

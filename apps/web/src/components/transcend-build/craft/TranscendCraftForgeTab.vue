@@ -180,9 +180,9 @@ const rolledLine = computed(() => {
 <template>
     <div class="space-y-2" data-craft-panel="finalforge" :data-forge-stage="isFinal ? 'final' : 'masterwork'">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span class="text-[0.6875em] font-medium text-base-content/75">{{ $t("transcend-build.craft_tab_final_forge") }}</span>
+            <span class="text-[0.6875em] font-medium text-base-content/75">{{ t("transcend-build.craft_tab_final_forge") }}</span>
             <span class="text-[0.625em] leading-relaxed text-base-content/40" data-forge-desc>
-                {{ isFinal ? $t("transcend-build.craft_refine_final_desc") : $t("transcend-build.craft_refine_desc") }}
+                {{ isFinal ? t("transcend-build.craft_refine_final_desc") : t("transcend-build.craft_refine_desc") }}
             </span>
             <span
                 v-if="!(isFinal ? availability2.available : availability1.available)"
@@ -193,7 +193,7 @@ const rolledLine = computed(() => {
             </span>
             <button type="button" class="btn btn-ghost btn-xs ml-auto" :disabled="!canUndo" data-forge-undo @click="undoCraft">
                 <Icon icon="ri:history-line" class="size-3.5" />
-                {{ $t("transcend-build.craft_undo") }}
+                {{ t("transcend-build.craft_undo") }}
             </button>
         </div>
 
@@ -213,7 +213,7 @@ const rolledLine = computed(() => {
                     MAX
                 </button>
                 <span v-if="condition1" class="text-[0.625em] text-base-content/40">
-                    {{ $t("transcend-build.craft_condition") }} · {{ condition1 }}
+                    {{ t("transcend-build.craft_condition") }} · {{ condition1 }}
                 </span>
                 <TranscendCraftCost :craft-id="1" :state="state" class="ml-auto" />
             </div>
@@ -235,10 +235,10 @@ const rolledLine = computed(() => {
 
         <div v-else class="rounded-xs border border-base-content/12 bg-base-100/50 p-2" data-create-craft="2">
             <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[0.6875em] font-medium text-base-content/75">{{ $t("transcend-build.craft_final_masterwork") }}</span>
+                <span class="text-[0.6875em] font-medium text-base-content/75">{{ t("transcend-build.craft_final_masterwork") }}</span>
                 <span class="font-orbitron text-xs font-semibold text-primary" data-craft-masterwork-level>{{ state.masterworkLevel }} / {{ max }}</span>
                 <span v-if="condition2" class="text-[0.625em] text-base-content/40">
-                    {{ $t("transcend-build.craft_condition") }} · {{ condition2 }}
+                    {{ t("transcend-build.craft_condition") }} · {{ condition2 }}
                 </span>
                 <TranscendCraftCost :craft-id="2" :state="state" class="ml-auto" />
             </div>
@@ -246,20 +246,20 @@ const rolledLine = computed(() => {
             <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <button type="button" class="btn btn-xs btn-outline" :disabled="!availability2.available" data-forge-random @click="randomFinalMasterwork">
                     <Icon icon="ri:exchange-line" class="size-3.5" />
-                    {{ $t("transcend-build.craft_random") }}
+                    {{ t("transcend-build.craft_random") }}
                 </button>
                 <span class="inline-flex items-center gap-1 rounded-xs border border-base-content/15 px-1 py-0.5" data-forge-manual-entry>
                     <SearchSelect
                         :model-value="finalAffixId ?? 0"
                         :options="finalTargetOptions"
-                        :label="$t('transcend-build.craft_final_masterwork')"
+                        :label="t('transcend-build.craft_final_masterwork')"
                         :clear-value="0"
-                        :clear-title="$t('transcend-build.craft_final_masterwork_reset')"
+                        :clear-title="t('transcend-build.craft_final_masterwork_reset')"
                         data-forge-final-select
                         @update:model-value="selectFinalTarget"
                     />
                     <span class="border border-warning/40 px-1 py-px text-[0.5625em] leading-none text-warning/80" data-forge-manual-badge>
-                        {{ $t("transcend-build.craft_simulator_only") }}
+                        {{ t("transcend-build.craft_simulator_only") }}
                     </span>
                 </span>
                 <button
@@ -270,16 +270,16 @@ const rolledLine = computed(() => {
                     @click="resetFinalMasterwork"
                 >
                     <Icon icon="ri:refresh-line" class="size-3.5" />
-                    {{ $t("transcend-build.craft_final_masterwork_reset") }}
+                    {{ t("transcend-build.craft_final_masterwork_reset") }}
                 </button>
             </div>
 
             <div v-if="finalLine" class="mt-1.5 space-y-1" data-forge-final-target :data-final-target="finalAffixId">
-                <span class="block text-[0.625em] text-base-content/40">{{ $t("transcend-build.craft_refine_change_affix") }}</span>
+                <span class="block text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_refine_change_affix") }}</span>
                 <TranscendGearAffixRow :line="finalLine" :slot-id="slotId" :char-id="charId" :show-roll="false" />
             </div>
             <p v-else-if="!availability2.available" class="mt-1 text-[0.625em] text-warning/80" data-craft-gate="2">{{ gate2 }}</p>
-            <p v-else class="mt-1 text-[0.625em] text-base-content/40">{{ $t("transcend-build.craft_refine_result_preview") }}</p>
+            <p v-else class="mt-1 text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_refine_result_preview") }}</p>
 
             <div
                 v-if="lastRolledAffixId !== undefined"
@@ -288,7 +288,7 @@ const rolledLine = computed(() => {
                 :data-forge-rolled-id="lastRolledAffixId"
             >
                 <span class="text-[0.625em] text-base-content/45">
-                    {{ $t("transcend-build.craft_refine_result", { name: affixName(lastRolledAffixId) }) }}
+                    {{ t("transcend-build.craft_refine_result", { name: affixName(lastRolledAffixId) }) }}
                 </span>
                 <span v-if="rolledLine" class="font-orbitron text-[0.6875em] text-primary">{{ rolledLine.valueText }}</span>
             </div>

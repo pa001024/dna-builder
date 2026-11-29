@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { env } from "@/env"
 import { useScriptRuntimeStore } from "@/store/scriptRuntime"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 const scriptRuntime = useScriptRuntimeStore()
 const ui = useUIStore()
@@ -139,10 +141,10 @@ onMounted(async () => {
                 </div>
                 <div
                     class="min-w-0 flex-1 flex items-center gap-1.5"
-                    :title="$t('script-runtime-floating.runningTitle', { count: runningScriptCountText, scripts: runningScriptListText })"
+                    :title="t('script-runtime-floating.runningTitle', { count: runningScriptCountText, scripts: runningScriptListText })"
                 >
                     <span class="shrink-0 text-[0.6875em] font-semibold tracking-[0.04em] opacity-85 font-orbitron">
-                        {{ $t("script-runtime-floating.runningLabel", { count: runningScriptCountText }) }}
+                        {{ t("script-runtime-floating.runningLabel", { count: runningScriptCountText }) }}
                     </span>
                     <span class="min-w-0 flex-1 truncate text-sm font-medium tracking-[0.01em]">
                         {{ runningScriptListText }}
@@ -155,14 +157,14 @@ onMounted(async () => {
                     <button
                         class="btn btn-xs btn-square h-7 w-7 min-h-0 border border-base-content/16 bg-base-100/52 text-base-content hover:bg-base-100/78 hover:border-base-content/30"
                         @click="openScriptPageFromFloating"
-                        :title="$t('script-runtime-floating.openScriptPage', { scripts: runningScriptListText })"
+                        :title="t('script-runtime-floating.openScriptPage', { scripts: runningScriptListText })"
                     >
                         <Icon icon="ri:arrow-right-line" class="w-4 h-4" />
                     </button>
                     <button
                         class="btn btn-xs btn-square h-7 w-7 min-h-0 border border-base-content/16 bg-base-100/52 text-error hover:bg-error/14 hover:border-error/40"
                         @click="stopRunningScriptFromFloating"
-                        :title="$t('script-runtime-floating.stopScript')"
+                        :title="t('script-runtime-floating.stopScript')"
                     >
                         <Icon icon="ri:stop-circle-line" class="w-4 h-4" />
                     </button>

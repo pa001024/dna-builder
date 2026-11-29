@@ -173,7 +173,7 @@ function selectTree(treeId: number): void {
                 <span class="font-mono text-[0.625em] text-base-content/40">ALLOCATED {{ allocatedCount }} / {{ treeTalents.length }}</span>
                 <label
                     class="flex cursor-pointer items-center gap-2 text-xs"
-                    :title="$t('transcend-build.talent_include_unreleased_hint')"
+                    :title="t('transcend-build.talent_include_unreleased_hint')"
                 >
                     <input
                         type="checkbox"
@@ -181,30 +181,30 @@ function selectTree(treeId: number): void {
                         :checked="includeUnreleasedStages"
                         @change="emit('update-include-unreleased-stages', ($event.target as HTMLInputElement).checked)"
                     />
-                    {{ $t("transcend-build.talent_include_unreleased") }}
+                    {{ t("transcend-build.talent_include_unreleased") }}
                 </label>
                 <button
                     type="button"
                     class="btn btn-xs"
                     :class="allTargetTalentsMaxed ? 'btn-error btn-outline' : ''"
                     :data-talent-all-action="allTargetTalentsMaxed ? 'clear' : 'unlock'"
-                    :title="allTargetTalentsMaxed ? $t('transcend-build.talent_clear_all') : $t('transcend-build.talent_unlock_all')"
+                    :title="allTargetTalentsMaxed ? t('transcend-build.talent_clear_all') : t('transcend-build.talent_unlock_all')"
                     @click="emit('toggle-all')"
                 >
                     <Icon :icon="allTargetTalentsMaxed ? 'ri:delete-bin-6-line' : 'ri:key-2-line'" />
-                    {{ allTargetTalentsMaxed ? $t("transcend-build.talent_clear_all") : $t("transcend-build.talent_unlock_all") }}
+                    {{ allTargetTalentsMaxed ? t("transcend-build.talent_clear_all") : t("transcend-build.talent_unlock_all") }}
                 </button>
             </div>
         </div>
 
         <div class="space-y-0.5 text-[0.625em] leading-relaxed text-base-content/40">
-            <p>{{ $t("transcend-build.talent_stage_cumulative_hint") }}</p>
-            <p>{{ $t("transcend-build.talent_include_unreleased_hint") }}</p>
+            <p>{{ t("transcend-build.talent_stage_cumulative_hint") }}</p>
+            <p>{{ t("transcend-build.talent_include_unreleased_hint") }}</p>
         </div>
 
-        <p v-if="currentTreeLocked" class="text-[0.6875em] leading-relaxed text-warning/80">{{ $t("transcend-build.talent_stage_locked") }}</p>
+        <p v-if="currentTreeLocked" class="text-[0.6875em] leading-relaxed text-warning/80">{{ t("transcend-build.talent_stage_locked") }}</p>
         <ul v-if="stageWarnings.length" class="space-y-1 text-[0.6875em] leading-relaxed text-warning/80">
-            <li v-for="warning in stageWarnings" :key="warning.key">{{ warning.name }} · {{ $t(warning.messageKey) }}</li>
+            <li v-for="warning in stageWarnings" :key="warning.key">{{ warning.name }} · {{ t(warning.messageKey) }}</li>
         </ul>
 
         <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -218,7 +218,7 @@ function selectTree(treeId: number): void {
                     @select="selectedTalentId = $event"
                 />
                 <p v-else class="flex flex-1 items-center justify-center text-sm text-base-content/40">
-                    {{ $t("transcend-build.talent_no_data") }}
+                    {{ t("transcend-build.talent_no_data") }}
                 </p>
             </div>
 
@@ -235,7 +235,7 @@ function selectTree(treeId: number): void {
                         <div class="min-w-0 flex-1">
                             <p class="truncate text-sm font-semibold">{{ gt(selectedTalent.name) }}</p>
                             <p class="text-[0.625em] tracking-wide text-base-content/45">
-                                {{ $t(getTalentKindLabelKey(selectedTalent.kind)) }} · MAX LV {{ selectedTalent.maxLevel }}
+                                {{ t(getTalentKindLabelKey(selectedTalent.kind)) }} · MAX LV {{ selectedTalent.maxLevel }}
                             </p>
                         </div>
                     </div>
@@ -260,12 +260,12 @@ function selectTree(treeId: number): void {
                         </button>
                         <span class="font-mono text-[0.625em] text-base-content/40">/ {{ selectedTalent.maxLevel }}</span>
                         <button type="button" class="btn btn-ghost btn-xs ml-auto" @click="clearSelectedLevel">
-                            {{ $t("transcend-build.talent_clear") }}
+                            {{ t("transcend-build.talent_clear") }}
                         </button>
                     </div>
 
                     <p v-if="inactiveParents.length" class="mt-2 text-[0.6875em] leading-relaxed text-warning/80">
-                        {{ $t("transcend-build.talent_need_parent", { nodes: inactiveParents.join(" / ") }) }}
+                        {{ t("transcend-build.talent_need_parent", { nodes: inactiveParents.join(" / ") }) }}
                     </p>
 
                     <p class="mt-2 text-[0.6875em] leading-relaxed text-base-content/55">{{ gt(selectedTalent.desc) }}</p>
@@ -280,21 +280,21 @@ function selectTree(treeId: number): void {
                             <div class="flex items-center gap-1.5">
                                 <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/80">{{ effect.label }}</span>
                                 <span class="border border-base-content/20 px-1 py-px text-[0.5625em] leading-none text-base-content/50">
-                                    {{ $t(effect.addTypeKey) }}
+                                    {{ t(effect.addTypeKey) }}
                                 </span>
                                 <span v-if="effect.value !== null" class="font-orbitron text-[0.6875em] font-semibold text-primary">
                                     {{ effect.value }}
                                 </span>
                             </div>
                             <p v-if="effect.value === null" class="mt-0.5 text-[0.625em] text-base-content/45">
-                                {{ $t("transcend-build.talent_unlock_hint", { level: effect.unlockLevel }) }}
+                                {{ t("transcend-build.talent_unlock_hint", { level: effect.unlockLevel }) }}
                             </p>
                         </div>
-                        <p v-if="!effectRows.length" class="text-[0.6875em] text-base-content/40">{{ $t("common.no_data") }}</p>
+                        <p v-if="!effectRows.length" class="text-[0.6875em] text-base-content/40">{{ t("common.no_data") }}</p>
                     </div>
                 </template>
                 <p v-else class="flex h-full items-center justify-center text-center text-[0.6875em] leading-relaxed text-base-content/40">
-                    {{ $t("transcend-build.talent_selected_none") }}
+                    {{ t("transcend-build.talent_selected_none") }}
                 </p>
             </div>
         </div>

@@ -182,11 +182,11 @@ const sections = computed(() => {
                     type="button"
                     class="btn btn-xs"
                     :class="buttonClass"
-                    :aria-label="$t(labelKey)"
+                    :aria-label="t(labelKey)"
                     @click="handleClick"
                 >
                     <Icon :icon="buttonIcon" class="text-sm" :class="justAdded || justRemoved ? 'animate-add-pop' : ''" />
-                    {{ $t(labelKey) }}
+                    {{ t(labelKey) }}
                 </button>
                 <span v-if="justAdded || justRemoved" :key="burstKey" class="add-burst" :class="{ 'add-burst-remove': justRemoved }" aria-hidden="true">{{ burstText }}</span>
             </span>
@@ -201,11 +201,11 @@ const sections = computed(() => {
             >
                 <div class="flex items-baseline justify-between gap-2">
                     <p class="text-xs font-medium text-base-content/85">
-                        {{ $t("levelup-plan.title") }}
+                        {{ t("levelup-plan.title") }}
                         <span class="ml-1 font-orbitron tabular-nums text-primary">{{ plan.totalCount }}</span>
                     </p>
                     <SRouterLink :to="jumpTo" class="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline">
-                        {{ $t("levelup-plan.view_calculator") }}
+                        {{ t("levelup-plan.view_calculator") }}
                         <Icon icon="ri:arrow-right-up-line" class="text-xs" />
                     </SRouterLink>
                 </div>
@@ -228,13 +228,13 @@ const sections = computed(() => {
                             </li>
                         </ul>
                         <p v-if="section.overflow > 0" class="mt-0.5 px-1.5 text-[0.6875em] text-base-content/40">
-                            {{ $t("levelup-plan.more", { count: section.overflow }) }}
+                            {{ t("levelup-plan.more", { count: section.overflow }) }}
                         </p>
                     </div>
                 </div>
                 <div v-else class="flex flex-col items-center gap-2 py-4">
                     <Icon icon="ri:inbox-line" class="text-2xl text-base-content/25" />
-                    <p class="text-xs text-base-content/50">{{ $t("levelup-plan.empty") }}</p>
+                    <p class="text-xs text-base-content/50">{{ t("levelup-plan.empty") }}</p>
                 </div>
 
                 <SRouterLink
@@ -242,7 +242,7 @@ const sections = computed(() => {
                     class="mt-2.5 btn btn-xs btn-block btn-primary"
                 >
                     <Icon icon="ri:calculator-line" class="text-sm" />
-                    {{ $t("levelup-plan.view_calculator") }}
+                    {{ t("levelup-plan.view_calculator") }}
                 </SRouterLink>
             </HoverCardContent>
         </HoverCardPortal>

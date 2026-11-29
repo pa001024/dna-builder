@@ -445,8 +445,8 @@ defineExpose({
                     class="w-36 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     @update:model-value="handleSortSelect"
                 >
-                    <SelectItem value="latest">{{ $t("dob-build-show.recently_modified") }}</SelectItem>
-                    <SelectItem value="views">{{ $t("dob-build-show.most_viewed") }}</SelectItem>
+                    <SelectItem value="latest">{{ t("dob-build-show.recently_modified") }}</SelectItem>
+                    <SelectItem value="views">{{ t("dob-build-show.most_viewed") }}</SelectItem>
                 </Select>
                 <Select
                     :model-value="buildTypeSelectValue"
@@ -455,9 +455,9 @@ defineExpose({
                     data-build-type-filter
                     @update:model-value="handleBuildTypeSelect"
                 >
-                    <SelectItem value="all">{{ $t("build-info.filter_all") }}</SelectItem>
-                    <SelectItem value="normal">{{ $t("build-info.type_normal") }}</SelectItem>
-                    <SelectItem value="transcend">{{ $t("build-info.type_transcend") }}</SelectItem>
+                    <SelectItem value="all">{{ t("build-info.filter_all") }}</SelectItem>
+                    <SelectItem value="normal">{{ t("build-info.type_normal") }}</SelectItem>
+                    <SelectItem value="transcend">{{ t("build-info.type_transcend") }}</SelectItem>
                 </Select>
                 <button class="btn btn-primary btn-sm" @click="handleSearch">
                     <Icon icon="ri:search-line" class="w-4 h-4" />
@@ -491,7 +491,7 @@ defineExpose({
                         <div class="flex items-start justify-between mb-2">
                             <a
                                 :href="`${env.endpoint}/char/${charId}/${build.id}`"
-                                :title="$t('dob-build-show.click_copy_link')"
+                                :title="t('dob-build-show.click_copy_link')"
                                 @click.prevent="copyLink(`${env.endpoint}/char/${charId}/${build.id}`)"
                                 class="line-clamp-2 flex-1 text-base font-semibold text-base-content transition-colors duration-200 group-hover:text-primary"
                             >
@@ -501,7 +501,7 @@ defineExpose({
                                 <BuildTypeBadge :build-type="buildSummary(build.id)?.buildType" />
                                 <div v-if="remoteId === build.id" class="badge badge-success badge-sm gap-1">
                                     <Icon icon="ri:check-line" class="w-3 h-3" />
-                                    {{ $t("dob-build-show.in_use") }}
+                                    {{ t("dob-build-show.in_use") }}
                                 </div>
                                 <div v-if="build.isRecommended" class="badge badge-warning badge-sm">
                                     <Icon icon="ri:star-fill" class="w-3 h-3" />
@@ -521,7 +521,7 @@ defineExpose({
                                 class="text-primary cursor-pointer text-xs mt-1"
                                 @click.stop="toggleDescriptionExpand(build.id)"
                             >
-                                {{ isDescriptionExpanded(build.id) ? $t("收起") : $t("查看全部") }}
+                                {{ isDescriptionExpanded(build.id) ? t("收起") : t("查看全部") }}
                             </button>
                         </div>
 
@@ -626,7 +626,7 @@ defineExpose({
                             >
                                 <span v-if="updatingBuild === build.id" class="loading loading-spinner loading-sm" />
                                 <Icon v-else icon="ri:edit-line" class="w-4 h-4" />
-                                {{ $t("编辑") }}
+                                {{ t("编辑") }}
                             </button>
                             <button
                                 class="btn btn-primary btn-sm flex-1"
@@ -635,7 +635,7 @@ defineExpose({
                             >
                                 <span v-if="loadingBuild === build.id" class="loading loading-spinner loading-sm" />
                                 <Icon v-else icon="ri:download-2-line" class="w-4 h-4" />
-                                {{ loadingBuild === build.id ? $t("加载中...") : $t("使用") }}
+                                {{ loadingBuild === build.id ? t("加载中...") : t("使用") }}
                             </button>
                         </div>
                     </div>
@@ -651,23 +651,23 @@ defineExpose({
                     @click="loadMore"
                 >
                     <span v-if="loading" class="loading loading-spinner loading-sm" />
-                    <span v-else>{{ $t("加载更多") }}</span>
+                    <span v-else>{{ t("加载更多") }}</span>
                 </button>
             </div>
         </ScrollArea>
 
         <!-- 统计栏 -->
         <div class="p-2 border-t border-base-content/10 text-center text-xs text-base-content/50">
-            {{ $t("共") }} <span class="font-orbitron tabular-nums">{{ totalCount }}</span> {{ $t("个构筑") }}
+            {{ t("共") }} <span class="font-orbitron tabular-nums">{{ totalCount }}</span> {{ t("个构筑") }}
         </div>
 
         <!-- 编辑弹窗 -->
         <DialogModel v-model="edit_model_show" class="bg-base-300">
             <div class="space-y-4">
-                <h3 class="text-xl font-bold">{{ $t("编辑构筑") }}</h3>
+                <h3 class="text-xl font-bold">{{ t("编辑构筑") }}</h3>
                 <div>
                     <label class="label" for="edit-title">
-                        <span class="label-text">{{ $t("标题") }}</span>
+                        <span class="label-text">{{ t("标题") }}</span>
                     </label>
                     <input
                         id="edit-title"
@@ -680,7 +680,7 @@ defineExpose({
                 </div>
                 <div>
                     <label class="label" for="edit-desc">
-                        <span class="label-text">{{ $t("描述") }}</span>
+                        <span class="label-text">{{ t("描述") }}</span>
                     </label>
                     <textarea
                         id="edit-desc"
@@ -703,8 +703,8 @@ defineExpose({
                             :class="editingBuild?.isRecommended ? 'text-warning' : 'text-base-content/40'"
                         />
                         <div class="min-w-0">
-                            <div class="text-sm font-medium">{{ $t("推荐") }}</div>
-                            <div class="text-xs text-base-content/60">{{ $t("推荐后将在首页推荐区域展示该构筑") }}</div>
+                            <div class="text-sm font-medium">{{ t("推荐") }}</div>
+                            <div class="text-xs text-base-content/60">{{ t("推荐后将在首页推荐区域展示该构筑") }}</div>
                         </div>
                     </div>
                     <button
@@ -716,7 +716,7 @@ defineExpose({
                     >
                         <span v-if="recommendingBuild === editingBuildId" class="loading loading-spinner loading-sm" />
                         <Icon v-else :icon="editingBuild?.isRecommended ? 'ri:star-fill' : 'ri:star-line'" class="w-4 h-4" />
-                        {{ editingBuild?.isRecommended ? $t("已推荐") : $t("推荐") }}
+                        {{ editingBuild?.isRecommended ? t("已推荐") : t("推荐") }}
                     </button>
                 </div>
             </div>
@@ -729,7 +729,7 @@ defineExpose({
                 >
                     <span v-if="deletingBuild === editingBuildId" class="loading loading-spinner loading-sm" />
                     <Icon v-else icon="ri:delete-bin-line" class="w-4 h-4" />
-                    {{ $t("game-launcher.delete") }}
+                    {{ t("game-launcher.delete") }}
                 </button>
                 <button
                     type="button"
@@ -738,7 +738,7 @@ defineExpose({
                     :class="{ 'btn-disabled': updatingBuild === editingBuildId }"
                 >
                     <span v-if="updatingBuild === editingBuildId" class="loading loading-spinner loading-sm" />
-                    {{ $t("char-build.save") }}
+                    {{ t("char-build.save") }}
                 </button>
             </template>
         </DialogModel>

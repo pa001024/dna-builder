@@ -107,7 +107,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-shop-list.search_placeholder')"
+                            :placeholder="t('db-shop-list.search_placeholder')"
                             :count="filteredShops.length"
                         />
                     </div>
@@ -119,7 +119,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                 v-if="!filteredShops.length"
                                 class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-8 text-center text-sm text-base-content/45"
                             >
-                                {{ $t("common.no_match") }}
+                                {{ t("common.no_match") }}
                             </div>
                             <article
                                 v-for="(shop, index) in filteredShops"
@@ -153,15 +153,15 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                     <!-- 元信息行：主标签 / 子标签 / 商品总数 -->
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
                                         <span class="tabular-nums">{{
-                                            $t("db-shop-list.main_tabs", { count: shop.mainTabs.length })
+                                            t("db-shop-list.main_tabs", { count: shop.mainTabs.length })
                                         }}</span>
-                                        <span class="tabular-nums">{{ $t("db-shop-list.sub_tabs", { count: countSubTabs(shop) }) }}</span>
-                                        <span class="tabular-nums">{{ $t("db-shop-list.item_count", { count: countItems(shop) }) }}</span>
+                                        <span class="tabular-nums">{{ t("db-shop-list.sub_tabs", { count: countSubTabs(shop) }) }}</span>
+                                        <span class="tabular-nums">{{ t("db-shop-list.item_count", { count: countItems(shop) }) }}</span>
                                         <span
                                             v-if="searchResultMap.get(shop.id)?.itemHits.size"
                                             class="tabular-nums text-primary"
                                         >
-                                            {{ $t("db-shop-list.match_item_count", { count: searchResultMap.get(shop.id)?.itemHits.size }) }}
+                                            {{ t("db-shop-list.match_item_count", { count: searchResultMap.get(shop.id)?.itemHits.size }) }}
                                         </span>
                                     </div>
 
@@ -187,12 +187,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                             <button
                                                 type="button"
                                                 class="group/hit flex w-full min-w-0 items-center gap-1.5 rounded-xs px-1 py-1 text-left text-[0.6875em] text-base-content/60 transition-colors duration-150 hover:bg-primary/10 hover:text-base-content"
-                                                :title="$t('db-shop-list.jump_to_item')"
+                                                :title="t('db-shop-list.jump_to_item')"
                                                 :data-shop-hit-item="hit.itemId"
                                                 @click.stop="selectShopItem(shop, hit)"
                                             >
                                                 <Icon icon="ri:arrow-right-up-line" class="size-3 shrink-0 text-primary/70" />
-                                                <span class="shrink-0 text-base-content/40">{{ $t(hit.subTabName) }}</span>
+                                                <span class="shrink-0 text-base-content/40">{{ t(hit.subTabName) }}</span>
                                                 <span class="min-w-0 flex-1 truncate">
                                                     <HighlightKeywordText
                                                         :text="translateGameText(hit.itemName)"
@@ -211,7 +211,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                             class="px-1 text-[0.6875em] text-base-content/40"
                                         >
                                             {{
-                                                $t("db-shop-list.more_match_items", {
+                                                t("db-shop-list.more_match_items", {
                                                     count: (searchResultMap.get(shop.id)?.itemHits.size ?? 0) - MAX_VISIBLE_ITEM_HITS,
                                                 })
                                             }}
@@ -225,9 +225,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredShops.length }}</b>
-                            {{ $t("db-shop-list.shop_count") }}
+                            {{ t("db-shop-list.shop_count") }}
                         </p>
                     </div>
                 </div>

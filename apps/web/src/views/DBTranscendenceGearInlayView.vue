@@ -96,21 +96,21 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-inlay-active" })
 <template>
     <div class="h-full flex flex-col">
         <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
-            <DbSearchBox v-model="searchKeyword" :placeholder="$t('db-transcendence.gear.search_inlay')" :count="filteredRows.length" />
+            <DbSearchBox v-model="searchKeyword" :placeholder="t('db-transcendence.gear.search_inlay')" :count="filteredRows.length" />
             <div class="mt-3 flex flex-wrap gap-1.5">
                 <FilterSelect
                     v-model="slotFilter"
                     :options="slotOptions"
-                    :label="$t('db-transcendence.gear.filter_slot')"
+                    :label="t('db-transcendence.gear.filter_slot')"
                     :clear-value="0"
-                    :clear-title="$t('common.clear')"
+                    :clear-title="t('common.clear')"
                 />
             </div>
         </div>
 
         <ScrollArea class="flex-1">
             <div class="p-3 sm:p-4">
-                <div v-if="!filteredRows.length" class="py-8 text-center text-xs text-base-content/45">{{ $t("db-transcendence.gear.no_match") }}</div>
+                <div v-if="!filteredRows.length" class="py-8 text-center text-xs text-base-content/45">{{ t("db-transcendence.gear.no_match") }}</div>
                 <div v-else class="grid gap-2 lg:grid-cols-2">
                     <article
                         v-for="row in filteredRows"
@@ -139,7 +139,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-inlay-active" })
                         </div>
 
                         <div class="mt-2 space-y-1">
-                            <p class="text-[0.625em] tracking-wide text-base-content/40">{{ $t("db-transcendence.gear.inlay_affixes") }}</p>
+                            <p class="text-[0.625em] tracking-wide text-base-content/40">{{ t("db-transcendence.gear.inlay_affixes") }}</p>
                             <div
                                 v-for="group in row.affixes"
                                 :key="group.id"
@@ -149,13 +149,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-inlay-active" })
                                 <span v-if="group.valueHint" class="font-orbitron text-[0.625em] text-primary/70">{{ group.valueHint }}</span>
                                 <span class="text-[0.625em] text-base-content/40">{{ group.slotNames }}</span>
                                 <SRouterLink :to="`/db/transcendence/gear/affix?id=${group.id}`" stop class="btn btn-xs ml-auto whitespace-nowrap">
-                                    {{ $t("db-transcendence.gear.open_affix") }}
+                                    {{ t("db-transcendence.gear.open_affix") }}
                                 </SRouterLink>
                             </div>
                         </div>
 
                         <div class="mt-2 flex flex-wrap items-center gap-2">
-                            <span class="text-[0.625em] tracking-wide text-base-content/40">{{ $t("db-transcendence.gear.inlay_breakdown") }}</span>
+                            <span class="text-[0.625em] tracking-wide text-base-content/40">{{ t("db-transcendence.gear.inlay_breakdown") }}</span>
                             <span class="flex flex-wrap items-center gap-1.5">
                                 <ResourceCostItem v-for="(count, id) in row.breakdownCost" :key="id" :value="[count, id, 'Resource']" mini />
                                 <ResourceCostItem
@@ -172,9 +172,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-inlay-active" })
 
         <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
             <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                {{ $t("common.total_count") }}
+                {{ t("common.total_count") }}
                 <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredRows.length }}</b>
-                {{ $t("db-transcendence.gear.inlay_count") }}
+                {{ t("db-transcendence.gear.inlay_count") }}
             </p>
         </div>
     </div>

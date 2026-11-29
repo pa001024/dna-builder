@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import type { LeveledChar, LeveledSkillWeapon, LeveledWeapon } from "@/data"
 import { formatProp } from "@/util"
+
+const { t } = useTranslation()
 
 /** 配装页侧边栏页签（角色 / 近战 / 远程 / 同律）的 tooltip 内容 */
 export type BuildTabCard =
@@ -52,7 +55,7 @@ const skillProps = computed(() => skill.value?.getProperties() ?? {})
             <div v-else-if="card.kind === 'empty'" class="flex max-w-75 min-w-28 flex-col gap-2">
                 <div class="text-sm font-bold">{{ card.title }}</div>
                 <div v-if="card.isEmpty" class="whitespace-nowrap text-[0.6875em] text-base-content/50">
-                    {{ $t("char-build.weapon_slot_not_equipped") }}
+                    {{ t("char-build.weapon_slot_not_equipped") }}
                 </div>
             </div>
         </template>

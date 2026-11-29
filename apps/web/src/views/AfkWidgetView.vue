@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
 /**
  * 狩月动画独立小窗的承载页。
  *
@@ -6,13 +7,15 @@
  * 默认摆在屏幕右下角的任务栏上方（与官方「小小狩月人」同位置）。
  * 页面只做三件事：画动画、悬停时浮出操作按钮、把按钮状态写回窗口。
  */
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { closeAfkWidgetWindow, placeAfkWidget, setAfkWidgetAlwaysOnTop, setAfkWidgetIgnoreCursorEvents } from "@/api/afk-widget-window"
 import { useAfkAnimation } from "@/composables/useAfkAnimation"
 import { env } from "@/env"
 import { useSettingStore } from "@/store/setting"
 import { AFK_WIDGET_CLICK_THROUGH_KEY, readAfkWidgetClickThrough, writeAfkWidgetClickThrough } from "@/utils/afk-widget"
+
+const { t } = useTranslation()
 
 /** 小窗逻辑画布：与官方窗口一致。 */
 const CANVAS_WIDTH = 366
@@ -154,7 +157,7 @@ onBeforeUnmount(() => {
             class="pointer-events-none absolute z-10 max-w-[95%] -translate-x-1/2 -translate-y-full truncate rounded-xs bg-base-100/95 px-1.5 py-0.5 text-[0.625em] whitespace-nowrap text-base-content shadow-md backdrop-blur-sm"
             :style="{ left: `${hovered.x}px`, top: `${hovered.y - 4}px` }"
         >
-            {{ $t(hovered.name) }}
+            {{ t(hovered.name) }}
         </div>
 
         <!-- 没有游戏目录时的兜底底纹 -->
@@ -168,8 +171,8 @@ onBeforeUnmount(() => {
             <button
                 type="button"
                 class="flex size-6 cursor-grab items-center justify-center rounded-xs bg-base-100/85 text-base-content/70 backdrop-blur-sm transition-colors hover:bg-base-100 hover:text-base-content active:cursor-grabbing"
-                :title="$t('afk-widget.drag')"
-                :aria-label="$t('afk-widget.drag')"
+                :title="t('afk-widget.drag')"
+                :aria-label="t('afk-widget.drag')"
                 @mousedown="startDrag"
             >
                 <Icon icon="ri:drag-move-line" class="size-3.5" />
@@ -177,8 +180,8 @@ onBeforeUnmount(() => {
             <button
                 type="button"
                 class="flex size-6 items-center justify-center rounded-xs bg-base-100/85 text-base-content/70 backdrop-blur-sm transition-colors hover:bg-error/15 hover:text-error"
-                :title="$t('afk-widget.close')"
-                :aria-label="$t('afk-widget.close')"
+                :title="t('afk-widget.close')"
+                :aria-label="t('afk-widget.close')"
                 @click="close"
             >
                 <Icon icon="ri:close-line" class="size-3.5" />
@@ -191,8 +194,8 @@ onBeforeUnmount(() => {
                         ? 'bg-primary/85 text-primary-content hover:bg-primary'
                         : 'bg-base-100/85 text-base-content/70 hover:bg-base-100 hover:text-base-content'
                 "
-                :title="$t('afk-widget.pin')"
-                :aria-label="$t('afk-widget.pin')"
+                :title="t('afk-widget.pin')"
+                :aria-label="t('afk-widget.pin')"
                 :aria-pressed="pinned"
                 @click="togglePin"
             >
@@ -206,8 +209,8 @@ onBeforeUnmount(() => {
                         ? 'bg-warning/85 text-warning-content hover:bg-warning'
                         : 'bg-base-100/85 text-base-content/70 hover:bg-base-100 hover:text-base-content'
                 "
-                :title="$t('afk-widget.lock')"
-                :aria-label="$t('afk-widget.lock')"
+                :title="t('afk-widget.lock')"
+                :aria-label="t('afk-widget.lock')"
                 :aria-pressed="clickThrough"
                 @click="toggleClickThrough"
             >
@@ -219,10 +222,10 @@ onBeforeUnmount(() => {
             v-if="hovering"
             type="button"
             class="absolute right-1 bottom-1 rounded-xs bg-base-100/70 px-1.5 py-0.5 text-[0.5625em] text-base-content/60 backdrop-blur-sm hover:text-base-content"
-            :title="$t('afk-widget.reset')"
+            :title="t('afk-widget.reset')"
             @click="resetPosition"
         >
-            {{ $t("afk-widget.reset") }}
+            {{ t("afk-widget.reset") }}
         </button>
 
         <!-- 副本完成提示：顶部横幅，4 秒后消失 -->
@@ -237,18 +240,18 @@ onBeforeUnmount(() => {
         </div>
 
         <span v-if="error && hasGameDir" class="absolute left-1 bottom-1 max-w-2/3 text-[0.5625em] text-warning">
-            {{ $t("afk-ledger.hero_res_missing") }}
+            {{ t("afk-ledger.hero_res_missing") }}
             <a
                 :href="env.afkResPackUrl"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="underline hover:text-primary"
             >
-                {{ $t("afk-ledger.hero_res_download") }}
+                {{ t("afk-ledger.hero_res_download") }}
             </a>
         </span>
         <span v-else-if="error" class="absolute left-1 bottom-1 max-w-2/3 truncate text-[0.5625em] text-warning">
-            {{ $t("afk-ledger.hero_missing") }}
+            {{ t("afk-ledger.hero_missing") }}
         </span>
     </div>
 </template>

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { DNAAPI, DNAWeaponDetailBean } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { LeveledModHelper } from "@/data"
 import { useSettingStore } from "@/store/setting"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 const setting = useSettingStore()
 const ui = useUIStore()
@@ -95,11 +98,11 @@ async function loadWeaponDetail() {
                             <img
                                 v-if="weaponDetail.icon"
                                 :src="weaponDetail.icon"
-                                :alt="$t('dna-weapon-detail.weapon_icon')"
+                                :alt="t('dna-weapon-detail.weapon_icon')"
                                 class="h-full w-full object-contain p-1.5"
                             />
                             <div v-else class="flex h-full w-full items-center justify-center p-1.5 text-center">
-                                <span class="text-xs text-base-content/45">{{ $t("dna-weapon-detail.no_icon") }}</span>
+                                <span class="text-xs text-base-content/45">{{ t("dna-weapon-detail.no_icon") }}</span>
                             </div>
                         </div>
                         <!-- 武器名称与等级 -->
@@ -123,7 +126,7 @@ async function loadWeaponDetail() {
                                 <span v-if="weaponDetail.elementIcon" class="inline-flex items-center gap-1.5">
                                     <img
                                         :src="weaponDetail.elementIcon"
-                                        :alt="$t('dna-weapon-detail.element_icon')"
+                                        :alt="t('dna-weapon-detail.element_icon')"
                                         class="h-5 w-5 object-contain"
                                     />
                                     {{ weaponDetail.elementName }}
@@ -138,7 +141,7 @@ async function loadWeaponDetail() {
                             <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-base-content/50">
                                 <!-- 精炼等级 -->
                                 <span>
-                                    {{ $t("dna-weapon-detail.refine_level") }}
+                                    {{ t("dna-weapon-detail.refine_level") }}
                                     <span class="font-mono font-semibold text-base-content/80 tabular-nums">{{
                                         weaponDetail.skillLevel
                                     }}</span>
@@ -146,7 +149,7 @@ async function loadWeaponDetail() {
                                 <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                                 <!-- 魔之楔 -->
                                 <span>
-                                    {{ $t("dna-weapon-detail.mods") }}
+                                    {{ t("dna-weapon-detail.mods") }}
                                     <span class="font-mono font-semibold text-base-content/80 tabular-nums"
                                         >{{ weaponDetail.currentVolume }}/{{ weaponDetail.sumVolume }}</span
                                     >
@@ -158,12 +161,12 @@ async function loadWeaponDetail() {
 
                 <!-- 武器属性 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="$t('dna-weapon-detail.weapon_attrs')" />
+                    <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('dna-weapon-detail.weapon_attrs')" />
                     <div class="grid grid-cols-2 gap-1.5 md:grid-cols-5">
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("dna-weapon-detail.atk") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("dna-weapon-detail.atk") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                                 weaponDetail.attribute.atk
                             }}</span>
@@ -171,7 +174,7 @@ async function loadWeaponDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("dna-weapon-detail.crit_rate") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("dna-weapon-detail.crit_rate") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
                                 >{{ +(weaponDetail.attribute.cri * 100).toFixed(2) }}%</span
                             >
@@ -179,7 +182,7 @@ async function loadWeaponDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("暴击伤害") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("暴击伤害") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
                                 >{{ +(weaponDetail.attribute.crd * 100).toFixed(2) }}%</span
                             >
@@ -187,7 +190,7 @@ async function loadWeaponDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("攻速") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("攻速") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                                 weaponDetail.attribute.speed
                             }}</span>
@@ -195,7 +198,7 @@ async function loadWeaponDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("触发") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("触发") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
                                 >{{ +(weaponDetail.attribute.trigger * 100).toFixed(2) }}%</span
                             >
@@ -205,7 +208,7 @@ async function loadWeaponDetail() {
 
                 <!-- 武器描述 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="DESC" :title="$t('dna-weapon-detail.weapon_desc')" />
+                    <SectionHeader no-animate compact kicker="DESC" :title="t('dna-weapon-detail.weapon_desc')" />
                     <p class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-relaxed whitespace-pre-line text-base-content/85">
                         {{ weaponDetail.description || "暂无描述" }}
                     </p>
@@ -216,7 +219,7 @@ async function loadWeaponDetail() {
                     v-if="weaponDetail.modes && weaponDetail.modes.length > 0"
                     class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                 >
-                    <SectionHeader no-animate compact kicker="MODS" :title="$t('dna-weapon-detail.mode')" />
+                    <SectionHeader no-animate compact kicker="MODS" :title="t('dna-weapon-detail.mode')" />
                     <div class="grid grid-cols-2 gap-1.5 md:grid-cols-4">
                         <ModItem v-for="(mode, index) in weaponDetail.modes" :key="index" :mod="LeveledModHelper.fromDNA(mode)" />
                     </div>
@@ -226,13 +229,13 @@ async function loadWeaponDetail() {
             <!-- 错误状态 -->
             <div v-else class="flex h-full items-center justify-center">
                 <div class="text-center">
-                    <p class="mb-4 text-sm text-base-content/60">{{ $t("dna-weapon-detail.load_failed") }}</p>
+                    <p class="mb-4 text-sm text-base-content/60">{{ t("dna-weapon-detail.load_failed") }}</p>
                     <button
                         type="button"
                         class="cursor-pointer rounded-xs border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
                         @click="loadWeaponDetail"
                     >
-                        {{ $t("dna-weapon-detail.retry") }}
+                        {{ t("dna-weapon-detail.retry") }}
                     </button>
                 </div>
             </div>

@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { groupBy } from "lodash-es"
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { useCharSettings } from "@/composables/useCharSettings"
 import { buffData, buffMap, CharBuild, LeveledBuff } from "@/data"
 import { createDefaultInlineActions } from "@/data/charSettings"
+
+const { t } = useTranslation()
 
 // 动作序列项接口
 interface ActionItem {
@@ -857,12 +860,12 @@ const handleMouseUp = () => {
         <div class="mb-4 flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <label class="flex cursor-pointer items-center gap-2 text-sm text-base-content/80">
-                    {{ $t("char-action-editor.enable_action_sequence") }}
+                    {{ t("char-action-editor.enable_action_sequence") }}
                     <input v-model="charSettings.actions.enable" type="checkbox" class="toggle toggle-sm toggle-primary" />
                 </label>
-                <button class="btn btn-sm btn-primary" @click="addAction()">{{ $t("char-action-editor.add_action") }}</button>
-                <button class="btn btn-sm" @click="generateSampleHealthCurve()">{{ $t("char-action-editor.generate_hp_curve") }}</button>
-                <div class="self-center text-sm opacity-50">{{ $t("char-action-editor.total_duration", { time: formatTime(totalDuration) }) }}</div>
+                <button class="btn btn-sm btn-primary" @click="addAction()">{{ t("char-action-editor.add_action") }}</button>
+                <button class="btn btn-sm" @click="generateSampleHealthCurve()">{{ t("char-action-editor.generate_hp_curve") }}</button>
+                <div class="self-center text-sm opacity-50">{{ t("char-action-editor.total_duration", { time: formatTime(totalDuration) }) }}</div>
             </div>
         </div>
 
@@ -973,12 +976,12 @@ const handleMouseUp = () => {
                             stroke-width="1"
                         />
                         <!-- 血量数值 -->
-                        <text x="5" y="20" font-size="12" fill="#ffffff">{{ $t("char-action-editor.hover_hp", { value: hoverHealthValue.toFixed(2) }) }}</text>
+                        <text x="5" y="20" font-size="12" fill="#ffffff">{{ t("char-action-editor.hover_hp", { value: hoverHealthValue.toFixed(2) }) }}</text>
                         <!-- 时间数值 -->
-                        <text x="5" y="40" font-size="12" fill="#ffffff">{{ $t("char-action-editor.hover_time", { value: hoverTime.toFixed(2) }) }}</text>
+                        <text x="5" y="40" font-size="12" fill="#ffffff">{{ t("char-action-editor.hover_time", { value: hoverTime.toFixed(2) }) }}</text>
                     </g>
                 </svg>
-                <div class="absolute top-1 left-2 text-xs text-red-400 font-semibold">{{ $t("char-action-editor.hp") }}</div>
+                <div class="absolute top-1 left-2 text-xs text-red-400 font-semibold">{{ t("char-action-editor.hp") }}</div>
             </div>
 
             <!-- 动作序列预览区域 -->
@@ -1007,14 +1010,14 @@ const handleMouseUp = () => {
         <!-- 动作列表 -->
         <div class="mt-4">
             <div class="mt-4 mb-2 flex items-center gap-3">
-                <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">{{ $t("char-action-editor.action_list") }}</span>
+                <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">{{ t("char-action-editor.action_list") }}</span>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
             </div>
             <div class="space-y-2">
                 <div v-for="(action, index) in actions" :key="action.id" class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2">
                     <div class="flex-1 text-sm">
                         <div class="flex items-center gap-2">
-                            <span class="w-12 text-xs text-base-content/40">{{ $t("char-action-editor.action_n", { n: index + 1 }) }}</span>
+                            <span class="w-12 text-xs text-base-content/40">{{ t("char-action-editor.action_n", { n: index + 1 }) }}</span>
                             <div class="flex items-center gap-2 flex-1">
                                 <!-- 技能选择 -->
                                 <Select
@@ -1104,7 +1107,7 @@ const handleMouseUp = () => {
                     </div>
                 </div>
                 <div v-if="actions.length === 0" class="rounded-xs border border-dashed border-base-content/15 py-6 text-center text-sm text-base-content/40">
-                    {{ $t("char-action-editor.no_actions") }}
+                    {{ t("char-action-editor.no_actions") }}
                 </div>
             </div>
         </div>
@@ -1124,7 +1127,7 @@ const handleMouseUp = () => {
                 >
                     <div class="flex-1 text-sm">
                         <div class="flex items-center gap-2">
-                            <span class="w-16 text-xs text-base-content/40">{{ $t("char-action-editor.background_action_n", { n: index + 1 }) }}</span>
+                            <span class="w-16 text-xs text-base-content/40">{{ t("char-action-editor.background_action_n", { n: index + 1 }) }}</span>
                             <div class="flex items-center gap-2 flex-1">
                                 <!-- 技能选择 -->
                                 <Select
@@ -1246,7 +1249,7 @@ const handleMouseUp = () => {
                 >
                     <div class="flex-1 text-sm">
                         <div class="flex items-center gap-2">
-                            <span class="w-16 text-xs text-base-content/40">{{ $t("char-action-editor.buff_group_n", { n: index + 1 }) }}</span>
+                            <span class="w-16 text-xs text-base-content/40">{{ t("char-action-editor.buff_group_n", { n: index + 1 }) }}</span>
                             <div class="flex-1 text-sm text-base-content/70">
                                 <span v-if="buffGroup.length === 0" class="text-base-content/35">未选择BUFF</span>
                                 <span v-else>{{ buffGroup.map(([name, lv]) => `${name}×${lv}`).join(", ") }}</span>

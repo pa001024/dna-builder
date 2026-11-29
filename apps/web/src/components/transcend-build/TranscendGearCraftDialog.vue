@@ -102,7 +102,7 @@ watch(
     <Teleport v-if="open" to="body">
         <dialog class="modal" :class="{ 'modal-open': open }" data-transcend-gear-craft-dialog>
             <div class="modal-box relative max-w-6xl">
-                <SectionHeader number="05" kicker="CRAFT" :title="$t('transcend-build.craft_section')" no-animate compact>
+                <SectionHeader number="05" kicker="CRAFT" :title="t('transcend-build.craft_section')" no-animate compact>
                     <template #trailing>
                         <button
                             class="btn btn-ghost btn-sm btn-square"
@@ -136,7 +136,7 @@ watch(
                         data-gear-craft-preview
                     >
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.gear_final_preview") }}</span>
+                            <span class="text-xs font-semibold text-base-content/80">{{ t("transcend-build.gear_final_preview") }}</span>
                             <span class="text-[0.625em] text-base-content/45">{{ gt(props.slot.name) }}</span>
                         </div>
                         <ScrollArea class="min-h-0 flex-1">
@@ -149,7 +149,7 @@ watch(
                                     preview
                                     :affix-income-source="affixIncomeSource"
                                 />
-                                <p class="text-[0.625em] leading-relaxed text-base-content/35">{{ $t("transcend-build.craft_sim_note") }}</p>
+                                <p class="text-[0.625em] leading-relaxed text-base-content/35">{{ t("transcend-build.craft_sim_note") }}</p>
                             </div>
                         </ScrollArea>
                     </aside>

@@ -117,9 +117,9 @@ const requested = computed(() => {
         <span class="flex flex-col overflow-hidden rounded-xs border border-base-content/15 bg-base-content/3 text-[0.6875em] leading-5">
             <!-- 条目头：位置归属的条目名与点位总数 -->
             <span class="flex items-center justify-between gap-2 border-b border-base-content/10 px-2.5 py-1.5">
-                <span class="min-w-0 truncate font-medium text-base-content/85">{{ $t(groups[0].entryName) }}</span>
+                <span class="min-w-0 truncate font-medium text-base-content/85">{{ t(groups[0].entryName) }}</span>
                 <span class="shrink-0 text-[0.625em] tracking-wide text-base-content/45">{{
-                    $t("dbAgent.map.points", { count: totalPoints })
+                    t("dbAgent.map.points", { count: totalPoints })
                 }}</span>
             </span>
 
@@ -130,18 +130,18 @@ const requested = computed(() => {
                 class="flex items-center justify-between gap-2 border-b border-base-content/8 px-2.5 py-1 last:border-b-0"
             >
                 <span class="min-w-0 flex-1 truncate">
-                    <span class="text-base-content/80">{{ $t(row.title) }}</span>
-                    <span v-if="row.subtitle" class="text-base-content/45"> · {{ $t(row.subtitle) }}</span>
+                    <span class="text-base-content/80">{{ t(row.title) }}</span>
+                    <span v-if="row.subtitle" class="text-base-content/45"> · {{ t(row.subtitle) }}</span>
                 </span>
                 <span class="shrink-0 font-orbitron text-[0.625em] tabular-nums text-base-content/50">
                     {{ row.coordinate }}<template v-if="row.count > 1"> ×{{ row.count }}</template>
                 </span>
-                <SRouterLink v-if="row.to" :to="row.to" class="link link-primary shrink-0">{{ $t("map-pos-link.jump") }}</SRouterLink>
+                <SRouterLink v-if="row.to" :to="row.to" class="link link-primary shrink-0">{{ t("map-pos-link.jump") }}</SRouterLink>
             </span>
 
             <!-- 超出展示上限的剩余位置只报数量，避免刷屏 -->
             <span v-if="hiddenRows" class="border-t border-base-content/10 px-2.5 py-1 text-[0.625em] text-base-content/45">
-                {{ $t("dbAgent.map.more", { count: hiddenRows }) }}
+                {{ t("dbAgent.map.more", { count: hiddenRows }) }}
             </span>
         </span>
     </span>
@@ -149,7 +149,7 @@ const requested = computed(() => {
         v-else
         class="mr-2 mb-2 inline-flex w-64 flex-col gap-1 rounded-xs border border-dashed border-base-content/20 p-2.5 align-top text-[0.6875em] leading-5 text-base-content/45"
     >
-        <span>{{ $t("dbAgent.map.empty") }}</span>
+        <span>{{ t("dbAgent.map.empty") }}</span>
         <span v-if="requested" class="truncate text-[0.625em] text-base-content/35">{{ requested }}</span>
     </span>
 </template>

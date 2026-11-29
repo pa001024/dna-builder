@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { provideClient } from "@urql/vue"
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, watch, watchEffect } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { dataPackBootstrapLoading, isDataAvailable } from "@/utils/data-pack/data-pack-bridge"
@@ -25,6 +26,8 @@ import { buildCustomThemeCss, CUSTOM_THEME_ID, captureCurrentThemeVars } from ".
 import { setupDeepLink } from "./utils/deep-link"
 import { SCREEN_BAR_WINDOW_LABEL } from "./utils/screen-bar"
 import { postVisitorCount } from "./vercount"
+
+const { t } = useTranslation()
 
 const setting = useSettingStore()
 const ui = useUIStore()
@@ -493,7 +496,7 @@ onBeforeUnmount(() => {
         <ResizeableWindow
             id="main-window"
             :title="
-                ui.title || $t((typeof $route.meta?.title === 'string' ? $route.meta?.title : undefined) || `${String($route.name)}.title`, '')
+                ui.title || t((typeof $route.meta?.title === 'string' ? $route.meta?.title : undefined) || `${String($route.name)}.title`, '')
             "
             darkable
             pinable
@@ -535,7 +538,7 @@ onBeforeUnmount(() => {
             v-if="dataPackBootstrapLoading && !isDataAvailable() && $route.meta.requireData !== false"
             class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-base-100/80 backdrop-blur-sm gap-2"
         >
-            <span>{{ $t("ai.loading") }}</span>
+            <span>{{ t("ai.loading") }}</span>
             <span class="loading loading-dots" />
         </div>
     </template>

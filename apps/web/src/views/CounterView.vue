@@ -148,13 +148,13 @@ onUnmounted(() => {
                         class="cursor-pointer rounded-xs border border-primary bg-primary px-3 py-1.5 text-sm font-semibold text-primary-content transition-all duration-150 hover:bg-primary/90 active:scale-[0.97]"
                         @click="createCounter"
                     >
-                        {{ $t("counter.create") }}
+                        {{ t("counter.create") }}
                     </button>
                     <button
                         class="cursor-pointer rounded-xs border border-base-content/20 px-3 py-1.5 text-sm text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                         @click="counterStore.resetAllCounters"
                     >
-                        {{ $t("counter.resetAll") }}
+                        {{ t("counter.resetAll") }}
                     </button>
                 </div>
             </div>
@@ -184,7 +184,7 @@ onUnmounted(() => {
                                 type="button"
                                 class="inline-flex size-8 cursor-pointer items-center justify-center rounded-xs text-base-content/60 transition-colors duration-150 hover:bg-base-content/10 hover:text-primary"
                                 :aria-expanded="isCounterPanelOpen(counter.id)"
-                                :aria-label="$t('counter.expandSettings')"
+                                :aria-label="t('counter.expandSettings')"
                                 @click="toggleCounterPanel(counter.id)"
                             >
                                 <Icon
@@ -195,7 +195,7 @@ onUnmounted(() => {
                             <button
                                 type="button"
                                 class="inline-flex size-8 cursor-pointer items-center justify-center rounded-xs text-base-content/60 transition-colors duration-150 hover:bg-base-content/10 hover:text-primary"
-                                :aria-label="$t('counter.resetCounter')"
+                                :aria-label="t('counter.resetCounter')"
                                 @click="counterStore.resetCounter(counter.id)"
                             >
                                 <Icon icon="ri:refresh-line" class="h-5 w-5" />
@@ -203,7 +203,7 @@ onUnmounted(() => {
                             <button
                                 type="button"
                                 class="inline-flex size-8 cursor-pointer items-center justify-center rounded-xs text-base-content/60 transition-colors duration-150 hover:bg-error/10 hover:text-error"
-                                :aria-label="$t('counter.deleteCounter')"
+                                :aria-label="t('counter.deleteCounter')"
                                 @click="counterStore.removeCounter(counter.id)"
                             >
                                 <Icon icon="ri:delete-bin-line" class="h-5 w-5" />
@@ -244,13 +244,13 @@ onUnmounted(() => {
                             <!-- 设置面板：内层小卡（父级已 blur，不叠加 backdrop） -->
                             <div class="grid gap-4 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                                 <label class="grid gap-2 text-sm">
-                                    <span class="font-medium">{{ $t("counter.maxValue") }}</span>
+                                    <span class="font-medium">{{ t("counter.maxValue") }}</span>
                                     <input
                                         :value="counter.maxValue ?? ''"
                                         type="number"
                                         min="1"
                                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                                        :placeholder="$t('counter.unlimited')"
+                                        :placeholder="t('counter.unlimited')"
                                         @change="
                                             counterStore.updateCounter(counter.id, {
                                                 maxValue: ($event.target as HTMLInputElement).value
@@ -261,19 +261,19 @@ onUnmounted(() => {
                                     />
                                 </label>
                                 <label class="grid gap-2 text-sm">
-                                    <span class="font-medium">{{ $t("counter.resetCron") }}</span>
+                                    <span class="font-medium">{{ t("counter.resetCron") }}</span>
                                     <CronInput v-model="counter.resetCron" />
                                 </label>
                             </div>
                         </div>
 
                         <div class="mt-4 flex items-center justify-between gap-2">
-                            <div class="text-sm font-medium tracking-wide">{{ $t("counter.triggers") }}</div>
+                            <div class="text-sm font-medium tracking-wide">{{ t("counter.triggers") }}</div>
                             <button
                                 class="btn btn-xs"
                                 @click="counterStore.addTrigger(counter.id)"
                             >
-                                {{ $t("counter.addTrigger") }}
+                                {{ t("counter.addTrigger") }}
                             </button>
                         </div>
 
@@ -288,7 +288,7 @@ onUnmounted(() => {
                                         <button
                                             type="button"
                                             class="inline-flex size-7 cursor-grab items-center justify-center rounded-xs text-base-content/50 transition-colors duration-150 hover:bg-base-content/10 hover:text-primary active:cursor-grabbing"
-                                            :aria-label="$t('counter.dragTrigger')"
+                                            :aria-label="t('counter.dragTrigger')"
                                             @pointerdown="startTriggerMove(counter.id, trigger, $event)"
                                         >
                                             <Icon icon="ri:drag-move-line" class="h-4 w-4" />
@@ -296,7 +296,7 @@ onUnmounted(() => {
                                         <button
                                             type="button"
                                             class="inline-flex size-8 cursor-pointer items-center justify-center rounded-xs text-base-content/60 transition-colors duration-150 hover:bg-error/10 hover:text-error"
-                                            :aria-label="$t('counter.deleteCounter')"
+                                            :aria-label="t('counter.deleteCounter')"
                                             @click="counterStore.removeTrigger(counter.id, trigger.id)"
                                         >
                                             <Icon icon="ri:delete-bin-line" class="h-4 w-4" />
@@ -306,7 +306,7 @@ onUnmounted(() => {
                                         <HotkeyInput
                                             v-model="trigger.hotkey"
                                             size="sm"
-                                            :placeholder="$t('counter.hotkeyPlaceholder')"
+                                            :placeholder="t('counter.hotkeyPlaceholder')"
                                             @update:modelValue="
                                                 counterStore.updateTrigger(counter.id, trigger.id, { hotkey: trigger.hotkey })
                                             "
@@ -316,14 +316,14 @@ onUnmounted(() => {
                                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                             @change="counterStore.updateTrigger(counter.id, trigger.id, { action: trigger.action })"
                                         >
-                                            <SelectItem value="-1">{{ $t("counter.action.count", { amount: "-1" }) }}</SelectItem>
-                                            <SelectItem value="+1">{{ $t("counter.action.count", { amount: "+1" }) }}</SelectItem>
-                                            <SelectItem value="+2">{{ $t("counter.action.count", { amount: "+2" }) }}</SelectItem>
-                                            <SelectItem value="+3">{{ $t("counter.action.count", { amount: "+3" }) }}</SelectItem>
-                                            <SelectItem value="+4">{{ $t("counter.action.count", { amount: "+4" }) }}</SelectItem>
-                                            <SelectItem value="+5">{{ $t("counter.action.count", { amount: "+5" }) }}</SelectItem>
-                                            <SelectItem value="+10">{{ $t("counter.action.count", { amount: "+10" }) }}</SelectItem>
-                                            <SelectItem value="reset">{{ $t("counter.action.reset") }}</SelectItem>
+                                            <SelectItem value="-1">{{ t("counter.action.count", { amount: "-1" }) }}</SelectItem>
+                                            <SelectItem value="+1">{{ t("counter.action.count", { amount: "+1" }) }}</SelectItem>
+                                            <SelectItem value="+2">{{ t("counter.action.count", { amount: "+2" }) }}</SelectItem>
+                                            <SelectItem value="+3">{{ t("counter.action.count", { amount: "+3" }) }}</SelectItem>
+                                            <SelectItem value="+4">{{ t("counter.action.count", { amount: "+4" }) }}</SelectItem>
+                                            <SelectItem value="+5">{{ t("counter.action.count", { amount: "+5" }) }}</SelectItem>
+                                            <SelectItem value="+10">{{ t("counter.action.count", { amount: "+10" }) }}</SelectItem>
+                                            <SelectItem value="reset">{{ t("counter.action.reset") }}</SelectItem>
                                         </Select>
                                     </div>
                                 </div>
@@ -338,7 +338,7 @@ onUnmounted(() => {
             class="pointer-events-none fixed z-50 rounded-xs border border-primary/50 bg-base-100/85 px-2.5 py-1 text-xs shadow-lg backdrop-blur-md"
             :style="{ left: `${dragPreview.x + 12}px`, top: `${dragPreview.y + 12}px` }"
         >
-            {{ $t("counter.moving") }}
+            {{ t("counter.moving") }}
         </div>
     </ScrollArea>
 </template>

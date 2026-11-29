@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useSearchParam } from "@/composables/useSearchParam"
 import { charMap } from "@/data"
@@ -22,6 +23,8 @@ import { headFrameIdToKey } from "@/utils/head-frame/head-frame.generated"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getRarityGradientClass, getRarityName, getRaritySwatchClass } from "@/utils/rarity-utils"
 import { titleFrameIdToKey } from "@/utils/title-frame/title-frame.generated"
+
+const { t } = useTranslation()
 
 type AccessoryType = "char" | "weapon" | "skin" | "weaponskin" | "hair" | "headframe" | "head" | "titleframe"
 
@@ -331,7 +334,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('accessory.searchPlaceholder')"
+                            :placeholder="t('accessory.searchPlaceholder')"
                             :count="filteredAccessories.length"
                         />
                     </div>
@@ -350,7 +353,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                                 "
                                 @click="selectedType = 'all'"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 v-for="accessoryType in accessoryTypes"
@@ -363,7 +366,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                                 "
                                 @click="selectedType = accessoryType"
                             >
-                                {{ $t(getAccessoryTypeLabelKey(accessoryType)) }}
+                                {{ t(getAccessoryTypeLabelKey(accessoryType)) }}
                             </button>
                         </div>
 
@@ -379,7 +382,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                                 "
                                 @click="selectedRarity = -1"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 v-for="rarity in allRarities"
@@ -409,7 +412,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                                 "
                                 @click="selectedUnlock = 'all'"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 v-for="unlockMethod in allUnlockMethods"
@@ -422,7 +425,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                                 "
                                 @click="selectedUnlock = unlockMethod"
                             >
-                                {{ $t(getAccessoryUnlockLabelKey(unlockMethod)) }}
+                                {{ t(getAccessoryUnlockLabelKey(unlockMethod)) }}
                             </button>
                         </div>
                     </div>
@@ -459,7 +462,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                                         <HeadFrameRender
                                             v-if="accessory.accessoryType === 'headframe' && headFrameIdToKey[accessory.id]"
                                             :head-frame-id="accessory.id"
-                                            :alt="$t(accessory.name)"
+                                            :alt="t(accessory.name)"
                                             class="size-10"
                                         />
                                         <img
@@ -480,17 +483,17 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                                                     'text-primary': selectedAccessoryKey === `${accessory.accessoryType}:${accessory.id}`,
                                                 }"
                                             >
-                                                {{ $t(accessory.name) }}
+                                                {{ t(accessory.name) }}
                                             </div>
                                             <div class="mt-1 line-clamp-1 text-[0.6875em] text-base-content/50">
                                                 <span v-if="accessory.accessoryType === 'skin'">
-                                                    {{ $t(charMap.get(accessory.charId)?.名称 ?? "") }}
+                                                    {{ t(charMap.get(accessory.charId)?.名称 ?? "") }}
                                                     <template v-if="getAccessoryUnlockText(accessory)">
-                                                        · {{ $t(getAccessoryUnlockText(accessory)) }}
+                                                        · {{ t(getAccessoryUnlockText(accessory)) }}
                                                     </template>
                                                 </span>
                                                 <span v-else>
-                                                    {{ getAccessoryUnlockText(accessory) ? $t(getAccessoryUnlockText(accessory)) : "-" }}
+                                                    {{ getAccessoryUnlockText(accessory) ? t(getAccessoryUnlockText(accessory)) : "-" }}
                                                 </span>
                                             </div>
                                         </div>
@@ -509,7 +512,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
 
                                 <!-- 元信息行：饰品类型 -->
                                 <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
-                                    <span>{{ $t("accessory.type") }}: {{ $t(getAccessoryTypeLabelKey(accessory.accessoryType)) }}</span>
+                                    <span>{{ t("accessory.type") }}: {{ t(getAccessoryTypeLabelKey(accessory.accessoryType)) }}</span>
                                 </div>
                             </div>
                         </article>
@@ -518,7 +521,7 @@ function getAccessoryTypeLabelKey(accessoryType: AccessoryType): string {
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5 text-center">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("accessory.totalCount", { count: filteredAccessories.length }) }}
+                            {{ t("accessory.totalCount", { count: filteredAccessories.length }) }}
                         </p>
                     </div>
                 </div>

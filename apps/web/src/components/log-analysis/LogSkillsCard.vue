@@ -34,9 +34,9 @@ const groups = computed(() =>
 
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="SKILLS" :title="$t('log-analysis.skills_title')">
+        <SectionHeader no-animate compact kicker="SKILLS" :title="t('log-analysis.skills_title')">
             <template #trailing>
-                <span class="text-[0.625em] text-base-content/45">{{ $t("log-analysis.skills_total", { count: fmtInt(total) }) }}</span>
+                <span class="text-[0.625em] text-base-content/45">{{ t("log-analysis.skills_total", { count: fmtInt(total) }) }}</span>
             </template>
         </SectionHeader>
 
@@ -64,7 +64,7 @@ const groups = computed(() =>
         </div>
         <div v-else class="flex flex-col items-center justify-center py-10 text-center text-base-content/40">
             <Icon icon="ri:flashlight-line" class="mb-2 size-8 opacity-50" />
-            <p class="max-w-md text-xs">{{ $t("log-analysis.skills_empty") }}</p>
+            <p class="max-w-md text-xs">{{ t("log-analysis.skills_empty") }}</p>
         </div>
     </section>
 </template>

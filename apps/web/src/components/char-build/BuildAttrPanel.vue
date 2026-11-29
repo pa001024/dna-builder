@@ -1,6 +1,6 @@
 ﻿<script setup lang="ts">
 // 构筑属性面板（主控 / 协战共用）：回响获取由页面显式传入，不读写构筑存档。
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import { useExprDrag } from "@/composables/useExprDrag"
@@ -12,6 +12,8 @@ import { type BuffSourceSideNames, resolveBuffSourceBadge } from "@/utils/buff-s
 import { resolveCharFieldExpression } from "@/utils/expr-field"
 import { copyExprField } from "@/utils/expr-field-copy"
 import { getBuffDisplayName } from "@/utils/transcendence-display"
+
+const { t } = useTranslation()
 
 const props = withDefaults(
     defineProps<{
@@ -481,12 +483,12 @@ function formatExtraSource(sourceField: string, value: number): string {
         <template #tooltip>
             <div class="flex flex-col gap-2">
                 <div class="text-base-content/50 text-xs">
-                    {{ $t(attrName(key)) }}
+                    {{ t(attrName(key)) }}
                 </div>
                 <div v-if="attrDescMap[key]" class="max-w-75 text-xs text-base-content/60 whitespace-pre-line">
                     {{ attrDescMap[key] }}
                 </div>
-                <div v-if="key === '有效生命'" class="text-sm text-primary">{{ $t('char-build.effective_hp_formula') }}</div>
+                <div v-if="key === '有效生命'" class="text-sm text-primary">{{ t('char-build.effective_hp_formula') }}</div>
                 <ul class="space-y-1">
                     <li
                         v-for="(source, index) in key === '有效生命' ? effectiveHpSources : []"
@@ -494,40 +496,40 @@ function formatExtraSource(sourceField: string, value: number): string {
                         class="flex justify-between gap-8 text-sm text-primary"
                     >
                         <div class="text-base-content/80">
-                            <template v-if="source.type === 'resonance'">{{ $t("char-build.resonance_gain") }}</template>
-                            <template v-else-if="source.type === 'char'">{{ $t(charBuild.char.名称) }}</template>
+                            <template v-if="source.type === 'resonance'">{{ t("char-build.resonance_gain") }}</template>
+                            <template v-else-if="source.type === 'char'">{{ t(charBuild.char.名称) }}</template>
                             <template v-else-if="source.type === 'buff'">{{ buffNameText(source.name) }}</template>
-                            <template v-else>{{ $t(source.name) }}</template>
+                            <template v-else>{{ t(source.name) }}</template>
                         </div>
                         {{ format100r(source.value) }}
                     </li>
                     <li v-if="'基础' + key in charBuild.char" class="flex justify-between gap-8 text-sm text-primary">
-                        <div class="text-base-content/80">{{ $t("char-build.base_attr_label", { attr: $t(key) }) }}</div>
+                        <div class="text-base-content/80">{{ t("char-build.base_attr_label", { attr: t(key) }) }}</div>
                         {{ charBuild.char[("基础" + key) as keyof LeveledChar] }}
                     </li>
                     <li v-if="key === '神智回复'" class="flex justify-between gap-8 text-sm text-primary">
                         <div class="text-base-content/80">
-                            {{ $t("char-build.natural_regen") }}
+                            {{ t("char-build.natural_regen") }}
                         </div>
                         {{ formatDynamicSource("神智回复", 2 + Math.floor(Math.round(attributes.神智) / 200)) }}
                     </li>
                     <li v-if="charBuild.char.加成 && key in charBuild.char.加成" class="flex justify-between gap-8 text-sm text-primary">
-                        <div class="text-base-content/80">{{ $t(charBuild.char.名称) }}</div>
+                        <div class="text-base-content/80">{{ t(charBuild.char.名称) }}</div>
                         {{ formatDynamicSource(key, charBuild.char.加成[key]!) }}
                     </li>
                     <li v-if="['生命', '护盾', '防御', '攻击'].includes(key)" class="flex justify-between gap-8 text-sm text-primary">
-                        <div class="text-base-content/80">{{ $t("char-build.resonance_gain") }}</div>
+                        <div class="text-base-content/80">{{ t("char-build.resonance_gain") }}</div>
                         {{ format100r(resonanceGain) }}
                     </li>
                     <li v-if="key in (charBuild.meleeWeapon.addAttr || {})" class="flex justify-between gap-8 text-sm text-primary">
                         <div class="text-base-content/80">
-                            {{ $t(charBuild.meleeWeapon.名称) }}
+                            {{ t(charBuild.meleeWeapon.名称) }}
                         </div>
                         {{ formatDynamicSource(key, charBuild.meleeWeapon.addAttr[key]!) }}
                     </li>
                     <li v-if="key in (charBuild.rangedWeapon.addAttr || {})" class="flex justify-between gap-8 text-sm text-primary">
                         <div class="text-base-content/80">
-                            {{ $t(charBuild.rangedWeapon.名称) }}
+                            {{ t(charBuild.rangedWeapon.名称) }}
                         </div>
                         {{ formatDynamicSource(key, charBuild.rangedWeapon.addAttr[key]!) }}
                     </li>
@@ -537,7 +539,7 @@ function formatExtraSource(sourceField: string, value: number): string {
                         class="flex justify-between gap-8 text-sm text-primary"
                     >
                         <div class="text-base-content/80">
-                            {{ $t(mod.名称) }}
+                            {{ t(mod.名称) }}
                         </div>
                         {{ formatDynamicSource(key, mod[key]!) }}
                     </li>
@@ -547,7 +549,7 @@ function formatExtraSource(sourceField: string, value: number): string {
                         class="flex justify-between gap-8 text-sm text-primary"
                     >
                         <div class="text-base-content/80">
-                            {{ $t(mod.名称) }}
+                            {{ t(mod.名称) }}
                         </div>
                         {{ formatDynamicSource(key, mod[key]!) }}
                     </li>
@@ -558,7 +560,7 @@ function formatExtraSource(sourceField: string, value: number): string {
                         class="flex justify-between gap-8 text-sm text-primary"
                     >
                         <div class="text-base-content/80">
-                            {{ $t(mod.名称) }}
+                            {{ t(mod.名称) }}
                         </div>
                         {{ formatDynamicSource(key, mod.buffProps[key]!) }}
                     </li>
@@ -572,7 +574,7 @@ function formatExtraSource(sourceField: string, value: number): string {
                             class="flex justify-between gap-8 text-sm text-primary"
                         >
                             <div class="text-base-content/80">
-                                {{ $t(mod.名称) }}
+                                {{ t(mod.名称) }}
                             </div>
                             {{ isElementAttackSource(sourceField) ? '(*)' : '' }}{{ formatExtraSource(sourceField, mod[sourceField]!) }}
                         </li>
@@ -641,12 +643,12 @@ function formatExtraSource(sourceField: string, value: number): string {
                             <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[0.625em] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
                         </div>
                         {{
-                            (key === "攻击" ? $t(`${charBuild.char.属性}属性`) : "") +
+                            (key === "攻击" ? t(`${charBuild.char.属性}属性`) : "") +
                             formatDynamicSource(key, modAttrWeightedBase(key) * buff.getAttrValue(`${charBuild.char.属性}MOD属性`)!)
                         }}
                     </li>
                 </ul>
-                <div class="text-xs text-base-content/50">{{ $t("char-build.drag_field_hint") }}</div>
+                <div class="text-xs text-base-content/50">{{ t("char-build.drag_field_hint") }}</div>
             </div>
         </template>
         <div
@@ -659,7 +661,7 @@ function formatExtraSource(sourceField: string, value: number): string {
             @pointerdown="startFieldDrag(key, $event)"
             @dblclick="handleFieldDblClick(key)"
         >
-            <div class="min-w-0 truncate text-sm text-base-content/70">{{ $t(attrName(key)) }}</div>
+            <div class="min-w-0 truncate text-sm text-base-content/70">{{ t(attrName(key)) }}</div>
             <div class="shrink-0 font-orbitron text-[0.8125em] font-semibold whitespace-nowrap text-primary">
                 <template v-if="key === '魔灵CD'">{{ +val.toFixed(1) }}s</template>
                 <template v-else-if="isSkillLevelAttrKey(key)">{{ formatDynamicSource(key, val) }}</template>

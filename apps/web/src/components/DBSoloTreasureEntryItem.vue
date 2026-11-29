@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { type ExtractionTreasure, extractionTreasureTypeNameMap, soloTreasureRarityData } from "@/data/d/solotreasure.data"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     treasure: ExtractionTreasure
@@ -35,21 +38,21 @@ const rarity = computed(() => soloTreasureRarityData[props.treasure.rarity])
                     class="size-14 shrink-0 rounded-xs bg-linear-15"
                     :class="getRarityGradientClass(soloTreasureRarityData[treasure.rarity].show)"
                     :src="getTreasureImageUrl()"
-                    :alt="$t('db-solo-treasure-entry.treasure_icon')"
+                    :alt="t('db-solo-treasure-entry.treasure_icon')"
                 />
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <h2 class="truncate text-xl font-bold leading-tight tracking-tight">{{ treasure.name }}</h2>
                         <CopyID :id="treasure.id" />
                     </div>
-                    <div class="mt-1.5 text-sm text-base-content/60">{{ $t(extractionTreasureTypeNameMap[treasure.type]) }}</div>
+                    <div class="mt-1.5 text-sm text-base-content/60">{{ t(extractionTreasureTypeNameMap[treasure.type]) }}</div>
                 </div>
             </div>
         </header>
 
         <!-- 基础信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="OVERVIEW" :title="$t('common.basic_info')" />
+            <SectionHeader no-animate compact kicker="OVERVIEW" :title="t('common.basic_info')" />
             <div class="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
                 <div
                     v-for="stat in [
@@ -69,7 +72,7 @@ const rarity = computed(() => soloTreasureRarityData[props.treasure.rarity])
 
         <!-- 形状占位 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SHAPE" :title="$t('db-solo-treasure-entry.shape_placeholder')" />
+            <SectionHeader no-animate compact kicker="SHAPE" :title="t('db-solo-treasure-entry.shape_placeholder')" />
             <div class="flex justify-center items-center py-2">
                 <div
                     class="relative grid w-fit gap-0.5"

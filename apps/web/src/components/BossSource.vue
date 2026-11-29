@@ -1,6 +1,9 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { hardBossMap } from "@/data/d"
 import { formatWeaponSourceTimeRange, type WeaponHardbossSourceInfo } from "@/utils/weapon-source"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     bossSources: WeaponHardbossSourceInfo[]
@@ -19,7 +22,7 @@ function getHardbossIcon(hardbossId?: number) {
 
 <template>
     <div v-if="props.bossSources.length > 0" class="space-y-2">
-        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("database.hardboss") }}</div>
+        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("database.hardboss") }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2">
             <div
                 v-for="source in props.bossSources"
@@ -56,7 +59,7 @@ function getHardbossIcon(hardbossId?: number) {
                         >
                             BOSS
                         </span>
-                        <span class="truncate">{{ formatWeaponSourceTimeRange(source, $t("database.until_now")) }}</span>
+                        <span class="truncate">{{ formatWeaponSourceTimeRange(source, t("database.until_now")) }}</span>
                     </div>
                 </div>
             </div>

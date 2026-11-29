@@ -32,14 +32,14 @@ const summary = computed(() => [
 
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="DAMAGE" :title="$t('log-analysis.board_title')" />
+        <SectionHeader no-animate compact kicker="DAMAGE" :title="t('log-analysis.board_title')" />
 
         <div v-if="rows.length" class="space-y-1.5">
             <div class="flex items-center gap-2 px-1 text-[0.625em] text-base-content/40">
                 <span class="w-4 shrink-0">#</span>
                 <span class="min-w-0 flex-1" />
-                <span class="shrink-0">{{ $t("log-analysis.board_damage") }}</span>
-                <span class="w-14 shrink-0 text-right">{{ $t("log-analysis.board_share") }}</span>
+                <span class="shrink-0">{{ t("log-analysis.board_damage") }}</span>
+                <span class="w-14 shrink-0 text-right">{{ t("log-analysis.board_share") }}</span>
             </div>
             <div
                 v-for="row in rows"
@@ -59,7 +59,7 @@ const summary = computed(() => [
                         v-if="row.mvp"
                         class="shrink-0 border border-primary/40 bg-primary/10 px-1 text-[0.625em] font-semibold leading-4 text-primary"
                     >
-                        {{ $t("log-analysis.board_mvp") }}
+                        {{ t("log-analysis.board_mvp") }}
                     </span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ row.damage }}</span>
                     <span class="w-14 shrink-0 text-right font-orbitron text-[0.6875em] text-base-content/55">{{ row.pct }}</span>
@@ -68,14 +68,14 @@ const summary = computed(() => [
                     <div class="h-full bg-primary/60" :style="{ width: `${row.width}%` }" />
                 </div>
                 <div class="mt-1 flex items-center justify-end text-[0.625em] text-base-content/40">
-                    <span class="font-orbitron tabular-nums">{{ $t("log-analysis.board_dps") }} {{ row.dps }}</span>
+                    <span class="font-orbitron tabular-nums">{{ t("log-analysis.board_dps") }} {{ row.dps }}</span>
                 </div>
             </div>
         </div>
 
         <div v-else class="flex flex-col items-center justify-center py-8 text-center text-base-content/40">
             <Icon icon="ri:trophy-line" class="mb-2 size-8 opacity-50" />
-            <p class="max-w-md text-xs">{{ $t("log-analysis.board_empty") }}</p>
+            <p class="max-w-md text-xs">{{ t("log-analysis.board_empty") }}</p>
         </div>
 
         <div v-if="rows.length" class="mt-2 grid grid-cols-3 gap-2">

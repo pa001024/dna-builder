@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { DNAAPI, DNACharDetailBean } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { CharBuild, LeveledCharHelper, LeveledModHelper, LeveledWeapon } from "@/data"
 import { useSettingStore } from "@/store/setting"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 const setting = useSettingStore()
 const ui = useUIStore()
@@ -130,7 +133,7 @@ async function loadRoleDetail() {
                     <div v-if="charDetail.paint" class="relative mb-4">
                         <img
                             :src="charDetail.paint"
-                            :alt="$t('dna-role-detail.char_splash')"
+                            :alt="t('dna-role-detail.char_splash')"
                             class="h-48 w-full rounded-xs border border-base-content/10 object-cover object-top md:h-64"
                         />
                     </div>
@@ -141,11 +144,11 @@ async function loadRoleDetail() {
                             <img
                                 v-if="charDetail.icon"
                                 :src="charDetail.icon"
-                                :alt="$t('dna-role-detail.char_avatar')"
+                                :alt="t('dna-role-detail.char_avatar')"
                                 class="h-full w-full object-cover object-top"
                             />
                             <div v-else class="flex h-full w-full items-center justify-center p-1 text-center">
-                                <span class="text-xs text-base-content/45">{{ $t("dna-role-detail.no_avatar") }}</span>
+                                <span class="text-xs text-base-content/45">{{ t("dna-role-detail.no_avatar") }}</span>
                             </div>
                         </div>
                         <div class="relative min-w-0 flex-1">
@@ -189,12 +192,12 @@ async function loadRoleDetail() {
 
                 <!-- 角色属性 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="$t('dna-role-detail.char_attributes')" />
+                    <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('dna-role-detail.char_attributes')" />
                     <div class="grid grid-cols-2 gap-1.5 md:grid-cols-4">
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t(`${charDetail.elementName}属性攻击`) }}</span>
+                            <span class="text-xs text-base-content/60">{{ t(`${charDetail.elementName}属性攻击`) }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.atk
                             }}</span>
@@ -202,7 +205,7 @@ async function loadRoleDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("dna-role-detail.hp") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("dna-role-detail.hp") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.maxHp
                             }}</span>
@@ -210,7 +213,7 @@ async function loadRoleDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("防御") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("防御") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.def
                             }}</span>
@@ -218,7 +221,7 @@ async function loadRoleDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("护盾") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("护盾") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.maxES
                             }}</span>
@@ -226,7 +229,7 @@ async function loadRoleDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("dna-role-detail.max_sanity") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("dna-role-detail.max_sanity") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.maxSp
                             }}</span>
@@ -234,7 +237,7 @@ async function loadRoleDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("技能威力") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("技能威力") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.skillIntensity
                             }}</span>
@@ -242,7 +245,7 @@ async function loadRoleDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("技能耐久") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("技能耐久") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.skillSustain
                             }}</span>
@@ -250,7 +253,7 @@ async function loadRoleDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("技能效益") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("技能效益") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.skillEfficiency
                             }}</span>
@@ -258,7 +261,7 @@ async function loadRoleDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("技能范围") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("技能范围") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.skillRange
                             }}</span>
@@ -266,7 +269,7 @@ async function loadRoleDetail() {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("武器精通") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("武器精通") }}</span>
                             <span class="shrink-0 text-sm font-semibold text-base-content/85">
                                 {{ charDetail.attribute.weaponTags.join("/") }}
                             </span>
@@ -276,7 +279,7 @@ async function loadRoleDetail() {
 
                 <!-- 角色技能 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="SKILLS" :title="$t('技能')" />
+                    <SectionHeader no-animate compact kicker="SKILLS" :title="t('技能')" />
                     <div class="grid grid-cols-1 gap-1.5 md:grid-cols-3">
                         <div
                             v-for="skill in charDetail.skills"
@@ -288,7 +291,7 @@ async function loadRoleDetail() {
                                     class="size-10 shrink-0 rounded-xs bg-base-content"
                                     :style="{ mask: `url(${skill.icon}) no-repeat center/contain` }"
                                     role="img"
-                                    :aria-label="$t('dna-role-detail.skill_icons')"
+                                    :aria-label="t('dna-role-detail.skill_icons')"
                                 />
                                 <div class="min-w-0 flex-1 truncate text-sm font-medium">
                                     {{ skill.skillName }}
@@ -301,7 +304,7 @@ async function loadRoleDetail() {
 
                 <!-- 溯源 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="TRACE" :title="$t('dna-role-detail.char_trace')" />
+                    <SectionHeader no-animate compact kicker="TRACE" :title="t('dna-role-detail.char_trace')" />
                     <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                         <div
                             v-for="(trace, index) in charDetail.traces"
@@ -311,7 +314,7 @@ async function loadRoleDetail() {
                             <div class="flex items-center gap-2.5">
                                 <img
                                     :src="trace.icon"
-                                    :alt="$t('dna-role-detail.trace_icons')"
+                                    :alt="t('dna-role-detail.trace_icons')"
                                     class="size-10 shrink-0 rounded-xs object-contain"
                                 />
                                 <div class="min-w-0 flex-1 space-y-1">
@@ -340,7 +343,7 @@ async function loadRoleDetail() {
 
                 <!-- 魔之楔 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="MODS" :title="$t('魔之楔')" />
+                    <SectionHeader no-animate compact kicker="MODS" :title="t('魔之楔')" />
                     <div class="flex items-center justify-center gap-2">
                         <GameStyleModView
                             :mods="roleMods"
@@ -355,13 +358,13 @@ async function loadRoleDetail() {
             <!-- 错误状态 -->
             <div v-else class="flex h-full items-center justify-center">
                 <div class="text-center">
-                    <p class="mb-4 text-sm text-base-content/60">{{ $t("dna-role-detail.load_failed") }}</p>
+                    <p class="mb-4 text-sm text-base-content/60">{{ t("dna-role-detail.load_failed") }}</p>
                     <button
                         type="button"
                         class="cursor-pointer rounded-xs border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
                         @click="loadRoleDetail"
                     >
-                        {{ $t("dna-role-detail.retry") }}
+                        {{ t("dna-role-detail.retry") }}
                     </button>
                 </div>
             </div>

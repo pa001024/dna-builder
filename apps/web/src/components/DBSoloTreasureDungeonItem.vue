@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { charMap, weaponMap } from "@/data"
@@ -10,6 +11,8 @@ import {
     type TreasureHuntStoryDungeon,
 } from "@/data/d/solotreasure.data"
 import { charTemplateData, weaponTemplateData } from "@/data/d/template.data"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     dungeon: TreasureHuntRepeatDungeon | TreasureHuntStoryDungeon
@@ -167,7 +170,7 @@ watch(
                     class="shrink-0 rounded-xs border px-2 py-0.5 text-[0.625em] text-base-content/55"
                     :class="isStoryDungeon ? 'border-primary/40 text-primary' : 'border-base-content/20'"
                 >
-                    {{ $t(isStoryDungeon ? "db-solo-treasure-dungeon.story" : "db-solo-treasure-dungeon.repeat") }}
+                    {{ t(isStoryDungeon ? "db-solo-treasure-dungeon.story" : "db-solo-treasure-dungeon.repeat") }}
                 </span>
             </div>
             <p class="mt-2 text-sm leading-relaxed text-base-content/70">{{ gt(dungeon.desc) }}</p>
@@ -175,27 +178,27 @@ watch(
 
         <!-- 模式切换 -->
         <section v-if="!isStoryDungeon" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="MODE" :title="$t('db-solo-treasure-dungeon.mode')" />
+            <SectionHeader no-animate compact kicker="MODE" :title="t('db-solo-treasure-dungeon.mode')" />
             <div class="flex items-center justify-end">
                 <label class="label cursor-pointer gap-2 p-0">
-                    <span class="text-xs text-base-content/70">{{ $t('db-solo-treasure-dungeon.normal_mode') }}</span>
+                    <span class="text-xs text-base-content/70">{{ t('db-solo-treasure-dungeon.normal_mode') }}</span>
                     <input v-model="hardModeEnabled" :disabled="!canToggleMode" type="checkbox" class="toggle toggle-primary toggle-sm" />
-                    <span class="text-xs text-base-content/70">{{ $t('db-solo-treasure-dungeon.challenge_mode') }}</span>
+                    <span class="text-xs text-base-content/70">{{ t('db-solo-treasure-dungeon.challenge_mode') }}</span>
                 </label>
             </div>
             <div
                 class="mt-2 flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
-                <span class="text-xs text-base-content/60">{{ $t('db-solo-treasure-dungeon.disable_coop') }}</span>
+                <span class="text-xs text-base-content/60">{{ t('db-solo-treasure-dungeon.disable_coop') }}</span>
                 <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
-                    {{ $t(banPhantomEnabled ? "db-solo-treasure-dungeon.is_true" : "db-solo-treasure-dungeon.is_false") }}
+                    {{ t(banPhantomEnabled ? "db-solo-treasure-dungeon.is_true" : "db-solo-treasure-dungeon.is_false") }}
                 </span>
             </div>
         </section>
 
         <!-- 报名费用 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="FEE" :title="$t('db-solo-treasure-dungeon.entry_fee')" />
+            <SectionHeader no-animate compact kicker="FEE" :title="t('db-solo-treasure-dungeon.entry_fee')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                 <ResourceCostItem
                     v-if="hardModeEnabled && 'hardModeFee' in dungeon"
@@ -217,7 +220,7 @@ watch(
 
         <!-- 提取玩法 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="GAMEPLAY" :title="$t('db-solo-treasure-dungeon.extract_gameplay')" />
+            <SectionHeader no-animate compact kicker="GAMEPLAY" :title="t('db-solo-treasure-dungeon.extract_gameplay')" />
             <div v-if="soloTreasure" class="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
                 <div
                     v-for="stat in [
@@ -229,11 +232,11 @@ watch(
                     :key="stat.key"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t(stat.key) }}</span>
+                    <span class="text-xs text-base-content/60">{{ t(stat.key) }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ stat.value }}s</span>
                 </div>
             </div>
-            <div v-else class="text-sm text-base-content/70">{{ $t('db-solo-treasure-dungeon.no_extract_data') }}</div>
+            <div v-else class="text-sm text-base-content/70">{{ t('db-solo-treasure-dungeon.no_extract_data') }}</div>
 
             <div v-if="gamePlayList.length" class="mt-3 space-y-2">
                 <!-- 玩法切换方章 -->
@@ -250,7 +253,7 @@ watch(
                         "
                         @click="gamePlayTab = gamePlay.id"
                     >
-                        {{ gt(gamePlay.name) || $t('db-solo-treasure-dungeon.gameplay_fallback', { id: gamePlay.id }) }}
+                        {{ gt(gamePlay.name) || t('db-solo-treasure-dungeon.gameplay_fallback', { id: gamePlay.id }) }}
                     </button>
                 </div>
                 <!-- 内层小卡：当前玩法详情 -->
@@ -267,7 +270,7 @@ watch(
 
         <!-- 限定角色 -->
         <section v-if="limitCharacterRuleIds.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LIMITED" :title="$t('db-solo-treasure-dungeon.limited_chars')" />
+            <SectionHeader no-animate compact kicker="LIMITED" :title="t('db-solo-treasure-dungeon.limited_chars')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                 <ResourceCostItem
                     v-for="ruleId in limitCharacterRuleIds"
@@ -280,7 +283,7 @@ watch(
 
         <!-- 试用角色 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="TRIAL CHAR" :title="$t('db-solo-treasure-dungeon.trial_chars')" />
+            <SectionHeader no-animate compact kicker="TRIAL CHAR" :title="t('db-solo-treasure-dungeon.trial_chars')" />
             <div v-if="trialCharacterRuleIds.length" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                 <ResourceCostItem
                     v-for="ruleId in trialCharacterRuleIds"
@@ -289,12 +292,12 @@ watch(
                     :value="[1, getCharId(ruleId) || ruleId, 'Char']"
                 />
             </div>
-            <div v-else class="text-sm text-base-content/70">{{ $t('db-solo-treasure-dungeon.no_trial_chars') }}</div>
+            <div v-else class="text-sm text-base-content/70">{{ t('db-solo-treasure-dungeon.no_trial_chars') }}</div>
         </section>
 
         <!-- 试用武器 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="TRIAL WEAPON" :title="$t('db-solo-treasure-dungeon.trial_weapons')" />
+            <SectionHeader no-animate compact kicker="TRIAL WEAPON" :title="t('db-solo-treasure-dungeon.trial_weapons')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                 <ResourceCostItem
                     v-for="ruleId in trialWeaponRuleIds"

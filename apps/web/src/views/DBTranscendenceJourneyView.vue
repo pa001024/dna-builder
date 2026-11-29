@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import { useGameText } from "@/composables/useGameText"
@@ -12,6 +13,8 @@ import {
     shouldResetJourneyFilters,
 } from "@/utils/transcendence-journey"
 import { summarizeTranscendenceRewardFull } from "@/utils/transcendence-reward"
+
+const { t } = useTranslation()
 
 /** 任务卡固定主轴尺寸（px） */
 const QUEST_ROW_HEIGHT = 72
@@ -167,7 +170,7 @@ const buffLevelCount = computed(() => buffGroups.value.reduce((total, group) => 
                     :class="activeSubTab === item.key ? 'btn-primary' : ''"
                     :aria-current="activeSubTab === item.key ? 'page' : undefined"
                 >
-                    {{ $t(item.labelKey) }}
+                    {{ t(item.labelKey) }}
                     <span class="font-mono text-[0.625em] opacity-70">{{ item.count }}</span>
                 </SRouterLink>
             </div>
@@ -178,11 +181,11 @@ const buffLevelCount = computed(() => buffGroups.value.reduce((total, group) => 
                 <template #master>
                     <div class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0" :class="{ 'sm:border-r border-base-content/10': selectedQuest }">
                         <div class="flex-none space-y-2 border-b border-base-content/15 px-4 pt-3 pb-2 stagger-rise">
-                            <DbSearchBox v-model="searchKeyword" :placeholder="$t('db-transcendence.journey.search_quest')" :count="filteredQuests.length" />
+                            <DbSearchBox v-model="searchKeyword" :placeholder="t('db-transcendence.journey.search_quest')" :count="filteredQuests.length" />
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                                <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("db-transcendence.journey.phase") }}</span>
+                                <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{ t("db-transcendence.journey.phase") }}</span>
                                 <button type="button" class="btn btn-xs whitespace-nowrap" :class="phaseFilter === 0 ? 'btn-primary' : ''" @click="setPhase(0)">
-                                    {{ $t("common.all") }}
+                                    {{ t("common.all") }}
                                 </button>
                                 <button
                                     v-for="phase in phases"
@@ -192,14 +195,14 @@ const buffLevelCount = computed(() => buffGroups.value.reduce((total, group) => 
                                     :class="phaseFilter === phase.index ? 'btn-primary' : ''"
                                     @click="setPhase(phase.index)"
                                 >
-                                    {{ $t("db-transcendence.journey.phase_n", { n: phase.index }) }}
+                                    {{ t("db-transcendence.journey.phase_n", { n: phase.index }) }}
                                     <span class="font-mono text-[0.625em] opacity-70">{{ phase.count }}</span>
                                 </button>
                             </div>
                         </div>
 
                         <div v-if="!filteredQuests.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
-                            {{ questRows.length ? $t("common.no_match") : $t("common.no_data") }}
+                            {{ questRows.length ? t("common.no_match") : t("common.no_data") }}
                         </div>
                         <VirtualList
                             v-else
@@ -218,7 +221,7 @@ const buffLevelCount = computed(() => buffGroups.value.reduce((total, group) => 
                             >
                                 <span class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200" :class="selectedQuestId === card.row.id ? 'opacity-100' : 'opacity-0'" aria-hidden="true" />
                                 <div class="flex items-center gap-2">
-                                    <span class="shrink-0 rounded-xs border border-primary/40 px-1 text-[0.625em] leading-4 text-primary">{{ $t("db-transcendence.journey.phase_n", { n: card.row.phase }) }}</span>
+                                    <span class="shrink-0 rounded-xs border border-primary/40 px-1 text-[0.625em] leading-4 text-primary">{{ t("db-transcendence.journey.phase_n", { n: card.row.phase }) }}</span>
                                     <button
                                         type="button"
                                         data-row-title
@@ -230,19 +233,19 @@ const buffLevelCount = computed(() => buffGroups.value.reduce((total, group) => 
                                     <span class="shrink-0"><CopyID compact :id="card.row.id" /></span>
                                 </div>
                                 <p class="mt-1 truncate text-[0.625em] text-base-content/40">
-                                    {{ $t("db-transcendence.journey.target_of", { count: card.row.target }) }} ·
-                                    {{ $t("db-transcendence.journey.reward_count", { count: card.rewardCount }) }}
+                                    {{ t("db-transcendence.journey.target_of", { count: card.row.target }) }} ·
+                                    {{ t("db-transcendence.journey.reward_count", { count: card.rewardCount }) }}
                                 </p>
                             </article>
                         </VirtualList>
 
                         <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
                             <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                                {{ $t("common.total_count") }}
+                                {{ t("common.total_count") }}
                                 <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredQuests.length }}</b>
-                                {{ $t("db-transcendence.journey.quest_count") }}
+                                {{ t("db-transcendence.journey.quest_count") }}
                             </p>
-                            <p v-if="!selectedQuest" class="text-[0.6875em] text-base-content/40">{{ $t("db-transcendence.journey.select_hint") }}</p>
+                            <p v-if="!selectedQuest" class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.journey.select_hint") }}</p>
                         </div>
                     </div>
                 </template>
@@ -256,8 +259,8 @@ const buffLevelCount = computed(() => buffGroups.value.reduce((total, group) => 
 
         <ScrollArea v-else class="flex-1">
             <div class="space-y-3 p-3 sm:p-4 stagger-rise">
-                <SectionHeader no-animate compact kicker="BOOST" :title="$t('db-transcendence.journey.buffs')" :count="buffGroups.length" />
-                <div v-if="!buffGroups.length" class="py-8 text-center text-xs text-base-content/45">{{ $t("common.no_data") }}</div>
+                <SectionHeader no-animate compact kicker="BOOST" :title="t('db-transcendence.journey.buffs')" :count="buffGroups.length" />
+                <div v-if="!buffGroups.length" class="py-8 text-center text-xs text-base-content/45">{{ t("common.no_data") }}</div>
                 <div v-else class="grid gap-2 xl:grid-cols-2">
                     <article v-for="group in buffGroups" :key="group.id" class="rounded-xs border border-base-content/15 bg-base-100/60 p-3 backdrop-blur-sm">
                         <div class="flex items-center gap-2.5">
@@ -268,14 +271,14 @@ const buffLevelCount = computed(() => buffGroups.value.reduce((total, group) => 
                                 <p class="truncate text-xs font-semibold text-base-content/80">{{ cleanGameMarkup(gt(group.desc)) }}</p>
                                 <span class="mt-0.5 flex"><CopyID compact :id="group.id" /></span>
                             </div>
-                            <span class="shrink-0 text-[0.625em] text-base-content/40">{{ $t("db-transcendence.journey.buff_levels", { count: group.levels.length }) }}</span>
+                            <span class="shrink-0 text-[0.625em] text-base-content/40">{{ t("db-transcendence.journey.buff_levels", { count: group.levels.length }) }}</span>
                         </div>
                         <div class="mt-2 space-y-1">
                             <div v-for="level in group.levels" :key="level.id" class="flex flex-wrap items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5">
-                                <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{ $t("db-transcendence.journey.buff_level", { n: level.level }) }}</span>
-                                <span class="shrink-0 text-[0.6875em] text-base-content/60">{{ $t("db-transcendence.rift.drop_rate", { rate: level.dropBonusRate / 100 }) }}</span>
+                                <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">{{ t("db-transcendence.journey.buff_level", { n: level.level }) }}</span>
+                                <span class="shrink-0 text-[0.6875em] text-base-content/60">{{ t("db-transcendence.rift.drop_rate", { rate: level.dropBonusRate / 100 }) }}</span>
                                 <span class="ml-auto flex flex-wrap items-center gap-1.5">
-                                    <span class="text-[0.625em] text-base-content/40">{{ $t("db-transcendence.journey.buff_cost") }}</span>
+                                    <span class="text-[0.625em] text-base-content/40">{{ t("db-transcendence.journey.buff_cost") }}</span>
                                     <ResourceCostItem v-for="(count, id) in level.cost" :key="id" :value="[count, id, 'Resource']" mini />
                                 </span>
                             </div>
@@ -287,7 +290,7 @@ const buffLevelCount = computed(() => buffGroups.value.reduce((total, group) => 
 
         <div v-if="activeSubTab === 'buffs'" class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
             <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                {{ $t("db-transcendence.journey.buff_count", { count: buffLevelCount }) }}
+                {{ t("db-transcendence.journey.buff_count", { count: buffLevelCount }) }}
             </p>
         </div>
     </div>

@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { RouteLocationRaw } from "vue-router"
 import { useGameText } from "@/composables/useGameText"
 import { regionMap, subRegionMap } from "@/data/d"
 import type { Resource } from "@/data/d/resource.data"
+
+const { t } = useTranslation()
 
 interface ResourceSourceGroup {
     srId: number
@@ -61,7 +64,7 @@ function getMapLocalLink(regionId: number): RouteLocationRaw {
 
 <template>
     <div v-if="mapSources.length" class="space-y-2">
-        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("database.overworld") }}</div>
+        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("database.overworld") }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2">
             <div
                 v-for="source in mapSources"
@@ -84,7 +87,7 @@ function getMapLocalLink(regionId: number): RouteLocationRaw {
                             </SRouterLink>
                         </h4>
                         <span class="ml-auto shrink-0 border border-base-content/25 px-1 py-px text-[0.5625em] text-base-content/70">
-                            {{ source.count }} {{ $t("resource.mapPointCount") }}
+                            {{ source.count }} {{ t("resource.mapPointCount") }}
                         </span>
                     </div>
                     <div class="mt-0.5 flex items-center gap-1.5 text-[0.625em] text-base-content/45">

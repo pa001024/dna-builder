@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import BuildAttrPanel from "@/components/char-build/BuildAttrPanel.vue"
 import BuildCharPicker from "@/components/char-build/BuildCharPicker.vue"
@@ -7,6 +8,8 @@ import { useGameText } from "@/composables/useGameText"
 import { type CharAttr, type CharBuild, charMap, type LeveledSkill, type TranscendSideLoadout } from "@/data"
 import type { AssistSide } from "@/data/teamResolver"
 import type { BuffSourceSideNames } from "@/utils/buff-source-badge"
+
+const { t } = useTranslation()
 
 // 协战角色面板：等级 → 属性折叠 → 技能。全部状态由页面传入，面板不读写构筑存档
 
@@ -70,14 +73,14 @@ function onSelectChar(charId: number): void {
         class="rounded-xs border border-base-content/10 bg-base-100/70 p-3 shadow-sm backdrop-blur-sm space-y-3"
     >
         <template v-if="loadout.charId > 0">
-            <SectionHeader :title="charName || $t('char-build.title')" no-animate compact>
+            <SectionHeader :title="charName || t('char-build.title')" no-animate compact>
                 <template #trailing>
                     <div class="flex items-center gap-2">
                         <span class="font-orbitron text-sm font-semibold text-primary tabular-nums">Lv. {{ draftLevel }}</span>
                         <button
                             type="button"
                             class="btn btn-ghost btn-xs"
-                            :title="$t('char-build.assist_import')"
+                            :title="t('char-build.assist_import')"
                             data-assist-import
                             @click="emit('import')"
                         >
@@ -86,7 +89,7 @@ function onSelectChar(charId: number): void {
                         <button
                             type="button"
                             class="btn btn-ghost btn-xs"
-                            :title="$t('char-build.select_character')"
+                            :title="t('char-build.select_character')"
                             data-assist-change-char
                             @click="openPicker"
                         >
@@ -119,7 +122,7 @@ function onSelectChar(charId: number): void {
                         :source-names="sourceNames"
                     />
                     <p v-else class="py-4 text-center text-[0.6875em] text-base-content/40">
-                        {{ $t("char-build.weapon_slot_empty_desc") }}
+                        {{ t("char-build.weapon_slot_empty_desc") }}
                     </p>
                 </div>
             </div>
@@ -138,9 +141,9 @@ function onSelectChar(charId: number): void {
             />
         </template>
         <div v-else class="flex flex-col items-center gap-2 rounded-xs border border-dashed border-base-content/25 p-4" data-assist-empty>
-            <p class="text-xs text-base-content/50">{{ $t("char-build.select_character") }}</p>
+            <p class="text-xs text-base-content/50">{{ t("char-build.select_character") }}</p>
             <button type="button" class="btn btn-sm" data-assist-select-char @click="openPicker">
-                {{ $t("char-build.select_character") }}
+                {{ t("char-build.select_character") }}
             </button>
         </div>
 

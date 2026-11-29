@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
 import walnutData from "@/data/d/walnut.data"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -22,7 +25,7 @@ const walnut = computed(() => walnutData.find(w => w.id === walnutId.value))
         </ScrollSpyLayout>
 
         <div v-else class="flex-1 flex items-center justify-center">
-            <div class="text-base-content/70">{{ $t("db-walnut-detail-view.not_found") }}</div>
+            <div class="text-base-content/70">{{ t("db-walnut-detail-view.not_found") }}</div>
         </div>
     </div>
 </template>

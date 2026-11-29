@@ -446,7 +446,7 @@ function getFactionName(faction: number | undefined): string {
             />
             <div class="relative flex items-start gap-3.5">
                 <div v-if="leveledMonster" class="size-20 shrink-0 overflow-hidden rounded-xs sm:size-24">
-                    <img :src="leveledMonster.url" :alt="$t(monster.n)" class="h-full w-full object-cover object-top" />
+                    <img :src="leveledMonster.url" :alt="t(monster.n)" class="h-full w-full object-cover object-top" />
                 </div>
                 <div class="min-w-0 flex-1">
                     <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
@@ -458,14 +458,14 @@ function getFactionName(faction: number | undefined): string {
                             :to="`/db/monster/${monster.id}`"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(monster.n) }}
+                            {{ t(monster.n) }}
                         </SRouterLink>
                         <CopyID :id="monster.id" />
                     </div>
                     <!-- 元信息行：阵营方章 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span class="inline-flex items-center rounded-xs border border-base-content/15 px-2 py-0.5">
-                            {{ $t(getFactionName(monster.f)) }}
+                            {{ t(getFactionName(monster.f)) }}
                         </span>
                     </div>
                 </div>
@@ -474,17 +474,17 @@ function getFactionName(faction: number | undefined): string {
 
         <!-- 等级调整 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LEVEL" :title="$t('等级调整')">
+            <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')">
                 <template #trailing>
                     <!-- 统计口径开关（肉鸽徽记 / 八倍生命），绑定保持不变 -->
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/60">
                         <label class="flex items-center gap-1">
                             <input v-model="showRougeStats" type="checkbox" class="toggle toggle-sm toggle-primary" />
-                            <span>{{ $t("迷津") }}</span>
+                            <span>{{ t("迷津") }}</span>
                         </label>
                         <label class="flex items-center gap-1">
                             <input v-model="useEightHpMultiplier" type="checkbox" class="checkbox checkbox-xs checkbox-primary" />
-                            <span>{{ $t("monster-detail.showEightHp") }}</span>
+                            <span>{{ t("monster-detail.showEightHp") }}</span>
                         </label>
                     </div>
                 </template>
@@ -494,22 +494,22 @@ function getFactionName(faction: number | undefined): string {
 
         <!-- 基础属性 -->
         <section v-if="leveledMonster" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="$t('基础属性')" />
+            <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('基础属性')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1.5 text-sm">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("攻击") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("攻击") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ formatBigNumber(leveledMonster.atk) }}
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("防御") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("防御") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ formatBigNumber(leveledMonster.def) }}
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("生命") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("生命") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ formatBigNumber(leveledMonster.hp) }}
                     </span>
@@ -518,7 +518,7 @@ function getFactionName(faction: number | undefined): string {
                     v-if="leveledMonster.es !== undefined"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("护盾") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("护盾") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ formatBigNumber(leveledMonster.es) }}
                     </span>
@@ -527,13 +527,13 @@ function getFactionName(faction: number | undefined): string {
                     v-if="leveledMonster.tn !== undefined"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("monster-detail.stance") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("monster-detail.stance") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ formatBigNumber(leveledMonster.tn) }}
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("monster-detail.defenseDamageReductionRate") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("monster-detail.defenseDamageReductionRate") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ format100(defenseDamageReductionRate, 2) }}
                     </span>
@@ -542,13 +542,13 @@ function getFactionName(faction: number | undefined): string {
                     v-if="levelDamageReductionRate > 0"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("monster-detail.levelDamageReductionRate") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("monster-detail.levelDamageReductionRate") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ format100(levelDamageReductionRate, 2) }}
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("有效生命") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("有效生命") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ formatBigNumber(effectiveHealth) }}
                     </span>
@@ -558,7 +558,7 @@ function getFactionName(faction: number | undefined): string {
 
         <!-- 标签信息 -->
         <section v-if="monsterTagGroups.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="TAGS" :title="$t('monster-detail.monsterTagInfo')" />
+            <SectionHeader no-animate compact kicker="TAGS" :title="t('monster-detail.monsterTagInfo')" />
             <div class="space-y-2">
                 <div
                     v-for="monsterTagGroup in monsterTagGroups"
@@ -571,7 +571,7 @@ function getFactionName(faction: number | undefined): string {
                             :to="`/db/monstertag/${monsterTagGroup.primaryTag.id}`"
                             class="shrink-0 text-xs text-base-content/50 transition-colors duration-150 hover:text-primary"
                         >
-                            {{ $t("monster-detail.showDetail") }}
+                            {{ t("monster-detail.showDetail") }}
                         </SRouterLink>
                     </div>
                     <div class="text-sm leading-relaxed whitespace-pre-line text-base-content/85">
@@ -593,13 +593,13 @@ function getFactionName(faction: number | undefined): string {
 
         <!-- 成长预览 -->
         <section v-if="leveledMonster" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="GROWTH" :title="$t('monster-detail.growthPreview')" />
+            <SectionHeader no-animate compact kicker="GROWTH" :title="t('monster-detail.growthPreview')" />
             <div ref="levelTrendChartRef" class="h-72 w-full" />
         </section>
 
         <!-- 掉落信息 -->
         <section v-if="soloTreasureDropEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DROP" :title="$t('monster-detail.drop')" />
+            <SectionHeader no-animate compact kicker="DROP" :title="t('monster-detail.drop')" />
             <div class="space-y-2">
                 <div
                     v-for="entry in soloTreasureDropEntries"
@@ -614,28 +614,28 @@ function getFactionName(faction: number | undefined): string {
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("monster-detail.dropMonsterTag") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("monster-detail.dropMonsterTag") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ entry.MonsterTag }}</span>
                         </div>
                         <div
                             v-if="entry.DropMechanismId !== undefined"
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("monster-detail.dropMechanismId") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("monster-detail.dropMechanismId") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ entry.DropMechanismId }}</span>
                         </div>
                         <div
                             v-if="entry.BoxDropRate !== undefined"
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("monster-detail.dropRate") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("monster-detail.dropRate") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ entry.BoxDropRate }}</span>
                         </div>
                         <div
                             v-if="entry.KillScore !== undefined"
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
-                            <span class="text-xs text-base-content/60">{{ $t("monster-detail.killScore") }}</span>
+                            <span class="text-xs text-base-content/60">{{ t("monster-detail.killScore") }}</span>
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ entry.KillScore }}</span>
                         </div>
                     </div>
@@ -645,7 +645,7 @@ function getFactionName(faction: number | undefined): string {
 
         <!-- 出现副本 -->
         <section v-if="dungeons.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DUNGEONS" :title="$t('monster-detail.appearingDungeon')" />
+            <SectionHeader no-animate compact kicker="DUNGEONS" :title="t('monster-detail.appearingDungeon')" />
 
             <!-- 副本名称Tab筛选（方章） -->
             <div class="mb-3 overflow-x-auto">
@@ -675,7 +675,7 @@ function getFactionName(faction: number | undefined): string {
                     @click="$router.push(`/db/dungeon/${dungeon.id}`)"
                 >
                     <div class="flex items-center justify-between gap-2">
-                        <span class="truncate text-sm font-medium">{{ $t(dungeon.n) }}</span>
+                        <span class="truncate text-sm font-medium">{{ t(dungeon.n) }}</span>
                         <div class="flex shrink-0 flex-col items-end">
                             <span class="text-[0.6875em] text-base-content/55">Lv.{{ dungeon.lv }}</span>
                             <CopyID :id="dungeon.id" />
@@ -693,7 +693,7 @@ function getFactionName(faction: number | undefined): string {
             v-if="abyssDungeonsFiltered.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="ABYSS" :title="$t('monster-detail.appearingAbyss')" />
+            <SectionHeader no-animate compact kicker="ABYSS" :title="t('monster-detail.appearingAbyss')" />
 
             <!-- 深渊列表 -->
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
@@ -705,7 +705,7 @@ function getFactionName(faction: number | undefined): string {
                 >
                     <div class="flex items-center justify-between gap-2">
                         <span class="truncate text-sm font-medium">
-                            {{ dungeon.cname }} {{ $t(getAbyssDungeonGroup(dungeon)) }} #{{ getAbyssDungeonLevel(dungeon) }}
+                            {{ dungeon.cname }} {{ t(getAbyssDungeonGroup(dungeon)) }} #{{ getAbyssDungeonLevel(dungeon) }}
                         </span>
                         <div class="flex shrink-0 flex-col items-end">
                             <CopyID :id="dungeon.id" />

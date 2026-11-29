@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import * as dialog from "@tauri-apps/plugin-dialog"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref } from "vue"
 import { createDesktopShortcut as createShortcut, deleteFile, openExplorer, pathExists, removeDirAll, renameFile } from "@/api/app"
 import { type CloudGameImplementation, useCloudGameStore } from "@/store/cloudgame"
 import { useGameStore } from "@/store/game"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 // 状态管理
 const ui = useUIStore()
@@ -223,7 +225,7 @@ onMounted(async () => {
                     @click="tab = 'update'"
                 >
                     <Icon icon="ri:refresh-line" class="size-4 shrink-0" />
-                    <span class="hidden sm:inline">{{ $t("game-launcher.gameUpdate") }}</span>
+                    <span class="hidden sm:inline">{{ t("game-launcher.gameUpdate") }}</span>
                 </button>
                 <button
                     type="button"
@@ -236,7 +238,7 @@ onMounted(async () => {
                     @click="tab = 'setting'"
                 >
                     <Icon icon="ri:settings-3-line" class="size-4 shrink-0" />
-                    <span class="hidden sm:inline">{{ $t("game-launcher.gameSetting") }}</span>
+                    <span class="hidden sm:inline">{{ t("game-launcher.gameSetting") }}</span>
                 </button>
                 <button
                     type="button"
@@ -249,28 +251,28 @@ onMounted(async () => {
                     @click="tab = 'account'"
                 >
                     <Icon icon="ri:user-line" class="size-4 shrink-0" />
-                    <span class="hidden sm:inline">{{ $t("game-launcher.accountManage") }}</span>
+                    <span class="hidden sm:inline">{{ t("game-launcher.accountManage") }}</span>
                 </button>
 
                 <div class="ml-auto flex items-center gap-1.5 pl-2">
                     <RouterLink
                         to="/mods"
                         class="tooltip tooltip-bottom inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary"
-                        :data-tip="$t('game-launcher.modManager')"
+                        :data-tip="t('game-launcher.modManager')"
                     >
                         <Icon icon="ri:puzzle-line" class="size-4" />
                     </RouterLink>
                     <RouterLink
                         to="/log-analysis"
                         class="tooltip tooltip-bottom inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary"
-                        :data-tip="$t('log-analysis.title')"
+                        :data-tip="t('log-analysis.title')"
                     >
                         <Icon icon="ri:line-chart-line" class="size-4" />
                     </RouterLink>
                     <button
                         type="button"
                         class="tooltip tooltip-bottom inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary"
-                        :data-tip="$t('game-launcher.openGameDir')"
+                        :data-tip="t('game-launcher.openGameDir')"
                         @click="openGameDirectory()"
                     >
                         <Icon icon="ri:folder-line" class="size-4" />
@@ -299,7 +301,7 @@ onMounted(async () => {
                                         ? 'border-primary/70 bg-primary/10 text-primary'
                                         : 'border-base-content/20 text-base-content/60 hover:border-primary/60 hover:text-primary'
                                 "
-                                :data-tip="$t('game-launcher.cloudGameMode')"
+                                :data-tip="t('game-launcher.cloudGameMode')"
                             >
                                 <Icon icon="ri:arrow-down-s-line" class="size-3.5" />
                             </div>
@@ -318,7 +320,7 @@ onMounted(async () => {
                                             :icon="cloudgame.implementation === 'web' ? 'ri:check-line' : 'ri:cloud-line'"
                                             class="size-4"
                                         />
-                                        <span>{{ $t("game-launcher.cloudGameWeb") }}</span>
+                                        <span>{{ t("game-launcher.cloudGameWeb") }}</span>
                                     </button>
                                 </li>
                                 <li>
@@ -332,7 +334,7 @@ onMounted(async () => {
                                             :icon="cloudgame.implementation === 'native' ? 'ri:check-line' : 'ri:cpu-line'"
                                             class="size-4"
                                         />
-                                        <span>{{ $t("game-launcher.cloudGameNative") }}</span>
+                                        <span>{{ t("game-launcher.cloudGameNative") }}</span>
                                     </button>
                                 </li>
                             </ul>
@@ -341,7 +343,7 @@ onMounted(async () => {
                     <button
                         type="button"
                         class="tooltip tooltip-bottom inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-error/60 hover:text-error"
-                        :data-tip="$t('game-launcher.uninstall')"
+                        :data-tip="t('game-launcher.uninstall')"
                         @click="uninstallGame()"
                     >
                         <Icon icon="ri:delete-bin-6-line" class="size-4" />
@@ -353,7 +355,7 @@ onMounted(async () => {
                         @click="launchGame()"
                     >
                         <Icon icon="ri:rocket-2-line" class="size-4 shrink-0" />
-                        <span class="hidden sm:inline">{{ $t("game-launcher.launch") }}</span>
+                        <span class="hidden sm:inline">{{ t("game-launcher.launch") }}</span>
                     </button>
                 </div>
             </div>
@@ -367,27 +369,27 @@ onMounted(async () => {
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     style="animation-delay: 0ms"
                 >
-                    <SectionHeader no-animate compact kicker="LAUNCH" :title="$t('game-launcher.launch_path')" />
+                    <SectionHeader no-animate compact kicker="LAUNCH" :title="t('game-launcher.launch_path')" />
                     <div class="space-y-2">
                         <div v-for="key in keys" :key="key">
                             <div class="flex flex-row flex-wrap items-center justify-between gap-2">
                                 <label class="label flex cursor-pointer items-center justify-start gap-2 px-0 py-1">
                                     <input v-model="game[`${key}Enable`]" type="checkbox" class="checkbox checkbox-primary checkbox-sm" />
-                                    <span class="label-text text-sm">{{ $t("game-launcher." + key) }}</span>
+                                    <span class="label-text text-sm">{{ t("game-launcher." + key) }}</span>
                                 </label>
                                 <div v-show="game[`${key}Enable`]" class="flex flex-1 items-center gap-2">
                                     <input
                                         type="text"
                                         disabled
                                         :value="game[key]"
-                                        :placeholder="$t('game-launcher.selectPath')"
+                                        :placeholder="t('game-launcher.selectPath')"
                                         class="w-full min-w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
                                     />
                                     <div
                                         class="btn btn-xs whitespace-nowrap"
                                         @click="selectPath(key)"
                                     >
-                                        {{ $t("game-launcher.select") }}
+                                        {{ t("game-launcher.select") }}
                                     </div>
                                 </div>
                             </div>
@@ -398,7 +400,7 @@ onMounted(async () => {
                             >
                                 <label class="label flex cursor-pointer items-center justify-start gap-2 px-0 py-1">
                                     <span class="w-4 shrink-0" aria-hidden="true" />
-                                    <span class="label-text text-sm">{{ $t("game-launcher.params") }}</span>
+                                    <span class="label-text text-sm">{{ t("game-launcher.params") }}</span>
                                 </label>
                                 <div class="flex flex-1 items-center gap-2">
                                     <input
@@ -417,18 +419,18 @@ onMounted(async () => {
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     style="animation-delay: 70ms"
                 >
-                    <SectionHeader no-animate compact kicker="GAME" :title="$t('game-launcher.game_options')" />
+                    <SectionHeader no-animate compact kicker="GAME" :title="t('game-launcher.game_options')" />
                     <div class="space-y-2">
                         <div class="flex flex-row flex-wrap items-center justify-between gap-2">
                             <label class="label flex cursor-pointer items-center justify-start gap-2 px-0 py-1">
                                 <input v-model="game.dx11Enable" type="checkbox" class="checkbox checkbox-primary checkbox-sm" />
-                                <span class="label-text text-sm">{{ $t("game-launcher.dx11Enable") }}</span>
+                                <span class="label-text text-sm">{{ t("game-launcher.dx11Enable") }}</span>
                             </label>
                         </div>
                         <div class="flex flex-row flex-wrap items-center justify-between gap-2">
                             <label class="label flex cursor-pointer items-center justify-start gap-2 px-0 py-1">
                                 <input v-model="game.modEnable" type="checkbox" class="checkbox checkbox-primary checkbox-sm" />
-                                <span class="label-text text-sm">{{ $t("game-launcher.modEnable") }}</span>
+                                <span class="label-text text-sm">{{ t("game-launcher.modEnable") }}</span>
                             </label>
                         </div>
                         <div
@@ -437,7 +439,7 @@ onMounted(async () => {
                         >
                             <label class="label flex cursor-pointer items-center justify-start gap-2 px-0 py-1">
                                 <span class="w-4 shrink-0" aria-hidden="true" />
-                                <span class="label-text text-sm">{{ $t("game-launcher.modLoader") }}</span>
+                                <span class="label-text text-sm">{{ t("game-launcher.modLoader") }}</span>
                             </label>
                             <div class="flex flex-1 items-center gap-2">
                                 <label
@@ -445,21 +447,21 @@ onMounted(async () => {
                                     data-tip="启动命令行添加-fileopenlog, 可能导致游戏卡顿"
                                 >
                                     <input v-model="game.modLoader" type="radio" value="legacy" class="radio radio-primary radio-sm" />
-                                    <span class="label-text text-sm">{{ $t("game-launcher.legacy") }}</span>
+                                    <span class="label-text text-sm">{{ t("game-launcher.legacy") }}</span>
                                 </label>
                             </div>
                         </div>
                         <div class="flex flex-row flex-wrap items-center justify-between gap-2">
                             <label
                                 class="label tooltip cursor-pointer items-center justify-start gap-2 px-0 py-1"
-                                :data-tip="$t('game-launcher.logAnalysisEnableTip')"
+                                :data-tip="t('game-launcher.logAnalysisEnableTip')"
                             >
                                 <input
                                     v-model="game.logAnalysisEnable"
                                     type="checkbox"
                                     class="checkbox checkbox-primary checkbox-sm"
                                 />
-                                <span class="label-text text-sm">{{ $t("game-launcher.logAnalysisEnable") }}</span>
+                                <span class="label-text text-sm">{{ t("game-launcher.logAnalysisEnable") }}</span>
                             </label>
                         </div>
                     </div>
@@ -470,7 +472,7 @@ onMounted(async () => {
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     style="animation-delay: 140ms"
                 >
-                    <SectionHeader no-animate compact kicker="SHORTCUT" :title="$t('game-launcher.desktopShortcut')" />
+                    <SectionHeader no-animate compact kicker="SHORTCUT" :title="t('game-launcher.desktopShortcut')" />
                     <button
                         type="button"
                         class="inline-flex cursor-pointer items-center gap-1.5 rounded-xs bg-primary px-3.5 py-1.5 text-sm font-semibold text-primary-content transition-opacity duration-150"
@@ -478,7 +480,7 @@ onMounted(async () => {
                         @click="createDesktopShortcut()"
                     >
                         <Icon icon="ri:file-copy-line" class="size-4" />
-                        {{ $t("game-launcher.desktopShortcut") }}
+                        {{ t("game-launcher.desktopShortcut") }}
                     </button>
                 </section>
 
@@ -503,23 +505,23 @@ onMounted(async () => {
             <div class="modal-box">
                 <h3 class="text-lg font-bold flex items-center gap-2">
                     <Icon icon="ri:delete-bin-6-line" class="size-5" />
-                    {{ $t("game-launcher.uninstallTitle") }}
+                    {{ t("game-launcher.uninstallTitle") }}
                 </h3>
-                <p class="py-4 text-base-content/70">{{ $t("game-launcher.uninstallContent") }}</p>
+                <p class="py-4 text-base-content/70">{{ t("game-launcher.uninstallContent") }}</p>
                 <label class="label cursor-pointer justify-start gap-2.5 rounded-xs border border-base-content/10 bg-base-content/3 p-3">
                     <input v-model="uninstallKeepSettings" type="checkbox" class="checkbox checkbox-primary" />
                     <div class="flex flex-col">
-                        <span class="label-text font-semibold">{{ $t("game-launcher.uninstallKeepSettings") }}</span>
-                        <span class="text-xs text-base-content/50">{{ $t("game-launcher.uninstallKeepSettingsHint") }}</span>
+                        <span class="label-text font-semibold">{{ t("game-launcher.uninstallKeepSettings") }}</span>
+                        <span class="text-xs text-base-content/50">{{ t("game-launcher.uninstallKeepSettingsHint") }}</span>
                     </div>
                 </label>
                 <div class="modal-action">
                     <form method="dialog" class="space-x-2">
                         <button class="min-w-20 btn btn-error" @click="confirmUninstall()">
                             <Icon icon="ri:delete-bin-6-line" class="size-4" />
-                            {{ $t("game-launcher.uninstall") }}
+                            {{ t("game-launcher.uninstall") }}
                         </button>
-                        <button class="min-w-20 btn">{{ $t("取消") }}</button>
+                        <button class="min-w-20 btn">{{ t("取消") }}</button>
                     </form>
                 </div>
             </div>

@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
 import { charTraitEntries, getCharTraitGroupName, getCharTraitIconUrl, getCharTraitStyle } from "@/utils/char-trait"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedTraitName = useSearchParam<string>("id", "")
@@ -58,7 +61,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-trait-list.search_placeholder')"
+                            :placeholder="t('db-trait-list.search_placeholder')"
                             :count="filteredTraits.length"
                         />
                     </div>
@@ -76,7 +79,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                                 "
                                 @click="selectedGroup = ''"
                             >
-                                {{ $t("common.all") }}
+                                {{ t("common.all") }}
                             </button>
                             <button
                                 v-for="group in groups"
@@ -89,7 +92,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                                 "
                                 @click="selectedGroup = group"
                             >
-                                {{ $t(`db-trait-list.group_${group.toLowerCase()}`) }}
+                                {{ t(`db-trait-list.group_${group.toLowerCase()}`) }}
                             </button>
                         </div>
                     </div>
@@ -135,7 +138,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                                                 class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                 :class="{ 'text-primary': selectedTraitName === entry.name }"
                                             >
-                                                {{ $t(entry.name) }}
+                                                {{ t(entry.name) }}
                                             </h3>
                                             <span
                                                 class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 tracking-wide text-base-content/55"
@@ -144,13 +147,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                                             </span>
                                         </div>
                                         <p class="mt-1 line-clamp-2 break-all text-[0.6875em] leading-relaxed text-base-content/45">
-                                            {{ $t(entry.desc) }}
+                                            {{ t(entry.desc) }}
                                         </p>
                                         <div class="mt-1.5 flex items-center gap-2">
                                             <span class="font-orbitron text-[0.6875em] font-semibold text-primary tabular-nums">
                                                 {{ entry.owners.length }}
                                             </span>
-                                            <span class="text-[0.6875em] text-base-content/45">{{ $t("db-trait-list.owner_count") }}</span>
+                                            <span class="text-[0.6875em] text-base-content/45">{{ t("db-trait-list.owner_count") }}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -161,9 +164,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredTraits.length }}</b>
-                            {{ $t("db-trait-list.trait_count") }}
+                            {{ t("db-trait-list.trait_count") }}
                         </p>
                     </div>
                 </div>

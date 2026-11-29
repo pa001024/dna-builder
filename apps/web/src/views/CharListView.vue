@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref } from "vue"
 import { charData, LeveledChar } from "@/data"
 import { getElementDisplayName, getElementGradientClass, getElementHoverBorderClass } from "@/utils/element-utils"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 // 空闲预取构筑页 chunk：/char/:id 是懒加载路由，首次进入要现场拉取 + 求值
 // 约 40 个子组件与 3MB 级数据模块（dev 实测点击到可交互约 700ms，其中计算本身仅约 5ms）。
@@ -67,13 +70,13 @@ const getAnimationDelay = (index: number) => {
                                 <input
                                     v-model="searchQuery"
                                     type="text"
-                                    :placeholder="$t('char-list.searchPlaceholder')"
+                                    :placeholder="t('char-list.searchPlaceholder')"
                                     class="w-full rounded-none border-0 border-b border-base-content/25 bg-transparent py-2 pl-8 pr-4 text-sm shadow-none outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                                 />
                             </div>
                             <p class="shrink-0 text-xs tracking-wide text-base-content/45">
-                                {{ $t(`tag.${activeTab}`, $t(activeTab)) }} · {{ filteredChars.length }}
-                                {{ $t("char-list.totalSuffix") }}
+                                {{ t(`tag.${activeTab}`, t(activeTab)) }} · {{ filteredChars.length }}
+                                {{ t("char-list.totalSuffix") }}
                             </p>
                         </div>
 
@@ -92,7 +95,7 @@ const getAnimationDelay = (index: number) => {
                                     "
                                     @click="activeTab = tab"
                                 >
-                                    {{ $t(`tag.${tab}`, $t(tab)) }}
+                                    {{ t(`tag.${tab}`, t(tab)) }}
                                 </button>
                             </div>
                         </ScrollArea>
@@ -107,7 +110,7 @@ const getAnimationDelay = (index: number) => {
                         style="animation-delay: 0.12s"
                     >
                         <Icon icon="ri:emotion-sad-line" class="mb-5 h-14 w-14 opacity-40" />
-                        <p class="text-base">{{ $t("char-list.empty") }}</p>
+                        <p class="text-base">{{ t("char-list.empty") }}</p>
                     </div>
 
                     <div
@@ -163,7 +166,7 @@ const getAnimationDelay = (index: number) => {
                                     class="flex items-center gap-2 text-base font-bold transition-colors duration-200 group-hover:text-primary"
                                 >
                                     <img :src="LeveledChar.elementUrl(char.属性)" :alt="char.属性" class="h-8 w-4 shrink-0 object-cover" />
-                                    <span class="truncate">{{ $t(char.名称) }}</span>
+                                    <span class="truncate">{{ t(char.名称) }}</span>
                                 </h3>
 
                                 <!-- 阵营 + 版本：元信息行 -->
@@ -171,7 +174,7 @@ const getAnimationDelay = (index: number) => {
                                     v-if="char.阵营 || char.版本"
                                     class="flex items-center justify-between gap-2 text-[0.625rem] tracking-wide text-base-content/40"
                                 >
-                                    <span v-if="char.阵营" class="truncate">{{ $t(char.阵营) }}</span>
+                                    <span v-if="char.阵营" class="truncate">{{ t(char.阵营) }}</span>
                                     <span v-if="char.版本" class="shrink-0 tabular-nums">v{{ char.版本 }}</span>
                                 </p>
 
@@ -182,14 +185,14 @@ const getAnimationDelay = (index: number) => {
                                         :key="tag"
                                         class="border border-base-content/15 px-[0.4rem] py-[0.1rem] text-[0.625em] tracking-[0.08em] text-base-content/55 opacity-70 transition-opacity duration-200 group-hover:opacity-100"
                                     >
-                                        {{ $t(`tag.${tag}`, $t(tag)) }}
+                                        {{ t(`tag.${tag}`, t(tag)) }}
                                     </span>
                                 </div>
 
                                 <!-- 精通武器 -->
                                 <div class="flex items-center gap-1.5 text-xs text-base-content/50">
                                     <Icon icon="ri:sword-line" class="h-3.5 w-3.5 shrink-0" />
-                                    <span class="truncate">{{ char.精通?.map(item => $t(item)).join(" / ") }}</span>
+                                    <span class="truncate">{{ char.精通?.map(item => t(item)).join(" / ") }}</span>
                                 </div>
 
                                 <!-- 底部属性条 -->
@@ -223,17 +226,17 @@ const getAnimationDelay = (index: number) => {
                         >
                             {{ filteredChars.length }}
                         </span>
-                        <span class="text-xs text-base-content/45">{{ $t("char-list.totalSuffix") }}</span>
+                        <span class="text-xs text-base-content/45">{{ t("char-list.totalSuffix") }}</span>
                     </div>
                     <div class="flex flex-col items-end gap-1.5">
                         <span
                             v-if="activeTab !== '全部'"
                             class="border border-primary/60 px-2 py-[0.15rem] text-[0.625em] tracking-[0.2em] text-primary"
                         >
-                            {{ $t(activeTab) }}
+                            {{ t(activeTab) }}
                         </span>
                         <p class="text-[0.625em] tracking-wide text-base-content/40">
-                            {{ $t("char-list.unreleasedHint") }}
+                            {{ t("char-list.unreleasedHint") }}
                         </p>
                     </div>
                 </footer>

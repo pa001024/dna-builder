@@ -274,7 +274,7 @@ const roomConditions = computed(() => {
                             {{ getRoomTypeName(item.roomType) }}
                         </span>
                         <span v-if="'heatValue' in item" class="rounded-xs border border-base-content/15 px-1.5 py-0.5">
-                            {{ $t("db-rouge.heat_value", { value: item.heatValue }) }}
+                            {{ t("db-rouge.heat_value", { value: item.heatValue }) }}
                         </span>
                         <span v-if="'moment' in item" class="rounded-xs border border-base-content/15 px-1.5 py-0.5">{{
                             gt(item.type)
@@ -286,7 +286,7 @@ const roomConditions = computed(() => {
 
         <!-- 深潜等级选择方章 -->
         <section v-if="showContractLevelSelector" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LEVEL" :title="$t('common.level')">
+            <SectionHeader no-animate compact kicker="LEVEL" :title="t('common.level')">
                 <template #trailing>
                     <div class="flex flex-wrap gap-1.5">
                         <button
@@ -305,7 +305,7 @@ const roomConditions = computed(() => {
         </section>
 
         <section v-if="contractDescAtLevel" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('common.description')" />
+            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('common.description')" />
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-6 whitespace-pre-wrap break-all">
                 <template v-for="(segment, index) in parseRichText(contractDescAtLevel)" :key="`desc-${index}-${segment.tone}`">
                     <span
@@ -325,7 +325,7 @@ const roomConditions = computed(() => {
             v-if="simpleDesc && simpleDesc !== desc"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="SUMMARY" :title="$t('db-rouge-detail.section_summary')" />
+            <SectionHeader no-animate compact kicker="SUMMARY" :title="t('db-rouge-detail.section_summary')" />
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-6 whitespace-pre-wrap break-all">
                 <template v-for="(segment, index) in parseRichText(simpleDesc)" :key="`simple-${index}-${segment.tone}`">
                     <span
@@ -345,7 +345,7 @@ const roomConditions = computed(() => {
             v-if="'ipDesc' in item && item.ipDesc"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="LORE" :title="$t('db-rouge-detail.section_lore')" />
+            <SectionHeader no-animate compact kicker="LORE" :title="t('db-rouge-detail.section_lore')" />
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-6 whitespace-pre-wrap break-all">
                 {{ gt(item.ipDesc) }}
             </div>
@@ -355,7 +355,7 @@ const roomConditions = computed(() => {
             v-if="'groupEffectDesc' in item && item.groupEffectDesc"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="SET BONUS" :title="$t('db-rouge-detail.section_set_bonus')" />
+            <SectionHeader no-animate compact kicker="SET BONUS" :title="t('db-rouge-detail.section_set_bonus')" />
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-6 whitespace-pre-wrap break-all">
                 <template v-for="(segment, index) in parseRichText(item.groupEffectDesc)" :key="`group-${index}-${segment.tone}`">
                     <span
@@ -379,7 +379,7 @@ const roomConditions = computed(() => {
                 no-animate
                 compact
                 kicker="ACTIVATION"
-                :title="$t('db-rouge-detail.section_activation')"
+                :title="t('db-rouge-detail.section_activation')"
                 :count="item.activateNeed.length"
             />
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -394,7 +394,7 @@ const roomConditions = computed(() => {
             <SectionHeader no-animate compact kicker="SET" :title="gt(treasureGroup.name)">
                 <template #trailing>
                     <span v-if="treasureGroup.activateNeed?.length" class="text-[0.6875em] tracking-wide text-base-content/50">
-                        {{ $t("db-rouge-detail.collect_count", { num: treasureGroup.activateNeed.length }) }}
+                        {{ t("db-rouge-detail.collect_count", { num: treasureGroup.activateNeed.length }) }}
                     </span>
                 </template>
             </SectionHeader>
@@ -420,7 +420,7 @@ const roomConditions = computed(() => {
             v-if="'eventStoryline' in item && (item.eventStoryline as RougeStoryNode[]).length"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="STORY" :title="$t('db-rouge-detail.section_story')" />
+            <SectionHeader no-animate compact kicker="STORY" :title="t('db-rouge-detail.section_story')" />
             <DBRougeStorylineItem :nodes="item.eventStoryline as RougeStoryNode[]" :event-name="String(item.id)" />
         </section>
 
@@ -429,7 +429,7 @@ const roomConditions = computed(() => {
                 no-animate
                 compact
                 kicker="CONDITIONS"
-                :title="$t('db-rouge-detail.section_conditions')"
+                :title="t('db-rouge-detail.section_conditions')"
                 :count="roomConditions.length"
             />
             <div class="space-y-2">
@@ -438,41 +438,41 @@ const roomConditions = computed(() => {
         </section>
 
         <section v-if="kind !== 'treasureGroup'" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="BASIC INFO" :title="$t('common.basic_info')" />
+            <SectionHeader no-animate compact kicker="BASIC INFO" :title="t('common.basic_info')" />
             <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 <div
                     v-if="'maxLevel' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.max_level") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.max_level") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.maxLevel }}</span>
                 </div>
                 <div
                     v-if="kind === 'room' && 'weight' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.room_weight") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.room_weight") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.weight }}</span>
                 </div>
                 <div
                     v-if="kind !== 'room' && 'weight' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("common.weight") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.weight") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.weight }}</span>
                 </div>
                 <div
                     v-if="'shopPrices' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.shop_price") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.shop_price") }}</span>
                     <span class="shrink-0 truncate font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.shopPrices }}</span>
                 </div>
                 <div
                     v-if="'endPoints' in item && (item.endPoints as number[]).length"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.points") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.points") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         (item.endPoints as number[]).join(" / ")
                     }}</span>
@@ -481,14 +481,14 @@ const roomConditions = computed(() => {
                     v-if="'point' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.upgrade_cost") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.upgrade_cost") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.point }}</span>
                 </div>
                 <div
                     v-if="'modEquip' in item && item.modEquip"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.equip_slot") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.equip_slot") }}</span>
                     <span class="shrink-0 truncate font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.modEquip }}</span>
                 </div>
                 <div
@@ -502,58 +502,58 @@ const roomConditions = computed(() => {
                     v-if="'globalPassiveId' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.global_passive") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.global_passive") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.globalPassiveId }}</span>
                 </div>
                 <div
                     v-if="'rlArchiveId' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.archive_id") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.archive_id") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.rlArchiveId }}</span>
                 </div>
                 <div
                     v-if="'canSell' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.sellable") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.sellable") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
-                        item.canSell ? $t("db-rouge-detail.yes") : $t("db-rouge-detail.no")
+                        item.canSell ? t("db-rouge-detail.yes") : t("db-rouge-detail.no")
                     }}</span>
                 </div>
                 <div
                     v-if="'blessingAward' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.blessing_award") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.blessing_award") }}</span>
                     <span class="shrink-0 truncate font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.blessingAward }}</span>
                 </div>
                 <div
                     v-if="'tokenAward' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.token_award") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.token_award") }}</span>
                     <span class="shrink-0 truncate font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.tokenAward }}</span>
                 </div>
                 <div
                     v-if="'endPointsBase' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.base_points") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.base_points") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.endPointsBase }}</span>
                 </div>
                 <div
                     v-if="'endPointsExtras' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.extra_points") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.extra_points") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.endPointsExtras }}</span>
                 </div>
                 <div
                     v-if="'unlock' in item && (item.unlock as number[]).length"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.unlock_dep") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.unlock_dep") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         (item.unlock as number[]).join(", ")
                     }}</span>
@@ -562,30 +562,30 @@ const roomConditions = computed(() => {
                     v-if="'moment' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.event_phase") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.event_phase") }}</span>
                     <span class="shrink-0 truncate font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.moment }}</span>
                 </div>
                 <div
                     v-if="'minRoom' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.min_room") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.min_room") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.minRoom }}</span>
                 </div>
                 <div
                     v-if="'probability' in item && item.probability.length"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.event_chance") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.event_chance") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.probability.join(" / ") }}</span>
                 </div>
                 <div
                     v-if="'cutOffEvent' in item"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("db-rouge-detail.cut_off_event") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("db-rouge-detail.cut_off_event") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
-                        item.cutOffEvent ? $t("db-rouge-detail.yes") : $t("db-rouge-detail.no")
+                        item.cutOffEvent ? t("db-rouge-detail.yes") : t("db-rouge-detail.no")
                     }}</span>
                 </div>
             </div>

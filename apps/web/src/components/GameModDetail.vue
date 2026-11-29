@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import DOMPurify from "dompurify"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import MarkdownIt from "markdown-it"
 import { computed, onMounted, ref, watch } from "vue"
 import { gameModQuery } from "@/api/gen/api-queries"
@@ -10,6 +10,8 @@ import { useModDownloadStore } from "@/store/modDownload"
 import { useUIStore } from "@/store/ui"
 import { useUserStore } from "@/store/user"
 import { isVersionInstalled, latestVersionLabel, modTaskKey, resolveModInstallState } from "@/utils/mod-download"
+
+const { t } = useTranslation()
 
 /**
  * MOD 详情页组件（弹窗与独立路由共用）：
@@ -168,7 +170,7 @@ watch(
         <!-- 加载失败 / 未找到 -->
         <div v-else-if="!mod" class="flex-1 flex flex-col items-center justify-center gap-2 text-base-content/50">
             <Icon icon="ri:file-zip-line" class="size-12 opacity-40" />
-            <span class="text-sm">{{ $t("mods-detail.loadFailed") }}</span>
+            <span class="text-sm">{{ t("mods-detail.loadFailed") }}</span>
         </div>
         <template v-else>
             <!-- 头部：标题 + 基本信息（首页设计语言：纸面 + 主色强调线 + 引导网格 + 斜切楔形） -->
@@ -208,7 +210,7 @@ watch(
                         <button
                             v-if="closable"
                             class="ml-auto btn btn-square btn-ghost btn-sm flex-none"
-                            :aria-label="$t('common.close')"
+                            :aria-label="t('common.close')"
                             @click="emit('close')"
                         >
                             <Icon icon="ri:close-line" class="size-4" />
@@ -244,12 +246,12 @@ watch(
                         </span>
                         <span v-if="!mod.source" class="badge badge-sm badge-primary gap-1 flex-none">
                             <Icon icon="ri:pencil-fill" class="size-3" />
-                            {{ $t("game-launcher.isOriginal") }}
+                            {{ t("game-launcher.isOriginal") }}
                         </span>
                         <span v-else class="flex items-center gap-1.5 min-w-0">
                             <span class="badge badge-sm badge-ghost gap-1 flex-none">
                                 <Icon icon="ri:external-link-line" class="size-3" />
-                                {{ $t("game-launcher.reprint") }}
+                                {{ t("game-launcher.reprint") }}
                             </span>
                             <span class="min-w-0 break-all leading-5" v-html="renderSourceLinks(mod.source || '')"></span>
                         </span>
@@ -288,7 +290,7 @@ watch(
 
                     <!-- 预览图轮播（左右按钮切换） -->
                     <div class="space-y-2">
-                        <div class="text-xs text-base-content/80">{{ $t("game-mod-detail.preview_image") }}</div>
+                        <div class="text-xs text-base-content/80">{{ t("game-mod-detail.preview_image") }}</div>
                         <ImageCarousel v-if="(mod.images?.length ?? 0) > 0" :images="mod.images || []" :alt="mod.name" />
                     </div>
 
@@ -296,7 +298,7 @@ watch(
                     <div v-if="mod.versions?.length" class="flex flex-col gap-1.5">
                         <div class="text-sm font-semibold flex items-center gap-1.5">
                             <Icon icon="ri:stack-line" class="size-4 text-primary" />
-                            {{ $t("game-launcher.versionHistory") }}
+                            {{ t("game-launcher.versionHistory") }}
                         </div>
                         <div
                             v-for="(version, index) in mod.versions"
@@ -307,15 +309,15 @@ watch(
                             <div class="flex-1 min-w-0">
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="text-sm font-medium">{{ version.version }}</span>
-                                    <span v-if="index === 0" class="badge badge-xs badge-primary">{{ $t("game-launcher.latest") }}</span>
+                                    <span v-if="index === 0" class="badge badge-xs badge-primary">{{ t("game-launcher.latest") }}</span>
                                     <!-- 本地安装状态：该版本即本地已安装版本，或本地安装版本落后于最新版 -->
                                     <span v-if="isVersionInstalled(installedRecord, version.id)" class="badge badge-xs badge-success gap-1">
                                         <Icon icon="ri:check-line" class="size-3" />
-                                        {{ $t("game-launcher.installed") }}
+                                        {{ t("game-launcher.installed") }}
                                     </span>
                                     <span v-else-if="index === 0 && installState === 'outdated'" class="badge badge-xs badge-warning gap-1">
                                         <Icon icon="ri:refresh-line" class="size-3" />
-                                        {{ $t("game-launcher.updateAvailable") }}
+                                        {{ t("game-launcher.updateAvailable") }}
                                     </span>
                                     <span class="text-[0.6875em] opacity-50">
                                         {{ new Date(version.createdAt).toLocaleString() }}
@@ -334,7 +336,7 @@ watch(
                                 </span>
                                 <button
                                     class="btn btn-sm btn-ghost btn-square"
-                                    :data-tip="$t('game-launcher.queueCancel')"
+                                    :data-tip="t('game-launcher.queueCancel')"
                                     @click="download.cancelTask(versionTask(version)?.key || '')"
                                 >
                                     <Icon icon="ri:close-line" class="size-4" />
@@ -345,7 +347,7 @@ watch(
                                 <button
                                     v-if="isVersionInstalled(installedRecord, version.id)"
                                     class="btn btn-sm btn-ghost btn-square tooltip tooltip-left"
-                                    :data-tip="$t('game-launcher.reinstall')"
+                                    :data-tip="t('game-launcher.reinstall')"
                                     @click="download.enqueue(mod, version)"
                                 >
                                     <Icon icon="ri:check-line" class="size-4 text-success" />
@@ -353,14 +355,14 @@ watch(
                                 <button
                                     v-else
                                     class="btn btn-sm btn-ghost btn-square tooltip tooltip-left"
-                                    :data-tip="$t('game-launcher.download')"
+                                    :data-tip="t('game-launcher.download')"
                                     @click="download.enqueue(mod, version)"
                                 >
                                     <Icon icon="ri:download-2-line" class="size-4" />
                                 </button>
                             </template>
                             <!-- 未登录：单个版本也给出登录入口，点击就地登录 -->
-                            <LoginButton v-else-if="isApp" variant="ghost" :label="$t('game-launcher.loginToDownload')" :icon="false" />
+                            <LoginButton v-else-if="isApp" variant="ghost" :label="t('game-launcher.loginToDownload')" :icon="false" />
                         </div>
                     </div>
 
@@ -371,14 +373,14 @@ watch(
                             <div class="flex items-center gap-2 text-sm">
                                 <span v-if="latestTask.status === 'pending'" class="flex items-center gap-1.5 opacity-70">
                                     <Icon icon="ri:time-line" class="size-4" />
-                                    {{ $t("game-launcher.queuePending") }}
+                                    {{ t("game-launcher.queuePending") }}
                                 </span>
                                 <span v-else class="flex items-center gap-1.5 text-primary">
                                     <span class="loading loading-spinner loading-xs"></span>
                                     {{
                                         latestTask.status === "installing"
-                                            ? $t("game-launcher.installing")
-                                            : $t("game-launcher.queueDownloading")
+                                            ? t("game-launcher.installing")
+                                            : t("game-launcher.queueDownloading")
                                     }}
                                 </span>
                                 <span class="ml-auto font-orbitron tabular-nums">
@@ -386,7 +388,7 @@ watch(
                                 </span>
                                 <button class="btn btn-xs btn-ghost" @click="download.cancelTask(latestTask.key)">
                                     <Icon icon="ri:close-line" class="size-3.5" />
-                                    {{ $t("game-launcher.queueCancel") }}
+                                    {{ t("game-launcher.queueCancel") }}
                                 </button>
                             </div>
                             <progress class="progress progress-primary h-1.5 w-full" :value="latestTask.progress ?? 0" max="100" />
@@ -396,7 +398,7 @@ watch(
                             <button
                                 v-if="installState === 'installed'"
                                 class="btn btn-outline tooltip tooltip-top"
-                                :data-tip="$t('game-launcher.reinstall')"
+                                :data-tip="t('game-launcher.reinstall')"
                                 @click="download.enqueue(mod)"
                             >
                                 <Icon icon="ri:check-line" class="size-4 text-success" />
@@ -409,18 +411,18 @@ watch(
                             </button>
                             <button v-else class="btn btn-primary" @click="download.enqueue(mod)">
                                 <Icon icon="ri:download-2-line" class="size-4" />
-                                {{ $t("game-launcher.downloadLatest") }}
+                                {{ t("game-launcher.downloadLatest") }}
                             </button>
                         </template>
                         <!-- 未登录：下载需要账号，点击就地登录 -->
-                        <LoginButton v-else variant="ghost" size="md" :label="$t('game-launcher.loginToDownload')" />
+                        <LoginButton v-else variant="ghost" size="md" :label="t('game-launcher.loginToDownload')" />
                     </template>
                     <div
                         v-else
                         class="flex items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/20 px-3 py-2.5 text-xs text-base-content/50"
                     >
                         <Icon icon="ri:windows-fill" class="size-4 flex-none" />
-                        {{ $t("game-launcher.appOnlyDownload") }}
+                        {{ t("game-launcher.appOnlyDownload") }}
                     </div>
                 </div>
             </ScrollArea>

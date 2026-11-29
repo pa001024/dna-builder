@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
 import { DNAAPI, DNARoleEntity } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import {
     type CharPlanItem,
@@ -439,6 +440,8 @@ async function calculateResult() {
 import { resourceMap } from "@/data/d"
 // 监听数据变化，重新计算结果
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 // 防抖函数，避免频繁计算导致UI卡顿
 let debounceTimer: number | null = null
@@ -921,7 +924,7 @@ const dungeonTimeFields = [
                                             :aria-label="`勾选额外精通：${option.名称}`"
                                             @click="toggleCharExtraMastery(char, option.名称)"
                                         >
-                                            {{ $t(option.名称) }}
+                                            {{ t(option.名称) }}
                                         </button>
                                     </div>
                                 </div>
@@ -1241,7 +1244,7 @@ const dungeonTimeFields = [
                             :key="resource"
                             class="flex cursor-pointer items-center gap-1 rounded-xs bg-error/15 px-2 py-0.5 text-[0.6875em] text-error transition-colors duration-150 hover:bg-error/25"
                         >
-                            <span>{{ $t(resource) }}</span>
+                            <span>{{ t(resource) }}</span>
                             <button @click.stop="toggleResourceFilter(resource)" class="hover:opacity-70">
                                 <Icon icon="codicon:chrome-close" class="h-3 w-3" />
                             </button>
@@ -1449,7 +1452,7 @@ const dungeonTimeFields = [
                                 <div class="font-semibold truncate">{{ char.名称 }}</div>
                                 <div class="text-sm opacity-70 flex items-center gap-2 mt-1">
                                     <img :src="LeveledChar.elementUrl(char.属性)" alt="角色属性" class="w-4 h-6 rounded-xs object-cover" />
-                                    <span>{{ $t(char.属性) }}</span>
+                                    <span>{{ t(char.属性) }}</span>
                                 </div>
                             </div>
                             <input

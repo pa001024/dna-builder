@@ -84,7 +84,7 @@ async function loadRole() {
             >
                 <Icon icon="ri:arrow-left-line" class="size-4" />
             </button>
-            <h1 class="min-w-0 flex-1 truncate text-sm font-semibold text-base-content">{{ $t("dna-user-mine.title") }}</h1>
+            <h1 class="min-w-0 flex-1 truncate text-sm font-semibold text-base-content">{{ t("dna-user-mine.title") }}</h1>
         </div>
 
         <ScrollArea class="flex-1" @loadref="r => (scrollContainer = r)">
@@ -142,7 +142,7 @@ async function loadRole() {
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.follow") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("dna-user-mine.follow") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.followCount
                         }}</span>
@@ -150,7 +150,7 @@ async function loadRole() {
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.fans") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("dna-user-mine.fans") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.fansCount
                         }}</span>
@@ -158,7 +158,7 @@ async function loadRole() {
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.likes") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("dna-user-mine.likes") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.likeCount
                         }}</span>
@@ -166,7 +166,7 @@ async function loadRole() {
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.favorites") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("dna-user-mine.favorites") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.collectCount
                         }}</span>
@@ -174,7 +174,7 @@ async function loadRole() {
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.comments") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("dna-user-mine.comments") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.commentCount
                         }}</span>
@@ -182,7 +182,7 @@ async function loadRole() {
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.posts") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("dna-user-mine.posts") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.postCount
                         }}</span>
@@ -190,7 +190,7 @@ async function loadRole() {
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-xs text-base-content/60">{{ $t("dna-user-mine.coins") }}</span>
+                        <span class="text-xs text-base-content/60">{{ t("dna-user-mine.coins") }}</span>
                         <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
                             mineData.goldNum
                         }}</span>
@@ -199,8 +199,8 @@ async function loadRole() {
                 <AniTabs
                     v-model="activeTab"
                     :tabs="[
-                        { label: $t('dna-user-mine.gameInfoTab'), value: '游戏信息' },
-                        { label: $t('dna-user-mine.postTab'), value: '帖子' },
+                        { label: t('dna-user-mine.gameInfoTab'), value: '游戏信息' },
+                        { label: t('dna-user-mine.postTab'), value: '帖子' },
                     ]"
                 />
                 <!-- 游戏角色信息 -->
@@ -212,7 +212,7 @@ async function loadRole() {
                     </div>
                     <div v-else class="flex items-center justify-center py-8">
                         <div class="text-center">
-                            <p class="text-sm text-base-content/60">{{ $t("dna-user-mine.noPosts") }}</p>
+                            <p class="text-sm text-base-content/60">{{ t("dna-user-mine.noPosts") }}</p>
                         </div>
                     </div>
                 </div>

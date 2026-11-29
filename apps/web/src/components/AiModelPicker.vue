@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui"
 import { computed, nextTick, ref, watch } from "vue"
 import type { AiModelInfo } from "@/api/agent/models"
+
+const { t } = useTranslation()
 
 /**
  * 自定义模型的可输入下拉：主输入框保留手填能力，右侧箭头展开已获取的模型列表。
@@ -73,7 +76,7 @@ function selectModel(id: string) {
                 <button
                     type="button"
                     class="btn btn-ghost btn-xs h-6 min-h-0 w-6 shrink-0 p-0 text-base-content/50"
-                    :title="$t('setting.aiModelPickerTitle')"
+                    :title="t('setting.aiModelPickerTitle')"
                 >
                     <Icon
                         icon="radix-icons:chevron-down"
@@ -90,7 +93,7 @@ function selectModel(id: string) {
                     class="z-50 w-80 rounded-xs border border-base-content/15 bg-base-100/95 p-2 shadow-lg backdrop-blur-md"
                 >
                     <div class="mb-1.5 flex items-center justify-between px-1">
-                        <span class="text-xs font-semibold text-base-content/70">{{ $t("setting.aiModelPickerTitle") }}</span>
+                        <span class="text-xs font-semibold text-base-content/70">{{ t("setting.aiModelPickerTitle") }}</span>
                         <button
                             type="button"
                             class="btn btn-ghost btn-xs h-6 min-h-0 gap-1 px-1.5 text-[0.6875em]"
@@ -98,7 +101,7 @@ function selectModel(id: string) {
                             @click="emit('refresh')"
                         >
                             <Icon icon="ri:refresh-line" class="size-3.5" :class="loading ? 'animate-spin' : ''" />
-                            {{ $t("setting.aiFetchModels") }}
+                            {{ t("setting.aiFetchModels") }}
                         </button>
                     </div>
                     <input
@@ -108,7 +111,7 @@ function selectModel(id: string) {
                         spellcheck="false"
                         autocomplete="off"
                         class="mb-1.5 w-full rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                        :placeholder="$t('setting.aiModelSearchPlaceholder')"
+                        :placeholder="t('setting.aiModelSearchPlaceholder')"
                     />
                     <div class="max-h-64 overflow-y-auto">
                         <button
@@ -122,7 +125,7 @@ function selectModel(id: string) {
                             <Icon v-if="item.id === model" icon="radix-icons:check" class="size-3.5 shrink-0 text-primary" />
                         </button>
                         <div v-if="!filteredModels.length" class="px-2 py-4 text-center text-xs text-base-content/45">
-                            {{ models.length ? $t("setting.aiModelNoMatch") : $t("setting.aiModelEmpty") }}
+                            {{ models.length ? t("setting.aiModelNoMatch") : t("setting.aiModelEmpty") }}
                         </div>
                     </div>
                 </PopoverContent>

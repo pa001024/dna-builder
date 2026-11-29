@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
 import { questChainMap } from "@/data/d"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -18,7 +21,7 @@ const questChain = computed(() => questChainMap.get(questChainId.value))
         </div>
 
         <div v-else class="p-4">
-            <div class="text-base-content/70">{{ $t("questchain-detail.not_found") }}</div>
+            <div class="text-base-content/70">{{ t("questchain-detail.not_found") }}</div>
         </div>
     </ScrollSpyLayout>
 </template>

@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { Music } from "@/data/d/music.data"
 import { musicScoreData } from "@/data/d/music.data"
 import { formatSequenceNumber, getMusicAlbumPosition, getMusicAudioDirectory, getMusicAudioFileName } from "@/utils/music-album"
 import { buildMusicAudioUrl } from "@/utils/music-audio"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     music: Music
@@ -57,7 +60,7 @@ const musicAudioUrl = computed(() => buildMusicAudioUrl(props.music.music))
                     v-if="score"
                     class="h-16 w-28 shrink-0 overflow-hidden rounded-xs border border-base-content/15 bg-base-content/3 sm:h-20 sm:w-36"
                 >
-                    <img :src="`/imgs/music/${score.icon}.webp`" :alt="$t(score.name)" class="h-full w-full object-cover" />
+                    <img :src="`/imgs/music/${score.icon}.webp`" :alt="t(score.name)" class="h-full w-full object-cover" />
                 </div>
                 <div class="min-w-0 flex-1">
                     <!-- 徽记行：分类小标 -->
@@ -71,13 +74,13 @@ const musicAudioUrl = computed(() => buildMusicAudioUrl(props.music.music))
                             :to="`/db/music/${music.id}`"
                             class="font-orbitron text-xl font-bold leading-tight tracking-tight wrap-break-word text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(music.name) }}
+                            {{ t(music.name) }}
                         </SRouterLink>
                         <CopyID :id="music.id" />
                     </div>
                     <!-- 专辑行：专辑名 + 专辑 ID -->
                     <div v-if="score" class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/55">
-                        <span class="wrap-break-word">{{ $t(score.name) }}</span>
+                        <span class="wrap-break-word">{{ t(score.name) }}</span>
                         <CopyID :id="score.id" />
                     </div>
                 </div>
@@ -118,19 +121,19 @@ const musicAudioUrl = computed(() => buildMusicAudioUrl(props.music.music))
 
         <!-- 试听 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="PLAYBACK" :title="$t('db-music-list.playback')" :count="positionText" />
+            <SectionHeader no-animate compact kicker="PLAYBACK" :title="t('db-music-list.playback')" :count="positionText" />
             <MusicPlayer :src="musicAudioUrl" />
         </section>
 
         <!-- 描述 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('resource.description')" />
-            <div class="text-sm leading-relaxed whitespace-pre-wrap text-base-content/85">{{ $t(music.desc) }}</div>
+            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('resource.description')" />
+            <div class="text-sm leading-relaxed whitespace-pre-wrap text-base-content/85">{{ t(music.desc) }}</div>
         </section>
 
         <!-- 曲目资源 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="TRACK" :title="$t('resource.title')" />
+            <SectionHeader no-animate compact kicker="TRACK" :title="t('resource.title')" />
             <ResourceCostItem name="" :value="[1, music.rId, 'Resource']" />
         </section>
     </div>

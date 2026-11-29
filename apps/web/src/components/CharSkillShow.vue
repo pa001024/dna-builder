@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watchEffect } from "vue"
 import type { LeveledChar } from "@/data"
 import { CHAR_SKILL_LEVEL_MAX, CHAR_SKILL_LEVEL_MIN } from "@/data/charSettings"
 import { LeveledSkill } from "@/data/leveled/LeveledSkill"
 import { clampCharSkillLevelView } from "@/utils/skill-level-ui"
+
+const { t } = useTranslation()
 
 const detailTab = ref("溯源")
 const selectedSkill = ref<LeveledSkill | null>(null)
@@ -40,7 +43,7 @@ watchEffect(() => {
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
         <!-- 章节头：标题 + 技能等级滑杆 -->
-        <SectionHeader no-animate compact kicker="SKILLS" :title="$t('技能')">
+        <SectionHeader no-animate compact kicker="SKILLS" :title="t('技能')">
             <template #trailing>
                 <div class="flex items-center gap-2">
                     <span class="font-mono text-[0.6875em] tabular-nums text-base-content/50">Lv.{{ skillLevel }}</span>
@@ -70,7 +73,7 @@ watchEffect(() => {
                 "
                 @click="detailTab = skill.名称"
             >
-                {{ $t(skill.名称) }}
+                {{ t(skill.名称) }}
             </button>
         </div>
 
@@ -82,7 +85,7 @@ watchEffect(() => {
                     class="size-8 shrink-0 rounded-xs bg-base-content"
                     :style="{ mask: `url(${selectedSkill.url}) no-repeat center/contain` }"
                 />
-                <span class="font-medium">{{ $t(selectedSkill.类型) }}</span>
+                <span class="font-medium">{{ t(selectedSkill.类型) }}</span>
                 <span
                     v-if="selectedSkill.skillData.cd"
                     class="rounded-xs bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625em] tabular-nums text-primary"
@@ -98,7 +101,7 @@ watchEffect(() => {
             </div>
 
             <!-- 技能描述 -->
-            <p class="mt-2.5 leading-relaxed text-base-content/85">{{ $t(selectedSkill.描述 || "") }}</p>
+            <p class="mt-2.5 leading-relaxed text-base-content/85">{{ t(selectedSkill.描述 || "") }}</p>
 
             <!-- 技能行为（可展开显示 skill.行为 字段） -->
             <div v-if="selectedSkill?.skillData.行为 && expandedBehavior[selectedSkill.safeName]" class="mt-2.5">
@@ -115,7 +118,7 @@ watchEffect(() => {
                         >
                             <Icon icon="ri:arrow-down-s-line" class="size-3.5" />
                         </span>
-                        <span>{{ $t("行为") }}</span>
+                        <span>{{ t("行为") }}</span>
                     </div>
                     <div v-if="expandedBehavior[selectedSkill.safeName]" class="mt-1.5 text-left space-y-1">
                         <div
@@ -123,7 +126,7 @@ watchEffect(() => {
                             v-for="(line, i) in selectedSkill.skillData.行为.split(';')"
                             :key="i"
                         >
-                            {{ $t(line) }}
+                            {{ t(line) }}
                         </div>
                     </div>
                 </button>
@@ -136,8 +139,8 @@ watchEffect(() => {
                     :key="key"
                     class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                 >
-                    <div class="text-xs font-medium text-primary">{{ $t(key) }}</div>
-                    <div class="mt-1 text-xs leading-relaxed text-base-content/70">{{ $t(value) }}</div>
+                    <div class="text-xs font-medium text-primary">{{ t(key) }}</div>
+                    <div class="mt-1 text-xs leading-relaxed text-base-content/70">{{ t(value) }}</div>
                 </div>
             </div>
 
@@ -145,7 +148,7 @@ watchEffect(() => {
 
             <!-- 子技能区域 -->
             <div v-if="selectedSkill.skillData.子技能 && selectedSkill.skillData.子技能.length > 0" class="mt-4">
-                <div class="mb-2 text-[0.6875em] font-semibold uppercase tracking-[0.2em] text-base-content/45">{{ $t("子技能") }}</div>
+                <div class="mb-2 text-[0.6875em] font-semibold uppercase tracking-[0.2em] text-base-content/45">{{ t("子技能") }}</div>
                 <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
                     <div
                         v-for="(subSkill, subIndex) in selectedSkill.skillData.子技能"
@@ -159,7 +162,7 @@ watchEffect(() => {
                                 :style="{ mask: `url(${LeveledSkill.url(subSkill.icon)}) no-repeat center/contain` }"
                             />
                             <div class="truncate text-sm font-medium">
-                                {{ subSkill.名称 ? $t(subSkill.名称) : "" }} ({{ $t(subSkill.类型) }})
+                                {{ subSkill.名称 ? t(subSkill.名称) : "" }} ({{ t(subSkill.类型) }})
                             </div>
                             <span
                                 v-if="subSkill.cd"
@@ -172,14 +175,14 @@ watchEffect(() => {
                             v-if="subSkill.实体 && subSkill.实体.length > 0"
                             class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2"
                         >
-                            <SkillCreatureCards :creatures="subSkill.实体" :titlePrefix="`${subSkill.名称 ? $t(subSkill.名称) : ''}->`" />
+                            <SkillCreatureCards :creatures="subSkill.实体" :titlePrefix="`${subSkill.名称 ? t(subSkill.名称) : ''}->`" />
                         </div>
                     </div>
                 </div>
             </div>
 
             <div v-if="selectedSkill.skillData.实体 && selectedSkill.skillData.实体.length > 0" class="mt-3">
-                <div class="mb-2 text-[0.6875em] font-semibold uppercase tracking-[0.2em] text-base-content/45">{{ $t("skill-creature.entity") }}</div>
+                <div class="mb-2 text-[0.6875em] font-semibold uppercase tracking-[0.2em] text-base-content/45">{{ t("skill-creature.entity") }}</div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
                     <SkillCreatureCards :creatures="selectedSkill.skillData.实体" />
                 </div>

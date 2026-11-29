@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
+
+const { t } = useTranslation()
 
 /**
  * 时间过滤器的离散时间点。
@@ -58,11 +61,11 @@ function resetToCurrent(): void {
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <label class="label cursor-pointer gap-1.5 p-0">
                         <input v-model="enabled" type="checkbox" class="toggle toggle-primary toggle-sm" />
-                        <span class="text-xs">{{ $t("time-filter.current_only") }}</span>
+                        <span class="text-xs">{{ t("time-filter.current_only") }}</span>
                     </label>
                     <label class="label cursor-pointer gap-1.5 p-0">
                         <input v-model="diffOnly" type="checkbox" class="toggle toggle-success toggle-sm" :disabled="!enabled" />
-                        <span class="text-xs" :class="{ 'text-base-content/40': !enabled }">{{ $t("common.show_diff_only") }}</span>
+                        <span class="text-xs" :class="{ 'text-base-content/40': !enabled }">{{ t("common.show_diff_only") }}</span>
                     </label>
                 </div>
             </template>
@@ -115,7 +118,7 @@ function resetToCurrent(): void {
                     :disabled="selectedIndex === currentIndex"
                     @click="resetToCurrent"
                 >
-                    {{ $t("common.reset_to_current") }}
+                    {{ t("common.reset_to_current") }}
                 </button>
             </div>
         </div>
@@ -132,13 +135,13 @@ function resetToCurrent(): void {
         >
             <span class="font-medium">{{ selectedPoint.label }}</span>
             <span v-if="selectedPoint.isCurrent" class="rounded-xs bg-primary px-1.5 py-0.5 font-semibold text-primary-content">{{
-                $t("time-filter.current")
+                t("time-filter.current")
             }}</span>
             <span class="opacity-60">·</span>
             <span>{{ statusCountText }}</span>
             <template v-if="showDiff && compareLabel">
                 <span class="opacity-60">·</span>
-                <span>{{ $t("time-filter.compare_previous", { label: compareLabel }) }}</span>
+                <span>{{ t("time-filter.compare_previous", { label: compareLabel }) }}</span>
             </template>
         </div>
     </section>

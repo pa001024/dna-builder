@@ -167,7 +167,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-char-list.search_placeholder')"
+                            :placeholder="t('db-char-list.search_placeholder')"
                             :count="filteredChars.length"
                         />
 
@@ -176,32 +176,32 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                             <FilterSelect
                                 v-model="selectedElem"
                                 :options="elemOptions"
-                                :label="$t('char-build.elem')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.elem')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedVersion"
                                 :options="versionOptions"
-                                :label="$t('char-build.version')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.version')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedTag"
                                 :options="tagOptions"
-                                :label="$t('char-build.tag')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.tag')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedProficiency"
                                 :options="proficiencyOptions"
-                                :label="$t('武器精通')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('武器精通')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedFaction"
                                 :options="factionOptions"
-                                :label="$t('char-build.faction')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.faction')"
+                                :clear-title="t('common.clear')"
                             />
                         </div>
                     </div>
@@ -215,7 +215,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
                             >
                                 <Icon icon="ri:user-search-line" class="mb-4 h-12 w-12 opacity-40" />
-                                <p class="text-sm">{{ $t("db-char-list.no_match") }}</p>
+                                <p class="text-sm">{{ t("db-char-list.no_match") }}</p>
                             </div>
 
                             <div v-else class="space-y-2">
@@ -245,7 +245,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                         >
                                             <img
                                                 :src="LeveledChar.url(char.icon)"
-                                                :alt="$t(char.名称)"
+                                                :alt="t(char.名称)"
                                                 class="h-full w-full object-cover object-top"
                                             />
                                         </div>
@@ -256,17 +256,17 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                     :class="{ 'text-primary': selectedCharId === char.id }"
                                                 >
-                                                    {{ $t(char.名称) }}
+                                                    {{ t(char.名称) }}
                                                 </h3>
                                                 <span v-if="char.别名" class="truncate text-[0.6875em] text-base-content/45">
-                                                    ({{ $t(char.别名) }})
+                                                    ({{ t(char.别名) }})
                                                 </span>
                                                 <!-- 阵营 -->
                                                 <div
                                                     v-if="char.阵营"
                                                     class="shrink-0 text-right text-[0.6875em] leading-5 text-base-content/45"
                                                 >
-                                                    {{ $t(char.阵营) }}
+                                                    {{ t(char.阵营) }}
                                                 </div>
                                                 <CopyID :id="char.id" class="ml-auto shrink-0" />
                                             </div>
@@ -277,10 +277,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                                 <span class="inline-flex items-center gap-1">
                                                     <img
                                                         :src="LeveledChar.elementUrl(char.属性)"
-                                                        :alt="$t(`${char.属性}属性`)"
+                                                        :alt="t(`${char.属性}属性`)"
                                                         class="h-4 w-2 object-cover"
                                                     />
-                                                    {{ $t(`${char.属性}属性`) }}
+                                                    {{ t(`${char.属性}属性`) }}
                                                 </span>
                                                 <span v-if="char.版本" class="font-mono tabular-nums">v{{ char.版本 }}</span>
                                                 <span
@@ -288,7 +288,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                                     :key="tag"
                                                     class="rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 tracking-wide text-base-content/55"
                                                 >
-                                                    {{ $t(`tag.${tag}`, $t(tag)) }}
+                                                    {{ t(`tag.${tag}`, t(tag)) }}
                                                 </span>
                                             </div>
                                         </div>
@@ -301,9 +301,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredChars.length }}</b>
-                            {{ $t("db-char-list.char_count") }}
+                            {{ t("db-char-list.char_count") }}
                         </p>
                     </div>
                 </div>

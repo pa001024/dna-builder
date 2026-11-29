@@ -676,14 +676,14 @@ onMounted(() => {
             <div class="p-3 sm:p-4">
                 <!-- 活动来源切换（本地 / 线上） -->
                 <div class="mb-2 flex items-center justify-end gap-2 text-[0.6875em] text-base-content/50">
-                    <span :class="{ 'text-base-content': activitySource === 'local' }">{{ $t("activity-calendar.local") }}</span>
+                    <span :class="{ 'text-base-content': activitySource === 'local' }">{{ t("activity-calendar.local") }}</span>
                     <input
                         type="checkbox"
                         class="toggle toggle-sm toggle-primary rounded-xs"
                         :checked="activitySource === 'remote'"
                         @change="switchActivitySource(($event.target as HTMLInputElement).checked ? 'remote' : 'local')"
                     />
-                    <span :class="{ 'text-base-content': activitySource === 'remote' }">{{ $t("activity-calendar.remote") }}</span>
+                    <span :class="{ 'text-base-content': activitySource === 'remote' }">{{ t("activity-calendar.remote") }}</span>
                 </div>
                 <!-- 加载状态 -->
                 <div v-if="loading" class="flex items-center justify-center py-12">
@@ -702,7 +702,7 @@ onMounted(() => {
                 <!-- 空状态 -->
                 <div v-else-if="activities.length === 0 && groupedActivities.length === 0" class="text-center py-10 text-base-content/50">
                     <Icon icon="ri:inbox-line" class="h-8 w-8 mb-2 opacity-50" />
-                    <p class="text-sm">{{ $t("activity-calendar.no_activities") }}</p>
+                    <p class="text-sm">{{ t("activity-calendar.no_activities") }}</p>
                 </div>
 
                 <!-- 活动时间轴 -->
@@ -739,12 +739,12 @@ onMounted(() => {
                                             >
                                                 {{
                                                     item.activity.isMoling && isMolingCompleted
-                                                        ? $t("activity-calendar.moling_completed")
+                                                        ? t("activity-calendar.moling_completed")
                                                         : getActivityStatus(item.activity) === "upcoming"
-                                                          ? $t("activity-calendar.status_upcoming")
+                                                          ? t("activity-calendar.status_upcoming")
                                                           : getActivityStatus(item.activity) === "ongoing"
-                                                            ? $t("activity-calendar.status_ongoing")
-                                                            : $t("activity-calendar.status_ended")
+                                                            ? t("activity-calendar.status_ongoing")
+                                                            : t("activity-calendar.status_ended")
                                                 }}
                                             </span>
                                             <!-- 进行中时显示倒计时 -->
@@ -863,12 +863,12 @@ onMounted(() => {
                                             >
                                                 {{
                                                     item.activity.isMoling && isMolingCompleted
-                                                        ? $t("activity-calendar.moling_completed")
+                                                        ? t("activity-calendar.moling_completed")
                                                         : getActivityStatus(item.activity) === "upcoming"
-                                                          ? $t("activity-calendar.status_upcoming")
+                                                          ? t("activity-calendar.status_upcoming")
                                                           : getActivityStatus(item.activity) === "ongoing"
-                                                            ? $t("activity-calendar.status_ongoing")
-                                                            : $t("activity-calendar.status_ended")
+                                                            ? t("activity-calendar.status_ongoing")
+                                                            : t("activity-calendar.status_ended")
                                                 }}
                                             </span>
                                             <!-- 进行中时显示倒计时 -->
@@ -909,7 +909,7 @@ onMounted(() => {
                                             "
                                             class="text-xs text-base-content/45"
                                         >
-                                            {{ $t("activity-calendar.click_to_complete") }}
+                                            {{ t("activity-calendar.click_to_complete") }}
                                         </div>
                                         <!-- 活动描述 -->
                                         <p v-else-if="item.activity.description" class="text-xs text-base-content/60 line-clamp-2">

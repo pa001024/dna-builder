@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { conditionsMap } from "@/data/d/condition.data"
 import type { ReviewEntry } from "@/views/DBReviewListView.vue"
+
+const { t } = useTranslation()
 
 const { gt } = useGameText()
 
@@ -64,34 +67,34 @@ const unlockCondition = computed(() => (props.entry.review.unlock ? conditionsMa
 
         <!-- 回顾正文 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="CONTENT" :title="$t('review-detail.content')" />
-            <p v-if="!entry.review.content" class="text-xs text-base-content/50">{{ $t("review-detail.emptyContent") }}</p>
+            <SectionHeader no-animate compact kicker="CONTENT" :title="t('review-detail.content')" />
+            <p v-if="!entry.review.content" class="text-xs text-base-content/50">{{ t("review-detail.emptyContent") }}</p>
             <p v-else class="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">{{ gt(entry.review.content) }}</p>
         </section>
 
         <!-- 回顾信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="INFO" :title="$t('review-detail.infoSection')" />
+            <SectionHeader no-animate compact kicker="INFO" :title="t('review-detail.infoSection')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("review-detail.episode") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("review-detail.episode") }}</span>
                     <span class="truncate text-sm font-semibold text-primary">{{ gt(entry.episodeName) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("review-detail.branch") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("review-detail.branch") }}</span>
                     <span class="shrink-0 text-sm font-semibold text-primary">
-                        {{ entry.isMain ? $t("review-detail.main") : $t("review-detail.side") }}
+                        {{ entry.isMain ? t("review-detail.main") : t("review-detail.side") }}
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("review-detail.chainId") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("review-detail.chainId") }}</span>
                     <CopyID :id="entry.chainId" />
                 </div>
                 <div
                     v-if="entry.review.questChainId"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("review-detail.questChain") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("review-detail.questChain") }}</span>
                     <CopyID :id="entry.review.questChainId" />
                 </div>
             </div>
@@ -99,7 +102,7 @@ const unlockCondition = computed(() => (props.entry.review.unlock ? conditionsMa
 
         <!-- 解锁条件 -->
         <section v-if="unlockCondition" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="UNLOCK" :title="$t('review-detail.unlockCondition')" />
+            <SectionHeader no-animate compact kicker="UNLOCK" :title="t('review-detail.unlockCondition')" />
             <ConditionItem :condition="unlockCondition" />
         </section>
     </div>

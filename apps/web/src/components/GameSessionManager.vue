@@ -2,12 +2,14 @@
 import { useLocalStorage } from "@vueuse/core"
 import { useObservable } from "@vueuse/rxjs"
 import { liveQuery } from "dexie"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { pathExists, readTextFile, writeTextFile } from "@/api/app"
 import { db, type GameAccount } from "@/store/db"
 import { useGameStore } from "@/store/game"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 const game = useGameStore()
 const ui = useUIStore()
@@ -184,12 +186,12 @@ async function removeAccount(account: GameAccount) {
             class="flex items-center gap-2 rounded-xs border border-warning/30 bg-warning/10 p-3 text-sm text-warning"
         >
             <Icon icon="ri:error-warning-line" class="size-4 flex-none" />
-            {{ $t("game-launcher.accountNoLoginFile") }}
+            {{ t("game-launcher.accountNoLoginFile") }}
         </div>
 
         <!-- 添加账号入口 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ACCOUNT" :title="$t('game-launcher.accountManage')" />
+            <SectionHeader no-animate compact kicker="ACCOUNT" :title="t('game-launcher.accountManage')" />
             <div class="flex items-center gap-2">
                 <button
                     type="button"
@@ -198,7 +200,7 @@ async function removeAccount(account: GameAccount) {
                     @click="addCurrentAccount()"
                 >
                     <Icon icon="ri:save-line" class="size-4" />
-                    {{ $t("game-launcher.accountAdd") }}
+                    {{ t("game-launcher.accountAdd") }}
                 </button>
             </div>
         </section>
@@ -241,20 +243,20 @@ async function removeAccount(account: GameAccount) {
                                 v-if="account.id === Number(currentAccountId)"
                                 class="shrink-0 whitespace-nowrap rounded-xs border border-primary/50 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-semibold text-primary"
                             >
-                                {{ $t("game-launcher.accountCurrent") }}
+                                {{ t("game-launcher.accountCurrent") }}
                             </span>
                         </div>
                         <div class="text-xs text-base-content/50">
-                            {{ $t("game-launcher.accountAddTime") }}: {{ ui.timeDistancePassed(account.addTime) }}
+                            {{ t("game-launcher.accountAddTime") }}: {{ ui.timeDistancePassed(account.addTime) }}
                             <template v-if="account.lastUsed">
-                                · {{ $t("game-launcher.accountLastUsed") }}: {{ ui.timeDistancePassed(account.lastUsed) }}
+                                · {{ t("game-launcher.accountLastUsed") }}: {{ ui.timeDistancePassed(account.lastUsed) }}
                             </template>
                         </div>
                     </div>
                     <button
                         type="button"
                         class="tooltip tooltip-bottom inline-flex h-7 w-7 flex-none cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-error/60 hover:text-error"
-                        :data-tip="$t('game-launcher.accountDelete')"
+                        :data-tip="t('game-launcher.accountDelete')"
                         @click.stop="removeAccount(account)"
                     >
                         <Icon icon="ri:delete-bin-6-line" class="size-4" />
@@ -266,25 +268,25 @@ async function removeAccount(account: GameAccount) {
             v-else
             class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-6 text-center text-sm text-base-content/50 backdrop-blur-sm"
         >
-            {{ $t("game-launcher.accountEmpty") }}
+            {{ t("game-launcher.accountEmpty") }}
         </section>
 
         <!-- 账号命名对话框 -->
         <dialog id="account_name_modal" class="modal" :class="{ 'modal-open': nameDialogVisible }">
             <div class="modal-box">
-                <h3 class="text-lg font-bold">{{ $t("game-launcher.accountAdd") }}</h3>
+                <h3 class="text-lg font-bold">{{ t("game-launcher.accountAdd") }}</h3>
                 <p class="py-4">
                     <input
                         v-model="pendingAccountName"
                         type="text"
-                        :placeholder="$t('game-launcher.accountNamePlaceholder')"
+                        :placeholder="t('game-launcher.accountNamePlaceholder')"
                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
                 </p>
                 <div class="modal-action">
                     <form method="dialog" class="space-x-2">
-                        <button class="min-w-20 btn btn-primary" @click="confirmAddAccount()">{{ $t("setting.confirm") }}</button>
-                        <button class="min-w-20 btn" @click="nameDialogVisible = false">{{ $t("取消") }}</button>
+                        <button class="min-w-20 btn btn-primary" @click="confirmAddAccount()">{{ t("setting.confirm") }}</button>
+                        <button class="min-w-20 btn" @click="nameDialogVisible = false">{{ t("取消") }}</button>
                     </form>
                 </div>
             </div>

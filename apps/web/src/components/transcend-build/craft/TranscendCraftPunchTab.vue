@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import type { TranscendGearItemConfig } from "@/data"
 import TranscendGearSocketEditor from "../TranscendGearSocketEditor.vue"
+
+const { t } = useTranslation()
 
 /**
  * 镶嵌 tab：直接呈现与孔位弹窗共用的编辑器（添加镶孔 → 镶嵌 / 替换 → 拆取），
@@ -20,8 +23,8 @@ const emit = defineEmits<{
 <template>
     <div class="space-y-2" data-craft-panel="punch">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span class="text-[0.6875em] font-medium text-base-content/75">{{ $t("transcend-build.craft_tab_punch") }}</span>
-            <span class="text-[0.625em] leading-relaxed text-base-content/40">{{ $t("transcend-build.craft_punch_desc") }}</span>
+            <span class="text-[0.6875em] font-medium text-base-content/75">{{ t("transcend-build.craft_tab_punch") }}</span>
+            <span class="text-[0.625em] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_punch_desc") }}</span>
         </div>
         <TranscendGearSocketEditor
             :item="props.item"

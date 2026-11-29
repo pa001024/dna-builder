@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { charData, LeveledChar } from "@/data"
 import { getElementDisplayName } from "@/utils/element-utils"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 /**
  * 全屏角色选择器：卡片网格 + 搜索（中文/拼音），与武器选择的交互一致。
@@ -63,7 +66,7 @@ function select(charId: number): void {
     <Teleport v-if="open" to="body">
         <dialog class="modal" :class="{ 'modal-open': open }" data-transcend-char-picker>
             <div class="modal-box relative h-11/12 max-w-11/12">
-                <SectionHeader number="01" kicker="CHARACTER" :title="$t(titleKey || 'char-build.select_character')" no-animate compact>
+                <SectionHeader number="01" kicker="CHARACTER" :title="t(titleKey || 'char-build.select_character')" no-animate compact>
                     <template #trailing>
                         <button class="btn btn-ghost btn-sm btn-square" @click="emit('update:open', false)">
                             <Icon bold icon="codicon:chrome-close" />
@@ -75,7 +78,7 @@ function select(charId: number): void {
                         v-model="search"
                         type="text"
                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                        :placeholder="$t('transcend-build.search_placeholder')"
+                        :placeholder="t('transcend-build.search_placeholder')"
                     />
                 </div>
                 <ScrollArea class="h-[calc(92vh-8rem)] pt-3">
@@ -90,7 +93,7 @@ function select(charId: number): void {
                         >
                             <Icon icon="ri:close-circle-line" class="size-8 text-base-content/30" />
                             <div class="absolute inset-x-0 bottom-0 bg-base-100/40 px-2 py-1.5 text-center backdrop-blur-sm">
-                                <div class="truncate text-xs font-semibold text-base-content/75">{{ $t("common.none") }}</div>
+                                <div class="truncate text-xs font-semibold text-base-content/75">{{ t("common.none") }}</div>
                             </div>
                             <Icon v-if="selectedId <= 0" icon="ri:checkbox-circle-fill" class="absolute top-1.5 left-1.5 size-4 text-primary" />
                         </button>

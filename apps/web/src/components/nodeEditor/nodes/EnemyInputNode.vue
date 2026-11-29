@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { LeveledMonsterHelper, monsterMap } from "@/data"
 import { MaxMonsterLevelLimit } from "@/data/d/const.data"
 import { useNodeEditorStore } from "@/store/nodeEditor"
 import { formatBigNumber } from "@/util"
 import BaseNode from "./BaseNode.vue"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     id: string
@@ -65,47 +68,47 @@ function selectEnemy(id: number) {
         <div class="w-85 max-w-full space-y-2">
             <div class="grid grid-cols-2 gap-x-3 gap-y-1.5">
                 <div class="min-w-0">
-                    <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ $t("char-build.enemy") }}</div>
+                    <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ t("char-build.enemy") }}</div>
                     <button
                         type="button"
                         class="inline-flex w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 appearance-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-xs transition-colors duration-150 hover:border-primary/50"
                         @click="monsterDialogShow = true"
                     >
-                        <span class="min-w-0 truncate text-left">{{ enemyName || $t("node-editor.enemyInput.enemy") }}</span>
+                        <span class="min-w-0 truncate text-left">{{ enemyName || t("node-editor.enemyInput.enemy") }}</span>
                         <Icon icon="radix-icons:chevron-down" class="size-3 shrink-0 opacity-40" />
                     </button>
                 </div>
                 <div class="min-w-0">
-                    <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ $t("char-build.enemy_resistance") }}</div>
+                    <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ t("char-build.enemy_resistance") }}</div>
                     <Select v-model="enemyResistance" variant="chip" class="w-full min-w-0" @change="commit">
                         <SelectItem v-for="res in enemyResistanceOptions" :key="res" :value="res">{{ res * 100 }}%</SelectItem>
                     </Select>
                 </div>
                 <div class="min-w-0">
-                    <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ $t("char-build.enemy_level") }}</div>
+                    <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ t("char-build.enemy_level") }}</div>
                     <Select v-model="enemyLevel" variant="chip" class="w-full min-w-0" @change="commit">
                         <SelectItem v-for="lv in enemyLevelOptions" :key="lv" :value="lv">{{ lv }}</SelectItem>
                     </Select>
                 </div>
                 <div class="min-w-0">
-                    <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ $t("失衡") }}</div>
+                    <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ t("失衡") }}</div>
                     <input v-model="imbalance" type="checkbox" class="toggle toggle-xs toggle-secondary nodrag" @change="commit" @pointerdown.stop @mousedown.stop />
                 </div>
             </div>
 
             <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-base-content/10 pt-1.5">
                 <span class="flex items-baseline gap-1.5">
-                    <span class="text-[0.6875em] font-semibold text-base-content/45">{{ $t("生命") }}</span>
+                    <span class="text-[0.6875em] font-semibold text-base-content/45">{{ t("生命") }}</span>
                     <span class="font-orbitron text-[0.6875em] font-bold tabular-nums text-primary" :title="`${enemyStats.hp}`">
                         {{ formatBigNumber(enemyStats.hp) }}
                     </span>
                 </span>
                 <span class="flex items-baseline gap-1.5">
-                    <span class="text-[0.6875em] font-semibold text-base-content/45">{{ $t("防御") }}</span>
+                    <span class="text-[0.6875em] font-semibold text-base-content/45">{{ t("防御") }}</span>
                     <span class="font-orbitron text-[0.6875em] font-bold tabular-nums text-primary">{{ enemyStats.def }}</span>
                 </span>
                 <span class="flex items-baseline gap-1.5">
-                    <span class="text-[0.6875em] font-semibold text-base-content/45">{{ $t("护盾") }}</span>
+                    <span class="text-[0.6875em] font-semibold text-base-content/45">{{ t("护盾") }}</span>
                     <span class="font-orbitron text-[0.6875em] font-bold tabular-nums text-primary" :title="`${enemyStats.es}`">
                         {{ formatBigNumber(enemyStats.es) }}
                     </span>
@@ -118,7 +121,7 @@ function selectEnemy(id: number) {
                 <div class="modal-box bg-base-300 w-11/12 max-w-6xl p-0">
                     <MonsterListView v-if="monsterDialogShow" :selected-id="enemyId" :level="enemyLevel" @select="selectEnemy" />
                     <div class="modal-action">
-                        <button class="btn" @click="monsterDialogShow = false">{{ $t("common.close") }}</button>
+                        <button class="btn" @click="monsterDialogShow = false">{{ t("common.close") }}</button>
                     </div>
                 </div>
                 <div class="modal-backdrop" @click="monsterDialogShow = false" />

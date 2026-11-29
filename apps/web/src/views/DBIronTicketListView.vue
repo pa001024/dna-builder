@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
 import { iconticketData } from "@/data/d/iconticket.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedTicketId = useSearchParam<number>("id", 0)
@@ -44,7 +47,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbi-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('iron-ticket.searchPlaceholder')"
+                            :placeholder="t('iron-ticket.searchPlaceholder')"
                             :count="filteredTickets.length"
                         />
                     </div>
@@ -87,7 +90,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbi-item-active" })
                                             {{ ticket.name }}
                                         </div>
                                         <div class="mt-1 text-[0.6875em] tabular-nums text-base-content/45">
-                                            {{ $t("iron-ticket.id") }}: {{ ticket.id }}
+                                            {{ t("iron-ticket.id") }}: {{ ticket.id }}
                                         </div>
                                     </div>
                                 </div>
@@ -98,9 +101,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbi-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredTickets.length }}</b>
-                            {{ $t("db-iron-ticket-list.iron_ticket_count") }}
+                            {{ t("db-iron-ticket-list.iron_ticket_count") }}
                         </p>
                     </div>
                 </div>

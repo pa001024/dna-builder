@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { ref } from "vue"
 import { useAfkAnimation } from "@/composables/useAfkAnimation"
 import { env } from "@/env"
+
+const { t } = useTranslation()
 
 /**
  * 狩月账本的页头动画。
@@ -42,7 +45,7 @@ const { manifest, error, hasGameDir, hovered } = useAfkAnimation(canvas, {
             class="pointer-events-none absolute z-10 max-w-2/3 -translate-x-1/2 -translate-y-full truncate rounded-xs bg-base-100/95 px-2 py-0.5 text-[0.6875em] whitespace-nowrap text-base-content shadow-md backdrop-blur-sm"
             :style="{ left: `${hovered.x}px`, top: `${hovered.y - 4}px` }"
         >
-            {{ $t(hovered.name) }}
+            {{ t(hovered.name) }}
         </div>
         <!-- 没有游戏目录时的底纹：保留页头体积，不出现一块纯黑 -->
         <div
@@ -63,24 +66,24 @@ const { manifest, error, hasGameDir, hovered } = useAfkAnimation(canvas, {
             v-if="!env.isApp"
             class="absolute right-2 bottom-2 rounded-xs bg-base-content/60 px-1.5 py-0.5 text-[0.625em] text-base-100"
         >
-            {{ $t("afk-support.app_only") }}
+            {{ t("afk-support.app_only") }}
         </span>
         <span
             v-else-if="error && hasGameDir"
             class="absolute right-2 bottom-2 max-w-2/3 text-[0.625em] text-warning"
         >
-            {{ $t("afk-ledger.hero_res_missing") }}
+            {{ t("afk-ledger.hero_res_missing") }}
             <a
                 :href="env.afkResPackUrl"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="underline hover:text-primary"
             >
-                {{ $t("afk-ledger.hero_res_download") }}
+                {{ t("afk-ledger.hero_res_download") }}
             </a>
         </span>
         <span v-else-if="error" class="absolute right-2 bottom-2 max-w-2/3 truncate text-[0.625em] text-warning">
-            {{ $t("afk-ledger.hero_missing") }}
+            {{ t("afk-ledger.hero_missing") }}
         </span>
     </div>
 </template>

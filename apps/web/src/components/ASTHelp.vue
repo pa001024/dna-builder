@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { debounce } from "lodash-es"
 import { computed, defineComponent, h, nextTick, onMounted, ref, type VNode, watch } from "vue"
 import type { CharBuild, LeveledSkill } from "@/data"
@@ -7,6 +7,8 @@ import { CharBuild as CharBuildClass } from "@/data"
 import { type ASTNode, parseAST } from "@/data/ast"
 import { AST_ATTRIBUTE_GROUP_ITEMS, AST_READONLY_ATTRIBUTES } from "@/utils/astAttributeItems"
 import CodeEditor from "./CodeEditor.vue"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     skill?: LeveledSkill
@@ -556,9 +558,9 @@ const badgeColors: Record<string, string> = {
             </div>
             <div class="min-w-0">
                 <p class="text-[0.625em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">AST</p>
-                <h3 class="text-base font-bold leading-tight text-base-content">{{ $t("ast-help.title") }}</h3>
+                <h3 class="text-base font-bold leading-tight text-base-content">{{ t("ast-help.title") }}</h3>
                 <p class="truncate text-xs text-base-content/50">
-                    {{ $t("ast-help.syntaxDesc") }}
+                    {{ t("ast-help.syntaxDesc") }}
                 </p>
             </div>
             <button class="btn btn-circle btn-ghost btn-sm ml-auto" aria-label="close" @click="model = false">
@@ -574,20 +576,20 @@ const badgeColors: Record<string, string> = {
                     class="flex items-center gap-2 rounded-xs border border-dashed border-base-content/15 bg-base-content/3 px-3 py-2 text-xs text-base-content/55"
                 >
                     <Icon icon="ri:cursor-line" class="h-3.5 w-3.5 shrink-0" />
-                    <span>{{ $t("ast-help.insertHint") }}</span>
+                    <span>{{ t("ast-help.insertHint") }}</span>
                 </div>
 
                 <!-- 表达式语法 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="SYNTAX" :title="$t('ast-help.syntaxTitle')" />
+                    <SectionHeader no-animate compact kicker="SYNTAX" :title="t('ast-help.syntaxTitle')" />
                     <div class="space-y-1.5 text-sm leading-relaxed text-base-content/70">
                         <p v-for="itemKey in syntaxItems" :key="itemKey" class="flex items-start gap-2">
                             <span class="mt-0.5 inline-flex h-1.5 w-1.5 shrink-0 rounded-full" :class="syntaxDotColors[itemKey]" />
                             <span>
                                 <strong class="font-semibold text-base-content/90">
-                                    {{ $t(`ast-help.syntaxItems.${itemKey}.label`) }}
+                                    {{ t(`ast-help.syntaxItems.${itemKey}.label`) }}
                                 </strong>
-                                ：{{ $t(`ast-help.syntaxItems.${itemKey}.desc`) }}
+                                ：{{ t(`ast-help.syntaxItems.${itemKey}.desc`) }}
                             </span>
                         </p>
                     </div>
@@ -620,9 +622,9 @@ const badgeColors: Record<string, string> = {
 
                 <!-- 属性修改 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="$t('ast-help.attrTitle')" />
+                    <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('ast-help.attrTitle')" />
                     <div class="mt-1 flex items-center gap-2">
-                        <span class="shrink-0 text-xs text-base-content/55">{{ $t("ast-help.attrValueLabel") }}</span>
+                        <span class="shrink-0 text-xs text-base-content/55">{{ t("ast-help.attrValueLabel") }}</span>
                         <input
                             v-model="attrValue"
                             type="number"
@@ -647,7 +649,7 @@ const badgeColors: Record<string, string> = {
                     </div>
                     <div class="mt-2.5">
                         <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">
-                            {{ $t("ast-help.readonly_aggregate_title") }}
+                            {{ t("ast-help.readonly_aggregate_title") }}
                         </div>
                         <div class="flex flex-wrap gap-1.5">
                             <span
@@ -658,13 +660,13 @@ const badgeColors: Record<string, string> = {
                                 {{ item.name }} · {{ item.note }}
                             </span>
                         </div>
-                        <p class="mt-1 text-[0.6875em] text-base-content/45">{{ $t("ast-help.readonly_aggregate_hint") }}</p>
+                        <p class="mt-1 text-[0.6875em] text-base-content/45">{{ t("ast-help.readonly_aggregate_hint") }}</p>
                     </div>
                 </section>
 
                 <!-- 示例表达式 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="EXAMPLES" :title="$t('ast-help.examplesTitle')" />
+                    <SectionHeader no-animate compact kicker="EXAMPLES" :title="t('ast-help.examplesTitle')" />
                     <div class="mt-1 space-y-1.5">
                         <button
                             v-for="ex in examples"
@@ -684,7 +686,7 @@ const badgeColors: Record<string, string> = {
 
                 <!-- 内置宏 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="MACROS" :title="$t('ast-help.macrosTitle')" />
+                    <SectionHeader no-animate compact kicker="MACROS" :title="t('ast-help.macrosTitle')" />
                     <div class="mt-1 space-y-1.5">
                         <button
                             v-for="(expr, label) in internals"
@@ -704,7 +706,7 @@ const badgeColors: Record<string, string> = {
                 <section class="flex min-h-0 flex-1 flex-col rounded-xs border border-base-content/10 bg-base-100/60 p-4 shadow-sm">
                     <label class="mb-2 flex items-center gap-2 text-sm font-semibold text-base-content/90">
                         <Icon icon="ri:pencil-line" class="h-4 w-4 text-primary" />
-                        {{ $t("ast-help.inputLabel") }}
+                        {{ t("ast-help.inputLabel") }}
                     </label>
                     <!-- CodeMirror 编辑器：AST 专用上色器，点击插入不丢失光标，光标事件驱动上下文提示；Ctrl/退格按字段整段删除 -->
                     <div class="h-44 shrink-0 overflow-hidden rounded-xs border border-base-content/15 bg-base-content/3">
@@ -728,13 +730,13 @@ const badgeColors: Record<string, string> = {
 
                     <label class="mb-2 mt-4 flex items-center gap-2 text-sm font-semibold text-base-content/90">
                         <Icon icon="ri:node-tree" class="h-4 w-4 text-primary" />
-                        {{ $t("ast-help.astTitle") }}
+                        {{ t("ast-help.astTitle") }}
                     </label>
                     <div class="min-h-0 flex-1 overflow-auto rounded-xs border border-dashed border-base-content/15 bg-base-content/3 p-4">
                         <AstTreeRenderer v-if="astTreeVNodes" :node="astTreeVNodes" />
                         <div v-else class="flex h-full flex-col items-center justify-center gap-2 text-base-content/35">
                             <Icon icon="ri:code-s-slash-line" class="h-8 w-8" />
-                            <span class="text-sm">{{ $t("ast-help.astPlaceholder") }}</span>
+                            <span class="text-sm">{{ t("ast-help.astPlaceholder") }}</span>
                         </div>
                     </div>
                 </section>
@@ -742,13 +744,13 @@ const badgeColors: Record<string, string> = {
                 <div class="flex shrink-0 gap-2">
                     <button class="btn btn-primary flex-1" :disabled="!inputExpression || !!parseError" @click="applyExpression">
                         <Icon icon="radix-icons:check" class="h-4 w-4" />
-                        {{ $t("ast-help.apply") }}
+                        {{ t("ast-help.apply") }}
                     </button>
                     <button class="btn btn-ghost" @click="inputExpression = ''">
                         <Icon icon="ri:delete-bin-line" class="h-4 w-4" />
-                        {{ $t("ast-help.clear") }}
+                        {{ t("ast-help.clear") }}
                     </button>
-                    <button class="btn btn-ghost" @click="model = false">{{ $t("取消") }}</button>
+                    <button class="btn btn-ghost" @click="model = false">{{ t("取消") }}</button>
                 </div>
             </div>
         </div>

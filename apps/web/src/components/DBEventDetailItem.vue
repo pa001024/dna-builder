@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { questChainMap } from "@/data/d"
@@ -7,6 +8,8 @@ import { limitedPrizePools } from "@/data/d/limitedprize.data"
 import { getRewardDetails, type RewardItem as RewardDetail } from "@/utils/reward-utils"
 import { DEFAULT_STORY_TEXT_CONFIG, parseStoryTextSegments, type StoryTextSegment } from "@/utils/story-text"
 import { formatDateTime, formatTimeRange } from "@/utils/time"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     event: EventItem
@@ -174,7 +177,7 @@ const topUpRanks = computed(() => {
                         :to="`/db/event/${event.id}`"
                         class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                     >
-                        {{ $t(event.name) }}
+                        {{ t(event.name) }}
                     </SRouterLink>
                     <CopyID :id="event.id" />
                 </div>
@@ -186,7 +189,7 @@ const topUpRanks = computed(() => {
 
         <!-- 描述 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('resource.description')" />
+            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('resource.description')" />
             <div class="text-sm leading-relaxed whitespace-pre-wrap break-all text-base-content/85">
                 <template v-for="(segment, index) in parseEventText(event.desc)" :key="`desc-${index}-${segment.tone}`">
                     <span :class="getStoryToneClass(segment.tone)">{{ segment.text }}</span>
@@ -196,7 +199,7 @@ const topUpRanks = computed(() => {
 
         <!-- 规则 -->
         <section v-if="event.rule" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="RULES" :title="$t('event.rule')" />
+            <SectionHeader no-animate compact kicker="RULES" :title="t('event.rule')" />
             <div class="text-sm leading-relaxed whitespace-pre-wrap break-all text-base-content/85">
                 <template v-for="(segment, index) in parseEventText(event.rule)" :key="`rule-${index}-${segment.tone}`">
                     <span :class="getStoryToneClass(segment.tone)">{{ segment.text }}</span>
@@ -206,7 +209,7 @@ const topUpRanks = computed(() => {
 
         <!-- 拍照任务 -->
         <section v-if="photoTaskEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="PHOTO TASKS" :title="$t('event.photo_tasks')" />
+            <SectionHeader no-animate compact kicker="PHOTO TASKS" :title="t('event.photo_tasks')" />
             <div class="mt-3 space-y-2">
                 <div
                     v-for="task in photoTaskEntries"
@@ -218,12 +221,12 @@ const topUpRanks = computed(() => {
                             <div class="font-orbitron text-[0.8125em] font-semibold text-primary">
                                 {{ String(task.id).padStart(2, "0") }}
                             </div>
-                            <div class="text-[0.625em] tracking-wide text-base-content/45">{{ $t("event.photo_task_index") }}</div>
+                            <div class="text-[0.625em] tracking-wide text-base-content/45">{{ t("event.photo_task_index") }}</div>
                         </div>
                         <div class="min-w-0 grow space-y-1.5">
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                                 <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
-                                    $t("event.photo_task_unlock")
+                                    t("event.photo_task_unlock")
                                 }}</span>
                                 <span class="text-sm tabular-nums text-base-content/85">
                                     {{ formatDateTime(task.startTime) }}
@@ -231,25 +234,25 @@ const topUpRanks = computed(() => {
                             </div>
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                                 <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
-                                    $t("event.photo_task_location")
+                                    t("event.photo_task_location")
                                 }}</span>
-                                <span class="text-sm text-base-content/85">{{ $t(task.locationName) }}</span>
+                                <span class="text-sm text-base-content/85">{{ t(task.locationName) }}</span>
                                 <MapPosLink
                                     :sub-region-id="task.subRegionId"
                                     :point="task.pos"
-                                    :point-name="$t(task.locationName)"
+                                    :point-name="t(task.locationName)"
                                     point-icon="T_Gp_MainMission"
                                 />
                             </div>
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                                 <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
-                                    $t("event.photo_task_region")
+                                    t("event.photo_task_region")
                                 }}</span>
                                 <SubRegionLink :sub-region-id="task.subRegionId" />
                             </div>
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                                 <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
-                                    $t("event.photo_task_quest")
+                                    t("event.photo_task_quest")
                                 }}</span>
                                 <SRouterLink v-if="task.questChainName" :to="`/db/questchain/${task.questChain}`" class="link link-primary">
                                     {{ task.questChainName }}
@@ -260,7 +263,7 @@ const topUpRanks = computed(() => {
                             </div>
                             <div v-if="task.reward" class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                                 <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
-                                    $t("event.photo_task_reward")
+                                    t("event.photo_task_reward")
                                 }}</span>
                                 <RewardItem :reward="task.reward" />
                             </div>
@@ -277,7 +280,7 @@ const topUpRanks = computed(() => {
 
         <!-- 签到 -->
         <section v-if="signInDayEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SIGN-IN" :title="$t('event.sign_in')" />
+            <SectionHeader no-animate compact kicker="SIGN-IN" :title="t('event.sign_in')" />
             <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
                 <div
                     v-for="entry in signInDayEntries"
@@ -287,13 +290,13 @@ const topUpRanks = computed(() => {
                 >
                     <div class="mb-1.5 flex items-center justify-between gap-2">
                         <span class="text-[0.6875em] tracking-wide text-base-content/55">{{
-                            $t("event.sign_in_day", { day: entry.day })
+                            t("event.sign_in_day", { day: entry.day })
                         }}</span>
                         <span
                             v-if="entry.big"
                             class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-semibold text-primary"
                         >
-                            {{ $t("event.sign_in_big") }}
+                            {{ t("event.sign_in_big") }}
                         </span>
                     </div>
                     <RewardItem v-if="entry.reward" :reward="entry.reward" />
@@ -304,7 +307,7 @@ const topUpRanks = computed(() => {
 
         <!-- 在线时长奖励 -->
         <section v-if="onlineTimeEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ONLINE TIME" :title="$t('event.online_time')" />
+            <SectionHeader no-animate compact kicker="ONLINE TIME" :title="t('event.online_time')" />
             <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
                 <div
                     v-for="entry in onlineTimeEntries"
@@ -313,7 +316,7 @@ const topUpRanks = computed(() => {
                 >
                     <div class="mb-1.5 flex items-center justify-between gap-2">
                         <span class="text-[0.6875em] tracking-wide text-base-content/55">{{
-                            $t("event.online_time_target", { target: entry.target })
+                            t("event.online_time_target", { target: entry.target })
                         }}</span>
                         <Icon icon="ri:time-line" class="size-3.5 shrink-0 text-base-content/40" />
                     </div>
@@ -325,7 +328,7 @@ const topUpRanks = computed(() => {
 
         <!-- 累充返利 -->
         <section v-if="event.topUpDetail" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="TOP-UP" :title="$t(event.topUpDetail.eventDes)" />
+            <SectionHeader no-animate compact kicker="TOP-UP" :title="t(event.topUpDetail.eventDes)" />
             <div v-if="event.topUpDetail.eventRule" class="text-sm leading-relaxed whitespace-pre-wrap break-all text-base-content/85">
                 <template
                     v-for="(segment, index) in parseEventText(event.topUpDetail.eventRule)"

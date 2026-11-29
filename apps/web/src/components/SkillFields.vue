@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { useExprDrag } from "@/composables/useExprDrag"
 import type { CharAttr, CharBuild, LeveledSkill, LeveledSkillField, SkillField } from "@/data"
 import { formatSkillProp } from "@/util"
 import { resolveSkillFieldNamespace } from "@/utils/expr-field"
 import { copyExprField } from "@/utils/expr-field-copy"
+
+const { t } = useTranslation()
 
 // 组件属性
 const props = defineProps<{
@@ -227,7 +229,7 @@ onBeforeUnmount(() => {
     <div v-if="skill && skillFields.length > 0" class="text-sm mt-2">
         <FullTooltip v-for="(field, index) in skillFields" :key="index" side="top">
             <template #tooltip>
-                <div class="text-xs text-base-content/70">{{ $t("char-build.drag_field_hint") }}</div>
+                <div class="text-xs text-base-content/70">{{ t("char-build.drag_field_hint") }}</div>
             </template>
             <div
                 class="flex flex-col group cursor-grab active:cursor-grabbing select-none rounded-xs border-b border-base-content/6 px-2 py-1.5 transition-colors duration-150 hover:bg-base-content/5"
@@ -239,7 +241,7 @@ onBeforeUnmount(() => {
                 @touchstart="handleFieldTouchStart(field, index)"
             >
                 <div class="flex justify-between items-center gap-4">
-                    <div>{{ $t(field.名称) }}</div>
+                    <div>{{ t(field.名称) }}</div>
                     <div class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ formatSkillProp(field.名称, field) }}
                     </div>
@@ -251,12 +253,12 @@ onBeforeUnmount(() => {
                         isFieldExpanded(field, index) ? 'opacity-80 max-h-32' : 'opacity-0 max-h-0 group-hover:opacity-80 group-hover:max-h-32'
                     "
                 >
-                    <div>{{ $t("属性影响") }}</div>
+                    <div>{{ t("属性影响") }}</div>
                     <div class="ml-auto font-medium">
                         {{
                             field.影响
                                 .split(",")
-                                .map(item => $t(item))
+                                .map(item => t(item))
                                 .join(",")
                         }}
                     </div>
@@ -268,11 +270,11 @@ onBeforeUnmount(() => {
                         isFieldExpanded(field, index) ? 'opacity-80 max-h-32' : 'opacity-0 max-h-0 group-hover:opacity-80 group-hover:max-h-32'
                     "
                 >
-                    <span>{{ $t("额外字段") }}</span>
+                    <span>{{ t("额外字段") }}</span>
                     <span class="ml-auto font-medium">
                         {{
                             getSkillFieldExtraItems(field)
-                                .map(item => `${$t(SKILL_FIELD_LABEL_KEYS[item.key] ?? item.key)}: ${formatSkillFieldExtra(item)}`)
+                                .map(item => `${t(SKILL_FIELD_LABEL_KEYS[item.key] ?? item.key)}: ${formatSkillFieldExtra(item)}`)
                                 .join(" | ")
                         }}
                     </span>

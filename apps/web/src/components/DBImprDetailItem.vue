@@ -1,6 +1,9 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import type { ImprEntry } from "@/data/d/impr"
 import { getImprType, getRegionType } from "@/utils/quest-utils"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     entry: ImprEntry
@@ -65,7 +68,7 @@ function getImprRoute(): string {
                     :to="getImprRoute()"
                     class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                 >
-                    {{ $t(props.entry.sourceName) }}
+                    {{ t(props.entry.sourceName) }}
                 </SRouterLink>
                 <CopyID :id="props.entry.sourceId" />
             </div>
@@ -73,27 +76,27 @@ function getImprRoute(): string {
 
         <!-- 印象信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="IMPRESSION" :title="$t('db-impr-detail.impr_info')" />
+            <SectionHeader no-animate compact kicker="IMPRESSION" :title="t('db-impr-detail.impr_info')" />
             <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="shrink-0 text-xs text-base-content/60">{{ $t("common.source") }}</span>
-                    <span class="text-right text-xs font-medium">{{ $t(`database.${props.entry.sourceType}`) }}</span>
+                    <span class="shrink-0 text-xs text-base-content/60">{{ t("common.source") }}</span>
+                    <span class="text-right text-xs font-medium">{{ t(`database.${props.entry.sourceType}`) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="shrink-0 text-xs text-base-content/60">{{ $t("common.region") }}</span>
+                    <span class="shrink-0 text-xs text-base-content/60">{{ t("common.region") }}</span>
                     <span class="text-right text-xs font-medium">{{ props.entry.regionLabel }}</span>
                 </div>
                 <div
                     v-if="props.entry.sourceSubRegionId"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="shrink-0 text-xs text-base-content/60">{{ $t("common.sub_region") }}</span>
+                    <span class="shrink-0 text-xs text-base-content/60">{{ t("common.sub_region") }}</span>
                     <SubRegionLink :sub-region-id="props.entry.sourceSubRegionId" />
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="shrink-0 text-xs text-base-content/60">{{ $t("印象") }}</span>
+                    <span class="shrink-0 text-xs text-base-content/60">{{ t("印象") }}</span>
                     <span class="text-right text-xs font-medium">
-                        {{ $t(getImprType(props.entry.valueType)) }}
+                        {{ t(getImprType(props.entry.valueType)) }}
                         <b class="font-orbitron text-[0.8125em] font-semibold text-primary">
                             {{ props.entry.value > 0 ? `+${props.entry.value}` : props.entry.value }}
                         </b>
@@ -107,7 +110,7 @@ function getImprRoute(): string {
             v-if="props.entry.sourceOptions?.length"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="OPTIONS" :title="$t('db-impr-detail.options')" />
+            <SectionHeader no-animate compact kicker="OPTIONS" :title="t('db-impr-detail.options')" />
             <div class="space-y-2">
                 <div
                     v-for="(option, optionIndex) in props.entry.sourceOptions"
@@ -133,12 +136,12 @@ function getImprRoute(): string {
 
                         <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                             <span class="leading-4 whitespace-normal text-sm text-base-content/90">
-                                {{ $t(option.content) }}
+                                {{ t(option.content) }}
                             </span>
 
                             <span
                                 v-for="impression in option.impr
-                                    ? [{ regionId: option.impr[0], typeLabel: $t(getImprType(option.impr[1])), value: option.impr[2] }]
+                                    ? [{ regionId: option.impr[0], typeLabel: t(getImprType(option.impr[1])), value: option.impr[2] }]
                                     : []"
                                 :key="`${option.id}-${impression.regionId}-${impression.typeLabel}-impr`"
                                 class="rounded-xs border px-1.5 py-0.5 text-xs leading-none tabular-nums"
@@ -148,7 +151,7 @@ function getImprRoute(): string {
                                         : 'border-error/40 bg-error/10 text-error'
                                 "
                             >
-                                {{ $t(getRegionType(impression.regionId)) }}·{{ impression.typeLabel }}
+                                {{ t(getRegionType(impression.regionId)) }}·{{ impression.typeLabel }}
                                 {{ impression.value > 0 ? `+${impression.value}` : impression.value }}
                             </span>
                         </div>
@@ -159,12 +162,12 @@ function getImprRoute(): string {
 
         <!-- 来源链接 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SOURCE" :title="$t('db-impr-detail.source_link')" />
+            <SectionHeader no-animate compact kicker="SOURCE" :title="t('db-impr-detail.source_link')" />
             <SRouterLink
                 :to="getSourceRoute()"
                 class="break-all text-sm font-medium text-primary transition-colors duration-150 hover:text-primary/80"
             >
-                {{ $t(props.entry.sourceName) }}
+                {{ t(props.entry.sourceName) }}
             </SRouterLink>
         </section>
     </div>

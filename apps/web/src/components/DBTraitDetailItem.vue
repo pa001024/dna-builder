@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { LeveledChar } from "@/data"
 import { charMap } from "@/data/d"
 import { type CharTraitEntry, getCharTraitIconUrl, getCharTraitStyle } from "@/utils/char-trait"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     trait: CharTraitEntry
@@ -69,7 +72,7 @@ const ownerRows = computed(() =>
                     </p>
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <h2 class="truncate text-xl leading-tight font-bold tracking-tight text-base-content sm:text-2xl">
-                            {{ $t(trait.name) }}
+                            {{ t(trait.name) }}
                         </h2>
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-1.5">
@@ -81,7 +84,7 @@ const ownerRows = computed(() =>
                         <span
                             class="inline-flex items-center gap-1 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875em] font-semibold text-primary"
                         >
-                            {{ $t("db-trait-detail.owner_count", { count: trait.owners.length }) }}
+                            {{ t("db-trait-detail.owner_count", { count: trait.owners.length }) }}
                         </span>
                     </div>
                 </div>
@@ -90,13 +93,13 @@ const ownerRows = computed(() =>
 
         <!-- 特质说明 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('db-trait-detail.description')" />
-            <p class="text-sm leading-relaxed text-base-content/85">{{ $t(trait.desc) }}</p>
+            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('db-trait-detail.description')" />
+            <p class="text-sm leading-relaxed text-base-content/85">{{ t(trait.desc) }}</p>
         </section>
 
         <!-- 所属角色（反向查询） -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="OWNERS" :title="$t('db-trait-detail.owners')" />
+            <SectionHeader no-animate compact kicker="OWNERS" :title="t('db-trait-detail.owners')" />
             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
                 <SRouterLink
                     v-for="owner in ownerRows"
@@ -108,13 +111,13 @@ const ownerRows = computed(() =>
                     <div class="size-12 shrink-0 overflow-hidden rounded-xs bg-linear-15" :class="getRarityGradientClass(5)">
                         <img
                             :src="LeveledChar.url(owner.icon)"
-                            :alt="$t(owner.displayName)"
+                            :alt="t(owner.displayName)"
                             class="h-full w-full object-cover object-top"
                         />
                     </div>
                     <div class="min-w-0 flex-1">
                         <div class="truncate text-sm font-semibold transition-colors duration-150 group-hover:text-primary">
-                            {{ $t(owner.displayName) }}
+                            {{ t(owner.displayName) }}
                         </div>
                         <div class="mt-1 flex flex-wrap items-center gap-1">
                             <span

@@ -374,23 +374,23 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                             :to="`/db/pet/${pet.id}`"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(pet.名称) }}
+                            {{ t(pet.名称) }}
                         </SRouterLink>
                         <CopyID :id="pet.id" />
                         <span
                             class="ml-auto shrink-0 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] tracking-wide text-base-content/55"
                         >
-                            {{ $t(getPetTypeName(pet.类型)) }}
+                            {{ t(getPetTypeName(pet.类型)) }}
                         </span>
                     </div>
                     <!-- 元信息行：最大等级 / 捕获经验 / 当前经验 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
-                        <span>{{ $t("pet_detail.max_level") }}: {{ pet.最大等级 }}</span>
+                        <span>{{ t("pet_detail.max_level") }}: {{ pet.最大等级 }}</span>
                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                        <span>{{ $t("pet_detail.capture_exp") }}: {{ pet.捕获经验 }}</span>
+                        <span>{{ t("pet_detail.capture_exp") }}: {{ pet.捕获经验 }}</span>
                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                         <span>
-                            {{ $t("pet_detail.exp") }}:
+                            {{ t("pet_detail.exp") }}:
                             <b class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ displayedExperience }}</b>
                         </span>
                     </div>
@@ -400,7 +400,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
 
         <!-- 描述 -->
         <section v-if="pet.描述" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="PROFILE" :title="$t('pet_detail.description')" />
+            <SectionHeader no-animate compact kicker="PROFILE" :title="t('pet_detail.description')" />
             <div
                 class="mt-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-relaxed whitespace-pre-line text-base-content/85"
             >
@@ -413,7 +413,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
             v-if="pet.异化 && pet.异化 !== pet.id"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="VARIANT" :title="$t('pet_detail.alternative_form')" />
+            <SectionHeader no-animate compact kicker="VARIANT" :title="t('pet_detail.alternative_form')" />
             <div class="mt-2 flex items-center gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                 <img
                     :src="getPrmIconUrl(pet.异化)"
@@ -424,20 +424,20 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                     :to="`/db/pet/${pet.异化}`"
                     class="truncate text-sm font-medium transition-colors duration-150 hover:text-primary"
                 >
-                    {{ $t(getPrmName(pet.异化)) }}
+                    {{ t(getPrmName(pet.异化)) }}
                 </SRouterLink>
             </div>
         </section>
 
         <!-- 等级调整 -->
         <section v-if="pet.最大等级 > 1" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LEVEL" :title="$t('等级调整')" />
+            <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')" />
             <LevelSlider v-model="currentLevel" :max="5" :step="1" />
         </section>
 
         <!-- 主动技能 -->
         <section v-if="leveledPet.主动" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ACTIVE" :title="$t('pet_detail.active_skill')">
+            <SectionHeader no-animate compact kicker="ACTIVE" :title="t('pet_detail.active_skill')">
                 <template #trailing>
                     <span class="font-mono text-[0.6875em] tabular-nums text-base-content/45">CD: {{ leveledPet.主动.cd }}</span>
                 </template>
@@ -451,7 +451,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
 
         <!-- 被动技能 -->
         <section v-if="leveledPet.被动" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="PASSIVE" :title="$t('pet_detail.passive_skill')" />
+            <SectionHeader no-animate compact kicker="PASSIVE" :title="t('pet_detail.passive_skill')" />
             <div
                 class="mt-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-relaxed whitespace-pre-wrap text-base-content/85"
             >
@@ -461,7 +461,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
 
         <!-- 出现区域 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SPAWN" :title="$t('pet_detail.spawn_area')" />
+            <SectionHeader no-animate compact kicker="SPAWN" :title="t('pet_detail.spawn_area')" />
             <div v-if="petSpawnLocations.length" class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(500px,1fr))] gap-2">
                 <div
                     v-for="location in petSpawnLocations"
@@ -475,7 +475,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                         </div>
                         <div class="flex-1"></div>
                         <span class="text-[0.6875em] tabular-nums text-base-content/50">
-                            {{ $t("pet_detail.spot_count") }}: {{ location.spotCount }} | {{ $t("pet_detail.refresh_count") }}:
+                            {{ t("pet_detail.spot_count") }}: {{ location.spotCount }} | {{ t("pet_detail.refresh_count") }}:
                             {{ location.refreshCount }}
                         </span>
                     </div>
@@ -494,18 +494,18 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                                 },
                             }"
                         >
-                            {{ $t("pet_detail.rc_label") }} {{ rcWeight.rcId }}: {{ rcWeight.petWeight }}/{{ rcWeight.totalWeight }}
+                            {{ t("pet_detail.rc_label") }} {{ rcWeight.rcId }}: {{ rcWeight.petWeight }}/{{ rcWeight.totalWeight }}
                             ({{ formatPercent(rcWeight.ratio) }})
                         </SRouterLink>
                     </div>
                 </div>
             </div>
-            <div v-else class="mt-2 text-sm text-base-content/70">{{ $t("pet_detail.no_spawn") }}</div>
+            <div v-else class="mt-2 text-sm text-base-content/70">{{ t("pet_detail.no_spawn") }}</div>
         </section>
 
         <!-- 商店购买 -->
         <section v-if="petShopSources.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SHOP" :title="$t('pet_detail.shop_purchase')" />
+            <SectionHeader no-animate compact kicker="SHOP" :title="t('pet_detail.shop_purchase')" />
             <div class="mt-2 space-y-2">
                 <div
                     v-for="source in petShopSources"
@@ -566,17 +566,17 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
 
         <!-- 魔灵潜质来源 -->
         <section v-if="pet.类型 === 2" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ENTRY" :title="$t('魔灵潜质')" />
+            <SectionHeader no-animate compact kicker="ENTRY" :title="t('魔灵潜质')" />
             <div v-if="petToEnteySources.length" class="mt-2 space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("pet_detail.group_by_weight") }}</span>
+                    <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("pet_detail.group_by_weight") }}</span>
                     <input v-model="groupPetSourcesByWeight" type="checkbox" class="toggle toggle-primary toggle-sm" />
                 </div>
 
                 <template v-if="groupPetSourcesByWeight">
                     <div v-for="group in groupedPetToEnteySources" :key="group.weight" class="space-y-1">
                         <div class="px-1 text-[0.6875em] tabular-nums text-base-content/45">
-                            {{ formatWeight(group.weight) }} · {{ group.sources.length }} {{ $t("pet_detail.count_suffix") }}
+                            {{ formatWeight(group.weight) }} · {{ group.sources.length }} {{ t("pet_detail.count_suffix") }}
                         </div>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
                             <div
@@ -595,7 +595,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                                             :to="`/db/pet/${source.entryId}`"
                                             class="truncate text-sm font-medium transition-colors duration-150 hover:text-primary"
                                         >
-                                            {{ $t(source.entryName) }}
+                                            {{ t(source.entryName) }}
                                         </SRouterLink>
                                     </div>
                                 </div>
@@ -620,7 +620,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                                     :to="`/db/pet/${source.entryId}`"
                                     class="truncate text-sm font-medium transition-colors duration-150 hover:text-primary"
                                 >
-                                    {{ $t(source.entryName) }}
+                                    {{ t(source.entryName) }}
                                 </SRouterLink>
                             </div>
                             <span class="shrink-0 text-[0.6875em] text-base-content/55">{{
@@ -634,7 +634,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                     </div>
                 </template>
             </div>
-            <div v-else class="mt-2 text-sm text-base-content/70">{{ $t("pet_detail.no_pet_entry_sources") }}</div>
+            <div v-else class="mt-2 text-sm text-base-content/70">{{ t("pet_detail.no_pet_entry_sources") }}</div>
         </section>
     </div>
 </template>

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { LeveledSkill } from "@/data"
@@ -15,6 +16,8 @@ import { getRarityGradientClass } from "@/utils/rarity-utils"
 import { collectModCharBreakthroughSources, collectModPackSources, collectModQuestSources, collectModShopSources, collectModWalnutSources } from "@/utils/resource-source"
 import { getModDropInfo } from "@/utils/reward-utils"
 import type { ShopSourceInfo } from "@/utils/weapon-source"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     mod: Mod
@@ -267,7 +270,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
             <div class="relative flex items-start gap-3.5">
                 <img
                     :src="leveledMod.url"
-                    :alt="$t('common.mod_icon')"
+                    :alt="t('common.mod_icon')"
                     class="size-20 shrink-0 overflow-hidden rounded-xs bg-linear-15 object-cover sm:size-24"
                     :class="getRarityGradientClass(mod.品质)"
                 />
@@ -297,14 +300,14 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
 
                     <!-- 元信息行：类型 / 属性 / 限定 / 版本 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
-                        <span>{{ $t(leveledMod.类型) }}</span>
+                        <span>{{ t(leveledMod.类型) }}</span>
                         <template v-if="leveledMod.属性">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                            <span>{{ $t(`${leveledMod.属性}属性`) }}</span>
+                            <span>{{ t(`${leveledMod.属性}属性`) }}</span>
                         </template>
                         <template v-if="leveledMod.限定">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                            <span>{{ $t(formatModLimit(leveledMod.限定)) }}</span>
+                            <span>{{ t(formatModLimit(leveledMod.限定)) }}</span>
                         </template>
                         <template v-if="mod.版本">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
@@ -317,7 +320,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
 
         <!-- 等级调整 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LEVEL" :title="$t('等级调整')" />
+            <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')" />
             <LevelSlider v-model="currentLevel" :step="1" :min="0" :max="leveledMod.maxLevel" />
         </section>
 
@@ -330,7 +333,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                         <span v-if="index !== 1">{{ part }}</span>
                         <span v-else>
                             <Icon class="mx-1 inline-block" :icon="`po-${part as 'A' | 'D' | 'V' | 'O'}`" />
-                            {{ $t("趋向") }}
+                            {{ t("趋向") }}
                         </span>
                     </template>
                 </span>
@@ -347,7 +350,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                     :key="key"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t(key) }}</span>
+                    <span class="text-xs text-base-content/60">{{ t(key) }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp(key, attr)
                     }}</span>
@@ -364,7 +367,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                     :key="key"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t(key) }}</span>
+                    <span class="text-xs text-base-content/60">{{ t(key) }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp(key, attr)
                     }}</span>
@@ -388,7 +391,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                         <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                             <div class="mb-2 flex flex-wrap items-center gap-2">
                                 <div class="text-sm font-medium">
-                                    {{ group.sourceSkill ? $t(group.sourceSkill.名称) : `ID: ${group.sourceSkillId}` }}
+                                    {{ group.sourceSkill ? t(group.sourceSkill.名称) : `ID: ${group.sourceSkillId}` }}
                                 </div>
                                 <CopyID :id="group.sourceSkillId" />
                             </div>
@@ -400,7 +403,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                         <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                             <div class="mb-2 flex flex-wrap items-center gap-2">
                                 <div class="text-sm font-medium">
-                                    {{ $t(group.replaceSkill.名称) }}
+                                    {{ t(group.replaceSkill.名称) }}
                                 </div>
                                 <CopyID :id="group.replaceSkillId" />
                             </div>

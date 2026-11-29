@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { regionMap } from "@/data/d"
@@ -7,6 +8,8 @@ import { DYN_QUEST_TYPE_ICON_MAP, formatDynQuestDemand, formatDynQuestLevelRange
 import { useSettingStore } from "@/store/setting"
 import { getRewardDetails } from "@/utils/reward-utils"
 import { replaceStoryPlaceholders, type StoryTextConfig } from "@/utils/story-text"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     quest: DynQuest
@@ -176,36 +179,36 @@ const questTypeIconUrl = computed(() => `/imgs/res/${DYN_QUEST_TYPE_ICON_MAP[pro
 
         <!-- 委托信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="INFO" :title="$t('db-dynquest-detail.quest_info')" />
+            <SectionHeader no-animate compact kicker="INFO" :title="t('db-dynquest-detail.quest_info')" />
             <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("common.area") }}</span>
-                    <span class="text-sm">{{ $t(getRegionInfo(quest.regionId).name) }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.area") }}</span>
+                    <span class="text-sm">{{ t(getRegionInfo(quest.regionId).name) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("common.sub_region") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.sub_region") }}</span>
                     <SubRegionLink :sub-region-id="quest.subRegionId" />
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("common.cooldown") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.cooldown") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ quest.cd }}m</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("common.player_count") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.player_count") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ quest.person }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("common.rarity") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.rarity") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ quest.rarity }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("common.weight") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.weight") }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ quest.weight }}</span>
                 </div>
                 <div
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 sm:col-span-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t("common.coordinate") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("common.coordinate") }}</span>
                     <MapPosLink
                         :sub-region-id="quest.subRegionId"
                         :point="quest.pos"
@@ -222,7 +225,7 @@ const questTypeIconUrl = computed(() => `/imgs/res/${DYN_QUEST_TYPE_ICON_MAP[pro
                 no-animate
                 compact
                 kicker="LEVELS"
-                :title="$t('db-dynquest-detail.level_tiers')"
+                :title="t('db-dynquest-detail.level_tiers')"
                 :count="questLevelGroups.length"
             />
             <AniTabs v-model="activeQuestLevelGroupKey" :tabs="questLevelGroupTabs" />
@@ -248,7 +251,7 @@ const questTypeIconUrl = computed(() => `/imgs/res/${DYN_QUEST_TYPE_ICON_MAP[pro
 
         <!-- 剧情节点 -->
         <section v-if="questNodes.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="NODES" :title="$t('db-dynquest-detail.story_nodes')" :count="questNodes.length" />
+            <SectionHeader no-animate compact kicker="NODES" :title="t('db-dynquest-detail.story_nodes')" :count="questNodes.length" />
             <DBQuestStoryNodes :quest-id="quest.id" :nodes="questNodes" :start-ids="quest.startIds" />
         </section>
     </div>

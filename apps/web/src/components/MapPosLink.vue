@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { RouteLocationRaw } from "vue-router"
 import { regionMap, subRegionMap } from "@/data/d"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     subRegionId: number
@@ -54,6 +57,6 @@ const displayPointText = computed(() => {
         <span class="text-right wrap-break-word">
             <slot>{{ displayPointText }}</slot>
         </span>
-        <SRouterLink v-if="mapLocalLink" :to="mapLocalLink" class="link link-primary"> {{ $t("map-pos-link.jump") }} </SRouterLink>
+        <SRouterLink v-if="mapLocalLink" :to="mapLocalLink" class="link link-primary"> {{ t("map-pos-link.jump") }} </SRouterLink>
     </span>
 </template>

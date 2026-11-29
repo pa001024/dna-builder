@@ -76,8 +76,8 @@ describe("库存卡：hover / 焦点浮层（与槽位同范式）", () => {
     it("无文字操作列与行头摘要（CopyID / 孔位计数移入悬浮预览或角标）", () => {
         expect(source).not.toContain("data-gear-stock-copy-id")
         expect(source).not.toContain("data-gear-stock-socket-state")
-        expect(source).not.toContain('{{ $t("transcend-build.gear_stock_edit") }}')
-        expect(source).not.toContain('{{ $t("transcend-build.gear_stock_delete") }}')
+        expect(source).not.toContain('{{ t("transcend-build.gear_stock_edit") }}')
+        expect(source).not.toContain('{{ t("transcend-build.gear_stock_delete") }}')
         expect(source).not.toContain("w-40")
     })
 })
@@ -315,9 +315,9 @@ describe("U106：T/A/F 数值行与孔位右下标", () => {
     })
 
     it("详情卡保持原文字格式：强度 / 未记录强度 / 精锻文字 / CopyID / 孔位计数都不动，不出现缩写 token", () => {
-        expect(itemTemplate).toContain('$t("transcend-build.gear_strength")')
+        expect(itemTemplate).toContain('t("transcend-build.gear_strength")')
         expect(itemTemplate).toContain("gear_strength_unset")
-        expect(itemTemplate).toContain('{{ $t("transcend-build.gear_masterwork_level"')
+        expect(itemTemplate).toContain('{{ t("transcend-build.gear_masterwork_level"')
         expect(itemTemplate).toContain("data-gear-socket-state")
         expect(itemTemplate).toContain("showCopyId")
         expect(itemTemplate).not.toContain("T{{ item.equipBaseScore }}")

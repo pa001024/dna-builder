@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DNAAPI, DNARoleEntity } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref } from "vue"
 import { utils, writeFile } from "xlsx"
 import { abyssUsageBaseQuery } from "@/api/combined"
@@ -30,6 +31,8 @@ import {
 } from "@/utils/abyss-upload"
 import { ABYSS_DUNGEON_ELEMENT_KEYS, getAbyssDungeonGroup } from "@/utils/dungeon-utils"
 import { formatTimeRange } from "@/utils/time"
+
+const { t } = useTranslation()
 
 type LineupSlot = {
     kind: "char" | "weapon" | "pet"
@@ -898,7 +901,7 @@ onMounted(async () => {
                             <h1
                                 class="flex flex-wrap items-center gap-2 font-orbitron text-xl leading-none font-bold tracking-tight sm:text-2xl"
                             >
-                                <span>{{ $t("沉浸式戏剧") }}</span>
+                                <span>{{ t("沉浸式戏剧") }}</span>
                                 <span class="inline-flex items-center gap-1">
                                     <img
                                         v-for="key in seasonDungeonElementKeys"
@@ -945,16 +948,16 @@ onMounted(async () => {
                             >
                                 <span v-if="exporting" class="loading loading-spinner loading-xs"></span>
                                 <Icon v-else icon="ri:file-excel-2-line" />
-                                {{ $t("common.export") }}
+                                {{ t("common.export") }}
                             </button>
                             <button class="btn btn-primary btn-sm rounded-xs" :disabled="abyssUploading" @click="uploadAbyssUsage">
                                 <span v-if="abyssUploading" class="loading loading-spinner loading-xs"></span>
                                 <Icon v-else icon="ri:upload-2-line" />
-                                {{ $t("common.upload") }}
+                                {{ t("common.upload") }}
                             </button>
                             <button class="btn btn-ghost btn-sm rounded-xs" :disabled="loading" @click="loadStats">
                                 <Icon icon="ri:refresh-line" class="size-4" />
-                                <span>{{ $t("common.refresh") }}</span>
+                                <span>{{ t("common.refresh") }}</span>
                             </button>
                         </div>
                     </div>
@@ -966,7 +969,7 @@ onMounted(async () => {
 
                 <!-- 角色使用率：外层区块卡 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
-                    <SectionHeader kicker="ROLE USAGE" :title="$t('abyss-usage.char_usage_rate')" :count="lineupTotal" />
+                    <SectionHeader kicker="ROLE USAGE" :title="t('abyss-usage.char_usage_rate')" :count="lineupTotal" />
                     <p class="mb-3 text-xs leading-relaxed text-base-content/50">
                         本页面全部数据分析自 {{ lineupTotal }} 名玩家。使用率=上场该角色玩家数÷持有该角色玩家数
                     </p>
@@ -1010,8 +1013,8 @@ onMounted(async () => {
                 <div class="grid gap-4 lg:grid-cols-2">
                     <!-- 最常用阵容：外层区块卡 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
-                        <SectionHeader kicker="TOP LINEUPS" :title="$t('abyss-usage.most_used_team')" />
-                        <p class="mb-3 text-xs text-base-content/50">{{ $t("abyss-usage.top_deploy_team") }}</p>
+                        <SectionHeader kicker="TOP LINEUPS" :title="t('abyss-usage.most_used_team')" />
+                        <p class="mb-3 text-xs text-base-content/50">{{ t("abyss-usage.top_deploy_team") }}</p>
                         <div class="space-y-3">
                             <div
                                 v-for="item in lineupStats.slice(0, 6)"
@@ -1052,13 +1055,13 @@ onMounted(async () => {
 
                     <!-- 配队助手：外层区块卡 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
-                        <SectionHeader kicker="TEAM ASSISTANT" :title="$t('abyss-usage.team_builder')" />
-                        <p class="mb-3 text-xs text-base-content/50">{{ $t("abyss-usage.query_char_teams") }}</p>
+                        <SectionHeader kicker="TEAM ASSISTANT" :title="t('abyss-usage.team_builder')" />
+                        <p class="mb-3 text-xs text-base-content/50">{{ t("abyss-usage.query_char_teams") }}</p>
                         <div class="mb-3 flex items-center gap-2">
                             <Select
                                 class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :model-value="selectedAssistantCharId ?? undefined"
-                                :placeholder="$t('abyss-usage.select_char')"
+                                :placeholder="t('abyss-usage.select_char')"
                                 @update:model-value="handleAssistantCharChange"
                             >
                                 <SelectItem v-for="item in lineupCharOptions" :key="item.charId" :value="item.charId">
@@ -1066,7 +1069,7 @@ onMounted(async () => {
                                 </SelectItem>
                             </Select>
                             <label class="label cursor-pointer gap-2 rounded-xs px-3 py-2">
-                                <span class="whitespace-nowrap text-sm">{{ $t("abyss-usage.main_control_only") }}</span>
+                                <span class="whitespace-nowrap text-sm">{{ t("abyss-usage.main_control_only") }}</span>
                                 <input
                                     type="checkbox"
                                     class="toggle toggle-primary toggle-sm"
@@ -1115,7 +1118,7 @@ onMounted(async () => {
                             v-else
                             class="rounded-xs border border-dashed border-base-content/15 py-6 text-center text-sm text-base-content/45"
                         >
-                            {{ $t("abyss-usage.no_result") }}
+                            {{ t("abyss-usage.no_result") }}
                         </div>
                     </section>
                 </div>
@@ -1163,7 +1166,7 @@ onMounted(async () => {
 
                 <!-- 历练等级分布：外层区块卡 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
-                    <SectionHeader kicker="LEVEL DIST" :title="$t('abyss-usage.level_distribution')">
+                    <SectionHeader kicker="LEVEL DIST" :title="t('abyss-usage.level_distribution')">
                         <template #trailing>
                             <span class="shrink-0 text-[0.6875em] text-base-content/50 tabular-nums">
                                 {{ levelRangeLabel }}
@@ -1193,7 +1196,7 @@ onMounted(async () => {
                         v-else
                         class="rounded-xs border border-dashed border-base-content/15 py-6 text-center text-sm text-base-content/45"
                     >
-                        {{ $t("abyss-usage.no_result") }}
+                        {{ t("abyss-usage.no_result") }}
                     </div>
                 </section>
 

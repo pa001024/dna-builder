@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref } from "vue"
 import { useRouter } from "vue-router"
 import { type Build, recommendedBuildsQuery } from "@/api/graphql"
 import { charData, LeveledChar } from "@/data"
 import { formatRelativeTime } from "@/utils/time"
+
+const { t } = useTranslation()
 
 const router = useRouter()
 
@@ -65,7 +68,7 @@ onMounted(fetchRecentBuilds)
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"
         >
             <Icon icon="ri:hammer-line" class="h-7 w-7 opacity-50" />
-            <span class="text-sm">{{ $t("home.recentBuildsEmpty") }}</span>
+            <span class="text-sm">{{ t("home.recentBuildsEmpty") }}</span>
         </div>
 
         <!-- 构筑卡片列表 -->

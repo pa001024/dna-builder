@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { completeTodoMutation, createTodoMutation, deleteTodoMutation, todosQuery, updateTodoMutation } from "@/api/graphql"
 import { useUIStore } from "@/store/ui"
 import { useUserStore } from "@/store/user"
 import { copyText } from "@/util"
 import { formatDateTime } from "@/utils/time"
+
+const { t } = useTranslation()
 
 const userStore = useUserStore()
 const ui = useUIStore()
@@ -355,9 +357,9 @@ onBeforeUnmount(() => {
         <!-- 周常 TODO -->
         <div class="mb-5">
             <div class="mb-2.5 flex items-center gap-2">
-                <span class="text-sm font-semibold text-base-content">{{ $t("todo.weekly") }}</span>
+                <span class="text-sm font-semibold text-base-content">{{ t("todo.weekly") }}</span>
                 <span class="rounded-xs border border-primary/40 px-1.5 py-0.5 text-[0.625em] font-medium text-primary">
-                    {{ $t("todo.weeklyHint") }}
+                    {{ t("todo.weeklyHint") }}
                 </span>
             </div>
             <div class="space-y-1.5">
@@ -380,7 +382,7 @@ onBeforeUnmount(() => {
                         <Icon v-if="isWeeklyDone(item.id)" icon="radix-icons:check" class="h-3.5 w-3.5" />
                     </span>
                     <span class="flex-1 text-sm text-base-content" :class="{ 'line-through': isWeeklyDone(item.id) }">
-                        {{ $t(item.titleKey) }}
+                        {{ t(item.titleKey) }}
                     </span>
                 </button>
             </div>
@@ -391,12 +393,12 @@ onBeforeUnmount(() => {
         <!-- 工具栏：隐藏已完成 + 新建 -->
         <div class="mb-4 flex items-center justify-between gap-2">
             <label class="flex cursor-pointer items-center gap-2 py-0">
-                <span class="text-xs text-base-content/60">{{ $t("todo.hideCompleted") }}</span>
+                <span class="text-xs text-base-content/60">{{ t("todo.hideCompleted") }}</span>
                 <input v-model="hideCompleted" type="checkbox" class="toggle toggle-sm toggle-primary rounded-xs" />
             </label>
             <button class="btn btn-sm btn-primary rounded-xs" @click="openCreateDialog">
                 <Icon icon="ri:add-line" class="h-4 w-4" />
-                <span>{{ $t("todo.create") }}</span>
+                <span>{{ t("todo.create") }}</span>
             </button>
         </div>
 
@@ -409,7 +411,7 @@ onBeforeUnmount(() => {
         <div v-else class="space-y-2">
             <!-- 用户待办事项 -->
             <div v-if="userTodos.length > 0" class="mb-4">
-                <h4 class="mb-2 px-2 text-sm font-medium text-base-content/80">{{ $t("todo.personal") }}</h4>
+                <h4 class="mb-2 px-2 text-sm font-medium text-base-content/80">{{ t("todo.personal") }}</h4>
                 <div class="space-y-2">
                     <div
                         v-for="todo in userTodos"
@@ -423,9 +425,9 @@ onBeforeUnmount(() => {
                                     {{ todo.description }}
                                 </div>
                                 <div v-if="todo.startTime || todo.endTime" class="text-[0.6875em] text-base-content/50">
-                                    <span v-if="todo.startTime">{{ $t("todo.start") }}: {{ formatTime(todo.startTime) }}</span>
+                                    <span v-if="todo.startTime">{{ t("todo.start") }}: {{ formatTime(todo.startTime) }}</span>
                                     <span v-if="todo.startTime && todo.endTime"> ~ </span>
-                                    <span v-if="todo.endTime">{{ $t("todo.end") }}: {{ formatTime(todo.endTime) }}</span>
+                                    <span v-if="todo.endTime">{{ t("todo.end") }}: {{ formatTime(todo.endTime) }}</span>
                                 </div>
                             </div>
                             <div class="flex gap-1">
@@ -443,7 +445,7 @@ onBeforeUnmount(() => {
 
             <!-- 系统待办事项 -->
             <div v-if="filteredSystemTodos.length > 0">
-                <h4 class="mb-2 px-2 text-sm font-medium text-base-content/80">{{ $t("todo.system") }}</h4>
+                <h4 class="mb-2 px-2 text-sm font-medium text-base-content/80">{{ t("todo.system") }}</h4>
                 <div class="space-y-2">
                     <div
                         v-for="todo in filteredSystemTodos"
@@ -479,9 +481,9 @@ onBeforeUnmount(() => {
                                         {{ todo.description }}
                                     </div>
                                     <div v-if="todo.startTime || todo.endTime" class="text-[0.6875em] text-base-content/50">
-                                        <span v-if="todo.startTime">{{ $t("todo.start") }}: {{ formatTime(todo.startTime) }}</span>
+                                        <span v-if="todo.startTime">{{ t("todo.start") }}: {{ formatTime(todo.startTime) }}</span>
                                         <span v-if="todo.startTime && todo.endTime"> ~ </span>
-                                        <span v-if="todo.endTime">{{ $t("todo.end") }}: {{ formatTime(todo.endTime) }}</span>
+                                        <span v-if="todo.endTime">{{ t("todo.end") }}: {{ formatTime(todo.endTime) }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -492,38 +494,38 @@ onBeforeUnmount(() => {
 
             <!-- 空状态 -->
             <div v-if="visibleTodosCount === 0" class="text-base-content/50 text-center text-sm">
-                <p>{{ $t("todo.empty") }}</p>
+                <p>{{ t("todo.empty") }}</p>
             </div>
         </div>
 
         <!-- 创建待办事项对话框 -->
-        <Dialog v-model:open="createDialogOpen" :title="$t('todo.createDialogTitle')">
+        <Dialog v-model:open="createDialogOpen" :title="t('todo.createDialogTitle')">
             <template #content>
                 <div class="space-y-4 py-4">
                     <div class="space-y-2">
                         <label class="text-sm font-medium text-base-content"
-                            >{{ $t("todo.formTitle") }} <span class="text-error">*</span></label
+                            >{{ t("todo.formTitle") }} <span class="text-error">*</span></label
                         >
                         <input
                             v-model="createForm.title"
                             type="text"
-                            :placeholder="$t('todo.titlePlaceholder')"
+                            :placeholder="t('todo.titlePlaceholder')"
                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :disabled="formSubmitting"
                         />
                     </div>
                     <div class="space-y-2">
-                        <label class="text-sm font-medium text-base-content">{{ $t("todo.formDescription") }}</label>
+                        <label class="text-sm font-medium text-base-content">{{ t("todo.formDescription") }}</label>
                         <textarea
                             v-model="createForm.description"
-                            :placeholder="$t('todo.descriptionPlaceholder')"
+                            :placeholder="t('todo.descriptionPlaceholder')"
                             class="h-24 w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
                             :disabled="formSubmitting"
                         />
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-2">
-                            <label class="text-sm font-medium text-base-content">{{ $t("todo.start") }}</label>
+                            <label class="text-sm font-medium text-base-content">{{ t("todo.start") }}</label>
                             <input
                                 v-model="createForm.startTime"
                                 type="datetime-local"
@@ -532,7 +534,7 @@ onBeforeUnmount(() => {
                             />
                         </div>
                         <div class="space-y-2">
-                            <label class="text-sm font-medium text-base-content">{{ $t("todo.end") }}</label>
+                            <label class="text-sm font-medium text-base-content">{{ t("todo.end") }}</label>
                             <input
                                 v-model="createForm.endTime"
                                 type="datetime-local"
@@ -544,42 +546,42 @@ onBeforeUnmount(() => {
                 </div>
             </template>
             <template #actions>
-                <button class="btn" :disabled="formSubmitting" @click="closeCreateDialog">{{ $t("取消") }}</button>
+                <button class="btn" :disabled="formSubmitting" @click="closeCreateDialog">{{ t("取消") }}</button>
                 <button class="btn btn-primary" :disabled="formSubmitting" @click="submitCreate">
                     <span v-if="formSubmitting" class="loading loading-spinner loading-sm mr-2" />
-                    {{ $t("todo.save") }}
+                    {{ t("todo.save") }}
                 </button>
             </template>
         </Dialog>
 
         <!-- 编辑待办事项对话框 -->
-        <Dialog v-model:open="editDialogOpen" :title="$t('todo.editDialogTitle')">
+        <Dialog v-model:open="editDialogOpen" :title="t('todo.editDialogTitle')">
             <template #content>
                 <div class="space-y-4 py-4">
                     <div class="space-y-2">
                         <label class="text-sm font-medium text-base-content"
-                            >{{ $t("todo.formTitle") }} <span class="text-error">*</span></label
+                            >{{ t("todo.formTitle") }} <span class="text-error">*</span></label
                         >
                         <input
                             v-model="editForm.title"
                             type="text"
-                            :placeholder="$t('todo.titlePlaceholder')"
+                            :placeholder="t('todo.titlePlaceholder')"
                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :disabled="formSubmitting"
                         />
                     </div>
                     <div class="space-y-2">
-                        <label class="text-sm font-medium text-base-content">{{ $t("todo.formDescription") }}</label>
+                        <label class="text-sm font-medium text-base-content">{{ t("todo.formDescription") }}</label>
                         <textarea
                             v-model="editForm.description"
-                            :placeholder="$t('todo.descriptionPlaceholder')"
+                            :placeholder="t('todo.descriptionPlaceholder')"
                             class="h-24 w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none py-1"
                             :disabled="formSubmitting"
                         />
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-2">
-                            <label class="text-sm font-medium text-base-content">{{ $t("todo.start") }}</label>
+                            <label class="text-sm font-medium text-base-content">{{ t("todo.start") }}</label>
                             <input
                                 v-model="editForm.startTime"
                                 type="datetime-local"
@@ -588,7 +590,7 @@ onBeforeUnmount(() => {
                             />
                         </div>
                         <div class="space-y-2">
-                            <label class="text-sm font-medium text-base-content">{{ $t("todo.end") }}</label>
+                            <label class="text-sm font-medium text-base-content">{{ t("todo.end") }}</label>
                             <input
                                 v-model="editForm.endTime"
                                 type="datetime-local"
@@ -600,10 +602,10 @@ onBeforeUnmount(() => {
                 </div>
             </template>
             <template #actions>
-                <button class="btn" :disabled="formSubmitting" @click="closeEditDialog">{{ $t("取消") }}</button>
+                <button class="btn" :disabled="formSubmitting" @click="closeEditDialog">{{ t("取消") }}</button>
                 <button class="btn btn-primary" :disabled="formSubmitting" @click="submitEdit">
                     <span v-if="formSubmitting" class="loading loading-spinner loading-sm mr-2" />
-                    {{ $t("todo.save") }}
+                    {{ t("todo.save") }}
                 </button>
             </template>
         </Dialog>

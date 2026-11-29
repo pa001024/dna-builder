@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { parse, stringify } from "js-ini"
 import { debounce } from "lodash-es"
 import { computed, onMounted, ref, watch } from "vue"
 import { openExplorer, readTextFile, writeTextFile } from "@/api/app"
 import { useGameStore } from "@/store/game"
 import { type ConfigOption, engineConfigCategories, gameUserSettingsConfigCategories } from "@/utils/game-config"
+
+const { t } = useTranslation()
 
 const game = useGameStore()
 ;(globalThis as any).__chapterCounter = 1
@@ -1027,14 +1030,14 @@ function openConfigDir() {
     <div class="flex flex-col gap-4">
         <!-- 配置文件路径显示 -->
         <div v-if="game.path" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm">
-            <div class="text-xs text-base-content/60">{{ $t('game-setting.config_dir') }}</div>
+            <div class="text-xs text-base-content/60">{{ t('game-setting.config_dir') }}</div>
             <div class="mt-1 break-all font-mono text-xs text-primary hover:underline cursor-pointer" @click="openConfigDir">{{ configDir }}</div>
         </div>
-        <div v-else class="rounded-xs border border-warning/30 bg-warning/10 p-2.5 text-sm text-warning">{{ $t('game-setting.configure_game_path_first') }}</div>
+        <div v-else class="rounded-xs border border-warning/30 bg-warning/10 p-2.5 text-sm text-warning">{{ t('game-setting.configure_game_path_first') }}</div>
 
         <!-- 预设配置 -->
         <div v-if="game.path" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="PRESET" :title="$t('game-setting.performance_preset')" />
+            <SectionHeader no-animate compact kicker="PRESET" :title="t('game-setting.performance_preset')" />
             <div class="flex flex-wrap gap-1.5">
                 <button
                     type="button"
@@ -1042,7 +1045,7 @@ function openConfigDir() {
                     :class="activePreset === 'none' ? 'btn-primary' : ''"
                     @click="resetToDefault"
                 >
-                    {{ $t('game-setting.preset_none') }}
+                    {{ t('game-setting.preset_none') }}
                 </button>
                 <button
                     type="button"
@@ -1050,7 +1053,7 @@ function openConfigDir() {
                     :class="activePreset === 'low' ? 'btn-primary' : ''"
                     @click="applyPreset('low')"
                 >
-                    {{ $t('game-setting.preset_very_low') }}
+                    {{ t('game-setting.preset_very_low') }}
                 </button>
                 <button
                     type="button"
@@ -1058,7 +1061,7 @@ function openConfigDir() {
                     :class="activePreset === 'medium' ? 'btn-primary' : ''"
                     @click="applyPreset('medium')"
                 >
-                    {{ $t('game-setting.preset_low') }}
+                    {{ t('game-setting.preset_low') }}
                 </button>
                 <button
                     type="button"
@@ -1066,7 +1069,7 @@ function openConfigDir() {
                     :class="activePreset === 'high' ? 'btn-primary' : ''"
                     @click="applyPreset('high')"
                 >
-                    {{ $t('game-setting.preset_medium') }}
+                    {{ t('game-setting.preset_medium') }}
                 </button>
                 <button
                     type="button"
@@ -1074,22 +1077,22 @@ function openConfigDir() {
                     :class="activePreset === 'ultra' ? 'btn-primary' : ''"
                     @click="applyPreset('ultra')"
                 >
-                    {{ $t('game-setting.preset_high') }}
+                    {{ t('game-setting.preset_high') }}
                 </button>
             </div>
         </div>
 
         <!-- 游戏设置（单独显示，不放在折叠框中） -->
         <div v-if="game.path" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="GAME" :title="$t('game-setting.game_settings')" />
+            <SectionHeader no-animate compact kicker="GAME" :title="t('game-setting.game_settings')" />
             <div v-if="gameSettingsCategory.description" class="mb-2 text-xs text-base-content/50">
                 {{ gameSettingsCategory.description }}
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 <!-- 分辨率设置 -->
                 <div class="flex flex-col gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 md:col-span-2">
-                    <div class="text-sm font-medium text-base-content/85">{{ $t('game-setting.resolution') }}</div>
-                    <div class="text-xs text-base-content/50">{{ $t('game-setting.window_resolution') }}</div>
+                    <div class="text-sm font-medium text-base-content/85">{{ t('game-setting.resolution') }}</div>
+                    <div class="text-xs text-base-content/50">{{ t('game-setting.window_resolution') }}</div>
                     <div class="mt-1 flex flex-wrap gap-1.5">
                         <button
                             v-for="res in commonResolutions"
@@ -1115,7 +1118,7 @@ function openConfigDir() {
                             "
                             @click="isCustomResolution = true"
                         >
-                            {{ $t('game-setting.custom') }}
+                            {{ t('game-setting.custom') }}
                         </button>
                     </div>
                     <!-- 自定义分辨率输入 -->
@@ -1124,21 +1127,21 @@ function openConfigDir() {
                             v-model.number="customResolution.width"
                             type="number"
                             class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                            :placeholder="$t('game-setting.width')"
+                            :placeholder="t('game-setting.width')"
                         />
                         <span class="text-base-content/50">x</span>
                         <input
                             v-model.number="customResolution.height"
                             type="number"
                             class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                            :placeholder="$t('game-setting.height')"
+                            :placeholder="t('game-setting.height')"
                         />
                         <button
                             type="button"
                             class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs bg-primary px-2.5 py-1 text-[0.6875em] font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
                             @click="applyCustomResolution"
                         >
-                            {{ $t('game-setting.apply') }}
+                            {{ t('game-setting.apply') }}
                         </button>
                     </div>
                 </div>
@@ -1152,7 +1155,7 @@ function openConfigDir() {
                     <!-- 标题和操作区 -->
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-sm font-medium text-base-content/85">{{ option.label }}</span>
-                        <button class="btn btn-ghost btn-xs text-base-content/50" :title="$t('game-setting.reset_to_default')" @click="resetOption(option)">
+                        <button class="btn btn-ghost btn-xs text-base-content/50" :title="t('game-setting.reset_to_default')" @click="resetOption(option)">
                             <Icon icon="ri:refresh-line" />
                         </button>
                     </div>
@@ -1230,7 +1233,7 @@ function openConfigDir() {
                                 />
                                 <span class="text-sm font-medium text-base-content/85">{{ option.label }}</span>
                             </div>
-                            <button class="btn btn-ghost btn-xs text-base-content/50" :title="$t('game-setting.reset_to_default')" @click="resetOption(option)">
+                            <button class="btn btn-ghost btn-xs text-base-content/50" :title="t('game-setting.reset_to_default')" @click="resetOption(option)">
                                 <Icon icon="ri:refresh-line" />
                             </button>
                         </div>

@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
 import { getCharTraitByName } from "@/utils/char-trait"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -21,7 +24,7 @@ const trait = computed(() => (traitName.value ? getCharTraitByName(traitName.val
         </ScrollSpyLayout>
 
         <div v-else class="flex-1 flex items-center justify-center">
-            <div class="text-base-content/70">{{ $t("db-trait-detail-view.not_found") }}</div>
+            <div class="text-base-content/70">{{ t("db-trait-detail-view.not_found") }}</div>
         </div>
     </div>
 </template>

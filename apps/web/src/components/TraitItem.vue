@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import type { CharBuild } from "@/data"
 import { getTraitProperties, type PetTrait } from "@/data/petTrait"
 import { format100r } from "@/util"
+
+const { t } = useTranslation()
 
 /**
  * 魔灵潜质槽位卡片——扁平行式布局（左图标 / 中名称与效果 / 右收益），交互与魔之楔槽位一致：
@@ -204,7 +207,7 @@ function handleMouseUp(event: MouseEvent) {
             v-if="trait"
             :link="`/db/pet?id=${trait.id}&tp=999`"
             :props="properties"
-            :title="trait.buffName ? `${$t(trait.name)} Lv.${trait.level}` : $t(trait.name)"
+            :title="trait.buffName ? `${t(trait.name)} Lv.${trait.level}` : t(trait.name)"
             :rarity="rarityQuality(trait.r)"
             :desc="trait.desc"
             :image="trait.url"
@@ -215,7 +218,7 @@ function handleMouseUp(event: MouseEvent) {
                 <img class="size-8 shrink-0 rounded-xs object-cover" :src="trait.url" :alt="trait.name" />
                 <div class="flex min-w-0 flex-col">
                     <div class="flex items-center gap-1">
-                        <span class="truncate text-sm leading-tight font-semibold text-base-content/85">{{ $t(trait.name) }}</span>
+                        <span class="truncate text-sm leading-tight font-semibold text-base-content/85">{{ t(trait.name) }}</span>
                         <span v-if="trait.buffName" class="shrink-0 text-[0.625em] tabular-nums text-base-content/45">
                             Lv.{{ trait.level }}
                         </span>
@@ -230,7 +233,7 @@ function handleMouseUp(event: MouseEvent) {
             <span class="grid size-8 shrink-0 place-items-center rounded-xs border border-dashed border-base-content/25">
                 <Icon icon="ri:add-line" class="size-4" />
             </span>
-            <span class="truncate text-xs">{{ $t("char-build.traits_empty_slot") }}</span>
+            <span class="truncate text-xs">{{ t("char-build.traits_empty_slot") }}</span>
         </div>
 
         <!-- 收益：与魔之楔槽位一致，靠右对齐 -->
@@ -243,7 +246,7 @@ function handleMouseUp(event: MouseEvent) {
             v-if="trait && !noremove"
             type="button"
             class="group/rm relative size-6 shrink-0 cursor-pointer rounded-xs text-base-content/35 transition-colors duration-150 hover:text-red-500"
-            :title="$t('common.delete')"
+            :title="t('common.delete')"
             @click.stop="emit('removeTrait')"
         >
             <Icon icon="ri:close-line" class="absolute inset-0 m-auto size-4 group-hover/rm:text-red-500" />

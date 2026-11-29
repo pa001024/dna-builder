@@ -336,7 +336,7 @@ watch(tab, value => {
                         </button>
                     </template>
                 </SectionHeader>
-                <p class="mb-3 text-xs leading-relaxed text-base-content/60">{{ $t("char-build.assist_import_hint") }}</p>
+                <p class="mb-3 text-xs leading-relaxed text-base-content/60">{{ t("char-build.assist_import_hint") }}</p>
 
                 <div class="tabs tabs-box bg-transparent" data-assist-import-tabs>
                     <button
@@ -348,7 +348,7 @@ watch(tab, value => {
                         :data-assist-import-tab="item.key"
                         @click="tab = item.key"
                     >
-                        {{ $t(item.labelKey) }}
+                        {{ t(item.labelKey) }}
                     </button>
                 </div>
 
@@ -368,11 +368,11 @@ watch(tab, value => {
                             <span class="text-[0.6875em] text-base-content/45">{{ countsText(choice.settings) }}</span>
                         </button>
                     </div>
-                    <p v-else class="py-4 text-center text-sm text-base-content/45">{{ $t("char-build.assist_import_empty_local") }}</p>
+                    <p v-else class="py-4 text-center text-sm text-base-content/45">{{ t("char-build.assist_import_empty_local") }}</p>
                 </template>
 
                 <template v-else-if="tab === 'share'">
-                    <p v-if="shareLoading" class="py-4 text-sm text-base-content/60">{{ $t("char-build.team_build_loading") }}</p>
+                    <p v-if="shareLoading" class="py-4 text-sm text-base-content/60">{{ t("char-build.team_build_loading") }}</p>
                     <p v-else-if="shareError" class="py-4 text-center text-sm text-error">{{ shareError }}</p>
                     <template v-else-if="shareChoices.length">
                         <div class="mt-3 flex max-h-[32vh] flex-col gap-1.5 overflow-y-auto pr-1">
@@ -390,7 +390,7 @@ watch(tab, value => {
                                     v-if="build.linked"
                                     class="shrink-0 rounded-xs border border-primary/40 px-1 text-[0.625em] leading-4 text-primary/85"
                                 >
-                                    {{ $t("char-build.assist_import_linked") }}
+                                    {{ t("char-build.assist_import_linked") }}
                                 </span>
                                 <span v-if="build.author" class="ml-auto shrink-0 text-xs text-base-content/50">{{ build.author }}</span>
                             </button>
@@ -400,17 +400,17 @@ watch(tab, value => {
                             class="mt-3 flex flex-col gap-1.5 rounded-xs border border-base-content/12 bg-base-content/5 px-2.5 py-2"
                         >
                             <div class="flex items-baseline gap-2">
-                                <span class="shrink-0 text-xs font-semibold text-base-content/70">{{ $t("common.description") }}</span>
+                                <span class="shrink-0 text-xs font-semibold text-base-content/70">{{ t("common.description") }}</span>
                                 <span class="min-w-0 truncate text-[0.6875em] text-base-content/50">{{ shareSelectedDetail.title }}</span>
                             </div>
                             <p class="max-h-24 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap wrap-break-word text-base-content/75">
-                                {{ shareSelectedDetail.desc || $t("char-build.team_build_desc_empty") }}
+                                {{ shareSelectedDetail.desc || t("char-build.team_build_desc_empty") }}
                             </p>
                         </div>
-                        <p v-if="shareDetailLoading" class="mt-2 text-xs text-base-content/60">{{ $t("char-build.team_build_loading") }}</p>
+                        <p v-if="shareDetailLoading" class="mt-2 text-xs text-base-content/60">{{ t("char-build.team_build_loading") }}</p>
                         <p v-else-if="shareDetailError" class="mt-2 text-xs text-error">{{ shareDetailError }}</p>
                     </template>
-                    <p v-else class="py-4 text-center text-sm text-base-content/45">{{ $t("char-build.assist_import_empty_share") }}</p>
+                    <p v-else class="py-4 text-center text-sm text-base-content/45">{{ t("char-build.assist_import_empty_share") }}</p>
                 </template>
 
                 <template v-else>
@@ -419,12 +419,12 @@ watch(tab, value => {
                             v-model="jsonText"
                             class="textarea textarea-bordered h-40 w-full font-mono text-xs leading-relaxed"
                             data-assist-import-json
-                            :placeholder="$t('char-build.assist_import_json_placeholder')"
+                            :placeholder="t('char-build.assist_import_json_placeholder')"
                         />
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" class="btn btn-sm btn-ghost" @click="pasteFromClipboard">
                                 <Icon icon="ri:clipboard-line" class="size-4" />
-                                {{ $t("char-build.assist_import_paste") }}
+                                {{ t("char-build.assist_import_paste") }}
                             </button>
                             <span v-if="pasteNotice" class="text-xs text-base-content/55">{{ pasteNotice }}</span>
                         </div>
@@ -436,16 +436,16 @@ watch(tab, value => {
                     <p v-if="preview.skillLine" class="truncate text-base-content/75">{{ preview.skillLine }}</p>
                     <p class="text-base-content/55">{{ preview.counts }}</p>
                     <p v-if="preview.fillWeapon" class="text-base-content/55">
-                        {{ $t("char-build.assist_import_weapon_filled", { name: preview.fillWeaponName }) }}
+                        {{ t("char-build.assist_import_weapon_filled", { name: preview.fillWeaponName }) }}
                     </p>
-                    <p v-if="preview.missingWeapon" class="text-warning/90">{{ $t("char-build.assist_import_no_weapon") }}</p>
-                    <p v-if="preview.baseNameFallback" class="text-warning/90">{{ $t("char-build.assist_import_basename_fallback") }}</p>
+                    <p v-if="preview.missingWeapon" class="text-warning/90">{{ t("char-build.assist_import_no_weapon") }}</p>
+                    <p v-if="preview.baseNameFallback" class="text-warning/90">{{ t("char-build.assist_import_basename_fallback") }}</p>
                 </div>
 
                 <div class="mt-3 flex items-center justify-end gap-2 border-t border-base-content/10 pt-3">
-                    <button type="button" class="btn btn-sm btn-ghost" @click="close">{{ $t("common.close") }}</button>
+                    <button type="button" class="btn btn-sm btn-ghost" @click="close">{{ t("common.close") }}</button>
                     <button type="button" class="btn btn-sm btn-primary" data-assist-import-confirm :disabled="!canConfirm" @click="confirmImport">
-                        {{ $t("common.confirm") }}
+                        {{ t("common.confirm") }}
                     </button>
                 </div>
             </div>

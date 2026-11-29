@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { getNodePorts } from "@/utils/nodeEditorPorts"
 import AttributeOutputList from "./AttributeOutputList.vue"
 import BaseNode from "./BaseNode.vue"
 import NodePortRow from "./NodePortRow.vue"
 import VectorResultTable from "./VectorResultTable.vue"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     id: string
@@ -28,7 +31,7 @@ const attrsOutput = computed(() => ports.value.outputs[0])
         </template>
         <div class="w-62.5 max-w-full space-y-1 text-[0.6875em]">
             <div v-if="data.error" class="text-[0.6875em] text-error">{{ data.error }}</div>
-            <div v-else-if="!attrs" class="text-[0.6875em] text-base-content/45">{{ $t("node-editor.attrCalc.waiting") }}</div>
+            <div v-else-if="!attrs" class="text-[0.6875em] text-base-content/45">{{ t("node-editor.attrCalc.waiting") }}</div>
             <AttributeOutputList
                 kind="char"
                 :values="attrs"

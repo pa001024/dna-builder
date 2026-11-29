@@ -1,5 +1,8 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+
+const { t } = useTranslation()
 
 /**
  * 移动端（竖排）下列表面板的默认占比：列表 : 详情 = 1 : 2。
@@ -330,12 +333,12 @@ function onGutterKeydown(event: KeyboardEvent): void {
             ref="gutterRef"
             role="separator"
             :aria-orientation="rowLayout ? 'vertical' : 'horizontal'"
-            :aria-label="$t('split-view.resize_hint')"
+            :aria-label="t('split-view.resize_hint')"
             :aria-valuemin="0"
             :aria-valuemax="100"
             :aria-valuenow="masterPercent"
             tabindex="0"
-            :title="$t('split-view.resize_tip')"
+            :title="t('split-view.resize_tip')"
             class="flex flex-none touch-none cursor-row-resize select-none items-center justify-center text-base-content/30 transition-colors duration-150 hover:bg-primary/10 hover:text-primary/70 focus-visible:bg-primary/15 active:bg-primary/20 border-y border-base-content/10 sm:cursor-col-resize sm:border-y-0 sm:border-x w-full h-5 sm:h-auto sm:w-5"
             @pointerdown="onGutterPointerDown"
             @keydown="onGutterKeydown"

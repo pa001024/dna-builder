@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { nextTick, onBeforeUnmount, ref, useAttrs } from "vue"
 import { swapCdnBase } from "@/utils/cdn"
+
+const { t } = useTranslation()
 
 defineOptions({
     inheritAttrs: false,
@@ -371,7 +374,7 @@ defineExpose({
                     class="fixed z-30 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/45 text-white shadow-2xl backdrop-blur-md transition hover:bg-white/12"
                     :style="{ left: `${controlMargin}px`, top: `${controlMargin}px` }"
                     @click="closePreview"
-                    :aria-label="$t('image-preview.close_preview')"
+                    :aria-label="t('image-preview.close_preview')"
                 >
                     <Icon icon="ri:close-line" class="text-lg" />
                 </button>
@@ -388,7 +391,7 @@ defineExpose({
                         type="button"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-white/12"
                         @click="zoomOut"
-                        :aria-label="$t('image-preview.zoom_out')"
+                        :aria-label="t('image-preview.zoom_out')"
                     >
                         <Icon icon="ri:zoom-out-line" class="text-lg" />
                     </button>
@@ -396,7 +399,7 @@ defineExpose({
                         type="button"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-white/12"
                         @click="resetZoom"
-                        :aria-label="$t('image-preview.reset_zoom')"
+                        :aria-label="t('image-preview.reset_zoom')"
                     >
                         <Icon icon="ri:focus-3-line" class="text-lg" />
                     </button>
@@ -404,7 +407,7 @@ defineExpose({
                         type="button"
                         class="inline-flex h-8 w-8 items-center justify-center rounded-full transition hover:bg-white/12"
                         @click="zoomIn"
-                        :aria-label="$t('image-preview.zoom_in')"
+                        :aria-label="t('image-preview.zoom_in')"
                     >
                         <Icon icon="ri:zoom-in-line" class="text-lg" />
                     </button>

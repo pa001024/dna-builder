@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { exit } from "@tauri-apps/plugin-process"
+import { useTranslation } from "i18next-vue"
 import { onMounted, onUnmounted, ref, watch, watchEffect } from "vue"
 import { useRoute } from "vue-router"
 import { applyMaterial, getOSVersion } from "@/api/app"
@@ -9,6 +10,8 @@ import { env } from "@/env"
 import { i18nLanguages } from "@/i18n"
 import { useSettingStore } from "@/store/setting"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 const props = defineProps({
     title: { type: String },
@@ -212,7 +215,7 @@ watchEffect(() => {
                 <!-- fix resize shadow -->
                 <div class="pointer-events-none flex-none opacity-0 self-start transition-none">
                     <div class="flex items-center space-x-2">
-                        <button class="btn btn-ghost btn-sm btn-square" type="button" :title="$t('setting.lang')">
+                        <button class="btn btn-ghost btn-sm btn-square" type="button" :title="t('setting.lang')">
                             <Icon bold icon="ri:translate-2" />
                         </button>
                         <label v-if="darkable" class="btn btn-ghost btn-sm btn-square swap swap-rotate">
@@ -244,7 +247,7 @@ watchEffect(() => {
                 <!-- fix resize: 语言/主题切换 App 与 Web 均显示，窗口控制仅 App 显示 -->
                 <div class="pointer-events-none fixed right-1 top-1">
                     <div class="flex pointer-events-auto items-center space-x-2">
-                        <button class="btn btn-ghost btn-sm btn-square" type="button" :title="$t('setting.lang')" @click="openLangDialog">
+                        <button class="btn btn-ghost btn-sm btn-square" type="button" :title="t('setting.lang')" @click="openLangDialog">
                             <Icon bold icon="ri:translate-2" />
                         </button>
                         <label v-if="darkable" class="btn btn-ghost btn-sm btn-square swap swap-rotate">
@@ -266,7 +269,7 @@ watchEffect(() => {
                             </svg>
                         </label>
                         <template v-if="env.isApp">
-                            <Tooltip side="bottom" :tooltip="alwaysOnTop ? $t('main.btn_unpin_window') : $t('main.btn_pin_window')">
+                            <Tooltip side="bottom" :tooltip="alwaysOnTop ? t('main.btn_unpin_window') : t('main.btn_pin_window')">
                                 <button class="btn btn-ghost btn-sm btn-square" @click="alwaysOnTop = !alwaysOnTop">
                                     <Icon v-if="alwaysOnTop" bold icon="ri:pushpin-2-fill" />
                                     <Icon v-else bold icon="ri:pushpin-fill" />
@@ -304,7 +307,7 @@ watchEffect(() => {
                 <div class="modal-box bg-base-300" @click.stop>
                     <div class="flex items-center justify-between pb-4">
                         <div class="text-lg font-bold">
-                            {{ $t("setting.lang") }}
+                            {{ t("setting.lang") }}
                         </div>
                         <button class="btn btn-ghost btn-sm btn-square" type="button" @click="closeLangDialog">
                             <Icon bold icon="codicon:chrome-close" />
@@ -336,13 +339,13 @@ watchEffect(() => {
                 <div class="modal-box bg-base-300" @click.stop>
                     <div class="flex items-center justify-between pb-2">
                         <div class="text-lg font-bold">
-                            {{ $t("setting.closeDialogTitle") }}
+                            {{ t("setting.closeDialogTitle") }}
                         </div>
                         <button class="btn btn-ghost btn-sm btn-square" type="button" @click="cancelCloseDialog">
                             <Icon bold icon="codicon:chrome-close" />
                         </button>
                     </div>
-                    <p class="pb-3 text-sm text-base-content/60">{{ $t("setting.closeDialogTip") }}</p>
+                    <p class="pb-3 text-sm text-base-content/60">{{ t("setting.closeDialogTip") }}</p>
                     <div class="grid gap-2">
                         <button
                             type="button"
@@ -350,7 +353,7 @@ watchEffect(() => {
                             @click="chooseCloseAction('minimize')"
                         >
                             <Icon bold icon="codicon:chrome-minimize" />
-                            <span>{{ $t("setting.closeMinimize") }}</span>
+                            <span>{{ t("setting.closeMinimize") }}</span>
                         </button>
                         <button
                             type="button"
@@ -358,12 +361,12 @@ watchEffect(() => {
                             @click="chooseCloseAction('exit')"
                         >
                             <Icon icon="ri:logout-circle-r-line" />
-                            <span>{{ $t("setting.closeExit") }}</span>
+                            <span>{{ t("setting.closeExit") }}</span>
                         </button>
                     </div>
                     <label class="mt-3 flex cursor-pointer items-center gap-2 text-sm text-base-content/70">
                         <input v-model="closeRemember" type="checkbox" class="checkbox checkbox-sm checkbox-secondary" />
-                        {{ $t("setting.closeRemember") }}
+                        {{ t("setting.closeRemember") }}
                     </label>
                 </div>
             </dialog>
@@ -395,10 +398,10 @@ watchEffect(() => {
                     </p>
                     <div class="modal-action">
                         <button class="min-w-24 btn" @click="ui.cancelDialog">
-                            {{ $t("取消") }}
+                            {{ t("取消") }}
                         </button>
                         <button class="min-w-24 btn btn-primary" @click="ui.confirmDialog">
-                            {{ $t("setting.confirm") }}
+                            {{ t("setting.confirm") }}
                         </button>
                     </div>
                 </div>

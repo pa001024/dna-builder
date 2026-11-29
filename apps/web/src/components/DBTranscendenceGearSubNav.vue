@@ -1,6 +1,9 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -31,7 +34,7 @@ const targetOf = (path: string) => {
 </script>
 
 <template>
-    <nav class="flex-none border-b border-base-content/15 px-4 pt-2.5 pb-2.5" :aria-label="$t('db-transcendence.tab.gear')">
+    <nav class="flex-none border-b border-base-content/15 px-4 pt-2.5 pb-2.5" :aria-label="t('db-transcendence.tab.gear')">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <SRouterLink
                 v-for="item in items"
@@ -41,7 +44,7 @@ const targetOf = (path: string) => {
                 :class="activeKey === item.key ? 'btn-primary' : ''"
                 :aria-current="activeKey === item.key ? 'page' : undefined"
             >
-                {{ $t(item.label) }}
+                {{ t(item.label) }}
             </SRouterLink>
         </div>
     </nav>

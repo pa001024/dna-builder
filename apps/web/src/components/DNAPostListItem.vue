@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import type { DNAPostListBean } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { onUnmounted } from "vue"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 const ui = useUIStore()
 
@@ -26,7 +29,7 @@ onUnmounted(() => {
                 <img
                     v-if="post.userHeadUrl"
                     :src="post.userHeadUrl"
-                    :alt="$t('common.user_avatar')"
+                    :alt="t('common.user_avatar')"
                     class="h-9 w-9 shrink-0 rounded-full border border-base-content/15 object-cover"
                 />
                 <div
@@ -42,13 +45,13 @@ onUnmounted(() => {
                             v-if="post.isOfficial === 1"
                             class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-medium text-primary"
                         >
-                            {{ $t("common.official") }}
+                            {{ t("common.official") }}
                         </span>
                         <span
                             v-if="post.isElite === 1"
                             class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 text-[0.625em] font-medium text-secondary"
                         >
-                            {{ $t("dna-post-list-item.featured") }}
+                            {{ t("dna-post-list-item.featured") }}
                         </span>
                     </div>
                     <div class="mt-0.5 text-xs text-base-content/50">
@@ -69,7 +72,7 @@ onUnmounted(() => {
                     v-for="(img, index) in post.imgContent.slice(0, 3)"
                     :key="index"
                     :src="img.url"
-                    :alt="$t('dna-post-list-item.post_image')"
+                    :alt="t('dna-post-list-item.post_image')"
                     class="h-14 w-14 rounded-xs border border-base-content/10 object-cover cursor-pointer transition-transform duration-200 hover:scale-105"
                     @mouseenter="ui.startImagePreview(img.url, $event)"
                     @mouseleave="ui.stopImagePreview()"

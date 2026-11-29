@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { formatModName, type LeveledMod } from "@/data"
@@ -7,6 +8,8 @@ import { formatProp } from "@/util"
 import { formatModLimit } from "@/utils/mod-limit"
 import { getParamTemplate, splitByPolarity } from "@/utils/param-text"
 import { getRarityGradientClass, getRaritySwatchClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 /**
  * 魔之楔富卡片的数据源：刻意只取公有子集构成结构类型。
@@ -101,7 +104,7 @@ const link = computed(() => props.link ?? `/db/mod/${props.mod.id}`)
                         <span v-if="index !== 1">{{ part }}</span>
                         <span v-else>
                             <Icon class="mx-1 inline-block" :icon="`po-${part as 'A' | 'D' | 'V' | 'O'}`" />
-                            {{ $t("趋向") }}
+                            {{ t("趋向") }}
                         </span>
                     </template>
                 </span>

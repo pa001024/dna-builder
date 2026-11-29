@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui"
 import { computed, nextTick, ref, watch } from "vue"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getRaritySwatchClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 export interface SearchSelectOption {
     value: string | number
@@ -156,7 +159,7 @@ function onSearchKeydown(event: KeyboardEvent) {
                         type="text"
                         spellcheck="false"
                         autocomplete="off"
-                        :placeholder="searchPlaceholder || $t('common.search')"
+                        :placeholder="searchPlaceholder || t('common.search')"
                         class="w-full rounded-xs border border-base-content/10 bg-base-content/5 py-1 pl-6 pr-2 text-[0.6875em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         @input="onSearchInput"
                         @keydown="onSearchKeydown"
@@ -182,7 +185,7 @@ function onSearchKeydown(event: KeyboardEvent) {
                     </button>
                 </div>
                 <p v-if="!filteredOptions.length" class="px-2 py-4 text-center text-[0.6875em] text-base-content/40">
-                    {{ $t("common.no_match") }}
+                    {{ t("common.no_match") }}
                 </p>
             </PopoverContent>
         </PopoverPortal>

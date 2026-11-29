@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { dungeonMap } from "@/data"
 import type { EventItem } from "@/data/d/event.data"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     event: EventItem
@@ -32,7 +35,7 @@ const activeDungeon = computed(() => asyncCombatDungeons.value.find(dungeon => d
 
 <template>
     <section v-if="activeDungeon" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="ASYNC COMBAT" :title="$t('event.async_combat')" :count="`${asyncCombatDungeons.length}`" />
+        <SectionHeader no-animate compact kicker="ASYNC COMBAT" :title="t('event.async_combat')" :count="`${asyncCombatDungeons.length}`" />
 
         <!-- 副本切换：按 dungeons 数组顺序 -->
         <div v-if="asyncCombatDungeons.length > 1" class="mt-3">
@@ -40,7 +43,7 @@ const activeDungeon = computed(() => asyncCombatDungeons.value.find(dungeon => d
                 v-model="activeDungeonId"
                 :tabs="
                     asyncCombatDungeons.map(dungeon => ({
-                        label: `${$t(dungeon.n)} Lv.${dungeon.lv}`,
+                        label: `${t(dungeon.n)} Lv.${dungeon.lv}`,
                         value: dungeon.id,
                     }))
                 "
@@ -50,7 +53,7 @@ const activeDungeon = computed(() => asyncCombatDungeons.value.find(dungeon => d
         <!-- 当前副本头：完整名 + 等级 + 跳转 -->
         <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
             <SRouterLink :to="`/db/dungeon/${activeDungeon.id}`" class="link link-primary text-sm font-semibold">
-                {{ $t(activeDungeon.n) }}
+                {{ t(activeDungeon.n) }}
             </SRouterLink>
             <span class="rounded-xs bg-primary/10 px-1.5 py-0.5 font-orbitron text-xs font-semibold tabular-nums text-primary">
                 Lv.{{ activeDungeon.lv }}

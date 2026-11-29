@@ -185,7 +185,7 @@ function formatBonusValue(value: number): string {
 
         <!-- 描述 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('monster-tag-detail.description')" />
+            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('monster-tag-detail.description')" />
             <div class="text-sm leading-relaxed whitespace-pre-line text-base-content/85">
                 {{ gt(monsterTag.desc) }}
             </div>
@@ -193,14 +193,14 @@ function formatBonusValue(value: number): string {
 
         <!-- 基础参数 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="PARAMS" :title="$t('monster-tag-detail.params')" />
+            <SectionHeader no-animate compact kicker="PARAMS" :title="t('monster-tag-detail.params')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-1.5">
                 <div
                     v-for="[ key, value ] in baseVars"
                     :key="key"
                     class="flex items-start justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="shrink-0 pt-0.5 text-xs text-base-content/60">{{ $t(key) }}</span>
+                    <span class="shrink-0 pt-0.5 text-xs text-base-content/60">{{ t(key) }}</span>
                     <span class="break-all text-right font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatVarValue(key, value)
                     }}</span>
@@ -209,7 +209,7 @@ function formatBonusValue(value: number): string {
 
             <div v-if="bonusVars.length > 0" class="mt-3">
                 <div class="mb-2 text-[0.625em] text-base-content/40">
-                    {{ $t("monster-tag-detail.bonus") }}
+                    {{ t("monster-tag-detail.bonus") }}
                 </div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
                     <div
@@ -217,7 +217,7 @@ function formatBonusValue(value: number): string {
                         :key="name"
                         class="flex items-start justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="shrink-0 pt-0.5 text-xs text-base-content/60">{{ $t(name) }}</span>
+                        <span class="shrink-0 pt-0.5 text-xs text-base-content/60">{{ t(name) }}</span>
                         <span class="break-all text-right font-orbitron text-[0.8125em] font-semibold text-success">{{
                             formatBonusValue(value)
                         }}</span>
@@ -228,7 +228,7 @@ function formatBonusValue(value: number): string {
 
         <!-- 同组词条 -->
         <section v-if="currentTags.length > 1" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SIBLINGS" :title="$t('monster-tag-detail.sameTags')" />
+            <SectionHeader no-animate compact kicker="SIBLINGS" :title="t('monster-tag-detail.sameTags')" />
             <div class="flex flex-wrap gap-1.5">
                 <SRouterLink
                     v-for="tag in currentTags"
@@ -248,7 +248,7 @@ function formatBonusValue(value: number): string {
 
         <!-- 关联怪物 -->
         <section v-if="relatedMonsters.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="RELATED" :title="$t('monster-tag-detail.relatedMonsters')" />
+            <SectionHeader no-animate compact kicker="RELATED" :title="t('monster-tag-detail.relatedMonsters')" />
             <div class="mb-3">
                 <LevelSlider v-model="relatedMonsterLevel" :max="MaxMonsterLevelLimit" />
             </div>

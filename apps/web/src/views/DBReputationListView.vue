@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
 import reputationData from "@/data/d/reputation.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedReputationId = useSearchParam<number>("id", 0)
@@ -73,7 +76,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrp-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('reputation.searchPlaceholder')"
+                            :placeholder="t('reputation.searchPlaceholder')"
                             :count="filteredReputations.length"
                         />
                     </div>
@@ -85,7 +88,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrp-item-active" })
                                 v-if="filteredReputations.length === 0"
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
                             >
-                                <p class="text-sm">{{ $t("db-reputation-list.no_match") }}</p>
+                                <p class="text-sm">{{ t("db-reputation-list.no_match") }}</p>
                             </div>
 
                             <div v-else class="space-y-2">
@@ -120,7 +123,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrp-item-active" })
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                     :class="{ 'text-primary': selectedReputationId === reputation.id }"
                                                 >
-                                                    {{ $t(reputation.name) }}
+                                                    {{ t(reputation.name) }}
                                                 </h3>
                                                 <CopyID :id="reputation.id" class="ml-auto shrink-0" />
                                             </div>
@@ -128,9 +131,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrp-item-active" })
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
-                                                <span>{{ $t("reputation.weeklyExpLimit") }}: {{ reputation.weekLimit }}</span>
+                                                <span>{{ t("reputation.weeklyExpLimit") }}: {{ reputation.weekLimit }}</span>
                                                 <span class="font-mono tabular-nums">Lv.{{ reputation.levels.length }}</span>
-                                                <span>{{ $t("reputation.entrust") }}: {{ reputation.entrusts.length }}</span>
+                                                <span>{{ t("reputation.entrust") }}: {{ reputation.entrusts.length }}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -142,7 +145,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrp-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("reputation.totalCount", { count: filteredReputations.length }) }}
+                            {{ t("reputation.totalCount", { count: filteredReputations.length }) }}
                         </p>
                     </div>
                 </div>

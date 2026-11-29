@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import type { DNAWeaponBean } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { LeveledWeaponHelper } from "@/data"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 defineProps<{
     weapon: DNAWeaponBean
@@ -38,7 +41,7 @@ const ui = useUIStore()
                     {{ weapon.name }}
                 </h4>
                 <div v-if="weapon.unLocked" class="text-xs">Lv. {{ weapon.level }}</div>
-                <div v-else class="text-xs text-error">{{ $t("common.locked") }}</div>
+                <div v-else class="text-xs text-error">{{ t("common.locked") }}</div>
             </div>
         </div>
     </div>

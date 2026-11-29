@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
 import { fishingSpotMap, fishMap } from "@/data"
 import { fishingSpots, fishs } from "@/data/d/fish.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedSpotId = useSearchParam<number>("sp", 0)
@@ -113,7 +116,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-fish-list.search_placeholder')"
+                            :placeholder="t('db-fish-list.search_placeholder')"
                             :count="selectedType===0?filteredSpots.length:filteredFish.length"
                         />
 
@@ -129,7 +132,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                             "
                                 @click="selectFishListType(0)"
                             >
-                                {{ $t("db-fish-list.fishing_spots") }}
+                                {{ t("db-fish-list.fishing_spots") }}
                             </button>
                             <button
                                 type="button"
@@ -141,7 +144,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                             "
                                 @click="selectFishListType(1)"
                             >
-                                {{ $t("db-fish-list.fish") }}
+                                {{ t("db-fish-list.fish") }}
                             </button>
                         </div>
                     </div>
@@ -179,7 +182,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                     :class="{ 'text-primary': selectedSpotId === spot.id }"
                                                 >
-                                                    {{ $t(spot.name) }}
+                                                    {{ t(spot.name) }}
                                                 </h3>
                                                 <CopyID :id="spot.id" class="ml-auto shrink-0" />
                                             </div>
@@ -187,7 +190,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
-                                                <span>{{ $t("db-fish-spot.fish_count_limit") }}: {{ spot.fishCountLimit }}</span>
+                                                <span>{{ t("db-fish-spot.fish_count_limit") }}: {{ spot.fishCountLimit }}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -223,7 +226,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                     :class="{ 'text-primary': selectedFishId === fish.id }"
                                                 >
-                                                    {{ $t(fish.name) }}
+                                                    {{ t(fish.name) }}
                                                 </h3>
                                                 <CopyID :id="fish.id" class="ml-auto shrink-0" />
                                             </div>
@@ -243,7 +246,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("db-fish-list.spot_count", { count: filteredSpots.length }) }}
+                            {{ t("db-fish-list.spot_count", { count: filteredSpots.length }) }}
                         </p>
                     </div>
                 </div>

@@ -164,7 +164,7 @@ const selectedModIndex = computed(() => {
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-mod-list.search_placeholder')"
+                            :placeholder="t('db-mod-list.search_placeholder')"
                             :count="filteredMods.length"
                         />
 
@@ -173,32 +173,32 @@ const selectedModIndex = computed(() => {
                             <FilterSelect
                                 v-model="selectedType"
                                 :options="typeFilterOptions"
-                                :label="$t('char-build.enemy_type')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.enemy_type')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedSeries"
                                 :options="seriesFilterOptions"
-                                :label="$t('char-build.series')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.series')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedQuality"
                                 :options="qualityFilterOptions"
-                                :label="$t('char-build.quality')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.quality')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedElem"
                                 :options="elemFilterOptions"
-                                :label="$t('char-build.elem')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.elem')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedVersion"
                                 :options="versionFilterOptions"
-                                :label="$t('char-build.version')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.version')"
+                                :clear-title="t('common.clear')"
                             />
                         </div>
                     </div>
@@ -233,7 +233,7 @@ const selectedModIndex = computed(() => {
                                 <!-- 魔之楔图标（稀有度渐变底） -->
                                 <img
                                     :src="LeveledMod.url(mod.icon)"
-                                    :alt="$t('common.mod_icon')"
+                                    :alt="t('common.mod_icon')"
                                     class="size-12 shrink-0 overflow-hidden rounded-xs object-cover bg-linear-15"
                                     :class="getRarityGradientClass(mod.品质)"
                                 />
@@ -250,15 +250,15 @@ const selectedModIndex = computed(() => {
                                             v-if="isModConvertible(mod.id)"
                                             class="shrink-0 rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625em] leading-4 font-medium text-success"
                                         >
-                                            {{ $t('db-mod-list.convertible') }}
+                                            {{ t('db-mod-list.convertible') }}
                                         </span>
                                         <span class="ml-auto shrink-0"><CopyID :id="mod.id" /></span>
                                     </div>
                                     <!-- 元信息行：类型 / 属性 / 限定 / 版本 / 极性耐受 -->
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
-                                        <span>{{ $t(mod.类型) }}</span>
-                                        <span v-if="mod.属性">{{ $t(`${mod.属性}属性`) }}</span>
-                                        <span v-if="mod.限定">{{ $t(formatModLimit(mod.限定)) }}</span>
+                                        <span>{{ t(mod.类型) }}</span>
+                                        <span v-if="mod.属性">{{ t(`${mod.属性}属性`) }}</span>
+                                        <span v-if="mod.限定">{{ t(formatModLimit(mod.限定)) }}</span>
                                         <span v-if="mod.版本" class="font-mono tabular-nums">v{{ mod.版本 }}</span>
                                         <span
                                             v-if="mod.极性 || mod.耐受"
@@ -275,7 +275,7 @@ const selectedModIndex = computed(() => {
                                             :key="key"
                                         >
                                             <span class="inline-flex items-center gap-1">
-                                                {{ $t(key) }}
+                                                {{ t(key) }}
                                                 <span
                                                     class="font-medium tabular-nums"
                                                     :class="{ 'text-primary': selectedMod?.id !== mod.id }"
@@ -289,7 +289,7 @@ const selectedModIndex = computed(() => {
                                                 :key="key"
                                                 class="inline-flex items-center gap-1"
                                             >
-                                                {{ $t(key) }}
+                                                {{ t(key) }}
                                                 <span
                                                     class="font-medium tabular-nums"
                                                     :class="{ 'text-primary': selectedMod?.id !== mod.id }"
@@ -298,13 +298,13 @@ const selectedModIndex = computed(() => {
                                             </span>
                                         </template>
                                         <span v-if="mod.技能替换" class="inline-flex items-center gap-1">
-                                            {{ $t("技能替换") }}
+                                            {{ t("技能替换") }}
                                             <span
                                                 class="font-medium tabular-nums"
                                                 :class="{ 'text-primary': selectedMod?.id !== mod.id }"
                                                 v-for="(v, key) in mod.技能替换"
                                                 :key="key"
-                                                >{{ $t(v.名称) }}</span
+                                                >{{ t(v.名称) }}</span
                                             >
                                         </span>
                                     </div>

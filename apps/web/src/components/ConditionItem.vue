@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { questChainMap, questMap, resourceMap } from "@/data/d"
@@ -6,6 +7,8 @@ import type { ConditionItem } from "@/data/d/condition.data"
 import { rougeLikeBlessingGroups, rougeProTreasureGroups } from "@/data/d/rouge.data"
 import { useSettingStore } from "@/store/setting"
 import { replaceStoryPlaceholders, type StoryTextConfig } from "@/utils/story-text"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     condition: ConditionItem
@@ -381,7 +384,7 @@ const joinLogic = computed<"AND" | "OR">(() => {
                 </span>
                 <span class="rounded-xs border border-base-content/15 bg-base-content/4 px-1.5 py-0.5 text-xs text-base-content/80">
                     <template v-for="(segment, segIndex) in clause.segments" :key="segIndex">
-                        <span v-if="segment.type === 'term'" class="text-base-content/60">{{ $t(segment.text) }}</span>
+                        <span v-if="segment.type === 'term'" class="text-base-content/60">{{ t(segment.text) }}</span>
                         <span
                             v-else-if="segment.type === 'op'"
                             class="px-0.5 font-orbitron text-[0.6875em] font-semibold"

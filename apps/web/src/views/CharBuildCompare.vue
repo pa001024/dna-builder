@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
+import { useTranslation } from "i18next-vue"
 import { cloneDeep } from "lodash-es"
 import { computed, reactive, ref } from "vue"
 import {
@@ -42,6 +43,8 @@ import {
 import { useInvStore } from "@/store/inv"
 import { useTimeline } from "@/store/timeline"
 import { roundBuffValue } from "@/util"
+
+const { t } = useTranslation()
 
 // Initialize stores and data
 const inv = useInvStore()
@@ -586,10 +589,10 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
             <!-- Input Section -->
             <div class="mb-6">
                 <h2 class="text-xl font-semibold text-base-content">
-                    {{ $t("build-compare.input_section") }}
+                    {{ t("build-compare.input_section") }}
                 </h2>
                 <div class="text-xs text-gray-400 mb-4">
-                    {{ $t("build-compare.tip") }}
+                    {{ t("build-compare.tip") }}
                 </div>
 
                 <!-- Multiple Configurations -->
@@ -615,7 +618,7 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                                     <!-- Character Selection -->
                                     <div class="bg-base-200 rounded-lg flex items-center gap-4">
                                         <div class="text-xs text-gray-400">
-                                            {{ $t("char-build.char") }}
+                                            {{ t("char-build.char") }}
                                         </div>
                                         <CharSelect v-model="config.selectedChar" />
                                     </div>
@@ -623,7 +626,7 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                                     <!-- Project Selection -->
                                     <div class="bg-base-200 rounded-lg flex items-center gap-4">
                                         <div class="text-xs text-gray-400">
-                                            {{ $t("build-compare.project_name") }}
+                                            {{ t("build-compare.project_name") }}
                                         </div>
                                         <Select
                                             v-if="config.projects.length > 0"
@@ -635,19 +638,19 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                                             </SelectItem>
                                         </Select>
                                         <div v-else class="text-sm text-warning">
-                                            {{ $t("build-compare.no_projects_available") }}
+                                            {{ t("build-compare.no_projects_available") }}
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             <div class="flex gap-2">
-                                <button class="btn btn-primary btn-sm" :title="$t('build-compare.copy_config')" @click="addConfiguration">
+                                <button class="btn btn-primary btn-sm" :title="t('build-compare.copy_config')" @click="addConfiguration">
                                     <Icon icon="ri:add-line" />
                                 </button>
                                 <button
                                     v-if="configs.length > 1"
                                     class="btn btn-error btn-sm"
-                                    :title="$t('build-compare.remove_config')"
+                                    :title="t('build-compare.remove_config')"
                                     @click="removeConfiguration(index)"
                                 >
                                     <Icon icon="ri:delete-bin-line" />
@@ -660,7 +663,7 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                             <!-- Character MODs -->
                             <div v-if="getModSlotCounts(index)[0] > 0" class="mb-4">
                                 <ModEditer
-                                    :title="$t('char-build.char_mod_config')"
+                                    :title="t('char-build.char_mod_config')"
                                     :mods="config.additionalMods[0].map(m => (m ? LeveledModHelper.fromId(m[0], m[1]) : null))"
                                     :other-mods="getSettingsMods(config.charSettings, 0).map(m => (m ? LeveledModHelper.fromId(m[0], m[1]) : null))"
                                     :mod-options="filterModOptionsBySlot(charBuilds[index], 'charMods')"
@@ -681,7 +684,7 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                                 class="mb-4"
                             >
                                 <ModEditer
-                                    :title="$t('char-build.melee_weapon_mod_config')"
+                                    :title="t('char-build.melee_weapon_mod_config')"
                                     :mods="config.additionalMods[1].map(m => (m ? LeveledModHelper.fromId(m[0], m[1]) : null))"
                                     :other-mods="getSettingsMods(config.charSettings, 1).map(m => (m ? LeveledModHelper.fromId(m[0], m[1]) : null))"
                                     :mod-options="filterModOptionsBySlot(charBuilds[index], 'meleeMods')"
@@ -696,7 +699,7 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                             <!-- Ranged MODs -->
                             <div v-if="getModSlotCounts(index)[2] > 0 && baseCharBuilds[index]?.isRangedWeapon" class="mb-4">
                                 <ModEditer
-                                    :title="$t('char-build.ranged_weapon_mod_config')"
+                                    :title="t('char-build.ranged_weapon_mod_config')"
                                     :mods="config.additionalMods[2].map(m => (m ? LeveledModHelper.fromId(m[0], m[1]) : null))"
                                     :other-mods="getSettingsMods(config.charSettings, 2).map(m => (m ? LeveledModHelper.fromId(m[0], m[1]) : null))"
                                     :mod-options="filterModOptionsBySlot(charBuilds[index], 'rangedMods')"
@@ -711,7 +714,7 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                             <!-- Skill Weapon MODs -->
                             <div v-if="getModSlotCounts(index)[3] > 0 && baseCharBuilds[index]?.isSkillWeapon" class="mb-4">
                                 <ModEditer
-                                    :title="$t('char-build.skill_weapon_mod_config')"
+                                    :title="t('char-build.skill_weapon_mod_config')"
                                     :mods="config.additionalMods[3].map(m => (m ? LeveledModHelper.fromId(m[0], m[1]) : null))"
                                     :other-mods="
                                         getSettingsMods(config.charSettings, 3).map(m => (m ? LeveledModHelper.fromId(m[0], m[1]) : null))
@@ -732,7 +735,7 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                                 <div class="flex items-center gap-2">
                                     <SectionMarker />
                                     <h3 class="text-lg font-semibold">
-                                        {{ $t("char-build.buff_list") }}
+                                        {{ t("char-build.buff_list") }}
                                     </h3>
                                 </div>
                             </div>
@@ -756,13 +759,13 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
             <!-- Results Section -->
             <div v-if="charBuilds.length > 0 && charBuilds[0]" class="bg-base-100 rounded-xl p-6 shadow-lg">
                 <h2 class="text-xl font-semibold mb-4 text-base-content">
-                    {{ $t("build-compare.results") }}
+                    {{ t("build-compare.results") }}
                 </h2>
 
                 <!-- Table Customization -->
                 <div class="mb-4">
                     <h3 class="text-sm font-semibold mb-2 text-primary">
-                        {{ $t("build-compare.customize_table") }}
+                        {{ t("build-compare.customize_table") }}
                     </h3>
                     <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
                         <label v-for="column in allColumns" :key="column.key" class="inline-flex items-center gap-1 cursor-pointer">
@@ -778,7 +781,7 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                         <thead>
                             <tr class="bg-base-200">
                                 <th class="text-left">
-                                    {{ $t("build-compare.configuration") }}
+                                    {{ t("build-compare.configuration") }}
                                 </th>
                                 <th class="text-right">
                                     {{ configs[0].charSettings.baseName }} -
@@ -824,20 +827,20 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
             <!-- No Project Selected Message -->
             <div v-else-if="configs[0].projects.length === 0" class="bg-base-100 rounded-xl p-6 shadow-lg text-center">
                 <div class="text-lg font-medium mb-2 text-warning">
-                    {{ $t("build-compare.no_projects_available") }}
+                    {{ t("build-compare.no_projects_available") }}
                 </div>
                 <div class="text-sm text-base-content/70">
-                    {{ $t("build-compare.create_project_first") }}
+                    {{ t("build-compare.create_project_first") }}
                 </div>
             </div>
 
             <!-- No Project Selected Message -->
             <div v-else class="bg-base-100 rounded-xl p-6 shadow-lg text-center">
                 <div class="text-lg font-medium mb-2 text-primary">
-                    {{ $t("build-compare.select_project_message") }}
+                    {{ t("build-compare.select_project_message") }}
                 </div>
                 <div class="text-sm text-base-content/70">
-                    {{ $t("build-compare.select_project_to_compare") }}
+                    {{ t("build-compare.select_project_to_compare") }}
                 </div>
             </div>
         </div>

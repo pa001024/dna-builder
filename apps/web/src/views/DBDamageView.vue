@@ -3693,21 +3693,21 @@ onBeforeUnmount(() => {
             <div class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div class="min-w-0">
-                        <h2 class="text-lg font-semibold tracking-tight">{{ $t("db-damage.damage_formula") }}</h2>
-                        <p class="mt-0.5 text-xs text-base-content/55">{{ $t("db-damage.formula_desc") }}</p>
+                        <h2 class="text-lg font-semibold tracking-tight">{{ t("db-damage.damage_formula") }}</h2>
+                        <p class="mt-0.5 text-xs text-base-content/55">{{ t("db-damage.formula_desc") }}</p>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
                         <button
                             class="inline-flex h-8 cursor-pointer items-center rounded-xs border border-primary bg-primary px-3 text-xs font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 active:scale-[0.97]"
                             @click="importFromCurrentCharBuild"
                         >
-                            {{ $t("db-damage.import_from_build") }}
+                            {{ t("db-damage.import_from_build") }}
                         </button>
                         <button
                             class="inline-flex h-8 cursor-pointer items-center rounded-xs border border-base-content/20 px-3 text-xs text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                             @click="resetCurrentMode"
                         >
-                            {{ $t("db-damage.reset_current_mode") }}
+                            {{ t("db-damage.reset_current_mode") }}
                         </button>
                     </div>
                 </div>
@@ -3722,7 +3722,7 @@ onBeforeUnmount(() => {
                         "
                         @click="mode = 'skill'"
                     >
-                        {{ $t("技能伤害") }}
+                        {{ t("技能伤害") }}
                     </button>
                     <button
                         class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border px-2 py-1.5 text-xs transition-colors duration-150 active:scale-[0.97]"
@@ -3733,7 +3733,7 @@ onBeforeUnmount(() => {
                         "
                         @click="mode = 'weapon'"
                     >
-                        {{ $t("武器伤害") }}
+                        {{ t("武器伤害") }}
                     </button>
                     <button
                         class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border px-2 py-1.5 text-xs transition-colors duration-150 active:scale-[0.97]"
@@ -3744,17 +3744,17 @@ onBeforeUnmount(() => {
                         "
                         @click="mode = 'dot'"
                     >
-                        {{ $t("db-damage.dot_damage") }}
+                        {{ t("db-damage.dot_damage") }}
                     </button>
                 </div>
             </div>
 
             <div class="grid gap-4 lg:grid-cols-2">
                 <div class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="INPUT" :title="$t('db-damage.input_params')">
+                    <SectionHeader no-animate compact kicker="INPUT" :title="t('db-damage.input_params')">
                         <template #trailing>
                             <label class="label cursor-pointer gap-2 p-0">
-                                <span class="text-xs text-base-content/55">{{ $t("db-damage.percentage_input") }}</span>
+                                <span class="text-xs text-base-content/55">{{ t("db-damage.percentage_input") }}</span>
                                 <input v-model="usePercentInput" type="checkbox" class="toggle toggle-sm toggle-primary" />
                             </label>
                         </template>
@@ -3767,7 +3767,7 @@ onBeforeUnmount(() => {
                         >
                             <h4 class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ group.title }}</h4>
                             <p v-if="group.chaseNote" class="mb-2 text-[0.6875em] text-base-content/50">
-                                {{ $t("db-damage.chase_approximation_note") }}
+                                {{ t("db-damage.chase_approximation_note") }}
                             </p>
                             <div v-if="group.selects && group.selects.length > 0" class="mb-2 grid grid-cols-1 gap-2 md:grid-cols-2">
                                 <label v-for="selectField in group.selects" :key="selectField.key" class="form-control">

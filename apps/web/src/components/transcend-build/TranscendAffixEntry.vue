@@ -137,7 +137,7 @@ const valueText = computed(() => {
                 v-if="canRemove"
                 type="button"
                 class="btn btn-ghost btn-xs shrink-0"
-                :title="$t('transcend-build.gear_remove')"
+                :title="t('transcend-build.gear_remove')"
                 @click="emit('remove')"
             >
                 <Icon icon="codicon:chrome-close" />
@@ -148,7 +148,7 @@ const valueText = computed(() => {
             <div v-if="!isReadonly && (capabilities.roll || capabilities.masterwork)" class="grid gap-x-3 gap-y-2 sm:grid-cols-2">
                 <label v-if="capabilities.roll" class="space-y-1">
                     <span class="flex items-center justify-between text-[0.625em] text-base-content/50">
-                        {{ $t("transcend-build.gear_roll") }}
+                        {{ t("transcend-build.gear_roll") }}
                         <b class="font-orbitron text-[0.625em] font-semibold text-primary">1–{{ totalLevel }}</b>
                     </span>
                     <input
@@ -163,7 +163,7 @@ const valueText = computed(() => {
                 </label>
                 <label v-if="capabilities.masterwork" class="space-y-1">
                     <span class="flex items-center justify-between text-[0.625em] text-base-content/50">
-                        {{ $t("transcend-build.gear_masterwork") }}
+                        {{ t("transcend-build.gear_masterwork") }}
                         <b class="font-orbitron text-[0.625em] font-semibold text-primary">0–{{ TRANSCEND_MASTERWORK_MAX }}</b>
                     </span>
                     <input
@@ -186,7 +186,7 @@ const valueText = computed(() => {
                         :checked="entry.ancient"
                         @change="emit('update', { ancient: ($event.target as HTMLInputElement).checked })"
                     />
-                    {{ $t("transcend-build.gear_ancient") }}
+                    {{ t("transcend-build.gear_ancient") }}
                 </label>
                 <label v-if="!isReadonly && capabilities.finalMasterwork" class="inline-flex items-center gap-1 text-[0.6875em]">
                     <input
@@ -195,13 +195,13 @@ const valueText = computed(() => {
                         :checked="entry.finalMasterwork"
                         @change="emit('update', { finalMasterwork: ($event.target as HTMLInputElement).checked })"
                     />
-                    {{ $t("transcend-build.gear_final") }}
+                    {{ t("transcend-build.gear_final") }}
                 </label>
                 <span v-if="capabilities.fixed" class="border border-base-content/20 px-1 py-px text-[0.625em] leading-none text-base-content/55">
-                    {{ $t("transcend-build.gear_fixed_value") }}
+                    {{ t("transcend-build.gear_fixed_value") }}
                 </span>
                 <span class="ml-auto flex items-baseline gap-1.5">
-                    <span class="text-[0.625em] tracking-wide text-base-content/45">{{ $t("transcend-build.gear_value") }}</span>
+                    <span class="text-[0.625em] tracking-wide text-base-content/45">{{ t("transcend-build.gear_value") }}</span>
                     <span
                         class="font-orbitron text-[0.8125em] font-semibold text-primary"
                         :data-modeled-values="modeledText || undefined"
@@ -213,7 +213,7 @@ const valueText = computed(() => {
 
             <div v-if="includedTokens.length || excludedTokens.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.625em] leading-relaxed">
                 <span v-if="includedTokens.length" class="flex flex-wrap items-center gap-1">
-                    <span class="tracking-wide text-base-content/40">{{ $t("db-transcendence.gear.included") }}</span>
+                    <span class="tracking-wide text-base-content/40">{{ t("db-transcendence.gear.included") }}</span>
                     <span
                         v-for="item in includedTokens"
                         :key="`in-${item.token}`"
@@ -223,7 +223,7 @@ const valueText = computed(() => {
                     </span>
                 </span>
                 <span v-if="excludedTokens.length" class="flex flex-wrap items-center gap-1">
-                    <span class="tracking-wide text-base-content/40">{{ $t("db-transcendence.gear.excluded") }}</span>
+                    <span class="tracking-wide text-base-content/40">{{ t("db-transcendence.gear.excluded") }}</span>
                     <span v-for="item in excludedTokens" :key="`ex-${item.token}`" class="border border-base-content/20 px-1 py-px text-base-content/55">
                         {{ item.label }}
                     </span>
@@ -232,7 +232,7 @@ const valueText = computed(() => {
         </template>
 
         <p v-else-if="!capabilities.known" class="text-[0.625em] leading-relaxed text-base-content/40">
-            {{ $t("transcend-build.gear_readonly") }}
+            {{ t("transcend-build.gear_readonly") }}
         </p>
 
         <!-- 本地建模说明：只读，不参与计算 -->
@@ -241,7 +241,7 @@ const valueText = computed(() => {
             class="border border-base-content/20 bg-base-content/3 px-1.5 py-1 text-[0.625em] leading-relaxed text-base-content/55"
             data-affix-note
         >
-            <span class="text-base-content/40">{{ $t("db-transcendence.gear.notes") }}：</span>{{ noteText }}
+            <span class="text-base-content/40">{{ t("db-transcendence.gear.notes") }}：</span>{{ noteText }}
         </p>
     </div>
 </template>

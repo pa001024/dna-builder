@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, reactive } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { npcMap } from "@/data/d"
 import type { RougeDialogue, RougeDialogueOption, RougeStoryNode } from "@/data/d/rouge.data"
 import { useSettingStore } from "@/store/setting"
 import { replaceStoryPlaceholders, type StoryTextConfig } from "@/utils/story-text"
+
+const { t } = useTranslation()
 
 interface DialogueChainItem {
     dialogue: RougeDialogue
@@ -283,16 +286,16 @@ const nodeChains = computed<Array<{ node: RougeStoryNode; chain: DialogueChainIt
                     :selected-option="item.selectedOption"
                     :trigger-key="`${props.eventName}-${node.id}-${item.dialogue.id}`"
                     :speaker-name="
-                        item.dialogue.npc !== undefined || item.dialogue.speakerName ? `${$t(getSpeakerName(item.dialogue))}:` : undefined
+                        item.dialogue.npc !== undefined || item.dialogue.speakerName ? `${t(getSpeakerName(item.dialogue))}:` : undefined
                     "
                     :show-voice-button="!!item.dialogue.voice"
                     @select-option="payload => selectOption(getNodeScopeKey(node.id), payload.dialogueId, payload.optionId)"
                 />
             </TransitionGroup>
 
-            <div v-if="!chain.length" class="px-1 text-sm text-base-content/70">{{ $t("db-rouge-storyline.no_content") }}</div>
+            <div v-if="!chain.length" class="px-1 text-sm text-base-content/70">{{ t("db-rouge-storyline.no_content") }}</div>
         </div>
 
-        <div v-if="!nodeChains.length" class="text-sm text-base-content/70">{{ $t("db-rouge-storyline.no_dialogue") }}</div>
+        <div v-if="!nodeChains.length" class="text-sm text-base-content/70">{{ t("db-rouge-storyline.no_dialogue") }}</div>
     </div>
 </template>

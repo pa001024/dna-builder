@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { AfkEvent } from "@/api/afkSupport"
 import { useAfkWidget } from "@/composables/useAfkWidget"
@@ -8,6 +9,8 @@ import { formatAfkEvent, useAfkSupportStore } from "@/store/afkSupport"
 import { useSettingStore } from "@/store/setting"
 import { AFK_DUNGEON_ALIASES } from "@/utils/afk-ledger"
 import { getRaritySwatchClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 /**
  * 「小小狩月人」奖励管道接收端的设置卡片。
@@ -68,10 +71,10 @@ function timeLabel(ms: number) {
             <!-- 总开关 + 互斥说明 -->
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="label-text">
-                    {{ $t("afk-support.enable") }}
-                    <div class="text-xs text-base-content/50">{{ $t("afk-support.enable_hint") }}</div>
+                    {{ t("afk-support.enable") }}
+                    <div class="text-xs text-base-content/50">{{ t("afk-support.enable_hint") }}</div>
                     <div v-if="afk.lastError" class="mt-0.5 text-xs text-error">{{ afk.lastError }}</div>
-                    <div v-if="!env.isApp" class="mt-0.5 text-xs text-warning">{{ $t("afk-support.app_only") }}</div>
+                    <div v-if="!env.isApp" class="mt-0.5 text-xs text-warning">{{ t("afk-support.app_only") }}</div>
                 </span>
                 <div class="flex shrink-0 items-center gap-2">
                     <span v-if="afk.busy" class="loading loading-spinner loading-xs" />
@@ -88,8 +91,8 @@ function timeLabel(ms: number) {
             <!-- 独立动画小窗：开关存在设置里，窗口只是投影；与账本页的开关同一来源 -->
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="label-text">
-                    {{ $t("afk-widget.open") }}
-                    <div class="text-xs text-base-content/50">{{ $t("afk-widget.open_hint") }}</div>
+                    {{ t("afk-widget.open") }}
+                    <div class="text-xs text-base-content/50">{{ t("afk-widget.open_hint") }}</div>
                 </span>
                 <div class="flex shrink-0 items-center gap-2">
                     <span v-if="afkWidgetBusy" class="loading loading-spinner loading-xs" />
@@ -106,8 +109,8 @@ function timeLabel(ms: number) {
             <!-- 副本完成桌面通知：与接收端总开关独立，关掉只静音系统通知 -->
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="label-text">
-                    {{ $t("afk-support.notify_dungeon") }}
-                    <div class="text-xs text-base-content/50">{{ $t("afk-support.notify_dungeon_hint") }}</div>
+                    {{ t("afk-support.notify_dungeon") }}
+                    <div class="text-xs text-base-content/50">{{ t("afk-support.notify_dungeon_hint") }}</div>
                 </span>
                 <input
                     type="checkbox"
@@ -121,8 +124,8 @@ function timeLabel(ms: number) {
             <!-- 铸造完成桌面通知：与接收端总开关独立 -->
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="label-text">
-                    {{ $t("afk-support.notify_craft") }}
-                    <div class="text-xs text-base-content/50">{{ $t("afk-support.notify_craft_hint") }}</div>
+                    {{ t("afk-support.notify_craft") }}
+                    <div class="text-xs text-base-content/50">{{ t("afk-support.notify_craft_hint") }}</div>
                 </span>
                 <input
                     type="checkbox"
@@ -140,33 +143,33 @@ function timeLabel(ms: number) {
                         class="inline-flex h-1.5 w-1.5 shrink-0 rounded-full"
                         :class="afk.connected ? 'bg-success' : afk.running ? 'bg-warning' : 'bg-base-content/25'"
                     />
-                    <span class="text-xs">{{ $t(statusKey) }}</span>
+                    <span class="text-xs">{{ t(statusKey) }}</span>
                     <RouterLink class="ml-auto btn btn-xs btn-square" to="/afk">
                         <Icon icon="ri:external-link-line" class="h-3.5 w-3.5" />
                     </RouterLink>
                 </div>
                 <div class="mt-1 flex gap-3 text-[0.625em] text-base-content/45">
-                    <span>{{ $t("afk-support.received") }} {{ afk.status?.received ?? 0 }}</span>
-                    <span>{{ $t("afk-support.dropped") }} {{ afk.status?.dropped ?? 0 }}</span>
+                    <span>{{ t("afk-support.received") }} {{ afk.status?.received ?? 0 }}</span>
+                    <span>{{ t("afk-support.dropped") }} {{ afk.status?.dropped ?? 0 }}</span>
                 </div>
             </div>
 
             <!-- 最近事件 -->
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <div class="mb-1.5 flex items-center gap-2">
-                    <span class="text-[0.6875em] font-medium text-base-content/55">{{ $t("afk-support.events") }}</span>
+                    <span class="text-[0.6875em] font-medium text-base-content/55">{{ t("afk-support.events") }}</span>
                     <button
                         v-if="afk.events.length"
                         type="button"
                         class="ml-auto inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-xs text-base-content/50 transition-colors duration-150 hover:bg-error/10 hover:text-error"
-                        :title="$t('afk-support.clear')"
+                        :title="t('afk-support.clear')"
                         @click="afk.clearEvents()"
                     >
                         <Icon icon="ri:delete-bin-line" class="h-3.5 w-3.5" />
                     </button>
                 </div>
                 <div v-if="recent.length === 0" class="py-2 text-center text-xs text-base-content/45">
-                    {{ $t("afk-support.empty") }}
+                    {{ t("afk-support.empty") }}
                 </div>
                 <div v-else class="flex flex-col gap-1">
                     <div

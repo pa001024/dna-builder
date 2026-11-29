@@ -174,19 +174,19 @@ onMounted(() => {
         <div class="flex flex-col gap-3">
             <div class="flex items-center gap-2">
                 <span class="text-[0.6875em] font-medium text-base-content/55">
-                    {{ $t("automation.plugins_installed") }} · {{ installedIds.length }}
+                    {{ t("automation.plugins_installed") }} · {{ installedIds.length }}
                 </span>
                 <button type="button" class="btn btn-xs ml-auto" @click="openManager">
-                    {{ $t("automation.plugins_manage") }}
+                    {{ t("automation.plugins_manage") }}
                 </button>
             </div>
-            <Dialog v-model="managerOpen" wide :title="$t('automation.plugins_manage')" @submit="managerOpen = false">
+            <Dialog v-model="managerOpen" wide :title="t('automation.plugins_manage')" @submit="managerOpen = false">
                 <template #content>
                     <div class="flex flex-col gap-3">
             <AniTabs v-model="managerTab" :tabs="managerTabs" />
             <div v-show="managerTab === 'installed'" class="flex flex-col gap-1">
                 <div v-if="installedIds.length === 0" class="py-1 text-center text-[0.6875em] text-base-content/45">
-                    {{ $t("automation.plugins_empty") }}
+                    {{ t("automation.plugins_empty") }}
                 </div>
                 <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-[180px_1fr]">
                     <div class="flex flex-col gap-1">
@@ -210,10 +210,10 @@ onMounted(() => {
                             <button
                                 type="button"
                                 class="btn btn-xs h-5 min-h-0 px-1 text-[0.625em] text-error/80 hover:text-error"
-                                :title="$t('automation.plugin_uninstall')"
+                                :title="t('automation.plugin_uninstall')"
                                 @click="uninstall(id)"
                             >
-                                {{ $t("automation.plugin_uninstall") }}
+                                {{ t("automation.plugin_uninstall") }}
                             </button>
                         </div>
                     </div>
@@ -225,14 +225,14 @@ onMounted(() => {
                             :account-only="true"
                         />
                         <p v-else class="py-2 text-center text-[0.6875em] text-base-content/45">
-                            {{ $t("automation.plugin_select_hint") }}
+                            {{ t("automation.plugin_select_hint") }}
                         </p>
                     </div>
                 </div>
             </div>
             <div v-show="managerTab === 'market'" class="flex flex-col gap-1">
                 <div class="flex items-center gap-2">
-                    <span class="text-[0.6875em] font-medium text-base-content/55">{{ $t("automation.plugins_market") }}</span>
+                    <span class="text-[0.6875em] font-medium text-base-content/55">{{ t("automation.plugins_market") }}</span>
                     <button
                         type="button"
                         class="btn btn-xs ml-auto"
@@ -240,7 +240,7 @@ onMounted(() => {
                         @click="refreshMarket"
                     >
                         <span v-if="marketLoading" class="loading loading-spinner loading-xs" />
-                        {{ $t("automation.refresh") }}
+                        {{ t("automation.refresh") }}
                     </button>
                 </div>
                 <span v-if="marketError" class="text-xs text-error">{{ marketError }}</span>
@@ -261,7 +261,7 @@ onMounted(() => {
                         </p>
                         <div class="flex items-center gap-1.5">
                             <span v-if="installedPlugins[item.id]" class="text-[0.625em] text-success">
-                                {{ $t("automation.plugin_installed_tag", { version: installedPlugins[item.id].version }) }}
+                                {{ t("automation.plugin_installed_tag", { version: installedPlugins[item.id].version }) }}
                             </span>
                             <button
                                 v-else
@@ -271,7 +271,7 @@ onMounted(() => {
                                 @click="install(item.id)"
                             >
                                 <span v-if="operatingId === item.id" class="loading loading-spinner loading-xs" />
-                                {{ $t("automation.plugin_install") }}
+                                {{ t("automation.plugin_install") }}
                             </button>
                         </div>
                     </div>
@@ -282,7 +282,7 @@ onMounted(() => {
                 <template #actions>
                     <div class="flex justify-end gap-1.5">
                         <button type="button" class="btn btn-xs" @click="managerOpen = false">
-                            {{ $t("automation.close") }}
+                            {{ t("automation.close") }}
                         </button>
                     </div>
                 </template>
@@ -290,18 +290,18 @@ onMounted(() => {
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <div class="mb-1.5 flex flex-wrap items-end gap-2">
                     <label class="flex min-w-32 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ $t("automation.kind") }}</span>
+                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.kind") }}</span>
                         <Select
                             v-model="presetShape"
                             class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="shape in SHAPES" :key="shape" :value="shape">
-                                {{ $t(`automation.preset_${shape}`) }}
+                                {{ t(`automation.preset_${shape}`) }}
                             </SelectItem>
                         </Select>
                     </label>
                     <label v-if="presetShape === 'dungeon_complete'" class="flex min-w-32 flex-1 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ $t("automation.preset_dungeon") }}</span>
+                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.preset_dungeon") }}</span>
                         <Select
                             v-model="presetDungeon"
                             class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -312,39 +312,39 @@ onMounted(() => {
                         </Select>
                     </label>
                     <label v-else-if="presetShape === 'commission_refresh'" class="flex min-w-32 flex-1 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ $t("automation.preset_mission") }}</span>
+                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.preset_mission") }}</span>
                         <input
                             v-model="presetItem"
                             type="text"
                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                            :placeholder="$t('automation.preset_mission_placeholder')"
+                            :placeholder="t('automation.preset_mission_placeholder')"
                             autocomplete="off"
                         />
                     </label>
                     <label v-else class="flex min-w-32 flex-1 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ $t("automation.preset_item") }}</span>
+                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.preset_item") }}</span>
                         <input
                             v-model="presetItem"
                             type="text"
                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                            :placeholder="$t('automation.preset_item_placeholder')"
+                            :placeholder="t('automation.preset_item_placeholder')"
                             autocomplete="off"
                         />
                     </label>
                     <label v-if="presetShape === 'commission_refresh'" class="flex min-w-28 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ $t("automation.preset_mihan_type") }}</span>
+                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.preset_mihan_type") }}</span>
                         <Select
                             v-model="presetMihanType"
                             class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
-                            <SelectItem value="-">{{ $t("automation.mihan_type_any") }}</SelectItem>
+                            <SelectItem value="-">{{ t("automation.mihan_type_any") }}</SelectItem>
                             <SelectItem v-for="type in MIHAN_TYPES" :key="type" :value="type">
                                 {{ type }}
                             </SelectItem>
                         </Select>
                     </label>
                     <label v-if="presetShape === 'item_drop'" class="flex min-w-28 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ $t("automation.preset_rarity") }}</span>
+                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.preset_rarity") }}</span>
                         <Select
                             v-model="presetRarity"
                             class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -355,7 +355,7 @@ onMounted(() => {
                         </Select>
                     </label>
                     <button type="button" class="btn btn-xs" @click="applyPreset">
-                        {{ $t("automation.preset_apply") }}
+                        {{ t("automation.preset_apply") }}
                     </button>
                 </div>
                 <AutomationPanel ref="panelRef" />

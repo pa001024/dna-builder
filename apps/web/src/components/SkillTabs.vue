@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import type { LeveledSkill } from "@/data"
+
+const { t } = useTranslation()
 
 // 组件属性
 const props = defineProps<{
@@ -25,7 +28,7 @@ const isSelected = (skillName: string) => skillName === props.selectedSkillName
             :class="{ 'btn-primary': isSelected(skill.名称) }"
             @click="emit('select', skill.名称)"
         >
-            {{ $t(skill.名称) }}
+            {{ t(skill.名称) }}
         </button>
     </div>
 </template>

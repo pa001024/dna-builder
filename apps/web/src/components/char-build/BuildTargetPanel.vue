@@ -433,7 +433,7 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="space-y-3">
-        <SectionHeader v-if="showHeader" :title="$t('transcend-build.section_target')" no-animate compact>
+        <SectionHeader v-if="showHeader" :title="t('transcend-build.section_target')" no-animate compact>
             <template #trailing>
                 <div class="btn btn-xs btn-ghost btn-square" @click="openAstHelp(TARGET_KEY)">
                     <Icon icon="ri:question-line" />
@@ -458,7 +458,7 @@ onBeforeUnmount(() => {
             <label
                 class="flex shrink-0 items-center gap-1.5 text-[0.6875em]"
                 :class="sides[activeSide].charId > 0 ? 'cursor-pointer text-base-content/60' : 'pointer-events-none opacity-40'"
-                :title="sides[activeSide].charId > 0 ? $t('transcend-build.side_enable') : $t('transcend-build.assist_needs_char')"
+                :title="sides[activeSide].charId > 0 ? t('transcend-build.side_enable') : t('transcend-build.assist_needs_char')"
             >
                 <input
                     type="checkbox"
@@ -468,11 +468,11 @@ onBeforeUnmount(() => {
                     :data-target-side-enable="activeSide"
                     @change="onEnabledChange"
                 />
-                <span>{{ $t("transcend-build.side_enable") }}</span>
+                <span>{{ t("transcend-build.side_enable") }}</span>
             </label>
         </div>
         <p v-if="!sides[activeSide].enabled" class="px-1 text-[0.625em] leading-none text-warning/80" data-target-side-disabled>
-            {{ $t("transcend-build.assist_not_enabled") }}
+            {{ t("transcend-build.assist_not_enabled") }}
         </p>
         <div
             class="space-y-2 p-1 transition-opacity duration-200"
@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
                             v-model="variable[0]"
                             type="text"
                             class="w-20 shrink-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                            :placeholder="$t('transcend-build.variable_name')"
+                            :placeholder="t('transcend-build.variable_name')"
                         />
                         <span class="flex-none select-none text-[0.6875em] text-base-content/35">=</span>
                         <FullTooltip side="top">
@@ -511,14 +511,14 @@ onBeforeUnmount(() => {
                                     font-size="13px"
                                     line-height="19.5px"
                                     :macros="exprMacros"
-                                    :placeholder="$t('transcend-build.variable_expression')"
+                                    :placeholder="t('transcend-build.variable_expression')"
                                 />
                             </div>
                         </FullTooltip>
                         <button
                             type="button"
                             class="grid size-6 shrink-0 cursor-pointer place-items-center rounded-xs text-base-content/40 transition-colors duration-150 hover:bg-red-500/10 hover:text-red-400 active:scale-[0.95]"
-                            :title="$t('common.delete')"
+                            :title="t('common.delete')"
                             @click="removeVariable(index)"
                         >
                             <Icon icon="codicon:chrome-close" class="size-3.5" />
@@ -535,12 +535,12 @@ onBeforeUnmount(() => {
                             @click="addVariable"
                         >
                             <Icon icon="ri:add-line" class="size-3.5" />
-                            {{ $t("transcend-build.variable_add") }}
+                            {{ t("transcend-build.variable_add") }}
                         </button>
                         <button
                             type="button"
                             class="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-xs text-base-content/55 transition-colors duration-150 hover:bg-base-content/5 hover:text-primary active:scale-[0.97]"
-                            :title="$t('transcend-build.variable_copy')"
+                            :title="t('transcend-build.variable_copy')"
                             @click="copyVariables"
                         >
                             <Icon icon="ri:file-copy-line" class="size-3.5" />
@@ -548,7 +548,7 @@ onBeforeUnmount(() => {
                         <button
                             type="button"
                             class="grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-xs text-base-content/55 transition-colors duration-150 hover:bg-base-content/5 hover:text-primary active:scale-[0.97]"
-                            :title="$t('transcend-build.variable_paste')"
+                            :title="t('transcend-build.variable_paste')"
                             @click="pasteVariables"
                         >
                             <Icon icon="ri:clipboard-line" class="size-3.5" />
@@ -567,15 +567,15 @@ onBeforeUnmount(() => {
             <div
                 v-if="activeBuild"
                 class="flex cursor-pointer items-center justify-between rounded-sm p-1 transition-all duration-200 hover:bg-base-100/60"
-                :title="$t('dot-config.title')"
+                :title="t('dot-config.title')"
                 data-transcend-dot-row
                 @click="openDotDialog"
             >
                 <div class="flex items-center gap-1 text-sm text-base-content/80">
-                    {{ $t("transcend-build.dot_per_second") }}
+                    {{ t("transcend-build.dot_per_second") }}
                     <span v-if="dotTotalFreq > 0" class="text-xs text-base-content/50 tabular-nums">
                         {{ +dotTotalFreq.toFixed(2) }}
-                        {{ $t("dot-config.per_second") }}
+                        {{ t("dot-config.per_second") }}
                     </span>
                 </div>
                 <div class="flex items-center gap-1">
@@ -598,7 +598,7 @@ onBeforeUnmount(() => {
                     font-size="14px"
                     line-height="20px"
                     :macros="exprMacros"
-                    :placeholder="$t('char-build.damage')"
+                    :placeholder="t('char-build.damage')"
                     @update:model-value="onExpressionInput"
                 />
                 <div v-if="expressionInput" class="flex cursor-pointer items-center hover:text-primary" data-target-clear @click="clearExpression">

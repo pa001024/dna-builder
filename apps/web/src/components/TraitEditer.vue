@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useBuildIncomeWorker } from "@/composables/useBuildIncomeWorker"
 import type { CharBuild } from "@/data"
@@ -18,6 +19,8 @@ import {
     type TraitSlot,
 } from "@/data/petTrait"
 import { getRaritySwatchClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 /**
  * 魔灵潜质编辑区——4 个互不相同的潜质槽位，交互与魔之楔槽位一致：
@@ -320,7 +323,7 @@ function handleDragOver(index: number) {
 
 <template>
     <div class="@container">
-        <div class="mb-1.5 text-sm font-semibold text-base-content/80">{{ $t("char-build.traits") }}</div>
+        <div class="mb-1.5 text-sm font-semibold text-base-content/80">{{ t("char-build.traits") }}</div>
         <!-- 4 个魔灵潜质槽位：扁平行式（左图标 / 中名称 / 右收益），可点击更换、拖动互换、右侧移除 -->
         <div class="grid grid-cols-1 gap-2 @xl:grid-cols-2">
             <TraitItem
@@ -349,7 +352,7 @@ function handleDragOver(index: number) {
                     <SectionHeader
                         number="01"
                         kicker="TRAIT"
-                        :title="`${$t('char-build.select_trait_slot')} ${pickerSlot + 1}`"
+                        :title="`${t('char-build.select_trait_slot')} ${pickerSlot + 1}`"
                         no-animate
                         compact
                     >
@@ -369,9 +372,9 @@ function handleDragOver(index: number) {
                                     type="radio"
                                     name="trait_select_rarity"
                                     :value="rarity"
-                                    :aria-label="rarity === '全部' ? $t('common.all') : rarity"
+                                    :aria-label="rarity === '全部' ? t('common.all') : rarity"
                                 />
-                                <span v-if="rarity === '全部'">{{ $t("common.all") }}</span>
+                                <span v-if="rarity === '全部'">{{ t("common.all") }}</span>
                                 <span v-else :class="getRaritySwatchClass(rarity)" :title="rarity" />
                             </label>
                             <div v-if="rarityTab === rarity" class="tab-content py-2">
@@ -388,7 +391,7 @@ function handleDragOver(index: number) {
                                         />
                                     </div>
                                     <p v-if="!sortedTraits.length" class="py-4 text-center text-sm text-base-content/45">
-                                        {{ $t("char-build.traits_empty") }}
+                                        {{ t("char-build.traits_empty") }}
                                     </p>
                                 </ScrollArea>
                             </div>

@@ -200,16 +200,16 @@ function resetFilters() {
         <!-- 顶部标题行：kicker + 标题 + 入口按钮 -->
         <div class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-base-content/15 px-4 py-3">
             <p class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">Bug Library</p>
-            <h1 class="text-lg font-semibold text-base-content">{{ $t("bug-list.title") }}</h1>
-            <span class="text-[0.6875em] text-base-content/45">{{ $t("bug-list.public_hint") }}</span>
+            <h1 class="text-lg font-semibold text-base-content">{{ t("bug-list.title") }}</h1>
+            <span class="text-[0.6875em] text-base-content/45">{{ t("bug-list.public_hint") }}</span>
             <div class="ml-auto flex items-center gap-2">
                 <RouterLink to="/bugs/mine" class="btn btn-xs">
                     <Icon icon="ri:user-line" class="h-3.5 w-3.5" />
-                    {{ $t("bug-mine.title") }}
+                    {{ t("bug-mine.title") }}
                 </RouterLink>
                 <RouterLink to="/bugs/new" class="btn btn-xs btn-primary">
                     <Icon icon="ri:add-line" class="h-3.5 w-3.5" />
-                    {{ $t("bug.submit") }}
+                    {{ t("bug.submit") }}
                 </RouterLink>
             </div>
         </div>
@@ -231,14 +231,14 @@ function resetFilters() {
                 <ScrollArea class="min-h-0 flex-1">
                     <div class="space-y-4 p-3">
                         <div class="flex items-center justify-between lg:hidden">
-                            <span class="text-xs font-semibold text-base-content/70">{{ $t("bug-list.filters") }}</span>
-                            <button class="btn btn-ghost btn-xs" :title="$t('取消')" @click="filtersOpen = false">
+                            <span class="text-xs font-semibold text-base-content/70">{{ t("bug-list.filters") }}</span>
+                            <button class="btn btn-ghost btn-xs" :title="t('取消')" @click="filtersOpen = false">
                                 <Icon icon="ri:close-line" class="h-3.5 w-3.5" />
                             </button>
                         </div>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("bug-list.col.category") }}</p>
+                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-list.col.category") }}</p>
                             <div class="space-y-0.5">
                                 <button
                                     v-for="option in categoryOptions"
@@ -254,7 +254,7 @@ function resetFilters() {
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("bug-list.col.status") }}</p>
+                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-list.col.status") }}</p>
                             <div class="space-y-0.5">
                                 <button
                                     v-for="option in statusOptions"
@@ -270,7 +270,7 @@ function resetFilters() {
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("bug-list.col.severity") }}</p>
+                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-list.col.severity") }}</p>
                             <div class="space-y-0.5">
                                 <button
                                     v-for="option in severityOptions"
@@ -286,7 +286,7 @@ function resetFilters() {
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("bug-list.col.fix_stage") }}</p>
+                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-list.col.fix_stage") }}</p>
                             <div class="space-y-0.5">
                                 <button
                                     v-for="option in fixStageOptions"
@@ -302,15 +302,15 @@ function resetFilters() {
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("bug.environment") }}</p>
+                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug.environment") }}</p>
                             <div class="space-y-2">
                                 <div>
-                                    <span class="text-[10.5px] text-base-content/40">{{ $t("bug.filter.platform") }}</span>
+                                    <span class="text-[10.5px] text-base-content/40">{{ t("bug.filter.platform") }}</span>
                                     <Select
                                         v-model="platformModel"
                                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs outline-none focus:border-primary"
                                     >
-                                        <SelectItem value="-">{{ $t("common.all") }}</SelectItem>
+                                        <SelectItem value="-">{{ t("common.all") }}</SelectItem>
                                         <SelectItem
                                             v-for="option in ENVIRONMENT_OPTIONS.platform"
                                             :key="option.value"
@@ -321,12 +321,12 @@ function resetFilters() {
                                     </Select>
                                 </div>
                                 <div>
-                                    <span class="text-[10.5px] text-base-content/40">{{ $t("bug.filter.region") }}</span>
+                                    <span class="text-[10.5px] text-base-content/40">{{ t("bug.filter.region") }}</span>
                                     <Select
                                         v-model="regionModel"
                                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs outline-none focus:border-primary"
                                     >
-                                        <SelectItem value="-">{{ $t("common.all") }}</SelectItem>
+                                        <SelectItem value="-">{{ t("common.all") }}</SelectItem>
                                         <SelectItem
                                             v-for="option in ENVIRONMENT_OPTIONS.region"
                                             :key="option.value"
@@ -337,7 +337,7 @@ function resetFilters() {
                                     </Select>
                                 </div>
                                 <div>
-                                    <span class="text-[10.5px] text-base-content/40">{{ $t("bug.filter.game_version") }}</span>
+                                    <span class="text-[10.5px] text-base-content/40">{{ t("bug.filter.game_version") }}</span>
                                     <input
                                         v-model="gameVersion"
                                         type="text"
@@ -349,7 +349,7 @@ function resetFilters() {
 
                         <button type="button" class="btn btn-xs w-full" @click="resetFilters">
                             <Icon icon="ri:refresh-line" class="h-3.5 w-3.5" />
-                            {{ $t("bug.reset_filters") }}
+                            {{ t("bug.reset_filters") }}
                         </button>
                     </div>
                 </ScrollArea>
@@ -361,9 +361,9 @@ function resetFilters() {
                     <div class="flex items-center gap-2">
                         <button type="button" class="btn btn-xs lg:hidden" @click="filtersOpen = true">
                             <Icon icon="ri:filter-line" class="h-3.5 w-3.5" />
-                            {{ $t("bug-list.filters") }}
+                            {{ t("bug-list.filters") }}
                         </button>
-                        <DbSearchBox v-model="q" :placeholder="$t('bug-list.search_placeholder')" :count="total" class="min-w-0 flex-1" />
+                        <DbSearchBox v-model="q" :placeholder="t('bug-list.search_placeholder')" :count="total" class="min-w-0 flex-1" />
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-1.5">
                         <button
@@ -374,10 +374,10 @@ function resetFilters() {
                             :class="sort === key ? 'btn-primary' : ''"
                             @click="sort = key"
                         >
-                            {{ $t(`bug.sort.${key}`) }}
+                            {{ t(`bug.sort.${key}`) }}
                         </button>
                         <span v-if="!loading" class="ml-auto text-[0.6875em] text-base-content/45">
-                            {{ $t("bug-list.total_count", { count: total }) }}
+                            {{ t("bug-list.total_count", { count: total }) }}
                         </span>
                     </div>
                 </div>
@@ -392,9 +392,9 @@ function resetFilters() {
                             class="flex h-40 flex-col items-center justify-center gap-2 text-base-content/45"
                         >
                             <Icon icon="ri:bug-line" class="h-7 w-7 opacity-40" />
-                            <p class="text-[12.5px]">{{ errorMessage || $t("bug.no_bugs") }}</p>
+                            <p class="text-[12.5px]">{{ errorMessage || t("bug.no_bugs") }}</p>
                             <RouterLink v-if="!errorMessage" to="/bugs/new" class="btn btn-xs btn-primary">
-                                {{ $t("bug.submit") }}
+                                {{ t("bug.submit") }}
                             </RouterLink>
                         </div>
                         <div v-else class="space-y-2">
@@ -439,7 +439,7 @@ function resetFilters() {
                                                 v-if="bug.severitySource === 'ai' || bug.severitySource === 'provisional'"
                                                 class="text-[0.625em] text-base-content/35"
                                             >
-                                                {{ $t("bug.severity_suggested") }}
+                                                {{ t("bug.severity_suggested") }}
                                             </span>
                                         </div>
                                     </div>

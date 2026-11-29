@@ -1,11 +1,13 @@
 <script lang="ts" setup>
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { deleteRoomMutation, Room, roomsQuery } from "@/api/graphql"
 import { useUIStore } from "@/store/ui"
 import { useUserStore } from "@/store/user"
 import { htmlToText } from "@/utils/html"
+
+const { t } = useTranslation()
 
 const user = useUserStore()
 const ui = useUIStore()
@@ -47,7 +49,7 @@ const toggleMenu = ref(true)
     <div v-if="!user.id" class="flex h-full w-full items-center justify-center p-6">
         <div class="w-full max-w-sm rounded-xs border border-base-content/10 bg-base-100/60 p-6 text-center backdrop-blur-sm">
             <Icon icon="ri:chat-3-line" class="mx-auto mb-3 size-10 text-base-content/35" />
-            <div class="text-sm text-base-content/70">{{ $t("chat.needLogin") }}</div>
+            <div class="text-sm text-base-content/70">{{ t("chat.needLogin") }}</div>
             <LoginButton class="mt-4" size="md" />
         </div>
     </div>
@@ -65,11 +67,11 @@ const toggleMenu = ref(true)
                         <input
                             v-model="search"
                             type="text"
-                            :placeholder="$t('chat.search')"
+                            :placeholder="t('chat.search')"
                             class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-7 pr-12 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                         />
                     </div>
-                    <Tooltip :tooltip="$t('chat.refresh')" side="bottom">
+                    <Tooltip :tooltip="t('chat.refresh')" side="bottom">
                         <div class="btn btn-square btn-sm" @click="reloadRooms">
                             <Icon icon="ri:refresh-line" />
                         </div>
@@ -96,7 +98,7 @@ const toggleMenu = ref(true)
                                     v-if="r.type && r.type !== 'normal'"
                                     class="whitespace-nowrap text-xs rounded-lg bg-primary text-base-100 px-2"
                                 >
-                                    {{ $t(`chat.${r.type}`) }}
+                                    {{ t(`chat.${r.type}`) }}
                                 </div>
                                 <div class="whitespace-nowrap flex-1 overflow-hidden text-ellipsis text-sm">{{ r.name }}</div>
                                 <div class="text-xs text-base-content/70 group-[.active]:text-base-100">
@@ -124,7 +126,7 @@ const toggleMenu = ref(true)
                                 @click="deleteRoom(r)"
                             >
                                 <Icon class="size-4 mr-2" icon="ri:delete-bin-line" />
-                                {{ $t("room.remove") }}
+                                {{ t("room.remove") }}
                             </ContextMenuItem>
                         </template>
                     </ContextMenu>

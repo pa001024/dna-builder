@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref } from "vue"
 import { useRouter } from "vue-router"
 import { Guide, guidesQuery } from "@/api/graphql"
 import { charData } from "@/data"
 import { formatDateTime } from "@/utils/time"
+
+const { t } = useTranslation()
 
 const router = useRouter()
 
@@ -83,7 +86,7 @@ onMounted(() => {
                 <input
                     v-model="searchKeyword"
                     type="text"
-                    :placeholder="$t('guide-list.search_placeholder')"
+                    :placeholder="t('guide-list.search_placeholder')"
                     class="flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     @keyup.enter="handleSearch"
                 />
@@ -107,7 +110,7 @@ onMounted(() => {
                 </Select>
                 <RouterLink to="/guides/create" class="btn btn-primary btn-sm">
                     <Icon icon="ri:add-line" class="w-4 h-4" />
-                    {{ $t("guide-list.publish_guide") }}
+                    {{ t("guide-list.publish_guide") }}
                 </RouterLink>
             </div>
         </div>
@@ -116,7 +119,7 @@ onMounted(() => {
                 <span class="loading loading-spinner" />
             </div>
             <div v-else-if="guides.length === 0" class="flex justify-center items-center h-full text-base-content/50 m-4">
-                {{ $t("guide-list.no_guides") }}
+                {{ t("guide-list.no_guides") }}
             </div>
             <div v-else class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div
@@ -138,7 +141,7 @@ onMounted(() => {
                             {{ guide.content }}
                         </p>
                         <div v-if="guide.charId" class="flex items-center gap-2 mb-3">
-                            <span class="text-xs text-base-content/50">{{ $t("common.related_char") }}</span>
+                            <span class="text-xs text-base-content/50">{{ t("common.related_char") }}</span>
                             <span class="text-sm font-medium">{{ getCharName(guide.charId) }}</span>
                         </div>
                         <div class="flex items-center justify-between text-xs text-base-content/50">
@@ -162,7 +165,7 @@ onMounted(() => {
                 </div>
             </div>
             <div class="flex justify-center p-4">
-                <button v-if="guides.length >= 20" class="btn btn-sm" @click="loadMore">{{ $t("common.load_more") }}</button>
+                <button v-if="guides.length >= 20" class="btn btn-sm" @click="loadMore">{{ t("common.load_more") }}</button>
             </div>
         </ScrollArea>
     </div>

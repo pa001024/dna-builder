@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { DNARoleCharsBean } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { LeveledCharHelper } from "@/data"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 defineProps<{
     char: DNARoleCharsBean
@@ -57,7 +60,7 @@ const getAuraClass = (element: string) => {
                     {{ char.name }}
                 </h4>
                 <div v-if="char.unLocked" class="text-xs">Lv. {{ char.level }}</div>
-                <div v-else class="text-xs text-error">{{ $t("common.locked") }}</div>
+                <div v-else class="text-xs text-error">{{ t("common.locked") }}</div>
             </div>
         </div>
     </div>

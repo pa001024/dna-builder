@@ -550,13 +550,13 @@ onBeforeUnmount(() => {
 
         <!-- 工具条：缩放 / 居中当前 / 显示全部 -->
         <div class="absolute top-3 right-3 z-20 flex flex-col gap-1.5">
-            <button type="button" class="btn btn-circle btn-xs" :title="$t('db-transcendence.talent.zoom_in')" @click="zoomBy(ZOOM_STEP)">
+            <button type="button" class="btn btn-circle btn-xs" :title="t('db-transcendence.talent.zoom_in')" @click="zoomBy(ZOOM_STEP)">
                 <Icon icon="ri:add-line" class="size-3.5" />
             </button>
             <button
                 type="button"
                 class="btn btn-circle btn-xs"
-                :title="$t('db-transcendence.talent.zoom_out')"
+                :title="t('db-transcendence.talent.zoom_out')"
                 @click="zoomBy(1 / ZOOM_STEP)"
             >
                 <Icon icon="ri:subtract-line" class="size-3.5" />
@@ -564,12 +564,12 @@ onBeforeUnmount(() => {
             <button
                 type="button"
                 class="btn btn-circle btn-xs"
-                :title="$t('db-transcendence.talent.center_current')"
+                :title="t('db-transcendence.talent.center_current')"
                 @click="centerCurrent"
             >
                 <Icon icon="ri:crosshair-line" class="size-3.5" />
             </button>
-            <button type="button" class="btn btn-circle btn-xs" :title="$t('db-transcendence.talent.show_all')" @click="fitAll">
+            <button type="button" class="btn btn-circle btn-xs" :title="t('db-transcendence.talent.show_all')" @click="fitAll">
                 <Icon icon="ri:fullscreen-line" class="size-3.5" />
             </button>
         </div>
@@ -577,7 +577,7 @@ onBeforeUnmount(() => {
         <!-- 匹配数 + 操作提示 -->
         <div class="pointer-events-none absolute top-3 left-3 z-20 flex flex-col gap-1">
             <span class="badge badge-sm border-base-content/15 bg-base-100/80 font-mono text-[0.625em]">
-                {{ $t("db-transcendence.talent.match_count", { count: matchedCount }) }}
+                {{ t("db-transcendence.talent.match_count", { count: matchedCount }) }}
             </span>
             <span class="text-[0.625em] text-base-content/45">{{ dimHint }}</span>
         </div>

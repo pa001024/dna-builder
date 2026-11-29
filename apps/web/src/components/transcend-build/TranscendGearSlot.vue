@@ -46,7 +46,7 @@ const emit = defineEmits<{
     (event: "craft"): void
 }>()
 
-const { i18next } = useTranslation()
+const { t, i18next } = useTranslation()
 const { gt } = useGameText()
 
 /** 悬浮操作浮层是否可见（指针悬停，或焦点在浮层按钮内）：隐藏时整层 inert，不进 Tab 序 */
@@ -183,7 +183,7 @@ const wedgeClass = computed(() => {
             <template v-if="isEmpty">
                 <div class="flex h-full w-full flex-col items-center justify-center gap-1 text-base-content/35">
                     <TranscendGearSlotIcon :slot-type="slot.slotType" class="size-8" />
-                    <span class="text-xs transition-colors duration-200 group-hover/gear:text-primary/70">{{ $t("transcend-build.gear_select") }}</span>
+                    <span class="text-xs transition-colors duration-200 group-hover/gear:text-primary/70">{{ t("transcend-build.gear_select") }}</span>
                 </div>
             </template>
             <template v-else>
@@ -192,7 +192,7 @@ const wedgeClass = computed(() => {
                 </ImageFallback>
                 <div v-else class="flex h-full w-full flex-col items-center justify-center gap-1 text-base-content/40">
                     <TranscendGearSlotIcon :slot-type="slot.slotType" class="size-8" />
-                    <span class="text-xs">{{ $t("transcend-build.gear_legacy_entry", { count: legacyCount }) }}</span>
+                    <span class="text-xs">{{ t("transcend-build.gear_legacy_entry", { count: legacyCount }) }}</span>
                 </div>
 
                 <span
@@ -212,7 +212,7 @@ const wedgeClass = computed(() => {
                     class="pointer-events-none absolute top-1 z-10 border border-warning/50 bg-base-100/80 px-1 py-px text-xs leading-none text-warning/90"
                     :class="ancientIcon ? 'left-6' : 'left-1'"
                 >
-                    {{ $t("transcend-build.gear_not_owned") }}
+                    {{ t("transcend-build.gear_not_owned") }}
                 </span>
                 <span
                     v-else-if="item && ownedCount && ownedCount > 1"
@@ -233,7 +233,7 @@ const wedgeClass = computed(() => {
                         v-if="item && owned === false"
                         type="button"
                         class="btn btn-ghost btn-xs h-5 min-h-0 px-1"
-                        :aria-label="$t('transcend-build.gear_add_to_stock')"
+                        :aria-label="t('transcend-build.gear_add_to_stock')"
                         :tabindex="actionsVisible ? undefined : -1"
                         data-gear-add-to-stock
                         @click.stop="emit('add-to-stock')"
@@ -244,7 +244,7 @@ const wedgeClass = computed(() => {
                         v-if="item"
                         type="button"
                         class="btn btn-ghost btn-xs h-5 min-h-0 px-1"
-                        :aria-label="$t('transcend-build.craft_section')"
+                        :aria-label="t('transcend-build.craft_section')"
                         :tabindex="actionsVisible ? undefined : -1"
                         data-gear-sockets
                         data-gear-craft
@@ -256,7 +256,7 @@ const wedgeClass = computed(() => {
                         v-if="item"
                         type="button"
                         class="btn btn-ghost btn-xs h-5 min-h-0 px-1 text-error/80"
-                        :aria-label="$t('transcend-build.gear_unequip')"
+                        :aria-label="t('transcend-build.gear_unequip')"
                         :tabindex="actionsVisible ? undefined : -1"
                         data-gear-unequip
                         @click.stop="emit('unequip')"
@@ -275,16 +275,16 @@ const wedgeClass = computed(() => {
                                 <span
                                     v-if="item.equipBaseScore"
                                     class="shrink-0"
-                                    :title="$t('transcend-build.gear_strength')"
-                                    :aria-label="`${$t('transcend-build.gear_strength')} ${item.equipBaseScore}`"
+                                    :title="t('transcend-build.gear_strength')"
+                                    :aria-label="`${t('transcend-build.gear_strength')} ${item.equipBaseScore}`"
                                     data-gear-strength
                                 >
                                     T{{ item.equipBaseScore }}
                                 </span>
                                 <span
                                     class="shrink-0"
-                                    :title="$t('transcend-build.gear_affixes')"
-                                    :aria-label="`${$t('transcend-build.gear_affixes')} ${affixTotal}`"
+                                    :title="t('transcend-build.gear_affixes')"
+                                    :aria-label="`${t('transcend-build.gear_affixes')} ${affixTotal}`"
                                     data-gear-affixes
                                 >
                                     A{{ affixTotal }}
@@ -292,19 +292,19 @@ const wedgeClass = computed(() => {
                                 <span
                                     v-if="craftSummary && craftSummary.masterworkLevel > 0"
                                     class="shrink-0 text-warning"
-                                    :title="$t('transcend-build.gear_masterwork_level', { level: craftSummary.masterworkLevel })"
-                                    :aria-label="$t('transcend-build.gear_masterwork_level', { level: craftSummary.masterworkLevel })"
+                                    :title="t('transcend-build.gear_masterwork_level', { level: craftSummary.masterworkLevel })"
+                                    :aria-label="t('transcend-build.gear_masterwork_level', { level: craftSummary.masterworkLevel })"
                                     data-gear-masterwork
                                 >
                                     +{{ craftSummary.masterworkLevel }}F
                                 </span>
                             </span>
-                            <span v-else class="min-w-0 truncate">{{ $t("transcend-build.gear_legacy_readonly") }}</span>
+                            <span v-else class="min-w-0 truncate">{{ t("transcend-build.gear_legacy_readonly") }}</span>
                             <span
                                 v-if="gain !== undefined"
                                 class="shrink-0"
                                 :class="gain === null ? 'text-warning/80' : ''"
-                                :aria-label="`${$t('transcend-build.gear_gain_slot_baseline')} ${gainText}`"
+                                :aria-label="`${t('transcend-build.gear_gain_slot_baseline')} ${gainText}`"
                                 data-gear-gain
                                 :data-gain-value="gainText"
                                 :data-gain-failed="gain === null ? '1' : ''"
@@ -330,7 +330,7 @@ const wedgeClass = computed(() => {
                     >
                         <img :src="GROOVE_MARKS.emptyGroove.url" alt="" aria-hidden="true" class="absolute size-full" data-gear-socket-pip-frame />
                         <ImageFallback v-if="pip.line" :src="pip.line.iconSrc" :alt="pip.line.name" class="relative size-2.5 object-contain" data-gear-socket-pip-gem>
-                            <span class="flex size-2.5 items-center justify-center rounded-xs border border-base-content/15 text-[0.4375em] leading-none text-base-content/40" data-gear-socket-pip-fallback>{{ $t("transcend-build.gear_type_gem").slice(0, 1) }}</span>
+                            <span class="flex size-2.5 items-center justify-center rounded-xs border border-base-content/15 text-[0.4375em] leading-none text-base-content/40" data-gear-socket-pip-fallback>{{ t("transcend-build.gear_type_gem").slice(0, 1) }}</span>
                         </ImageFallback>
                     </span>
                 </div>

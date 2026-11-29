@@ -1,9 +1,12 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import type { PartyTopic } from "@/data/d/partytopic.data"
 import { getLocalizedPartyTopicDataByLanguage } from "@/data/d/story-locale"
 import { useSettingStore } from "@/store/setting"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 const settingStore = useSettingStore()
@@ -46,7 +49,7 @@ const partyTopic = computed(() => {
                 </div>
             </template>
 
-            <div v-else class="text-sm text-base-content/60">{{ $t("db-party-topic.not_found") }}</div>
+            <div v-else class="text-sm text-base-content/60">{{ t("db-party-topic.not_found") }}</div>
         </div>
     </ScrollSpyLayout>
 </template>

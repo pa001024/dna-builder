@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
 import { type Clue, clueData } from "@/data/d/clue.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 /** 线索板里的一个条目：把「页类型 → 页 → 线索」三层摊平成列表可用的扁平结构 */
 export interface ClueEntry {
@@ -113,7 +116,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('clue-list.searchPlaceholder')"
+                            :placeholder="t('clue-list.searchPlaceholder')"
                             :count="filteredClues.length"
                         />
                     </div>
@@ -133,7 +136,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                 "
                                 @click="selectedTabType = ''"
                             >
-                                {{ $t("clue-list.allCategories") }}
+                                {{ t("clue-list.allCategories") }}
                             </button>
                             <button
                                 v-for="tab in tabOptions"
@@ -199,7 +202,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("clue-list.totalCount", { count: filteredClues.length }) }}
+                            {{ t("clue-list.totalCount", { count: filteredClues.length }) }}
                         </p>
                     </div>
                 </div>

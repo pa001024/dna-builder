@@ -17,9 +17,9 @@
                     </span>
                     <div class="flex flex-col items-center gap-2.5">
                         <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/45 uppercase">ERROR</span>
-                        <h2 class="text-lg font-semibold text-base-content">{{ $t("errorBoundary.title") }}</h2>
+                        <h2 class="text-lg font-semibold text-base-content">{{ t("errorBoundary.title") }}</h2>
                         <p class="max-w-sm text-sm leading-6 text-base-content/60">
-                            {{ $t("errorBoundary.desc") }}
+                            {{ t("errorBoundary.desc") }}
                         </p>
                     </div>
                 </div>
@@ -27,7 +27,7 @@
                 <!-- 错误详情：属性格样式，超长内容可滚动查看 -->
                 <div class="mt-8 rounded-xs border border-base-content/10 bg-base-content/3 px-4 py-3.5">
                     <div class="mb-2 text-[0.625em] tracking-wide text-base-content/40">
-                        {{ $t("errorBoundary.messageLabel") }}
+                        {{ t("errorBoundary.messageLabel") }}
                     </div>
                     <p class="max-h-32 overflow-y-auto wrap-break-word text-xs leading-6 text-error whitespace-pre-wrap select-text">
                         {{ errorMessage }}
@@ -38,7 +38,7 @@
                 <div class="mt-4 flex items-start gap-3 rounded-xs border border-warning/35 bg-warning/10 px-4 py-3.5">
                     <Icon icon="ri:database-2-line" class="mt-1 h-4 w-4 shrink-0 text-warning" />
                     <p class="min-w-0 flex-1 text-xs leading-6 text-base-content/65">
-                        {{ $t("errorBoundary.backupTip") }}
+                        {{ t("errorBoundary.backupTip") }}
                     </p>
                 </div>
 
@@ -50,7 +50,7 @@
                         @click="resetError"
                     >
                         <Icon icon="ri:refresh-line" class="h-4 w-4" />
-                        {{ $t("errorBoundary.retry") }}
+                        {{ t("errorBoundary.retry") }}
                     </button>
                     <button
                         type="button"
@@ -58,7 +58,7 @@
                         @click="gotoSettingReset"
                     >
                         <Icon icon="ri:settings-3-line" class="h-4 w-4" />
-                        {{ $t("errorBoundary.gotoSetting") }}
+                        {{ t("errorBoundary.gotoSetting") }}
                         <Icon icon="ri:arrow-right-line" class="h-3.5 w-3.5" />
                     </button>
                 </div>
@@ -68,8 +68,11 @@
 </template>
 
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { onErrorCaptured, ref } from "vue"
 import { useRouter } from "vue-router"
+
+const { t } = useTranslation()
 
 const router = useRouter()
 

@@ -248,7 +248,7 @@ function unequipCurrentWeapon() {
                                 <input
                                     v-model="searchQuery"
                                     type="text"
-                                    :placeholder="$t('weapon-list.searchPlaceholder')"
+                                    :placeholder="t('weapon-list.searchPlaceholder')"
                                     class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-7 pr-12 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                                 />
                                 <span
@@ -270,7 +270,7 @@ function unequipCurrentWeapon() {
                                 @click="sortByIncome = !sortByIncome"
                             >
                                 <Icon icon="ri:sort-number-asc" class="h-3.5 w-3.5" />
-                                {{ sortByIncome ? $t("weapon-list.sortByIncome") : $t("weapon-list.defaultOrder") }}
+                                {{ sortByIncome ? t("weapon-list.sortByIncome") : t("weapon-list.defaultOrder") }}
                             </button>
 
                             <!-- 卸下当前浏览槽位已装备的武器（单一入口，无附加说明） -->
@@ -281,7 +281,7 @@ function unequipCurrentWeapon() {
                                 @click="unequipCurrentWeapon"
                             >
                                 <Icon icon="ri:close-line" class="h-3.5 w-3.5" />
-                                {{ $t("weapon-list.unequipSlot") }}
+                                {{ t("weapon-list.unequipSlot") }}
                             </button>
                         </div>
 
@@ -300,7 +300,7 @@ function unequipCurrentWeapon() {
                                     "
                                     @click="activeTab = tab"
                                 >
-                                    {{ $t(tab) }}
+                                    {{ t(tab) }}
                                 </button>
                             </div>
                         </ScrollArea>
@@ -315,7 +315,7 @@ function unequipCurrentWeapon() {
                         style="animation-delay: 0.12s"
                     >
                         <Icon icon="ri:emotion-sad-line" class="mb-5 h-14 w-14 opacity-40" />
-                        <p class="text-base">{{ $t("weapon-list.noResults") }}</p>
+                        <p class="text-base">{{ t("weapon-list.noResults") }}</p>
                     </div>
 
                     <div
@@ -335,7 +335,7 @@ function unequipCurrentWeapon() {
                                     : 'cursor-pointer hover:-translate-y-1 hover:[box-shadow:0_16px_40px_-16px_color-mix(in_srgb,var(--color-base-content)_22%,transparent)] active:scale-[0.985]',
                             ]"
                             :style="{ animationDelay: `${getAnimationDelay(index)}ms` }"
-                            :title="isCalamityBlocked(weapon as Weapon) ? $t('weapon-list.calamityConflictHint') : undefined"
+                            :title="isCalamityBlocked(weapon as Weapon) ? t('weapon-list.calamityConflictHint') : undefined"
                             @click="selectWeapon(weapon as Weapon)"
                         >
                             <!-- 武器类型色条：悬停时显现 -->
@@ -378,7 +378,7 @@ function unequipCurrentWeapon() {
                                 >
                                     <Icon icon="ri:lock-line" class="h-5 w-5 text-error" />
                                     <span class="px-2 text-center text-[0.625em] leading-tight text-base-content/70">
-                                        {{ $t("weapon-list.calamityConflictHint") }}
+                                        {{ t("weapon-list.calamityConflictHint") }}
                                     </span>
                                 </div>
                             </div>
@@ -394,19 +394,19 @@ function unequipCurrentWeapon() {
                                         :alt="weapon.类型[1]"
                                         class="h-8 w-4 shrink-0 object-cover pointer-events-none"
                                     />
-                                    <span class="truncate">{{ $t(weapon.名称) }}</span>
+                                    <span class="truncate">{{ t(weapon.名称) }}</span>
                                 </h3>
 
                                 <!-- 伤害类型 + 熔炼：元信息行；伤害类型固定占位，熔炼文案过长时省略 -->
                                 <p class="flex min-h-5 items-center gap-2 text-[0.625rem] tracking-wide text-base-content/40">
-                                    <span v-if="weapon.伤害类型" class="shrink-0">{{ $t(weapon.伤害类型) }}</span>
+                                    <span v-if="weapon.伤害类型" class="shrink-0">{{ t(weapon.伤害类型) }}</span>
                                     <span v-if="weapon.熔炼" class="min-w-0 truncate">{{ gpt(weapon.熔炼, 5) }}</span>
                                 </p>
 
                                 <!-- 配装收益 -->
                                 <div v-if="charBuild" class="flex items-center gap-1.5 text-xs">
                                     <Icon icon="ri:bar-chart-line" class="h-3.5 w-3.5 shrink-0 text-primary/80" />
-                                    <span class="text-base-content/50">{{ $t("weapon-list.income") }}:</span>
+                                    <span class="text-base-content/50">{{ t("weapon-list.income") }}:</span>
                                     <span class="font-orbitron text-[0.8125em] font-semibold text-primary">
                                         {{ format100r(weaponIncomes.get(weapon.id) || 0) }}
                                     </span>
@@ -455,17 +455,17 @@ function unequipCurrentWeapon() {
                         >
                             {{ displayedWeapons.length }}
                         </span>
-                        <span class="text-xs text-base-content/45">{{ $t("weapon-list.title") }}</span>
+                        <span class="text-xs text-base-content/45">{{ t("weapon-list.title") }}</span>
                     </div>
                     <div class="flex flex-col items-end gap-1.5">
                         <span
                             v-if="activeTab !== '全部'"
                             class="border border-primary/60 px-2 py-[0.15rem] text-[0.625em] tracking-[0.2em] text-primary"
                         >
-                            {{ $t(activeTab) }}
+                            {{ t(activeTab) }}
                         </span>
                         <p v-if="charBuild" class="text-[0.625em] tracking-wide text-base-content/40">
-                            {{ sortByIncome ? $t("weapon-list.sortByIncome") : $t("weapon-list.defaultOrder") }}
+                            {{ sortByIncome ? t("weapon-list.sortByIncome") : t("weapon-list.defaultOrder") }}
                         </p>
                     </div>
                 </footer>

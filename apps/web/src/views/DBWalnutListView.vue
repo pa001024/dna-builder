@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
@@ -8,6 +9,8 @@ import { formatProp } from "@/util"
 import { formatModLimit } from "@/utils/mod-limit"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getWalnutProduct, getWalnutProductName } from "@/utils/walnut-product"
+
+const { t } = useTranslation()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedWalnutId = useSearchParam<number>("id", 0)
@@ -86,7 +89,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                 <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                     <DbSearchBox
                         v-model="searchKeyword"
-                        :placeholder="$t('db-walnut-list.search_placeholder')"
+                        :placeholder="t('db-walnut-list.search_placeholder')"
                         :count="filteredWalnuts.length"
                     />
                 </div>
@@ -95,7 +98,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                 <div class="flex-none border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                         <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">
-                            {{ $t("类型") }}
+                            {{ t("类型") }}
                         </span>
                         <button
                             class="btn btn-xs whitespace-nowrap"
@@ -106,7 +109,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                             "
                             @click="selectedType = 0"
                         >
-                            {{ $t('common.all') }}
+                            {{ t('common.all') }}
                         </button>
                         <button
                             v-for="type in allTypes"
@@ -119,7 +122,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                             "
                             @click="selectedType = type"
                         >
-                            {{ $t(getWalnutTypeName(type)) }}
+                            {{ t(getWalnutTypeName(type)) }}
                         </button>
                     </div>
                 </div>
@@ -165,7 +168,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                             class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                             :class="{ 'text-primary': selectedWalnutId === item.walnut.id }"
                                         >
-                                            {{ $t(item.walnut.名称) }}
+                                            {{ t(item.walnut.名称) }}
                                         </h3>
                                         <CopyID :id="item.walnut.id" class="ml-auto shrink-0" />
                                     </div>
@@ -173,9 +176,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
                                         <span class="font-medium text-base-content/75">{{ getWalnutProductName(item.product, $t) }}</span>
                                         <template v-if="item.product.mod">
-                                            <span>{{ $t(item.product.mod.类型) }}</span>
-                                            <span v-if="item.product.mod.属性">{{ $t(`${item.product.mod.属性}属性`) }}</span>
-                                            <span v-if="item.product.mod.限定">{{ $t(formatModLimit(item.product.mod.限定)) }}</span>
+                                            <span>{{ t(item.product.mod.类型) }}</span>
+                                            <span v-if="item.product.mod.属性">{{ t(`${item.product.mod.属性}属性`) }}</span>
+                                            <span v-if="item.product.mod.限定">{{ t(formatModLimit(item.product.mod.限定)) }}</span>
                                             <span v-if="item.product.mod.版本" class="font-mono tabular-nums">v{{ item.product.mod.版本 }}</span>
                                             <span
                                                 v-if="item.product.mod.极性 || item.product.mod.耐受"
@@ -186,13 +189,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                             </span>
                                         </template>
                                         <template v-else-if="item.product.weapon">
-                                            <span>{{ item.product.weapon.类型.map(t => $t(t)).join(", ") }}</span>
-                                            <span>{{ $t(item.product.weapon.伤害类型) }}</span>
+                                            <span>{{ item.product.weapon.类型.map((x) => t(x)).join(", ") }}</span>
+                                            <span>{{ t(item.product.weapon.伤害类型) }}</span>
                                             <span v-if="item.product.weapon.版本" class="font-mono tabular-nums">v{{ item.product.weapon.版本 }}</span>
                                         </template>
                                         <template v-else-if="item.product.char">
-                                            <span>{{ $t(`${item.product.char.属性}属性`) }}</span>
-                                            <span v-if="item.product.char.阵营">{{ $t(item.product.char.阵营) }}</span>
+                                            <span>{{ t(`${item.product.char.属性}属性`) }}</span>
+                                            <span v-if="item.product.char.阵营">{{ t(item.product.char.阵营) }}</span>
                                             <span v-if="item.product.char.版本" class="font-mono tabular-nums">v{{ item.product.char.版本 }}</span>
                                         </template>
                                     </div>
@@ -204,7 +207,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                                 :key="key"
                                             >
                                                 <span class="inline-flex items-center gap-1">
-                                                    {{ $t(key) }}
+                                                    {{ t(key) }}
                                                     <span
                                                         class="font-medium tabular-nums"
                                                         :class="{ 'text-primary': selectedWalnut?.id !== item.walnut.id }"
@@ -218,7 +221,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                                     :key="key"
                                                     class="inline-flex items-center gap-1"
                                                 >
-                                                    {{ $t(key) }}
+                                                    {{ t(key) }}
                                                     <span
                                                         class="font-medium tabular-nums"
                                                         :class="{ 'text-primary': selectedWalnut?.id !== item.walnut.id }"
@@ -229,33 +232,33 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                         </template>
                                         <template v-else-if="item.product.weapon">
                                             <span class="inline-flex items-center gap-1">
-                                                {{ $t("攻击") }}
+                                                {{ t("攻击") }}
                                                 <span class="font-medium tabular-nums">{{ formatProp("基础攻击", item.product.weapon.攻击) }}</span>
                                             </span>
                                             <span class="inline-flex items-center gap-1">
-                                                {{ $t("暴击") }}
+                                                {{ t("暴击") }}
                                                 <span class="font-medium tabular-nums">{{ formatProp("基础暴击", item.product.weapon.暴击) }}</span>
                                             </span>
                                             <span class="inline-flex items-center gap-1">
-                                                {{ $t("暴伤") }}
+                                                {{ t("暴伤") }}
                                                 <span class="font-medium tabular-nums">{{ formatProp("基础暴伤", item.product.weapon.暴伤) }}</span>
                                             </span>
                                             <span class="inline-flex items-center gap-1">
-                                                {{ $t("触发") }}
+                                                {{ t("触发") }}
                                                 <span class="font-medium tabular-nums">{{ formatProp("基础触发", item.product.weapon.触发) }}</span>
                                             </span>
                                         </template>
                                         <template v-else-if="item.product.char">
                                             <span class="inline-flex items-center gap-1">
-                                                {{ $t("攻击") }}
+                                                {{ t("攻击") }}
                                                 <span class="font-medium tabular-nums">{{ item.product.char.基础攻击 }}</span>
                                             </span>
                                             <span class="inline-flex items-center gap-1">
-                                                {{ $t("生命") }}
+                                                {{ t("生命") }}
                                                 <span class="font-medium tabular-nums">{{ item.product.char.基础生命 }}</span>
                                             </span>
                                             <span class="inline-flex items-center gap-1">
-                                                {{ $t("防御") }}
+                                                {{ t("防御") }}
                                                 <span class="font-medium tabular-nums">{{ item.product.char.基础防御 }}</span>
                                             </span>
                                         </template>
@@ -264,7 +267,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                 <span
                                     class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 tracking-wide text-base-content/55"
                                 >
-                                    {{ $t(getWalnutTypeName(item.walnut.类型)) }}
+                                    {{ t(getWalnutTypeName(item.walnut.类型)) }}
                                 </span>
                             </div>
                         </article>
@@ -274,7 +277,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                 <!-- 底部统计条 -->
                 <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                     <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                        {{ $t('common.total_count') }} <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredWalnuts.length }}</b> {{ $t('db-walnut-list.walnut_count') }}
+                        {{ t('common.total_count') }} <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredWalnuts.length }}</b> {{ t('db-walnut-list.walnut_count') }}
                     </p>
                 </div>
             </div>

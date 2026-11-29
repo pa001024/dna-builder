@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { LeveledBuff } from "@/data/leveled"
 import { format100 } from "@/util"
 import { effectConditionKey } from "@/utils/effect-condition"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     buff: LeveledBuff
@@ -9,7 +12,7 @@ const props = defineProps<{
     selected?: boolean
     income: number
     title?: string
-    /** 展示名（缺省取 `$t(buff.名称)`；溯源卡片传本地化根源名） */
+    /** 展示名（缺省取 `t(buff.名称)`；溯源卡片传本地化根源名） */
     displayName?: string
     /** 覆盖率（0-1，仅选中且父级提供时显示覆盖率控件） */
     coverage?: number
@@ -48,7 +51,7 @@ function setBuffCondition(event: Event) {
             :code="buff.code"
             :applicable-skill="buff.技能"
             :title="title"
-            :note="disabled ? (disabledBy ? $t('buff-editor.disabled_by', { mod: disabledBy }) : $t('buff-editor.disabled')) : undefined"
+            :note="disabled ? (disabledBy ? t('buff-editor.disabled_by', { mod: disabledBy }) : t('buff-editor.disabled')) : undefined"
         >
             <div
                 class="relative flex h-full min-h-22 flex-1 cursor-pointer flex-col gap-2 overflow-hidden rounded-xs border p-3 transition-colors duration-200"
@@ -66,12 +69,12 @@ function setBuffCondition(event: Event) {
                             class="mt-0.5 size-3.5 shrink-0 text-primary"
                         />
                         <span class="wrap-break-word" :class="{ 'line-through decoration-base-content/50': disabled }">
-                            {{ displayName ?? $t(buff.名称) }}
+                            {{ displayName ?? t(buff.名称) }}
                         </span>
                     </div>
                     <div v-if="income" class="shrink-0 text-right">
                         <div class="text-[0.625em] font-medium tracking-[0.12em] text-base-content/40">
-                            {{ $t("char-build.income") }}
+                            {{ t("char-build.income") }}
                         </div>
                         <div class="mt-1 font-orbitron text-[0.8125em] font-semibold leading-none text-primary">
                             {{ format100(income) }}
@@ -79,7 +82,7 @@ function setBuffCondition(event: Event) {
                     </div>
                 </div>
                 <div v-if="buff.描述 || description" class="line-clamp-3 text-xs leading-5 text-base-content/55">
-                    {{ buff.描述 ? $t(buff.描述) : description }}
+                    {{ buff.描述 ? t(buff.描述) : description }}
                 </div>
                 <div
                     v-if="buff.mx || (selected && coverage !== undefined) || (selected && conditionLabel)"
@@ -111,13 +114,13 @@ function setBuffCondition(event: Event) {
                             :checked="conditionChecked"
                             @change="setBuffCondition"
                         />
-                        {{ $t(effectConditionKey(conditionLabel)) }}
+                        {{ t(effectConditionKey(conditionLabel)) }}
                     </label>
                     <div v-if="selected && coverage !== undefined" class="ml-auto shrink-0">
                         <CoverageDialog
                             :coverage="coverage"
-                            :title="$t('char-build.coverage')"
-                            :hint="$t('char-build.set_buff_coverage')"
+                            :title="t('char-build.coverage')"
+                            :hint="t('char-build.set_buff_coverage')"
                             @update-coverage="emit('setBuffCoverage', buff, $event)"
                         />
                     </div>

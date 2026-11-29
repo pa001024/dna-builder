@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
 import { clueData } from "@/data/d/clue.data"
 import type { ClueEntry } from "@/views/DBClueListView.vue"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -32,7 +35,7 @@ const entry = computed<ClueEntry | null>(() => {
             <DBClueDetailItem :entry="entry" />
         </div>
         <div v-else class="p-4">
-            <div class="text-base-content/70">{{ $t("clue-detail.notFound") }}</div>
+            <div class="text-base-content/70">{{ t("clue-detail.notFound") }}</div>
         </div>
     </ScrollSpyLayout>
 </template>

@@ -72,7 +72,7 @@ function openAstHelp() {
         <div class="w-95 max-w-full space-y-2">
             <div>
                 <div class="mb-0.5 flex items-center justify-between">
-                    <label class="text-[0.625em] text-base-content/45">{{ $t("node-editor.astExpression.expression") }}</label>
+                    <label class="text-[0.625em] text-base-content/45">{{ t("node-editor.astExpression.expression") }}</label>
                     <button
                         type="button"
                         class="grid size-5 cursor-pointer place-items-center text-base-content/45 transition-colors duration-150 hover:bg-base-content/5 hover:text-primary"
@@ -97,7 +97,7 @@ function openAstHelp() {
                             font-size="12px"
                             line-height="18px"
                             :macros="exprMacros"
-                            :placeholder="$t('伤害')"
+                            :placeholder="t('伤害')"
                         />
                     </FullTooltip>
                     <div v-if="expression" class="flex cursor-pointer items-center text-base-content/40 hover:text-primary" @click="expression = ''">
@@ -126,10 +126,10 @@ function openAstHelp() {
             <div v-if="teamMode && data.error" class="text-[0.625em] text-red-500">{{ data.error }}</div>
 
             <div v-if="resultValue !== null" class="flex items-center gap-2">
-                <span class="text-[0.625em] text-base-content/45">{{ $t("node-editor.astExpression.result") }}</span>
+                <span class="text-[0.625em] text-base-content/45">{{ t("node-editor.astExpression.result") }}</span>
                 <span class="font-orbitron text-[0.8125em] font-bold text-primary">{{ resultText }}</span>
             </div>
-            <div v-else-if="data.evalPending" class="text-[0.625em] text-base-content/45">{{ $t("node-editor.astExpression.waiting") }}</div>
+            <div v-else-if="data.evalPending" class="text-[0.625em] text-base-content/45">{{ t("node-editor.astExpression.waiting") }}</div>
             <VectorResultTable v-if="data.vectorResult" :vector="data.vectorResult" />
         </div>
 

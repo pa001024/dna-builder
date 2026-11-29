@@ -456,7 +456,7 @@ declare global {
                         <button
                             type="button"
                             class="flex-none cursor-pointer rounded-xs border border-base-content/20 bg-base-100/80 p-1.5 text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
-                            :title="$t('common.close')"
+                            :title="t('common.close')"
                             :disabled="isBusy"
                             @click="handleDismiss"
                         >
@@ -470,7 +470,7 @@ declare global {
                     <!-- 应用更新：版本+内容块（与更新日志一致） -->
                     <template v-if="step.kind === 'app-new-version'">
                         <p class="text-sm leading-6 text-base-content/70">
-                            {{ $t("updater.newVersionFound", { version: appNewVersion }) }}
+                            {{ t("updater.newVersionFound", { version: appNewVersion }) }}
                         </p>
                         <div class="mt-4 rounded-xs border border-base-content/10 bg-base-100/60 p-3">
                             <div class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">
@@ -484,20 +484,20 @@ declare global {
                             </ul>
                         </div>
                         <p v-if="appNewRequiresFullInstall" class="mt-3 text-xs leading-5 text-base-content/60">
-                            {{ $t("updater.fullInstallHint") }}
+                            {{ t("updater.fullInstallHint") }}
                         </p>
                         <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
-                            <button class="btn btn-ghost w-full min-w-28 sm:w-auto" @click="skipAppUpdate">{{ $t('startup-modal.later') }}</button>
+                            <button class="btn btn-ghost w-full min-w-28 sm:w-auto" @click="skipAppUpdate">{{ t('startup-modal.later') }}</button>
                             <button class="btn btn-primary w-full min-w-36 sm:w-auto" @click="applyUpdate">
                                 <Icon icon="ri:download-2-line" />
-                                {{ $t("updater.downloadUpdate") }}
+                                {{ t("updater.downloadUpdate") }}
                             </button>
                         </div>
                     </template>
 
                     <!-- 应用更新进度 -->
                     <div v-else-if="step.kind === 'app-update'" class="py-2">
-                        <p class="text-sm leading-6 text-base-content/70">{{ $t("updater.updating") }}</p>
+                        <p class="text-sm leading-6 text-base-content/70">{{ t("updater.updating") }}</p>
                         <div class="mt-4 h-1.5 w-full overflow-hidden rounded-xs bg-base-content/10">
                             <div class="h-full bg-primary transition-[width] duration-200" :style="{ width: `${updateProgress}%` }" />
                         </div>
@@ -508,26 +508,26 @@ declare global {
                     <template v-else-if="step.kind === 'pack-install' || step.kind === 'pack-update'">
                         <p class="text-sm leading-6 text-base-content/70">
                             <template v-if="step.kind === 'pack-update'">
-                                {{ $t("startup-modal.pack_update_hint", { from: packStepFrom }) }}
+                                {{ t("startup-modal.pack_update_hint", { from: packStepFrom }) }}
                             </template>
-                            <template v-else>{{ $t("startup-modal.pack_install_hint") }}</template>
+                            <template v-else>{{ t("startup-modal.pack_install_hint") }}</template>
                         </p>
 
                         <div class="mt-6 grid gap-2.5 sm:grid-cols-2">
                             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2.5">
-                                <div class="text-[0.6875em] tracking-wide text-base-content/50">{{ $t("startup-modal.current_version") }}</div>
+                                <div class="text-[0.6875em] tracking-wide text-base-content/50">{{ t("startup-modal.current_version") }}</div>
                                 <div class="mt-1 break-all text-sm font-semibold text-base-content tabular-nums">
-                                    {{ currentPackVersion || $t("startup-modal.inactive") }}
+                                    {{ currentPackVersion || t("startup-modal.inactive") }}
                                 </div>
                             </div>
                             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2.5">
-                                <div class="text-[0.6875em] tracking-wide text-base-content/50">{{ $t("startup-modal.latest_version") }}</div>
+                                <div class="text-[0.6875em] tracking-wide text-base-content/50">{{ t("startup-modal.latest_version") }}</div>
                                 <div class="mt-1 break-all text-sm font-semibold text-base-content tabular-nums">
-                                    {{ packStepVersion || $t("startup-modal.none_yet") }}
+                                    {{ packStepVersion || t("startup-modal.none_yet") }}
                                 </div>
                             </div>
                             <div v-if="packStepNotes" class="rounded-xs border border-base-content/10 bg-base-content/3 p-3 sm:col-span-2">
-                                <div class="text-[0.6875em] tracking-wide text-base-content/50">{{ $t("startup-modal.release_notes") }}</div>
+                                <div class="text-[0.6875em] tracking-wide text-base-content/50">{{ t("startup-modal.release_notes") }}</div>
                                 <div class="mt-1.5 whitespace-pre-wrap wrap-break-word text-sm leading-6 text-base-content/75">
                                     {{ packStepNotes }}
                                 </div>
@@ -544,20 +544,20 @@ declare global {
                                 <Icon v-else icon="ri:download-2-line" />
                                 {{
                                     dataPack.isDownloading
-                                        ? $t("startup-modal.downloading")
+                                        ? t("startup-modal.downloading")
                                         : latestVersion
-                                          ? $t("startup-modal.download_version", { version: latestVersion })
-                                          : $t("startup-modal.download_latest_pack")
+                                          ? t("startup-modal.download_version", { version: latestVersion })
+                                          : t("startup-modal.download_latest_pack")
                                 }}
                             </button>
-                            <button class="btn btn-ghost w-full min-w-28 sm:w-auto" @click="goSetting">{{ $t("startup-modal.open_settings") }}</button>
-                            <button class="btn btn-ghost w-full min-w-24 sm:w-auto" @click="dismissPack">{{ $t("startup-modal.ignore") }}</button>
+                            <button class="btn btn-ghost w-full min-w-28 sm:w-auto" @click="goSetting">{{ t("startup-modal.open_settings") }}</button>
+                            <button class="btn btn-ghost w-full min-w-24 sm:w-auto" @click="dismissPack">{{ t("startup-modal.ignore") }}</button>
                         </div>
                     </template>
 
                     <!-- 数据包下载进度 -->
                     <div v-else-if="step.kind === 'pack-progress'" class="py-2">
-                        <p class="text-sm leading-6 text-base-content/70">{{ $t("startup-modal.pack_downloading_wait") }}</p>
+                        <p class="text-sm leading-6 text-base-content/70">{{ t("startup-modal.pack_downloading_wait") }}</p>
                         <div class="mt-4 h-1.5 w-full overflow-hidden rounded-xs bg-base-content/10">
                             <div
                                 class="h-full bg-primary transition-[width] duration-200"
@@ -570,7 +570,7 @@ declare global {
                     <!-- 更新日志：版本+内容块（与首页 Changelog.vue 一致） -->
                     <div v-else-if="step.kind === 'changelog'" class="flex flex-col">
                         <p class="text-sm leading-6 text-base-content/70">
-                            {{ $t("home.welcome") }}
+                            {{ t("home.welcome") }}
                             <span class="font-orbitron font-semibold text-primary tabular-nums">{{ currentVersion }}</span>
                         </p>
                         <div class="mt-4 max-h-72 space-y-1.5 overflow-y-auto pr-1">
@@ -599,7 +599,7 @@ declare global {
                                 v-else
                                 class="rounded-xs border border-dashed border-base-content/15 py-8 text-center text-sm text-base-content/50"
                             >
-                                {{ $t("home.noupdate") }}
+                                {{ t("home.noupdate") }}
                             </div>
                         </div>
                         <!-- 支持信息 + 确认 -->
@@ -607,9 +607,9 @@ declare global {
                             class="mt-5 flex flex-col gap-3 border-t border-base-content/10 pt-4 sm:flex-row sm:items-center sm:justify-between"
                         >
                             <div class="flex flex-col gap-1 text-[0.6875em] leading-5 text-base-content/55">
-                                <span>{{ $t("updater.supportIntro") }}</span>
+                                <span>{{ t("updater.supportIntro") }}</span>
                                 <span class="flex flex-wrap items-center gap-x-1">
-                                    {{ $t("updater.supportDonate") }}：
+                                    {{ t("updater.supportDonate") }}：
                                     <a
                                         class="text-primary underline decoration-primary/40 underline-offset-[3px] hover:decoration-primary"
                                         href="https://ifdian.net/a/pa001024"
@@ -618,7 +618,7 @@ declare global {
                                     >
                                 </span>
                                 <span class="flex flex-wrap items-center gap-x-1">
-                                    {{ $t("updater.supportBuyApp") }}：
+                                    {{ t("updater.supportBuyApp") }}：
                                     <a
                                         class="text-primary underline decoration-primary/40 underline-offset-[3px] hover:decoration-primary"
                                         href="https://apps.microsoft.com/detail/9nk8zw43shb1"
@@ -628,7 +628,7 @@ declare global {
                                 </span>
                             </div>
                             <button class="btn btn-primary w-full min-w-28 sm:w-auto" @click="finishChangelog">
-                                {{ $t("home.understand") }}
+                                {{ t("home.understand") }}
                             </button>
                         </div>
                     </div>

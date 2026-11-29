@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { TRANSCEND_LINE_MARKS, TRANSCEND_MARK_ICONS, transcendIconMaskStyle } from "@/utils/transcendence-icon"
 import TranscendGearAncientStar from "./TranscendGearAncientStar.vue"
+
+const { t } = useTranslation()
 
 /**
  * 装备标记：太古红星 / 专属橙星 / 最终精锻金星。
@@ -40,8 +43,8 @@ const uniqueStyle = transcendIconMaskStyle(TRANSCEND_MARK_ICONS.unique.url, TRAN
         data-transcend-mark-icon
         data-gear-mark="final-masterwork"
         role="img"
-        :aria-label="$t('transcend-build.gear_mark_final_masterwork')"
-        :title="hideTitle ? undefined : $t('transcend-build.gear_mark_final_masterwork')"
+        :aria-label="t('transcend-build.gear_mark_final_masterwork')"
+        :title="hideTitle ? undefined : t('transcend-build.gear_mark_final_masterwork')"
     />
     <img
         v-else-if="kind === 'unique' && markVariant === 'line'"
@@ -52,8 +55,8 @@ const uniqueStyle = transcendIconMaskStyle(TRANSCEND_MARK_ICONS.unique.url, TRAN
         data-transcend-mark-icon
         data-gear-mark="unique"
         role="img"
-        :aria-label="$t('transcend-build.gear_mark_unique')"
-        :title="hideTitle ? undefined : $t('transcend-build.gear_mark_unique')"
+        :aria-label="t('transcend-build.gear_mark_unique')"
+        :title="hideTitle ? undefined : t('transcend-build.gear_mark_unique')"
     />
     <span
         v-else-if="kind === 'unique'"
@@ -61,8 +64,8 @@ const uniqueStyle = transcendIconMaskStyle(TRANSCEND_MARK_ICONS.unique.url, TRAN
         data-transcend-mark-icon
         role="img"
         data-gear-mark="unique"
-        :aria-label="$t('transcend-build.gear_mark_unique')"
-        :title="hideTitle ? undefined : $t('transcend-build.gear_mark_unique')"
+        :aria-label="t('transcend-build.gear_mark_unique')"
+        :title="hideTitle ? undefined : t('transcend-build.gear_mark_unique')"
         :style="uniqueStyle"
     />
 </template>

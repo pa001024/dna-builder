@@ -161,7 +161,7 @@ async function uploadPostAbyssUsage() {
                 class="size-6 shrink-0 rounded-xs border border-base-content/10 object-contain"
             />
             <h1 class="min-w-0 flex-1 truncate text-sm font-semibold text-base-content">
-                {{ postRes?.postDetail?.gameForumVo.name || $t("dna-post.postDetailTitle") }}
+                {{ postRes?.postDetail?.gameForumVo.name || t("dna-post.postDetailTitle") }}
             </h1>
             <button
                 v-if="user.isAdmin"
@@ -172,7 +172,7 @@ async function uploadPostAbyssUsage() {
             >
                 <span v-if="abyssUploadLoading" class="loading loading-spinner loading-xs" />
                 <Icon v-else icon="ri:upload-cloud-line" class="size-3.5" />
-                {{ $t("dna-post-detail.upload_abyss_data") }}
+                {{ t("dna-post-detail.upload_abyss_data") }}
             </button>
         </div>
 
@@ -206,7 +206,7 @@ async function uploadPostAbyssUsage() {
                         <SRouterLink :to="`/dna/mine/${postRes.postDetail.postUserId}`" class="relative shrink-0 cursor-pointer">
                             <img
                                 :src="postRes.postDetail.headCodeUrl"
-                                :alt="$t('dna-post.userAvatar')"
+                                :alt="t('dna-post.userAvatar')"
                                 class="size-12 rounded-full border border-base-content/15 object-cover"
                             />
                         </SRouterLink>
@@ -233,16 +233,16 @@ async function uploadPostAbyssUsage() {
                             <!-- 帖子元信息 -->
                             <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/50">
                                 <span class="tabular-nums"
-                                    >{{ $t("dna-post.browse") }} {{ postRes.postDetail.browseCount }}</span
+                                    >{{ t("dna-post.browse") }} {{ postRes.postDetail.browseCount }}</span
                                 >
                                 <span class="tabular-nums"
-                                    >{{ $t("dna-post.comment") }} {{ postRes.postDetail.commentCount }}</span
+                                    >{{ t("dna-post.comment") }} {{ postRes.postDetail.commentCount }}</span
                                 >
                                 <span class="tabular-nums"
-                                    >{{ $t("dna-post.like") }} {{ postRes.postDetail.likeCount }}</span
+                                    >{{ t("dna-post.like") }} {{ postRes.postDetail.likeCount }}</span
                                 >
                                 <span class="tabular-nums"
-                                    >{{ $t("dna-post.favorite") }} {{ postRes.postDetail.collectionCount }}</span
+                                    >{{ t("dna-post.favorite") }} {{ postRes.postDetail.collectionCount }}</span
                                 >
                             </div>
                             <!-- 帖子标签 -->
@@ -251,13 +251,13 @@ async function uploadPostAbyssUsage() {
                                     v-if="postRes.postDetail.isElite === 1"
                                     class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 text-[0.625em] font-medium text-secondary"
                                 >
-                                    {{ $t("dna-post.featured") }}
+                                    {{ t("dna-post.featured") }}
                                 </span>
                                 <span
                                     v-if="postRes.postDetail.isOfficial === 1"
                                     class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-medium text-primary"
                                 >
-                                    {{ $t("dna-post.official") }}
+                                    {{ t("dna-post.official") }}
                                 </span>
                                 <span
                                     v-for="(topic, index) in postRes.postDetail.topics"
@@ -279,7 +279,7 @@ async function uploadPostAbyssUsage() {
                             "
                             @click="follow(postRes.postDetail.postUserId, !!postRes.isFollow)"
                         >
-                            {{ postRes.isFollow ? $t("dna-post.cancelFollow") : $t("dna-post.follow") }}
+                            {{ postRes.isFollow ? t("dna-post.cancelFollow") : t("dna-post.follow") }}
                         </button>
                     </div>
                 </header>
@@ -298,7 +298,7 @@ async function uploadPostAbyssUsage() {
                         no-animate
                         compact
                         kicker="COMMENTS"
-                        :title="$t('dna-post.commentsTitle', { count: comments.length })"
+                        :title="t('dna-post.commentsTitle', { count: comments.length })"
                     />
 
                     <!-- 评论列表 -->
@@ -313,7 +313,7 @@ async function uploadPostAbyssUsage() {
                                 <SRouterLink :to="`/dna/mine/${comment.userId}`" class="shrink-0 cursor-pointer">
                                     <img
                                         :src="comment.userHeadUrl"
-                                        :alt="$t('common.user_avatar')"
+                                        :alt="t('common.user_avatar')"
                                         class="size-9 rounded-full border border-base-content/15 object-cover"
                                     />
                                 </SRouterLink>
@@ -324,13 +324,13 @@ async function uploadPostAbyssUsage() {
                                             v-if="comment.isOfficial === 1"
                                             class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-medium text-primary"
                                         >
-                                            {{ $t("common.official") }}
+                                            {{ t("common.official") }}
                                         </span>
                                         <span
                                             v-if="comment.isCreator === 1"
                                             class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 text-[0.625em] font-medium text-secondary"
                                         >
-                                            {{ $t("dna-post-detail.creator") }}
+                                            {{ t("dna-post-detail.creator") }}
                                         </span>
                                     </div>
                                     <div class="mt-0.5 text-xs text-base-content/50">
@@ -385,8 +385,8 @@ async function uploadPostAbyssUsage() {
 
                         <!-- 无评论提示 -->
                         <div v-if="comments.length === 0" class="py-8 text-center">
-                            <p class="mb-2 text-sm text-base-content/60">{{ $t("dna-post-detail.no_comments") }}</p>
-                            <p class="text-xs text-base-content/40">{{ $t("dna-post-detail.be_first_commenter") }}</p>
+                            <p class="mb-2 text-sm text-base-content/60">{{ t("dna-post-detail.no_comments") }}</p>
+                            <p class="text-xs text-base-content/40">{{ t("dna-post-detail.be_first_commenter") }}</p>
                         </div>
                     </div>
 
@@ -404,19 +404,19 @@ async function uploadPostAbyssUsage() {
                             @click="loadMoreComments"
                         >
                             <span v-if="moreLoading" class="loading loading-spinner loading-xs mr-2" />
-                            {{ $t("common.load_more") }}
+                            {{ t("common.load_more") }}
                         </button>
                     </div>
 
                     <!-- 发表评论 -->
                     <div class="mt-3 border-t border-base-content/15 pt-3">
                         <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">
-                            {{ $t("dna-post-detail.post_comment") }}
+                            {{ t("dna-post-detail.post_comment") }}
                         </div>
                         <div class="space-y-2.5">
                             <textarea
                                 v-model="commentContent"
-                                :placeholder="$t('dna-post-detail.comment_placeholder')"
+                                :placeholder="t('dna-post-detail.comment_placeholder')"
                                 class="w-full min-h-30 rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none"
                                 :disabled="commentLoading"
                             />
@@ -438,13 +438,13 @@ async function uploadPostAbyssUsage() {
 
             <div v-else class="flex h-full items-center justify-center">
                 <div class="text-center">
-                    <p class="mb-4 text-sm text-base-content/60">{{ $t("dna-post-detail.load_failed") }}</p>
+                    <p class="mb-4 text-sm text-base-content/60">{{ t("dna-post-detail.load_failed") }}</p>
                     <button
                         type="button"
                         class="cursor-pointer rounded-xs border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
                         @click="loadPostDetail()"
                     >
-                        {{ $t("common.retry") }}
+                        {{ t("common.retry") }}
                     </button>
                 </div>
             </div>

@@ -97,7 +97,7 @@ function formatCharAttrValue(key: string, value: number): string {
     <div class="mb-5 mt-2 border-b border-base-content/10 pb-4">
         <div class="flex gap-4">
             <div class="relative h-20 w-20 shrink-0 overflow-hidden rounded-xs border border-primary/30">
-                <ImageFallback :src="charBuild.char.url" :alt="$t('common.char_avatar')" class="h-full w-full object-cover object-top">
+                <ImageFallback :src="charBuild.char.url" :alt="t('common.char_avatar')" class="h-full w-full object-cover object-top">
                     <Icon icon="ri:question-mark" class="h-full w-full" />
                 </ImageFallback>
                 <div class="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent" />
@@ -107,7 +107,7 @@ function formatCharAttrValue(key: string, value: number): string {
                     <div class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">CHARACTER</div>
                     <h3 class="flex items-center gap-2 text-xl font-bold text-base-content/90">
                         <img :src="charBuild.char.elementUrl" :alt="charBuild.char.属性" class="h-8 w-5 object-cover" />
-                        {{ $t(charName) }}
+                        {{ t(charName) }}
                     </h3>
                 </div>
                 <span class="self-start rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 font-orbitron text-xs font-semibold text-primary tabular-nums"
@@ -131,9 +131,9 @@ function formatCharAttrValue(key: string, value: number): string {
                     </div>
                     <div class="min-w-0 flex-1">
                         <div class="text-xs text-base-content/50">
-                            {{ $t(slot.label) }} · {{ $t("char-build.weapon_slot_not_equipped") }}
+                            {{ t(slot.label) }} · {{ t("char-build.weapon_slot_not_equipped") }}
                         </div>
-                        <p class="truncate text-[0.6875em] text-base-content/35">{{ $t("char-build.weapon_slot_empty_desc") }}</p>
+                        <p class="truncate text-[0.6875em] text-base-content/35">{{ t("char-build.weapon_slot_empty_desc") }}</p>
                     </div>
                 </div>
             </template>
@@ -144,10 +144,10 @@ function formatCharAttrValue(key: string, value: number): string {
     <div class="space-y-6">
         <!-- 角色属性 -->
         <div>
-            <SectionHeader number="01" kicker="STATS" :title="$t('char-build.char_attributes')" no-animate>
+            <SectionHeader number="01" kicker="STATS" :title="t('char-build.char_attributes')" no-animate>
                 <template #trailing>
                     <span class="text-[0.6875em] font-medium text-base-content/50"
-                        >{{ $t("char-build.resonance_gain") }} {{ charSettings.resonanceGain * 100 }}%</span
+                        >{{ t("char-build.resonance_gain") }} {{ charSettings.resonanceGain * 100 }}%</span
                     >
                 </template>
             </SectionHeader>
@@ -168,7 +168,7 @@ function formatCharAttrValue(key: string, value: number): string {
                     :key="key"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
-                    <div class="text-xs text-base-content/65">{{ $t(attrName(key)) }}</div>
+                    <div class="text-xs text-base-content/65">{{ t(attrName(key)) }}</div>
                     <div class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ formatCharAttrValue(key, val) }}</div>
                 </div>
             </div>
@@ -196,14 +196,14 @@ function formatCharAttrValue(key: string, value: number): string {
 
         <!-- 武器属性 -->
         <div v-if="charBuild.selectedWeapon && weaponAttrs">
-            <SectionHeader number="03" kicker="WEAPON" :title="$t('char-build.weapon_attributes')" no-animate />
+            <SectionHeader number="03" kicker="WEAPON" :title="t('char-build.weapon_attributes')" no-animate />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
                 <div
                     v-for="[key, val] in Object.entries(weaponAttrs).filter(([_, v]) => v)"
                     :key="key"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
-                    <div class="text-xs text-base-content/65">{{ $t(attrName(key)) }}</div>
+                    <div class="text-xs text-base-content/65">{{ t(attrName(key)) }}</div>
                     <div class="font-orbitron text-[0.8125em] font-semibold text-primary">
                         {{ ["攻击", "攻速", "多重", "弹匣", "装填"].includes(key) ? `${+val.toFixed(2)}` : `${+(val * 100).toFixed(2)}%` }}
                         {{ key === "多重" && (charBuild.selectedWeapon?.弹片数 || 1) > 1 ? ` * ${charBuild.selectedWeapon.弹片数! * val}` : "" }}
@@ -215,7 +215,7 @@ function formatCharAttrValue(key: string, value: number): string {
         <!-- MOD展示 -->
         <template v-for="key in ['charMods', 'meleeMods', 'rangedMods', 'skillMods'] satisfies (keyof CharBuild)[]" :key="key">
             <div v-if="charBuild[key].filter(v => v).length > 0">
-                <SectionHeader number="04" kicker="MODS" :title="`${$t(`char-build.${key.slice(0, -4)}`)}MOD`" no-animate />
+                <SectionHeader number="04" kicker="MODS" :title="`${t(`char-build.${key.slice(0, -4)}`)}MOD`" no-animate />
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2">
                     <div
                         v-for="mod in charBuild[key].reduce((r, v) => {
@@ -237,7 +237,7 @@ function formatCharAttrValue(key: string, value: number): string {
                             >×{{ mod.count }}</span
                         >
                         <img class="w-8 h-8 object-cover rounded-xs" :src="mod.mod.url" alt="" />
-                        <span class="font-medium">{{ $t(mod.mod.名称) }} <span class="text-base-content/60">+{{ mod.mod.等级 }}</span></span>
+                        <span class="font-medium">{{ t(mod.mod.名称) }} <span class="text-base-content/60">+{{ mod.mod.等级 }}</span></span>
                     </div>
                 </div>
             </div>

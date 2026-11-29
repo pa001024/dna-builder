@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { LeveledWeaponHelper, resourceMap } from "@/data"
 import { skinMap } from "@/data/d"
@@ -9,6 +10,8 @@ import { limitedPrizeCostRules, limitedPrizeItems, limitedPrizePools } from "@/d
 import { getRewardIconUrl } from "@/utils/reward-icon"
 import { getRewardDetailLink } from "@/utils/reward-link"
 import type { RewardItem } from "@/utils/reward-utils"
+
+const { t } = useTranslation()
 
 type LimitedPrizeType =
     | "Char"
@@ -375,7 +378,7 @@ watch(
 
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="LIMITED PRIZE" :title="$t('limited-prize-simulator.title')">
+        <SectionHeader no-animate compact kicker="LIMITED PRIZE" :title="t('limited-prize-simulator.title')">
             <template #trailing>
                 <CopyID :id="eventId" />
             </template>

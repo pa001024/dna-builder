@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
 import { baseNames } from "@/data/d/dnaseasonequip.data"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -21,7 +24,7 @@ const baseName = computed(() => {
         </ScrollSpyLayout>
 
         <div v-else class="flex flex-1 items-center justify-center p-6">
-            <div class="text-sm text-base-content/70">{{ $t("db-transcendence.detail.not_found") }}</div>
+            <div class="text-sm text-base-content/70">{{ t("db-transcendence.detail.not_found") }}</div>
         </div>
     </div>
 </template>

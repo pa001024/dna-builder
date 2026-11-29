@@ -149,19 +149,19 @@ const levelRows = computed(() =>
                     :class="activeSection === section.key ? 'btn-primary' : ''"
                     @click="selectSection(section.key)"
                 >
-                    {{ $t(section.labelKey) }}
+                    {{ t(section.labelKey) }}
                     <span class="font-mono text-[0.625em] opacity-70">{{ section.count }}</span>
                 </button>
             </div>
-            <DbSearchBox v-if="searchable" v-model="searchKeyword" :placeholder="$t('db-transcendence.gear.search_base')" :count="activeSection === 'base' ? baseRows.length : prefixRows.length" />
+            <DbSearchBox v-if="searchable" v-model="searchKeyword" :placeholder="t('db-transcendence.gear.search_base')" :count="activeSection === 'base' ? baseRows.length : prefixRows.length" />
         </div>
 
         <!-- 词条档位：表头 + 虚拟行 -->
         <div v-if="activeSection === 'level'" class="flex min-h-0 flex-1 flex-col">
             <template v-if="levelRows.length">
                 <div class="flex flex-none items-center gap-3 border-b border-base-content/15 px-5 py-2 text-[0.6875em] text-base-content/45">
-                    <span class="w-16 shrink-0">{{ $t("db-transcendence.gear.power") }}</span>
-                    <span v-for="plan in [1, 2, 3, 4]" :key="plan" class="min-w-0 flex-1">{{ $t(getPlanLabelKey(plan)) }}</span>
+                    <span class="w-16 shrink-0">{{ t("db-transcendence.gear.power") }}</span>
+                    <span v-for="plan in [1, 2, 3, 4]" :key="plan" class="min-w-0 flex-1">{{ t(getPlanLabelKey(plan)) }}</span>
                 </div>
                 <VirtualList class="flex-1" :items="levelRows" :item-height="TABLE_ROW_HEIGHT" :item-key="row => row.power" v-slot="{ item: row, animate }">
                     <div class="flex items-center gap-3 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-1.5 backdrop-blur-sm" :class="animate ? 'animate-ef-rise motion-reduce:animate-none' : ''">
@@ -170,7 +170,7 @@ const levelRows = computed(() =>
                     </div>
                 </VirtualList>
             </template>
-            <div v-else class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">{{ $t("common.no_data") }}</div>
+            <div v-else class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">{{ t("common.no_data") }}</div>
         </div>
 
         <SplitView
@@ -182,7 +182,7 @@ const levelRows = computed(() =>
             <template #master>
                 <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" :class="{ 'sm:border-r border-base-content/10': selectedBaseName }">
                     <div v-if="!baseRows.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
-                        {{ $t("db-transcendence.gear.no_match") }}
+                        {{ t("db-transcendence.gear.no_match") }}
                     </div>
                     <ScrollArea v-else class="flex-1">
                         <div class="grid gap-2 p-3 sm:p-4" :class="selectedBaseName ? 'grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-3'">
@@ -216,11 +216,11 @@ const levelRows = computed(() =>
                     </ScrollArea>
                     <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ baseRows.length }}</b>
-                            {{ $t("db-transcendence.gear.base_section_basenames") }}
+                            {{ t("db-transcendence.gear.base_section_basenames") }}
                         </p>
-                        <p v-if="!selectedBaseName" class="text-[0.6875em] text-base-content/40">{{ $t("db-transcendence.gear.select_hint") }}</p>
+                        <p v-if="!selectedBaseName" class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.gear.select_hint") }}</p>
                     </div>
                 </div>
             </template>
@@ -249,18 +249,18 @@ const levelRows = computed(() =>
                                 </span>
                                 <CopyID :id="row.id" />
                                 <span class="inline-flex items-baseline gap-1 text-[0.6875em]">
-                                    <span class="text-[0.625em] text-base-content/40">{{ $t("db-transcendence.gear.min_affix_count") }}</span>
+                                    <span class="text-[0.625em] text-base-content/40">{{ t("db-transcendence.gear.min_affix_count") }}</span>
                                     <b class="font-orbitron font-semibold text-base-content/70">{{ row.minAffixCount }}</b>
                                 </span>
-                                <span v-if="row.hasUniqueAffix" class="text-[0.6875em] text-primary">{{ $t("db-transcendence.gear.unique_affix_yes") }}</span>
+                                <span v-if="row.hasUniqueAffix" class="text-[0.6875em] text-primary">{{ t("db-transcendence.gear.unique_affix_yes") }}</span>
                                 <span class="inline-flex items-baseline gap-1 text-[0.6875em]">
-                                    <span class="text-[0.625em] text-base-content/40">{{ $t("db-transcendence.gear.craft_types") }}</span>
+                                    <span class="text-[0.625em] text-base-content/40">{{ t("db-transcendence.gear.craft_types") }}</span>
                                     <span class="text-base-content/65">{{ row.craftLabels.join(" / ") }}</span>
                                 </span>
                             </div>
                         </div>
                     </div>
-                    <p v-else class="py-8 text-center text-xs text-base-content/45">{{ $t("common.no_data") }}</p>
+                    <p v-else class="py-8 text-center text-xs text-base-content/45">{{ t("common.no_data") }}</p>
                 </template>
 
                 <!-- 槽型 -->
@@ -270,32 +270,32 @@ const levelRows = computed(() =>
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span class="text-sm font-semibold text-base-content/85">{{ row.name }}</span>
                                 <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/45">
-                                    {{ $t("db-transcendence.gear.slot_positions") }} {{ row.positions }}
+                                    {{ t("db-transcendence.gear.slot_positions") }} {{ row.positions }}
                                 </span>
                                 <span v-if="row.assist" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[0.625em] text-warning">
-                                    {{ $t("db-transcendence.gear.assist_only") }}
+                                    {{ t("db-transcendence.gear.assist_only") }}
                                 </span>
                                 <span class="ml-auto"><CopyID :id="row.id" /></span>
                             </div>
                             <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875em] text-base-content/55">
-                                <span>{{ $t("db-transcendence.gear.slot_base_affix") }}</span>
+                                <span>{{ t("db-transcendence.gear.slot_base_affix") }}</span>
                                 <template v-if="row.baseAffixId">
                                     <CopyID :id="row.baseAffixId" />
                                     <SRouterLink :to="`/db/transcendence/gear/affix?id=${row.baseAffixId}`" class="btn btn-xs whitespace-nowrap">
-                                        {{ $t("db-transcendence.gear.open_affix") }}
+                                        {{ t("db-transcendence.gear.open_affix") }}
                                     </SRouterLink>
                                 </template>
-                                <span class="ml-2">{{ $t("db-transcendence.gear.slot_inlay_limit") }} · {{ row.maxInlayCount }}</span>
-                                <span>{{ $t("db-transcendence.gear.slot_temper_pools") }} · {{ row.poolNames.length ? row.poolNames.join(" / ") : "—" }}</span>
+                                <span class="ml-2">{{ t("db-transcendence.gear.slot_inlay_limit") }} · {{ row.maxInlayCount }}</span>
+                                <span>{{ t("db-transcendence.gear.slot_temper_pools") }} · {{ row.poolNames.length ? row.poolNames.join(" / ") : "—" }}</span>
                             </div>
                         </div>
                     </div>
-                    <p v-else class="py-8 text-center text-xs text-base-content/45">{{ $t("common.no_data") }}</p>
+                    <p v-else class="py-8 text-center text-xs text-base-content/45">{{ t("common.no_data") }}</p>
                 </template>
 
                 <!-- 名称前缀 -->
                 <template v-else-if="activeSection === 'prefix'">
-                    <div v-if="!prefixRows.length" class="py-8 text-center text-xs text-base-content/45">{{ $t("db-transcendence.gear.no_match") }}</div>
+                    <div v-if="!prefixRows.length" class="py-8 text-center text-xs text-base-content/45">{{ t("db-transcendence.gear.no_match") }}</div>
                     <div v-else class="space-y-1.5">
                         <div v-for="row in prefixRows" :key="row.item.id" class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2 backdrop-blur-sm">
                             <span class="text-xs font-medium text-base-content/80">{{ gt(row.item.name) }}</span>

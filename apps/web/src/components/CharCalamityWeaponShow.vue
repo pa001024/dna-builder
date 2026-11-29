@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import type { LeveledWeapon } from "@/data"
 import { formatProp } from "@/util"
+
+const { t } = useTranslation()
 
 /**
  * 构筑页「角色详情」内的灾厄武器子区：逐档展示已装备灾厄武器的熔炼层次效果。
@@ -35,14 +38,14 @@ const calamityWeapons = computed(() => {
         data-calamity-weapon
         class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
     >
-        <SectionHeader no-animate compact kicker="FORGE" :title="$t('char-build.calamity_weapon')" />
+        <SectionHeader no-animate compact kicker="FORGE" :title="t('char-build.calamity_weapon')" />
         <div class="space-y-3">
             <div v-for="weapon in calamityWeapons" :key="weapon.id" class="space-y-2">
                 <div class="flex items-center gap-2 px-1">
-                    <ImageFallback :src="weapon.url" :alt="$t(weapon.名称)" class="size-8 shrink-0 rounded-xs object-cover">
+                    <ImageFallback :src="weapon.url" :alt="t(weapon.名称)" class="size-8 shrink-0 rounded-xs object-cover">
                         <div class="size-8 shrink-0 rounded-xs bg-base-content/10" />
                     </ImageFallback>
-                    <div class="min-w-0 wrap-break-word text-sm font-medium text-base-content">{{ $t(weapon.名称) }}</div>
+                    <div class="min-w-0 wrap-break-word text-sm font-medium text-base-content">{{ t(weapon.名称) }}</div>
                 </div>
                 <div
                     v-for="forge in weapon._originalWeaponData.熔炉"
@@ -69,7 +72,7 @@ const calamityWeapons = computed(() => {
                                     class="size-8 shrink-0 bg-base-content"
                                     :style="{ mask: `url(/imgs/webp/${skill.icon}.webp) no-repeat center/contain` }"
                                 />
-                                <div class="min-w-0 wrap-break-word text-sm font-medium text-primary">{{ $t(skill.名称) }}</div>
+                                <div class="min-w-0 wrap-break-word text-sm font-medium text-primary">{{ t(skill.名称) }}</div>
                             </div>
                             <div v-if="skill.描述" class="mt-1 wrap-break-word whitespace-pre-wrap text-sm leading-relaxed text-base-content/70">
                                 {{ gt(skill.描述) }}
@@ -83,7 +86,7 @@ const calamityWeapons = computed(() => {
                                     :key="name"
                                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-100/40 px-2 py-1.5"
                                 >
-                                    <span class="min-w-0 wrap-break-word text-xs text-base-content/60">{{ $t(name) }}</span>
+                                    <span class="min-w-0 wrap-break-word text-xs text-base-content/60">{{ t(name) }}</span>
                                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ formatProp(name, value) }}</span>
                                 </div>
                             </div>

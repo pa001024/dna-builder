@@ -376,11 +376,11 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                     <div class="tabs tabs-box bg-transparent">
                         <label class="tab">
                             <input v-model="activeTab" type="radio" :name="`transcend-gear-tab-${slot.slotId}`" value="inventory" />
-                            <span>{{ $t("transcend-build.gear_inventory") }}</span>
+                            <span>{{ t("transcend-build.gear_inventory") }}</span>
                         </label>
                         <label class="tab" :class="{ 'tab-disabled': !dataReady }">
                             <input v-model="activeTab" type="radio" :name="`transcend-gear-tab-${slot.slotId}`" value="create" :disabled="!dataReady" />
-                            <span>{{ $t("transcend-build.gear_create") }}</span>
+                            <span>{{ t("transcend-build.gear_create") }}</span>
                         </label>
                     </div>
 
@@ -389,7 +389,7 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                             v-model="search"
                             type="text"
                             class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                            :placeholder="$t('transcend-build.gear_search')"
+                            :placeholder="t('transcend-build.gear_search')"
                             data-gear-stock-search
                         />
                         <div class="flex flex-wrap items-center gap-1">
@@ -401,17 +401,17 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                                 :class="kindFilter === option.value ? 'btn-primary' : 'btn-ghost'"
                                 @click="kindFilter = option.value"
                             >
-                                {{ $t(option.key) }}
+                                {{ t(option.key) }}
                             </button>
                         </div>
                         <button class="btn btn-sm" :class="sortByIncome ? 'btn-secondary' : 'btn-outline'" @click="sortByIncome = !sortByIncome">
-                            {{ sortByIncome ? $t("transcend-build.gear_sort_income") : $t("transcend-build.gear_sort_default") }}
+                            {{ sortByIncome ? t("transcend-build.gear_sort_income") : t("transcend-build.gear_sort_default") }}
                         </button>
                     </template>
                 </div>
 
                 <div v-if="stock.usingMemory.value" class="mt-2 border border-warning/30 bg-warning/5 px-2 py-1 text-[0.625em] text-warning/80">
-                    {{ $t("transcend-build.gear_stock_memory_warning") }}
+                    {{ t("transcend-build.gear_stock_memory_warning") }}
                 </div>
 
                 <div v-if="activeTab === 'inventory'" class="pt-3" data-gear-picker-tab="inventory">
@@ -419,12 +419,12 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                         <div class="space-y-3">
                             <div class="rounded-xs border border-base-content/10 bg-base-100/40 p-2.5" data-gear-current>
                                 <div class="mb-2 flex flex-wrap items-center gap-2">
-                                    <span class="text-xs font-semibold text-base-content/80">{{ $t("transcend-build.gear_equipped_current") }}</span>
+                                    <span class="text-xs font-semibold text-base-content/80">{{ t("transcend-build.gear_equipped_current") }}</span>
                                     <span v-if="item && !currentOwned" class="border border-warning/40 bg-warning/5 px-1 py-px text-[0.625em] text-warning/90">
-                                        {{ $t("transcend-build.gear_not_owned") }}
+                                        {{ t("transcend-build.gear_not_owned") }}
                                     </span>
                                     <span v-else-if="item && currentOwned" class="text-[0.625em] text-base-content/45">
-                                        {{ $t("transcend-build.gear_owned_count", { count: currentOwned }) }}
+                                        {{ t("transcend-build.gear_owned_count", { count: currentOwned }) }}
                                     </span>
                                 </div>
                                 <div v-if="item" class="flex items-start gap-3">
@@ -441,23 +441,23 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                                     </div>
                                     <div class="flex min-w-0 flex-1 flex-wrap items-start gap-2">
                                         <button type="button" class="btn btn-sm btn-outline" data-gear-unequip @click="unequip">
-                                            {{ $t("transcend-build.gear_unequip") }}
+                                            {{ t("transcend-build.gear_unequip") }}
                                         </button>
                                         <button v-if="!currentOwned" type="button" class="btn btn-sm btn-primary" data-gear-add-to-stock @click="addCurrentToStock">
-                                            {{ $t("transcend-build.gear_add_to_stock") }}
+                                            {{ t("transcend-build.gear_add_to_stock") }}
                                         </button>
                                     </div>
                                 </div>
-                                <p v-else class="py-4 text-center text-[0.6875em] text-base-content/35">{{ $t("transcend-build.gear_slot_empty") }}</p>
+                                <p v-else class="py-4 text-center text-[0.6875em] text-base-content/35">{{ t("transcend-build.gear_slot_empty") }}</p>
                             </div>
 
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.625em] text-base-content/45">
-                                <span>{{ $t("transcend-build.gear_stock_slot_count", { count: slotRows.length }) }}</span>
-                                <span data-gear-gain-note>{{ $t("transcend-build.gear_gain_baseline") }}</span>
-                                <span v-if="incomeLoading">{{ $t("transcend-build.gear_income_loading") }}</span>
+                                <span>{{ t("transcend-build.gear_stock_slot_count", { count: slotRows.length }) }}</span>
+                                <span data-gear-gain-note>{{ t("transcend-build.gear_gain_baseline") }}</span>
+                                <span v-if="incomeLoading">{{ t("transcend-build.gear_income_loading") }}</span>
                             </div>
                             <p v-if="incomeError" class="border border-error/30 bg-error/5 px-2 py-1 text-[0.625em] leading-relaxed text-error/80" data-gear-income-error>
-                                {{ $t("transcend-build.gear_income_error", { message: incomeError }) }}
+                                {{ t("transcend-build.gear_income_error", { message: incomeError }) }}
                             </p>
                             <p
                                 v-else-if="failedNames.length"
@@ -465,7 +465,7 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                                 :title="failedNames.join(' · ')"
                                 data-gear-income-partial
                             >
-                                {{ $t("transcend-build.gear_income_partial", { count: failedNames.length }) }}
+                                {{ t("transcend-build.gear_income_partial", { count: failedNames.length }) }}
                             </p>
 
                             <div v-if="sortedRows.length" class="grid grid-cols-[repeat(auto-fill,minmax(0,10rem))] gap-2.5">
@@ -492,21 +492,21 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                                     <span
                                         v-if="incomeFailures[incomeKey(row)]"
                                         class="truncate text-[0.5625em] text-warning/80"
-                                        :title="$t('transcend-build.gear_income_item_failed', { message: incomeFailures[incomeKey(row)] })"
+                                        :title="t('transcend-build.gear_income_item_failed', { message: incomeFailures[incomeKey(row)] })"
                                     >
-                                        {{ $t("transcend-build.gear_income_partial_short") }}
+                                        {{ t("transcend-build.gear_income_partial_short") }}
                                     </span>
                                 </div>
                             </div>
                             <p v-else class="py-10 text-center text-[0.6875em] text-base-content/35">
-                                {{ search || kindFilter !== "all" ? $t("transcend-build.gear_no_match") : $t("transcend-build.gear_inventory_empty") }}
+                                {{ search || kindFilter !== "all" ? t("transcend-build.gear_no_match") : t("transcend-build.gear_inventory_empty") }}
                             </p>
                         </div>
                     </ScrollArea>
                 </div>
 
                 <div v-else class="pt-3" data-gear-picker-tab="create">
-                    <div v-if="!dataReady" class="py-12 text-center text-xs text-warning/80">{{ $t("transcend-build.gear_data_missing") }}</div>
+                    <div v-if="!dataReady" class="py-12 text-center text-xs text-warning/80">{{ t("transcend-build.gear_data_missing") }}</div>
                     <TranscendGearCreate
                         v-else
                         :slot-type="slot.slotType"
@@ -519,7 +519,7 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                 </div>
 
                 <div class="mt-2 flex items-center justify-between border-t border-base-content/10 pt-2 text-[0.625em] text-base-content/40">
-                    <span>{{ $t("transcend-build.gear_generate_group_note") }}</span>
+                    <span>{{ t("transcend-build.gear_generate_group_note") }}</span>
                 </div>
             </div>
             <div class="modal-backdrop" @click="emit('update:open', false)" />

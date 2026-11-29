@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useLocalStorage } from "@vueuse/core"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { type ComponentPublicInstance, computed, nextTick, onBeforeUnmount, reactive, ref, watch } from "vue"
 import ReaderDialogueBody, { type ReaderDialogueLine } from "@/components/ReaderDialogueBody.vue"
 import ReaderModeOverlay from "@/components/ReaderModeOverlay.vue"
@@ -15,6 +15,8 @@ import { buildDialogueChain, orderQuestNodes } from "@/utils/dialogue-chain"
 import { getQuestTypeDisplay } from "@/utils/quest-utils"
 import { getRewardDetails, RewardItem as RewardItemType } from "@/utils/reward-utils"
 import { replaceStoryPlaceholders, type StoryTextConfig, stripStoryTextTags } from "@/utils/story-text"
+
+const { t } = useTranslation()
 
 interface QuestNextOption {
     condition: string
@@ -706,7 +708,7 @@ function openQuestReader(): void {
                             :to="`/db/questchain/${questChain.id}`"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(questChain.name) }}
+                            {{ t(questChain.name) }}
                         </SRouterLink>
                         <CopyID :id="questChain.id" />
                     </div>
@@ -719,15 +721,15 @@ function openQuestReader(): void {
                             class="h-5 w-5 shrink-0 object-contain"
                             loading="lazy"
                         />
-                        <span>{{ $t(questChainTypeDisplay.name) }}</span>
+                        <span>{{ t(questChainTypeDisplay.name) }}</span>
                         <template v-if="questChainVersion">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                             <span class="font-mono tabular-nums">v{{ questChainVersion }}</span>
                         </template>
                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                        <span>{{ $t(questChain.episode) }}</span>
+                        <span>{{ t(questChain.episode) }}</span>
                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                        <span>{{ $t(questChain.chapterName) }} {{ $t(questChain.chapterNumber || "") }}</span>
+                        <span>{{ t(questChain.chapterName) }} {{ t(questChain.chapterNumber || "") }}</span>
                     </div>
 
                     <!-- 时间行：开始 / 结束 -->
@@ -736,12 +738,12 @@ function openQuestReader(): void {
                         class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-base-content/50"
                     >
                         <template v-if="questChain.startTime">
-                            <span>{{ $t("questchain-detail.start_time") }}</span>
+                            <span>{{ t("questchain-detail.start_time") }}</span>
                             <span class="font-mono tabular-nums">{{ new Date(questChain.startTime * 1000).toLocaleString() }}</span>
                         </template>
                         <template v-if="questChain.endTime">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                            <span>{{ $t("questchain-detail.end_time") }}</span>
+                            <span>{{ t("questchain-detail.end_time") }}</span>
                             <span class="font-mono tabular-nums">{{ new Date(questChain.endTime * 1000).toLocaleString() }}</span>
                         </template>
                     </div>
@@ -752,7 +754,7 @@ function openQuestReader(): void {
                     <button
                         type="button"
                         class="btn btn-ghost btn-sm btn-square"
-                        :title="$t('questchain-detail.story_voice_settings')"
+                        :title="t('questchain-detail.story_voice_settings')"
                         :class="{ 'bg-base-content/10': isVoiceSettingsOpen }"
                         @click="toggleVoiceSettingsPanel"
                     >
@@ -763,7 +765,7 @@ function openQuestReader(): void {
                         class="absolute right-0 top-full z-1000 mt-2 w-56 rounded-xs border border-base-content/15 bg-base-100/85 p-3 shadow-lg backdrop-blur-md"
                     >
                         <div class="space-y-2">
-                            <div class="text-xs font-medium text-base-content/70">{{ $t("questchain-detail.voice_language") }}</div>
+                            <div class="text-xs font-medium text-base-content/70">{{ t("questchain-detail.voice_language") }}</div>
                             <Select
                                 v-model="selectedVoiceLocale"
                                 class="w-full rounded-xs border border-base-content/20 bg-base-content/5 px-3 py-2 text-sm"
@@ -782,9 +784,9 @@ function openQuestReader(): void {
 
         <!-- 任务链 AI 剧情总结（数据由 storySummary.json 导入，无摘要时隐藏） -->
         <section v-if="questChainAiSummary" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="AI" :title="$t('questchain-detail.ai_summary')">
+            <SectionHeader no-animate compact kicker="AI" :title="t('questchain-detail.ai_summary')">
                 <template #trailing>
-                    <span class="text-[0.625em] tracking-wide text-base-content/45">{{ $t("questchain-detail.ai_summary_note") }}</span>
+                    <span class="text-[0.625em] tracking-wide text-base-content/45">{{ t("questchain-detail.ai_summary_note") }}</span>
                 </template>
             </SectionHeader>
             <p class="text-sm leading-relaxed whitespace-pre-line text-base-content/75">{{ questChainAiSummary }}</p>
@@ -792,13 +794,13 @@ function openQuestReader(): void {
 
         <!-- 解锁条件 -->
         <section v-if="unlockCondition" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="UNLOCK" :title="$t('questchain-detail.unlockCondition')" />
+            <SectionHeader no-animate compact kicker="UNLOCK" :title="t('questchain-detail.unlockCondition')" />
             <ConditionItem :condition="unlockCondition" />
         </section>
 
         <!-- 奖励信息 -->
         <section v-if="questChain.reward?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="REWARD" :title="$t('questchain-detail.rewards')" />
+            <SectionHeader no-animate compact kicker="REWARD" :title="t('questchain-detail.rewards')" />
             <div class="space-y-3">
                 <div
                     v-for="reward in questChain.reward
@@ -814,7 +816,7 @@ function openQuestReader(): void {
 
         <!-- 任务列表 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="QUESTS" :title="$t('questchain-detail.quest_list')" :count="questChain.quests.length">
+            <SectionHeader no-animate compact kicker="QUESTS" :title="t('questchain-detail.quest_list')" :count="questChain.quests.length">
                 <template #trailing>
                     <button
                         v-if="questReaderItems.length"
@@ -836,7 +838,7 @@ function openQuestReader(): void {
                     :class="{ 'border-primary ring-4 ring-primary/10': highlightedQuestMap[quest.id] }"
                 >
                     <div class="flex items-center gap-2 text-sm">
-                        {{ $t("questchain-detail.quest_label") }}
+                        {{ t("questchain-detail.quest_label") }}
                         <HighlightStoryText
                             :text="quest.details?.name || '?'"
                             :keyword="normalizedSearchKeyword"
@@ -845,7 +847,7 @@ function openQuestReader(): void {
                         <CopyID :id="quest.id" />
                         <div class="flex-1"></div>
                         <span v-if="quest.sr" class="ml-2 inline-flex items-center gap-1 text-xs text-base-content/70">
-                            <span>{{ $t("common.sub_region") }}:</span>
+                            <span>{{ t("common.sub_region") }}:</span>
                             <SubRegionLink :sub-region-id="quest.sr" />
                         </span>
                     </div>
@@ -855,7 +857,7 @@ function openQuestReader(): void {
                     </div>
 
                     <div v-if="shouldShowQuestNextOptions(quest)" class="flex flex-wrap items-center gap-1.5 text-xs">
-                        <span class="text-base-content/60">{{ $t("questchain-detail.quest_jump") }}</span>
+                        <span class="text-base-content/60">{{ t("questchain-detail.quest_jump") }}</span>
                         <template
                             v-for="nextOption in quest.nextOptions"
                             :key="`${quest.id}-next-${nextOption.condition}-${nextOption.targetId}`"
@@ -887,7 +889,7 @@ function openQuestReader(): void {
 
                     <!-- 任务奖励 -->
                     <div v-if="quest.reward" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("questchain-detail.quest_reward") }}</div>
+                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ t("questchain-detail.quest_reward") }}</div>
                         <RewardItem :reward="quest.reward as RewardItemType" />
                     </div>
                 </div>

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
 import { DNAAPI, DNAGameConfigResponse } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { onMounted, ref } from "vue"
 import { useSettingStore } from "@/store/setting"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 defineProps<{
     nobtn?: boolean
@@ -58,7 +61,7 @@ defineExpose({
     <div class="space-y-3">
         <div v-if="!nobtn" class="flex justify-between items-center">
             <span class="text-xs tracking-wide text-base-content/50">最后更新: {{ ui.timeDistancePassed(lastUpdateTime) }}</span>
-            <Tooltip :tooltip="$t('common.refresh')" side="bottom">
+            <Tooltip :tooltip="t('common.refresh')" side="bottom">
                 <button
                     type="button"
                     class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
@@ -74,7 +77,7 @@ defineExpose({
         <div v-if="gameConfig" class="space-y-3">
             <!-- 游戏板块 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="FORUMS" :title="$t('游戏板块')" />
+                <SectionHeader no-animate compact kicker="FORUMS" :title="t('游戏板块')" />
                 <div class="mt-2 grid grid-cols-2 gap-1.5 md:grid-cols-3">
                     <SRouterLink
                         v-for="forum in gameConfig.gameAllForumList"
@@ -92,7 +95,7 @@ defineExpose({
 
             <!-- 话题列表 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader no-animate compact kicker="TOPICS" :title="$t('话题列表')" />
+                <SectionHeader no-animate compact kicker="TOPICS" :title="t('话题列表')" />
                 <div class="mt-2 grid grid-cols-2 gap-1.5 md:grid-cols-3">
                     <SRouterLink
                         v-for="topic in gameConfig.topicList"
@@ -111,13 +114,13 @@ defineExpose({
 
         <div v-else class="flex justify-center items-center h-full py-12">
             <div class="text-center">
-                <p class="text-sm text-base-content/60 mb-4">{{ $t("dna-forum.load_failed") }}</p>
+                <p class="text-sm text-base-content/60 mb-4">{{ t("dna-forum.load_failed") }}</p>
                 <button
                     type="button"
                     class="cursor-pointer rounded-xs border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
                     @click="loadData(true)"
                 >
-                    {{ $t("common.retry") }}
+                    {{ t("common.retry") }}
                 </button>
             </div>
         </div>

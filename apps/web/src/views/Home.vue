@@ -1,5 +1,6 @@
 <script lang="tsx" setup>
 import { useLocalStorage } from "@vueuse/core"
+import { useTranslation } from "i18next-vue"
 import { type Component, computed, ref } from "vue"
 import ActivityCalendar from "@/components/ActivityCalendar.vue"
 import Changelog from "@/components/Changelog.vue"
@@ -16,6 +17,8 @@ import { useUIStore } from "@/store/ui"
 import { DOWNLOAD_PAGE_URL } from "@/utils/app-download"
 import { getMoreItems } from "@/utils/entry-util"
 import pg from "../../package.json"
+
+const { t } = useTranslation()
 
 /** 首页快捷导航候选：复用 More 页功能入口 + 首页专属入口。 */
 type QuickNavCandidate = {
@@ -296,11 +299,11 @@ async function checkUpdate() {
                     </h1>
                     <p class="mt-5 mb-7 flex flex-wrap items-center gap-2.5 text-sm text-base-content/60">
                         <span
-                            >{{ $t("home.server_day_prefix") }} <b class="font-orbitron text-primary tabular-nums">{{ openServerDays }}</b>
-                            {{ $t("common.day") }}</span
+                            >{{ t("home.server_day_prefix") }} <b class="font-orbitron text-primary tabular-nums">{{ openServerDays }}</b>
+                            {{ t("common.day") }}</span
                         >
                         <span class="h-4 w-px bg-base-content/40" aria-hidden="true" />
-                        <span>{{ $t("home.cureent_version") }}</span>
+                        <span>{{ t("home.cureent_version") }}</span>
                         <a
                             class="text-primary underline decoration-primary/40 underline-offset-[3px] tabular-nums hover:decoration-primary"
                             :href="`https://github.com/pa001024/dna-builder/releases/tag/v${pg.version}`"
@@ -318,7 +321,7 @@ async function checkUpdate() {
                                 class="cursor-pointer inline-flex h-11 items-center justify-center gap-2 rounded-xs bg-primary px-5 text-sm font-semibold text-primary-content transition-all duration-150 hover:bg-primary/90 active:translate-y-px motion-reduce:transition-none"
                             >
                                 <Icon icon="ri:download-2-line" class="h-5 w-5" />
-                                <span>{{ $t("home.download") }}</span>
+                                <span>{{ t("home.download") }}</span>
                             </SRouterLink>
                             <button
                                 v-else
@@ -327,18 +330,18 @@ async function checkUpdate() {
                                 @click="checkUpdate"
                             >
                                 <Icon icon="ri:refresh-line" class="h-5 w-5" />
-                                <span>{{ $t("home.checkUpdate") }}</span>
+                                <span>{{ t("home.checkUpdate") }}</span>
                             </button>
                             <div
                                 class="invisible pointer-events-none absolute top-full left-0 z-20 mt-3 w-84 max-w-[calc(100vw-2rem)] -translate-y-1 opacity-0 transition-all duration-150 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:visible [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100"
                                 aria-hidden="true"
                             >
                                 <div class="rounded-2xl border border-base-content/10 bg-base-100 p-4 shadow-xl">
-                                    <p class="mb-2 text-base font-semibold text-base-content">{{ $t("home.qr_popup_title") }}</p>
+                                    <p class="mb-2 text-base font-semibold text-base-content">{{ t("home.qr_popup_title") }}</p>
                                     <div class="flex items-center gap-4">
                                         <QrCodeStyled :value="pageUrl" :size="148" />
                                         <p class="min-w-0 flex-1 text-sm leading-relaxed text-base-content/80">
-                                            {{ $t("download.scanDesc") }}
+                                            {{ t("download.scanDesc") }}
                                         </p>
                                     </div>
                                 </div>
@@ -350,7 +353,7 @@ async function checkUpdate() {
                             class="cursor-pointer inline-flex h-11 items-center justify-center gap-2 rounded-xs border border-base-content/30 bg-base-100 px-5 text-sm font-semibold text-base-content transition-colors duration-150 hover:bg-base-content/5 active:translate-y-px"
                         >
                             <Icon icon="ri:github-fill" class="h-5 w-5" />
-                            <span>{{ $t("home.starme") }}</span>
+                            <span>{{ t("home.starme") }}</span>
                         </a>
                         <!-- 迷你游戏启动器（仅 app 端，与检查更新同一行靠右对齐） -->
                         <MiniGameLauncher v-if="env.isApp" class="ml-auto" />
@@ -362,7 +365,7 @@ async function checkUpdate() {
                 <!-- 板块工具栏：编辑模式开关 / 恢复默认 -->
                 <div class="mb-6 flex items-center justify-end gap-2">
                     <span v-if="editingSections" class="mr-auto text-[0.6875em] text-base-content/50">
-                        {{ $t("home.editHint") }}
+                        {{ t("home.editHint") }}
                     </span>
                     <button
                         v-if="editingSections"
@@ -371,7 +374,7 @@ async function checkUpdate() {
                         @click="resetSections"
                     >
                         <Icon icon="ri:restart-line" class="h-3.5 w-3.5" />
-                        {{ $t("home.resetSections") }}
+                        {{ t("home.resetSections") }}
                     </button>
                     <button
                         type="button"
@@ -384,7 +387,7 @@ async function checkUpdate() {
                         @click="editingSections = !editingSections"
                     >
                         <Icon :icon="editingSections ? 'ri:check-line' : 'ri:settings-4-line'" class="h-3.5 w-3.5" />
-                        {{ editingSections ? $t("home.editDone") : $t("home.editSections") }}
+                        {{ editingSections ? t("home.editDone") : t("home.editSections") }}
                     </button>
                 </div>
 
@@ -401,7 +404,7 @@ async function checkUpdate() {
                                 :editing="editingSections"
                                 :is-first="columnIndexOf(def.id) === 0"
                                 :is-last="columnIndexOf(def.id) === columnSizeOf(def.id) - 1"
-                                :action-label="def.id === 'quicknav' ? $t('home.customizeNav') : undefined"
+                                :action-label="def.id === 'quicknav' ? t('home.customizeNav') : undefined"
                                 @move-up="moveSection(def.id, -1)"
                                 @move-down="moveSection(def.id, 1)"
                                 @hide="toggleSection(def.id)"
@@ -434,7 +437,7 @@ async function checkUpdate() {
                 <div v-if="editingSections" class="mt-10 rounded-xs border border-dashed border-base-content/20 p-4">
                     <div class="mb-3 flex items-center gap-2 text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
                         <Icon icon="ri:eye-off-line" class="h-4 w-4" />
-                        {{ $t("home.hiddenSections") }}
+                        {{ t("home.hiddenSections") }}
                     </div>
                     <div v-if="hiddenSections.length" class="flex flex-wrap gap-2">
                         <button
@@ -442,19 +445,19 @@ async function checkUpdate() {
                             :key="def.id"
                             type="button"
                             class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-100/60 px-3 text-xs text-base-content/70 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
-                            :title="$t('home.showSection')"
-                            :aria-label="$t('home.showSection')"
+                            :title="t('home.showSection')"
+                            :aria-label="t('home.showSection')"
                             @click="toggleSection(def.id)"
                         >
                             <Icon icon="ri:eye-line" class="h-3.5 w-3.5" />
-                            {{ $t(def.titleKey) }}
+                            {{ t(def.titleKey) }}
                         </button>
                     </div>
-                    <div v-else class="text-sm text-base-content/40">{{ $t("home.noHiddenSections") }}</div>
+                    <div v-else class="text-sm text-base-content/40">{{ t("home.noHiddenSections") }}</div>
                 </div>
 
                 <footer v-if="!env.isApp" class="flex justify-center pt-6 pb-2 text-sm text-base-content/50">
-                    <a class="link" href="https://beian.miit.gov.cn" target="_blank" one-link-mark="yes">{{ $t("home.icp") }}</a>
+                    <a class="link" href="https://beian.miit.gov.cn" target="_blank" one-link-mark="yes">{{ t("home.icp") }}</a>
                 </footer>
             </div>
         </ScrollArea>
@@ -469,10 +472,10 @@ async function checkUpdate() {
                     <!-- 弹窗头部 -->
                     <div class="shrink-0 p-6 pb-3">
                         <DialogTitle class="text-lg font-semibold text-base-content">
-                            {{ $t("home.customizeNavTitle") }}
+                            {{ t("home.customizeNavTitle") }}
                         </DialogTitle>
                         <DialogDescription class="mt-1.5 text-sm text-base-content/60">
-                            {{ $t("home.customizeNavHint") }}
+                            {{ t("home.customizeNavHint") }}
                         </DialogDescription>
                     </div>
 
@@ -513,7 +516,7 @@ async function checkUpdate() {
                                 >
                                     <Icon :icon="item.icon" class="h-4 w-4" />
                                 </span>
-                                <span class="text-sm font-medium leading-tight">{{ $t(item.titleKey) }}</span>
+                                <span class="text-sm font-medium leading-tight">{{ t(item.titleKey) }}</span>
                             </button>
                         </div>
                     </div>
@@ -528,7 +531,7 @@ async function checkUpdate() {
                                     @click="selectAllQuickNav"
                                 >
                                     <Icon icon="ri:checkbox-circle-line" class="h-3.5 w-3.5" />
-                                    {{ $t("home.customizeNavAll") }}
+                                    {{ t("home.customizeNavAll") }}
                                 </button>
                                 <button
                                     type="button"
@@ -536,7 +539,7 @@ async function checkUpdate() {
                                     @click="selectNoneQuickNav"
                                 >
                                     <Icon icon="ri:subtract-line" class="h-3.5 w-3.5" />
-                                    {{ $t("home.customizeNavNone") }}
+                                    {{ t("home.customizeNavNone") }}
                                 </button>
                             </div>
                             <button
@@ -545,7 +548,7 @@ async function checkUpdate() {
                                 @click="showCustomizeNav = false"
                             >
                                 <Icon icon="ri:check-line" class="h-4 w-4" />
-                                {{ $t("setting.confirm") }}
+                                {{ t("setting.confirm") }}
                             </button>
                         </div>
                     </div>

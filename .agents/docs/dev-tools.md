@@ -182,11 +182,11 @@ bun tools/webp-import.ts --source "F:/test/uasset-1.8/EM/Content/UI/Texture" \
   不再参与合并，旧键自然消失；必须保留的新条目手工补进 `TRANSLATION_ALIASES` 或 `SUPPLEMENTAL_*`
   （显式、可 review）。`-f <模块>` 局部导入不碰 translations 表，改名后跑一次全量 `pnpm importdata` 生效。
 - **特质文案不进 public/i18n**：角色特质名/描述（`CharTrait`）是结构化数据，对照表按 id 自动配对，
-  界面 `$t(特质名/描述)` 经数据包注入表解析；不要再往 `public/i18n/*/translation.json` 顶层手补特质串
+  界面 `t(特质名/描述)` 经数据包注入表解析；不要再往 `public/i18n/*/translation.json` 顶层手补特质串
   （A类自创公式键如 DPS 系列只留 public，不进对照表）。
 - **属性名能进对照表的不进 public/i18n**：`昂扬/暴击/背水`等 11 个属性名数据包表逐字复现
   （`tools/import-i18n-data.ts` 的 `DATA_PACK_COVERED_ATTR_NAMES` 跳过写入，防复活），
-  同名不同义的（如`副本/委托密函商店/远程武器`）仍留 public（`$t` 优先 public，语境为准）。
+  同名不同义的（如`副本/委托密函商店/远程武器`）仍留 public（`t` 优先 public，语境为准）。
 - **保留项**：英文点号键的界面文案、角色特质、属性名与 `attrDesc`（上游没有这些文案）；
   zh-CN 整体不动（fallbackLng，不进包）；
 - 数据包未安装时界面显示中文原文，属预期降级。

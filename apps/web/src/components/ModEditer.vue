@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { requestBuildIncomes } from "@/composables/useBuildIncomeWorker"
 import { MOD_VARIANT_LETTERS } from "@/composables/useCharSettings"
@@ -12,6 +12,8 @@ import { copyText, pasteText } from "@/util"
 import { encodeModCode, type ParsedModCode, parseModCode } from "@/utils/modCode"
 import type { ModPickerOption } from "@/utils/modPicker"
 import ModPickerDialog from "./ModPickerDialog.vue"
+
+const { t } = useTranslation()
 
 interface Props {
     mods: (LeveledMod | null)[]
@@ -460,14 +462,14 @@ const auraPolset = computed(
         <!-- 顶部操作区：变体方章（左）｜ 估算 · 中枢 ｜ 导入导出（右），窄容器换行，宽容器保持一行 -->
         <div class="mb-3 flex flex-wrap items-center gap-2 @lg:flex-nowrap">
             <!-- MOD变体切换：同一构筑可保存多份MOD配置（A/B/C），加号按顺序追加下一份；右侧中枢（光环）随变体一起切换 -->
-            <div v-if="variantCount > 0" class="flex shrink-0 flex-wrap items-center gap-1" :title="$t('char-build.mod_variant')">
+            <div v-if="variantCount > 0" class="flex shrink-0 flex-wrap items-center gap-1" :title="t('char-build.mod_variant')">
                 <button
                     v-for="(letter, index) in MOD_VARIANT_LETTERS.slice(0, variantCount)"
                     :key="letter"
                     type="button"
                     class="btn btn-sm btn-square font-semibold"
                     :class="index === variantIndex ? 'btn-primary' : 'text-base-content/60 hover:text-primary'"
-                    :title="$t('char-build.mod_variant_switch', { letter })"
+                    :title="t('char-build.mod_variant_switch', { letter })"
                     @click="emit('variantSelect', index)"
                 >
                     {{ letter }}
@@ -477,7 +479,7 @@ const auraPolset = computed(
                     v-if="variantCount < MOD_VARIANT_LETTERS.length"
                     type="button"
                     class="btn btn-sm btn-square border-dashed text-base-content/50 hover:text-primary"
-                    :title="$t('char-build.mod_variant_add')"
+                    :title="t('char-build.mod_variant_add')"
                     @click="emit('variantAdd')"
                 >
                     <Icon icon="ri:add-line" class="size-4" />
@@ -487,7 +489,7 @@ const auraPolset = computed(
                     v-if="variantIndex > 0 && variantIndex === variantCount - 1"
                     type="button"
                     class="btn btn-sm btn-square text-base-content/45 hover:border-error/60 hover:bg-error/10 hover:text-error"
-                    :title="$t('char-build.mod_variant_remove')"
+                    :title="t('char-build.mod_variant_remove')"
                     @click="emit('variantRemove')"
                 >
                     <Icon icon="ri:close-line" class="size-4" />
@@ -509,7 +511,7 @@ const auraPolset = computed(
                 <div
                     v-if="type === '角色'"
                     class="nodrag nopan flex max-w-40 shrink-0 cursor-pointer select-none items-stretch"
-                    :title="$t('char-build.simple_aura')"
+                    :title="t('char-build.simple_aura')"
                     @click="auraDialogShow = true"
                 >
                     <ModItem
@@ -528,19 +530,19 @@ const auraPolset = computed(
                         v-if="type !== '同律'"
                         type="button"
                         class="btn btn-sm btn-square border-primary/40 text-primary hover:border-primary hover:bg-primary/10"
-                        :title="$t('char-build.sync_game')"
+                        :title="t('char-build.sync_game')"
                         @click="$emit('sync')"
                     >
                         <Icon icon="ri:download-cloud-2-line" class="size-4" />
                     </button>
-                    <button type="button" class="btn btn-sm btn-square" :title="$t('char-build.import_code')" @click="handleImportCode()">
+                    <button type="button" class="btn btn-sm btn-square" :title="t('char-build.import_code')" @click="handleImportCode()">
                         <Icon icon="ri:import-line" class="size-4" />
                     </button>
                     <button
                         type="button"
                         class="btn btn-sm btn-square disabled:cursor-not-allowed disabled:opacity-40"
                         :disabled="!canExportCode"
-                        :title="$t('char-build.export_code')"
+                        :title="t('char-build.export_code')"
                         @click="handleExportCode()"
                     >
                         <Icon icon="ri:file-copy-line" class="size-4" />
@@ -557,7 +559,7 @@ const auraPolset = computed(
             aura-only
             :equipped-aura="auraMod"
             :mods="mods"
-            :title="$t('char-build.simple_aura')"
+            :title="t('char-build.simple_aura')"
             @select="handleSelectAuraMod($event.value)"
         />
         <div class="grid grid-cols-2 gap-3 @xs:grid-cols-4 @6xl:grid-cols-8">

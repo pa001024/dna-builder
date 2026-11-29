@@ -233,16 +233,16 @@ defineExpose({ startNewRule })
 <template>
     <div class="flex flex-col gap-2">
         <div class="mb-1.5 flex items-center gap-2">
-            <span class="text-[0.6875em] font-medium text-base-content/55">{{ $t("automation.title") }}</span>
+            <span class="text-[0.6875em] font-medium text-base-content/55">{{ t("automation.title") }}</span>
             <button type="button" class="btn btn-xs ml-auto" @click="startNewRule()">
-                {{ $t("automation.add_rule") }}
+                {{ t("automation.add_rule") }}
             </button>
         </div>
         <div v-if="effectiveActions.length === 0" class="py-1 text-center text-xs text-base-content/45">
-            {{ $t("automation.actions_empty") }}
+            {{ t("automation.actions_empty") }}
         </div>
         <div v-else-if="rules.length === 0" class="py-2 text-center text-xs text-base-content/45">
-            {{ $t("automation.rule_empty") }}
+            {{ t("automation.rule_empty") }}
         </div>
         <div v-else class="flex flex-col gap-1">
             <div
@@ -261,10 +261,10 @@ defineExpose({ startNewRule })
                     <span class="text-base-content/45">{{ ruleSummary(rule) }}</span>
                 </span>
                 <span v-if="rule.fireOnce" class="inline-flex h-4 items-center rounded-xs bg-warning/15 px-1 text-[0.5625em] font-semibold text-warning">
-                    {{ $t("automation.only_once") }}
+                    {{ t("automation.only_once") }}
                 </span>
                 <span v-if="lastFiredAt[rule.id]" class="font-orbitron text-[0.625em] text-base-content/35 tabular-nums">
-                    {{ $t("automation.fired_at", { time: timeLabel(lastFiredAt[rule.id]) }) }}
+                    {{ t("automation.fired_at", { time: timeLabel(lastFiredAt[rule.id]) }) }}
                 </span>
                 <span v-if="fireError[rule.id]" class="max-w-48 truncate text-[0.625em] text-error" :title="fireError[rule.id]">
                     {{ fireError[rule.id] }}
@@ -273,36 +273,36 @@ defineExpose({ startNewRule })
                     type="button"
                     class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em]"
                     :disabled="firingId === rule.id"
-                    :title="$t('automation.fire_now')"
+                    :title="t('automation.fire_now')"
                     @click="fireNow(rule.id)"
                 >
-                    {{ $t("automation.fire_now") }}
+                    {{ t("automation.fire_now") }}
                 </button>
                 <button
                     type="button"
                     class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em]"
-                    :title="$t('automation.edit_rule')"
+                    :title="t('automation.edit_rule')"
                     @click="openEdit(rule)"
                 >
-                    {{ $t("automation.edit_rule") }}
+                    {{ t("automation.edit_rule") }}
                 </button>
                 <button
                     type="button"
                     class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em] text-error/80 hover:text-error"
-                    :title="$t('automation.delete')"
+                    :title="t('automation.delete')"
                     @click="store.removeRule(rule.id)"
                 >
-                    {{ $t("automation.delete") }}
+                    {{ t("automation.delete") }}
                 </button>
             </div>
         </div>
 
-        <Dialog v-model="showForm" wide :title="editingId ? $t('automation.edit_rule') : $t('automation.add_rule')">
+        <Dialog v-model="showForm" wide :title="editingId ? t('automation.edit_rule') : t('automation.add_rule')">
             <template #content>
                 <div class="flex flex-col gap-2">
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <label class="flex flex-col gap-1">
-                    <span class="text-[0.6875em] text-base-content/55">{{ $t("automation.name") }}</span>
+                    <span class="text-[0.6875em] text-base-content/55">{{ t("automation.name") }}</span>
                     <input
                         v-model="draftName"
                         type="text"
@@ -311,10 +311,10 @@ defineExpose({ startNewRule })
                     />
                 </label>
                 <div v-if="!actionFilter" class="flex flex-col gap-1">
-                    <span class="text-[0.6875em] text-base-content/55">{{ $t("automation.action") }}</span>
+                    <span class="text-[0.6875em] text-base-content/55">{{ t("automation.action") }}</span>
                     <Select
                         :model-value="draftActionId"
-                        :placeholder="$t('automation.actions_empty')"
+                        :placeholder="t('automation.actions_empty')"
                         class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         @update:model-value="switchAction($event as string)"
                     >
@@ -326,21 +326,21 @@ defineExpose({ startNewRule })
                 <div class="flex items-center gap-4">
                     <label class="flex items-center gap-1.5 text-[0.6875em] text-base-content/55">
                         <input v-model="draftEnabled" type="checkbox" class="toggle toggle-xs toggle-secondary" />
-                        {{ $t("automation.enable") }}
+                        {{ t("automation.enable") }}
                     </label>
                     <label class="flex items-center gap-1.5 text-[0.6875em] text-base-content/55">
                         <input v-model="draftFireOnce" type="checkbox" class="toggle toggle-xs toggle-secondary" />
-                        {{ $t("automation.only_once") }}
+                        {{ t("automation.only_once") }}
                     </label>
                 </div>
             </div>
             <div class="flex flex-col gap-1">
-                <span class="text-[0.6875em] text-base-content/55">{{ $t("automation.kind") }}</span>
+                <span class="text-[0.6875em] text-base-content/55">{{ t("automation.kind") }}</span>
                 <div class="flex flex-wrap gap-1.5">
                     <Tooltip
                         v-for="kind in AFK_KINDS"
                         :key="kind"
-                        :tooltip="$t(`automation.kind_${kind}_desc`)"
+                        :tooltip="t(`automation.kind_${kind}_desc`)"
                         side="top"
                     >
                         <label
@@ -353,49 +353,49 @@ defineExpose({ startNewRule })
                                 class="radio radio-xs"
                                 @change="pruneConditions"
                             />
-                            {{ $t(`automation.kind_${kind}`) }}
+                            {{ t(`automation.kind_${kind}`) }}
                         </label>
                     </Tooltip>
                     <label
                         class="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/70 has-checked:border-secondary/50 has-checked:bg-secondary/10"
                     >
                         <input v-model="draftKind" type="radio" value="" class="radio radio-xs" @change="pruneConditions" />
-                        {{ $t("automation.kind_any") }}
+                        {{ t("automation.kind_any") }}
                     </label>
                 </div>
             </div>
             <div class="flex flex-col gap-1">
                 <div class="flex items-center gap-2">
-                    <span class="text-[0.6875em] text-base-content/55">{{ $t("automation.when") }}</span>
+                    <span class="text-[0.6875em] text-base-content/55">{{ t("automation.when") }}</span>
                     <button type="button" class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em]" @click="addCondition">
-                        {{ $t("automation.add_condition") }}
+                        {{ t("automation.add_condition") }}
                     </button>
                 </div>
                 <div v-for="(cond, index) in draftWhen" :key="index" class="grid grid-cols-[1fr_110px_1fr_auto] items-end gap-1.5">
                     <label class="flex flex-col gap-1">
-                        <span class="text-[0.625em] text-base-content/45">{{ $t("automation.field") }}</span>
+                        <span class="text-[0.625em] text-base-content/45">{{ t("automation.field") }}</span>
                         <Select
                             v-model="cond.field"
                             class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="option in schemaFields" :key="option.field" :value="option.field">
-                                {{ $t(option.labelKey) }}
+                                {{ t(option.labelKey) }}
                             </SelectItem>
                         </Select>
                     </label>
                     <div class="flex flex-col gap-1">
-                        <span class="text-[0.625em] text-base-content/45">{{ $t("automation.op") }}</span>
+                        <span class="text-[0.625em] text-base-content/45">{{ t("automation.op") }}</span>
                         <Select
                             v-model="cond.op"
                             class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="op in OP_OPTIONS" :key="op" :value="op">
-                                {{ $t(`automation.op_${op}`) }}
+                                {{ t(`automation.op_${op}`) }}
                             </SelectItem>
                         </Select>
                     </div>
                     <label class="flex flex-col gap-1">
-                        <span class="text-[0.625em] text-base-content/45">{{ $t("automation.value") }}</span>
+                        <span class="text-[0.625em] text-base-content/45">{{ t("automation.value") }}</span>
                         <Select
                             v-if="valueOptionsOf(cond) === 'dungeons'"
                             v-model="cond.value"
@@ -415,7 +415,7 @@ defineExpose({ startNewRule })
                                 :key="String(option.value)"
                                 :value="option.value"
                             >
-                                {{ option.labelKey ? $t(option.labelKey) : (option.label ?? String(option.value)) }}
+                                {{ option.labelKey ? t(option.labelKey) : (option.label ?? String(option.value)) }}
                             </SelectItem>
                         </Select>
                         <input
@@ -430,10 +430,10 @@ defineExpose({ startNewRule })
                     <button
                         type="button"
                         class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em] text-error/80 hover:text-error"
-                        :title="$t('automation.delete')"
+                        :title="t('automation.delete')"
                         @click="removeCondition(index)"
                     >
-                        {{ $t("automation.delete") }}
+                        {{ t("automation.delete") }}
                     </button>
                 </div>
             </div>
@@ -477,10 +477,10 @@ defineExpose({ startNewRule })
             <template #actions>
                 <div class="flex justify-end gap-1.5">
                     <button type="button" class="btn btn-xs" @click="showForm = false; editingId = null">
-                        {{ $t("automation.cancel") }}
+                        {{ t("automation.cancel") }}
                     </button>
                     <button type="button" class="btn btn-xs btn-primary" @click="saveForm">
-                        {{ $t("automation.save") }}
+                        {{ t("automation.save") }}
                     </button>
                 </div>
             </template>

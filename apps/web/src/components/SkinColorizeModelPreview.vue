@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { formatFileSize } from "@/utils/app-download"
 import type { SkinModelRenderer } from "@/utils/skin-model-renderer"
 import { downloadModel, modelDownloadState, resetModelDownloadState } from "@/utils/skin-model-runtime"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     skinId?: number
@@ -190,10 +193,10 @@ onBeforeUnmount(() => {
             @keydown.enter.prevent="toggleExpanded"
             @keydown.space.prevent="toggleExpanded"
         >
-            <SectionHeader no-animate compact kicker="3D" :title="$t('skin-colorize.model_title')">
+            <SectionHeader no-animate compact kicker="3D" :title="t('skin-colorize.model_title')">
                 <template #trailing>
                     <span class="flex shrink-0 items-center gap-1 text-[0.6875em] text-base-content/45">
-                        {{ expanded ? $t("skin-colorize.model_collapse") : $t("skin-colorize.model_expand") }}
+                        {{ expanded ? t("skin-colorize.model_collapse") : t("skin-colorize.model_expand") }}
                         <Icon icon="ri:arrow-down-s-line" class="size-4 transition-transform duration-200" :class="{ 'rotate-180': expanded }" />
                     </span>
                 </template>
@@ -201,7 +204,7 @@ onBeforeUnmount(() => {
         </div>
         <div v-show="expanded">
             <div v-if="!skinId" class="py-8 text-center text-sm text-base-content/50">
-                {{ $t("skin-colorize.model_unsupported") }}
+                {{ t("skin-colorize.model_unsupported") }}
             </div>
             <template v-else>
                 <Teleport :to="teleportTarget" :disabled="!teleporting">
@@ -210,7 +213,7 @@ onBeforeUnmount(() => {
                             ref="host"
                             class="w-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_35%,var(--color-base-200),var(--color-base-300))]"
                             :class="fullscreen ? 'h-full' : 'h-110 rounded-xs sm:h-140'"
-                            :aria-label="$t('skin-colorize.model_title')"
+                            :aria-label="t('skin-colorize.model_title')"
                             :aria-busy="loading"
                         />
                         <!-- 渲染区域右上角：重置视角 / 全屏范围 / 全屏 / 收起 -->
@@ -218,7 +221,7 @@ onBeforeUnmount(() => {
                             <button
                                 :class="controlClass"
                                 type="button"
-                                :title="$t('skin-colorize.model_reset')"
+                                :title="t('skin-colorize.model_reset')"
                                 :disabled="!ready"
                                 @click.stop="resetCamera"
                             >
@@ -228,7 +231,7 @@ onBeforeUnmount(() => {
                                 v-if="fullscreen && fullscreenScopeToggle"
                                 :class="controlClass"
                                 type="button"
-                                :title="fullscreenAll ? $t('skin-colorize.model_scope_main') : $t('skin-colorize.model_scope_all')"
+                                :title="fullscreenAll ? t('skin-colorize.model_scope_main') : t('skin-colorize.model_scope_all')"
                                 @click.stop="toggleFullscreenScope"
                             >
                                 <Icon :icon="fullscreenAll ? 'ri:contract-right-line' : 'ri:expand-right-line'" class="size-4" />
@@ -237,7 +240,7 @@ onBeforeUnmount(() => {
                                 v-if="fullscreenTarget"
                                 :class="controlClass"
                                 type="button"
-                                :title="fullscreen ? $t('skin-colorize.model_fullscreen_exit') : $t('skin-colorize.model_fullscreen')"
+                                :title="fullscreen ? t('skin-colorize.model_fullscreen_exit') : t('skin-colorize.model_fullscreen')"
                                 @click.stop="toggleFullscreen"
                             >
                                 <Icon :icon="fullscreen ? 'ri:fullscreen-exit-line' : 'ri:fullscreen-line'" class="size-4" />
@@ -245,7 +248,7 @@ onBeforeUnmount(() => {
                             <button
                                 :class="controlClass"
                                 type="button"
-                                :title="$t('skin-colorize.model_collapse')"
+                                :title="t('skin-colorize.model_collapse')"
                                 @click.stop="toggleExpanded"
                             >
                                 <Icon icon="ri:arrow-up-s-line" class="size-4" />
@@ -259,8 +262,8 @@ onBeforeUnmount(() => {
                                 <span class="font-medium">
                                     {{
                                         download.stage === "ready"
-                                            ? $t("skin-colorize.model_parsing")
-                                            : $t("skin-colorize.model_downloading")
+                                            ? t("skin-colorize.model_parsing")
+                                            : t("skin-colorize.model_downloading")
                                     }}
                                 </span>
                                 <span class="tabular-nums">
@@ -275,7 +278,7 @@ onBeforeUnmount(() => {
                                 max="100"
                             />
                             <div class="flex items-baseline justify-between gap-3 text-[0.6875em] text-base-content/50">
-                                <span>{{ $t("skin-colorize.model_size") }}：{{ formatBytes(download.total) }}</span>
+                                <span>{{ t("skin-colorize.model_size") }}：{{ formatBytes(download.total) }}</span>
                                 <span v-if="download.speedBps" class="tabular-nums">{{ formatBytes(download.speedBps) }}/s</span>
                             </div>
                         </div>
@@ -283,13 +286,13 @@ onBeforeUnmount(() => {
                             v-if="error"
                             class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-sm text-base-content/60"
                         >
-                            <p>{{ $t("skin-colorize.model_error") }}</p>
+                            <p>{{ t("skin-colorize.model_error") }}</p>
                             <p class="break-all font-mono text-xs">{{ error }}</p>
                         </div>
                     </div>
                 </Teleport>
                 <p v-if="!fullscreen" class="mt-2 text-[0.6875em] leading-relaxed text-base-content/50">
-                    {{ $t("skin-colorize.model_notice") }}
+                    {{ t("skin-colorize.model_notice") }}
                 </p>
             </template>
         </div>

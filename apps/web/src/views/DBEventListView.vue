@@ -1233,7 +1233,7 @@ onUnmounted(() => {
                             "
                                 @click="showTimeFilter = !showTimeFilter"
                             >
-                                {{ $t("db-event-list.time_point") }}
+                                {{ t("db-event-list.time_point") }}
                             </button>
                             <button
                                 type="button"
@@ -1245,7 +1245,7 @@ onUnmounted(() => {
                             "
                                 @click="showFullTextSearch = !showFullTextSearch"
                             >
-                                {{ $t("common.full_text_search") }}
+                                {{ t("common.full_text_search") }}
                             </button>
                             <button
                                 type="button"
@@ -1257,13 +1257,13 @@ onUnmounted(() => {
                             "
                                 @click="showTimeLine = !showTimeLine"
                             >
-                                {{ $t("db-event-list.timeline") }}
+                                {{ t("db-event-list.timeline") }}
                             </button>
                             <FilterSelect
                                 v-model="selectedVersion"
                                 :options="versionFilterOptions"
-                                :label="$t('common.version')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('common.version')"
+                                :clear-title="t('common.clear')"
                             />
                         </div>
 
@@ -1279,7 +1279,7 @@ onUnmounted(() => {
                                     class="cursor-pointer text-[0.6875em] text-base-content/50 transition-colors duration-150 hover:text-primary"
                                     @click="resetToCurrentTimePoint"
                                 >
-                                    {{ $t("common.reset_to_current") }}
+                                    {{ t("common.reset_to_current") }}
                                 </button>
                                 <button
                                     type="button"
@@ -1291,7 +1291,7 @@ onUnmounted(() => {
                                 "
                                     @click="diffOnlyEnabled = !diffOnlyEnabled"
                                 >
-                                    {{ $t("common.show_diff_only") }}
+                                    {{ t("common.show_diff_only") }}
                                 </button>
                             </div>
 
@@ -1313,17 +1313,17 @@ onUnmounted(() => {
                             </div>
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] tabular-nums text-base-content/55">
                                 <span
-                                    >{{ $t("db-event-list.current_time_point")
+                                    >{{ t("db-event-list.current_time_point")
                                     }}<span class="font-mono">{{
                                         formatEventTimePoint(eventTimePoints[currentTimePointIndex] ?? null)
                                     }}</span></span
                                 >
                                 <span v-if="selectedTimePoint"
-                                    >{{ $t("db-event-list.selected_time_point")
+                                    >{{ t("db-event-list.selected_time_point")
                                     }}<span class="font-mono">{{ formatEventTimePoint(selectedTimePoint) }}</span></span
                                 >
                                 <span v-if="diffOnlyEnabled && previousSelectedTimePoint"
-                                    >{{ $t("db-event-list.compare_prev_time_point")
+                                    >{{ t("db-event-list.compare_prev_time_point")
                                     }}<span class="font-mono">{{ formatEventTimePoint(previousSelectedTimePoint) }}</span></span
                                 >
                                 <span
@@ -1344,7 +1344,7 @@ onUnmounted(() => {
                         <div class="flex-1 min-h-0 p-2 overflow-hidden">
                             <div v-if="hasEventTimeLinePoints" ref="eventTimeLineChartRef" class="h-full w-full" />
                             <div v-else class="flex h-full items-center justify-center text-sm text-base-content/60">
-                                {{ $t("db-event-list.no_data") }}
+                                {{ t("db-event-list.no_data") }}
                             </div>
                         </div>
                     </template>
@@ -1386,7 +1386,7 @@ onUnmounted(() => {
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                     :class="{ 'text-primary': selectedEventId === item.id }"
                                                 >
-                                                    {{ $t(item.name) }}
+                                                    {{ t(item.name) }}
                                                 </div>
                                                 <div class="mt-1 flex flex-wrap items-center gap-x-2 text-[0.6875em] text-base-content/55">
                                                     {{ formatTimeRange(item.startTime, item.endTime) }}
@@ -1400,7 +1400,7 @@ onUnmounted(() => {
                                         <div
                                             class="mt-2 line-clamp-2 whitespace-pre-wrap break-all text-xs leading-relaxed text-base-content/60"
                                         >
-                                            {{ $t(item.desc) }}
+                                            {{ t(item.desc) }}
                                         </div>
                                         <div
                                             v-if="showFullTextSearch && searchKeyword.trim() && getEventSnippet(item)?.segments?.length"

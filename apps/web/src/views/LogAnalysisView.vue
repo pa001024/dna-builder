@@ -155,15 +155,15 @@ onMounted(async () => {
             <div class="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2 backdrop-blur-sm">
                 <button class="btn btn-xs btn-primary" type="button" :disabled="store.running" @click="handleStart">
                     <Icon icon="ri:play-fill" class="size-3.5" />
-                    {{ $t("log-analysis.start") }}
+                    {{ t("log-analysis.start") }}
                 </button>
                 <button class="btn btn-xs" type="button" :disabled="!store.running" @click="handleStop">
                     <Icon icon="ri:stop-line" class="size-3.5" />
-                    {{ $t("log-analysis.stop") }}
+                    {{ t("log-analysis.stop") }}
                 </button>
                 <button class="btn btn-xs" type="button" :disabled="!store.hasData" @click="handleClear">
                     <Icon icon="ri:delete-bin-line" class="size-3.5" />
-                    {{ $t("log-analysis.clear") }}
+                    {{ t("log-analysis.clear") }}
                 </button>
                 <span class="h-3 w-px bg-base-content/15" aria-hidden="true" />
                 <span
@@ -179,7 +179,7 @@ onMounted(async () => {
                 <span
                     v-if="status"
                     class="hidden shrink-0 items-center gap-1 font-mono text-[0.625em] tabular-nums text-base-content/45 md:inline-flex"
-                    :title="`${$t('log-analysis.lines_read')} / ${$t('log-analysis.events_title')}`"
+                    :title="`${t('log-analysis.lines_read')} / ${t('log-analysis.events_title')}`"
                 >
                     <Icon icon="ri:file-list-line" class="size-3" />
                     {{ fmtInt(status.linesRead) }}
@@ -191,7 +191,7 @@ onMounted(async () => {
                 <!-- 对局切换放在工具栏中间，只留最近三场，其余收进「更多」 -->
                 <div class="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
                     <span v-if="hasSessions" class="shrink-0 text-[0.6875em] tracking-wide text-base-content/50">
-                        {{ $t("log-analysis.sessions") }}
+                        {{ t("log-analysis.sessions") }}
                     </span>
                     <button
                         v-for="option in recentSessions"
@@ -209,7 +209,7 @@ onMounted(async () => {
                         v-model="moreOpen"
                         as-child
                         side="bottom"
-                        :title="$t('log-analysis.session_older')"
+                        :title="t('log-analysis.session_older')"
                         noconfirm
                     >
                         <button
@@ -218,13 +218,13 @@ onMounted(async () => {
                             :class="moreOpen || moreActive ? 'btn-primary' : ''"
                         >
                             <Icon icon="ri:more-line" class="size-3.5" />
-                            {{ $t("log-analysis.session_more") }}
+                            {{ t("log-analysis.session_more") }}
                         </button>
                         <template #content>
                             <div class="flex flex-col gap-2">
                                 <DbSearchBox
                                     v-model="moreQuery"
-                                    :placeholder="$t('log-analysis.session_search')"
+                                    :placeholder="t('log-analysis.session_search')"
                                     :count="filteredSessionOptions.length"
                                 />
                                 <div v-if="pagedSessionOptions.length" class="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
@@ -247,7 +247,7 @@ onMounted(async () => {
                                     class="flex flex-col items-center justify-center py-6 text-center text-xs text-base-content/40"
                                 >
                                     <Icon icon="ri:history-line" class="mb-2 size-6 opacity-50" />
-                                    {{ $t("log-analysis.session_empty") }}
+                                    {{ t("log-analysis.session_empty") }}
                                 </div>
                                 <div
                                     v-if="sessionPageCount > 1"
@@ -257,19 +257,19 @@ onMounted(async () => {
                                         type="button"
                                         class="btn btn-ghost btn-xs btn-square"
                                         :disabled="sessionPage <= 1"
-                                        :title="$t('log-analysis.session_prev_page')"
+                                        :title="t('log-analysis.session_prev_page')"
                                         @click="changeSessionPage(-1)"
                                     >
                                         <Icon icon="ri:arrow-left-s-line" class="size-4" />
                                     </button>
                                     <span class="font-mono text-[0.625em] tabular-nums text-base-content/45">
-                                        {{ $t("log-analysis.session_page", { page: sessionPage, pages: sessionPageCount }) }}
+                                        {{ t("log-analysis.session_page", { page: sessionPage, pages: sessionPageCount }) }}
                                     </span>
                                     <button
                                         type="button"
                                         class="btn btn-ghost btn-xs btn-square"
                                         :disabled="sessionPage >= sessionPageCount"
-                                        :title="$t('log-analysis.session_next_page')"
+                                        :title="t('log-analysis.session_next_page')"
                                         @click="changeSessionPage(1)"
                                     >
                                         <Icon icon="ri:arrow-right-s-line" class="size-4" />
@@ -284,60 +284,60 @@ onMounted(async () => {
                 <button
                     type="button"
                     class="btn btn-xs btn-square shrink-0 border-base-content/15"
-                    :title="$t('log-analysis.open_file')"
-                    :aria-label="$t('log-analysis.open_file')"
+                    :title="t('log-analysis.open_file')"
+                    :aria-label="t('log-analysis.open_file')"
                     @click="handleOpenFile"
                 >
                     <Icon icon="ri:folder-open-line" class="size-3.5" />
                 </button>
 
                 <!-- 配置入口：点开才展示 -->
-                <Popover v-model="settingsOpen" as-child side="bottom" :title="$t('log-analysis.settings')" noconfirm>
+                <Popover v-model="settingsOpen" as-child side="bottom" :title="t('log-analysis.settings')" noconfirm>
                     <button
                         type="button"
                         class="btn btn-xs btn-square shrink-0"
                         :class="settingsOpen ? 'border-primary bg-primary/10 text-primary' : 'border-base-content/15'"
-                        :title="$t('log-analysis.settings')"
+                        :title="t('log-analysis.settings')"
                     >
                         <Icon icon="ri:settings-3-line" class="size-3.5" />
                     </button>
                     <template #content>
                         <div class="flex flex-col gap-2">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                <span class="text-[0.6875em] tracking-wide text-base-content/50">{{ $t("log-analysis.log_path") }}</span>
+                                <span class="text-[0.6875em] tracking-wide text-base-content/50">{{ t("log-analysis.log_path") }}</span>
                                 <span class="min-w-0 flex-1 truncate text-xs text-base-content/75" :title="pathText">{{ pathText }}</span>
                             </div>
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-base-content/10 pt-2">
                                 <label class="label cursor-pointer items-center gap-1.5 px-0 py-0.5">
                                     <input v-model="store.fromStart" type="checkbox" class="checkbox checkbox-primary checkbox-xs" />
-                                    <span class="label-text text-xs">{{ $t("log-analysis.from_start") }}</span>
+                                    <span class="label-text text-xs">{{ t("log-analysis.from_start") }}</span>
                                 </label>
                                 <label
                                     class="label tooltip cursor-pointer items-center gap-1.5 px-0 py-0.5"
-                                    :data-tip="$t('log-analysis.launch_param_tip')"
+                                    :data-tip="t('log-analysis.launch_param_tip')"
                                 >
                                     <input v-model="game.logAnalysisEnable" type="checkbox" class="checkbox checkbox-primary checkbox-xs" />
-                                    <span class="label-text text-xs">{{ $t("log-analysis.launch_param") }}</span>
+                                    <span class="label-text text-xs">{{ t("log-analysis.launch_param") }}</span>
                                 </label>
                                 <label
                                     class="label tooltip cursor-pointer items-center gap-1.5 px-0 py-0.5"
-                                    :data-tip="$t('log-analysis.feed_ledger_tip')"
+                                    :data-tip="t('log-analysis.feed_ledger_tip')"
                                 >
                                     <input v-model="store.feedLedger" type="checkbox" class="checkbox checkbox-primary checkbox-xs" />
-                                    <span class="label-text text-xs">{{ $t("log-analysis.feed_ledger") }}</span>
+                                    <span class="label-text text-xs">{{ t("log-analysis.feed_ledger") }}</span>
                                 </label>
                             </div>
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-base-content/10 pt-2">
                                 <span class="inline-flex items-center gap-1.5">
-                                    <span class="text-[0.6875em] text-base-content/50">{{ $t("log-analysis.lines_read") }}</span>
+                                    <span class="text-[0.6875em] text-base-content/50">{{ t("log-analysis.lines_read") }}</span>
                                     <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ status ? fmtInt(status.linesRead) : "—" }}</span>
                                 </span>
                                 <span class="inline-flex items-center gap-1.5">
-                                    <span class="text-[0.6875em] text-base-content/50">{{ $t("log-analysis.bytes_read") }}</span>
+                                    <span class="text-[0.6875em] text-base-content/50">{{ t("log-analysis.bytes_read") }}</span>
                                     <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ status ? fmtBytes(status.bytesRead) : "—" }}</span>
                                 </span>
                                 <span class="inline-flex items-center gap-1.5">
-                                    <span class="text-[0.6875em] text-base-content/50">{{ $t("log-analysis.file_size") }}</span>
+                                    <span class="text-[0.6875em] text-base-content/50">{{ t("log-analysis.file_size") }}</span>
                                     <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ status ? fmtBytes(status.fileSize) : "—" }}</span>
                                 </span>
                             </div>
@@ -359,12 +359,12 @@ onMounted(async () => {
             <section v-if="!store.hasData && !store.running" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <div class="flex flex-col items-center py-6 text-center">
                     <Icon icon="ri:file-list-line" class="mb-3 size-10 text-base-content/25" />
-                    <p class="text-sm font-semibold">{{ $t("log-analysis.empty_title") }}</p>
-                    <p class="mt-1 max-w-md text-xs text-base-content/55">{{ $t("log-analysis.empty_intro") }}</p>
+                    <p class="text-sm font-semibold">{{ t("log-analysis.empty_title") }}</p>
+                    <p class="mt-1 max-w-md text-xs text-base-content/55">{{ t("log-analysis.empty_intro") }}</p>
                     <ol class="mt-3 list-decimal space-y-1 pl-5 text-left text-xs text-base-content/65">
-                        <li>{{ $t("log-analysis.empty_step_1") }}</li>
-                        <li>{{ $t("log-analysis.empty_step_2") }}</li>
-                        <li>{{ $t("log-analysis.empty_step_3") }}</li>
+                        <li>{{ t("log-analysis.empty_step_1") }}</li>
+                        <li>{{ t("log-analysis.empty_step_2") }}</li>
+                        <li>{{ t("log-analysis.empty_step_3") }}</li>
                     </ol>
                 </div>
             </section>
@@ -372,8 +372,8 @@ onMounted(async () => {
             <section v-else-if="status?.phase === 'indexing' && !hasSessions" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm" aria-busy="true">
                 <div class="flex flex-col items-center gap-3 py-6 text-center">
                     <span class="loading loading-spinner loading-md text-primary" />
-                    <p class="text-sm font-semibold">{{ $t("log-analysis.status_indexing") }}</p>
-                    <p class="max-w-md text-xs text-base-content/55">{{ $t("log-analysis.indexing_hint") }}</p>
+                    <p class="text-sm font-semibold">{{ t("log-analysis.status_indexing") }}</p>
+                    <p class="max-w-md text-xs text-base-content/55">{{ t("log-analysis.indexing_hint") }}</p>
                     <progress class="progress progress-primary w-64 max-w-full" :value="scanProgress" max="100" />
                     <span class="font-mono text-xs tabular-nums text-base-content/55">{{ scanProgress }}% · {{ fmtBytes(status.bytesRead) }} / {{ fmtBytes(status.fileSize) }}</span>
                 </div>
@@ -383,25 +383,25 @@ onMounted(async () => {
             <section v-else-if="!hasSessions" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <div class="flex flex-col items-center py-6 text-center">
                     <Icon icon="ri:time-line" class="mb-3 size-10 text-primary/40" />
-                    <p class="text-sm font-semibold">{{ store.hasData ? $t("log-analysis.waiting_no_session", { count: store.eventCount }) : $t("log-analysis.waiting_title") }}</p>
-                    <p class="mt-1 max-w-md text-xs text-base-content/55">{{ $t("log-analysis.waiting_hint") }}</p>
+                    <p class="text-sm font-semibold">{{ store.hasData ? t("log-analysis.waiting_no_session", { count: store.eventCount }) : t("log-analysis.waiting_title") }}</p>
+                    <p class="mt-1 max-w-md text-xs text-base-content/55">{{ t("log-analysis.waiting_hint") }}</p>
                 </div>
             </section>
 
             <section v-else-if="store.detailState === 'loading'" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm" aria-busy="true">
                 <div class="flex flex-col items-center gap-3 py-6 text-center">
                     <span class="loading loading-spinner loading-md text-primary" />
-                    <p class="text-sm font-semibold">{{ $t("log-analysis.detail_loading") }}</p>
-                    <p class="text-xs text-base-content/55">{{ $t("log-analysis.detail_loading_hint") }}</p>
+                    <p class="text-sm font-semibold">{{ t("log-analysis.detail_loading") }}</p>
+                    <p class="text-xs text-base-content/55">{{ t("log-analysis.detail_loading_hint") }}</p>
                 </div>
             </section>
 
             <section v-else-if="store.detailState === 'error'" class="rounded-xs border border-error/30 bg-base-100/60 p-3 backdrop-blur-sm">
                 <div class="flex flex-col items-center gap-3 py-6 text-center">
                     <Icon icon="ri:error-warning-line" class="size-8 text-error" />
-                    <p class="text-sm font-semibold">{{ $t("log-analysis.detail_failed") }}</p>
+                    <p class="text-sm font-semibold">{{ t("log-analysis.detail_failed") }}</p>
                     <p class="max-w-md break-all text-xs text-base-content/55">{{ store.selectedDetailError }}</p>
-                    <button class="btn btn-xs btn-primary" type="button" @click="store.loadSessionDetail()">{{ $t("log-analysis.detail_retry") }}</button>
+                    <button class="btn btn-xs btn-primary" type="button" @click="store.loadSessionDetail()">{{ t("log-analysis.detail_retry") }}</button>
                 </div>
             </section>
 

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { charData } from "@/data"
 import type { Accessory, HairItem, HeadFrameItem, HeadSculptureItem, SkinItem } from "@/data/d/accessory.data"
@@ -11,6 +11,8 @@ import type { ResourceDraftSourceInfo } from "@/utils/draft-source"
 import { headFrameIdToKey } from "@/utils/head-frame/head-frame.generated"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
 import type { ShopSourceInfo } from "@/utils/weapon-source"
+
+const { t } = useTranslation()
 
 type AccessoryType = "char" | "weapon" | "skin" | "weaponskin" | "hair" | "headframe" | "head" | "titleframe" | "titleframe"
 
@@ -485,7 +487,7 @@ const accessoryUnlock = computed(() => {
                     v-if="isHeadFrameAccessory(accessory)"
                     :head-frame-id="accessory.id"
                     :icon="accessory.icon"
-                    :alt="$t(accessoryName)"
+                    :alt="t(accessoryName)"
                     class="size-14"
                 />
                 <img
@@ -510,19 +512,19 @@ const accessoryUnlock = computed(() => {
                             :to="accessoryDetailLink"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(accessoryName) }}
+                            {{ t(accessoryName) }}
                         </SRouterLink>
                         <div
                             v-else
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content sm:text-2xl"
                         >
-                            {{ $t(accessoryName) }}
+                            {{ t(accessoryName) }}
                         </div>
                         <span
                             v-if="isHiddenAccessory"
                             class="shrink-0 rounded-xs border border-warning/60 bg-warning/10 px-2 py-0.5 text-[0.625em] tracking-[0.15em] text-warning"
                         >
-                            {{ $t("accessory.hidden") }}
+                            {{ t("accessory.hidden") }}
                         </span>
                         <span
                             v-if="accessoryVersionText"
@@ -546,9 +548,9 @@ const accessoryUnlock = computed(() => {
             v-if="isTitleFrameAccessory(accessory)"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="TITLE FRAME" :title="$t('accessory.titleFramePreview')" />
+            <SectionHeader no-animate compact kicker="TITLE FRAME" :title="t('accessory.titleFramePreview')" />
             <div class="mt-3 flex justify-center overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-6">
-                <TitleFrameRender class="w-full max-w-90" :frame="accessory.frame" :title="$t(accessoryName)" />
+                <TitleFrameRender class="w-full max-w-90" :frame="accessory.frame" :title="t(accessoryName)" />
             </div>
         </section>
 
@@ -556,23 +558,23 @@ const accessoryUnlock = computed(() => {
             v-if="isHeadFrameAccessory(accessory) && headFrameIdToKey[accessory.id]"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="HEAD FRAME" :title="$t('accessory.head_frame_preview')" />
+            <SectionHeader no-animate compact kicker="HEAD FRAME" :title="t('accessory.head_frame_preview')" />
             <div class="mt-3 flex justify-center rounded-xs border border-base-content/10 bg-base-content/3 p-6">
-                <HeadFrameRender :head-frame-id="accessory.id" :alt="$t(accessoryName)" class="w-60 max-w-full" />
+                <HeadFrameRender :head-frame-id="accessory.id" :alt="t(accessoryName)" class="w-60 max-w-full" />
             </div>
         </section>
 
         <!-- 基本信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="INFO" :title="$t('accessory.info')" />
+            <SectionHeader no-animate compact kicker="INFO" :title="t('accessory.info')" />
             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="shrink-0 text-xs text-base-content/60">{{ $t("accessory.type") }}</span>
-                    <span class="truncate text-sm text-base-content/85">{{ $t(getAccessoryTypeLabelKey(accessory.accessoryType)) }}</span>
+                    <span class="shrink-0 text-xs text-base-content/60">{{ t("accessory.type") }}</span>
+                    <span class="truncate text-sm text-base-content/85">{{ t(getAccessoryTypeLabelKey(accessory.accessoryType)) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="shrink-0 text-xs text-base-content/60">{{
-                        isSkinAccessory(accessory) ? $t("角色") : $t("accessory.category")
+                        isSkinAccessory(accessory) ? t("角色") : t("accessory.category")
                     }}</span>
                     <span class="truncate text-sm text-base-content/85">{{ accessoryCategoryText }}</span>
                 </div>
@@ -581,15 +583,15 @@ const accessoryUnlock = computed(() => {
 
         <!-- 描述 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('accessory.description')" />
+            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('accessory.description')" />
             <div class="wrap-break-word text-sm text-base-content/90">
-                {{ $t(accessoryDesc) }}
+                {{ t(accessoryDesc) }}
             </div>
         </section>
 
         <!-- 获取方式 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="UNLOCK" :title="$t('accessory.unlock')" />
+            <SectionHeader no-animate compact kicker="UNLOCK" :title="t('accessory.unlock')" />
             <div class="wrap-break-word text-sm text-base-content/90">
                 {{ accessoryUnlock }}
             </div>
@@ -602,7 +604,7 @@ const accessoryUnlock = computed(() => {
                 <div v-if="displayShopSources.length" class="space-y-2">
                     <ShopSource :shop-sources="displayShopSources" />
                 </div>
-                <div v-else class="text-sm text-base-content/60">{{ $t("accessory.shopSourcesEmpty") }}</div>
+                <div v-else class="text-sm text-base-content/60">{{ t("accessory.shopSourcesEmpty") }}</div>
             </div>
         </section>
     </div>

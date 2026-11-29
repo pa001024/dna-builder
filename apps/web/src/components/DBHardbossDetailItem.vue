@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, watch } from "vue"
 import { useRoute } from "vue-router"
 import { useGameText } from "@/composables/useGameText"
@@ -9,6 +10,8 @@ import type { HardBoss, HardBossDetail } from "@/data/d/hardboss.data"
 import { getHardBossDetail } from "@/data/d/hardboss.data"
 import { type Walnut } from "@/data/d/walnut.data"
 import { getRewardDetails } from "@/utils/reward-utils"
+
+const { t } = useTranslation()
 
 interface DynamicRewardEntry {
     DynamicRewardId: number
@@ -527,7 +530,7 @@ function getHardbossIcon(boss: HardBoss): string {
                             :to="`/db/hardboss/${boss.id}`"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(boss.name) }}
+                            {{ t(boss.name) }}
                         </SRouterLink>
                         <CopyID :id="boss.id" />
                     </div>
@@ -538,10 +541,10 @@ function getHardbossIcon(boss: HardBoss): string {
 
         <!-- 怪物信息 -->
         <section v-if="monsters.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="MONSTERS" :title="$t('db-hardboss-detail.monster_info')">
+            <SectionHeader no-animate compact kicker="MONSTERS" :title="t('db-hardboss-detail.monster_info')">
                 <template #trailing>
                     <label class="flex items-center gap-1.5 text-xs text-base-content/60">
-                        {{ $t("common.level") }}
+                        {{ t("common.level") }}
                         <Select
                             v-if="monsterLevels.length"
                             v-model.number="selectedMonsterLevel"
@@ -565,10 +568,10 @@ function getHardbossIcon(boss: HardBoss): string {
             v-model:diff-only="diffOnlyEnabled"
             :points="hardbossTimePoints"
             :current-index="currentTimePointIndex"
-            :title="$t('db-hardboss-detail.timeline_title')"
-            :count-text="$t('time-filter.time_point_count', { count: hardbossTimePoints.length })"
-            :point-unit="$t('db-hardboss-detail.reward_unit')"
-            :status-count-text="$t('db-hardboss-detail.active_reward_count', { count: selectedTimePoint?.activeCount ?? 0 })"
+            :title="t('db-hardboss-detail.timeline_title')"
+            :count-text="t('time-filter.time_point_count', { count: hardbossTimePoints.length })"
+            :point-unit="t('db-hardboss-detail.reward_unit')"
+            :status-count-text="t('db-hardboss-detail.active_reward_count', { count: selectedTimePoint?.activeCount ?? 0 })"
             :compare-label="previousSelectedTimePoint?.label ?? null"
         />
 
@@ -581,7 +584,7 @@ function getHardbossIcon(boss: HardBoss): string {
                 no-animate
                 compact
                 kicker="WALNUT"
-                :title="$t('game-launcher.preview')"
+                :title="t('game-launcher.preview')"
                 :count="hardbossWalnutRewardCosts.length"
             />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">

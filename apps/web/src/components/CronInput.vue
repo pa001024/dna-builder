@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { DEFAULT_COUNTER_RESET_CRON, getNextCronOccurrence, normalizeCronExpression } from "@/utils/cron"
+
+const { t } = useTranslation()
 
 type CronMode = "year" | "month" | "week" | "day" | "hour" | "minute" | "custom"
 
@@ -178,12 +181,12 @@ function toNumber(value: number | string) {
                     emitCron(buildIntervalCron(String($event) as Exclude<CronMode, 'custom'>, parsed.interval))
                 "
             >
-                <SelectItem value="year">{{ $t('cron-input.unit_year') }}</SelectItem>
-                <SelectItem value="month">{{ $t('cron-input.unit_month') }}</SelectItem>
-                <SelectItem value="week">{{ $t('cron-input.unit_week') }}</SelectItem>
-                <SelectItem value="day">{{ $t('cron-input.unit_day') }}</SelectItem>
-                <SelectItem value="hour">{{ $t('common.hour') }}</SelectItem>
-                <SelectItem value="minute">{{ $t('common.minute') }}</SelectItem>
+                <SelectItem value="year">{{ t('cron-input.unit_year') }}</SelectItem>
+                <SelectItem value="month">{{ t('cron-input.unit_month') }}</SelectItem>
+                <SelectItem value="week">{{ t('cron-input.unit_week') }}</SelectItem>
+                <SelectItem value="day">{{ t('cron-input.unit_day') }}</SelectItem>
+                <SelectItem value="hour">{{ t('common.hour') }}</SelectItem>
+                <SelectItem value="minute">{{ t('common.minute') }}</SelectItem>
             </Select>
         </div>
 
@@ -194,13 +197,13 @@ function toNumber(value: number | string) {
                 :model-value="parsed.weekday"
                 @update:model-value="emitCron(buildWeekCron(toNumber($event), parsed.hour, parsed.minute))"
             >
-                <SelectItem :value="1">{{ $t('cron-input.weekday_mon') }}</SelectItem>
-                <SelectItem :value="2">{{ $t('cron-input.weekday_tue') }}</SelectItem>
-                <SelectItem :value="3">{{ $t('cron-input.weekday_wed') }}</SelectItem>
-                <SelectItem :value="4">{{ $t('cron-input.weekday_thu') }}</SelectItem>
-                <SelectItem :value="5">{{ $t('cron-input.weekday_fri') }}</SelectItem>
-                <SelectItem :value="6">{{ $t('cron-input.weekday_sat') }}</SelectItem>
-                <SelectItem :value="0">{{ $t('cron-input.weekday_sun') }}</SelectItem>
+                <SelectItem :value="1">{{ t('cron-input.weekday_mon') }}</SelectItem>
+                <SelectItem :value="2">{{ t('cron-input.weekday_tue') }}</SelectItem>
+                <SelectItem :value="3">{{ t('cron-input.weekday_wed') }}</SelectItem>
+                <SelectItem :value="4">{{ t('cron-input.weekday_thu') }}</SelectItem>
+                <SelectItem :value="5">{{ t('cron-input.weekday_fri') }}</SelectItem>
+                <SelectItem :value="6">{{ t('cron-input.weekday_sat') }}</SelectItem>
+                <SelectItem :value="0">{{ t('cron-input.weekday_sun') }}</SelectItem>
             </Select>
             <Select
                 :disabled="disabled"

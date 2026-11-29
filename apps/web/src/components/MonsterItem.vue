@@ -1,11 +1,13 @@
 <script lang="ts" setup>
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { Monster } from "@/data/d/monster.data"
 import { Faction } from "@/data/game-const"
 import { LeveledMonster } from "@/data/leveled/LeveledMonster"
 import { formatBigNumber } from "@/util"
 import { getMonsterType } from "@/utils/monster-utils"
+
+const { t } = useTranslation()
 
 const props = withDefaults(
     defineProps<{
@@ -90,7 +92,7 @@ const effectiveHealth = computed(() => {
                         class="min-w-0 truncate text-sm font-semibold text-base-content transition-colors duration-150 hover:text-primary"
                         :title="`${displayMonster.n} ${displayMonster.id}`"
                     >
-                        {{ $t(displayMonster.n) }}
+                        {{ t(displayMonster.n) }}
                     </SRouterLink>
                     <CopyID :id="displayMonster.id" class="ml-auto shrink-0" />
                 </div>
@@ -107,7 +109,7 @@ const effectiveHealth = computed(() => {
                         >Lv.{{ level }}</span
                     >
                     <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/60">{{
-                        $t(getFactionName(displayMonster.f))
+                        t(getFactionName(displayMonster.f))
                     }}</span>
                 </div>
             </div>
@@ -116,52 +118,52 @@ const effectiveHealth = computed(() => {
         <div class="mt-2 grid grid-cols-3 gap-1.5">
             <div
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
-                :title="$t('攻击')"
+                :title="t('攻击')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ $t("攻击") }}</div>
+                <div class="text-[0.625em] text-base-content/55">{{ t("攻击") }}</div>
                 <div class="font-orbitron text-[0.8125em] font-semibold text-warning">
                     {{ formatBigNumber(displayMonster.atk) }}
                 </div>
             </div>
             <div
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
-                :title="$t('生命')"
+                :title="t('生命')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ $t("生命") }}</div>
+                <div class="text-[0.625em] text-base-content/55">{{ t("生命") }}</div>
                 <div class="font-orbitron text-[0.8125em] font-semibold text-error">{{ formatBigNumber(displayMonster.hp) }}</div>
             </div>
             <div
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
-                :title="$t('护盾')"
+                :title="t('护盾')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ $t("护盾") }}</div>
+                <div class="text-[0.625em] text-base-content/55">{{ t("护盾") }}</div>
                 <div class="font-orbitron text-[0.8125em] font-semibold text-info">
                     {{ formatBigNumber(displayMonster.es || 0) }}
                 </div>
             </div>
             <div
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
-                :title="$t('防御')"
+                :title="t('防御')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ $t("防御") }}</div>
+                <div class="text-[0.625em] text-base-content/55">{{ t("防御") }}</div>
                 <div class="font-orbitron text-[0.8125em] font-semibold text-success">
                     {{ formatBigNumber(displayMonster.def) }}
                 </div>
             </div>
             <div
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
-                :title="$t('战姿')"
+                :title="t('战姿')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ $t("战姿") }}</div>
+                <div class="text-[0.625em] text-base-content/55">{{ t("战姿") }}</div>
                 <div class="font-orbitron text-[0.8125em] font-semibold text-secondary">
                     {{ formatBigNumber(displayMonster.tn || 0) }}
                 </div>
             </div>
             <div
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
-                :title="$t('有效生命')"
+                :title="t('有效生命')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ $t("有效生命") }}</div>
+                <div class="text-[0.625em] text-base-content/55">{{ t("有效生命") }}</div>
                 <div class="font-orbitron text-[0.8125em] font-semibold text-accent">{{ formatBigNumber(effectiveHealth) }}</div>
             </div>
         </div>

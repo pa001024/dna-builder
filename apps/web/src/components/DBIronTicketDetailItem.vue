@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import type { IconTicket } from "@/data/d/iconticket.data"
@@ -10,6 +11,8 @@ import {
     collectIronTicketQuestSources,
     collectIronTicketShopSources,
 } from "@/utils/resource-source"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     ticket: IconTicket
@@ -88,7 +91,7 @@ function getTicketIconUrl(icon: string): string {
                     <!-- 计数行：等级 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span class="inline-flex items-center gap-1.5">
-                            {{ $t("iron-ticket.level") }}
+                            {{ t("iron-ticket.level") }}
                             <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ ticket.level }}</span>
                         </span>
                     </div>
@@ -98,19 +101,19 @@ function getTicketIconUrl(icon: string): string {
 
         <!-- 罗盘描述 -->
         <section v-if="ticket.desc" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('iron-ticket.description')" />
+            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('iron-ticket.description')" />
             <div class="text-sm leading-6 whitespace-pre-wrap text-base-content/90">{{ gt(ticket.desc) }}</div>
         </section>
 
         <!-- 罗盘功能 -->
         <section v-if="ticket.func" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="FUNCTION" :title="$t('iron-ticket.function')" />
+            <SectionHeader no-animate compact kicker="FUNCTION" :title="t('iron-ticket.function')" />
             <div class="text-sm leading-6 whitespace-pre-wrap text-base-content/90">{{ ticket.func }}</div>
         </section>
 
         <!-- 获取途径 -->
         <section v-if="sourceCounts" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SOURCE" :title="$t('resource.source')" />
+            <SectionHeader no-animate compact kicker="SOURCE" :title="t('resource.source')" />
             <div class="space-y-3">
                 <DraftSource :draft-sources="draftSources" />
                 <DungeonSource :dungeon-sources="dungeonSources" />

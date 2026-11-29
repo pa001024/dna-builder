@@ -63,7 +63,7 @@ function formatCutoffTime(timestamp: number) {
 
 <template>
     <div v-if="displayShopSources.length > 0" class="space-y-2">
-        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("shop-source.shop_purchase") }}</div>
+        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("shop-source.shop_purchase") }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2">
             <div
                 v-for="source in displayShopSources"
@@ -98,10 +98,10 @@ function formatCutoffTime(timestamp: number) {
                             <FullTooltip side="top">
                                 <template #tooltip>
                                     <div class="flex flex-col gap-2 max-w-75 min-w-28">
-                                        <div class="text-sm font-bold">{{ $t("shop-detail.discountInfo") }}</div>
+                                        <div class="text-sm font-bold">{{ t("shop-detail.discountInfo") }}</div>
                                         <div class="flex justify-between items-center gap-2 text-sm">
                                             <div class="text-xs text-neutral-500 whitespace-nowrap">
-                                                {{ $t("shop-detail.discount") }}
+                                                {{ t("shop-detail.discount") }}
                                             </div>
                                             <div class="font-medium text-primary">
                                                 {{ +(source.cutoffInfo.discount / 10).toFixed(1) }}折
@@ -109,7 +109,7 @@ function formatCutoffTime(timestamp: number) {
                                         </div>
                                         <div class="flex justify-between items-center gap-2 text-sm">
                                             <div class="text-xs text-neutral-500 whitespace-nowrap">
-                                                {{ $t("shop-detail.originalPrice") }}
+                                                {{ t("shop-detail.originalPrice") }}
                                             </div>
                                             <div class="font-medium text-primary line-through">
                                                 {{ source.cutoffInfo.originalPrice }}
@@ -117,16 +117,16 @@ function formatCutoffTime(timestamp: number) {
                                         </div>
                                         <div class="flex justify-between items-center gap-2 text-sm">
                                             <div class="text-xs text-neutral-500 whitespace-nowrap">
-                                                {{ $t("shop-detail.currentPrice") }}
+                                                {{ t("shop-detail.currentPrice") }}
                                             </div>
                                             <div class="font-medium text-primary">{{ source.cutoffInfo.price }}</div>
                                         </div>
                                         <div class="text-xs text-neutral-500">
                                             <div>
-                                                {{ $t("shop-detail.startTime") }}：{{ formatCutoffTime(source.cutoffInfo.startTime) }}
+                                                {{ t("shop-detail.startTime") }}：{{ formatCutoffTime(source.cutoffInfo.startTime) }}
                                             </div>
                                             <div v-if="typeof source.cutoffInfo.endTime === 'number'">
-                                                {{ $t("shop-detail.endTime") }}：{{ formatCutoffTime(source.cutoffInfo.endTime) }}
+                                                {{ t("shop-detail.endTime") }}：{{ formatCutoffTime(source.cutoffInfo.endTime) }}
                                             </div>
                                         </div>
                                     </div>
@@ -153,9 +153,9 @@ function formatCutoffTime(timestamp: number) {
                             SHOP
                         </span>
                         <span class="truncate"
-                            >{{ $t(source.shopName) }}
-                            · {{ $t("shop-source.limit") }} {{ source.limit || "∞" }}
-                            {{ $t("shop-source.quantity") }}
+                            >{{ t(source.shopName) }}
+                            · {{ t("shop-source.limit") }} {{ source.limit || "∞" }}
+                            {{ t("shop-source.quantity") }}
                             x{{ source.num }}</span
                         >
                     </div>

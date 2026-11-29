@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import type { IconTypes } from "@/components/Icon.vue"
+
+const { t } = useTranslation()
 
 /**
  * 快捷导航条目。
@@ -36,7 +39,7 @@ defineProps<{
                 >
                     <Icon :icon="item.icon" class="h-[55%] w-[55%]" />
                 </span>
-                <span class="text-[12cqh] md:text-[16cqh] font-medium leading-snug text-base-content">{{ $t(item.titleKey) }}</span>
+                <span class="text-[12cqh] md:text-[16cqh] font-medium leading-snug text-base-content">{{ t(item.titleKey) }}</span>
             </span>
             <span
                 class="absolute right-2 hidden h-[26cqh] w-[26cqh] translate-x-1 items-center justify-center rounded-xs bg-primary text-primary-content opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 md:flex"

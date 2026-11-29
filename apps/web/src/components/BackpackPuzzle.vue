@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import {
     type BackpackPuzzleItem,
@@ -8,6 +9,8 @@ import {
     backpackPuzzleSolutionPresets,
 } from "@/data/d/backpackpuzzle.data"
 import { getRewardDetails } from "@/utils/reward-utils"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     eventId: number
@@ -1834,7 +1837,7 @@ function getItemRotation(item: BackpackPuzzleItem, rotationIndex: number): numbe
         <div class="grid gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
             <div>
                 <div class="mb-2 flex items-center justify-between gap-2">
-                    <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("backpack-puzzle.drag_item_hint") }}</span>
+                    <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("backpack-puzzle.drag_item_hint") }}</span>
                     <div class="flex items-center gap-2">
                         <button
                             type="button"
@@ -1855,7 +1858,7 @@ function getItemRotation(item: BackpackPuzzleItem, rotationIndex: number): numbe
                             class="btn btn-xs whitespace-nowrap border-error/40 text-error/80 hover:border-error hover:bg-error/10 hover:text-error"
                             @click="clearAllManualPlacements"
                         >
-                            {{ $t("backpack-puzzle.clear_manual_placement") }}
+                            {{ t("backpack-puzzle.clear_manual_placement") }}
                         </button>
                     </div>
                 </div>

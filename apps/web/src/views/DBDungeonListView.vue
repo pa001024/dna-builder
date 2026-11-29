@@ -138,7 +138,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-dungeon-list.search_placeholder')"
+                            :placeholder="t('db-dungeon-list.search_placeholder')"
                             :count="filteredDungeons.length"
                         />
 
@@ -154,7 +154,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                             "
                                 @click="toggleNightHandbook"
                             >
-                                {{ $t("夜航手册") }}
+                                {{ t("夜航手册") }}
                             </button>
                             <button
                                 type="button"
@@ -166,19 +166,19 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                             "
                                 @click="toggleCalamity"
                             >
-                                {{ $t("灾厄副本") }}
+                                {{ t("灾厄副本") }}
                             </button>
                             <FilterSelect
                                 v-model="selectedType"
                                 :options="typeOptions"
-                                :label="$t('common.type')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('common.type')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedLevel"
                                 :options="levelOptions"
-                                :label="$t('common.level')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('common.level')"
+                                :clear-title="t('common.clear')"
                             />
                         </div>
                     </div>
@@ -191,7 +191,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                                 v-if="filteredDungeons.length === 0"
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
                             >
-                                <p class="text-sm">{{ $t("db-dungeon-list.no_match") }}</p>
+                                <p class="text-sm">{{ t("db-dungeon-list.no_match") }}</p>
                             </div>
 
                             <div v-else class="space-y-2">
@@ -261,9 +261,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredDungeons.length }}</b>
-                            {{ $t("db-dungeon-list.dungeon_count") }}
+                            {{ t("db-dungeon-list.dungeon_count") }}
                         </p>
                     </div>
                 </div>

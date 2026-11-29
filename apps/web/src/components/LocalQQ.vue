@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { onMounted, ref } from "vue"
 import { getLocalQQ } from "@/api/app"
 import { env } from "@/env"
+
+const { t } = useTranslation()
 
 type LocalQQ = (ReturnType<typeof getLocalQQ> extends Promise<infer T> ? T : never)[number]
 
@@ -27,7 +30,7 @@ const select = (qq: LocalQQ) => emit("select", qq)
 
 <template>
     <div v-if="env.isApp" class="flex flex-col flex-wrap gap-2">
-        <span class="text-sm text-base-content/60">{{ $t("local-qq.fill_qq_hint") }}</span>
+        <span class="text-sm text-base-content/60">{{ t("local-qq.fill_qq_hint") }}</span>
         <div class="flex justify-center flex-wrap gap-2">
             <div
                 v-for="qq in Object.values(uins)"

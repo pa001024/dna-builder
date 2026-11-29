@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
@@ -8,6 +9,8 @@ import type { PartyTopic } from "@/data/d/partytopic.data"
 import { getLocalizedPartyTopicDataByLanguage } from "@/data/d/story-locale"
 import { useSettingStore } from "@/store/setting"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedPartyTopicId = useSearchParam<number>("id", 0)
@@ -151,24 +154,24 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
                         <!-- 下划线搜索框 -->
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-party-topic-list.search_placeholder')"
+                            :placeholder="t('db-party-topic-list.search_placeholder')"
                             :count="filteredPartyTopics.length"
                         />
 
                         <!-- 角色筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ $t("db-party-topic-list.filter_char") }}</span>
+                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ t("db-party-topic-list.filter_char") }}</span>
                             <Select
                                 v-model="selectedCharacterId"
                                 class="w-full min-w-0 flex-1 rounded-none border-b border-base-content/25 bg-transparent px-2 py-1 text-xs outline-none transition-colors duration-150 focus:border-primary"
                             >
-                                <SelectItem value="-">{{ $t("db-party-topic-list.all_chars") }}</SelectItem>
+                                <SelectItem value="-">{{ t("db-party-topic-list.all_chars") }}</SelectItem>
                                 <SelectItem
                                     v-for="characterOption in characterOptions"
                                     :key="characterOption.charId"
                                     :value="characterOption.charId"
                                 >
-                                    {{ $t(characterOption.charName) }}
+                                    {{ t(characterOption.charName) }}
                                 </SelectItem>
                             </Select>
                         </div>
@@ -206,11 +209,11 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
-                                                <span>{{ $t(getCharacterName(partyTopic.charId)) }}</span>
+                                                <span>{{ t(getCharacterName(partyTopic.charId)) }}</span>
                                                 <span
-                                                    >{{ $t("db-party-topic-list.resource") }}
+                                                    >{{ t("db-party-topic-list.resource") }}
                                                     <span class="font-mono tabular-nums">{{ getConsumeCount(partyTopic) }}</span>
-                                                    {{ $t("common.items") }}</span
+                                                    {{ t("common.items") }}</span
                                                 >
                                             </div>
                                         </div>
@@ -221,10 +224,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
                                     <div class="mt-2 flex items-center gap-2 text-[0.6875em] text-base-content/45">
                                         <span>
                                             {{
-                                                $t("db-party-topic-list.prerequisite_value", {
+                                                t("db-party-topic-list.prerequisite_value", {
                                                     name: partyTopic.conditionId
-                                                        ? $t(getPrerequisiteName(partyTopic.conditionId))
-                                                        : $t("common.none"),
+                                                        ? t(getPrerequisiteName(partyTopic.conditionId))
+                                                        : t("common.none"),
                                                 })
                                             }}
                                         </span>
@@ -237,9 +240,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredPartyTopics.length }}</b>
-                            {{ $t("db-party-topic-list.topic_count") }}
+                            {{ t("db-party-topic-list.topic_count") }}
                         </p>
                     </div>
                 </div>

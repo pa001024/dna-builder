@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref, watch } from "vue"
 import type { GameMod } from "@/api/gen/api-types"
 import { useSearchParam } from "@/composables/useSearchParam.ts"
@@ -12,6 +12,8 @@ import { useGameStore } from "@/store/game"
 import { useModDownloadStore } from "@/store/modDownload"
 import { useUIStore } from "@/store/ui"
 import type { IconTypes } from "./Icon.vue"
+
+const { t } = useTranslation()
 
 /**
  * 游戏启动器的 MOD 管理组件。
@@ -609,13 +611,13 @@ onMounted(() => {
                 @click="modType = type"
             >
                 <Icon :icon="MOD_TYPE_ICONS[type]" class="size-4" />
-                {{ $t(`game-launcher.${type}`) }}
+                {{ t(`game-launcher.${type}`) }}
             </button>
             <button
                 v-if="modType !== 'share'"
                 type="button"
                 class="ml-auto btn btn-square btn-ghost btn-xs tooltip tooltip-bottom"
-                :data-tip="$t('game-launcher.addModManually')"
+                :data-tip="t('game-launcher.addModManually')"
                 @click="addModManually()"
             >
                 <Icon icon="ri:add-line" class="size-4" />
@@ -636,7 +638,7 @@ onMounted(() => {
                                         class="group text-sm p-2 leading-none text-base-content rounded flex items-center relative select-none outline-none data-disabled:text-base-content/60 data-disabled:pointer-events-none data-highlighted:bg-primary data-highlighted:text-base-100"
                                         @click="game.removeCustomEntity(item as CustomEntity)"
                                     >
-                                        {{ $t("game-launcher.delete") }}
+                                        {{ t("game-launcher.delete") }}
                                     </ContextMenuItem>
                                 </template>
                                 <li
@@ -665,16 +667,16 @@ onMounted(() => {
                             </ContextMenu>
                             <li class="flex gap-2 p-2 items-center min-w-52 rounded-none">
                                 <button class="btn w-full" onclick="add_custom_entity_modal.show()">
-                                    {{ $t("game-launcher.addCustomType") }}
+                                    {{ t("game-launcher.addCustomType") }}
                                 </button>
                                 <dialog id="add_custom_entity_modal" class="modal z-10">
                                     <div class="modal-box">
-                                        <h3 class="text-lg font-bold">{{ $t("game-launcher.addCustomType") }}</h3>
+                                        <h3 class="text-lg font-bold">{{ t("game-launcher.addCustomType") }}</h3>
                                         <p class="py-4">
                                             <input
                                                 v-model="customEntityName"
                                                 type="text"
-                                                :placeholder="$t('game-launcher.enterCustomTypeName')"
+                                                :placeholder="t('game-launcher.enterCustomTypeName')"
                                                 class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                             />
                                         </p>
@@ -691,9 +693,9 @@ onMounted(() => {
                                         <div class="modal-action">
                                             <form method="dialog" class="space-x-2">
                                                 <button class="min-w-20 btn btn-primary" @click="addCustomEntity()">
-                                                    {{ $t("setting.confirm") }}
+                                                    {{ t("setting.confirm") }}
                                                 </button>
-                                                <button class="min-w-20 btn">{{ $t("取消") }}</button>
+                                                <button class="min-w-20 btn">{{ t("取消") }}</button>
                                             </form>
                                         </div>
                                     </div>
@@ -714,7 +716,7 @@ onMounted(() => {
                                     </ImageFallback>
                                 </div>
                                 <div class="flex-1">
-                                    <div>{{ $t(item.name) }}</div>
+                                    <div>{{ t(item.name) }}</div>
                                     <div class="text-xs font-semibold opacity-60">{{ item.count }}</div>
                                 </div>
                                 <button
@@ -738,11 +740,11 @@ onMounted(() => {
                 <div class="flex-none flex items-center justify-between">
                     <div class="font-bold text-primary flex items-center gap-1.5">
                         <Icon icon="ri:file-list-line" class="size-4" />
-                        {{ $t("game-launcher.modList") }}
+                        {{ t("game-launcher.modList") }}
                     </div>
                     <button
                         class="btn btn-square btn-ghost btn-xs tooltip tooltip-left"
-                        :data-tip="$t('game-launcher.addModManually')"
+                        :data-tip="t('game-launcher.addModManually')"
                         @click="addModManually()"
                     >
                         <Icon icon="ri:add-line" class="size-4" />
@@ -750,7 +752,7 @@ onMounted(() => {
                 </div>
                 <ScrollArea class="flex-2 overflow-x-hidden overflow-y-auto">
                     <div v-if="!game.selectedEntity" class="h-40 flex justify-center items-center opacity-60">
-                        {{ $t("game-launcher.selectEntityFirst") }}
+                        {{ t("game-launcher.selectEntityFirst") }}
                     </div>
                     <transition-group v-else name="list" tag="ul" class="list">
                         <li
@@ -761,7 +763,7 @@ onMounted(() => {
                         >
                             <div><Icon icon="ri:puzzle-line" class="size-10 rounded-box opacity-60" /></div>
                             <div class="flex-1">
-                                <div>{{ $t("game-launcher.noMod") }}</div>
+                                <div>{{ t("game-launcher.noMod") }}</div>
                             </div>
                         </li>
                         <li
@@ -790,17 +792,17 @@ onMounted(() => {
             <div class="flex-1 p-2 overflow-hidden flex flex-col">
                 <div class="flex-none font-bold text-primary flex items-center gap-1.5">
                     <Icon icon="ri:eye-line" class="size-4" />
-                    {{ $t("game-launcher.preview") }}
+                    {{ t("game-launcher.preview") }}
                 </div>
                 <div class="flex-1 overflow-hidden flex justify-center items-center">
                     <img
                         v-if="entityMod?.pic"
                         :src="entityMod.pic"
-                        :alt="$t('game-launcher.modPreview')"
+                        :alt="t('game-launcher.modPreview')"
                         class="max-w-full max-h-full mx-auto my-auto"
                     />
                     <div v-else class="h-40 flex justify-center items-center opacity-60">
-                        {{ $t("game-launcher.noPreviewPic") }}
+                        {{ t("game-launcher.noPreviewPic") }}
                     </div>
                 </div>
             </div>
@@ -812,12 +814,12 @@ onMounted(() => {
                 <div class="flex-none flex items-center justify-between">
                     <div class="font-bold text-primary flex items-center gap-1.5">
                         <Icon icon="ri:stack-line" class="size-4" />
-                        {{ $t("game-launcher.standalone") }}
+                        {{ t("game-launcher.standalone") }}
                     </div>
-                    <span class="text-xs opacity-60">{{ $t("game-launcher.standaloneHint") }}</span>
+                    <span class="text-xs opacity-60">{{ t("game-launcher.standaloneHint") }}</span>
                     <button
                         class="btn btn-square btn-ghost btn-xs tooltip tooltip-left"
-                        :data-tip="$t('game-launcher.addModManually')"
+                        :data-tip="t('game-launcher.addModManually')"
                         @click="addModManually()"
                     >
                         <Icon icon="ri:add-line" class="size-4" />
@@ -825,7 +827,7 @@ onMounted(() => {
                 </div>
                 <ScrollArea class="flex-2 overflow-x-hidden overflow-y-auto">
                     <div v-if="standaloneMods.length === 0" class="h-40 flex justify-center items-center opacity-60">
-                        {{ $t("game-launcher.noStandaloneMods") }}
+                        {{ t("game-launcher.noStandaloneMods") }}
                     </div>
                     <ul v-else class="list">
                         <li
@@ -860,17 +862,17 @@ onMounted(() => {
             <div class="flex-1 p-2 overflow-hidden flex flex-col border-l border-base-300">
                 <div class="flex-none font-bold text-primary flex items-center gap-1.5">
                     <Icon icon="ri:eye-line" class="size-4" />
-                    {{ $t("game-launcher.preview") }}
+                    {{ t("game-launcher.preview") }}
                 </div>
                 <div class="flex-1 overflow-hidden flex justify-center items-center">
                     <img
                         v-if="standalonePreview?.pic"
                         :src="standalonePreview.pic"
-                        :alt="$t('game-launcher.modPreview')"
+                        :alt="t('game-launcher.modPreview')"
                         class="max-w-full max-h-full mx-auto my-auto"
                     />
                     <div v-else class="h-40 flex justify-center items-center opacity-60">
-                        {{ $t("game-launcher.noPreviewPic") }}
+                        {{ t("game-launcher.noPreviewPic") }}
                     </div>
                 </div>
             </div>
@@ -903,7 +905,7 @@ onMounted(() => {
         </div>
         <div v-if="isDragging" class="fixed inset-0 flex items-center justify-center bg-black/50 z-50" @click="isDragging = false">
             <div class="bg-base-200 p-8 rounded-lg text-2xl font-bold text-primary shadow-xl">
-                {{ $t("game-launcher.dropToImport") }}
+                {{ t("game-launcher.dropToImport") }}
             </div>
         </div>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { onMounted, onUnmounted, ref } from "vue"
 import { charMap, weaponMap } from "@/data/d"
 import { LeveledChar } from "@/data/leveled/LeveledChar"
@@ -11,6 +12,8 @@ import {
     type WeeklyHardbossRewardSection,
     type WeeklyHardbossRewardSlot,
 } from "@/utils/hardboss-rewards"
+
+const { t } = useTranslation()
 
 // 周本奖励分组（当前生效 + 下次轮换对照）
 const sections = ref<WeeklyHardbossRewardSection[]>([])
@@ -106,7 +109,7 @@ onUnmounted(() => {
         <!-- 周本刷新倒计时条 -->
         <div class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2">
             <Icon icon="ri:refresh-line" class="h-4 w-4 shrink-0 text-primary" />
-            <span class="text-xs whitespace-nowrap text-base-content/70">{{ $t("home.hardbossWeeklyReset") }}</span>
+            <span class="text-xs whitespace-nowrap text-base-content/70">{{ t("home.hardbossWeeklyReset") }}</span>
             <span class="ml-auto font-orbitron text-sm font-semibold text-primary tabular-nums">{{ timeStr(zhouben) }}</span>
         </div>
 
@@ -123,13 +126,13 @@ onUnmounted(() => {
                         :to="`/db/hardboss/${section.bossId}`"
                         class="block truncate text-sm font-semibold text-base-content transition-colors duration-150 hover:text-primary"
                     >
-                        {{ $t(section.bossName) }}
+                        {{ t(section.bossName) }}
                     </SRouterLink>
                     <div class="text-[0.6875em] text-base-content/55">
                         <template v-if="section.nextRotationTime">
-                            {{ $t("home.hardbossNextRotation") }} {{ formatRotationTime(section.nextRotationTime) }}
+                            {{ t("home.hardbossNextRotation") }} {{ formatRotationTime(section.nextRotationTime) }}
                         </template>
-                        <template v-else>{{ $t("home.hardbossNoRotation") }}</template>
+                        <template v-else>{{ t("home.hardbossNoRotation") }}</template>
                     </div>
                 </div>
             </div>
@@ -189,7 +192,7 @@ onUnmounted(() => {
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"
         >
             <Icon icon="ri:skull-line" class="h-7 w-7 opacity-50" />
-            <span class="text-sm">{{ $t("home.hardbossEmpty") }}</span>
+            <span class="text-sm">{{ t("home.hardbossEmpty") }}</span>
         </div>
     </div>
 </template>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useInfiniteScroll, useLocalStorage } from "@vueuse/core"
 import { DNAAPI, DNAPostListBean } from "dna-api"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { onMounted, ref } from "vue"
 import { useSettingStore } from "@/store/setting"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 defineProps<{
     nobtn?: boolean
@@ -120,9 +122,9 @@ defineExpose({
     <div class="w-full h-full flex flex-col">
         <div v-if="!nobtn" class="flex justify-between items-center flex-none px-4 pt-3 pb-2">
             <span class="text-xs tracking-wide text-base-content/50"
-                >{{ $t("dna-announcement.last_updated") }}: {{ ui.timeDistancePassed(lastUpdateTime) }}</span
+                >{{ t("dna-announcement.last_updated") }}: {{ ui.timeDistancePassed(lastUpdateTime) }}</span
             >
-            <Tooltip :tooltip="$t('dna-announcement.refresh')" side="bottom">
+            <Tooltip :tooltip="t('dna-announcement.refresh')" side="bottom">
                 <button
                     type="button"
                     class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
@@ -139,7 +141,7 @@ defineExpose({
 
             <div v-else-if="!loading" class="flex justify-center items-center h-full">
                 <div class="text-center">
-                    <p class="text-sm text-base-content/50">{{ $t("dna-announcement.empty") }}</p>
+                    <p class="text-sm text-base-content/50">{{ t("dna-announcement.empty") }}</p>
                 </div>
             </div>
 

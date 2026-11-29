@@ -184,13 +184,13 @@ onUnmounted(() => {
             <div class="flex items-center gap-2">
                 <button class="btn btn-ghost btn-xs" @click="router.back()">
                     <Icon icon="ri:arrow-left-s-line" class="h-4 w-4" />
-                    {{ $t("bug.back") }}
+                    {{ t("bug.back") }}
                 </button>
                 <div class="min-w-0">
-                    <div class="text-base font-bold">{{ $t("bug-submission.title") }}</div>
+                    <div class="text-base font-bold">{{ t("bug-submission.title") }}</div>
                     <div class="truncate font-orbitron text-[0.6875em] text-base-content/40">{{ submissionId }}</div>
                 </div>
-                <span v-if="detail" class="badge badge-sm badge-outline ml-auto">{{ $t(submissionStateLabelKey(detail.submission.state)) }}</span>
+                <span v-if="detail" class="badge badge-sm badge-outline ml-auto">{{ t(submissionStateLabelKey(detail.submission.state)) }}</span>
             </div>
         </div>
 
@@ -201,45 +201,45 @@ onUnmounted(() => {
             <div v-else-if="needsUnlock" class="mx-auto mt-10 w-full max-w-md">
                 <div class="card bg-base-100 shadow-lg">
                     <div class="card-body gap-3 p-5">
-                        <h2 class="card-title text-sm">{{ $t("bug-submission.unlock_title") }}</h2>
-                        <p class="text-xs text-base-content/55">{{ $t("bug-submission.unlock_hint") }}</p>
+                        <h2 class="card-title text-sm">{{ t("bug-submission.unlock_title") }}</h2>
+                        <p class="text-xs text-base-content/55">{{ t("bug-submission.unlock_hint") }}</p>
                         <input
                             v-model="tokenInput"
                             type="text"
-                            :placeholder="$t('bug-submission.receipt_placeholder')"
+                            :placeholder="t('bug-submission.receipt_placeholder')"
                             class="input input-bordered w-full font-mono text-xs"
                             @keyup.enter="unlock"
                         />
                         <p v-if="errorMessage" class="text-[11.5px] text-error">{{ errorMessage }}</p>
                         <div class="flex justify-end gap-2">
                             <LoginButton variant="outline" size="sm" />
-                            <button class="btn btn-primary btn-sm" @click="unlock">{{ $t("bug-submission.unlock") }}</button>
+                            <button class="btn btn-primary btn-sm" @click="unlock">{{ t("bug-submission.unlock") }}</button>
                         </div>
                     </div>
                 </div>
             </div>
             <div v-else-if="!detail" class="flex h-40 flex-col items-center justify-center gap-2 text-base-content/45">
                 <Icon icon="ri:error-warning-line" class="h-7 w-7 opacity-50" />
-                <p class="text-[12.5px]">{{ errorMessage || $t("bug.submission_not_found") }}</p>
+                <p class="text-[12.5px]">{{ errorMessage || t("bug.submission_not_found") }}</p>
             </div>
             <div v-else class="space-y-4 p-4">
                 <section class="card bg-base-100 shadow-lg">
                     <div class="card-body gap-2 p-4">
                         <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="card-title text-sm">{{ $t("bug-submission.processing") }}</h2>
+                            <h2 class="card-title text-sm">{{ t("bug-submission.processing") }}</h2>
                             <span class="badge badge-sm" :class="isSubmissionTerminal(detail.submission.state) ? 'badge-ghost' : 'badge-primary'">
-                                {{ $t(submissionStateLabelKey(detail.submission.state)) }}
+                                {{ t(submissionStateLabelKey(detail.submission.state)) }}
                             </span>
                             <span class="ml-auto text-[0.6875em] text-base-content/35">{{ formatDateTime(detail.submission.createdAt) }}</span>
                         </div>
-                        <p class="text-xs text-base-content/55">{{ $t(`bug.submission_state_hint.${detail.submission.state}`, "") }}</p>
+                        <p class="text-xs text-base-content/55">{{ t(`bug.submission_state_hint.${detail.submission.state}`, "") }}</p>
                         <div class="flex flex-wrap items-center gap-3 text-[0.6875em] text-base-content/45">
-                            <span>{{ $t("bug.game_id") }}: {{ detail.submission.gameId }}</span>
-                            <span>{{ $t("bug.revision") }}: {{ detail.submission.currentRevision }}</span>
-                            <span v-if="detail.submission.retentionUntil">{{ $t("bug.retention_until") }}: {{ formatDateTime(detail.submission.retentionUntil) }}</span>
+                            <span>{{ t("bug.game_id") }}: {{ detail.submission.gameId }}</span>
+                            <span>{{ t("bug.revision") }}: {{ detail.submission.currentRevision }}</span>
+                            <span v-if="detail.submission.retentionUntil">{{ t("bug.retention_until") }}: {{ formatDateTime(detail.submission.retentionUntil) }}</span>
                         </div>
                         <div v-if="associatedBugIds.length" class="mt-1">
-                            <div class="text-[0.6875em] text-base-content/45">{{ $t("bug.related_bugs") }}</div>
+                            <div class="text-[0.6875em] text-base-content/45">{{ t("bug.related_bugs") }}</div>
                             <div class="mt-1 flex flex-wrap gap-1.5">
                                 <RouterLink
                                     v-for="bugId in associatedBugIds"
@@ -252,23 +252,23 @@ onUnmounted(() => {
                             </div>
                         </div>
                         <p v-if="!isSubmissionTerminal(detail.submission.state)" class="text-[10.5px] text-base-content/35">
-                            {{ $t("bug.polling_hint") }}
+                            {{ t("bug.polling_hint") }}
                         </p>
                     </div>
                 </section>
 
                 <section class="card bg-base-100 shadow-lg">
                     <div class="card-body gap-3 p-4">
-                        <h2 class="card-title text-sm">{{ $t("bug-submission.original") }}</h2>
+                        <h2 class="card-title text-sm">{{ t("bug-submission.original") }}</h2>
                         <div v-for="version in versions" :key="version.revision" class="rounded-lg border border-base-content/10 p-3">
                             <div class="flex flex-wrap items-center gap-2 text-[0.6875em] text-base-content/45">
                                 <span class="font-orbitron">rev.{{ version.revision }}</span>
-                                <span>{{ $t(publicationPolicyLabelKey(version.publicationPolicy)) }}</span>
+                                <span>{{ t(publicationPolicyLabelKey(version.publicationPolicy)) }}</span>
                                 <span v-if="version.context?.platform">· {{ version.context.platform }}</span>
                                 <span v-if="version.context?.gameVersion">· v{{ version.context.gameVersion }}</span>
                                 <span class="ml-auto">{{ formatDateTime(version.createdAt) }}</span>
                             </div>
-                            <pre class="mt-2 whitespace-pre-wrap wrap-break-word font-sans text-[12.5px] leading-relaxed text-base-content/80">{{ version.text || $t("bug.text_empty") }}</pre>
+                            <pre class="mt-2 whitespace-pre-wrap wrap-break-word font-sans text-[12.5px] leading-relaxed text-base-content/80">{{ version.text || t("bug.text_empty") }}</pre>
                         </div>
 
                         <div v-if="detail.assets?.length" class="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -276,11 +276,11 @@ onUnmounted(() => {
                                 <img
                                     v-if="assetUrls[asset.assetId]"
                                     :src="assetUrls[asset.assetId]"
-                                    :alt="$t('bug.evidence_image')"
+                                    :alt="t('bug.evidence_image')"
                                     class="h-32 w-full object-cover"
                                 />
                                 <div v-else class="flex h-32 items-center justify-center text-[0.6875em] text-base-content/35">
-                                    {{ $t("bug.image_pending") }}
+                                    {{ t("bug.image_pending") }}
                                 </div>
                                 <div class="flex items-center gap-1.5 px-2 py-1 text-[0.625em] text-base-content/40">
                                     <span>{{ asset.mime }}</span>
@@ -294,17 +294,17 @@ onUnmounted(() => {
 
                 <section class="card bg-base-100 shadow-lg">
                     <div class="card-body gap-3 p-4">
-                        <h2 class="card-title text-sm">{{ $t("bug-submission.add_revision") }}</h2>
-                        <p class="text-[11.5px] text-base-content/45">{{ $t("bug-submission.add_revision_hint") }}</p>
+                        <h2 class="card-title text-sm">{{ t("bug-submission.add_revision") }}</h2>
+                        <p class="text-[11.5px] text-base-content/45">{{ t("bug-submission.add_revision_hint") }}</p>
                         <textarea
                             v-model="revisionText"
                             rows="3"
-                            :placeholder="$t('bug-submission.add_revision_placeholder')"
+                            :placeholder="t('bug-submission.add_revision_placeholder')"
                             class="textarea textarea-bordered w-full text-[12.5px]"
                         />
                         <div class="flex justify-end">
                             <button class="btn btn-primary btn-sm" :disabled="submittingRevision || !revisionText.trim()" @click="submitRevision">
-                                {{ $t("bug.submit") }}
+                                {{ t("bug.submit") }}
                             </button>
                         </div>
                     </div>

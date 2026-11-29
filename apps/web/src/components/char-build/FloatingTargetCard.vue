@@ -183,7 +183,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
             <button
                 type="button"
                 class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-primary"
-                :title="canDockRight ? $t('char-build.target_dock_right') : $t('char-build.target_dock_disabled')"
+                :title="canDockRight ? t('char-build.target_dock_right') : t('char-build.target_dock_disabled')"
                 :disabled="!canDockRight"
                 data-target-dock-action="dock-right"
                 @click="requestDock('right')"
@@ -193,7 +193,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
             <button
                 type="button"
                 class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-primary"
-                :title="$t('char-build.target_recall')"
+                :title="t('char-build.target_recall')"
                 data-target-dock-action="recall"
                 @click="emit('recall')"
             >
@@ -217,7 +217,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                             <div class="min-w-0 shrink-0 text-sm text-base-content/70" data-result-label>{{ resultLabel }}</div>
                             <DamageShow v-if="snapshot.total !== null" :value="snapshot.total" class="text-2xl!" />
                             <span v-else class="ml-auto text-sm text-base-content/50">{{
-                                $t(unavailableKey)
+                                t(unavailableKey)
                             }}</span>
                         </div>
                     </template>
@@ -251,7 +251,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                     v-if="dock === 'left' || dock === 'right'"
                     type="button"
                     class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-primary"
-                    :title="$t('char-build.target_float')"
+                    :title="t('char-build.target_float')"
                     data-target-dock-action="float"
                     @click="requestDock('floating')"
                 >
@@ -261,7 +261,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                     v-if="dock === 'right'"
                     type="button"
                     class="btn btn-xs btn-ghost btn-square text-base-content/60 hover:text-primary"
-                    :title="$t('char-build.target_recall')"
+                    :title="t('char-build.target_recall')"
                     data-target-dock-action="recall"
                     @click="emit('recall')"
                 >
@@ -284,7 +284,7 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                         <div v-else class="flex items-center justify-between p-1" data-tour="damage-result" data-agent="damage-result">
                             <div class="text-sm text-base-content/80" data-result-label>{{ resultLabel }}</div>
                             <DamageShow v-if="snapshot.total !== null" :value="snapshot.total" />
-                            <span v-else class="text-sm text-base-content/50">{{ $t(unavailableKey) }}</span>
+                            <span v-else class="text-sm text-base-content/50">{{ t(unavailableKey) }}</span>
                         </div>
                     </template>
                 </template>

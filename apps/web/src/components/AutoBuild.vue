@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
+import { useTranslation } from "i18next-vue"
 import { computed, nextTick, ref, shallowRef, watch } from "vue"
 import { requestBuildIncomes } from "@/composables/useBuildIncomeWorker"
 import { type CharBuild, type LeveledModWithCount, type LeveledWeapon, type ModTypeKey, ModTypeMap } from "@/data"
@@ -11,6 +12,8 @@ import { useInvStore } from "@/store/inv"
 import { useUIStore } from "@/store/ui"
 import { copyText, format100r, formatBigNumber } from "@/util"
 import { postCalcRequest } from "@/utils/calc-worker"
+
+const { t } = useTranslation()
 
 // 用户库存
 const inv = useInvStore()
@@ -422,18 +425,18 @@ async function copyDiagnostics() {
     <div class="stagger-rise space-y-3">
         <!-- 说明行 + 计算中状态 -->
         <div class="flex items-center justify-between gap-2">
-            <p class="text-[0.6875em] tracking-wide text-base-content/50">{{ $t("autobuild.desc") }}</p>
+            <p class="text-[0.6875em] tracking-wide text-base-content/50">{{ t("autobuild.desc") }}</p>
             <span
                 v-if="computing"
                 class="inline-flex shrink-0 items-center gap-1.5 text-[0.6875em] font-medium text-primary"
             >
                 <Icon icon="ri:refresh-line" class="h-3.5 w-3.5 animate-spin" />
-                {{ $t("autobuild.calculating") }}
+                {{ t("autobuild.calculating") }}
             </span>
         </div>
 
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="RESULT" :title="$t('autobuild.result')" />
+            <SectionHeader no-animate compact kicker="RESULT" :title="t('autobuild.result')" />
             <div class="flex items-center justify-around gap-2 text-center">
                 <div class="flex min-w-0 flex-1 flex-col items-center gap-0.5 leading-none">
                     <span class="text-[0.6875em] text-base-content/55">{{ props.charBuild.targetFunction || "—" }}</span>
@@ -479,7 +482,7 @@ async function copyDiagnostics() {
                     "
                     @click="autoBuildSetting.useInv = !autoBuildSetting.useInv"
                 >
-                    {{ $t("autobuild.useInv") }}
+                    {{ t("autobuild.useInv") }}
                 </button>
                 <button
                     type="button"
@@ -491,7 +494,7 @@ async function copyDiagnostics() {
                     "
                     @click="autoBuildSetting.includeMelee = !autoBuildSetting.includeMelee"
                 >
-                    {{ $t("autobuild.includeMelee") }}
+                    {{ t("autobuild.includeMelee") }}
                 </button>
                 <button
                     type="button"
@@ -503,13 +506,13 @@ async function copyDiagnostics() {
                     "
                     @click="autoBuildSetting.includeRanged = !autoBuildSetting.includeRanged"
                 >
-                    {{ $t("autobuild.includeRanged") }}
+                    {{ t("autobuild.includeRanged") }}
                 </button>
             </div>
             <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("autobuild.includeTypes") }}</span>
+                <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{ t("autobuild.includeTypes") }}</span>
                 <button
-                    v-for="option in [{ label: $t('角色'), value: 'charMods' }, { label: $t('近战'), value: 'meleeMods' }, { label: $t('远程'), value: 'rangedMods' }, ...(hasStandaloneSkillWeapon ? [{ label: $t('同律'), value: 'skillMods' }] : [])]"
+                    v-for="option in [{ label: t('角色'), value: 'charMods' }, { label: t('近战'), value: 'meleeMods' }, { label: t('远程'), value: 'rangedMods' }, ...(hasStandaloneSkillWeapon ? [{ label: t('同律'), value: 'skillMods' }] : [])]"
                     :key="option.value"
                     type="button"
                     class="btn btn-xs whitespace-nowrap"
@@ -526,12 +529,12 @@ async function copyDiagnostics() {
             <!-- 保留 MOD：逐件勾选当前构筑已装备件 -->
             <div class="mt-3 space-y-2">
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                    <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("autobuild.preserveTypes") }}</span>
-                    <span class="text-[0.6875em] text-base-content/40">{{ $t("autobuild.preserveHint") }}</span>
+                    <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{ t("autobuild.preserveTypes") }}</span>
+                    <span class="text-[0.6875em] text-base-content/40">{{ t("autobuild.preserveHint") }}</span>
                 </div>
                 <div v-for="key in preserveKeys" :key="key" class="rounded-xs border border-base-content/10 bg-base-100/40 p-2">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="shrink-0 text-[0.6875em] font-semibold text-base-content/70">{{ $t(`autobuild.${key === "skillMods" ? "skillWeaponMods" : key}`) }}</span>
+                        <span class="shrink-0 text-[0.6875em] font-semibold text-base-content/70">{{ t(`autobuild.${key === "skillMods" ? "skillWeaponMods" : key}`) }}</span>
                         <span class="text-[0.6875em] text-base-content/40 tabular-nums">{{ preservedSlots(key).length }}/{{ equippedCount(key) }}</span>
                         <span class="flex-1" />
                         <button
@@ -539,14 +542,14 @@ async function copyDiagnostics() {
                             class="cursor-pointer text-[0.6875em] text-primary/80 hover:text-primary"
                             @click="setPreservedMods(key, true)"
                         >
-                            {{ $t("autobuild.selectAll") }}
+                            {{ t("autobuild.selectAll") }}
                         </button>
                         <button
                             type="button"
                             class="cursor-pointer text-[0.6875em] text-base-content/50 hover:text-primary"
                             @click="setPreservedMods(key, false)"
                         >
-                            {{ $t("autobuild.clearSelection") }}
+                            {{ t("autobuild.clearSelection") }}
                         </button>
                     </div>
                     <div v-if="equippedCount(key)" class="mt-2 grid grid-cols-4 gap-2 lg:grid-cols-8">
@@ -562,14 +565,14 @@ async function copyDiagnostics() {
                             </div>
                         </template>
                     </div>
-                    <p v-else class="mt-1 text-[0.6875em] text-base-content/40">{{ $t("autobuild.noEquippedMods") }}</p>
+                    <p v-else class="mt-1 text-[0.6875em] text-base-content/40">{{ t("autobuild.noEquippedMods") }}</p>
                 </div>
             </div>
         </section>
 
         <!-- 武器 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="WEAPONS" :title="$t('char-build.weapon')" />
+            <SectionHeader no-animate compact kicker="WEAPONS" :title="t('char-build.weapon')" />
             <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
                 <BuildWeaponCard :weapon="autoBuild.newBuild.meleeWeapon" />
                 <BuildWeaponCard :weapon="autoBuild.newBuild.rangedWeapon" />
@@ -582,7 +585,7 @@ async function copyDiagnostics() {
             :key="key"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="MODS" :title="$t(`autobuild.${key}`)" :count="modCount(key)" />
+            <SectionHeader no-animate compact kicker="MODS" :title="t(`autobuild.${key}`)" :count="modCount(key)" />
             <div class="grid grid-cols-4 gap-2 lg:grid-cols-8">
                 <ModItem
                     v-for="(mod, index) in autoBuild.newBuild[key]"
@@ -596,12 +599,12 @@ async function copyDiagnostics() {
 
         <!-- 日志 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LOG" :title="$t('autobuild.log')">
+            <SectionHeader no-animate compact kicker="LOG" :title="t('autobuild.log')">
                 <template #trailing>
                     <button
                         type="button"
                         class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/55 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
-                        :title="$t('autobuild.copy_diagnostics')"
+                        :title="t('autobuild.copy_diagnostics')"
                         @click="copyDiagnostics"
                     >
                         <Icon icon="ri:file-copy-line" class="h-3.5 w-3.5" />
@@ -609,7 +612,7 @@ async function copyDiagnostics() {
                     <button
                         type="button"
                         class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-base-content/55 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
-                        :title="$t('autobuild.toggle_log')"
+                        :title="t('autobuild.toggle_log')"
                         @click="showLog = !showLog"
                     >
                         <Icon

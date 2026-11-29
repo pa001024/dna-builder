@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
 import { type Review, reviewData } from "@/data/d/review.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 /** 剧情回顾里的一个条目：把「页 → 列 → 主线/支线」三层摊平成列表可用的扁平结构 */
 export interface ReviewEntry {
@@ -117,7 +120,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrv-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('review-list.searchPlaceholder')"
+                            :placeholder="t('review-list.searchPlaceholder')"
                             :count="filteredEntries.length"
                         />
                     </div>
@@ -156,7 +159,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrv-item-active" })
                                         <span
                                             class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] tracking-wide text-base-content/50"
                                         >
-                                            {{ entry.isMain ? $t("review-detail.main") : $t("review-detail.side") }}
+                                            {{ entry.isMain ? t("review-detail.main") : t("review-detail.side") }}
                                         </span>
                                         <span
                                             class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.625em] font-bold tabular-nums text-primary"
@@ -172,7 +175,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrv-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("review-list.totalCount", { count: filteredEntries.length }) }}
+                            {{ t("review-list.totalCount", { count: filteredEntries.length }) }}
                         </p>
                     </div>
                 </div>

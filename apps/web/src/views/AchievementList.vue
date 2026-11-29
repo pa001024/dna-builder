@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue"
 import VirtualList from "@/components/VirtualList.vue"
 import { achievementData } from "@/data"
 import { useUIStore } from "@/store/ui"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 /**
  * 成就卡片高度的估算下界（px）。
@@ -290,7 +292,7 @@ function getAchievementIcon(category: string) {
         <div class="flex-none border-b border-base-content/15 px-4 py-2.5">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-baseline gap-3">
-                    <h1 class="text-sm font-semibold tracking-wide">{{ $t("achievement.title") }}</h1>
+                    <h1 class="text-sm font-semibold tracking-wide">{{ t("achievement.title") }}</h1>
                     <span class="font-mono text-[0.6875em] tabular-nums text-base-content/45">
                         {{ userFinishedIds.length }}
                         / {{ achievementData.length }}
@@ -305,7 +307,7 @@ function getAchievementIcon(category: string) {
                         @click="showClearConfirmDialog"
                     >
                         <Icon icon="ri:delete-bin-line" class="h-4 w-4" />
-                        {{ $t("achievement.clear") }}
+                        {{ t("achievement.clear") }}
                     </button>
                     <!-- 导入按钮 -->
                     <button
@@ -314,7 +316,7 @@ function getAchievementIcon(category: string) {
                         @click="importAchievements"
                     >
                         <Icon icon="ri:download-2-line" class="h-4 w-4" />
-                        {{ $t("achievement.import") }}
+                        {{ t("achievement.import") }}
                     </button>
                     <!-- 导出按钮 -->
                     <button
@@ -323,7 +325,7 @@ function getAchievementIcon(category: string) {
                         @click="exportAchievements"
                     >
                         <Icon icon="ri:upload-2-line" class="h-4 w-4" />
-                        {{ $t("achievement.export") }}
+                        {{ t("achievement.export") }}
                     </button>
                 </div>
             </div>
@@ -344,7 +346,7 @@ function getAchievementIcon(category: string) {
                             "
                             @click="selectedCategory = null"
                         >
-                            <span class="truncate text-sm font-medium">{{ $t("common.all") }}</span>
+                            <span class="truncate text-sm font-medium">{{ t("common.all") }}</span>
                             <span class="shrink-0 text-[0.6875em] tabular-nums opacity-80">
                                 {{ userFinishedIds.length }}/{{ totalAchievements }}
                             </span>
@@ -364,11 +366,11 @@ function getAchievementIcon(category: string) {
                             <img
                                 v-if="category !== '全部'"
                                 :src="getAchievementIcon(category)"
-                                :alt="$t(category)"
+                                :alt="t(category)"
                                 class="size-10 shrink-0 rounded-xs object-cover"
                             />
                             <div class="min-w-0 flex-1">
-                                <div class="truncate text-sm font-medium">{{ $t(category) }}</div>
+                                <div class="truncate text-sm font-medium">{{ t(category) }}</div>
                                 <div class="mt-0.5 text-[0.6875em] tabular-nums opacity-70">
                                     {{ categoryFinishedCounts[category] || 0 }}/{{ achievements.length }}
                                 </div>
@@ -392,10 +394,10 @@ function getAchievementIcon(category: string) {
                         <Select
                             v-model="selectedVersion"
                             class="h-7 w-36 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                            :placeholder="$t('achievement.selectVersion')"
+                            :placeholder="t('achievement.selectVersion')"
                         >
                             <SelectItem value="所有版本">
-                                {{ $t("achievement.allVersions") }}
+                                {{ t("achievement.allVersions") }}
                             </SelectItem>
                             <SelectItem v-for="version in versionOptions" :key="version" :value="version">
                                 {{ version }}
@@ -413,7 +415,7 @@ function getAchievementIcon(category: string) {
                             "
                             @click="prioritizeUnfinished = !prioritizeUnfinished"
                         >
-                            {{ $t("achievement.unfinishedFirst") }}
+                            {{ t("achievement.unfinishedFirst") }}
                         </button>
                         <!-- 开关方章：隐藏已完成 -->
                         <button
@@ -426,7 +428,7 @@ function getAchievementIcon(category: string) {
                             "
                             @click="hideCompleted = !hideCompleted"
                         >
-                            {{ $t("achievement.hideCompleted") }}
+                            {{ t("achievement.hideCompleted") }}
                         </button>
                         <!-- 开关方章：全选当前筛选 -->
                         <button
@@ -439,7 +441,7 @@ function getAchievementIcon(category: string) {
                             "
                             @click="selectAllCurrentPage = !selectAllCurrentPage"
                         >
-                            {{ $t("achievement.selectAllCurrentPage") }}
+                            {{ t("achievement.selectAllCurrentPage") }}
                         </button>
 
                         <!-- 下划线搜索 -->
@@ -448,7 +450,7 @@ function getAchievementIcon(category: string) {
                             <input
                                 v-model="searchQuery"
                                 type="text"
-                                :placeholder="$t('achievement.searchPlaceholder')"
+                                :placeholder="t('achievement.searchPlaceholder')"
                                 class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1 pl-7 pr-3 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                             />
                         </div>
@@ -484,13 +486,13 @@ function getAchievementIcon(category: string) {
                                     @change="toggleAchievement(achievement.id)"
                                 />
                                 <h3 class="truncate text-sm font-medium" :class="{ 'line-through opacity-50': isFinished(achievement.id) }">
-                                    {{ $t(achievement.名称) }}
+                                    {{ t(achievement.名称) }}
                                 </h3>
                             </div>
                             <img
                                 v-if="achievement.品质"
                                 :src="`/imgs/webp/Icon_Achievement_${['Copper', 'Silver', 'Gold'][achievement.品质 - 1]}.webp`"
-                                :alt="$t('achievement.quality')"
+                                :alt="t('achievement.quality')"
                                 class="size-6 shrink-0"
                             />
                         </div>
@@ -500,7 +502,7 @@ function getAchievementIcon(category: string) {
                             否则高低参差的卡片会让虚拟列表的后续条目错位。
                         -->
                         <div class="mb-3 line-clamp-2 h-[2lh] text-sm leading-relaxed text-base-content/65">
-                            {{ $t(achievement.描述) }}
+                            {{ t(achievement.描述) }}
                         </div>
 
                         <!-- 页脚同样不换行：分类徽记与奖励行各自保持单行，挤不下时整体隐藏 -->
@@ -509,7 +511,7 @@ function getAchievementIcon(category: string) {
                                 v-if="achievement.分类"
                                 class="inline-flex shrink-0 items-center whitespace-nowrap rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875em] font-medium leading-none text-primary"
                             >
-                                {{ $t(achievement.分类) }}
+                                {{ t(achievement.分类) }}
                             </span>
                             <div class="ml-auto flex shrink-0 flex-nowrap items-end justify-end gap-x-3">
                                 <div
@@ -517,7 +519,7 @@ function getAchievementIcon(category: string) {
                                     :key="key"
                                     class="inline-flex flex-col items-end leading-tight whitespace-nowrap"
                                 >
-                                    <span class="text-[0.625em] text-base-content/45">{{ $t(key) }}</span>
+                                    <span class="text-[0.625em] text-base-content/45">{{ t(key) }}</span>
                                     <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ value }}</span>
                                 </div>
                             </div>
@@ -528,7 +530,7 @@ function getAchievementIcon(category: string) {
                 <!-- 空状态 -->
                 <div v-else class="flex flex-1 flex-col items-center justify-center text-base-content/45">
                     <Icon icon="ri:trophy-line" class="mb-4 h-12 w-12 opacity-40" />
-                    <p class="text-sm">{{ $t("achievement-list.no_match") }}</p>
+                    <p class="text-sm">{{ t("achievement-list.no_match") }}</p>
                 </div>
             </div>
         </div>
@@ -536,15 +538,15 @@ function getAchievementIcon(category: string) {
         <dialog id="reset-confirm-dialog" class="modal">
             <div class="modal-box rounded-xs border border-base-content/15 bg-base-100/85 backdrop-blur-md">
                 <p class="text-lg font-bold">
-                    {{ $t("achievement.clearConfirm") }}
+                    {{ t("achievement.clearConfirm") }}
                 </p>
                 <div class="modal-action">
                     <form class="flex justify-end gap-2" method="dialog">
                         <button class="btn btn-error min-w-20" @click="clearAllFinished">
-                            {{ $t("setting.confirm") }}
+                            {{ t("setting.confirm") }}
                         </button>
                         <button class="btn min-w-20">
-                            {{ $t("取消") }}
+                            {{ t("取消") }}
                         </button>
                     </form>
                 </div>

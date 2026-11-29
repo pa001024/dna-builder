@@ -522,7 +522,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                             {{ gt(getSlotName(unique.slot)) }}
                         </span>
                         <span v-if="unique && ASSIST_SLOT_IDS.has(unique.slot)" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[0.6875em] text-warning">
-                            {{ $t("db-transcendence.gear.assist_only") }}
+                            {{ t("db-transcendence.gear.assist_only") }}
                         </span>
                     </div>
                 </div>
@@ -531,35 +531,35 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
 
         <!-- 描述：Plan 4 被动与技能等级词条都有文案；desc-only 标题已承载效果文本时不再重复 -->
         <section v-if="showDesc" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="$t('common.description')" />
+            <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('common.description')" />
             <p class="text-sm leading-relaxed text-base-content/80"><RichText :text="descMarkup" /></p>
         </section>
 
         <!-- 固定属性块：无属性数值与手写建模数值时不渲染 -->
         <section v-if="attrRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="$t('db-transcendence.gear.attr_value')" />
+            <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('db-transcendence.gear.attr_value')" />
             <div class="space-y-1.5">
                 <div v-for="row in attrRows" :key="row.key" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span class="text-sm font-medium text-base-content/85">{{ row.name }}</span>
-                        <span v-if="row.addTypeKey" class="rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/45">{{ $t(row.addTypeKey) }}</span>
+                        <span v-if="row.addTypeKey" class="rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/45">{{ t(row.addTypeKey) }}</span>
                         <span v-if="row.value || row.modeled" class="ml-auto inline-flex flex-wrap items-center gap-1">
                             <span v-if="row.value" class="font-orbitron text-[0.8125em] font-semibold text-base-content/60" :data-modeled-value="row.modeled ? row.value : undefined">{{ row.value }}</span>
                             <template v-if="row.modeled">
                                 <span v-if="row.partial" class="rounded-xs border border-warning/40 bg-warning/10 px-1 text-[0.625em] leading-4 text-warning/80" :title="row.tooltip">
-                                    {{ $t("db-transcendence.gear.modeled_tag") }}
+                                    {{ t("db-transcendence.gear.modeled_tag") }}
                                 </span>
                                 <span v-else class="rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625em] leading-4 text-success/80">
-                                    {{ $t("db-transcendence.gear.modeled_exact") }}
+                                    {{ t("db-transcendence.gear.modeled_exact") }}
                                 </span>
                                 <span v-if="row.partial" class="rounded-xs border border-warning/30 px-1 text-[0.625em] leading-4 text-warning/70" :title="row.tooltip">
-                                    {{ $t("db-transcendence.gear.modeled_partial") }}
+                                    {{ t("db-transcendence.gear.modeled_partial") }}
                                 </span>
                                 <span v-if="row.coverage" class="rounded-xs border border-base-content/20 px-1 text-[0.625em] leading-4 text-base-content/50" :title="row.tooltip">
-                                    {{ $t("db-transcendence.gear.modeled_coverage", { value: row.coverage }) }}
+                                    {{ t("db-transcendence.gear.modeled_coverage", { value: row.coverage }) }}
                                 </span>
                                 <span v-if="row.expression" class="rounded-xs border border-base-content/20 px-1 text-[0.625em] leading-4 text-base-content/50">
-                                    {{ $t("db-transcendence.gear.modeled_expression") }}
+                                    {{ t("db-transcendence.gear.modeled_expression") }}
                                 </span>
                             </template>
                         </span>
@@ -570,7 +570,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
 
         <!-- 效果参数：目标 / 触发 / 持续 / 概率 / 层数；无事件元数据时不渲染 -->
         <section v-if="effectRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="EFFECT PARAMS" :title="$t('db-transcendence.gear.effect_params')" />
+            <SectionHeader no-animate compact kicker="EFFECT PARAMS" :title="t('db-transcendence.gear.effect_params')" />
             <div class="space-y-1.5">
                 <div
                     v-for="row in effectRows"
@@ -590,7 +590,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             class="rounded-xs border border-base-content/20 bg-base-content/3 px-2.5 py-1.5 text-[0.6875em] leading-relaxed text-base-content/55"
             data-affix-note
         >
-            <span class="text-base-content/45">{{ $t("db-transcendence.gear.notes") }}：</span>{{ noteText }}
+            <span class="text-base-content/45">{{ t("db-transcendence.gear.notes") }}：</span>{{ noteText }}
         </p>
 
         <!-- 效果信息：激活技能 / 技能替换（技能等级已归入属性数值的标准属性） -->
@@ -598,14 +598,14 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             v-if="isPlan4 && (activateRows.length || replacementRows.length)"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="EFFECT" :title="$t('db-transcendence.gear.effect_info')" />
+            <SectionHeader no-animate compact kicker="EFFECT" :title="t('db-transcendence.gear.effect_info')" />
             <div class="space-y-1.5">
                 <div
                     v-for="row in activateRows"
                     :key="row.fromId"
                     class="flex flex-wrap items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
-                    <span class="text-[0.6875em] text-base-content/60">{{ $t("db-transcendence.gear.activate_skills") }}</span>
+                    <span class="text-[0.6875em] text-base-content/60">{{ t("db-transcendence.gear.activate_skills") }}</span>
                     <span class="flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-xs text-base-content/80">
                         <span v-if="row.fromName" class="max-w-40 truncate">{{ row.fromName }}</span>
                         <CopyID v-else :id="row.fromId" />
@@ -621,7 +621,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                     data-skill-replacement
                 >
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-[0.6875em] text-base-content/60">{{ $t("db-transcendence.gear.skill_replacement") }}</span>
+                        <span class="text-[0.6875em] text-base-content/60">{{ t("db-transcendence.gear.skill_replacement") }}</span>
                         <span class="flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-xs text-base-content/80">
                             <span v-if="row.name" class="max-w-40 truncate" data-skill-replacement-name>{{ row.name }}</span>
                             <CopyID v-else :id="row.targetId" />
@@ -629,10 +629,10 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                                 v-if="row.handwritten"
                                 class="rounded-xs border border-warning/40 bg-warning/10 px-1 text-[0.625em] leading-4 text-warning/80"
                             >
-                                {{ $t("db-transcendence.gear.modeled_tag") }}
+                                {{ t("db-transcendence.gear.modeled_tag") }}
                             </span>
                             <span v-if="row.partial" class="rounded-xs border border-warning/30 px-1 text-[0.625em] leading-4 text-warning/70">
-                                {{ $t("db-transcendence.gear.modeled_partial") }}
+                                {{ t("db-transcendence.gear.modeled_partial") }}
                             </span>
                         </span>
                     </div>
@@ -641,10 +641,10 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                         class="mt-1 text-[0.6875em] leading-relaxed text-base-content/55"
                         data-skill-replacement-unchanged
                     >
-                        {{ $t("db-transcendence.gear.skill_replacement_unchanged") }}
+                        {{ t("db-transcendence.gear.skill_replacement_unchanged") }}
                     </p>
                     <p v-if="row.handwritten && excludedTokens.length" class="mt-1 text-[0.6875em] leading-relaxed text-base-content/55">
-                        {{ $t("db-transcendence.gear.excluded") }}：{{ excludedTokens.map(item => item.label).join(" / ") }}
+                        {{ t("db-transcendence.gear.excluded") }}：{{ excludedTokens.map(item => item.label).join(" / ") }}
                     </p>
                     <SkillFields v-if="row.skill" :skill="row.skill" />
                 </div>
@@ -653,7 +653,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
 
         <!-- 适用角色：头像 + 名称，ID 不进正文 -->
         <section v-if="applicableChars.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="CHARS" :title="$t('db-transcendence.gear.applicable_chars')" :count="applicableChars.length" />
+            <SectionHeader no-animate compact kicker="CHARS" :title="t('db-transcendence.gear.applicable_chars')" :count="applicableChars.length" />
             <div class="flex flex-wrap gap-2">
                 <SRouterLink
                     v-for="char in applicableChars"
@@ -674,10 +674,10 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
 
         <!-- 关联来源：所属唯一装与镶嵌物均可跳转 -->
         <section v-if="uniqueOwners.length || inlaySources.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SOURCES" :title="$t('db-transcendence.gear.sources')" />
+            <SectionHeader no-animate compact kicker="SOURCES" :title="t('db-transcendence.gear.sources')" />
             <div class="space-y-2">
                 <div v-if="uniqueOwners.length">
-                    <p class="mb-1.5 text-[0.6875em] text-base-content/50">{{ $t("db-transcendence.gear.unique_owners") }}</p>
+                    <p class="mb-1.5 text-[0.6875em] text-base-content/50">{{ t("db-transcendence.gear.unique_owners") }}</p>
                     <div class="flex flex-wrap gap-1.5">
                         <SRouterLink
                             v-for="owner in uniqueOwners"
@@ -694,7 +694,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                     </div>
                 </div>
                 <div v-if="inlaySources.length">
-                    <p class="mb-1.5 text-[0.6875em] text-base-content/50">{{ $t("db-transcendence.gear.inlay_sources") }}</p>
+                    <p class="mb-1.5 text-[0.6875em] text-base-content/50">{{ t("db-transcendence.gear.inlay_sources") }}</p>
                     <div class="flex flex-wrap gap-1.5">
                         <SRouterLink
                             v-for="source in inlaySources"
@@ -716,7 +716,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
 
         <!-- 适用槽型：无映射时不渲染；装备位编号只在基础页展示 -->
         <section v-if="slotRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SLOTS" :title="$t('db-transcendence.gear.applicable_slots')" :count="slotRows.length" />
+            <SectionHeader no-animate compact kicker="SLOTS" :title="t('db-transcendence.gear.applicable_slots')" :count="slotRows.length" />
             <div class="flex flex-wrap gap-1.5">
                 <span
                     v-for="slot in slotRows"
@@ -725,21 +725,21 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                 >
                     <template v-if="slot.name">{{ slot.name }}</template>
                     <CopyID v-else :id="slot.id" />
-                    <span v-if="slot.assist" class="rounded-xs border border-warning/30 px-1 text-[0.625em] text-warning/80">{{ $t("db-transcendence.gear.assist_only") }}</span>
+                    <span v-if="slot.assist" class="rounded-xs border border-warning/30 px-1 text-[0.625em] text-warning/80">{{ t("db-transcendence.gear.assist_only") }}</span>
                 </span>
             </div>
         </section>
 
         <!-- 数值公式：属性区已有范围时不重复；无可展示参数时整段不渲染 -->
         <section v-if="formulaRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="FORMULA" :title="$t('db-transcendence.gear.formula')" />
+            <SectionHeader no-animate compact kicker="FORMULA" :title="t('db-transcendence.gear.formula')" />
             <div class="grid gap-1.5 sm:grid-cols-2">
                 <div
                     v-for="row in formulaRows"
                     :key="row.key"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
-                    <span class="text-[0.6875em] text-base-content/60">{{ $t(row.labelKey) }}</span>
+                    <span class="text-[0.6875em] text-base-content/60">{{ t(row.labelKey) }}</span>
                     <span class="text-xs font-semibold" :class="row.mono ? 'font-mono text-base-content/80' : 'font-orbitron text-primary'">{{ row.value }}</span>
                 </div>
             </div>
@@ -747,7 +747,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
 
         <!-- R7 计算器：无可计算数值或没有可编辑项时不渲染 -->
         <section v-if="showCalculator" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="CALCULATOR" :title="$t('db-transcendence.gear.calc')" />
+            <SectionHeader no-animate compact kicker="CALCULATOR" :title="t('db-transcendence.gear.calc')" />
             <DBTranscendenceAffixCalc :key="affix.id" :affix="affix" />
         </section>
     </div>

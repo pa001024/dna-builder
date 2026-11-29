@@ -2,11 +2,14 @@
 import { join, tempDir } from "@tauri-apps/api/path"
 import * as dialog from "@tauri-apps/plugin-dialog"
 import { useLocalStorage } from "@vueuse/core"
+import { useTranslation } from "i18next-vue"
 import { debounce } from "lodash-es"
 import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from "vue"
 import { decompileLuaBytecodeFiles, enumerateValidPakFiles, exportPakFiles, listPakFiles, moveFile, packPakFolder } from "@/api/app"
 import { useGameStore } from "@/store/game"
 import { useUIStore } from "@/store/ui"
+
+const { t } = useTranslation()
 
 const ui = useUIStore()
 const game = useGameStore()
@@ -344,19 +347,19 @@ onMounted(async () => {
                     <div class="flex flex-wrap gap-2">
                         <button class="btn btn-outline rounded-xs" @click="showSettingsDialog = true">
                             <Icon icon="ri:settings-4-line" />
-                            {{ $t("unpack-view.settings") }}
+                            {{ t("unpack-view.settings") }}
                         </button>
                         <button class="btn btn-primary rounded-xs" :disabled="loading" @click="packSelectedFolder">
                             <Icon icon="ri:file-zip-line" />
-                            {{ $t("unpack-view.pack") }}
+                            {{ t("unpack-view.pack") }}
                         </button>
                         <button class="btn btn-primary rounded-xs" :disabled="loading" @click="loadPakFiles">
                             <Icon icon="ri:file-list-line" />
-                            {{ $t("unpack-view.read_file_list") }}
+                            {{ t("unpack-view.read_file_list") }}
                         </button>
                         <button class="btn btn-primary rounded-xs" :disabled="loading" @click="exportSelectedFiles">
                             <Icon icon="ri:download-2-line" />
-                            {{ $t("common.export") }}
+                            {{ t("common.export") }}
                         </button>
                     </div>
                 </template>
@@ -490,7 +493,7 @@ onMounted(async () => {
     <dialog class="modal" :class="{ 'modal-open': showSettingsDialog }">
         <div class="modal-box max-w-3xl rounded-xs bg-base-100/85 backdrop-blur-md">
             <div class="mb-4 flex items-center justify-between gap-3 border-b border-base-content/10 pb-3">
-                <h3 class="text-lg font-medium">{{ $t("unpack-view.settings") }}</h3>
+                <h3 class="text-lg font-medium">{{ t("unpack-view.settings") }}</h3>
                 <form method="dialog">
                     <button class="btn btn-ghost btn-sm rounded-xs" @click="showSettingsDialog = false">关闭</button>
                 </form>

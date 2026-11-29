@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { parseNumberOrEmptySearchParam, useSearchParam } from "@/composables/useSearchParam"
 import achievementData from "@/data/d/achievement.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 const { gt } = useGameText()
 
@@ -112,7 +115,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-achievement-list.search_placeholder')"
+                            :placeholder="t('db-achievement-list.search_placeholder')"
                             :count="filteredAchievements.length"
                         />
                     </div>
@@ -123,7 +126,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                         style="animation-delay: 0.05s"
                     >
                         <div>
-                            <div class="mb-1 text-[0.625em] text-base-content/40">{{ $t("common.category") }}</div>
+                            <div class="mb-1 text-[0.625em] text-base-content/40">{{ t("common.category") }}</div>
                             <div class="flex flex-wrap gap-1.5">
                                 <button
                                     class="btn btn-xs whitespace-nowrap"
@@ -134,7 +137,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                                 "
                                     @click="selectedCategory = ''"
                                 >
-                                    {{ $t("common.all") }}
+                                    {{ t("common.all") }}
                                 </button>
                                 <button
                                     v-for="category in categoryOptions"
@@ -147,13 +150,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                                 "
                                     @click="selectedCategory = category"
                                 >
-                                    {{ $t(category) }}
+                                    {{ t(category) }}
                                 </button>
                             </div>
                         </div>
 
                         <div>
-                            <div class="mb-1 text-[0.625em] text-base-content/40">{{ $t("common.version") }}</div>
+                            <div class="mb-1 text-[0.625em] text-base-content/40">{{ t("common.version") }}</div>
                             <div class="flex flex-wrap gap-1.5">
                                 <button
                                     class="btn btn-xs whitespace-nowrap tabular-nums"
@@ -164,7 +167,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                                 "
                                     @click="selectedVersion = ''"
                                 >
-                                    {{ $t("common.all") }}
+                                    {{ t("common.all") }}
                                 </button>
                                 <button
                                     v-for="version in versionOptions"
@@ -183,7 +186,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                         </div>
 
                         <div>
-                            <div class="mb-1 text-[0.625em] text-base-content/40">{{ $t("common.quality") }}</div>
+                            <div class="mb-1 text-[0.625em] text-base-content/40">{{ t("common.quality") }}</div>
                             <div class="flex flex-wrap gap-1.5">
                                 <button
                                     class="btn btn-xs whitespace-nowrap"
@@ -194,7 +197,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                                 "
                                     @click="selectedQuality = ''"
                                 >
-                                    {{ $t("common.all") }}
+                                    {{ t("common.all") }}
                                 </button>
                                 <button
                                     v-for="quality in qualityOptions"
@@ -222,7 +225,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
                             >
                                 <Icon icon="ri:search-line" class="mb-4 h-12 w-12 opacity-40" />
-                                <p class="text-sm">{{ $t("db-achievement-list.no_match") }}</p>
+                                <p class="text-sm">{{ t("db-achievement-list.no_match") }}</p>
                             </div>
 
                             <div v-else class="space-y-2">
@@ -250,13 +253,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                                                 class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                 :class="{ 'text-primary': selectedAchievementId === achievement.id }"
                                             >
-                                                {{ $t(achievement.名称) }}
+                                                {{ t(achievement.名称) }}
                                             </h3>
-                                            <p class="mt-1 truncate text-xs text-base-content/55">{{ $t(achievement.描述) }}</p>
+                                            <p class="mt-1 truncate text-xs text-base-content/55">{{ t(achievement.描述) }}</p>
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
-                                                <span>{{ $t(achievement.分类) }}</span>
+                                                <span>{{ t(achievement.分类) }}</span>
                                                 <span class="font-mono tabular-nums">v{{ achievement.版本 }}</span>
                                             </div>
                                         </div>
@@ -264,13 +267,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                                             <img
                                                 v-if="achievement.品质"
                                                 :src="`/imgs/webp/Icon_Achievement_${['Copper', 'Silver', 'Gold'][achievement.品质 - 1]}.webp`"
-                                                :alt="$t('common.quality')"
+                                                :alt="t('common.quality')"
                                                 class="h-5 w-5"
                                             />
                                             <img
                                                 v-if="getAchievementIcon(achievement.分类)"
                                                 :src="getAchievementIcon(achievement.分类)"
-                                                :alt="$t('common.category')"
+                                                :alt="t('common.category')"
                                                 class="h-6 w-6"
                                             />
                                             <CopyID :id="achievement.id" />
@@ -284,9 +287,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbac-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredAchievements.length }}</b>
-                            {{ $t("db-achievement-list.achievement_count") }}
+                            {{ t("db-achievement-list.achievement_count") }}
                         </p>
                     </div>
                 </div>

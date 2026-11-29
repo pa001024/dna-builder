@@ -1,7 +1,10 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useRoute } from "vue-router"
 import { abyssDungeonMap } from "@/data/d/index"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -19,7 +22,7 @@ const dungeon = computed(() => abyssDungeonMap.get(dungeonId.value))
         </ScrollSpyLayout>
 
         <div v-else class="flex-1 flex items-center justify-center">
-            <div class="text-base-content/70">{{ $t("abyss-dungeon-detail.notFound") }}</div>
+            <div class="text-base-content/70">{{ t("abyss-dungeon-detail.notFound") }}</div>
         </div>
     </div>
 </template>

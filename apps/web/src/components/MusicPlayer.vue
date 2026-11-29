@@ -1,6 +1,9 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { AUDIO_SEEK_STEP_SECONDS, useAudioPlayer } from "@/composables/useAudioPlayer"
+
+const { t } = useTranslation()
 
 const props = withDefaults(
     defineProps<{
@@ -154,7 +157,7 @@ function handleTrackKeydown(event: KeyboardEvent): void {
                         ? 'border-primary bg-primary text-primary-content'
                         : 'border-base-content/20 text-base-content/65 hover:border-primary/60 hover:text-primary disabled:hover:border-base-content/20 disabled:hover:text-base-content/65'
                 "
-                :aria-label="isPlaying ? $t('music-player.pause') : $t('music-player.play')"
+                :aria-label="isPlaying ? t('music-player.pause') : t('music-player.play')"
                 :disabled="isLoading || !src"
                 @click="togglePlayback"
             >
@@ -168,7 +171,7 @@ function handleTrackKeydown(event: KeyboardEvent): void {
                 :class="hasDuration ? 'cursor-pointer' : 'cursor-not-allowed opacity-40'"
                 role="slider"
                 :tabindex="hasDuration ? 0 : -1"
-                :aria-label="$t('music-player.playback_progress')"
+                :aria-label="t('music-player.playback_progress')"
                 aria-valuemin="0"
                 :aria-valuemax="Math.floor(duration)"
                 :aria-valuenow="Math.floor(currentTime)"
@@ -227,7 +230,7 @@ function handleTrackKeydown(event: KeyboardEvent): void {
                         ? 'border-primary bg-primary/10 text-primary'
                         : 'border-base-content/20 text-base-content/65 hover:border-primary/60 hover:text-primary'
                 "
-                :aria-label="$t('music-player.loop_playback')"
+                :aria-label="t('music-player.loop_playback')"
                 :aria-pressed="isLooping"
                 @click="toggleLoop"
             >
@@ -235,9 +238,9 @@ function handleTrackKeydown(event: KeyboardEvent): void {
             </button>
         </div>
 
-        <p v-if="isLoading" class="text-[0.6875em] text-base-content/50">{{ $t("music-player.loading_audio") }}</p>
+        <p v-if="isLoading" class="text-[0.6875em] text-base-content/50">{{ t("music-player.loading_audio") }}</p>
         <p v-else-if="error" class="text-[0.6875em] text-error">
-            {{ $t(error === "play-failed" ? "music-player.play_failed" : "music-player.load_failed") }}
+            {{ t(error === "play-failed" ? "music-player.play_failed" : "music-player.load_failed") }}
         </p>
 
         <audio

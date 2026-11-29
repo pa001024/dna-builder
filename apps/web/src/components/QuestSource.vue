@@ -1,10 +1,13 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { modMap, resourceMap } from "@/data"
 import { iconticketMap } from "@/data/d"
 import { LeveledMod } from "@/data/leveled/LeveledMod"
 import type { ResourceQuestSourceInfo } from "@/utils/resource-source"
 import { formatTimeRange } from "@/utils/time"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     questSources: ResourceQuestSourceInfo[]
@@ -47,7 +50,7 @@ const sourceIconUrl = computed(() => {
 
 <template>
     <div v-if="displayQuestSources.length > 0" class="space-y-2">
-        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ $t("database.questchain") }}</div>
+        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("database.questchain") }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2">
             <div
                 v-for="source in displayQuestSources"
@@ -83,18 +86,18 @@ const sourceIconUrl = computed(() => {
                             QUEST
                         </span>
                         <span class="truncate"
-                            >{{ source.d ? `${$t("UI_FORGING_BLUEPRINT")} · ` : "" }}{{ source.chapterName }}
+                            >{{ source.d ? `${t("UI_FORGING_BLUEPRINT")} · ` : "" }}{{ source.chapterName }}
                             - {{ source.episode }}</span
                         >
                     </div>
                     <div class="mt-0.5 truncate text-[0.625em] text-base-content/45">
-                        {{ formatTimeRange(source.timeStart, source.timeEnd, $t("database.until_now")) }}
+                        {{ formatTimeRange(source.timeStart, source.timeEnd, t("database.until_now")) }}
                     </div>
                 </div>
             </div>
         </div>
         <div class="flex items-center justify-end gap-3">
-            <div class="text-xs text-base-content/60">{{ $t("quest-source.sum") }}</div>
+            <div class="text-xs text-base-content/60">{{ t("quest-source.sum") }}</div>
             <div class="flex items-center gap-1 shrink-0">
                 <img :src="sourceIconUrl" class="h-4 w-4 rounded-xs object-cover" :alt="sourceName" />
                 <span class="text-xs text-base-content/70">{{ sourceName }}</span>

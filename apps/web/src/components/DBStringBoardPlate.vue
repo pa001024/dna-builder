@@ -1,6 +1,9 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { useGameText } from "@/composables/useGameText"
+
+const { t } = useTranslation()
 
 const { gt } = useGameText()
 
@@ -68,8 +71,8 @@ function step(delta: number): void {
                     <button
                         type="button"
                         class="absolute top-1/2 left-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-xs border border-base-content/15 bg-base-100/75 text-base-content/70 backdrop-blur-sm transition-colors duration-200 hover:border-primary/50 hover:text-primary"
-                        :aria-label="$t('string-board.prev')"
-                        :title="$t('string-board.prev')"
+                        :aria-label="t('string-board.prev')"
+                        :title="t('string-board.prev')"
                         @click="step(-1)"
                     >
                         <Icon icon="ri:arrow-left-s-line" class="h-4 w-4" />
@@ -77,8 +80,8 @@ function step(delta: number): void {
                     <button
                         type="button"
                         class="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-xs border border-base-content/15 bg-base-100/75 text-base-content/70 backdrop-blur-sm transition-colors duration-200 hover:border-primary/50 hover:text-primary"
-                        :aria-label="$t('string-board.next')"
-                        :title="$t('string-board.next')"
+                        :aria-label="t('string-board.next')"
+                        :title="t('string-board.next')"
                         @click="step(1)"
                     >
                         <Icon icon="ri:arrow-right-s-line" class="h-4 w-4" />
@@ -107,7 +110,7 @@ function step(delta: number): void {
                 type="button"
                 class="h-1.5 w-4 rounded-xs transition-colors duration-200"
                 :class="index === currentIndex ? 'bg-primary' : 'bg-base-content/25 hover:bg-base-content/40'"
-                :aria-label="`${$t('string-board.picture')} ${index + 1}`"
+                :aria-label="`${t('string-board.picture')} ${index + 1}`"
                 :aria-current="index === currentIndex"
                 @click="currentIndex = index"
             />

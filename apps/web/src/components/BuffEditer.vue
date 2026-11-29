@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { requestBuildIncomes } from "@/composables/useBuildIncomeWorker"
 import { CharBuild } from "@/data/CharBuild"
@@ -14,6 +15,8 @@ import {
     resolveSelectedDisplayBuff,
     splitBuffClipboardTokens,
 } from "@/utils/buff-editor"
+
+const { t } = useTranslation()
 
 interface BuffOption {
     label: string
@@ -256,12 +259,12 @@ function getSelectedDisplayBuff(buff: BuffOption) {
                 v-model="searchKeyword"
                 type="search"
                 class="min-w-48 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                :placeholder="$t('buff-editor.search_placeholder')"
+                :placeholder="t('buff-editor.search_placeholder')"
             />
-            <button type="button" class="btn btn-sm btn-square" :title="$t('buff-editor.copy_buff')" @click="copySelectedBuffs">
+            <button type="button" class="btn btn-sm btn-square" :title="t('buff-editor.copy_buff')" @click="copySelectedBuffs">
                 <Icon icon="ri:file-copy-line" class="size-4" />
             </button>
-            <button type="button" class="btn btn-sm btn-square" :title="$t('buff-editor.paste_buff')" @click="pasteBuffs">
+            <button type="button" class="btn btn-sm btn-square" :title="t('buff-editor.paste_buff')" @click="pasteBuffs">
                 <Icon icon="ri:clipboard-line" class="size-4" />
             </button>
         </div>

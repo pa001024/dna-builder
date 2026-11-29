@@ -3688,14 +3688,14 @@ onUnmounted(() => {
                             class="rounded-xs border border-base-content/5 bg-base-100 p-2.5 text-xs space-y-1.5"
                         >
                             <div class="flex items-center justify-between gap-2">
-                                <div class="font-medium text-base-content">{{ $t("map-tool.current_marker") }}</div>
+                                <div class="font-medium text-base-content">{{ t("map-tool.current_marker") }}</div>
                                 <button
                                     class="btn btn-xs gap-1 font-medium"
                                     type="button"
                                     @click="clearRouteMapPoint"
                                 >
                                     <Icon icon="ri:close-line" class="size-3" />
-                                    {{ $t("common.clear") }}
+                                    {{ t("common.clear") }}
                                 </button>
                             </div>
                             <div class="flex items-center gap-2">
@@ -3708,7 +3708,7 @@ onUnmounted(() => {
                                 <span class="truncate">{{ mapPointLabel(currentMapPointInfo.name) }}</span>
                             </div>
                             <div class="font-mono text-[0.6875em] opacity-60">
-                                {{ $t("map-tool.world_coordinate") }}: {{ currentMapPointInfo.worldX.toFixed(2) }},
+                                {{ t("map-tool.world_coordinate") }}: {{ currentMapPointInfo.worldX.toFixed(2) }},
                                 {{ currentMapPointInfo.worldY.toFixed(2) }}
                             </div>
                         </div>
@@ -3717,7 +3717,7 @@ onUnmounted(() => {
                         <div class="space-y-1.5">
                             <div class="flex items-center gap-2">
                                 <span class="text-[0.6875em] font-semibold tracking-[0.25em] text-base-content/50 uppercase">{{
-                                    $t("common.area")
+                                    t("common.area")
                                 }}</span>
                                 <span class="h-px min-w-4 flex-1 bg-base-content/10" aria-hidden="true" />
                             </div>
@@ -3742,7 +3742,7 @@ onUnmounted(() => {
                                 @click="isLayerSectionCollapsed = !isLayerSectionCollapsed"
                             >
                                 <span class="text-[0.6875em] font-semibold tracking-[0.25em] text-base-content/50 uppercase">{{
-                                    $t("map-tool.layer")
+                                    t("map-tool.layer")
                                 }}</span>
                                 <span class="h-px min-w-4 flex-1 bg-base-content/10" aria-hidden="true" />
                                 <Icon
@@ -3758,7 +3758,7 @@ onUnmounted(() => {
                                 >
                                     <div class="flex items-center gap-1.5 text-sm font-medium text-base-content/80">
                                         <Icon icon="ri:stack-line" class="size-3.5 text-base-content/40" />
-                                        {{ $t(group.name) }}
+                                        {{ t(group.name) }}
                                     </div>
                                     <div class="space-y-0.5">
                                         <label
@@ -3791,7 +3791,7 @@ onUnmounted(() => {
 
                         <!-- 魔灵筛选（通用筛选卡片：整行折叠 + 全选图标 + 显示开关） -->
                         <MapFilterCard
-                            :title="$t('魔灵')"
+                            :title="t('魔灵')"
                             :collapsed="isPetSectionCollapsed"
                             :visible="showPetPoints"
                             :all-active="isPetFilterActive"
@@ -3818,7 +3818,7 @@ onUnmounted(() => {
                                     <span class="truncate">{{ gt(option.label) }}</span>
                                 </button>
                                 <div v-if="petFilterOptions.length === 0" class="px-1 py-0.5 text-xs opacity-60">
-                                    {{ $t("map-tool.no_geniemon_filter") }}
+                                    {{ t("map-tool.no_geniemon_filter") }}
                                 </div>
                             </div>
                         </MapFilterCard>
@@ -3826,7 +3826,7 @@ onUnmounted(() => {
                         <!-- 传送点筛选（通用筛选卡片：整行折叠 + 全选图标 + 显示开关） -->
                         <MapFilterCard
                             v-if="teleportIconOptions.length > 0"
-                            :title="$t('map-tool.teleport_point')"
+                            :title="t('map-tool.teleport_point')"
                             :collapsed="isTeleportSectionCollapsed"
                             :visible="showTeleportPoints"
                             :all-active="isTeleportPointFilterActive"
@@ -3856,7 +3856,7 @@ onUnmounted(() => {
                         <!-- 资源筛选（通用筛选卡片：整行折叠 + 全选图标 + 显示开关） -->
                         <MapFilterCard
                             v-if="resourceOptions.length > 0"
-                            :title="$t('resource.title')"
+                            :title="t('resource.title')"
                             :collapsed="isResourceSectionCollapsed"
                             :visible="showResourcePoints"
                             :all-active="isResourceFilterActive"
@@ -3925,7 +3925,7 @@ onUnmounted(() => {
                                 @click="isSubRegionSectionCollapsed = !isSubRegionSectionCollapsed"
                             >
                                 <span class="text-[0.6875em] font-semibold tracking-[0.25em] text-base-content/50 uppercase">{{
-                                    $t("common.sub_region")
+                                    t("common.sub_region")
                                 }}</span>
                                 <span class="h-px min-w-4 flex-1 bg-base-content/10" aria-hidden="true" />
                                 <Icon
@@ -3945,11 +3945,11 @@ onUnmounted(() => {
                                                 class="checkbox checkbox-xs"
                                                 @change="handleSubRegionAllChange(($event.target as HTMLInputElement).checked)"
                                             />
-                                            <span>{{ $t("common.all") }}</span>
+                                            <span>{{ t("common.all") }}</span>
                                         </label>
                                         <label
                                             class="flex cursor-pointer items-center gap-2"
-                                            :title="highlightedRcPoints.length === 0 ? $t('map-tool.shortest_traversal_hint') : ''"
+                                            :title="highlightedRcPoints.length === 0 ? t('map-tool.shortest_traversal_hint') : ''"
                                         >
                                             <input
                                                 :checked="showRcShortestTraversal"
@@ -3958,7 +3958,7 @@ onUnmounted(() => {
                                                 class="checkbox checkbox-xs"
                                                 @change="showRcShortestTraversal = ($event.target as HTMLInputElement).checked"
                                             />
-                                            <span>{{ $t("map-tool.shortest_traversal") }}</span>
+                                            <span>{{ t("map-tool.shortest_traversal") }}</span>
                                         </label>
                                     </div>
                                     <button
@@ -3976,7 +3976,7 @@ onUnmounted(() => {
                                         <div class="font-medium">{{ gt(point.name) }}</div>
                                     </button>
                                     <div v-if="projectedSubRegions.length === 0" class="p-3 text-sm opacity-60">
-                                        {{ $t("map-tool.no_subregion_point") }}
+                                        {{ t("map-tool.no_subregion_point") }}
                                     </div>
                                 </div>
                             </template>
@@ -3991,7 +3991,7 @@ onUnmounted(() => {
 
                             <div class="mt-2 border-t border-base-content/10 pt-2">
                                 <div class="mb-1 text-[0.6875em] font-semibold text-base-content/45 uppercase">
-                                    {{ $t("map-tool.rc_list_hint") }}
+                                    {{ t("map-tool.rc_list_hint") }}
                                 </div>
                                 <div class="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
                                     <button
@@ -4009,7 +4009,7 @@ onUnmounted(() => {
                                         RC {{ rcInfo.rcId }}
                                     </button>
                                     <div v-if="selectedSubRegion.rcInfos.length === 0" class="w-full text-xs opacity-60">
-                                        {{ $t("map-tool.no_rc_config") }}
+                                        {{ t("map-tool.no_rc_config") }}
                                     </div>
                                 </div>
                             </div>
@@ -4018,10 +4018,10 @@ onUnmounted(() => {
                                 v-if="selectedRcInfo"
                                 class="mt-2 space-y-1 rounded-xs border border-base-content/15 bg-base-100/85 p-2 text-xs"
                             >
-                                <div class="font-medium"><CopyID :id="selectedRcInfo.rcId" />{{ $t("map-tool.rc_detail") }}</div>
+                                <div class="font-medium"><CopyID :id="selectedRcInfo.rcId" />{{ t("map-tool.rc_detail") }}</div>
                                 <div class="opacity-70">
                                     {{
-                                        $t("map-tool.rc_points", {
+                                        t("map-tool.rc_points", {
                                             refresh: selectedRcInfo.count,
                                             points: selectedRcInfo.points.length,
                                         })
@@ -4029,13 +4029,13 @@ onUnmounted(() => {
                                 </div>
                                 <div v-if="selectedRcInfo.rarestPet" class="opacity-70">
                                     {{
-                                        $t("map-tool.rarest_geniemon", {
+                                        t("map-tool.rarest_geniemon", {
                                             name: gt(selectedRcInfo.rarestPet.petName),
                                             ratio: (selectedRcInfo.rarestPet.ratio * 100).toFixed(2),
                                         })
                                     }}
                                 </div>
-                                <div class="pt-1 opacity-70">{{ $t("map-tool.geniemon_probability") }}</div>
+                                <div class="pt-1 opacity-70">{{ t("map-tool.geniemon_probability") }}</div>
                                 <div class="space-y-1.5">
                                     <!-- 每行：魔灵图标 + 名称 + 概率（虚线下划线提示 tooltip），底部为按比例填充的矩形条 -->
                                     <FullTooltip
@@ -4074,24 +4074,24 @@ onUnmounted(() => {
                                                 </div>
                                                 <div class="opacity-75">
                                                     {{
-                                                        $t("map-tool.weight_ratio", {
+                                                        t("map-tool.weight_ratio", {
                                                             weight: petRate.weight,
                                                             total: petRate.totalWeight,
                                                         })
                                                     }}
                                                 </div>
                                                 <div class="opacity-75">
-                                                    {{ $t("map-tool.probability", { ratio: (petRate.ratio * 100).toFixed(2) }) }}
+                                                    {{ t("map-tool.probability", { ratio: (petRate.ratio * 100).toFixed(2) }) }}
                                                 </div>
                                             </div>
                                         </template>
                                     </FullTooltip>
                                     <div v-if="selectedRcInfo.petRates.length === 0" class="opacity-70">
-                                        {{ $t("map-tool.no_geniemon_data") }}
+                                        {{ t("map-tool.no_geniemon_data") }}
                                     </div>
                                 </div>
                                 <div v-if="selectedRcInfo.unknownRates.length > 0" class="pt-1">
-                                    <div class="opacity-70">{{ $t("map-tool.unknown_entity") }}</div>
+                                    <div class="opacity-70">{{ t("map-tool.unknown_entity") }}</div>
                                     <div
                                         v-for="unknownRate in selectedRcInfo.unknownRates"
                                         :key="`${selectedRcInfo.rcId}-${unknownRate.entityId}`"
@@ -4108,7 +4108,7 @@ onUnmounted(() => {
                                 v-if="selectedSubRegion.tpPoints.filter(tpPoint => isTeleportPointVisible(tpPoint)).length > 0"
                                 class="mt-2 space-y-1 rounded-xs border border-base-content/15 bg-base-100/85 p-2 text-xs"
                             >
-                                <div class="font-medium">{{ $t("map-tool.tp_points") }}</div>
+                                <div class="font-medium">{{ t("map-tool.tp_points") }}</div>
                                 <div class="grid gap-1">
                                     <div
                                         v-for="tpPoint in selectedSubRegion.tpPoints.filter(tpPoint => isTeleportPointVisible(tpPoint))"
@@ -4141,7 +4141,7 @@ onUnmounted(() => {
             <div class="pointer-events-auto ml-1 flex shrink-0 flex-col gap-1.5">
                 <button
                     class="inline-flex size-8 cursor-pointer items-center justify-center rounded-xs border border-base-content/15 bg-base-100/85 text-base-content/70 backdrop-blur-xs transition-[border-color,color,transform] duration-150 hover:border-primary/50 hover:text-primary active:translate-y-px"
-                    :title="isSidebarCollapsed ? $t('map-tool.sidebar_expand') : $t('map-tool.sidebar_collapse')"
+                    :title="isSidebarCollapsed ? t('map-tool.sidebar_expand') : t('map-tool.sidebar_collapse')"
                     :aria-expanded="!isSidebarCollapsed"
                     @click="isSidebarCollapsed = !isSidebarCollapsed"
                 >
@@ -4149,21 +4149,21 @@ onUnmounted(() => {
                 </button>
                 <button
                     class="inline-flex size-8 cursor-pointer items-center justify-center rounded-xs border border-base-content/15 bg-base-100/85 text-base-content/70 backdrop-blur-xs transition-[border-color,color,transform] duration-150 hover:border-primary/50 hover:text-primary active:translate-y-px"
-                    :title="$t('map-tool.zoom_in')"
+                    :title="t('map-tool.zoom_in')"
                     @click="zoomIn"
                 >
                     <Icon icon="ri:add-line" class="size-4" />
                 </button>
                 <button
                     class="inline-flex size-8 cursor-pointer items-center justify-center rounded-xs border border-base-content/15 bg-base-100/85 text-base-content/70 backdrop-blur-xs transition-[border-color,color,transform] duration-150 hover:border-primary/50 hover:text-primary active:translate-y-px"
-                    :title="$t('map-tool.zoom_out')"
+                    :title="t('map-tool.zoom_out')"
                     @click="zoomOut"
                 >
                     <Icon icon="ri:subtract-line" class="size-4" />
                 </button>
                 <button
                     class="inline-flex size-8 cursor-pointer items-center justify-center rounded-xs border border-base-content/15 bg-base-100/85 text-base-content/70 backdrop-blur-xs transition-[border-color,color,transform] duration-150 hover:border-primary/50 hover:text-primary active:translate-y-px"
-                    :title="$t('map-tool.reset_view')"
+                    :title="t('map-tool.reset_view')"
                     @click="resetView"
                 >
                     <Icon icon="ri:crosshair-line" class="size-4" />
@@ -4208,7 +4208,7 @@ onUnmounted(() => {
             <!-- 加载中 -->
             <div v-if="isImageLoading" class="absolute inset-0 z-20 grid place-items-center bg-base-100/45 backdrop-blur-[1px]">
                 <div class="flex items-center gap-2 rounded-xs border border-base-content/15 bg-base-100 px-4 py-2 text-sm shadow-sm">
-                    <span class="loading loading-spinner loading-sm" />{{ $t("map-tool.loading_layers") }}
+                    <span class="loading loading-spinner loading-sm" />{{ t("map-tool.loading_layers") }}
                 </div>
             </div>
 
@@ -4217,7 +4217,7 @@ onUnmounted(() => {
                 v-if="loadError"
                 class="absolute right-3 bottom-3 z-20 rounded-xs border border-error/60 bg-error/10 px-3 py-2 text-sm text-error"
             >
-                {{ $t(loadError.key, loadError.params ?? {}) }}
+                {{ t(loadError.key, loadError.params ?? {}) }}
             </div>
         </section>
     </div>

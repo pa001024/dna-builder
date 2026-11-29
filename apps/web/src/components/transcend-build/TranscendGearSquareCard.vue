@@ -51,7 +51,7 @@ const emit = defineEmits<{
     (event: "activate"): void
 }>()
 
-const { i18next } = useTranslation()
+const { t, i18next } = useTranslation()
 const { gt } = useGameText()
 const tooltipRef = ref<{ close: () => void } | null>(null)
 
@@ -161,7 +161,7 @@ defineExpose({ close: () => tooltipRef.value?.close() })
                 :class="ancientIcon ? 'left-6' : 'left-1'"
             >
                 <span v-if="equipped" class="border border-primary/50 bg-base-100/80 px-1 py-px text-xs leading-none text-primary" data-gear-equipped>
-                    {{ $t("transcend-build.gear_equipped") }}
+                    {{ t("transcend-build.gear_equipped") }}
                 </span>
                 <span v-if="count > 1" class="bg-base-100/70 px-1 py-px font-mono text-xs leading-none text-base-content/60">×{{ count }}</span>
             </div>
@@ -181,14 +181,14 @@ defineExpose({ close: () => tooltipRef.value?.close() })
                 >
                     <img :src="GROOVE_MARKS.emptyGroove.url" alt="" aria-hidden="true" class="absolute size-full" data-gear-socket-pip-frame />
                     <ImageFallback v-if="pip.line" :src="pip.line.iconSrc" :alt="pip.line.name" class="relative size-2.5 object-contain" data-gear-socket-pip-gem>
-                        <span class="flex size-2.5 items-center justify-center rounded-xs border border-base-content/15 text-[0.4375em] leading-none text-base-content/40" data-gear-socket-pip-fallback>{{ $t("transcend-build.gear_type_gem").slice(0, 1) }}</span>
+                        <span class="flex size-2.5 items-center justify-center rounded-xs border border-base-content/15 text-[0.4375em] leading-none text-base-content/40" data-gear-socket-pip-fallback>{{ t("transcend-build.gear_type_gem").slice(0, 1) }}</span>
                     </ImageFallback>
                 </span>
             </div>
 
             <div v-if="context !== 'stock'" class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-base-100/25 px-2 py-2 backdrop-blur-sm">
                 <div class="flex items-center gap-1 text-sm leading-tight font-bold text-base-content/80">
-                    <span class="truncate">{{ name || $t("transcend-build.gear_unknown") }}</span>
+                    <span class="truncate">{{ name || t("transcend-build.gear_unknown") }}</span>
                 </div>
                 <div class="relative h-6 text-xs leading-8 text-base-content/80">
                     <div class="absolute inset-0 flex items-center justify-between gap-1">
@@ -196,16 +196,16 @@ defineExpose({ close: () => tooltipRef.value?.close() })
                             <span
                                 v-if="item.equipBaseScore"
                                 class="shrink-0"
-                                :title="$t('transcend-build.gear_strength')"
-                                :aria-label="`${$t('transcend-build.gear_strength')} ${item.equipBaseScore}`"
+                                :title="t('transcend-build.gear_strength')"
+                                :aria-label="`${t('transcend-build.gear_strength')} ${item.equipBaseScore}`"
                                 data-gear-strength
                             >
                                 T{{ item.equipBaseScore }}
                             </span>
                             <span
                                 class="shrink-0"
-                                :title="$t('transcend-build.gear_affixes')"
-                                :aria-label="`${$t('transcend-build.gear_affixes')} ${affixTotal}`"
+                                :title="t('transcend-build.gear_affixes')"
+                                :aria-label="`${t('transcend-build.gear_affixes')} ${affixTotal}`"
                                 data-gear-affixes
                             >
                                 A{{ affixTotal }}
@@ -213,8 +213,8 @@ defineExpose({ close: () => tooltipRef.value?.close() })
                             <span
                                 v-if="craftSummary.masterworkLevel > 0"
                                 class="shrink-0 text-warning"
-                                :title="$t('transcend-build.gear_masterwork_level', { level: craftSummary.masterworkLevel })"
-                                :aria-label="$t('transcend-build.gear_masterwork_level', { level: craftSummary.masterworkLevel })"
+                                :title="t('transcend-build.gear_masterwork_level', { level: craftSummary.masterworkLevel })"
+                                :aria-label="t('transcend-build.gear_masterwork_level', { level: craftSummary.masterworkLevel })"
                                 data-gear-masterwork
                             >
                                 +{{ craftSummary.masterworkLevel }}F
@@ -224,7 +224,7 @@ defineExpose({ close: () => tooltipRef.value?.close() })
                             v-if="income !== undefined"
                             class="shrink-0"
                             :class="incomeFailed ? 'text-warning/80' : ''"
-                            :aria-label="`${$t('transcend-build.gear_gain_relative')} ${incomeText}`"
+                            :aria-label="`${t('transcend-build.gear_gain_relative')} ${incomeText}`"
                             data-gear-income
                             :data-income-value="incomeText"
                             :data-income-failed="incomeFailed ? '1' : ''"

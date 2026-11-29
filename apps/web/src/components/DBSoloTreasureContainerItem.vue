@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { ExtractionTreasureContainer } from "@/data/d/solotreasure.data"
 import { format100 } from "@/util"
 import { getRaritySwatchClass } from "@/utils/rarity-utils"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     container: ExtractionTreasureContainer
@@ -55,7 +58,7 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
 
         <!-- 基础信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="OVERVIEW" :title="$t('common.basic_info')" />
+            <SectionHeader no-animate compact kicker="OVERVIEW" :title="t('common.basic_info')" />
             <div class="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
                 <div
                     v-for="stat in [
@@ -74,7 +77,7 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
 
         <!-- 掉落权重 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="DROP WEIGHT" :title="$t('db-solo-treasure-container.drop_weight')" :count="levelWeights.length" />
+            <SectionHeader no-animate compact kicker="DROP WEIGHT" :title="t('db-solo-treasure-container.drop_weight')" :count="levelWeights.length" />
             <div v-if="levelWeights.length" class="space-y-1.5">
                 <div v-for="entry in levelWeights" :key="entry.level" class="flex items-center gap-2">
                     <span :class="getRaritySwatchClass(entry.level)" />
@@ -86,12 +89,12 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
                     </span>
                 </div>
             </div>
-            <div v-else class="text-sm text-base-content/70">{{ $t('db-solo-treasure-container.no_drop_weight') }}</div>
+            <div v-else class="text-sm text-base-content/70">{{ t('db-solo-treasure-container.no_drop_weight') }}</div>
         </section>
 
         <!-- 等级数量 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LEVEL LIMIT" :title="$t('db-solo-treasure-container.level_count')" :count="levelLimits.length" />
+            <SectionHeader no-animate compact kicker="LEVEL LIMIT" :title="t('db-solo-treasure-container.level_count')" :count="levelLimits.length" />
             <div v-if="levelLimits.length" class="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
                 <div
                     v-for="entry in levelLimits"
@@ -104,12 +107,12 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
                     </span>
                 </div>
             </div>
-            <div v-else class="text-sm text-base-content/70">{{ $t('db-solo-treasure-container.no_level_limit') }}</div>
+            <div v-else class="text-sm text-base-content/70">{{ t('db-solo-treasure-container.no_level_limit') }}</div>
         </section>
 
         <!-- 容器格位 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SHAPE" :title="$t('db-solo-treasure-container.container_slots')" />
+            <SectionHeader no-animate compact kicker="SHAPE" :title="t('db-solo-treasure-container.container_slots')" />
             <div class="flex justify-center items-center py-2">
                 <div
                     v-if="shapeColumns && shapeRows"
@@ -129,7 +132,7 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
                         }"
                     />
                 </div>
-                <div v-else class="text-sm text-base-content/70">{{ $t('db-solo-treasure-container.no_slot_data') }}</div>
+                <div v-else class="text-sm text-base-content/70">{{ t('db-solo-treasure-container.no_slot_data') }}</div>
             </div>
         </section>
     </div>

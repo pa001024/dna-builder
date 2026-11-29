@@ -507,7 +507,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                 :class="mode === tab.key ? 'btn-primary' : ''"
                                 @click="switchMode(tab.key)"
                             >
-                                {{ $t(tab.label) }}
+                                {{ t(tab.label) }}
                             </button>
                         </div>
                         <!-- 子分类方章 -->
@@ -520,7 +520,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                 :class="kind === tab.key ? 'btn-primary' : ''"
                                 @click="switchKind(tab.key)"
                             >
-                                {{ $t(tab.label) }}
+                                {{ t(tab.label) }}
                             </button>
                         </div>
                         <div
@@ -540,7 +540,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                     :class="filterGroup === 0 ? 'btn-primary' : ''"
                                     @click="filterGroup = 0"
                                 >
-                                    {{ $t("common.all") }}
+                                    {{ t("common.all") }}
                                 </button>
                                 <button
                                     v-for="option in groupFilterOptions"
@@ -560,7 +560,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                     :class="filterBranch === 0 ? 'btn-primary' : ''"
                                     @click="filterBranch = 0"
                                 >
-                                    {{ $t("common.all") }}
+                                    {{ t("common.all") }}
                                 </button>
                                 <button
                                     v-for="branch in branchFilterOptions"
@@ -580,7 +580,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                     :class="filterRoomType === '' ? 'btn-primary' : ''"
                                     @click="filterRoomType = ''"
                                 >
-                                    {{ $t("common.all") }}
+                                    {{ t("common.all") }}
                                 </button>
                                 <button
                                     v-for="option in roomTypeFilterOptions"
@@ -600,7 +600,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                     :class="filterRarity === 0 ? 'btn-primary' : ''"
                                     @click="filterRarity = 0"
                                 >
-                                    {{ $t("common.all") }}
+                                    {{ t("common.all") }}
                                 </button>
                                 <button
                                     v-for="rarity in [1, 2, 3]"
@@ -621,7 +621,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                     :class="filterUpgradable === 0 ? 'btn-primary' : ''"
                                     @click="filterUpgradable = 0"
                                 >
-                                    {{ $t("common.all") }}
+                                    {{ t("common.all") }}
                                 </button>
                                 <button
                                     type="button"
@@ -629,14 +629,14 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                     :class="filterUpgradable === 1 ? 'btn-primary' : ''"
                                     @click="filterUpgradable = 1"
                                 >
-                                    {{ $t("db-rouge.upgradable") }}
+                                    {{ t("db-rouge.upgradable") }}
                                 </button>
                             </div>
                         </div>
                         <!-- 下划线搜索 + 计数 -->
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-rouge.search_placeholder')"
+                            :placeholder="t('db-rouge.search_placeholder')"
                             :count="filteredItems.length"
                         />
                     </div>
@@ -704,7 +704,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                 </div>
                             </article>
                             <div v-if="!filteredItems.length" class="p-6 text-center text-sm text-base-content/50">
-                                {{ $t("db-rouge.no_match") }}
+                                {{ t("db-rouge.no_match") }}
                             </div>
                         </div>
                     </ScrollArea>
@@ -712,9 +712,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredItems.length }}</b>
-                            {{ $t("db-rouge.item_count") }}
+                            {{ t("db-rouge.item_count") }}
                         </p>
                     </div>
                 </div>

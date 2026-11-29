@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
+
+const { t } = useTranslation()
 /**
  * 通用筛选卡片（魔灵 / 传送点 / 资源共用）。
  * - 标题行整行可点击折叠（含标题文字与折叠箭头），点击 → toggle-collapse
@@ -41,7 +44,7 @@ const emit = defineEmits<{
                 :class="allActive
                     ? 'border-primary/60 bg-primary/10 text-primary hover:border-primary/60'
                     : 'border-transparent text-base-content/50 hover:border-primary/40 hover:text-primary'"
-                :title="allActive ? $t('map-tool.filter_unselect_all') : $t('map-tool.filter_select_all')"
+                :title="allActive ? t('map-tool.filter_unselect_all') : t('map-tool.filter_select_all')"
                 @click.stop="emit('toggle-all')"
             >
                 <Icon icon="ri:list-check-2" class="size-3.5" />
@@ -50,7 +53,7 @@ const emit = defineEmits<{
                 v-if="visible !== undefined"
                 type="button"
                 class="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-transparent text-base-content/50 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
-                :title="visible ? $t('map-tool.filter_visible') : $t('map-tool.filter_hidden')"
+                :title="visible ? t('map-tool.filter_visible') : t('map-tool.filter_hidden')"
                 @click.stop="emit('toggle-visibility')"
             >
                 <Icon :icon="visible ? 'ri:eye-line' : 'ri:eye-off-line'" class="size-3.5" />

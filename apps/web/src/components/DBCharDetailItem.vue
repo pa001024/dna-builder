@@ -719,22 +719,22 @@ onBeforeUnmount(() => {
                             :to="`/db/char/${char.id}`"
                             class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary sm:text-2xl"
                         >
-                            {{ $t(char.名称) }}
+                            {{ t(char.名称) }}
                         </SRouterLink>
                         <CopyID :id="char.id" />
                         <span class="ml-auto inline-flex"><AddToLevelUpButton kind="char" :id="char.id" /></span>
                     </div>
-                    <p v-if="char.别名" class="mt-1.5 text-sm text-base-content/55">{{ $t(char.别名) }}</p>
+                    <p v-if="char.别名" class="mt-1.5 text-sm text-base-content/55">{{ t(char.别名) }}</p>
 
                     <!-- 元信息行：元素 / 阵营 / 版本 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span class="inline-flex items-center gap-1.5">
-                            <img class="h-5 w-2.5 object-cover" :src="LeveledChar.elementUrl(char.属性)" :alt="$t(`${char.属性}属性`)" />
-                            {{ $t(`${char.属性}属性`) }}
+                            <img class="h-5 w-2.5 object-cover" :src="LeveledChar.elementUrl(char.属性)" :alt="t(`${char.属性}属性`)" />
+                            {{ t(`${char.属性}属性`) }}
                         </span>
                         <template v-if="char.阵营">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                            <span>{{ $t(char.阵营) }}</span>
+                            <span>{{ t(char.阵营) }}</span>
                         </template>
                         <template v-if="char.版本">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
@@ -743,18 +743,18 @@ onBeforeUnmount(() => {
                     </div>
                     <!-- 档案行：精通 / 出生地 / 势力 / 生日 -->
                     <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-base-content/50">
-                        <span>{{ char.精通.map(m => $t(m)).join("、") }}</span>
+                        <span>{{ char.精通.map(m => t(m)).join("、") }}</span>
                         <template v-if="char.出生地">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                            <span>{{ $t("出生地") }}：{{ $t(char.出生地) }}</span>
+                            <span>{{ t("出生地") }}：{{ t(char.出生地) }}</span>
                         </template>
                         <template v-if="char.势力">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                            <span>{{ $t("势力") }}：{{ $t(char.势力) }}</span>
+                            <span>{{ t("势力") }}：{{ t(char.势力) }}</span>
                         </template>
                         <template v-if="char.生日">
                             <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                            <span>{{ $t("生日") }}：{{ char.生日 }}</span>
+                            <span>{{ t("生日") }}：{{ char.生日 }}</span>
                         </template>
                     </div>
                 </div>
@@ -763,20 +763,20 @@ onBeforeUnmount(() => {
 
         <!-- 等级调整 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="LEVEL" :title="$t('等级调整')" />
+            <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')" />
             <LevelSlider v-model="currentLevel" />
         </section>
 
         <!-- 基础属性 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="$t('char-build.base_attr')" />
+            <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('char-build.base_attr')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div
                     v-for="attr in baseAttributes"
                     :key="attr.name"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t(attr.name) }}</span>
+                    <span class="text-xs text-base-content/60">{{ t(attr.name) }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ attr.value }}</span>
                 </div>
             </div>
@@ -784,14 +784,14 @@ onBeforeUnmount(() => {
 
         <!-- 加成属性 -->
         <section v-if="bonusAttributes.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="BONUS" :title="$t('char-build.bonus_attr')" />
+            <SectionHeader no-animate compact kicker="BONUS" :title="t('char-build.bonus_attr')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div
                     v-for="attr in bonusAttributes"
                     :key="attr.name"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t(attr.name) }}</span>
+                    <span class="text-xs text-base-content/60">{{ t(attr.name) }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
                         formatProp(attr.name, attr.value)
                     }}</span>
@@ -808,7 +808,7 @@ onBeforeUnmount(() => {
             v-if="char.第七溯源消耗 && char.第七溯源消耗.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="UNLOCK" :title="$t('溯源突破')" />
+            <SectionHeader no-animate compact kicker="UNLOCK" :title="t('溯源突破')" />
             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
                 <ResourceCostItem
                     v-for="cost in char.第七溯源消耗"
@@ -821,7 +821,7 @@ onBeforeUnmount(() => {
 
         <!-- 特质（派遣标签）：图标按标签分组着色，未达突破阶段的等级整体变暗并标注解锁条件 -->
         <section v-if="charTraits.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="TRAITS" :title="$t('特质')" />
+            <SectionHeader no-animate compact kicker="TRAITS" :title="t('特质')" />
             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
                 <div
                     v-for="trait in charTraits"
@@ -852,7 +852,7 @@ onBeforeUnmount(() => {
                                 :to="getTraitDetailPath(trait.名称)"
                                 class="truncate text-sm font-semibold transition-colors duration-150 hover:text-primary"
                             >
-                                {{ $t(trait.名称) }}
+                                {{ t(trait.名称) }}
                             </SRouterLink>
                             <span
                                 class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875em] font-semibold text-primary"
@@ -860,7 +860,7 @@ onBeforeUnmount(() => {
                                 Lv.{{ trait.等级 }}
                             </span>
                         </div>
-                        <div class="mt-1 text-sm leading-relaxed text-base-content/85">{{ $t(trait.描述) }}</div>
+                        <div class="mt-1 text-sm leading-relaxed text-base-content/85">{{ t(trait.描述) }}</div>
                         <div class="mt-1.5 flex flex-wrap items-center gap-1">
                             <span
                                 v-for="level in trait.levels"
@@ -886,13 +886,13 @@ onBeforeUnmount(() => {
             v-if="exclusiveWeapon && leveledExclusiveWeapon"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="SIGNATURE" :title="$t('common.signature_weapon')">
+            <SectionHeader no-animate compact kicker="SIGNATURE" :title="t('common.signature_weapon')">
                 <template #trailing>
                     <SRouterLink
                         :to="`/db/weapon/${exclusiveWeapon.id}`"
                         class="group inline-flex items-center gap-1 text-xs text-base-content/50 transition-colors duration-150 hover:text-primary"
                     >
-                        {{ $t("查看详情") }}
+                        {{ t("查看详情") }}
                         <Icon
                             icon="ri:arrow-right-up-line"
                             class="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
@@ -913,12 +913,12 @@ onBeforeUnmount(() => {
                         :to="`/db/weapon/${exclusiveWeapon.id}`"
                         class="block truncate text-sm font-semibold transition-colors duration-150 hover:text-primary"
                     >
-                        {{ $t(exclusiveWeapon.名称) }}
+                        {{ t(exclusiveWeapon.名称) }}
                     </SRouterLink>
                     <div class="mt-1 truncate text-[0.625em] text-base-content/45">
-                        {{ exclusiveWeapon.类型.map(type => $t(type)).join(" / ") }}
+                        {{ exclusiveWeapon.类型.map(type => t(type)).join(" / ") }}
                         ·
-                        {{ $t(exclusiveWeapon.伤害类型) }}
+                        {{ t(exclusiveWeapon.伤害类型) }}
                     </div>
                 </div>
             </div>
@@ -930,14 +930,14 @@ onBeforeUnmount(() => {
                     :key="attr.name"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
-                    <span class="text-xs text-base-content/60">{{ $t(attr.name) }}</span>
+                    <span class="text-xs text-base-content/60">{{ t(attr.name) }}</span>
                     <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ attr.value }}</span>
                 </div>
             </div>
 
             <!-- 熔炼效果 -->
             <div v-if="exclusiveWeapon.熔炼" class="mt-2.5">
-                <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("属性") }}</div>
+                <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ t("属性") }}</div>
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-relaxed text-base-content/85">
                     {{ gpt(exclusiveWeapon.熔炼, 5, { stripFirstSentence: true }) }}
                 </div>
@@ -949,7 +949,7 @@ onBeforeUnmount(() => {
             v-if="char.同律武器 && char.同律武器.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="CO-LAW" :title="$t('同律武器')" />
+            <SectionHeader no-animate compact kicker="CO-LAW" :title="t('同律武器')" />
             <div class="space-y-3">
                 <div
                     v-for="leveledWeapon in leveledWeapons"
@@ -970,10 +970,10 @@ onBeforeUnmount(() => {
                             />
                         </div>
                         <div class="min-w-0">
-                            <div class="truncate text-sm font-semibold">{{ $t(leveledWeapon.名称) }}</div>
+                            <div class="truncate text-sm font-semibold">{{ t(leveledWeapon.名称) }}</div>
                             <div class="mt-1 truncate text-[0.625em] text-base-content/45">
                                 {{
-                                    leveledWeapon._originalWeaponData.类型.map(type => $t(type === "同律" ? "同律武器" : type)).join(" / ")
+                                    leveledWeapon._originalWeaponData.类型.map(type => t(type === "同律" ? "同律武器" : type)).join(" / ")
                                 }}
                             </div>
                         </div>
@@ -984,7 +984,7 @@ onBeforeUnmount(() => {
                         v-if="leveledWeapon.inherit"
                         class="mt-2.5 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm text-base-content/85"
                     >
-                        {{ $t(getSkillWeaponInheritDescription(leveledWeapon)) }}
+                        {{ t(getSkillWeaponInheritDescription(leveledWeapon)) }}
                     </div>
                     <template v-else>
                         <div class="mt-2.5 grid grid-cols-2 gap-1.5 md:grid-cols-4">
@@ -993,7 +993,7 @@ onBeforeUnmount(() => {
                                 :key="attr.name"
                                 class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
-                                <span class="text-xs text-base-content/60">{{ $t(attr.name) }}</span>
+                                <span class="text-xs text-base-content/60">{{ t(attr.name) }}</span>
                                 <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ attr.value }}</span>
                             </div>
                         </div>
@@ -1008,20 +1008,20 @@ onBeforeUnmount(() => {
         <section
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
             data-scroll-section="extra"
-            :data-scroll-title="`${$t('皮肤')} / ${$t('档案')} / ${$t('语音')}`"
+            :data-scroll-title="`${t('皮肤')} / ${t('档案')} / ${t('语音')}`"
         >
             <AniTabs
                 v-model="activeBottomTab"
                 :tabs="[
-                    { label: $t('皮肤'), value: 'skin' },
-                    { label: $t('档案'), value: 'profile' },
-                    { label: $t('语音'), value: 'voice' },
-                    ...(charFragmentResource ? [{ label: $t('获取方式'), value: 'source' }] : []),
+                    { label: t('皮肤'), value: 'skin' },
+                    { label: t('档案'), value: 'profile' },
+                    { label: t('语音'), value: 'voice' },
+                    ...(charFragmentResource ? [{ label: t('获取方式'), value: 'source' }] : []),
                 ]"
             />
 
             <div v-if="activeBottomTab === 'profile'" class="mt-2 space-y-2">
-                <div v-if="charExtList.length === 0" class="text-sm text-base-content/60">{{ $t("char-detail.profile_empty") }}</div>
+                <div v-if="charExtList.length === 0" class="text-sm text-base-content/60">{{ t("char-detail.profile_empty") }}</div>
                 <div
                     v-for="item in charExtList"
                     :key="item.id"
@@ -1036,7 +1036,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-else-if="activeBottomTab === 'skin'" class="mt-2 space-y-2">
-                <div v-if="charSkinList.length === 0" class="text-sm text-base-content/60">{{ $t("char-detail.skin_empty") }}</div>
+                <div v-if="charSkinList.length === 0" class="text-sm text-base-content/60">{{ t("char-detail.skin_empty") }}</div>
                 <div v-else class="space-y-2">
                     <div
                         v-for="skin in charSkinList"
@@ -1053,26 +1053,26 @@ onBeforeUnmount(() => {
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
-                                        <div class="text-sm font-medium">{{ $t(skin.name) }}</div>
+                                        <div class="text-sm font-medium">{{ t(skin.name) }}</div>
                                         <div class="mt-1 text-[0.625em] text-base-content/45">
-                                            {{ skin.release ? `v${skin.release}` : $t("char-detail.skin_no_version") }}
+                                            {{ skin.release ? `v${skin.release}` : t("char-detail.skin_no_version") }}
                                         </div>
                                     </div>
                                 </div>
-                                <div class="mt-2 text-sm leading-relaxed whitespace-pre-line text-base-content/85">{{ $t(skin.desc) }}</div>
+                                <div class="mt-2 text-sm leading-relaxed whitespace-pre-line text-base-content/85">{{ t(skin.desc) }}</div>
                             </div>
                         </div>
 
                         <div v-if="skin.bust" class="space-y-2">
-                            <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-detail.skin_bust") }}</div>
+                            <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-detail.skin_bust") }}</div>
                             <ImagePreview :thumb-url="`/imgs/bust/${skin.bust}.webp`" :full-url="buildBustUrl(skin.bust)" />
                         </div>
 
                         <div v-if="skin.defaultItem && Object.keys(skin.defaultItem).length > 0" class="space-y-2">
-                            <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-detail.skin_default_rewards") }}</div>
+                            <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-detail.skin_default_rewards") }}</div>
                             <div class="space-y-2">
                                 <div v-for="groupName in Object.keys(skin.defaultItem)" :key="`${skin.id}-${groupName}`" class="space-y-1">
-                                    <div class="text-xs text-base-content/55">{{ $t(getRewardTypeText(groupName)) }}</div>
+                                    <div class="text-xs text-base-content/55">{{ t(getRewardTypeText(groupName)) }}</div>
                                     <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
                                         <ResourceCostItem
                                             v-for="entry in skinDefaultCostItems.filter(
@@ -1088,7 +1088,7 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div v-if="skin.upgrade && skin.upgrade.length > 0" class="space-y-2">
-                            <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ $t("char-detail.skin_upgrade_cost") }}</div>
+                            <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-detail.skin_upgrade_cost") }}</div>
                             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
                                 <div
                                     v-for="entry in skinUpgradeCostItems.filter(entry => entry.skinId === skin.id)"
@@ -1125,8 +1125,8 @@ onBeforeUnmount(() => {
                         <div class="mt-0.5 text-[0.6875em] text-base-content/50">CV: {{ getCvNameByLocale(option.key) }}</div>
                     </button>
                 </div>
-                <div v-if="charVoiceList.length === 0" class="text-sm text-base-content/60">{{ $t("char-detail.voice_empty") }}</div>
-                <div v-else-if="!char.icon" class="text-sm text-warning">{{ $t("char-detail.voice_no_icon") }}</div>
+                <div v-if="charVoiceList.length === 0" class="text-sm text-base-content/60">{{ t("char-detail.voice_empty") }}</div>
+                <div v-else-if="!char.icon" class="text-sm text-warning">{{ t("char-detail.voice_no_icon") }}</div>
                 <div v-else class="space-y-2">
                     <div
                         v-for="entry in charVoiceList"
@@ -1155,13 +1155,13 @@ onBeforeUnmount(() => {
                                     :to="`/db/char/${entry.companio.id}`"
                                     class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-content/3 px-1.5 py-1 text-[0.6875em] transition-colors duration-150 hover:border-primary/50 hover:bg-primary/5"
                                 >
-                                    <span class="shrink-0 text-base-content/45">{{ $t("char-detail.companio_char") }}</span>
+                                    <span class="shrink-0 text-base-content/45">{{ t("char-detail.companio_char") }}</span>
                                     <img
                                         :src="LeveledChar.url(entry.companio.icon)"
                                         :alt="entry.companio.名称"
                                         class="size-5 shrink-0 rounded-xs object-cover"
                                     />
-                                    <span class="truncate font-medium text-primary">{{ $t(entry.companio.名称) }}</span>
+                                    <span class="truncate font-medium text-primary">{{ t(entry.companio.名称) }}</span>
                                     <Icon icon="ri:arrow-right-up-line" class="h-3 w-3 shrink-0 text-base-content/40" />
                                 </SRouterLink>
                                 <div
@@ -1169,7 +1169,7 @@ onBeforeUnmount(() => {
                                     class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-content/3 px-1.5 py-1 text-[0.6875em] transition-colors duration-150 hover:border-primary/50 hover:bg-primary/5"
                                 >
                                     <span class="text-base-content/45">{{
-                                        $t("char-detail.companio_char_absent", { name: $t("char-detail.companio_char") })
+                                        t("char-detail.companio_char_absent", { name: t("char-detail.companio_char") })
                                     }}</span>
                                 </div>
                             </div>

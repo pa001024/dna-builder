@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { DNAAPI } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { tauriFetch } from "@/api/app"
+
+const { t } = useTranslation()
 
 interface LoginToast {
     id: number
@@ -276,7 +279,7 @@ interface Captcha4Instance {
                     <div class="size-14 shrink-0 overflow-hidden rounded-xs bg-primary/15">
                         <img
                             src="https://herobox-img.yingxiong.com/h5/img/logo_1.png"
-                            :alt="$t('dna-login.logo_alt')"
+                            :alt="t('dna-login.logo_alt')"
                             class="h-full w-full object-cover"
                         />
                     </div>
@@ -285,7 +288,7 @@ interface Captcha4Instance {
                             <span class="h-px w-6 bg-primary" aria-hidden="true" />
                             Account Login
                         </p>
-                        <h1 class="text-xl font-bold leading-none tracking-tight text-base-content">{{ $t("dna-login.title") }}</h1>
+                        <h1 class="text-xl font-bold leading-none tracking-tight text-base-content">{{ t("dna-login.title") }}</h1>
                     </div>
                 </div>
             </header>
@@ -295,22 +298,22 @@ interface Captcha4Instance {
                 <!-- 服务器选择 -->
                 <div>
                     <label for="server" class="mb-1.5 block text-[0.6875em] tracking-wide text-base-content/55">{{
-                        $t("dna-login.server")
+                        t("dna-login.server")
                     }}</label>
                     <Select
                         id="server"
                         v-model="server"
                         class="w-full cursor-pointer rounded-xs border border-base-content/15 bg-base-content/3 px-2.5 py-2 text-sm text-base-content/85 outline-none transition-colors duration-150 focus:border-primary"
                     >
-                        <SelectItem value="cn">{{ $t("dna-login.server_cn") }}</SelectItem>
-                        <SelectItem value="global">{{ $t("dna-login.server_intl") }}</SelectItem>
+                        <SelectItem value="cn">{{ t("dna-login.server_cn") }}</SelectItem>
+                        <SelectItem value="global">{{ t("dna-login.server_intl") }}</SelectItem>
                     </Select>
                 </div>
 
                 <!-- 邮箱输入 -->
                 <div v-if="server !== 'cn'">
                     <label for="email" class="mb-1.5 block text-[0.6875em] tracking-wide text-base-content/55">{{
-                        $t("dna-login.email")
+                        t("dna-login.email")
                     }}</label>
                     <input
                         id="email"
@@ -318,7 +321,7 @@ interface Captcha4Instance {
                         type="email"
                         name="email"
                         required
-                        :placeholder="$t('dna-login.email_placeholder')"
+                        :placeholder="t('dna-login.email_placeholder')"
                         class="w-full rounded-xs border border-base-content/15 bg-base-content/3 px-2.5 py-2 text-sm text-base-content/85 outline-none transition-colors duration-150 placeholder:text-base-content/35 focus:border-primary"
                     />
                 </div>
@@ -326,7 +329,7 @@ interface Captcha4Instance {
                 <!-- 手机号输入 -->
                 <div v-if="server === 'cn'">
                     <label for="phone" class="mb-1.5 block text-[0.6875em] tracking-wide text-base-content/55">{{
-                        $t("dna-login.phone")
+                        t("dna-login.phone")
                     }}</label>
                     <input
                         id="phone"
@@ -335,21 +338,21 @@ interface Captcha4Instance {
                         name="phone"
                         required
                         pattern="[0-9]{11}"
-                        :placeholder="$t('dna-login.phone_placeholder')"
+                        :placeholder="t('dna-login.phone_placeholder')"
                         class="w-full rounded-xs border border-base-content/15 bg-base-content/3 px-2.5 py-2 text-sm text-base-content/85 outline-none transition-colors duration-150 placeholder:text-base-content/35 focus:border-primary"
                     />
                 </div>
 
                 <!-- 验证码输入和获取按钮 -->
                 <div>
-                    <label for="code" class="mb-1.5 block text-[0.6875em] tracking-wide text-base-content/55">{{ $t("dna-login.code") }}</label>
+                    <label for="code" class="mb-1.5 block text-[0.6875em] tracking-wide text-base-content/55">{{ t("dna-login.code") }}</label>
                     <div class="flex gap-2">
                         <input
                             id="code"
                             v-model="code"
                             type="text"
                             required
-                            :placeholder="$t('dna-login.code_placeholder')"
+                            :placeholder="t('dna-login.code_placeholder')"
                             class="min-w-0 flex-1 rounded-xs border border-base-content/15 bg-base-content/3 px-2.5 py-2 text-sm text-base-content/85 outline-none transition-colors duration-150 placeholder:text-base-content/35 focus:border-primary"
                         />
                         <button
@@ -368,11 +371,11 @@ interface Captcha4Instance {
                     :disabled="!canLogin"
                     @click="login"
                 >
-                    {{ $t("dna-login.login") }}
+                    {{ t("dna-login.login") }}
                 </button>
 
                 <!-- 辅助信息 -->
-                <p class="text-center text-xs text-base-content/50">{{ $t("dna-login.privacy_note") }}</p>
+                <p class="text-center text-xs text-base-content/50">{{ t("dna-login.privacy_note") }}</p>
             </div>
         </div>
 

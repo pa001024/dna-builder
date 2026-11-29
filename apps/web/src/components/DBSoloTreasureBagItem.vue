@@ -1,6 +1,9 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { ExtractionTreasureBag } from "@/data/d/solotreasure.data"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     bag: ExtractionTreasureBag
@@ -142,11 +145,11 @@ function buildLayout(shape: number[][]): BagLayout {
         </div>
         <div class="grid grid-cols-2 gap-2 text-sm">
             <div class="flex items-center justify-between rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <span>{{ $t("common.price") }}</span>
+                <span>{{ t("common.price") }}</span>
                 <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ bag.price }}</span>
             </div>
             <div class="flex items-center justify-between rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <span>{{ $t("db-solo-treasure-bag.capacity") }}</span>
+                <span>{{ t("db-solo-treasure-bag.capacity") }}</span>
                 <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ +bag.desc }}</span>
             </div>
             <div class="text-xs text-base-content/70">形状: {{ bag.shape.map(shape => shape.join("x")).join(" / ") }}</div>

@@ -1,10 +1,13 @@
 <script lang="ts" setup>
 import type { DNAMapMatterCategorizeOption } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref } from "vue"
 import { useRoute } from "vue-router"
 import { getMapAPI } from "@/api/app"
 import { buildDBMapMarkers, type DBMap, type DBMapMarker, loadMapDetailWithCache } from "@/data/d/onlinemapcache.data"
 import { env } from "@/env"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 
@@ -100,7 +103,7 @@ onMounted(async () => {
         </template>
 
         <div v-else class="flex-1 flex items-center justify-center">
-            <div class="text-xs text-base-content/45">{{ $t("map-detail.notFound") }}</div>
+            <div class="text-xs text-base-content/45">{{ t("map-detail.notFound") }}</div>
         </div>
     </div>
 </template>

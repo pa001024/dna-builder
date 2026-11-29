@@ -90,7 +90,7 @@ const facts = computed(() => {
 
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="OVERVIEW" :title="$t('log-analysis.overview_title')">
+        <SectionHeader no-animate compact kicker="OVERVIEW" :title="t('log-analysis.overview_title')">
             <template #trailing>
                 <span class="truncate text-[0.6875em] text-base-content/50">{{ place }}</span>
             </template>
@@ -117,7 +117,7 @@ const facts = computed(() => {
                 <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold" :class="fact.tone">{{ fact.value }}</span>
             </div>
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <span class="min-w-0 truncate text-[0.6875em] text-base-content/50">{{ $t("log-analysis.party_title") }}</span>
+                <span class="min-w-0 truncate text-[0.6875em] text-base-content/50">{{ t("log-analysis.party_title") }}</span>
                 <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ session.party.length }}</span>
             </div>
         </div>
@@ -137,7 +137,7 @@ const facts = computed(() => {
                                 : 'border-base-content/15 bg-base-content/5 text-base-content/55'
                         "
                     >
-                        {{ slot.role === "main" ? $t("log-analysis.party_main") : $t("log-analysis.party_phantom") }}
+                        {{ slot.role === "main" ? t("log-analysis.party_main") : t("log-analysis.party_phantom") }}
                     </span>
                     <span class="min-w-0">
                         <span class="block truncate text-xs font-semibold">
@@ -145,14 +145,14 @@ const facts = computed(() => {
                             <span v-if="slot.en" class="ml-1 text-[0.625em] font-normal text-base-content/45">{{ slot.en }}</span>
                         </span>
                         <span class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.625em] text-base-content/45">
-                            <span v-if="slot.eid != null && Number.isFinite(slot.eid)" class="font-mono">{{ $t("log-analysis.party_eid", { eid: slot.eid }) }}</span>
+                            <span v-if="slot.eid != null && Number.isFinite(slot.eid)" class="font-mono">{{ t("log-analysis.party_eid", { eid: slot.eid }) }}</span>
                             <CopyID v-if="slot.charId != null" :id="slot.charId" />
-                            <span v-if="slot.casts != null && Number.isFinite(slot.casts)">{{ $t("log-analysis.party_casts", { count: slot.casts }) }}</span>
+                            <span v-if="slot.casts != null && Number.isFinite(slot.casts)">{{ t("log-analysis.party_casts", { count: slot.casts }) }}</span>
                         </span>
                     </span>
                 </div>
             </div>
-            <p v-else class="text-xs text-base-content/45">{{ $t("log-analysis.party_empty") }}</p>
+            <p v-else class="text-xs text-base-content/45">{{ t("log-analysis.party_empty") }}</p>
         </div>
     </section>
 </template>

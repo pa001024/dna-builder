@@ -1010,11 +1010,11 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         class="inline-flex shrink-0 cursor-pointer items-center gap-1 text-[0.6875em] text-base-content/45 transition-colors duration-200 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                        :title="$t('dbAgent.ui.backToDatabase')"
+                        :title="t('dbAgent.ui.backToDatabase')"
                         @click="handleExitChat"
                     >
                         <Icon icon="ri:arrow-left-line" class="h-3.5 w-3.5" />
-                        {{ $t("dbAgent.ui.database") }}
+                        {{ t("dbAgent.ui.database") }}
                     </button>
                 </div>
 
@@ -1027,8 +1027,8 @@ onBeforeUnmount(() => {
                             :rag-locked="isRagToggleLocked"
                             :busy="chatBusy"
                             :placeholder="chatPlaceholder"
-                            :hint="$t('dbAgent.ui.chatHint')"
-                            :submit-label="$t('dbAgent.ui.chatSubmit')"
+                            :hint="t('dbAgent.ui.chatHint')"
+                            :submit-label="t('dbAgent.ui.chatSubmit')"
                             :context-usage="chatContextUsage"
                             :compacting="chatCompacting"
                             :can-compact="chatHasMessages && !chatBusy"
@@ -1090,17 +1090,17 @@ onBeforeUnmount(() => {
 
                                     <!-- 超长输入：说明跳过的是模糊检索，直接发送仍可交给 Agent -->
                                     <p v-else-if="isKeywordTooLong" class="px-1 py-4 text-sm text-base-content/55">
-                                        {{ $t("view.searchKeywordTooLong", { max: SEARCH_KEYWORD_MAX_LENGTH }) }}
-                                        <span class="mt-1.5 block text-xs text-base-content/40">{{ $t("dbAgent.ui.browseHint") }}</span>
+                                        {{ t("view.searchKeywordTooLong", { max: SEARCH_KEYWORD_MAX_LENGTH }) }}
+                                        <span class="mt-1.5 block text-xs text-base-content/40">{{ t("dbAgent.ui.browseHint") }}</span>
                                     </p>
 
                                     <p v-else class="px-1 py-4 text-sm text-base-content/55">
-                                        {{ $t("view.noResultEntries") }}
-                                        <span class="mt-1.5 block text-xs text-base-content/40">{{ $t("dbAgent.ui.browseHint") }}</span>
+                                        {{ t("view.noResultEntries") }}
+                                        <span class="mt-1.5 block text-xs text-base-content/40">{{ t("dbAgent.ui.browseHint") }}</span>
                                     </p>
 
                                     <p v-if="hiddenResultCount" class="db-ask-more">
-                                        {{ $t("dbAgent.ui.browseMoreResults", { count: hiddenResultCount }) }}
+                                        {{ t("dbAgent.ui.browseMoreResults", { count: hiddenResultCount }) }}
                                     </p>
                                 </div>
                             </div>
@@ -1136,7 +1136,7 @@ onBeforeUnmount(() => {
 
                                 <ul class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2">
                                     <li v-for="item in moduleCards" :key="item.path">
-                                        <Tooltip :tooltip="$t(item.desc)" side="top">
+                                        <Tooltip :tooltip="t(item.desc)" side="top">
                                             <button
                                                 type="button"
                                                 class="group flex w-full cursor-pointer items-center gap-2.5 border border-base-content/12 backdrop-blur-xs px-3 py-2.5 text-left text-sm text-base-content/80 transition-all duration-200 hover:-translate-y-px hover:border-primary/50 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.98]"
@@ -1146,7 +1146,7 @@ onBeforeUnmount(() => {
                                                     :icon="item.icon"
                                                     class="h-4.5 w-4.5 shrink-0 text-base-content/45 transition-colors duration-200 group-hover:text-primary"
                                                 />
-                                                <span class="min-w-0 flex-1 truncate">{{ $t(item.name) }}</span>
+                                                <span class="min-w-0 flex-1 truncate">{{ t(item.name) }}</span>
                                                 <Icon
                                                     icon="ri:arrow-right-line"
                                                     class="h-3.5 w-3.5 shrink-0 -translate-x-1 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100"
@@ -1158,7 +1158,7 @@ onBeforeUnmount(() => {
 
                                 <!-- 过滤后没有命中任何模块时给出提示 -->
                                 <p v-if="!moduleCards.length" class="px-1 py-4 text-sm text-base-content/55">
-                                    {{ $t("view.noResultEntries") }}
+                                    {{ t("view.noResultEntries") }}
                                 </p>
                             </div>
                         </div>
@@ -1173,9 +1173,9 @@ onBeforeUnmount(() => {
                             v-model:rag-enabled="ragEnabled"
                             :rag-locked="isRagToggleLocked"
                             :busy="chatBusy"
-                            :placeholder="$t('dbAgent.ui.browsePlaceholder')"
-                            :hint="$t('dbAgent.ui.browseHint')"
-                            :submit-label="$t('dbAgent.ui.browseSubmit')"
+                            :placeholder="t('dbAgent.ui.browsePlaceholder')"
+                            :hint="t('dbAgent.ui.browseHint')"
+                            :submit-label="t('dbAgent.ui.browseSubmit')"
                             :context-usage="chatContextUsage"
                             :compacting="chatCompacting"
                             :can-compact="chatHasMessages && !chatBusy"

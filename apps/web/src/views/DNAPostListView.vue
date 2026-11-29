@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { useInfiniteScroll } from "@vueuse/core"
 import { DNAAPI, DNAPostListBean } from "dna-api"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { useSettingStore } from "@/store/setting"
 import { useUIStore } from "@/store/ui"
 import { initEmojiDict } from "@/utils/emoji"
+
+const { t } = useTranslation()
 
 const setting = useSettingStore()
 const ui = useUIStore()
@@ -105,7 +108,7 @@ async function loadPosts(page = 1) {
                 <Icon icon="ri:arrow-left-line" class="size-4" />
             </button>
             <h1 class="min-w-0 flex-1 truncate text-sm font-semibold text-base-content">
-                {{ $t("dna-post-list.community_posts") }}
+                {{ t("dna-post-list.community_posts") }}
             </h1>
             <span class="shrink-0 font-orbitron text-sm font-semibold text-primary tabular-nums">{{ postList.length }}</span>
         </div>
@@ -119,13 +122,13 @@ async function loadPosts(page = 1) {
 
                 <div v-else class="flex items-center justify-center py-20">
                     <div class="text-center">
-                        <p class="mb-4 text-sm text-base-content/60">{{ $t("dna-post-list.no_posts") }}</p>
+                        <p class="mb-4 text-sm text-base-content/60">{{ t("dna-post-list.no_posts") }}</p>
                         <button
                             type="button"
                             class="cursor-pointer rounded-xs border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
                             @click="resetAndLoadPosts()"
                         >
-                            {{ $t("common.refresh") }}
+                            {{ t("common.refresh") }}
                         </button>
                     </div>
                 </div>

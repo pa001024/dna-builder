@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { execScript } from "@/api/app"
 import RaceLotterySimulator from "@/components/RaceLotterySimulator.vue"
@@ -11,6 +11,8 @@ import { useUIStore } from "@/store/ui"
 import { useUserStore } from "@/store/user"
 import { mergeRaceLotteryBuffIds, parseRaceLotteryOcr, type RaceLotteryBuffIds, type RaceLotteryOcrBuff } from "@/utils/race-lottery-ocr"
 import { computeRaceEventDay, estimateTopNRates, RACE_TOP_N } from "@/utils/race-lottery-sim"
+
+const { t } = useTranslation()
 
 type RaceLotteryEntry = {
     playerId: number
@@ -702,19 +704,19 @@ onMounted(async () => {
                 >
                     <div class="min-w-0">
                         <div class="flex items-baseline gap-3">
-                            <h1 class="truncate text-xl font-bold sm:text-2xl">{{ $t("race-lottery.title") }}</h1>
+                            <h1 class="truncate text-xl font-bold sm:text-2xl">{{ t("race-lottery.title") }}</h1>
                         </div>
                         <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-base-content/60">
-                            <span>{{ $t("race-lottery.player_count", { count: raceLotteryData.players.length }) }}</span>
+                            <span>{{ t("race-lottery.player_count", { count: raceLotteryData.players.length }) }}</span>
                             <span>{{
-                                $t("race-lottery.covered_count", { covered: coveredPlayerCount, total: raceLotteryData.players.length })
+                                t("race-lottery.covered_count", { covered: coveredPlayerCount, total: raceLotteryData.players.length })
                             }}</span>
-                            <span>{{ $t("race-lottery.community_count", { count: communitySubmissionCount }) }}</span>
+                            <span>{{ t("race-lottery.community_count", { count: communitySubmissionCount }) }}</span>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-end gap-3">
                         <label class="form-control w-full sm:w-auto sm:min-w-40">
-                            <span class="label-text mb-1 text-xs">{{ $t("race-lottery.server") }}</span>
+                            <span class="label-text mb-1 text-xs">{{ t("race-lottery.server") }}</span>
                             <Select
                                 v-model="selectedServer"
                                 class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -723,7 +725,7 @@ onMounted(async () => {
                             </Select>
                         </label>
                         <label class="form-control w-full sm:w-auto sm:min-w-44">
-                            <span class="label-text mb-1 text-xs">{{ $t("race-lottery.race_date") }}</span>
+                            <span class="label-text mb-1 text-xs">{{ t("race-lottery.race_date") }}</span>
                             <input
                                 v-model="selectedDate"
                                 type="date"
@@ -733,17 +735,17 @@ onMounted(async () => {
                         <button
                             class="btn btn-primary btn-sm"
                             type="button"
-                            :title="$t('race-lottery.simulate_one_race')"
+                            :title="t('race-lottery.simulate_one_race')"
                             @click="openSimulator"
                         >
                             <Icon icon="ri:play-fill" />
-                            {{ $t("race-lottery.simulate") }}
+                            {{ t("race-lottery.simulate") }}
                         </button>
                     </div>
                 </header>
 
                 <section class="rounded-xs border border-warning/40 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
-                    <SectionHeader no-animate compact kicker="TOP 6" :title="$t('race-lottery.expected_win_rank')">
+                    <SectionHeader no-animate compact kicker="TOP 6" :title="t('race-lottery.expected_win_rank')">
                         <template #trailing>
                             <div class="text-right">
                                 <p class="text-xs font-bold uppercase tracking-[0.16em] text-warning">Top 6</p>
@@ -759,7 +761,7 @@ onMounted(async () => {
                             </div>
                         </template>
                     </SectionHeader>
-                    <p class="mb-2 text-xs text-base-content/55">{{ $t("race-lottery.top6_probability_desc") }}</p>
+                    <p class="mb-2 text-xs text-base-content/55">{{ t("race-lottery.top6_probability_desc") }}</p>
                     <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                         <button
                             v-for="(item, index) in topWinRatePlayers"
@@ -788,7 +790,7 @@ onMounted(async () => {
                                     formatWinRate(item.winRate)
                                 }}</span>
                                 <span class="block text-[0.55rem] tabular-nums text-base-content/50">{{
-                                    $t("race-lottery.speed_short", { value: item.speed.toFixed(2) })
+                                    t("race-lottery.speed_short", { value: item.speed.toFixed(2) })
                                 }}</span>
                             </span>
                         </button>
@@ -802,36 +804,36 @@ onMounted(async () => {
                 <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,25rem)]">
                     <div class="min-w-0 space-y-4">
                         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-2 backdrop-blur-sm sm:p-3">
-                            <SectionHeader no-animate compact kicker="ROSTER" :title="$t('race-lottery.roster')">
+                            <SectionHeader no-animate compact kicker="ROSTER" :title="t('race-lottery.roster')">
                                 <template #trailing>
                                     <button
                                         class="btn btn-xs btn-ghost gap-1"
                                         :class="showTopWinRateHighlight ? '' : 'opacity-40'"
                                         type="button"
                                         :aria-pressed="showTopWinRateHighlight"
-                                        :aria-label="$t('race-lottery.toggle_top6_highlight')"
-                                        :title="$t('race-lottery.toggle_top6_highlight')"
+                                        :aria-label="t('race-lottery.toggle_top6_highlight')"
+                                        :title="t('race-lottery.toggle_top6_highlight')"
                                         @click="showTopWinRateHighlight = !showTopWinRateHighlight"
                                     >
                                         <span class="size-2 rounded-full bg-success" />
-                                        {{ $t("race-lottery.top6") }}
+                                        {{ t("race-lottery.top6") }}
                                     </button>
                                     <button
                                         class="btn btn-xs btn-ghost gap-1"
                                         :class="showOtherWinRateHighlight ? '' : 'opacity-40'"
                                         type="button"
                                         :aria-pressed="showOtherWinRateHighlight"
-                                        :aria-label="$t('race-lottery.toggle_other_highlight')"
-                                        :title="$t('race-lottery.toggle_other_highlight')"
+                                        :aria-label="t('race-lottery.toggle_other_highlight')"
+                                        :title="t('race-lottery.toggle_other_highlight')"
                                         @click="showOtherWinRateHighlight = !showOtherWinRateHighlight"
                                     >
                                         <span class="size-2 rounded-full bg-info" />
-                                        {{ $t("race-lottery.other_possible_winners") }}
+                                        {{ t("race-lottery.other_possible_winners") }}
                                     </button>
                                     <span v-if="loading" class="loading loading-spinner loading-sm text-primary" />
                                 </template>
                             </SectionHeader>
-                            <p class="mb-2 px-1 text-xs text-base-content/55">{{ $t("race-lottery.click_card_hint") }}</p>
+                            <p class="mb-2 px-1 text-xs text-base-content/55">{{ t("race-lottery.click_card_hint") }}</p>
 
                             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                                 <button
@@ -909,14 +911,14 @@ onMounted(async () => {
                         </section>
 
                         <section v-if="hasComputedWinRates" class="rounded-xs border border-base-content/10 bg-base-100/60 p-2 backdrop-blur-sm sm:p-3">
-                            <SectionHeader no-animate compact kicker="EXPECTED RETURN" :title="$t('race-lottery.expected_return')">
+                            <SectionHeader no-animate compact kicker="EXPECTED RETURN" :title="t('race-lottery.expected_return')">
                                 <template #trailing>
                                     <div class="text-2xl font-black tabular-nums text-primary">
                                         ×{{ formatRewardRate(expectedRewardRate) }}
                                     </div>
                                 </template>
                             </SectionHeader>
-                            <p class="mb-3 text-xs text-base-content/55">{{ $t("race-lottery.avg_odds_top6") }}</p>
+                            <p class="mb-3 text-xs text-base-content/55">{{ t("race-lottery.avg_odds_top6") }}</p>
                             <div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
                                 <div
                                     v-for="stat in topSixHitStats"
@@ -924,7 +926,7 @@ onMounted(async () => {
                                     class="rounded-xs border border-base-content/10 bg-base-content/3 px-1.5 py-2 text-center"
                                 >
                                     <div class="text-xs font-semibold text-base-content/70">
-                                        {{ $t("race-lottery.hit_count", { count: stat.hitCount }) }}
+                                        {{ t("race-lottery.hit_count", { count: stat.hitCount }) }}
                                     </div>
                                     <div class="mt-1 text-sm font-bold tabular-nums text-primary">
                                         {{ formatWinRate(stat.probability) }}
@@ -960,13 +962,13 @@ onMounted(async () => {
                                         <h2 class="truncate text-2xl font-bold sm:text-3xl">{{ selectedPlayer.name }}</h2>
                                         <div class="mt-1 flex items-center justify-center gap-3 text-sm text-base-content/60">
                                             <span class="inline-flex items-center gap-1">
-                                                <span>{{ $t("race-lottery.base_speed") }}</span>
+                                                <span>{{ t("race-lottery.base_speed") }}</span>
                                                 <span class="text-xl font-bold tabular-nums text-base-content">{{
                                                     getPlayerBaseSpeed(selectedPlayer.playerId).toFixed(2)
                                                 }}</span>
                                             </span>
                                             <span class="inline-flex items-center gap-1">
-                                                <span>{{ $t("race-lottery.expected_win_rate") }}</span>
+                                                <span>{{ t("race-lottery.expected_win_rate") }}</span>
                                                 <span class="text-xl font-bold tabular-nums text-warning">{{
                                                     formatWinRate(getPlayerWinRate(selectedPlayer.playerId))
                                                 }}</span>
@@ -1068,7 +1070,7 @@ onMounted(async () => {
                                 <div class="space-y-2">
                                     <div class="text-xs text-base-content/70">状态词条（3 个位置，可不选）</div>
                                     <label v-for="slot in 3" :key="slot" class="form-control">
-                                        <span class="label-text mb-1 text-xs">{{ $t("race-lottery.status_slot", { slot }) }}</span>
+                                        <span class="label-text mb-1 text-xs">{{ t("race-lottery.status_slot", { slot }) }}</span>
                                         <Select
                                             v-model="selectedBuffIds[slot - 1]"
                                             class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -1110,7 +1112,7 @@ onMounted(async () => {
                                 {{ selectedDate }} 的比赛结果，将作为次日基础速度
                                 <template v-if="finalSpeedsIsAuto"> · 自动计算（未手动记录）</template>
                                 <template v-else-if="finalSpeedsUpdatedBy">
-                                    · {{ $t("race-lottery.updated_by", { name: finalSpeedsUpdatedBy }) }}</template
+                                    · {{ t("race-lottery.updated_by", { name: finalSpeedsUpdatedBy }) }}</template
                                 >
                             </p>
                             <div v-if="adminSpeedEditing" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -1162,7 +1164,7 @@ onMounted(async () => {
                             <SectionHeader no-animate compact kicker="STAKES" title="每日最高投注" />
                             <div class="mt-3 grid grid-cols-2 gap-1.5 text-sm">
                                 <div v-for="item in raceLotteryData.maxStakes" :key="item.EventDay" class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                                    <span class="text-base-content/60">{{ $t("common.count_days", { day: item.EventDay }) }}</span>
+                                    <span class="text-base-content/60">{{ t("common.count_days", { day: item.EventDay }) }}</span>
                                     <span class="font-medium">{{ item.MaxStake.toLocaleString() }}</span>
                                 </div>
                             </div>

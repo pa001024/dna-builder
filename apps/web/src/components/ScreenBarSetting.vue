@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useScreenBar } from "@/composables/useScreenBar"
 import { useScreenBarContent } from "@/composables/useScreenBarContent"
@@ -35,6 +36,8 @@ import {
     type ScreenBarItemType,
 } from "@/utils/screen-bar"
 import { DARK_THEMES, LIGHT_THEMES } from "@/utils/themes"
+
+const { t } = useTranslation()
 
 /**
  * 屏幕信息条的设置编辑器。
@@ -274,9 +277,9 @@ function itemParams(item: ScreenBarItem) {
             <!-- 总开关 -->
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="label-text">
-                    {{ $t("screenBar.enable") }}
+                    {{ t("screenBar.enable") }}
                     <div v-if="error" class="mt-0.5 text-xs text-error">{{ error }}</div>
-                    <div v-if="!env.isApp" class="mt-0.5 text-xs text-warning">{{ $t("screenBar.appOnly") }}</div>
+                    <div v-if="!env.isApp" class="mt-0.5 text-xs text-warning">{{ t("screenBar.appOnly") }}</div>
                 </span>
                 <div class="flex shrink-0 items-center gap-2">
                     <span v-if="busy" class="loading loading-spinner loading-xs" />
@@ -292,7 +295,7 @@ function itemParams(item: ScreenBarItem) {
 
             <!-- 实时预览:预览容器挂上信息条独立主题,保证"预览所见即浮窗所得" -->
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ $t("screenBar.preview") }}</div>
+                <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ t("screenBar.preview") }}</div>
                 <div class="flex min-h-8 items-center overflow-hidden" :data-theme="config.theme || undefined">
                     <ScreenBarContent :items="previewItems" :opacity="config.opacity" :scale="config.scale" />
                 </div>
@@ -301,12 +304,12 @@ function itemParams(item: ScreenBarItem) {
             <!-- 条目列表 -->
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <div class="mb-1.5 flex items-center gap-2">
-                    <span class="text-[0.6875em] font-medium text-base-content/55">{{ $t("screenBar.items") }}</span>
+                    <span class="text-[0.6875em] font-medium text-base-content/55">{{ t("screenBar.items") }}</span>
                     <span class="text-[0.625em] text-base-content/40">{{ config.items.length }} / {{ SCREEN_BAR_MAX_ITEMS }}</span>
                 </div>
 
                 <div v-if="config.items.length === 0" class="py-2 text-center text-xs text-base-content/45">
-                    {{ $t("screenBar.empty") }}
+                    {{ t("screenBar.empty") }}
                 </div>
 
                 <div v-else class="flex flex-col gap-1.5">
@@ -320,14 +323,14 @@ function itemParams(item: ScreenBarItem) {
                             <span
                                 class="inline-flex h-5 items-center rounded-xs bg-secondary/15 px-1.5 text-[0.625em] font-semibold text-secondary"
                             >
-                                {{ $t(itemTypeKey(item.type)) }}
+                                {{ t(itemTypeKey(item.type)) }}
                             </span>
                             <div class="ml-auto flex items-center gap-0.5">
                                 <button
                                     type="button"
                                     class="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-xs text-base-content/50 transition-colors duration-150 hover:bg-base-content/10 hover:text-base-content disabled:pointer-events-none disabled:opacity-30"
                                     :disabled="config.items.indexOf(item) === 0"
-                                    :title="$t('screenBar.moveUp')"
+                                    :title="t('screenBar.moveUp')"
                                     @click="moveItem(item.id, -1)"
                                 >
                                     <Icon icon="ri:arrow-up-line" class="h-3.5 w-3.5" />
@@ -336,7 +339,7 @@ function itemParams(item: ScreenBarItem) {
                                     type="button"
                                     class="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-xs text-base-content/50 transition-colors duration-150 hover:bg-base-content/10 hover:text-base-content disabled:pointer-events-none disabled:opacity-30"
                                     :disabled="config.items.indexOf(item) === config.items.length - 1"
-                                    :title="$t('screenBar.moveDown')"
+                                    :title="t('screenBar.moveDown')"
                                     @click="moveItem(item.id, 1)"
                                 >
                                     <Icon icon="ri:arrow-down-line" class="h-3.5 w-3.5" />
@@ -344,7 +347,7 @@ function itemParams(item: ScreenBarItem) {
                                 <button
                                     type="button"
                                     class="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-xs text-base-content/50 transition-colors duration-150 hover:bg-error/10 hover:text-error"
-                                    :title="$t('screenBar.remove')"
+                                    :title="t('screenBar.remove')"
                                     @click="removeItem(item.id)"
                                 >
                                     <Icon icon="ri:close-line" class="h-3.5 w-3.5" />
@@ -383,7 +386,7 @@ function itemParams(item: ScreenBarItem) {
                                 :value="itemParams(item).title"
                                 type="text"
                                 class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                                :placeholder="$t('screenBar.countdownTitlePlaceholder')"
+                                :placeholder="t('screenBar.countdownTitlePlaceholder')"
                                 @input="setCountdown(item, { title: ($event.target as HTMLInputElement).value })"
                             />
                             <input
@@ -397,7 +400,7 @@ function itemParams(item: ScreenBarItem) {
                         <!-- 铸造完成提醒:两种取数方式,提醒来自「游戏信息」的铸造卡片,摘要来自同一份铸造队列 -->
                         <div v-else-if="item.type === 'forge'" class="mt-1.5 flex flex-col gap-1">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[0.625em] text-base-content/45">{{ $t("screenBar.forgeMode") }}</span>
+                                <span class="text-[0.625em] text-base-content/45">{{ t("screenBar.forgeMode") }}</span>
                                 <button
                                     v-for="mode in SCREEN_BAR_FORGE_MODES"
                                     :key="mode"
@@ -410,18 +413,18 @@ function itemParams(item: ScreenBarItem) {
                                     "
                                     @click="setForgeMode(item, mode)"
                                 >
-                                    {{ $t(forgeModeKey(mode)) }}
+                                    {{ t(forgeModeKey(mode)) }}
                                 </button>
                             </div>
                             <div class="text-[0.625em] leading-relaxed text-base-content/45">
-                                {{ $t(forgeModeHintKey(itemParams(item).forgeMode)) }}
+                                {{ t(forgeModeHintKey(itemParams(item).forgeMode)) }}
                             </div>
                         </div>
 
                         <!-- 狩月账本:指标 / 范围 / 来源 -->
                         <div v-else-if="item.type === 'afk'" class="mt-1.5 flex flex-col gap-1.5">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[0.625em] text-base-content/45">{{ $t("screenBar.afkMetric") }}</span>
+                                <span class="text-[0.625em] text-base-content/45">{{ t("screenBar.afkMetric") }}</span>
                                 <button
                                     v-for="metric in SCREEN_BAR_AFK_METRICS"
                                     :key="metric"
@@ -434,9 +437,9 @@ function itemParams(item: ScreenBarItem) {
                                     "
                                     @click="setAfk(item, { metric })"
                                 >
-                                    {{ $t(AFK_METRIC_KEYS[metric]) }}
+                                    {{ t(AFK_METRIC_KEYS[metric]) }}
                                 </button>
-                                <span class="ml-2 text-[0.625em] text-base-content/45">{{ $t("screenBar.afkPeriod") }}</span>
+                                <span class="ml-2 text-[0.625em] text-base-content/45">{{ t("screenBar.afkPeriod") }}</span>
                                 <button
                                     v-for="period in SCREEN_BAR_AFK_PERIODS"
                                     :key="period"
@@ -449,17 +452,17 @@ function itemParams(item: ScreenBarItem) {
                                     "
                                     @click="setAfk(item, { period })"
                                 >
-                                    {{ $t(AFK_PERIOD_KEYS[period]) }}
+                                    {{ t(AFK_PERIOD_KEYS[period]) }}
                                 </button>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[0.625em] text-base-content/45">{{ $t("screenBar.afkSource") }}</span>
+                                <span class="text-[0.625em] text-base-content/45">{{ t("screenBar.afkSource") }}</span>
                                 <Select
                                     :model-value="item.source || AFK_SOURCE_ALL"
                                     class="w-44 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     @update:model-value="setAfk(item, { source: $event === AFK_SOURCE_ALL ? '' : String($event) })"
                                 >
-                                    <SelectItem :value="AFK_SOURCE_ALL">{{ $t("screenBar.afkSourceAll") }}</SelectItem>
+                                    <SelectItem :value="AFK_SOURCE_ALL">{{ t("screenBar.afkSourceAll") }}</SelectItem>
                                     <SelectItem
                                         v-if="item.source && !afkDungeonOptions.some(dungeon => dungeon.id === item.source)"
                                         :value="item.source"
@@ -470,7 +473,7 @@ function itemParams(item: ScreenBarItem) {
                                         {{ dungeon.name }}
                                     </SelectItem>
                                 </Select>
-                                <span class="text-[0.625em] text-base-content/40">{{ $t("screenBar.afkSourceHint") }}</span>
+                                <span class="text-[0.625em] text-base-content/40">{{ t("screenBar.afkSourceHint") }}</span>
                             </div>
                         </div>
 
@@ -488,7 +491,7 @@ function itemParams(item: ScreenBarItem) {
                                         :checked="itemParams(item).types.includes(index)"
                                         @change="toggleMihanType(item, index, ($event.target as HTMLInputElement).checked)"
                                     />
-                                    {{ $t(type) }}
+                                    {{ t(type) }}
                                 </label>
                                 <label class="inline-flex cursor-pointer items-center gap-1.5 text-[0.6875em] text-base-content/75">
                                     <input
@@ -497,7 +500,7 @@ function itemParams(item: ScreenBarItem) {
                                         :checked="itemParams(item).onlyMatched"
                                         @change="setOnlyMatched(item, ($event.target as HTMLInputElement).checked)"
                                     />
-                                    {{ $t("screenBar.onlyMatched") }}
+                                    {{ t("screenBar.onlyMatched") }}
                                 </label>
                             </div>
 
@@ -514,7 +517,7 @@ function itemParams(item: ScreenBarItem) {
                                         :checked="itemParams(item).missions.includes(mission)"
                                         @change="toggleMihanMission(item, mission, ($event.target as HTMLInputElement).checked)"
                                     />
-                                    {{ $t(mission) }}
+                                    {{ t(mission) }}
                                 </label>
                             </div>
                         </div>
@@ -523,7 +526,7 @@ function itemParams(item: ScreenBarItem) {
 
                 <!-- 添加条目 -->
                 <div class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-base-content/10 pt-2">
-                    <span class="text-[0.625em] text-base-content/40">{{ $t("screenBar.add") }}</span>
+                    <span class="text-[0.625em] text-base-content/40">{{ t("screenBar.add") }}</span>
                     <button
                         v-for="type in SCREEN_BAR_ITEM_TYPES"
                         :key="type"
@@ -533,17 +536,17 @@ function itemParams(item: ScreenBarItem) {
                         @click="addItem(type)"
                     >
                         <Icon icon="ri:add-line" class="h-3 w-3" />
-                        {{ $t(itemTypeKey(type)) }}
+                        {{ t(itemTypeKey(type)) }}
                     </button>
                 </div>
             </div>
 
             <!-- 外观:数值统一用可拖拽数字框,滑块太短没法精调 -->
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ $t("screenBar.appearance") }}</div>
+                <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ t("screenBar.appearance") }}</div>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <div class="flex items-center gap-2 text-xs text-base-content/75">
-                        {{ $t("screenBar.opacity") }}
+                        {{ t("screenBar.opacity") }}
                         <DragNumberInput
                             v-model="setting.screenBar.opacity"
                             :min="SCREEN_BAR_MIN_OPACITY"
@@ -551,11 +554,11 @@ function itemParams(item: ScreenBarItem) {
                             :step="0.02"
                             :drag-step="0.005"
                             :precision="2"
-                            :aria-label="$t('screenBar.opacity')"
+                            :aria-label="t('screenBar.opacity')"
                         />
                     </div>
                     <div class="flex items-center gap-2 text-xs text-base-content/75">
-                        {{ $t("screenBar.scale") }}
+                        {{ t("screenBar.scale") }}
                         <DragNumberInput
                             v-model="setting.screenBar.scale"
                             :min="SCREEN_BAR_MIN_SCALE"
@@ -564,12 +567,12 @@ function itemParams(item: ScreenBarItem) {
                             :drag-step="0.01"
                             :precision="2"
                             suffix="×"
-                            :aria-label="$t('screenBar.scale')"
+                            :aria-label="t('screenBar.scale')"
                         />
                     </div>
                     <!-- 任务栏模式下落位由原生 API 决定,距屏幕顶部的偏移不参与 -->
                     <div v-if="!setting.screenBar.inTaskbar" class="flex items-center gap-2 text-xs text-base-content/75">
-                        {{ $t("screenBar.offsetY") }}
+                        {{ t("screenBar.offsetY") }}
                         <DragNumberInput
                             v-model="setting.screenBar.offsetY"
                             :min="SCREEN_BAR_MIN_OFFSET_Y"
@@ -577,43 +580,43 @@ function itemParams(item: ScreenBarItem) {
                             :step="1"
                             :precision="0"
                             suffix="px"
-                            :aria-label="$t('screenBar.offsetY')"
+                            :aria-label="t('screenBar.offsetY')"
                         />
                     </div>
                     <label class="flex cursor-pointer items-center gap-2 text-xs text-base-content/75">
                         <input v-model="setting.screenBar.ignoreCursorEvents" type="checkbox" class="toggle toggle-xs toggle-secondary" />
-                        {{ $t("screenBar.clickThrough") }}
+                        {{ t("screenBar.clickThrough") }}
                     </label>
                     <label
                         class="flex cursor-pointer items-center gap-2 text-xs text-base-content/75"
-                        :title="$t('screenBar.inTaskbarTip')"
+                        :title="t('screenBar.inTaskbarTip')"
                     >
                         <input v-model="setting.screenBar.inTaskbar" type="checkbox" class="toggle toggle-xs toggle-secondary" />
-                        {{ $t("screenBar.inTaskbar") }}
+                        {{ t("screenBar.inTaskbar") }}
                     </label>
                 </div>
                 <!-- 独立主题:空值表示跟随主应用;自定义主题复用主应用的主题设计器数据 -->
-                <div class="mt-2 flex items-center gap-2 text-xs text-base-content/75" :title="$t('screenBar.themeTip')">
-                    {{ $t("screenBar.theme") }}
+                <div class="mt-2 flex items-center gap-2 text-xs text-base-content/75" :title="t('screenBar.themeTip')">
+                    {{ t("screenBar.theme") }}
                     <Select
                         v-model="themeModel"
                         class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                        :aria-label="$t('screenBar.theme')"
+                        :aria-label="t('screenBar.theme')"
                     >
-                        <SelectItem :value="THEME_FOLLOW_VALUE">{{ $t("screenBar.themeFollowMain") }}</SelectItem>
+                        <SelectItem :value="THEME_FOLLOW_VALUE">{{ t("screenBar.themeFollowMain") }}</SelectItem>
                         <SelectSeparator />
-                        <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ $t("setting.lightTheme") }}</SelectLabel>
+                        <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ t("setting.lightTheme") }}</SelectLabel>
                         <SelectGroup>
                             <SelectItem v-for="th in LIGHT_THEMES" :key="th" :value="th">{{ capitalize(th) }}</SelectItem>
                         </SelectGroup>
                         <SelectSeparator />
-                        <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ $t("setting.darkTheme") }}</SelectLabel>
+                        <SelectLabel class="p-2 text-sm font-semibold text-primary">{{ t("setting.darkTheme") }}</SelectLabel>
                         <SelectGroup>
                             <SelectItem v-for="th in DARK_THEMES" :key="th" :value="th">{{ capitalize(th) }}</SelectItem>
                         </SelectGroup>
                         <SelectSeparator />
                         <SelectGroup>
-                            <SelectItem value="custom">{{ $t("setting.customThemeOption") }}</SelectItem>
+                            <SelectItem value="custom">{{ t("setting.customThemeOption") }}</SelectItem>
                         </SelectGroup>
                     </Select>
                 </div>

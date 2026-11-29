@@ -802,8 +802,8 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                             v-model="searchKeyword"
                             :placeholder="
                                 showFullTextSearch
-                                    ? $t('questchain-list.full_text_search_placeholder')
-                                    : $t('questchain-list.search_placeholder')
+                                    ? t('questchain-list.full_text_search_placeholder')
+                                    : t('questchain-list.search_placeholder')
                             "
                             :count="filteredQuestChains.length"
                         />
@@ -820,7 +820,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                             "
                                 @click="showImprCheckOnly = !showImprCheckOnly"
                             >
-                                {{ $t("common.impression_check") }}
+                                {{ t("common.impression_check") }}
                             </button>
                             <button
                                 type="button"
@@ -832,7 +832,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                             "
                                 @click="showImprIncreaseOnly = !showImprIncreaseOnly"
                             >
-                                {{ $t("common.impression_increase") }}
+                                {{ t("common.impression_increase") }}
                             </button>
                             <button
                                 type="button"
@@ -844,22 +844,22 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                             "
                                 @click="showFullTextSearch = !showFullTextSearch"
                             >
-                                {{ $t("common.full_text_search") }}
+                                {{ t("common.full_text_search") }}
                             </button>
                             <FilterSelect
                                 v-model="selectedTypeGroup"
                                 :options="typeFilterOptions"
-                                :label="$t('common.type')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('common.type')"
+                                :clear-title="t('common.clear')"
                                 :clear-value="0"
                             />
                             <FilterSelect
                                 v-model="selectedVersion"
                                 :options="versionFilterOptions"
-                                :label="$t('char-build.version')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('char-build.version')"
+                                :clear-title="t('common.clear')"
                             />
-                            <FilterSelect v-model="selectedSpeaker" :options="speakerFilterOptions" :label="$t('common.speaker')" :clear-title="$t('common.clear')" />
+                            <FilterSelect v-model="selectedSpeaker" :options="speakerFilterOptions" :label="t('common.speaker')" :clear-title="t('common.clear')" />
                         </div>
                     </div>
 
@@ -888,7 +888,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                                     <div class="flex items-start gap-3 p-3">
                                         <img
                                             :src="`/imgs/tp/${getQuestChainTypeDisplay(questChainResult.questChain).icon}.webp`"
-                                            :alt="$t(getQuestChainTypeDisplay(questChainResult.questChain).name)"
+                                            :alt="t(getQuestChainTypeDisplay(questChainResult.questChain).name)"
                                             class="size-12 shrink-0 rounded-xs object-contain"
                                             loading="lazy"
                                         />
@@ -900,7 +900,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                     :class="{ 'text-primary': selectedQuestChainId === questChainResult.questChain.id }"
                                                 >
-                                                    {{ $t(questChainResult.questChain.name) }}
+                                                    {{ t(questChainResult.questChain.name) }}
                                                 </h3>
                                                 <CopyID :id="questChainResult.questChain.id" class="ml-auto shrink-0" />
                                             </div>
@@ -910,12 +910,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
                                             >
                                                 <span
-                                                    >{{ $t(questChainResult.questChain.chapterName) }}
-                                                    {{ $t(questChainResult.questChain.chapterNumber || "") }}</span
+                                                    >{{ t(questChainResult.questChain.chapterName) }}
+                                                    {{ t(questChainResult.questChain.chapterNumber || "") }}</span
                                                 >
-                                                <span>{{ $t(questChainResult.questChain.episode) }}</span>
+                                                <span>{{ t(questChainResult.questChain.episode) }}</span>
                                                 <span v-if="questChainResult.questChain.type" class="inline-flex items-center gap-1">
-                                                    <span>{{ $t(getQuestChainTypeDisplay(questChainResult.questChain).name) }}</span>
+                                                    <span>{{ t(getQuestChainTypeDisplay(questChainResult.questChain).name) }}</span>
                                                 </span>
                                                 <span v-if="questChainResult.questChain.版本" class="font-mono tabular-nums"
                                                     >v{{ questChainResult.questChain.版本 }}</span
@@ -924,13 +924,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                                                     v-if="hasQuestChainImprCheck(questChainResult.questChain.id)"
                                                     class="rounded-xs border border-secondary/40 bg-secondary/10 px-1 text-[0.625em] leading-4 tracking-wide text-secondary"
                                                 >
-                                                    {{ $t("common.impression_check") }}
+                                                    {{ t("common.impression_check") }}
                                                 </span>
                                                 <span
                                                     v-if="hasQuestChainImprIncrease(questChainResult.questChain.id)"
                                                     class="rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625em] leading-4 tracking-wide text-success"
                                                 >
-                                                    {{ $t("common.impression_increase") }}
+                                                    {{ t("common.impression_increase") }}
                                                 </span>
                                             </div>
 
@@ -939,7 +939,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                                                 v-if="showFullTextSearch && searchKeyword.trim() && questChainResult.snippet"
                                                 class="mt-2 text-xs leading-relaxed text-base-content/70"
                                             >
-                                                <span class="text-base-content/45">{{ $t("common.match") }}</span>
+                                                <span class="text-base-content/45">{{ t("common.match") }}</span>
                                                 <span v-if="questChainResult.snippet.prefixEllipsis">...</span>
                                                 <template
                                                     v-for="(segment, index) in questChainResult.snippet.segments"
@@ -969,9 +969,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbq-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredQuestChains.length }}</b>
-                            {{ $t("questchain-list.quest_count") }}
+                            {{ t("questchain-list.quest_count") }}
                         </p>
                     </div>
                 </div>

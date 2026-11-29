@@ -99,8 +99,8 @@ function toggleLayer(key: LayerKey) {
 
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="SPATIAL" :title="$t('log-analysis.space_title')" />
-        <p class="mb-2 text-xs text-base-content/55">{{ $t("log-analysis.space_desc") }}</p>
+        <SectionHeader no-animate compact kicker="SPATIAL" :title="t('log-analysis.space_title')" />
+        <p class="mb-2 text-xs text-base-content/55">{{ t("log-analysis.space_desc") }}</p>
 
         <div class="mb-2 flex flex-wrap items-center gap-1.5">
             <button
@@ -109,7 +109,7 @@ function toggleLayer(key: LayerKey) {
                 :class="layers.kills ? 'border-primary bg-primary/10 font-semibold text-primary' : ''"
                 @click="toggleLayer('kills')"
             >
-                {{ $t("log-analysis.layer_kills") }}
+                {{ t("log-analysis.layer_kills") }}
                 <span class="font-orbitron text-[0.6875em]">{{ fmtInt(session.space.kills.length) }}</span>
             </button>
             <button
@@ -118,7 +118,7 @@ function toggleLayer(key: LayerKey) {
                 :class="layers.hits ? 'border-primary bg-primary/10 font-semibold text-primary' : ''"
                 @click="toggleLayer('hits')"
             >
-                {{ $t("log-analysis.layer_hits") }}
+                {{ t("log-analysis.layer_hits") }}
                 <span class="font-orbitron text-[0.6875em]">{{ fmtInt(session.space.hits.length) }}</span>
             </button>
             <button
@@ -127,7 +127,7 @@ function toggleLayer(key: LayerKey) {
                 :class="layers.bossSpawns ? 'border-warning bg-warning/10 font-semibold text-warning' : ''"
                 @click="toggleLayer('bossSpawns')"
             >
-                {{ $t("log-analysis.layer_boss_spawns") }}
+                {{ t("log-analysis.layer_boss_spawns") }}
                 <span class="font-orbitron text-[0.6875em]">{{ fmtInt(bossSpawnPoints.length) }}</span>
             </button>
         </div>
@@ -182,32 +182,32 @@ function toggleLayer(key: LayerKey) {
                 <div class="space-y-1.5">
                     <div class="flex items-center gap-2 text-[0.6875em] text-base-content/55">
                         <span class="size-2 shrink-0 bg-primary" aria-hidden="true" />
-                        {{ $t("log-analysis.space_legend_boss") }}
+                        {{ t("log-analysis.space_legend_boss") }}
                         <span class="ml-auto font-orbitron">{{ fmtInt(bossKillCount) }}</span>
                     </div>
                     <div class="flex items-center gap-2 text-[0.6875em] text-base-content/55">
                         <span class="size-2 shrink-0 bg-base-content/60" aria-hidden="true" />
-                        {{ $t("log-analysis.space_legend_normal") }}
+                        {{ t("log-analysis.space_legend_normal") }}
                         <span class="ml-auto font-orbitron">{{ fmtInt(normalKillCount) }}</span>
                     </div>
                     <div class="flex items-center gap-2 text-[0.6875em] text-base-content/55">
                         <Icon icon="ri:crosshair-line" class="size-3 shrink-0" />
-                        {{ $t("log-analysis.layer_hits") }}
+                        {{ t("log-analysis.layer_hits") }}
                         <span class="ml-auto font-orbitron">{{ fmtInt(session.space.hits.length) }}</span>
                     </div>
                     <div class="flex items-center gap-2 text-[0.6875em] text-base-content/55">
                         <span class="size-2 shrink-0 border border-warning" aria-hidden="true" />
-                        {{ $t("log-analysis.layer_boss_spawns") }}
+                        {{ t("log-analysis.layer_boss_spawns") }}
                         <span class="ml-auto font-orbitron">{{ fmtInt(bossSpawnPoints.length) }}</span>
                     </div>
                 </div>
-                <p class="text-[0.625em] text-base-content/40">{{ $t("log-analysis.space_desc") }}</p>
+                <p class="text-[0.625em] text-base-content/40">{{ t("log-analysis.space_desc") }}</p>
             </div>
         </div>
 
         <div v-else class="flex flex-col items-center justify-center py-10 text-base-content/40">
             <Icon icon="ri:map-2-line" class="mb-2 size-8 opacity-50" />
-            <p class="text-xs">{{ $t("log-analysis.space_empty") }}</p>
+            <p class="text-xs">{{ t("log-analysis.space_empty") }}</p>
         </div>
     </section>
 </template>

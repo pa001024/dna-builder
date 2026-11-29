@@ -333,7 +333,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-solo-treasure.search_placeholder')"
+                            :placeholder="t('db-solo-treasure.search_placeholder')"
                             :count="filteredSoloTreasure.length"
                         />
 
@@ -352,7 +352,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                             "
                                 @click="selectedType = tab.key"
                             >
-                                {{ $t(tab.label) }}
+                                {{ t(tab.label) }}
                             </button>
                         </div>
                     </div>
@@ -454,7 +454,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("db-solo-treasure.total_count", { count: filteredSoloTreasure.length }) }}
+                            {{ t("db-solo-treasure.total_count", { count: filteredSoloTreasure.length }) }}
                         </p>
                     </div>
                 </div>

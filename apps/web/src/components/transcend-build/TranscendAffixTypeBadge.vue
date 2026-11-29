@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { TranscendAffixUiType } from "@/utils/transcendence-gear"
+
+const { t } = useTranslation()
 
 /**
  * 词缀类型徽章：普通 / 专属 / 宝石 / 未知。
@@ -34,9 +37,9 @@ const toneClass = computed(() => {
         v-if="type"
         class="inline-flex shrink-0 items-center border px-1 py-px leading-none"
         :class="[toneClass, tiny ? 'text-[0.5em]' : 'text-[0.625em]']"
-        :title="preview ? undefined : $t(labelKey)"
+        :title="preview ? undefined : t(labelKey)"
         :data-affix-type="type"
     >
-        {{ $t(labelKey) }}<template v-if="count !== undefined">&nbsp;{{ count }}</template>
+        {{ t(labelKey) }}<template v-if="count !== undefined">&nbsp;{{ count }}</template>
     </span>
 </template>

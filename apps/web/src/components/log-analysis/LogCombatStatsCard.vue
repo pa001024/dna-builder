@@ -31,7 +31,7 @@ const deaths = computed(() => {
 
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="SETTLEMENT" :title="$t('log-analysis.stats_title')" />
+        <SectionHeader no-animate compact kicker="SETTLEMENT" :title="t('log-analysis.stats_title')" />
 
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div
@@ -45,7 +45,7 @@ const deaths = computed(() => {
         </div>
 
         <div class="mt-3 border-t border-base-content/10 pt-2">
-            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/50">{{ $t("log-analysis.stats_deaths") }}</p>
+            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/50">{{ t("log-analysis.stats_deaths") }}</p>
             <div v-if="deaths.length" class="space-y-1.5">
                 <div v-for="row in deaths" :key="row.key" class="min-w-0">
                     <div class="flex items-center justify-between gap-2 text-xs">
@@ -60,7 +60,7 @@ const deaths = computed(() => {
                     </div>
                 </div>
             </div>
-            <p v-else class="py-3 text-center text-[0.6875em] text-base-content/40">{{ $t("log-analysis.stats_deaths_empty") }}</p>
+            <p v-else class="py-3 text-center text-[0.6875em] text-base-content/40">{{ t("log-analysis.stats_deaths_empty") }}</p>
         </div>
     </section>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import CardEntityPickerDialog from "@/components/CardEntityPickerDialog.vue"
 import type { ModSlotType, ModVariant } from "@/composables/useCharSettings"
@@ -24,6 +25,8 @@ import { isModAllowedInSlot, type ModLimitContext, type ModLimitSlot } from "@/u
 import { ensureNodeModSettings, type NodeModSettings } from "@/utils/nodeEditorBuild"
 import type { ModNodeContext } from "../types"
 import BaseNode from "./BaseNode.vue"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     id: string
@@ -520,7 +523,7 @@ const codeOwner = computed(() => {
                     :disabled="item.disabled"
                     @click="selectTab(item.name)"
                 >
-                    {{ $t(item.name) }}
+                    {{ t(item.name) }}
                 </button>
                 <div class="ml-auto flex items-center gap-1">
                     <!-- 接入构筑时只读展示构筑实体；未接入时可点击选择筛选上下文 -->
@@ -541,9 +544,9 @@ const codeOwner = computed(() => {
                             />
                         </span>
                         <span class="min-w-0 truncate text-[0.625em] font-semibold">{{
-                            ownerInfo ? $t(ownerInfo.name) : charBuild ? "—" : "未选择"
+                            ownerInfo ? t(ownerInfo.name) : charBuild ? "—" : "未选择"
                         }}</span>
-                        <span v-if="ownerInfo?.sub" class="shrink-0 text-[0.5625em] text-base-content/45">{{ $t(ownerInfo.sub) }}</span>
+                        <span v-if="ownerInfo?.sub" class="shrink-0 text-[0.5625em] text-base-content/45">{{ t(ownerInfo.sub) }}</span>
                         <Icon v-if="!charBuild" icon="ri:exchange-line" class="size-3 shrink-0 opacity-40" />
                     </component>
                     <button

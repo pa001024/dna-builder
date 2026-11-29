@@ -136,7 +136,7 @@ const textStyle = computed(() => ({
             <span :class="titleClass"><RichText :text="displayTitle" /></span>
             <template v-if="!isUnique && line.valueText">{{ " " }}<span class="font-orbitron font-semibold whitespace-nowrap" :class="isGoldValue ? 'text-affix-highlight' : 'text-base-content'" :data-affix-value="line.valueText" :data-affix-value-highlight="isGoldValue ? '' : undefined">{{ line.valueText }}</span></template>
             <template v-if="line.rangeText">{{ " " }}<span class="whitespace-nowrap text-base-content/60" :data-affix-range="line.rangeText">{{ line.rangeText }}</span></template>
-            <template v-if="showRoll && line.rollText">{{ " " }}<span class="text-base-content/40">{{ $t("transcend-build.gear_roll_short") }} {{ line.rollText }}</span></template>
+            <template v-if="showRoll && line.rollText">{{ " " }}<span class="text-base-content/40">{{ t("transcend-build.gear_roll_short") }} {{ line.rollText }}</span></template>
             <template v-if="incomeText">{{ " " }}<span class="whitespace-nowrap text-[0.625em] tabular-nums text-base-content/50" data-affix-income :data-affix-income-value="incomeText">{{ incomeText }}</span></template>
             <template v-if="!line.affix && !preview">{{ " " }}<CopyID :id="line.roll.affixId" compact /></template>
             <div v-if="detailRows.length" class="mt-0.5 flex flex-col gap-y-0.5 text-[0.625em] leading-tight" data-affix-detail-row>

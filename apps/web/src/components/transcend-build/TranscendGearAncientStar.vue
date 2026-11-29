@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { TRANSCEND_ANCIENT_TOTAL_EM, TRANSCEND_LINE_MARKS } from "@/utils/transcendence-icon"
+
+const { t } = useTranslation()
 
 /**
  * 太古星：官方 tips 贴图 `T_Season_Tips_Point_02`（1.8 pak 原尺寸 56×56，alpha bbox 42×47）。
@@ -38,7 +41,7 @@ const totalStyle = computed(() =>
         draggable="false"
         data-transcend-mark-icon
         role="img"
-        :aria-label="$t('transcend-build.gear_ancient')"
-        :title="suppressTitle ? undefined : $t('transcend-build.gear_ancient')"
+        :aria-label="t('transcend-build.gear_ancient')"
+        :title="suppressTitle ? undefined : t('transcend-build.gear_ancient')"
     />
 </template>

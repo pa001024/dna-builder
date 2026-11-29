@@ -513,13 +513,13 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                             <DbSearchBox
                                 v-model="searchKeyword"
                                 class="min-w-0 flex-1"
-                                :placeholder="$t('db-impr.search_placeholder')"
+                                :placeholder="t('db-impr.search_placeholder')"
                                 :count="filteredEntries.length"
                             />
                             <button class="btn btn-sm btn-primary" :disabled="ocrRunning" @click="runOcrSearch">OCR</button>
                             <label class="flex cursor-pointer select-none items-center gap-1 whitespace-nowrap">
                                 <input v-model="realtimeOcrEnabled" type="checkbox" class="toggle toggle-xs" />
-                                <span class="text-xs text-base-content/60">{{ $t("db-impr.realtime") }}</span>
+                                <span class="text-xs text-base-content/60">{{ t("db-impr.realtime") }}</span>
                             </label>
                         </div>
 
@@ -528,27 +528,27 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                             <FilterSelect
                                 v-model="selectedRegionId"
                                 :options="regionFilterOptions"
-                                :label="$t('common.region')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('common.region')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-if="selectedRegionId !== ''"
                                 v-model="selectedSubRegionId"
                                 :options="subRegionFilterOptions"
-                                :label="$t('common.sub_region')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('common.sub_region')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedSourceType"
                                 :options="sourceFilterOptions"
-                                :label="$t('common.source')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('common.source')"
+                                :clear-title="t('common.clear')"
                             />
                             <FilterSelect
                                 v-model="selectedValueType"
                                 :options="valueFilterOptions"
-                                :label="$t('common.five_dimensions')"
-                                :clear-title="$t('common.clear')"
+                                :label="t('common.five_dimensions')"
+                                :clear-title="t('common.clear')"
                             />
                         </div>
 
@@ -593,13 +593,13 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                                         <span
                                             class="shrink-0 rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 tracking-wide text-base-content/55"
                                         >
-                                            {{ $t(`database.${item.entry.sourceType}`) }}
+                                            {{ t(`database.${item.entry.sourceType}`) }}
                                         </span>
                                         <span
                                             class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                             :class="{ 'text-primary': isSelectedEntry(item.entry) }"
                                         >
-                                            {{ $t(item.entry.sourceName) }}
+                                            {{ t(item.entry.sourceName) }}
                                         </span>
                                         <CopyID :id="item.entry.sourceId" />
                                     </div>
@@ -611,7 +611,7 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                                         v-if="item.snippet && searchKeyword.trim() && showFullTextSearch"
                                         class="mt-2 line-clamp-2 text-xs leading-relaxed wrap-break-word text-base-content/55"
                                     >
-                                        <span>{{ $t("common.match") }}</span>
+                                        <span>{{ t("common.match") }}</span>
                                         <span v-if="item.snippet.prefixEllipsis">...</span>
                                         <template
                                             v-for="(segment, segIndex) in item.snippet.segments"
@@ -638,7 +638,7 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                                         {{ item.entry.regionLabel }}
                                     </span>
                                     <span class="text-right text-[0.6875em] leading-5 text-base-content/55">
-                                        {{ $t(getImprType(item.entry.valueType)) }}
+                                        {{ t(getImprType(item.entry.valueType)) }}
                                         <b class="font-orbitron text-[0.8125em] font-semibold text-primary">
                                             {{ item.entry.value > 0 ? `+${item.entry.value}` : item.entry.value }}
                                         </b>

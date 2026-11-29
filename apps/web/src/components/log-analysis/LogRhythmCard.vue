@@ -41,13 +41,13 @@ const bossMarks = computed(() => {
 
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="RHYTHM" :title="$t('log-analysis.rhythm_title')">
+        <SectionHeader no-animate compact kicker="RHYTHM" :title="t('log-analysis.rhythm_title')">
             <template #trailing>
                 <span class="font-orbitron text-sm font-semibold text-primary">{{ session.kills.length }}</span>
             </template>
         </SectionHeader>
         <p class="mb-2 text-xs text-base-content/55">
-            {{ $t("log-analysis.rhythm_desc", { bucket: fmtNum(session.rhythmBucket, 0) }) }}
+            {{ t("log-analysis.rhythm_desc", { bucket: fmtNum(session.rhythmBucket, 0) }) }}
         </p>
 
         <div v-if="bars.length" class="relative h-32 border-b border-base-content/15">
@@ -69,14 +69,14 @@ const bossMarks = computed(() => {
         </div>
         <div v-else class="flex flex-col items-center justify-center py-10 text-base-content/40">
             <Icon icon="ri:bar-chart-line" class="mb-2 size-8 opacity-50" />
-            <p class="text-xs">{{ $t("log-analysis.rhythm_empty") }}</p>
+            <p class="text-xs">{{ t("log-analysis.rhythm_empty") }}</p>
         </div>
 
         <div class="mt-1 flex items-center justify-between gap-2 text-[0.625em] text-base-content/45">
             <span class="font-orbitron tabular-nums">{{ fmtClock(session.start) }}</span>
             <span v-if="bossMarks.length" class="inline-flex items-center gap-1">
                 <span class="h-2.5 w-px bg-error/80" aria-hidden="true" />
-                {{ $t("log-analysis.rhythm_boss_mark") }}
+                {{ t("log-analysis.rhythm_boss_mark") }}
             </span>
             <span class="font-orbitron tabular-nums">{{ fmtClock(axisEnd) }}</span>
         </div>

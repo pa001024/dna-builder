@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import type { Resource } from "@/data/d/resource.data"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
 import { getRewardIconUrl } from "@/utils/reward-icon"
+
+const { t } = useTranslation()
 
 const props = defineProps<{
     resource: Resource
@@ -38,7 +41,7 @@ const iconUrl = computed(() => getRewardIconUrl("Resource", props.resource.id))
                 {{ gt(resource.desc2) }}
             </div>
             <div v-if="resource.access?.length">
-                <div class="mb-1 text-[0.6875em] text-base-content/45">{{ $t("resource.source") }}</div>
+                <div class="mb-1 text-[0.6875em] text-base-content/45">{{ t("resource.source") }}</div>
                 <div class="flex flex-wrap gap-1">
                     <span
                         v-for="item in resource.access"

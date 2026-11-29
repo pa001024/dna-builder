@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
@@ -6,6 +7,8 @@ import { monsterMap } from "@/data"
 import { hardBossMap } from "@/data/d"
 import { type HardBoss } from "@/data/d/hardboss.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
+
+const { t } = useTranslation()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedBossId = useSearchParam<number>("id", 0)
@@ -76,7 +79,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
-                            :placeholder="$t('db-hardboss-list.search_placeholder')"
+                            :placeholder="t('db-hardboss-list.search_placeholder')"
                             :count="filteredBosses.length"
                         />
                     </div>
@@ -90,7 +93,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
                             >
                                 <Icon icon="ri:search-line" class="mb-4 h-12 w-12 opacity-40" />
-                                <p class="text-sm">{{ $t("db-hardboss-list.no_match") }}</p>
+                                <p class="text-sm">{{ t("db-hardboss-list.no_match") }}</p>
                             </div>
 
                             <div v-else class="space-y-2">
@@ -129,11 +132,11 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
                                                 class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                 :class="{ 'text-primary': selectedBossId === boss.id }"
                                             >
-                                                {{ $t(boss.name) }}
+                                                {{ t(boss.name) }}
                                             </h3>
                                             <!-- 描述 -->
                                             <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-base-content/55">
-                                                {{ $t(boss.desc) }}
+                                                {{ t(boss.desc) }}
                                             </p>
                                         </div>
                                         <!-- 难度数 / 幽灵 ID -->
@@ -155,9 +158,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
-                            {{ $t("common.total_count") }}
+                            {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredBosses.length }}</b>
-                            {{ $t("db-hardboss-list.hardboss_count") }}
+                            {{ t("db-hardboss-list.hardboss_count") }}
                         </p>
                     </div>
                 </div>

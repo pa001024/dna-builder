@@ -26,13 +26,13 @@ const aliveMeta = computed(() =>
 
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <SectionHeader no-animate compact kicker="SUPPLY" :title="$t('log-analysis.supply_title')" />
-        <p class="mb-2 text-xs text-base-content/55">{{ $t("log-analysis.supply_desc") }}</p>
+        <SectionHeader no-animate compact kicker="SUPPLY" :title="t('log-analysis.supply_title')" />
+        <p class="mb-2 text-xs text-base-content/55">{{ t("log-analysis.supply_desc") }}</p>
 
         <div v-if="hasAny" class="grid gap-2 sm:grid-cols-2">
             <div class="min-w-0 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[0.6875em] tracking-wide text-base-content/50">{{ $t("log-analysis.supply_gap") }}</span>
+                    <span class="text-[0.6875em] tracking-wide text-base-content/50">{{ t("log-analysis.supply_gap") }}</span>
                     <span class="truncate text-[0.625em] text-base-content/45" :title="gapMeta">{{ gapMeta }}</span>
                 </div>
                 <template v-if="gapPoints.length">
@@ -42,12 +42,12 @@ const aliveMeta = computed(() =>
                         <span class="font-orbitron tabular-nums">{{ fmtRel(gapPoints[gapPoints.length - 1]?.t) }}</span>
                     </div>
                 </template>
-                <p v-else class="py-8 text-center text-[0.6875em] text-base-content/40">{{ $t("log-analysis.supply_no_samples") }}</p>
+                <p v-else class="py-8 text-center text-[0.6875em] text-base-content/40">{{ t("log-analysis.supply_no_samples") }}</p>
             </div>
 
             <div class="min-w-0 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[0.6875em] tracking-wide text-base-content/50">{{ $t("log-analysis.supply_alive") }}</span>
+                    <span class="text-[0.6875em] tracking-wide text-base-content/50">{{ t("log-analysis.supply_alive") }}</span>
                     <span class="truncate text-[0.625em] text-base-content/45" :title="aliveMeta">{{ aliveMeta }}</span>
                 </div>
                 <template v-if="alivePoints.length">
@@ -57,14 +57,14 @@ const aliveMeta = computed(() =>
                         <span class="font-orbitron tabular-nums">{{ fmtRel(alivePoints[alivePoints.length - 1]?.t) }}</span>
                     </div>
                 </template>
-                <p v-else class="py-8 text-center text-[0.6875em] text-base-content/40">{{ $t("log-analysis.supply_no_samples") }}</p>
+                <p v-else class="py-8 text-center text-[0.6875em] text-base-content/40">{{ t("log-analysis.supply_no_samples") }}</p>
             </div>
         </div>
 
         <div v-else class="flex flex-col items-center justify-center py-8 text-center text-base-content/40">
             <Icon icon="ri:line-chart-line" class="mb-2 size-8 opacity-50" />
-            <p class="text-xs font-medium">{{ $t("log-analysis.supply_empty_title") }}</p>
-            <p class="mt-1 max-w-md text-[0.6875em] text-base-content/45">{{ $t("log-analysis.supply_empty") }}</p>
+            <p class="text-xs font-medium">{{ t("log-analysis.supply_empty_title") }}</p>
+            <p class="mt-1 max-w-md text-[0.6875em] text-base-content/45">{{ t("log-analysis.supply_empty") }}</p>
         </div>
     </section>
 </template>

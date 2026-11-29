@@ -2,7 +2,7 @@
 import { gql, useQuery, useSubscription } from "@urql/vue"
 import { useLocalStorage, useScroll } from "@vueuse/core"
 import { useSound } from "@vueuse/sound"
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from "vue"
 import { onBeforeRouteLeave, useRoute } from "vue-router"
 import { editMessageMutation, Msg, msgsQuery, roomQuery, rtcClientsQuery, rtcJoinMutation, sendMessageMutation } from "@/api/graphql"
@@ -13,6 +13,8 @@ import { sleep } from "@/util"
 import { copyHtmlContent, isImage, sanitizeHTML } from "@/utils/html"
 import { fileToDataUrlWithRealMime, normalizeInlineImageDataUrlMime } from "@/utils/image-data-url"
 import { formatDateTime } from "@/utils/time"
+
+const { t } = useTranslation()
 
 const route = useRoute()
 const roomId = computed(() => route.params.room as string)
@@ -561,8 +563,8 @@ function cancelReply() {
                     >
                         <div v-if="!item.content && editId !== item.id" class="text-xs text-base-content/60 m-auto">
                             {{
-                                $t("chat.retractedAMessage", {
-                                    name: user.id === item.user!.id ? $t("chat.you") : item.user!.name,
+                                t("chat.retractedAMessage", {
+                                    name: user.id === item.user!.id ? t("chat.you") : item.user!.name,
                                 })
                             }}
                             <span
@@ -570,7 +572,7 @@ function cancelReply() {
                                 class="text-xs text-primary underline cursor-pointer"
                                 @click="restoreMessage(item)"
                             >
-                                {{ $t("chat.restore") }}
+                                {{ t("chat.restore") }}
                             </span>
                         </div>
 
@@ -584,13 +586,13 @@ function cancelReply() {
                                         @click="toggleBlockedUser(item)"
                                     >
                                         <Icon class="size-4 mr-2" icon="ri:eye-line" />
-                                        {{ $t(getBlockActionLabel(item)) }}
+                                        {{ t(getBlockActionLabel(item)) }}
                                     </ContextMenuItem>
                                     <ContextMenuItem
                                         class="group text-sm p-2 leading-none text-base-content rounded flex items-center relative select-none outline-none data-disabled:text-base-content/60 data-disabled:pointer-events-none data-highlighted:bg-primary data-highlighted:text-base-100"
                                     >
                                         <Icon class="size-4 mr-2" icon="ri:glasses-line" />
-                                        {{ $t("chat.follow") }}
+                                        {{ t("chat.follow") }}
                                     </ContextMenuItem>
                                 </template>
                             </ContextMenu>
@@ -642,7 +644,7 @@ function cancelReply() {
                                         LV{{ item.replyTo.user.level }}
                                     </span>
                                     <span class="font-medium">
-                                        {{ item.replyTo.user?.name || $t("chat.you") }}
+                                        {{ item.replyTo.user?.name || t("chat.you") }}
                                     </span>
                                     <span class="mx-1">:</span>
                                     <span>{{ getMessagePreview(item.replyTo.content || "") }}</span>
@@ -675,14 +677,14 @@ function cancelReply() {
                                         @click="startReply(item)"
                                     >
                                         <Icon class="size-4 mr-2" icon="ri:reply-line" />
-                                        {{ $t("chat.reply") }}
+                                        {{ t("chat.reply") }}
                                     </ContextMenuItem>
                                     <ContextMenuItem
                                         class="group text-sm p-2 leading-none text-base-content rounded flex items-center relative select-none outline-none data-disabled:text-base-content/60 data-disabled:pointer-events-none data-highlighted:bg-primary data-highlighted:text-base-100"
                                         @click="copyHtmlContent(item.content)"
                                     >
                                         <Icon class="size-4 mr-2" icon="ri:clipboard-line" />
-                                        {{ $t("chat.copy") }}
+                                        {{ t("chat.copy") }}
                                     </ContextMenuItem>
                                     <ContextMenuItem
                                         v-if="canRetractMessage(item)"
@@ -690,7 +692,7 @@ function cancelReply() {
                                         @click="retractMessage(item)"
                                     >
                                         <Icon class="size-4 mr-2" icon="ri:reply-line" />
-                                        {{ $t("chat.revert") }}
+                                        {{ t("chat.revert") }}
                                     </ContextMenuItem>
                                     <ContextMenuItem
                                         v-if="user.id === item.user?.id"
@@ -698,7 +700,7 @@ function cancelReply() {
                                         @click="startEdit(item)"
                                     >
                                         <Icon class="size-4 mr-2" icon="ri:edit-line" />
-                                        {{ $t("chat.edit") }}
+                                        {{ t("chat.edit") }}
                                     </ContextMenuItem>
                                 </template>
                             </ContextMenu>
@@ -709,7 +711,7 @@ function cancelReply() {
                                 </div>
                                 <div class="flex-1"></div>
                                 <div v-if="item.edited" class="text-xs text-base-content/60 whitespace-nowrap">
-                                    {{ $t("chat.edited") }}
+                                    {{ t("chat.edited") }}
                                 </div>
                             </div>
                         </div>
@@ -717,9 +719,9 @@ function cancelReply() {
                 </GQAutoPage>
                 <div v-else class="flex-1 flex flex-col items-center justify-center">
                     <div class="flex-1 flex flex-col items-center justify-center">
-                        <div class="flex p-4 font-bold text-lg text-base-content/60">{{ $t("chat.newRoomBanner") }}</div>
-                        <div class="flex btn btn-primary" @click="sendMessageMutation({ content: $t('chat.hello'), roomId })">
-                            {{ $t("chat.sayHello") }}
+                        <div class="flex p-4 font-bold text-lg text-base-content/60">{{ t("chat.newRoomBanner") }}</div>
+                        <div class="flex btn btn-primary" @click="sendMessageMutation({ content: t('chat.hello'), roomId })">
+                            {{ t("chat.sayHello") }}
                         </div>
                     </div>
                 </div>
@@ -764,11 +766,11 @@ function cancelReply() {
                     <div class="flex items-center gap-2 rounded-lg bg-base-300/60 px-2 py-1.5 text-xs text-base-content/80">
                         <Icon icon="ri:reply-line" class="text-base-content/60" />
                         <div class="min-w-0 flex-1 truncate">
-                            <span class="font-medium">{{ replyingTo.user?.name || $t("chat.you") }}</span>
+                            <span class="font-medium">{{ replyingTo.user?.name || t("chat.you") }}</span>
                             <span class="mx-1">:</span>
                             <span>{{ getMessagePreview(replyingTo.content || "") }}</span>
                         </div>
-                        <button type="button" class="btn btn-ghost btn-xs" @click="cancelReply">{{ $t("chat.cancelReply") }}</button>
+                        <button type="button" class="btn btn-ghost btn-xs" @click="cancelReply">{{ t("chat.cancelReply") }}</button>
                     </div>
                 </div>
                 <!-- 工具栏 -->
@@ -782,12 +784,12 @@ function cancelReply() {
                             <EmojiSelect @select="insertEmoji" />
                         </template>
                     </Popover>
-                    <Tooltip side="top" :tooltip="$t('chat.insertImage')">
+                    <Tooltip side="top" :tooltip="t('chat.insertImage')">
                         <div class="btn btn-ghost btn-sm btn-square text-xl hover:text-primary" @click="insertImage">
                             <Icon icon="ri:image-line" />
                         </div>
                     </Tooltip>
-                    <Tooltip side="top" :tooltip="$t('chat.sound')">
+                    <Tooltip side="top" :tooltip="t('chat.sound')">
                         <div
                             class="btn btn-ghost btn-sm btn-square text-xl"
                             :class="{ 'text-primary': newMsgTip }"
@@ -801,7 +803,7 @@ function cancelReply() {
                 <RichInput
                     v-model="newMsgText"
                     mode="html"
-                    :placeholder="$t('chat.chatPlaceholder')"
+                    :placeholder="t('chat.chatPlaceholder')"
                     class="flex-1 overflow-hidden"
                     inner-class="min-h-20"
                     @loadref="(r: HTMLDivElement) => (input = r)"
@@ -810,7 +812,7 @@ function cancelReply() {
                 <!-- 操作栏 -->
                 <div class="flex p-2">
                     <div class="flex-1"></div>
-                    <button class="btn btn-sm btn-primary px-6">{{ $t("chat.send") }}</button>
+                    <button class="btn btn-sm btn-primary px-6">{{ t("chat.send") }}</button>
                 </div>
             </form>
         </div>

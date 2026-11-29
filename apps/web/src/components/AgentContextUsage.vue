@@ -149,8 +149,8 @@ function handleCompact() {
                 type="button"
                 class="grid size-7 shrink-0 cursor-pointer place-items-center text-base-content/45 transition-colors duration-200 hover:bg-base-content/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 :aria-expanded="isOpen"
-                :aria-label="$t(label('contextUsage.title'))"
-                :title="$t(label('contextUsage.title'))"
+                :aria-label="t(label('contextUsage.title'))"
+                :title="t(label('contextUsage.title'))"
             >
                 <svg viewBox="0 0 20 20" class="size-4.5 -rotate-90">
                     <circle cx="10" cy="10" r="8" fill="none" stroke-width="2.5" class="stroke-base-content/20" />
@@ -180,7 +180,7 @@ function handleCompact() {
             >
                 <!-- 头部：标题 + 已用/窗口（含「万」等本地化单位，不用 font-mono） -->
                 <div class="flex items-baseline justify-between gap-3">
-                    <p class="shrink-0 text-xs font-medium text-base-content/85">{{ $t(label("contextUsage.title")) }}</p>
+                    <p class="shrink-0 text-xs font-medium text-base-content/85">{{ t(label("contextUsage.title")) }}</p>
                     <p class="min-w-0 truncate text-[0.6875em] tabular-nums text-base-content/55">{{ usageLabel }}（{{ percentLabel }}）</p>
                 </div>
 
@@ -190,7 +190,7 @@ function handleCompact() {
                         <div class="h-full transition-[width] duration-300" :class="barClass" :style="{ width: `${usedPercent * 100}%` }" />
                     </div>
                     <p v-if="props.usage.isEstimate" class="mt-1.5 text-[0.6875em] tracking-wide text-base-content/40">
-                        {{ $t(label("contextUsage.estimated")) }}
+                        {{ t(label("contextUsage.estimated")) }}
                     </p>
                 </div>
 
@@ -198,14 +198,14 @@ function handleCompact() {
                 <ul class="mt-2.5 flex flex-col gap-1.5">
                     <li v-for="row in breakdownRows" :key="row.key" class="flex items-center gap-2">
                         <span class="size-1.5 shrink-0 rounded-xs" :class="row.dotClass" />
-                        <span class="min-w-0 flex-1 text-xs text-base-content/60">{{ $t(label(row.labelKey)) }}</span>
+                        <span class="min-w-0 flex-1 text-xs text-base-content/60">{{ t(label(row.labelKey)) }}</span>
                         <span class="shrink-0 font-mono text-[0.625em] tabular-nums text-base-content/55">{{ row.percentText }}</span>
                     </li>
                 </ul>
 
                 <!-- 平均缓存命中率：上游回传了缓存数据且命中率可信时才展示 -->
                 <div v-if="showCacheHitRate" class="mt-1 flex items-center justify-between gap-3 border-t border-base-content/10 pt-2.5">
-                    <span class="text-xs text-base-content/60">{{ $t(label("contextUsage.cacheHitRate")) }}</span>
+                    <span class="text-xs text-base-content/60">{{ t(label("contextUsage.cacheHitRate")) }}</span>
                     <span class="font-mono text-[0.625em] tabular-nums text-base-content/75">{{ cacheHitRateLabel }}</span>
                 </div>
 
@@ -223,7 +223,7 @@ function handleCompact() {
                         @click="handleCompact"
                     >
                         <Icon icon="ri:file-zip-line" class="h-3.5 w-3.5" :class="props.compacting ? 'animate-spin' : ''" />
-                        {{ props.compacting ? $t(label("contextUsage.compacting")) : $t(label("contextUsage.compact")) }}
+                        {{ props.compacting ? t(label("contextUsage.compacting")) : t(label("contextUsage.compact")) }}
                     </button>
                 </div>
             </HoverCardContent>

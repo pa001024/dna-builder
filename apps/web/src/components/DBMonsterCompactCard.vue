@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { t } from "i18next"
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { RouteLocationRaw } from "vue-router"
 import { useRouter } from "vue-router"
@@ -11,6 +11,8 @@ import { Faction } from "@/data/game-const"
 import { LeveledMonster } from "@/data/leveled/LeveledMonster"
 import { formatBigNumber } from "@/util"
 import { getMonsterType } from "@/utils/monster-utils"
+
+const { t } = useTranslation()
 
 type MonsterCardSource = Monster | LeveledMonster
 
@@ -245,7 +247,7 @@ function handleClickMonsterCard(): void {
                         @click.stop
                         :title="`${displayMonster.n} ${displayMonster.id}`"
                     >
-                        {{ $t(displayMonster.n) }}
+                        {{ t(displayMonster.n) }}
                     </SRouterLink>
                     <CopyID :id="displayMonster.id" compact />
                 </div>
@@ -263,7 +265,7 @@ function handleClickMonsterCard(): void {
                         >Lv.{{ monsterLevel ?? "--" }}</span
                     >
                     <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/60">{{
-                        $t(getFactionName(displayMonster.f))
+                        t(getFactionName(displayMonster.f))
                     }}</span>
                     <span
                         v-if="quantity !== undefined"
@@ -321,7 +323,7 @@ function handleClickMonsterCard(): void {
         </div>
 
         <div v-if="dropMechanisms.length" class="mt-2 space-y-1.5">
-            <span class="text-[0.625em] text-base-content/40">{{ $t("db-monster-compact-card.drops") }}</span>
+            <span class="text-[0.625em] text-base-content/40">{{ t("db-monster-compact-card.drops") }}</span>
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-1.5 py-1">
                 <DBSoloTreasureMechanismItem v-for="mechanism in dropMechanisms" :key="mechanism.id" :mechanism="mechanism" />
             </div>

@@ -678,7 +678,7 @@ describe("buff 栏只读派生条目（U93b / U98）", () => {
         expect(derived).toContain("data-derived-buff-tip-description")
         expect(derived).toContain("data-derived-buff-coverage")
         expect(derived).toContain("char-build.derived_buffs_coverage")
-        expect(derived).toContain("$t(buff.labelKey)")
+        expect(derived).toContain("t(buff.labelKey)")
         expect(derived).toContain("slotNameText(buff.sourceSlotId)")
         expect(derived).not.toContain("{ slot: buff.sourceSlotId }")
         expect(derived).not.toContain("toggle")

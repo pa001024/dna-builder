@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
+
+const { t } = useTranslation()
 defineProps<{
     /** 板块在可见序列中的位置（从 1 开始），用于序号徽标 */
     num: number
@@ -35,7 +38,7 @@ const emit = defineEmits<{
             {{ String(num).padStart(2, "0") }}
         </span>
         <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">{{ label }}</span>
-        <span class="text-lg font-semibold text-base-content truncate">{{ $t(titleKey) }}</span>
+        <span class="text-lg font-semibold text-base-content truncate">{{ t(titleKey) }}</span>
         <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
 
         <!-- 编辑模式：上移 / 下移 / 隐藏 -->
@@ -44,8 +47,8 @@ const emit = defineEmits<{
                 type="button"
                 class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/15 text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary disabled:pointer-events-none disabled:opacity-30"
                 :disabled="isFirst"
-                :title="$t('home.moveUp')"
-                :aria-label="$t('home.moveUp')"
+                :title="t('home.moveUp')"
+                :aria-label="t('home.moveUp')"
                 @click="emit('move-up')"
             >
                 <Icon icon="ri:arrow-up-line" class="h-3.5 w-3.5" />
@@ -54,8 +57,8 @@ const emit = defineEmits<{
                 type="button"
                 class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/15 text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary disabled:pointer-events-none disabled:opacity-30"
                 :disabled="isLast"
-                :title="$t('home.moveDown')"
-                :aria-label="$t('home.moveDown')"
+                :title="t('home.moveDown')"
+                :aria-label="t('home.moveDown')"
                 @click="emit('move-down')"
             >
                 <Icon icon="ri:arrow-down-line" class="h-3.5 w-3.5" />
@@ -63,8 +66,8 @@ const emit = defineEmits<{
             <button
                 type="button"
                 class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-xs border border-base-content/15 text-base-content/60 transition-colors duration-150 hover:border-error/60 hover:text-error"
-                :title="$t('home.hideSection')"
-                :aria-label="$t('home.hideSection')"
+                :title="t('home.hideSection')"
+                :aria-label="t('home.hideSection')"
                 @click="emit('hide')"
             >
                 <Icon icon="ri:eye-off-line" class="h-3.5 w-3.5" />

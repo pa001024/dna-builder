@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
+import { useTranslation } from "i18next-vue"
 import forge from "node-forge"
 import { ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger } from "reka-ui"
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
@@ -11,6 +12,8 @@ import { useUIStore } from "@/store/ui"
 import { isValidHex } from "@/utils/customTheme"
 import { getMoreItems, type MoreItem } from "@/utils/entry-util"
 import { sha256 } from "@/utils/sha256"
+
+const { t } = useTranslation()
 
 const setting = useSettingStore()
 const ui = useUIStore()
@@ -588,19 +591,19 @@ onBeforeUnmount(() => {
             <div class="sticky top-0 z-10 mb-6 flex justify-end">
                 <label
                     class="flex cursor-pointer items-center gap-2 rounded-lg border border-base-content/15 bg-base-100/80 px-3 py-1.5 shadow-sm backdrop-blur-sm"
-                    :title="$t('more.style.title')"
+                    :title="t('more.style.title')"
                 >
                     <span class="text-xs font-medium transition-colors" :class="useQuickNavStyle ? 'text-base-content/40' : 'text-primary'">
-                        {{ $t("more.style.tile") }}
+                        {{ t("more.style.tile") }}
                     </span>
                     <input
                         v-model="useQuickNavStyle"
                         type="checkbox"
                         class="toggle toggle-sm toggle-primary"
-                        :aria-label="$t('more.style.title')"
+                        :aria-label="t('more.style.title')"
                     />
                     <span class="text-xs font-medium transition-colors" :class="useQuickNavStyle ? 'text-primary' : 'text-base-content/40'">
-                        {{ $t("more.style.quicknav") }}
+                        {{ t("more.style.quicknav") }}
                     </span>
                 </label>
             </div>
@@ -632,8 +635,8 @@ onBeforeUnmount(() => {
                             :size="item.size"
                             :to="item.path"
                             :icon="item.icon"
-                            :title="$t(`${item.name}.title`)"
-                            :description="$t(`${item.name}.desc`)"
+                            :title="t(`${item.name}.title`)"
+                            :description="t(`${item.name}.desc`)"
                             :gradient="item.gradient"
                             :glow="item.glow"
                             :image="tileImageAt(index)"
@@ -643,7 +646,7 @@ onBeforeUnmount(() => {
                             <ContextMenuSub>
                                 <ContextMenuSubTrigger class="po-tile-menu-item">
                                     <Icon class="size-4 mr-2" icon="ri:palette-line" />
-                                    {{ $t("more.contextMenu.changeColor") }}
+                                    {{ t("more.contextMenu.changeColor") }}
                                 </ContextMenuSubTrigger>
                                 <ContextMenuSubContent
                                     class="min-w-55 z-30 bg-base-100/80 outline-none rounded-lg p-2 shadow-lg will-change-[opacity,transform] data-[side=top]:animate-slideDownAndFade data-[side=right]:animate-slideLeftAndFade data-[side=bottom]:animate-slideUpAndFade data-[side=left]:animate-slideRightAndFade"
@@ -658,7 +661,7 @@ onBeforeUnmount(() => {
                                             class="size-3 mr-2 rounded-full shrink-0"
                                             :style="{ background: makeTileTheme(color.color).gradient }"
                                         />
-                                        {{ $t(`more.contextMenu.color.${color.name}`) }}
+                                        {{ t(`more.contextMenu.color.${color.name}`) }}
                                     </ContextMenuItem>
                                     <!-- 自定义颜色：弹出取色器弹窗 -->
                                     <ContextMenuItem class="po-tile-menu-item" @click="openCustomColor(item.name)">
@@ -669,7 +672,7 @@ onBeforeUnmount(() => {
                                                     'conic-gradient(#f5576c, #f7971e, #fde047, #43e97b, #00c6ff, #7f00ff, #f83600, #f5576c)',
                                             }"
                                         />
-                                        {{ $t("more.contextMenu.customColor") }}
+                                        {{ t("more.contextMenu.customColor") }}
                                     </ContextMenuItem>
                                 </ContextMenuSubContent>
                             </ContextMenuSub>
@@ -677,7 +680,7 @@ onBeforeUnmount(() => {
                             <ContextMenuSub>
                                 <ContextMenuSubTrigger class="po-tile-menu-item">
                                     <Icon class="size-4 mr-2" icon="ri:grid-line" />
-                                    {{ $t("more.contextMenu.changeSize") }}
+                                    {{ t("more.contextMenu.changeSize") }}
                                 </ContextMenuSubTrigger>
                                 <ContextMenuSubContent
                                     class="min-w-55 z-30 bg-base-100/80 outline-none rounded-lg p-2 shadow-lg will-change-[opacity,transform] data-[side=top]:animate-slideDownAndFade data-[side=right]:animate-slideLeftAndFade data-[side=bottom]:animate-slideUpAndFade data-[side=left]:animate-slideRightAndFade"
@@ -692,7 +695,7 @@ onBeforeUnmount(() => {
                                             class="mr-2 rounded-xs border border-base-content/40 shrink-0"
                                             :style="tileSizePreviewStyle(size)"
                                         />
-                                        {{ $t(`more.contextMenu.size.${size}`) }}
+                                        {{ t(`more.contextMenu.size.${size}`) }}
                                         <Icon v-if="item.size === size" class="size-4 ml-auto" icon="ri:checkbox-circle-fill" />
                                     </ContextMenuItem>
                                 </ContextMenuSubContent>
@@ -700,7 +703,7 @@ onBeforeUnmount(() => {
                             <!-- 恢复默认（仅存在自定义覆盖时显示） -->
                             <ContextMenuItem v-if="hasOverride(item.name)" class="po-tile-menu-item" @click="resetTileOverride(item.name)">
                                 <Icon class="size-4 mr-2" icon="ri:restart-line" />
-                                {{ $t("more.contextMenu.reset") }}
+                                {{ t("more.contextMenu.reset") }}
                             </ContextMenuItem>
                         </template>
                     </ContextMenu>
@@ -717,8 +720,8 @@ onBeforeUnmount(() => {
                         :size="ghostTile.size"
                         :to="ghostTile.path"
                         :icon="ghostTile.icon"
-                        :title="$t(`${ghostTile.name}.title`)"
-                        :description="$t(`${ghostTile.name}.desc`)"
+                        :title="t(`${ghostTile.name}.title`)"
+                        :description="t(`${ghostTile.name}.desc`)"
                         :gradient="ghostTile.gradient"
                         :glow="ghostTile.glow"
                         :image="ghostIndex >= 0 ? tileImageAt(ghostIndex) : undefined"
@@ -732,7 +735,7 @@ onBeforeUnmount(() => {
     <!-- 自定义颜色弹窗：原生取色器 + hex 输入，确定后应用为基础色 -->
     <dialog id="po-tile-color-modal" class="modal z-40">
         <div class="modal-box">
-            <h3 class="text-lg font-bold">{{ $t("more.contextMenu.customColor") }}</h3>
+            <h3 class="text-lg font-bold">{{ t("more.contextMenu.customColor") }}</h3>
             <div class="mt-5 flex flex-col items-center gap-4">
                 <!-- 原生取色器：直接选取任意颜色 -->
                 <input
@@ -751,12 +754,12 @@ onBeforeUnmount(() => {
                 <span class="h-8 w-36 rounded-lg" :style="{ background: makeTileTheme(customColorState.hex).gradient }" />
             </div>
             <div class="modal-action">
-                <button class="btn btn-sm" @click="closeCustomColor">{{ $t("取消") }}</button>
-                <button class="btn btn-sm btn-primary" @click="applyCustomColor">{{ $t("more.contextMenu.confirm") }}</button>
+                <button class="btn btn-sm" @click="closeCustomColor">{{ t("取消") }}</button>
+                <button class="btn btn-sm btn-primary" @click="applyCustomColor">{{ t("more.contextMenu.confirm") }}</button>
             </div>
         </div>
         <form method="dialog" class="modal-backdrop">
-            <button>{{ $t("取消") }}</button>
+            <button>{{ t("取消") }}</button>
         </form>
     </dialog>
 </template>

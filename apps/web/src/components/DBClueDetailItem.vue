@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { conditionsMap } from "@/data/d/condition.data"
 import type { ClueEntry } from "@/views/DBClueListView.vue"
+
+const { t } = useTranslation()
 
 const { gt } = useGameText()
 
@@ -62,18 +65,18 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
 
         <!-- 归属信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SOURCE" :title="$t('clue-detail.sourceSection')" />
+            <SectionHeader no-animate compact kicker="SOURCE" :title="t('clue-detail.sourceSection')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("clue-detail.tabType") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("clue-detail.tabType") }}</span>
                     <span class="shrink-0 text-sm font-semibold text-primary">{{ gt(entry.tabName) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("clue-detail.pageName") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("clue-detail.pageName") }}</span>
                     <span class="truncate text-sm font-semibold text-primary">{{ gt(entry.pageName) }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <span class="text-xs text-base-content/60">{{ $t("clue-detail.pageId") }}</span>
+                    <span class="text-xs text-base-content/60">{{ t("clue-detail.pageId") }}</span>
                     <span class="shrink-0 font-mono text-sm font-semibold text-primary">{{ entry.pageId }}</span>
                 </div>
             </div>
@@ -81,14 +84,14 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
 
         <!-- 解锁条件 -->
         <section v-if="unlockCondition" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="UNLOCK" :title="$t('clue-detail.unlockCondition')" />
+            <SectionHeader no-animate compact kicker="UNLOCK" :title="t('clue-detail.unlockCondition')" />
             <ConditionItem :condition="unlockCondition" />
         </section>
 
         <!-- 内容条目 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="RECORDS" :title="$t('clue-detail.records')" />
-            <p v-if="entry.clue.contents.length === 0" class="text-xs text-base-content/50">{{ $t("clue-detail.emptyRecords") }}</p>
+            <SectionHeader no-animate compact kicker="RECORDS" :title="t('clue-detail.records')" />
+            <p v-if="entry.clue.contents.length === 0" class="text-xs text-base-content/50">{{ t("clue-detail.emptyRecords") }}</p>
             <div v-else class="space-y-2">
                 <article
                     v-for="content in entry.clue.contents"
@@ -100,7 +103,7 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
                         <CopyID
                             v-if="content.trigger"
                             :id="content.trigger.id"
-                            :name="content.trigger.type === 'Dialogue' ? $t('clue-detail.triggerDialogue') : $t('clue-detail.triggerResource')"
+                            :name="content.trigger.type === 'Dialogue' ? t('clue-detail.triggerDialogue') : t('clue-detail.triggerResource')"
                         />
                     </div>
                     <p class="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">{{ gt(content.text) }}</p>

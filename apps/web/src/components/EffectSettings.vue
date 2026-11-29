@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { CharSettings } from "@/composables/useCharSettings"
 import { useGameText } from "@/composables/useGameText"
@@ -8,6 +9,8 @@ import { useInvStore } from "@/store/inv"
 import { effectConditionKey } from "@/utils/effect-condition"
 import { describeEffectItem } from "@/utils/effect-description"
 import type { GearEffectConditionOption } from "@/utils/transcendence-gear"
+
+const { t } = useTranslation()
 
 const inv = useInvStore()
 const { gpt } = useGameText()
@@ -110,14 +113,14 @@ function setGearCondition(effect: GearEffectConditionOption, checked: boolean) {
                 class="toggle toggle-sm toggle-primary"
                 @change="emit('update:useGlobal', ($event.target as HTMLInputElement).checked)"
             />
-            {{ $t("effect-settings.use_global_settings") }}
-            <RouterLink :title="$t('effect-settings.goto_inventory')" to="/inventory" class="btn btn-xs btn-square btn-ghost text-sm text-base-content/50 hover:text-primary">
+            {{ t("effect-settings.use_global_settings") }}
+            <RouterLink :title="t('effect-settings.goto_inventory')" to="/inventory" class="btn btn-xs btn-square btn-ghost text-sm text-base-content/50 hover:text-primary">
                 <Icon icon="ri:question-line" />
             </RouterLink>
         </label>
         <div class="ml-auto flex items-center gap-2">
-            <button type="button" class="btn btn-xs" @click="setAllMax">{{ $t("effect-settings.all_max") }}</button>
-            <button type="button" class="btn btn-xs text-base-content/60 hover:border-error/60 hover:bg-error/10 hover:text-error" @click="setAllOff">{{ $t("effect-settings.all_off") }}</button>
+            <button type="button" class="btn btn-xs" @click="setAllMax">{{ t("effect-settings.all_max") }}</button>
+            <button type="button" class="btn btn-xs text-base-content/60 hover:border-error/60 hover:bg-error/10 hover:text-error" @click="setAllOff">{{ t("effect-settings.all_off") }}</button>
         </div>
     </div>
     <BuffEditer
@@ -130,18 +133,18 @@ function setGearCondition(effect: GearEffectConditionOption, checked: boolean) {
     />
     <div v-if="gearEffects.length" class="mt-4 space-y-2">
         <div class="mb-2 flex items-center gap-3">
-            <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55">{{ $t("effect-settings.gear_effects") }}</span>
+            <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55">{{ t("effect-settings.gear_effects") }}</span>
             <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
         </div>
         <div v-for="effect in gearEffects" :key="effect.key" class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2.5">
             <div class="flex items-start gap-2">
                 <div class="min-w-0 flex-1">
-                    <div class="text-sm font-medium leading-snug">{{ $t(effect.buff.名称) }}</div>
-                    <div v-if="effect.buff.描述" class="mt-1 text-xs leading-5 text-base-content/55">{{ $t(effect.buff.描述) }}</div>
+                    <div class="text-sm font-medium leading-snug">{{ t(effect.buff.名称) }}</div>
+                    <div v-if="effect.buff.描述" class="mt-1 text-xs leading-5 text-base-content/55">{{ t(effect.buff.描述) }}</div>
                 </div>
                 <label v-if="effect.buff.条件勾选" class="flex shrink-0 items-center gap-1.5 text-[0.6875em] text-base-content/60 cursor-pointer">
                     <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" :checked="effect.checked" @change="setGearCondition(effect, ($event.target as HTMLInputElement).checked)" />
-                    {{ $t(effectConditionKey(effect.buff.条件勾选 ?? "")) }}
+                    {{ t(effectConditionKey(effect.buff.条件勾选 ?? "")) }}
                 </label>
             </div>
         </div>

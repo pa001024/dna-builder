@@ -1,6 +1,9 @@
 <script lang="ts" setup>
+import { useTranslation } from "i18next-vue"
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui"
 import { ref } from "vue"
+
+const { t } = useTranslation()
 
 /**
  * 可手填的选项下拉：保留自由输入，右侧箭头展开候选值。
@@ -47,7 +50,7 @@ function pick(value: string) {
                 <button
                     type="button"
                     class="btn btn-ghost btn-xs h-6 min-h-0 w-6 shrink-0 p-0 text-base-content/50"
-                    :title="$t('setting.aiReasoningEffort')"
+                    :title="t('setting.aiReasoningEffort')"
                 >
                     <Icon
                         icon="radix-icons:chevron-down"

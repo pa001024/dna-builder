@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, defineAsyncComponent } from "vue"
 import type { CharSettings } from "@/composables/useCharSettings"
 import { useGameText } from "@/composables/useGameText"
@@ -8,6 +9,8 @@ import { format100r, formatProp } from "@/util"
 import { getElementDisplayName } from "@/utils/element-utils"
 import { getDerivedBuffRenderKey, getDerivedBuffSlotName } from "@/utils/transcend-gear/gain-context"
 import { getAffixTargetLabelKey, getAffixTriggerLabelKey } from "@/utils/transcendence-gear"
+
+const { t } = useTranslation()
 
 11
 /**
@@ -361,7 +364,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                         side="top"
                         :props="card.buff.getProperties()"
                         :attr="card.buff.dynamicAttr"
-                        :title="$t(card.titleKey)"
+                        :title="t(card.titleKey)"
                     >
                         <li
                             data-trace-card
@@ -377,14 +380,14 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                                 {{ pad2(card.root) }}
                             </span>
                             <div class="min-w-0 flex-1">
-                                <div class="text-sm font-semibold leading-5">{{ $t(card.titleKey) }}</div>
+                                <div class="text-sm font-semibold leading-5">{{ t(card.titleKey) }}</div>
                                 <p v-if="card.description" class="mt-0.5 text-xs leading-5 whitespace-pre-line text-base-content/55">
                                     {{ card.description }}
                                 </p>
                             </div>
                             <div class="flex shrink-0 items-center gap-2">
                                 <div v-if="card.income" class="text-right" data-trace-income>
-                                    <div class="text-[0.625em] tracking-[0.12em] text-base-content/40">{{ $t("char-build.income") }}</div>
+                                    <div class="text-[0.625em] tracking-[0.12em] text-base-content/40">{{ t("char-build.income") }}</div>
                                     <div class="font-orbitron text-[0.8125em] font-semibold leading-none text-primary">
                                         {{ format100r(card.income) }}
                                     </div>
@@ -405,8 +408,8 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                                 <span v-if="card.active && card.hasAttrs" class="contents" @keydown.stop>
                                     <CoverageDialog
                                         :coverage="card.coverage"
-                                        :title="$t('char-build.coverage')"
-                                        :hint="$t('char-build.set_buff_coverage')"
+                                        :title="t('char-build.coverage')"
+                                        :hint="t('char-build.set_buff_coverage')"
                                         @update-coverage="emit('setTraceCoverage', card.side, card.root, $event)"
                                     />
                                 </span>
@@ -414,7 +417,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                                     type="checkbox"
                                     class="toggle toggle-xs toggle-primary shrink-0"
                                     :checked="card.active"
-                                    :aria-label="$t(card.titleKey)"
+                                    :aria-label="t(card.titleKey)"
                                     data-trace-switch
                                     @click.stop
                                     @change="emit('toggleTrace', card.side, card.root)"
@@ -429,7 +432,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
     <template v-if="derivedBuffs?.length">
         <div class="mt-4 mb-2 flex items-center gap-3">
             <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
-                {{ $t("char-build.derived_buffs") }}
+                {{ t("char-build.derived_buffs") }}
             </span>
             <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
         </div>
@@ -440,24 +443,24 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                         <div class="text-sm font-bold">{{ buff.name }}</div>
                         <div class="flex flex-col gap-0.5" data-derived-buff-tip-source>
                             <span class="text-[0.625em] tracking-wide text-base-content/45 uppercase">
-                                {{ $t("char-build.derived_buffs_source") }}
+                                {{ t("char-build.derived_buffs_source") }}
                             </span>
                             <span class="text-xs text-base-content/80">
                                 <template v-if="buff.sourceName">
-                                    <template v-if="buff.sourceSide">{{ $t(buff.labelKey) }} · </template>{{ buff.sourceName }}
+                                    <template v-if="buff.sourceSide">{{ t(buff.labelKey) }} · </template>{{ buff.sourceName }}
                                 </template>
-                                <template v-else>{{ $t(buff.labelKey) }}</template>
+                                <template v-else>{{ t(buff.labelKey) }}</template>
                             </span>
                             <span v-if="buff.sourceSlotId && slotNameText(buff.sourceSlotId)" class="text-[0.6875em] text-base-content/55" data-derived-buff-slot>
-                                {{ $t("char-build.derived_buffs_slot", { slot: slotNameText(buff.sourceSlotId) }) }}
+                                {{ t("char-build.derived_buffs_slot", { slot: slotNameText(buff.sourceSlotId) }) }}
                             </span>
                             <span v-if="buff.sourceSocketIndex !== undefined" class="text-[0.6875em] text-base-content/55">
-                                {{ $t("transcend-build.gear_socket_title") }} #{{ buff.sourceSocketIndex + 1 }}
+                                {{ t("transcend-build.gear_socket_title") }} #{{ buff.sourceSocketIndex + 1 }}
                             </span>
                         </div>
                         <div v-if="buff.attributes?.length" class="flex flex-col gap-0.5" data-derived-buff-tip-attributes>
                             <span class="text-[0.625em] tracking-wide text-base-content/45 uppercase">
-                                {{ $t("char-build.derived_buffs_attributes") }}
+                                {{ t("char-build.derived_buffs_attributes") }}
                             </span>
                             <div
                                 v-for="attr in buff.attributes"
@@ -470,40 +473,40 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                         </div>
                         <div v-if="hasConditions(buff)" class="flex flex-col gap-0.5" data-derived-buff-tip-conditions>
                             <span class="text-[0.625em] tracking-wide text-base-content/45 uppercase">
-                                {{ $t("char-build.derived_buffs_conditions") }}
+                                {{ t("char-build.derived_buffs_conditions") }}
                             </span>
                             <div class="flex flex-wrap gap-x-2 gap-y-0.5 text-[0.6875em] text-base-content/70">
                                 <span v-if="buff.effect?.target">
-                                    {{ $t("db-transcendence.gear.effect_target") }} · {{ $t(getAffixTargetLabelKey(buff.effect.target)) }}
+                                    {{ t("db-transcendence.gear.effect_target") }} · {{ t(getAffixTargetLabelKey(buff.effect.target)) }}
                                 </span>
                                 <span v-if="buff.effect?.trigger">
-                                    {{ $t("db-transcendence.gear.effect_trigger") }} · {{ $t(getAffixTriggerLabelKey(buff.effect.trigger)) }}
+                                    {{ t("db-transcendence.gear.effect_trigger") }} · {{ t(getAffixTriggerLabelKey(buff.effect.trigger)) }}
                                 </span>
                                 <span v-if="buff.effect?.chance">
-                                    {{ $t("db-transcendence.gear.effect_chance", { value: Math.round(buff.effect.chance * 100) }) }}
+                                    {{ t("db-transcendence.gear.effect_chance", { value: Math.round(buff.effect.chance * 100) }) }}
                                 </span>
-                                <span v-if="buff.effect?.duration === -1">{{ $t("db-transcendence.gear.effect_duration_infinite") }}</span>
+                                <span v-if="buff.effect?.duration === -1">{{ t("db-transcendence.gear.effect_duration_infinite") }}</span>
                                 <span v-else-if="buff.effect?.duration !== undefined">
-                                    {{ $t("db-transcendence.gear.effect_duration", { value: buff.effect.duration }) }}
+                                    {{ t("db-transcendence.gear.effect_duration", { value: buff.effect.duration }) }}
                                 </span>
                                 <span v-if="buff.effect?.maxLayers">
-                                    {{ $t("db-transcendence.gear.effect_max_layers", { value: buff.effect.maxLayers }) }}
+                                    {{ t("db-transcendence.gear.effect_max_layers", { value: buff.effect.maxLayers }) }}
                                 </span>
                                 <span v-if="limitedText(buff.limited) && isElementLimited(buff.limited)">
-                                    {{ $t("char-build.elem") }} · {{ limitedText(buff.limited) }}
+                                    {{ t("char-build.elem") }} · {{ limitedText(buff.limited) }}
                                 </span>
                                 <span v-else-if="limitedText(buff.limited)">
-                                    {{ $t("char-build.buff_applicable") }} {{ limitedText(buff.limited) }}
+                                    {{ t("char-build.buff_applicable") }} {{ limitedText(buff.limited) }}
                                 </span>
                                 <span v-if="skillText(buff.skill)">
-                                    {{ $t("char-build.buff_applicable") }} {{ skillText(buff.skill) }}
+                                    {{ t("char-build.buff_applicable") }} {{ skillText(buff.skill) }}
                                 </span>
-                                <span v-for="tag in buff.tags" :key="tag">{{ $t("char-build.tag") }} · {{ gt(tag) }}</span>
+                                <span v-for="tag in buff.tags" :key="tag">{{ t("char-build.tag") }} · {{ gt(tag) }}</span>
                             </div>
                         </div>
                         <div v-if="buff.description || buff.note" class="flex flex-col gap-0.5" data-derived-buff-tip-description>
                             <span class="text-[0.625em] tracking-wide text-base-content/45 uppercase">
-                                {{ $t("char-build.derived_buffs_description") }}
+                                {{ t("char-build.derived_buffs_description") }}
                             </span>
                             <p v-if="buff.description" class="text-xs whitespace-pre-line text-base-content/70">
                                 {{ gt(buff.description) }}
@@ -511,7 +514,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                             <p v-if="buff.note" class="text-[0.6875em] text-warning/80">{{ buff.note }}</p>
                         </div>
                         <div v-if="(buff.coverage ?? 1) < 1" class="text-xs text-warning">
-                            {{ $t("char-build.derived_buffs_coverage", { value: Math.round((buff.coverage ?? 1) * 100) }) }}
+                            {{ t("char-build.derived_buffs_coverage", { value: Math.round((buff.coverage ?? 1) * 100) }) }}
                         </div>
                     </div>
                 </template>
@@ -522,21 +525,21 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                 >
                     <span class="min-w-0 truncate text-base-content/80">{{ buff.name }}</span>
                     <span data-derived-buff-source class="min-w-0 shrink truncate text-[0.625em] text-base-content/50">
-                        {{ buff.sourceName || $t(buff.labelKey) }}
+                        {{ buff.sourceName || t(buff.labelKey) }}
                     </span>
                     <span
                         v-if="buff.sourceName && buff.sourceSide"
                         data-derived-buff-side
                         class="ml-auto shrink-0 rounded bg-base-content/10 px-1 text-[0.625em] text-base-content/60"
                     >
-                        {{ $t(buff.labelKey) }}
+                        {{ t(buff.labelKey) }}
                     </span>
                     <span
                         v-if="(buff.coverage ?? 1) < 1"
                         data-derived-buff-coverage
                         class="shrink-0 rounded-xs bg-warning/15 px-1 text-[0.625em] text-warning"
                     >
-                        {{ $t("char-build.derived_buffs_coverage", { value: Math.round((buff.coverage ?? 1) * 100) }) }}
+                        {{ t("char-build.derived_buffs_coverage", { value: Math.round((buff.coverage ?? 1) * 100) }) }}
                     </span>
                     <span v-if="(buff.stacks ?? 1) > 1" class="shrink-0 rounded-xs bg-base-content/10 px-1 text-[0.625em]">
                         ×{{ buff.stacks }}
@@ -548,7 +551,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
     <template v-if="showCustomBuff">
         <div class="mt-4 mb-2 flex items-center gap-3">
             <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
-                {{ $t("char-build.custom_buff") }}
+                {{ t("char-build.custom_buff") }}
             </span>
             <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
         </div>

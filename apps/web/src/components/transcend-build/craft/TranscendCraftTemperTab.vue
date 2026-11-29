@@ -275,12 +275,12 @@ watch(activePoolId, () => {
 <template>
     <div class="space-y-2" data-craft-panel="temper">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span class="text-[0.6875em] font-medium text-base-content/75">{{ $t("transcend-build.craft_tab_temper") }}</span>
-            <span class="text-[0.625em] leading-relaxed text-base-content/40">{{ $t("transcend-build.craft_temper_desc") }}</span>
+            <span class="text-[0.6875em] font-medium text-base-content/75">{{ t("transcend-build.craft_tab_temper") }}</span>
+            <span class="text-[0.625em] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_temper_desc") }}</span>
             <span v-if="state.temperingCount > 0" class="text-[0.625em] text-base-content/40" data-temper-count>
-                {{ $t("transcend-build.craft_tempering_count", { count: state.temperingCount }) }}
+                {{ t("transcend-build.craft_tempering_count", { count: state.temperingCount }) }}
             </span>
-            <span v-if="condition" class="text-[0.625em] text-base-content/40">{{ $t("transcend-build.craft_condition") }} · {{ condition }}</span>
+            <span v-if="condition" class="text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_condition") }} · {{ condition }}</span>
             <span v-if="!availability.available" class="ml-auto text-[0.625em] text-warning/80" data-craft-gate="3">{{ gate }}</span>
         </div>
 
@@ -290,7 +290,7 @@ watch(activePoolId, () => {
                 <label
                     class="inline-flex shrink-0 items-center gap-1 text-[0.6875em] text-base-content/65"
                     :class="{ 'cursor-not-allowed opacity-45': !temperingCanBeAncient }"
-                    :title="temperingCanBeAncient ? $t('transcend-build.gear_ancient') : $t('transcend-build.gear_ancient_unavailable')"
+                    :title="temperingCanBeAncient ? t('transcend-build.gear_ancient') : t('transcend-build.gear_ancient_unavailable')"
                 >
                     <input
                         type="checkbox"
@@ -301,28 +301,28 @@ watch(activePoolId, () => {
                         :data-temper-ancient-eligible="temperingCanBeAncient ? '1' : '0'"
                         @change="toggleTemperingAncient(($event.target as HTMLInputElement).checked)"
                     />
-                    {{ $t("transcend-build.gear_ancient") }}
+                    {{ t("transcend-build.gear_ancient") }}
                 </label>
                 <span v-if="temperingLine.ancient" class="shrink-0 text-[0.625em] text-warning/80" data-temper-ancient-note>
-                    {{ $t("transcend-build.gear_ancient_roll_ignored") }}
+                    {{ t("transcend-build.gear_ancient_roll_ignored") }}
                 </span>
-                <span class="border border-warning/40 px-1 py-px text-[0.5625em] leading-none text-warning/80">{{ $t("transcend-build.craft_simulator_only") }}</span>
+                <span class="border border-warning/40 px-1 py-px text-[0.5625em] leading-none text-warning/80">{{ t("transcend-build.craft_simulator_only") }}</span>
                 <button
                     type="button"
                     class="btn btn-ghost btn-xs shrink-0"
-                    :aria-label="$t('transcend-build.craft_tempering_reset_note')"
+                    :aria-label="t('transcend-build.craft_tempering_reset_note')"
                     data-craft-tempering-reset
                     @click="resetTemperingNow"
                 >
                     <Icon icon="ri:refresh-line" class="size-3.5" />
-                    {{ $t("transcend-build.craft_tempering_reset") }}
+                    {{ t("transcend-build.craft_tempering_reset") }}
                 </button>
             </div>
-            <p v-else class="text-[0.625em] text-base-content/40">{{ $t("transcend-build.craft_tempering_add") }}</p>
+            <p v-else class="text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_tempering_add") }}</p>
 
             <template v-if="availability.available">
                 <div class="space-y-1.5" data-temper-pools>
-                    <span class="block text-[0.625em] text-base-content/40">{{ $t("transcend-build.craft_temper_pool") }}</span>
+                    <span class="block text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_temper_pool") }}</span>
                     <div class="flex flex-wrap gap-1.5">
                         <button
                             v-for="group in poolGroups"
@@ -340,15 +340,15 @@ watch(activePoolId, () => {
                 </div>
 
                 <p v-if="!activeGroup" class="text-[0.625em] leading-relaxed text-base-content/40" data-temper-pick-pool>
-                    {{ $t("transcend-build.craft_temper_pick_pool") }}
+                    {{ t("transcend-build.craft_temper_pick_pool") }}
                 </p>
                 <template v-else>
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <p class="text-[0.625em] text-base-content/40">{{ temperingLine ? $t("transcend-build.craft_tempering_replace") : $t("transcend-build.craft_tempering_add") }}</p>
+                        <p class="text-[0.625em] text-base-content/40">{{ temperingLine ? t("transcend-build.craft_tempering_replace") : t("transcend-build.craft_tempering_add") }}</p>
                         <label
                             class="inline-flex items-center gap-1 text-[0.6875em] text-base-content/65"
                             :class="{ 'cursor-not-allowed opacity-45': !activeGroupCanBeAncient }"
-                            :title="activeGroupCanBeAncient ? $t('transcend-build.gear_ancient') : $t('transcend-build.gear_ancient_unavailable')"
+                            :title="activeGroupCanBeAncient ? t('transcend-build.gear_ancient') : t('transcend-build.gear_ancient_unavailable')"
                         >
                             <input
                                 type="checkbox"
@@ -359,7 +359,7 @@ watch(activePoolId, () => {
                                 :data-temper-ancient-new-eligible="activeGroupCanBeAncient ? '1' : '0'"
                                 @change="temperAncient = ($event.target as HTMLInputElement).checked"
                             />
-                            {{ $t("transcend-build.gear_ancient") }}
+                            {{ t("transcend-build.gear_ancient") }}
                         </label>
                     </div>
                     <ScrollArea class="max-h-64 pr-1">
@@ -378,7 +378,7 @@ watch(activePoolId, () => {
                                 >
                                     <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/80">{{ affixName(affix) }}</span>
                                     <span v-if="temperValueText(affix)" class="shrink-0 text-[0.625em] text-base-content/45">{{ temperValueText(affix) }}</span>
-                                    <span v-if="isCurrentTemper(affix)" class="shrink-0 border border-warning/40 px-1 py-px text-[0.5625em] leading-none text-warning/80">{{ $t("transcend-build.craft_temper_current") }}</span>
+                                    <span v-if="isCurrentTemper(affix)" class="shrink-0 border border-warning/40 px-1 py-px text-[0.5625em] leading-none text-warning/80">{{ t("transcend-build.craft_temper_current") }}</span>
                                     <span v-else-if="temperGainText(affix)" class="shrink-0 text-[0.6875em] font-medium tabular-nums" :class="temperGainClass(affix)">{{ temperGainText(affix) }}</span>
                                 </button>
                                 <template #tooltip>
@@ -386,11 +386,11 @@ watch(activePoolId, () => {
                                         <div class="font-medium">{{ affixName(affix) }}</div>
                                         <div v-if="temperValueText(affix)" class="text-base-content/60">{{ temperValueText(affix) }}</div>
                                         <div v-if="temperGainText(affix)" class="tabular-nums" :class="temperGainClass(affix)">{{ temperGainText(affix) }}</div>
-                                        <div v-if="isSnapshotBlocked(affix)" class="text-warning/80">{{ $t("transcend-build.gear_affix_snapshot_reserved") }}</div>
+                                        <div v-if="isSnapshotBlocked(affix)" class="text-warning/80">{{ t("transcend-build.gear_affix_snapshot_reserved") }}</div>
                                     </div>
                                 </template>
                             </FullTooltip>
-                            <p v-if="!activeGroup.affixes.length" class="col-span-full py-2 text-center text-[0.625em] text-base-content/35">{{ $t("transcend-build.craft_no_candidates") }}</p>
+                            <p v-if="!activeGroup.affixes.length" class="col-span-full py-2 text-center text-[0.625em] text-base-content/35">{{ t("transcend-build.craft_no_candidates") }}</p>
                         </div>
                         <template v-if="collapsedTemperAffixes.length">
                             <button
@@ -400,7 +400,7 @@ watch(activePoolId, () => {
                                 @click="showCollapsedTemperGains = !showCollapsedTemperGains"
                             >
                                 <Icon :icon="showCollapsedTemperGains ? 'ri:arrow-up-s-line' : 'ri:arrow-down-s-line'" class="size-3.5" />
-                                {{ $t("transcend-build.gear_gain_collapsed", { count: collapsedTemperAffixes.length }) }}
+                                {{ t("transcend-build.gear_gain_collapsed", { count: collapsedTemperAffixes.length }) }}
                             </button>
                             <div v-if="showCollapsedTemperGains" class="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-1.5" data-temper-collapsed>
                                 <FullTooltip v-for="affix in collapsedTemperAffixes" :key="affix.id" side="top">
@@ -422,7 +422,7 @@ watch(activePoolId, () => {
                                             <div class="font-medium">{{ affixName(affix) }}</div>
                                             <div v-if="temperValueText(affix)" class="text-base-content/60">{{ temperValueText(affix) }}</div>
                                             <div v-if="temperGainText(affix)" class="tabular-nums" :class="temperGainClass(affix)">{{ temperGainText(affix) }}</div>
-                                            <div v-if="isSnapshotBlocked(affix)" class="text-warning/80">{{ $t("transcend-build.gear_affix_snapshot_reserved") }}</div>
+                                            <div v-if="isSnapshotBlocked(affix)" class="text-warning/80">{{ t("transcend-build.gear_affix_snapshot_reserved") }}</div>
                                         </div>
                                     </template>
                                 </FullTooltip>
@@ -430,7 +430,7 @@ watch(activePoolId, () => {
                         </template>
                     </ScrollArea>
                     <p v-if="activeGroup.affixes.some(isSnapshotBlocked)" class="text-[0.625em] leading-relaxed text-warning/70" data-temper-snapshot-note>
-                        {{ $t("transcend-build.gear_affix_snapshot_reserved") }}
+                        {{ t("transcend-build.gear_affix_snapshot_reserved") }}
                     </p>
                 </template>
             </template>

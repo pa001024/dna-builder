@@ -324,17 +324,17 @@ watch(
     <div class="h-full flex flex-col">
         <div class="bg-base-300/50 backdrop-blur-sm p-4 border-b border-base-200">
             <div class="flex items-center gap-2">
-                <div class="text-lg font-bold">{{ $t("points-mall.title") }}</div>
+                <div class="text-lg font-bold">{{ t("points-mall.title") }}</div>
                 <div class="ml-auto flex items-center gap-2">
                     <button class="btn btn-outline btn-sm" :disabled="loadingProducts || loadingSummary" @click="refreshAll">
                         <Icon icon="ri:refresh-line" class="w-4 h-4" />
-                        {{ $t("points-mall.refresh") }}
+                        {{ t("points-mall.refresh") }}
                     </button>
                     <!-- 未登录：兑换/装扮都需要账号，顶部常驻登录入口；已登录则保留账号设置入口 -->
                     <LoginButton v-if="!user.jwtToken" />
                     <RouterLink v-else to="/setting" class="btn btn-primary btn-sm">
                         <Icon icon="ri:settings-3-line" class="w-4 h-4" />
-                        {{ $t("points-mall.accountSettings") }}
+                        {{ t("points-mall.accountSettings") }}
                     </RouterLink>
                 </div>
             </div>
@@ -348,17 +348,17 @@ watch(
                         <div class="card-body p-4">
                             <div class="flex items-start justify-between">
                                 <div>
-                                    <div class="text-sm text-base-content/60">{{ $t("points-mall.balance") }}</div>
+                                    <div class="text-sm text-base-content/60">{{ t("points-mall.balance") }}</div>
                                     <div class="text-3xl font-extrabold leading-tight">
                                         <span v-if="loadingSummary" class="loading loading-spinner loading-sm" />
                                         <span v-else>{{ pointsBalance === null ? "--" : formatPoints(pointsBalance) }}</span>
                                     </div>
                                 </div>
-                                <div class="badge badge-primary badge-outline">{{ $t("points-mall.points") }}</div>
+                                <div class="badge badge-primary badge-outline">{{ t("points-mall.points") }}</div>
                             </div>
                             <div class="mt-2 flex items-center gap-2 text-xs text-base-content/50">
-                                <span v-if="!user.jwtToken">{{ $t("points-mall.loginHint") }}</span>
-                                <span v-else>{{ $t("points-mall.pointsHint") }}</span>
+                                <span v-if="!user.jwtToken">{{ t("points-mall.loginHint") }}</span>
+                                <span v-else>{{ t("points-mall.pointsHint") }}</span>
                                 <LoginButton v-if="!user.jwtToken" size="xs" variant="outline" />
                             </div>
                         </div>
@@ -367,13 +367,13 @@ watch(
                     <div class="card bg-base-100 shadow-lg">
                         <div class="card-body p-4">
                             <div class="flex items-center justify-between">
-                                <div class="text-sm font-bold">{{ $t("points-mall.currentAppearance") }}</div>
-                                <div class="text-xs text-base-content/50">{{ $t("points-mall.previewHint") }}</div>
+                                <div class="text-sm font-bold">{{ t("points-mall.currentAppearance") }}</div>
+                                <div class="text-xs text-base-content/50">{{ t("points-mall.previewHint") }}</div>
                             </div>
 
                             <div class="mt-3 rounded-xl bg-base-200/50 p-4">
                                 <div class="flex items-start gap-2">
-                                    <QQAvatar class="mt-2 size-8" :qq="user.qq || ''" :name="user.name || $t('points-mall.userFallback')" />
+                                    <QQAvatar class="mt-2 size-8" :qq="user.qq || ''" :name="user.name || t('points-mall.userFallback')" />
                                     <div class="min-w-0 flex-1">
                                         <div class="flex min-h-5 w-full items-center gap-1.5 text-sm text-base-content/80">
                                             <span
@@ -382,7 +382,7 @@ watch(
                                                 LV{{ getPreviewUserLevel() }}
                                             </span>
                                             <span class="truncate" :class="selectedNameCard?.displayClass || ''">
-                                                {{ user.name || $t("points-mall.userFallback") }}
+                                                {{ user.name || t("points-mall.userFallback") }}
                                             </span>
                                             <span
                                                 v-if="selectedTitle?.rewardName"
@@ -395,26 +395,26 @@ watch(
                                         <div
                                             class="safe-html mt-1 inline-flex max-w-80 select-text flex-col gap-2 rounded-lg bg-base-100 p-2 text-sm text-base-content"
                                         >
-                                            {{ $t("points-mall.bubblePreview") }}
+                                            {{ t("points-mall.bubblePreview") }}
                                         </div>
                                     </div>
                                 </div>
                                 <div class="mt-3 text-xs opacity-90">
-                                    {{ $t("points-mall.nameEffect") }}：{{ selectedNameCard?.rewardName || $t("common.default") }}
+                                    {{ t("points-mall.nameEffect") }}：{{ selectedNameCard?.rewardName || t("common.default") }}
                                 </div>
                             </div>
 
-                            <div class="mt-3 text-xs text-base-content/50">{{ $t("points-mall.useHint") }}</div>
+                            <div class="mt-3 text-xs text-base-content/50">{{ t("points-mall.useHint") }}</div>
                         </div>
                     </div>
 
                     <div class="card bg-base-100 shadow-lg">
                         <div class="card-body p-4">
-                            <div class="text-sm font-bold">{{ $t("points-mall.instructionTitle") }}</div>
+                            <div class="text-sm font-bold">{{ t("points-mall.instructionTitle") }}</div>
                             <div class="text-xs text-base-content/60 mt-2 space-y-1">
-                                <div>{{ $t("points-mall.instructionTitleBadge") }}</div>
-                                <div>{{ $t("points-mall.instructionNameEffect") }}</div>
-                                <div>{{ $t("points-mall.instructionLogin") }}</div>
+                                <div>{{ t("points-mall.instructionTitleBadge") }}</div>
+                                <div>{{ t("points-mall.instructionNameEffect") }}</div>
+                                <div>{{ t("points-mall.instructionLogin") }}</div>
                             </div>
                         </div>
                     </div>
@@ -425,14 +425,14 @@ watch(
                     <div class="card bg-base-100 shadow-lg">
                         <div class="card-body p-4">
                             <div class="flex items-center gap-2">
-                                <div class="text-sm font-bold">{{ $t("points-mall.productList") }}</div>
+                                <div class="text-sm font-bold">{{ t("points-mall.productList") }}</div>
                                 <div class="ml-auto tabs tabs-box">
-                                    <a class="tab" :class="{ 'tab-active': tab === 'all' }" @click="tab = 'all'">{{ $t("common.all") }}</a>
+                                    <a class="tab" :class="{ 'tab-active': tab === 'all' }" @click="tab = 'all'">{{ t("common.all") }}</a>
                                     <a class="tab" :class="{ 'tab-active': tab === 'title' }" @click="tab = 'title'">{{
-                                        $t("title-frame-label.title")
+                                        t("title-frame-label.title")
                                     }}</a>
                                     <a class="tab" :class="{ 'tab-active': tab === 'name_card' }" @click="tab = 'name_card'">
-                                        {{ $t("points-mall.rewardType.nameCard") }}
+                                        {{ t("points-mall.rewardType.nameCard") }}
                                     </a>
                                 </div>
                             </div>
@@ -441,7 +441,7 @@ watch(
                                 <span class="loading loading-spinner" />
                             </div>
                             <div v-else-if="filteredProducts.length === 0" class="py-10 text-center text-base-content/50">
-                                {{ $t("points-mall.noProducts") }}
+                                {{ t("points-mall.noProducts") }}
                             </div>
                             <div v-else class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div v-for="p in filteredProducts" :key="p.id" class="card bg-base-200/40 border border-base-200">
@@ -452,17 +452,17 @@ watch(
                                                 <div class="mt-1 flex items-center gap-2">
                                                     <span class="badge badge-outline">{{ getRewardTypeLabel(p) }}</span>
                                                     <span v-if="ownedIdSet.has(p.assetId)" class="badge badge-success">{{
-                                                        $t("points-mall.owned")
+                                                        t("points-mall.owned")
                                                     }}</span>
-                                                    <span v-else class="badge badge-ghost">{{ $t("points-mall.notOwned") }}</span>
+                                                    <span v-else class="badge badge-ghost">{{ t("points-mall.notOwned") }}</span>
                                                 </div>
                                             </div>
                                             <div class="text-right">
-                                                <div class="text-xs text-base-content/60">{{ $t("points-mall.price") }}</div>
+                                                <div class="text-xs text-base-content/60">{{ t("points-mall.price") }}</div>
                                                 <div class="font-extrabold">
                                                     {{ formatPoints(p.pointsCost) }}
                                                     <span class="text-xs font-normal text-base-content/60">{{
-                                                        $t("points-mall.points")
+                                                        t("points-mall.points")
                                                     }}</span>
                                                 </div>
                                             </div>
@@ -473,18 +473,18 @@ watch(
                                         </div>
 
                                         <div class="mt-3 text-xs text-base-content/55">
-                                            {{ $t("points-mall.availability") }}：{{ formatProductAvailability(p) }}
+                                            {{ t("points-mall.availability") }}：{{ formatProductAvailability(p) }}
                                         </div>
 
                                         <!-- 预览区 -->
                                         <div class="mt-3">
                                             <div v-if="isTitleProduct(p)" class="rounded-lg bg-base-200/50 p-3">
-                                                <div class="text-xs opacity-90 mb-2">{{ $t("points-mall.preview") }}</div>
+                                                <div class="text-xs opacity-90 mb-2">{{ t("points-mall.preview") }}</div>
                                                 <div class="flex items-start gap-2">
                                                     <QQAvatar
                                                         class="mt-2 size-8"
                                                         :qq="user.qq || ''"
-                                                        :name="user.name || $t('points-mall.userFallback')"
+                                                        :name="user.name || t('points-mall.userFallback')"
                                                     />
                                                     <div class="min-w-0 flex-1">
                                                         <div class="flex min-h-5 w-full items-center gap-1.5 text-sm text-base-content/80">
@@ -494,7 +494,7 @@ watch(
                                                                 LV{{ getPreviewUserLevel() }}
                                                             </span>
                                                             <span class="truncate" :class="selectedNameCard?.displayClass || ''">
-                                                                {{ user.name || $t("points-mall.userFallback") }}
+                                                                {{ user.name || t("points-mall.userFallback") }}
                                                             </span>
                                                             <span :class="p.displayClass || ''" :data-text="p.rewardName || p.name">
                                                                 {{ p.rewardName || p.name }}
@@ -503,18 +503,18 @@ watch(
                                                         <div
                                                             class="safe-html mt-1 inline-flex max-w-80 select-text flex-col gap-2 rounded-lg bg-base-100 p-2 text-sm text-base-content"
                                                         >
-                                                            {{ $t("points-mall.previewTitle") }}
+                                                            {{ t("points-mall.previewTitle") }}
                                                         </div>
                                                     </div>
                                                 </div>
                                             </div>
                                             <div v-else-if="isNameCardProduct(p)" class="rounded-lg bg-base-200/50 p-3">
-                                                <div class="text-xs opacity-90 mb-2">{{ $t("points-mall.preview") }}</div>
+                                                <div class="text-xs opacity-90 mb-2">{{ t("points-mall.preview") }}</div>
                                                 <div class="flex items-start gap-2">
                                                     <QQAvatar
                                                         class="mt-2 size-8"
                                                         :qq="user.qq || ''"
-                                                        :name="user.name || $t('points-mall.userFallback')"
+                                                        :name="user.name || t('points-mall.userFallback')"
                                                     />
                                                     <div class="min-w-0 flex-1">
                                                         <div class="flex min-h-5 w-full items-center gap-1.5 text-sm text-base-content/80">
@@ -524,7 +524,7 @@ watch(
                                                                 LV{{ getPreviewUserLevel() }}
                                                             </span>
                                                             <span class="truncate" :class="p.displayClass || ''">{{
-                                                                user.name || $t("points-mall.userFallback")
+                                                                user.name || t("points-mall.userFallback")
                                                             }}</span>
                                                             <span
                                                                 v-if="selectedTitle?.rewardName"
@@ -536,13 +536,13 @@ watch(
                                                         <div
                                                             class="safe-html mt-1 inline-flex max-w-80 select-text flex-col gap-2 rounded-lg bg-base-100 p-2 text-sm text-base-content"
                                                         >
-                                                            {{ $t("points-mall.previewNameCard") }}
+                                                            {{ t("points-mall.previewNameCard") }}
                                                         </div>
                                                     </div>
                                                 </div>
                                             </div>
                                             <div v-else class="rounded-lg bg-base-100/70 border border-base-200 p-3">
-                                                <div class="text-xs text-base-content/60">{{ $t("points-mall.noPreview") }}</div>
+                                                <div class="text-xs text-base-content/60">{{ t("points-mall.noPreview") }}</div>
                                             </div>
                                         </div>
 
@@ -558,17 +558,17 @@ watch(
                                                 "
                                                 :title="
                                                     pointsBalance === null
-                                                        ? $t('points-mall.summaryNotReady')
+                                                        ? t('points-mall.summaryNotReady')
                                                         : !isProductPurchasable(p)
-                                                          ? $t('points-mall.notInRedeemWindow')
+                                                          ? t('points-mall.notInRedeemWindow')
                                                           : pointsBalance < p.pointsCost
-                                                            ? $t('points-mall.insufficientPoints')
+                                                            ? t('points-mall.insufficientPoints')
                                                             : ''
                                                 "
                                                 @click="redeemProduct(p)"
                                             >
                                                 <span v-if="actionProductId === p.id" class="loading loading-spinner loading-xs" />
-                                                <span v-else>{{ $t("points-mall.redeem") }}</span>
+                                                <span v-else>{{ t("points-mall.redeem") }}</span>
                                             </button>
 
                                             <button
@@ -584,19 +584,19 @@ watch(
                                                 <span v-if="actionProductId === p.id" class="loading loading-spinner loading-xs" />
                                                 <span v-else>
                                                     <span v-if="isTitleProduct(p) && p.assetId === equippedTitleId">{{
-                                                        $t("points-mall.used")
+                                                        t("points-mall.used")
                                                     }}</span>
                                                     <span v-else-if="isNameCardProduct(p) && p.assetId === equippedNameCardId">{{
-                                                        $t("points-mall.used")
+                                                        t("points-mall.used")
                                                     }}</span>
-                                                    <span v-else>{{ $t("points-mall.use") }}</span>
+                                                    <span v-else>{{ t("points-mall.use") }}</span>
                                                 </span>
                                             </button>
 
                                             <div class="ml-auto text-xs text-base-content/50">
-                                                <span v-if="isTitleProduct(p)">{{ $t("title-frame-label.title") }}</span>
-                                                <span v-else-if="isNameCardProduct(p)">{{ $t("points-mall.rewardType.nameCard") }}</span>
-                                                <span v-else>{{ $t("points-mall.other") }}</span>
+                                                <span v-if="isTitleProduct(p)">{{ t("title-frame-label.title") }}</span>
+                                                <span v-else-if="isNameCardProduct(p)">{{ t("points-mall.rewardType.nameCard") }}</span>
+                                                <span v-else>{{ t("points-mall.other") }}</span>
                                                 · ID: {{ p.id }}
                                             </div>
                                         </div>
