@@ -12,7 +12,7 @@ use serde_json::{Map, Value};
 
 use crate::buff_level::SKILL_LEVEL_KEYS;
 use crate::config::{AssistSettings, CharSettings, TranscendSide};
-use crate::models::{normalize_team_char_id, LeveledBuff};
+use crate::models::{LeveledBuff, normalize_team_char_id};
 use crate::record::Record;
 use crate::tables::BuildTables;
 
@@ -123,8 +123,16 @@ fn parse_effect(value: &Value) -> Option<TraceEffect> {
     let object = value.as_object()?;
     let char_id = object.get("charId").and_then(Value::as_f64)? as i64;
     let grade = object.get("grade").and_then(Value::as_f64)?;
-    let name = object.get("name").and_then(Value::as_str).unwrap_or("").to_string();
-    let target = object.get("target").and_then(Value::as_str).unwrap_or("self").to_string();
+    let name = object
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let target = object
+        .get("target")
+        .and_then(Value::as_str)
+        .unwrap_or("self")
+        .to_string();
     let attrs = parse_value_entries(object.get("attrs"));
     let layers = object.get("layers").and_then(|value| {
         let object = value.as_object()?;
@@ -161,7 +169,10 @@ fn parse_effect(value: &Value) -> Option<TraceEffect> {
         attrs,
         layers,
         mx: object.get("mx").and_then(Value::as_f64),
-        requires_buff: object.get("requiresBuff").and_then(Value::as_str).map(str::to_string),
+        requires_buff: object
+            .get("requiresBuff")
+            .and_then(Value::as_str)
+            .map(str::to_string),
         rules,
     })
 }
@@ -172,7 +183,10 @@ fn parse_rule(value: &Value) -> Option<TraceRule> {
         grade: object.get("grade").and_then(Value::as_f64)?,
         target: object.get("target").and_then(Value::as_str)?.to_string(),
         attrs: parse_value_entries(object.get("attrs")),
-        scope: object.get("scope").and_then(Value::as_str).map(str::to_string),
+        scope: object
+            .get("scope")
+            .and_then(Value::as_str)
+            .map(str::to_string),
     })
 }
 
@@ -190,8 +204,14 @@ struct TraceSideState {
 /// 角色最大根源数：`min(7, 角色溯源原文条数)`。
 fn max_trace_level(tables: &BuildTables, char_id: Option<i64>) -> i64 {
     let Some(id) = char_id else { return 0 };
-    let Some(record) = tables.chars.get(&id) else { return 0 };
-    let count = record.value("溯源").and_then(Value::as_array).map(|items| items.len()).unwrap_or(0);
+    let Some(record) = tables.chars.get(&id) else {
+        return 0;
+    };
+    let count = record
+        .value("溯源")
+        .and_then(Value::as_array)
+        .map(|items| items.len())
+        .unwrap_or(0);
     (count as i64).min(TRACE_LEVEL_MAX)
 }
 
@@ -202,7 +222,11 @@ fn root_limit(tables: &BuildTables, char_id: Option<i64>) -> i64 {
 
 /// 归一化关闭的根源集合（整数、按角色上限过滤；缺省 = 全部激活）与是否有任一根源开启。
 /// 全关时调用方整侧跳过，避免为空集合重复扫描。
-fn resolve_off_roots(tables: &BuildTables, char_id: Option<i64>, off_roots: Option<&[i64]>) -> (HashSet<i64>, bool) {
+fn resolve_off_roots(
+    tables: &BuildTables,
+    char_id: Option<i64>,
+    off_roots: Option<&[i64]>,
+) -> (HashSet<i64>, bool) {
     let limit = root_limit(tables, char_id);
     let off: HashSet<i64> = off_roots
         .unwrap_or(&[])
@@ -216,7 +240,9 @@ fn resolve_off_roots(tables: &BuildTables, char_id: Option<i64>, off_roots: Opti
 
 /// `*溯` 手写条目是否恰是「所属角色名 + 数字 + 溯」的固定键（已由结构化溯源接管，TS `isHiddenLegacyTraceBuff` 同口径）。
 pub fn is_legacy_trace_buff_name(tables: &BuildTables, owner_id: i64, name: &str) -> bool {
-    let Some(record) = tables.chars.get(&owner_id) else { return false };
+    let Some(record) = tables.chars.get(&owner_id) else {
+        return false;
+    };
     let prefix = record.text("名称");
     if prefix.is_empty() || !name.starts_with(prefix.as_str()) || !name.ends_with('溯') {
         return false;
@@ -225,13 +251,20 @@ pub fn is_legacy_trace_buff_name(tables: &BuildTables, owner_id: i64, name: &str
     if digits.is_empty() || !digits.chars().all(|ch| ch.is_ascii_digit()) {
         return false;
     }
-    let Ok(grade) = digits.parse::<i64>() else { return false };
+    let Ok(grade) = digits.parse::<i64>() else {
+        return false;
+    };
     grade >= 1 && grade <= max_trace_level(tables, Some(owner_id))
 }
 
 /// 固定键 `*溯` 条目的持有角色是否已在队内：持有者在队时其溯源区自动注入，
 /// 手动条目（任意侧）不再注入（TS `isTeamLegacyTraceBuff` 同口径）；持有者不在队时仍可跨角色借用。
-pub fn is_team_legacy_trace_buff(tables: &BuildTables, owner_id: i64, name: &str, team_char_ids: &[i64]) -> bool {
+pub fn is_team_legacy_trace_buff(
+    tables: &BuildTables,
+    owner_id: i64,
+    name: &str,
+    team_char_ids: &[i64],
+) -> bool {
     is_legacy_trace_buff_name(tables, owner_id, name) && team_char_ids.contains(&owner_id)
 }
 
@@ -241,7 +274,10 @@ fn stack_value(stacks: &[(i64, f64, Option<f64>)], root: i64, mx: Option<f64>) -
         Some(value) if value.is_finite() && value > 1.0 => value.round().max(1.0),
         _ => 1.0,
     };
-    let entry = stacks.iter().rev().find(|(item_root, _, _)| *item_root == root);
+    let entry = stacks
+        .iter()
+        .rev()
+        .find(|(item_root, _, _)| *item_root == root);
     let level = match entry {
         Some((_, level, _)) if level.is_finite() => level.round().clamp(1.0, max_level),
         _ => max_level,
@@ -288,10 +324,14 @@ fn eval_arithmetic(text: &str) -> Option<f64> {
     }
     impl<'a> Parser<'a> {
         fn new(text: &'a str) -> Self {
-            Self { bytes: text.as_bytes(), index: 0 }
+            Self {
+                bytes: text.as_bytes(),
+                index: 0,
+            }
         }
         fn skip(&mut self) {
-            while self.index < self.bytes.len() && (self.bytes[self.index] as char).is_whitespace() {
+            while self.index < self.bytes.len() && (self.bytes[self.index] as char).is_whitespace()
+            {
                 self.index += 1;
             }
         }
@@ -311,14 +351,18 @@ fn eval_arithmetic(text: &str) -> Option<f64> {
             self.skip();
             let start = self.index;
             while self.index < self.bytes.len()
-                && ((self.bytes[self.index] as char).is_ascii_digit() || self.bytes[self.index] == b'.')
+                && ((self.bytes[self.index] as char).is_ascii_digit()
+                    || self.bytes[self.index] == b'.')
             {
                 self.index += 1;
             }
             if start == self.index {
                 return None;
             }
-            std::str::from_utf8(&self.bytes[start..self.index]).ok()?.parse().ok()
+            std::str::from_utf8(&self.bytes[start..self.index])
+                .ok()?
+                .parse()
+                .ok()
         }
         fn factor(&mut self) -> Option<f64> {
             if self.take(b'(') {
@@ -373,7 +417,11 @@ fn eval_arithmetic(text: &str) -> Option<f64> {
     let mut parser = Parser::new(text);
     let value = parser.expr()?;
     parser.skip();
-    if parser.index == parser.bytes.len() { Some(value) } else { None }
+    if parser.index == parser.bytes.len() {
+        Some(value)
+    } else {
+        None
+    }
 }
 
 /// 规则 / 效果数值占位符替换：数字 / 数组原样；`{层数}` 替换后纯算术求值，否则保留表达式原文。
@@ -383,7 +431,10 @@ fn resolve_trace_attr_value(value: &TraceValue, layers: f64) -> TraceValue {
         TraceValue::Array(items) => TraceValue::Array(items.clone()),
         TraceValue::Expr(text) => {
             let substituted = text.replace("{层数}", &format!("{layers}"));
-            if substituted.chars().all(|ch| ch.is_ascii_digit() || ". +-*/()\t\r\n".contains(ch)) {
+            if substituted
+                .chars()
+                .all(|ch| ch.is_ascii_digit() || ". +-*/()\t\r\n".contains(ch))
+            {
                 match eval_arithmetic(&substituted) {
                     Some(number) if number.is_finite() => TraceValue::Number(number),
                     _ => TraceValue::Number(0.0),
@@ -397,7 +448,13 @@ fn resolve_trace_attr_value(value: &TraceValue, layers: f64) -> TraceValue {
 
 /// 按根源等级 / 覆盖率物化单条溯源属性（与 BUFF 等级语义同口径，TS `materializeTraceAttrValue`）：
 /// 数字 × 等级 × 覆盖率；数组按等级取档（钳 1..长度）× 覆盖率；技能等级三键与表达式不缩放。
-fn materialize_trace_attr_value(value: &TraceValue, layers: f64, level: f64, coverage: f64, property: &str) -> TraceValue {
+fn materialize_trace_attr_value(
+    value: &TraceValue,
+    layers: f64,
+    level: f64,
+    coverage: f64,
+    property: &str,
+) -> TraceValue {
     // 数组按等级取档：直接索引，避免为选一个元素克隆整个数组
     if let TraceValue::Array(items) = value {
         let index = (level.round().max(1.0) as usize).min(items.len().max(1)) - 1;
@@ -420,22 +477,34 @@ fn materialize_trace_attr_value(value: &TraceValue, layers: f64, level: f64, cov
 fn merge_trace_attr_value(existing: Option<&TraceValue>, incoming: TraceValue) -> TraceValue {
     match (existing, incoming) {
         (None, value) => value,
-        (Some(TraceValue::Number(left)), TraceValue::Number(right)) => TraceValue::Number(left + right),
-        (Some(left), right) => TraceValue::Expr(format!("({})+({})", value_text(left), value_text(&right))),
+        (Some(TraceValue::Number(left)), TraceValue::Number(right)) => {
+            TraceValue::Number(left + right)
+        }
+        (Some(left), right) => {
+            TraceValue::Expr(format!("({})+({})", value_text(left), value_text(&right)))
+        }
     }
 }
 
 fn value_text(value: &TraceValue) -> String {
     match value {
         TraceValue::Number(number) => format!("{number}"),
-        TraceValue::Array(items) => items.last().map(|number| format!("{number}")).unwrap_or_else(|| "0".to_string()),
+        TraceValue::Array(items) => items
+            .last()
+            .map(|number| format!("{number}"))
+            .unwrap_or_else(|| "0".to_string()),
         TraceValue::Expr(text) => text.clone(),
     }
 }
 
 /// 某侧溯源技能等级增量：求和生效效果里的数值技能等级键
 ///（`self` / `all-teammates`，尊重 `requiresBuff`；3 溯 战技+2/被动+1、5 溯 终结技+2/被动+1 的属性键形态）。
-fn trace_skill_level_bonus(tables: &BuildTables, char_id: i64, off: &HashSet<i64>, buff_names: &HashSet<String>) -> [f64; 3] {
+fn trace_skill_level_bonus(
+    tables: &BuildTables,
+    char_id: i64,
+    off: &HashSet<i64>,
+    buff_names: &HashSet<String>,
+) -> [f64; 3] {
     let mut bonus = [0.0_f64; 3];
     for effect in tables.trace_effects.get(&char_id).into_iter().flatten() {
         let effect_grade = effect.grade as i64;
@@ -451,7 +520,9 @@ fn trace_skill_level_bonus(tables: &BuildTables, char_id: i64, off: &HashSet<i64
             }
         }
         for (property, value) in &effect.attrs {
-            let TraceValue::Number(number) = value else { continue };
+            let TraceValue::Number(number) = value else {
+                continue;
+            };
             let Some(index) = SKILL_LEVEL_KEYS.iter().position(|key| *key == property) else {
                 continue;
             };
@@ -461,13 +532,21 @@ fn trace_skill_level_bonus(tables: &BuildTables, char_id: i64, off: &HashSet<i64
     bonus
 }
 
-fn side_settings(settings: &CharSettings, side: TranscendSide, main_char_id: Option<i64>) -> TraceSideState {
+fn side_settings(
+    settings: &CharSettings,
+    side: TranscendSide,
+    main_char_id: Option<i64>,
+) -> TraceSideState {
     let (char_id, off_roots, stacks, buffs) = match side {
         TranscendSide::Main => (
             normalize_team_char_id(main_char_id),
             settings.trace_off_roots.clone(),
             settings.trace_stacks.clone(),
-            settings.buffs.iter().map(|entry| entry.0.clone()).collect::<HashSet<_>>(),
+            settings
+                .buffs
+                .iter()
+                .map(|entry| entry.0.clone())
+                .collect::<HashSet<_>>(),
         ),
         _ => {
             let (team_id, assist) = match side {
@@ -481,7 +560,11 @@ fn side_settings(settings: &CharSettings, side: TranscendSide, main_char_id: Opt
                 normalize_team_char_id(team_id),
                 assist.trace_off_roots.clone(),
                 assist.trace_stacks.clone(),
-                assist.buffs.iter().map(|entry| entry.0.clone()).collect::<HashSet<_>>(),
+                assist
+                    .buffs
+                    .iter()
+                    .map(|entry| entry.0.clone())
+                    .collect::<HashSet<_>>(),
             )
         }
     };
@@ -513,8 +596,12 @@ pub fn collect_trace_effects(
         side_settings(settings, TranscendSide::Assist1, main_char_id),
         side_settings(settings, TranscendSide::Assist2, main_char_id),
     ];
-    let target_names = sides.iter().find(|state| state.side == side).map(|state| &state.buff_names);
-    let mut merged: HashMap<String, (TranscendSide, i64, i64, Vec<(String, TraceValue)>)> = HashMap::new();
+    let target_names = sides
+        .iter()
+        .find(|state| state.side == side)
+        .map(|state| &state.buff_names);
+    let mut merged: HashMap<String, (TranscendSide, i64, i64, Vec<(String, TraceValue)>)> =
+        HashMap::new();
     let mut overrides: HashMap<String, Vec<(String, TraceValue)>> = HashMap::new();
     let mut order: Vec<String> = Vec::new();
 
@@ -528,7 +615,11 @@ pub fn collect_trace_effects(
         }
         let own = source.side == side;
         // 按引用迭代静态溯源表：收集过程不改动表，深拷贝纯属分配开销（装配热路径）
-        let effects: &[TraceEffect] = tables.trace_effects.get(&char_id).map(Vec::as_slice).unwrap_or(&[]);
+        let effects: &[TraceEffect] = tables
+            .trace_effects
+            .get(&char_id)
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
         let layers = resolve_layers(tables, char_id, |root| !off.contains(&root));
         let mut apply_rule = |rule: &TraceRule| {
             if off.contains(&(rule.grade as i64)) {
@@ -566,7 +657,8 @@ pub fn collect_trace_effects(
                 continue;
             }
             let reaches_self = effect.target == "self" || effect.target == "all-teammates";
-            let reaches_others = effect.target == "all-teammates" || effect.target == "other-teammates";
+            let reaches_others =
+                effect.target == "all-teammates" || effect.target == "other-teammates";
             if if own { !reaches_self } else { !reaches_others } {
                 continue;
             }
@@ -578,15 +670,25 @@ pub fn collect_trace_effects(
             if effect.attrs.is_empty() {
                 continue;
             }
-            let (stack_level, stack_coverage) = stack_value(&source.stacks, effect_grade, effect.mx);
+            let (stack_level, stack_coverage) =
+                stack_value(&source.stacks, effect_grade, effect.mx);
             let key = format!("{}:{}:{}", side_key(source.side), char_id, effect_grade);
             if !merged.contains_key(&key) {
                 order.push(key.clone());
-                merged.insert(key.clone(), (source.side, char_id, effect_grade, Vec::new()));
+                merged.insert(
+                    key.clone(),
+                    (source.side, char_id, effect_grade, Vec::new()),
+                );
             }
             let bucket = merged.get_mut(&key).expect("bucket");
             for (property, value) in &effect.attrs {
-                let scaled = materialize_trace_attr_value(value, layers, stack_level, stack_coverage, property);
+                let scaled = materialize_trace_attr_value(
+                    value,
+                    layers,
+                    stack_level,
+                    stack_coverage,
+                    property,
+                );
                 let existing = bucket.3.iter_mut().find(|(name, _)| name == property);
                 match existing {
                     Some(slot) => slot.1 = merge_trace_attr_value(Some(&slot.1), scaled),
@@ -603,10 +705,15 @@ pub fn collect_trace_effects(
         if attrs.is_empty() {
             continue;
         }
-        result.buffs.push(create_trace_buff(tables, char_id, grade, attrs));
+        result
+            .buffs
+            .push(create_trace_buff(tables, char_id, grade, attrs));
     }
     for (target_name, attrs) in overrides {
-        result.overrides.push(TraceOverride { target: target_name, attrs });
+        result.overrides.push(TraceOverride {
+            target: target_name,
+            attrs,
+        });
     }
     result
 }
@@ -664,7 +771,10 @@ fn create_trace_buff(
 
 /// 把规则覆盖应用到手动 BUFF 的原始记录（同名属性覆盖，其它字段保留）。
 pub fn apply_overrides(record: &Record, overrides: &[TraceOverride]) -> Record {
-    let Some(entry) = overrides.iter().find(|item| item.target == record.text("名称")) else {
+    let Some(entry) = overrides
+        .iter()
+        .find(|item| item.target == record.text("名称"))
+    else {
         return record.clone();
     };
     let mut map = record.as_map().clone();
@@ -695,7 +805,9 @@ pub fn resolve_trace_skill_level_bonus(
     main_char_id: Option<i64>,
 ) -> [f64; 3] {
     let state = side_settings(settings, side, main_char_id);
-    let Some(char_id) = state.char_id else { return [0.0; 3] };
+    let Some(char_id) = state.char_id else {
+        return [0.0; 3];
+    };
     let (off, active) = resolve_off_roots(tables, state.char_id, state.off_roots.as_deref());
     if !active {
         return [0.0; 3];

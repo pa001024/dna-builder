@@ -88,20 +88,16 @@ fn buff_from_settings(
     let raw = context.tables.buffs.get(name)?.clone();
     let templates = &context.tables.templates;
     let buff_name = name.to_string();
-    Some(templates.buff_cached(
-        &buff_name,
-        Some(level),
-        None,
-        Some(coverage),
-        || {
+    Some(
+        templates.buff_cached(&buff_name, Some(level), None, Some(coverage), || {
             let mut buff = LeveledBuff::new(raw, Some(level));
             if coverage != 1.0 {
                 buff.coverage = coverage;
                 buff.update_properties();
             }
             buff
-        },
-    ))
+        }),
+    )
 }
 
 /// 预构建时间线 BUFF 实例（`CharBuildHelper.ts: hydrateCharBuildTimeline:207-216`）。
@@ -258,18 +254,26 @@ impl<'a> BuildContext<'a> {
     /// `timelineDPS` 为真时按总时长折算（总时长 `0 → 0`，除零保护，`4196-4198`）。
     /// 入口先满血（`enemy.resetHP`，`4101`）。
     pub fn calculate_with_timeline(&mut self, timeline: &RawTimelineData) -> f64 {
-        self.calculate_with_timeline_impl(timeline, false).unwrap_or(0.0)
+        self.calculate_with_timeline_impl(timeline, false)
+            .unwrap_or(0.0)
     }
 
     /// 时间轴主计算（错误透出变体）：水合失败 / 事件装配失败 / 表达式错误都透出；
     /// 事件一旦失败整体求值失败（更接近 TS `calculate` 的抛错语义）。
-    pub fn calculate_with_timeline_try(&mut self, timeline: &RawTimelineData) -> Result<f64, String> {
+    pub fn calculate_with_timeline_try(
+        &mut self,
+        timeline: &RawTimelineData,
+    ) -> Result<f64, String> {
         self.calculate_with_timeline_impl(timeline, true)
     }
 
     /// 时间轴主计算共享实现：strict 时水合 / 装配 / 表达式错误透出（求值即败）；
     /// 宽松模式跳过装配失败的事件、事件求值错误归零（历史 calculate 口径）。
-    fn calculate_with_timeline_impl(&mut self, timeline: &RawTimelineData, strict: bool) -> Result<f64, String> {
+    fn calculate_with_timeline_impl(
+        &mut self,
+        timeline: &RawTimelineData,
+        strict: bool,
+    ) -> Result<f64, String> {
         let hydrated = hydrate_timeline_buffs(self, timeline)?;
         let mut buff_items: Vec<(&TimelineItem, LeveledBuff)> = Vec::new();
         let mut skill_indices: Vec<usize> = Vec::new();
@@ -336,9 +340,12 @@ impl<'a> BuildContext<'a> {
                         .push((buff.name.clone(), buff.level, Some(buff.coverage)));
                 }
             }
-            let Some(mut owned) =
-                BuildContext::new_excluding(self.tables, self.char.id, &owned_settings, &self.excluded_buffs)
-            else {
+            let Some(mut owned) = BuildContext::new_excluding(
+                self.tables,
+                self.char.id,
+                &owned_settings,
+                &self.excluded_buffs,
+            ) else {
                 if strict {
                     return Err(format!("时间轴事件 \"{}\" 装配失败", item.n));
                 }
@@ -378,7 +385,11 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 单事件伤害（错误透出变体）：折算口径同 `event_damage`，目标函数错误透出。
-    fn event_damage_try(&mut self, item: &TimelineItem, state: &mut EnemyState) -> Result<f64, String> {
+    fn event_damage_try(
+        &mut self,
+        item: &TimelineItem,
+        state: &mut EnemyState,
+    ) -> Result<f64, String> {
         let attrs = self.calculate_weapon_attributes(None);
         let panel = attrs.panel.clone();
         let mut event_damage = self.calculate_one_time_try(state)?;
@@ -461,7 +472,10 @@ fn finish_calculate(mut context: BuildContext, timeline: Option<&RawTimelineData
 }
 
 /// 装配后求值收尾（错误透出变体）。
-fn finish_calculate_try(mut context: BuildContext, timeline: Option<&RawTimelineData>) -> Result<f64, String> {
+fn finish_calculate_try(
+    mut context: BuildContext,
+    timeline: Option<&RawTimelineData>,
+) -> Result<f64, String> {
     match timeline {
         Some(timeline) => context.calculate_with_timeline_try(timeline),
         None => {
@@ -490,6 +504,9 @@ pub fn calculate_request_try(tables: &BuildTables, request: &BuildRequest) -> Re
 }
 
 /// 按已装配上下文求值（错误透出变体，供收益协战侧 peer 求值复用）。
-pub fn finish_calculate_peer_try(context: BuildContext, timeline: Option<&RawTimelineData>) -> Result<f64, String> {
+pub fn finish_calculate_peer_try(
+    context: BuildContext,
+    timeline: Option<&RawTimelineData>,
+) -> Result<f64, String> {
     finish_calculate_try(context, timeline)
 }

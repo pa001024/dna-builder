@@ -12,15 +12,6 @@ import {
     type RougeLikeTalent,
     type RougeLikeTreasure,
     type RougeLikeTreasureGroup,
-    type RougeProClass,
-    type RougeProContract,
-    type RougeProDifficulty,
-    type RougeProEvent,
-    type RougeProRoom,
-    type RougeProSeason,
-    type RougeProTalent,
-    type RougeProTreasure,
-    type RougeProTreasureGroup,
     rougeLikeBlessingGroups,
     rougeLikeBlessings,
     rougeLikeContracts,
@@ -30,29 +21,17 @@ import {
     rougeLikeTalents,
     rougeLikeTreasureGroups,
     rougeLikeTreasures,
-    rougeProClasses,
-    rougeProContracts,
-    rougeProDifficulties,
-    rougeProEvents,
-    rougeProRooms,
-    rougeProSeasons,
-    rougeProTalents,
-    rougeProTreasureGroups,
-    rougeProTreasures,
 } from "@/data/d/rouge.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getRarityGradientClass, getRarityName, getRaritySwatchClass } from "@/utils/rarity-utils"
 import { getRougeRoomTypeInfo } from "@/utils/rouge-room-type"
 import { stripStoryTextTags } from "@/utils/story-text"
 
-type RougeMode = "like" | "pro"
 type RougeLikeKind = "blessing" | "talent" | "treasure" | "treasureGroup" | "contract" | "room" | "story"
-type RougeProKind = "treasure" | "talent" | "contract" | "class" | "treasureGroup" | "room" | "event" | "season" | "difficulty"
 
 const { gt } = useGameText()
 const { t } = useTranslation()
 
-const mode = useSearchParam<RougeMode>("mode", "like")
 const kind = useSearchParam<string>("kind", "blessing")
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedId = useSearchParam<number>("id", 0)
@@ -61,11 +40,6 @@ const filterBranch = useSearchParam<number>("br", 0)
 const filterRarity = useSearchParam<number>("rar", 0)
 const filterUpgradable = useSearchParam<number>("up", 0)
 const filterRoomType = useSearchParam<string>("rt", "")
-
-const modeTabs: { key: RougeMode; label: string }[] = [
-    { key: "like", label: "其一" },
-    { key: "pro", label: "合作" },
-]
 
 const likeTabs: { key: RougeLikeKind; label: string }[] = [
     { key: "blessing", label: "烛芯" },
@@ -77,31 +51,7 @@ const likeTabs: { key: RougeLikeKind; label: string }[] = [
     { key: "story", label: "故事事件" },
 ]
 
-const proTabs: { key: RougeProKind; label: string }[] = [
-    { key: "treasure", label: "遗物" },
-    { key: "treasureGroup", label: "遗物套装" },
-    { key: "talent", label: "提灯" },
-    { key: "contract", label: "深潜" },
-    { key: "class", label: "职业" },
-    { key: "room", label: "房间" },
-    { key: "event", label: "事件" },
-    { key: "season", label: "赛季" },
-    { key: "difficulty", label: "难度" },
-]
-
-const activeTabs = computed(() => (mode.value === "like" ? likeTabs : proTabs))
-
-/**
- * 切换模式时重置到第一个子分类。
- * @param nextMode 目标模式
- */
-function switchMode(nextMode: RougeMode): void {
-    mode.value = nextMode
-    kind.value = nextMode === "like" ? likeTabs[0].key : proTabs[0].key
-    selectedId.value = 0
-    searchKeyword.value = ""
-    filterRoomType.value = ""
-}
+const activeTabs = computed(() => likeTabs)
 
 /**
  * 切换子分类。
@@ -121,15 +71,6 @@ type ListItem =
     | ({ kind: RougeLikeKind } & RougeLikeContract)
     | ({ kind: RougeLikeKind } & RougeLikeRoom)
     | ({ kind: RougeLikeKind } & RougeLikeStoryEvent)
-    | ({ kind: RougeProKind } & RougeProTreasure)
-    | ({ kind: RougeProKind } & RougeProTalent)
-    | ({ kind: RougeProKind } & RougeProContract)
-    | ({ kind: RougeProKind } & RougeProClass)
-    | ({ kind: RougeProKind } & RougeProTreasureGroup)
-    | ({ kind: RougeProKind } & RougeProRoom)
-    | ({ kind: RougeProKind } & RougeProEvent)
-    | ({ kind: RougeProKind } & RougeProSeason)
-    | ({ kind: RougeProKind } & RougeProDifficulty)
 
 type LikeItemEntity =
     | RougeLikeBlessing
@@ -139,17 +80,6 @@ type LikeItemEntity =
     | RougeLikeContract
     | RougeLikeRoom
     | RougeLikeStoryEvent
-
-type ProItemEntity =
-    | RougeProTreasure
-    | RougeProTalent
-    | RougeProContract
-    | RougeProClass
-    | RougeProTreasureGroup
-    | RougeProRoom
-    | RougeProEvent
-    | RougeProSeason
-    | RougeProDifficulty
 
 /**
  * 提取列表项标题（游戏原文 → 当前语言）。
@@ -205,11 +135,8 @@ function getItemGroupName(item: ListItem): string {
     if ("blessingGroup" in item) {
         return rougeLikeBlessingGroups.find(group => group.id === item.blessingGroup)?.name ?? ""
     }
-    if ("treasureGroup" in item && mode.value === "like") {
+    if ("treasureGroup" in item) {
         return rougeLikeTreasureGroups.find(group => group.id === item.treasureGroup)?.name ?? ""
-    }
-    if ("treasureGroup" in item && mode.value === "pro") {
-        return rougeProTreasureGroups.find(group => group.id === item.treasureGroup)?.name ?? ""
     }
     return ""
 }
@@ -264,44 +191,21 @@ function getRoomTypeName(roomType: number): string {
  * 获取当前子分类对应的列表数据。
  */
 function getListItems(): ListItem[] {
-    if (mode.value === "like") {
-        switch (kind.value) {
-            case "blessing":
-                return rougeLikeBlessings.map(item => ({ kind: "blessing", ...item }))
-            case "talent":
-                return rougeLikeTalents.map(item => ({ kind: "talent", ...item }))
-            case "treasure":
-                return rougeLikeTreasures.map(item => ({ kind: "treasure", ...item }))
-            case "treasureGroup":
-                return rougeLikeTreasureGroups.map(item => ({ kind: "treasureGroup", ...item }))
-            case "contract":
-                return rougeLikeContracts.map(item => ({ kind: "contract", ...item }))
-            case "room":
-                return rougeLikeRooms.map(item => ({ kind: "room", ...item }))
-            case "story":
-                return rougeLikeStoryEvents.map(item => ({ kind: "story", ...item }))
-        }
-    }
-
     switch (kind.value) {
-        case "treasure":
-            return rougeProTreasures.map(item => ({ kind: "treasure", ...item }))
+        case "blessing":
+            return rougeLikeBlessings.map(item => ({ kind: "blessing", ...item }))
         case "talent":
-            return rougeProTalents.map(item => ({ kind: "talent", ...item }))
-        case "contract":
-            return rougeProContracts.map(item => ({ kind: "contract", ...item }))
-        case "class":
-            return rougeProClasses.map(item => ({ kind: "class", ...item }))
+            return rougeLikeTalents.map(item => ({ kind: "talent", ...item }))
+        case "treasure":
+            return rougeLikeTreasures.map(item => ({ kind: "treasure", ...item }))
         case "treasureGroup":
-            return rougeProTreasureGroups.map(item => ({ kind: "treasureGroup", ...item }))
+            return rougeLikeTreasureGroups.map(item => ({ kind: "treasureGroup", ...item }))
+        case "contract":
+            return rougeLikeContracts.map(item => ({ kind: "contract", ...item }))
         case "room":
-            return rougeProRooms.map(item => ({ kind: "room", ...item }))
-        case "event":
-            return rougeProEvents.map(item => ({ kind: "event", ...item }))
-        case "season":
-            return rougeProSeasons.map(item => ({ kind: "season", ...item }))
-        case "difficulty":
-            return rougeProDifficulties.map(item => ({ kind: "difficulty", ...item }))
+            return rougeLikeRooms.map(item => ({ kind: "room", ...item }))
+        case "story":
+            return rougeLikeStoryEvents.map(item => ({ kind: "story", ...item }))
     }
 
     return []
@@ -381,17 +285,11 @@ const filteredItems = computed<ListItem[]>(() => {
  * 当前分类可选的组/套装筛选项。
  */
 const groupFilterOptions = computed<Array<{ id: number; name: string }>>(() => {
-    if (mode.value === "like") {
-        if (kind.value === "blessing") {
-            return rougeLikeBlessingGroups.map(group => ({ id: group.id, name: group.name }))
-        }
-        if (kind.value === "treasure") {
-            return rougeLikeTreasureGroups.map(group => ({ id: group.id, name: group.name }))
-        }
-        return []
+    if (kind.value === "blessing") {
+        return rougeLikeBlessingGroups.map(group => ({ id: group.id, name: group.name }))
     }
-    if (mode.value === "pro" && kind.value === "treasure") {
-        return rougeProTreasureGroups.map(group => ({ id: group.id, name: group.name }))
+    if (kind.value === "treasure") {
+        return rougeLikeTreasureGroups.map(group => ({ id: group.id, name: group.name }))
     }
     return []
 })
@@ -400,10 +298,7 @@ const groupFilterOptions = computed<Array<{ id: number; name: string }>>(() => {
  * 当前分类可选的分支筛选项（提灯）。
  */
 const branchFilterOptions = computed(() => {
-    if (mode.value === "like" && kind.value === "talent") {
-        return rougeLikeTalentBranches
-    }
-    if (mode.value === "pro" && kind.value === "talent") {
+    if (kind.value === "talent") {
         return rougeLikeTalentBranches
     }
     return []
@@ -413,7 +308,7 @@ const branchFilterOptions = computed(() => {
  * 当前分类可选的房间类型筛选项。
  */
 const roomTypeFilterOptions = computed<Array<{ name: string }>>(() => {
-    if (mode.value !== "like" || kind.value !== "room") {
+    if (kind.value !== "room") {
         return []
     }
 
@@ -424,10 +319,7 @@ const roomTypeFilterOptions = computed<Array<{ name: string }>>(() => {
  * 当前分类是否支持稀有度筛选。
  */
 const showRarityFilter = computed(() => {
-    return (
-        (kind.value === "blessing" && mode.value === "like") ||
-        (kind.value === "treasure" && (mode.value === "like" || mode.value === "pro"))
-    )
+    return kind.value === "blessing" || kind.value === "treasure"
 })
 
 /**
@@ -456,18 +348,11 @@ const selectedItem = computed<ListItem | null>(() => {
 })
 
 const selectedLikeItem = computed<LikeItemEntity | null>(() => {
-    if (mode.value !== "like" || !selectedId.value) {
+    if (!selectedId.value) {
         return null
     }
     const found = allItems.value.find(item => item.id === selectedId.value)
     return found ? (found as LikeItemEntity) : null
-})
-const selectedProItem = computed<ProItemEntity | null>(() => {
-    if (mode.value !== "pro" || !selectedId.value) {
-        return null
-    }
-    const found = allItems.value.find(item => item.id === selectedId.value)
-    return found ? (found as ProItemEntity) : null
 })
 
 /**
@@ -497,19 +382,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                     :class="{ 'sm:border-r border-base-content/10': selectedItem }"
                 >
                     <div class="flex-none space-y-2 border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
-                        <!-- 模式切换（分段方章） -->
-                        <div class="flex gap-2">
-                            <button
-                                v-for="tab in modeTabs"
-                                :key="tab.key"
-                                type="button"
-                                class="btn flex-1"
-                                :class="mode === tab.key ? 'btn-primary' : ''"
-                                @click="switchMode(tab.key)"
-                            >
-                                {{ t(tab.label) }}
-                            </button>
-                        </div>
                         <!-- 子分类方章 -->
                         <div class="flex flex-wrap gap-1.5">
                             <button
@@ -646,7 +518,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                         <div class="grid gap-2 p-3">
                             <article
                                 v-for="(item, index) in filteredItems"
-                                :key="`${mode}-${item.kind}-${item.id}`"
+                                :key="`${item.kind}-${item.id}`"
                                 class="group relative cursor-pointer overflow-hidden rounded-xs border backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] animate-ef-rise motion-reduce:animate-none"
                                 :class="
                                 selectedId === item.id
@@ -723,7 +595,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                 <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedItem" class="min-h-0 min-w-0 flex-1">
                     <DBRougeLikeDetailItem :key="selectedId" v-if="selectedLikeItem" :item="selectedLikeItem" :kind="kind" />
-                    <DBRougeProDetailItem :key="`${selectedId}-pro`" v-else-if="selectedProItem" :item="selectedProItem" :kind="kind" />
                 </ScrollArea>
             </template>
         </SplitView>

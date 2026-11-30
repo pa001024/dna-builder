@@ -2398,32 +2398,6 @@
     "db-rouge-detail-view": {
         "not_found": "Entrée de labyrinthe introuvable"
     },
-    "db-rouge-pro-detail": {
-        "event_defence": "Défense de bastion",
-        "event_exterminate": "Extermination",
-        "event_kill_elite": "Élimination d'élite",
-        "event_occupation": "Occupation",
-        "event_sabotage": "Sabotage",
-        "fx_block_effect": "Bloque les effets : {{name}}",
-        "fx_choice_number": "{{num}} choix disponibles par décision",
-        "fx_end_points_rate": "Gain de points +{{percent}}",
-        "fx_get_buff": "Gagner le Buff #{{id}}",
-        "fx_get_mod": "Tous gagnent le Mod #{{id}}",
-        "fx_get_token": "Gagner immédiatement {{num}} Braises",
-        "fx_get_treasure": "Gagner un artéfact : {{name}}",
-        "fx_kill_get_token": "Gagner {{num}} Braises tous les {{times}} éliminés",
-        "fx_lantern_range": "Portée de la Lanterne +{{value}}",
-        "fx_ore_extra_rate": "Gain de minerai +{{percent}}",
-        "fx_pay_for_reborn": "Réanimation coûte {{num}} Braises",
-        "fx_random_choice": "Les choix deviennent aléatoires",
-        "fx_reborn_free": "Réanimations gratuites +{{num}}",
-        "fx_recover_time": "Récupération avancée de {{seconds}} s après une blessure",
-        "fx_shop_discount": "Prix en boutique réduits de {{percent}}",
-        "fx_timber_extra_rate": "Gain de bois +{{percent}}",
-        "fx_token_by_time": "Gagner {{num}} Braises toutes les {{seconds}} s",
-        "fx_token_extra_rate": "Gain de Braises +{{percent}}",
-        "unique": "Unique"
-    },
     "db-rouge-storyline": {
         "no_content": "Aucun contenu à afficher pour ce nœud",
         "no_dialogue": "Aucun dialogue d'histoire"

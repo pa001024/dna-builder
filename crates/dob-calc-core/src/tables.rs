@@ -146,7 +146,8 @@ impl TableBuilder {
         }
 
         tables = Self::with_pets(tables, &modules.pet_data, &modules.pet_traits);
-        tables.trace_effects = crate::trace_effects::parse_trace_table(Some(&modules.trace_effects));
+        tables.trace_effects =
+            crate::trace_effects::parse_trace_table(Some(&modules.trace_effects));
         Ok(tables)
     }
 

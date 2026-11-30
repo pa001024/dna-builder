@@ -278,29 +278,28 @@ pub struct BuildResult {
 ///
 /// 表内容固定，进程级只建一次（原先每次解析都新建 17 项 HashMap）。
 pub fn macros() -> &'static HashMap<String, String> {
-    static MACROS: std::sync::LazyLock<HashMap<String, String>> =
-        std::sync::LazyLock::new(|| {
-            [
-                ("ATK", "攻击"),
-                ("DEF", "防御"),
-                ("HP", "生命"),
-                ("SP", "神智"),
-                ("DPH", "or(多重,1)*伤害"),
-                ("总伤", "max(1,召唤物攻击次数)*伤害"),
-                ("暴击伤害", "伤害.暴击"),
-                ("DPS", "or(攻速,技能速度)*or(多重,1)*伤害"),
-                ("范围收益", "技能范围*伤害"),
-                ("耐久收益", "技能耐久*伤害"),
-                ("效益收益", "技能效益*伤害"),
-                ("每神智DPH", "1/神智消耗*伤害"),
-                ("每持续神智DPH", "1/每秒神智消耗*伤害"),
-                ("每神智DPS", "or(攻速,技能速度)/神智消耗*伤害"),
-                ("每持续神智DPS", "or(攻速,技能速度)/每秒神智消耗*伤害"),
-            ]
-            .into_iter()
-            .map(|(key, value)| (key.to_string(), value.to_string()))
-            .collect()
-        });
+    static MACROS: std::sync::LazyLock<HashMap<String, String>> = std::sync::LazyLock::new(|| {
+        [
+            ("ATK", "攻击"),
+            ("DEF", "防御"),
+            ("HP", "生命"),
+            ("SP", "神智"),
+            ("DPH", "or(多重,1)*伤害"),
+            ("总伤", "max(1,召唤物攻击次数)*伤害"),
+            ("暴击伤害", "伤害.暴击"),
+            ("DPS", "or(攻速,技能速度)*or(多重,1)*伤害"),
+            ("范围收益", "技能范围*伤害"),
+            ("耐久收益", "技能耐久*伤害"),
+            ("效益收益", "技能效益*伤害"),
+            ("每神智DPH", "1/神智消耗*伤害"),
+            ("每持续神智DPH", "1/每秒神智消耗*伤害"),
+            ("每神智DPS", "or(攻速,技能速度)/神智消耗*伤害"),
+            ("每持续神智DPS", "or(攻速,技能速度)/每秒神智消耗*伤害"),
+        ]
+        .into_iter()
+        .map(|(key, value)| (key.to_string(), value.to_string()))
+        .collect()
+    });
     &MACROS
 }
 
@@ -679,7 +678,11 @@ fn fingerprint_assist(hash: &mut u64, assist: &Option<AssistSettings>) {
         text!(key.as_str());
         num!(*value);
     }
-    mix_trace_settings(&mut |bytes: &[u8]| *hash = fnv1a(*hash, bytes), assist.trace_off_roots.as_deref(), &assist.trace_stacks);
+    mix_trace_settings(
+        &mut |bytes: &[u8]| *hash = fnv1a(*hash, bytes),
+        assist.trace_off_roots.as_deref(),
+        &assist.trace_stacks,
+    );
 }
 
 /// 升华效果集内容指纹：BUFF 按载荷顺序、技能替换按 `BTreeMap` 键序，字节确定。
@@ -700,7 +703,10 @@ fn fingerprint_transcend_effects(hash: &mut u64, effects: &crate::config::Transc
             None => mix(hash, &[0]),
         }
     }
-    mix(hash, &(effects.skill_replacements.len() as u64).to_le_bytes());
+    mix(
+        hash,
+        &(effects.skill_replacements.len() as u64).to_le_bytes(),
+    );
     for (id, replacement) in &effects.skill_replacements {
         mix(hash, &id.to_le_bytes());
         let text = replacement.to_canonical_value().to_string();
@@ -1000,7 +1006,8 @@ impl CalcSession {
             return result;
         }
         // 冷装配：装配一次，结果与缓存上下文两用。
-        let mut context = match BuildContext::new(&self.tables, request.char_id, &request.settings) {
+        let mut context = match BuildContext::new(&self.tables, request.char_id, &request.settings)
+        {
             Some(context) => context,
             None => {
                 self.context = None;

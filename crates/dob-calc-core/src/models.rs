@@ -780,8 +780,17 @@ fn field_conditional_rate(
             continue;
         }
         matched = true;
-        multiplier *= 1.0 + conditional.props.get("技能倍率乘数").copied().unwrap_or(0.0);
-        addition += conditional.props.get("技能倍率加数").copied().unwrap_or(0.0);
+        multiplier *= 1.0
+            + conditional
+                .props
+                .get("技能倍率乘数")
+                .copied()
+                .unwrap_or(0.0);
+        addition += conditional
+            .props
+            .get("技能倍率加数")
+            .copied()
+            .unwrap_or(0.0);
     }
     if !matched || (multiplier == 1.0 && addition == 0.0) {
         return None;
@@ -924,7 +933,8 @@ impl LeveledSkill {
                 // `基础` 与 `属性` 分管不同情况，不混用：前者是上游 BaseAttr 指定的攻击来源面板
                 // （角色/近战/远程），后者是格式串里含「生命」「防御」时派生的属性基数来源
                 let explicit = field.text("基础");
-                let attack_base = if explicit == "角色" || explicit == "近战" || explicit == "远程" {
+                let attack_base = if explicit == "角色" || explicit == "近战" || explicit == "远程"
+                {
                     Some(explicit)
                 } else {
                     None
@@ -1703,7 +1713,11 @@ impl LeveledBuff {
             ratio: 1.0,
             coverage: 1.0,
             skill: {
-                if skill_text.is_empty() { None } else { Some(skill_text.clone()) }
+                if skill_text.is_empty() {
+                    None
+                } else {
+                    Some(skill_text.clone())
+                }
             },
             skill_pattern: {
                 if skill_text.is_empty() {
@@ -1714,7 +1728,11 @@ impl LeveledBuff {
             },
             // 字段标签限定支持标量与数组两种写法（与 `Record::texts` 同口径）
             tag: raw.texts("tag"),
-            disabled_by: raw.nums("禁用").into_iter().map(|value| value as i64).collect(),
+            disabled_by: raw
+                .nums("禁用")
+                .into_iter()
+                .map(|value| value as i64)
+                .collect(),
             props: AttrMap::new(),
             code: {
                 let text = raw.text("code");

@@ -227,14 +227,10 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                     if self.context.is_team_namespace(namespace)
                         || namespace == self.context.char.name.as_str()
                     {
-                        return Err(format!(
-                            "团队命名空间不支持函数: \"{namespace}::{name}\""
-                        ));
+                        return Err(format!("团队命名空间不支持函数: \"{namespace}::{name}\""));
                     }
                     if self.context.is_peer_skill_namespace(namespace) {
-                        return Err(format!(
-                            "技能命名空间不支持函数: \"{namespace}::{name}\""
-                        ));
+                        return Err(format!("技能命名空间不支持函数: \"{namespace}::{name}\""));
                     }
                     return Err(format!("无效命名空间: \"{namespace}\""));
                 }
@@ -606,25 +602,20 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 let current = self.summon_attrs(field_base, temporary, Some(name), namespace, None);
                 let attack = current.get("攻击").copied().unwrap_or(0.0)
                     + self.weapon_field_value("攻击", namespace, temporary);
-                return Ok(
-                    attack * self.defense_for(&current, namespace, Some(name), None, None, temporary)
-                );
+                return Ok(attack
+                    * self.defense_for(&current, namespace, Some(name), None, None, temporary));
             }
             "[防御]" => {
                 let field_base = namespace.unwrap_or("");
                 let current = self.summon_attrs(field_base, temporary, Some(name), namespace, None);
-                return Ok(
-                    current.get("防御").copied().unwrap_or(0.0)
-                        * self.defense_for(&current, namespace, Some(name), None, None, temporary)
-                );
+                return Ok(current.get("防御").copied().unwrap_or(0.0)
+                    * self.defense_for(&current, namespace, Some(name), None, None, temporary));
             }
             "[生命]" => {
                 let field_base = namespace.unwrap_or("");
                 let current = self.summon_attrs(field_base, temporary, Some(name), namespace, None);
-                return Ok(
-                    current.get("生命").copied().unwrap_or(0.0)
-                        * self.defense_for(&current, namespace, Some(name), None, None, temporary)
-                );
+                return Ok(current.get("生命").copied().unwrap_or(0.0)
+                    * self.defense_for(&current, namespace, Some(name), None, None, temporary));
             }
             _ => {}
         }
@@ -636,8 +627,13 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         let field = field_ref.get();
         let field_base = namespace.unwrap_or("");
         // 与 `field_of` 同 key（`skill_keys[ns] or base_name`），复用免二次扫描。
-        let current =
-            self.summon_attrs(field_base, temporary, Some(name), namespace, Some(field_ref.clone()));
+        let current = self.summon_attrs(
+            field_base,
+            temporary,
+            Some(name),
+            namespace,
+            Some(field_ref.clone()),
+        );
         // 伤害 / 治疗字段：按格式串求值（含上游 BaseAttr 语义：基础覆写强制指定攻击来源面板）
         if field.name.ends_with("伤害") || field.name.ends_with("治疗") {
             let value1 = field.value;
@@ -671,17 +667,15 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 // 治疗不吃防御
                 return Ok(base_damage);
             }
-            return Ok(
-                base_damage
-                    * self.defense_for(
-                        &current,
-                        namespace,
-                        Some(name),
-                        Some(&field.tags),
-                        field.attack_base.as_deref(),
-                        temporary,
-                    ),
-            );
+            return Ok(base_damage
+                * self.defense_for(
+                    &current,
+                    namespace,
+                    Some(name),
+                    Some(&field.tags),
+                    field.attack_base.as_deref(),
+                    temporary,
+                ));
         }
         Ok(field.value)
     }
@@ -976,11 +970,11 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             | "暴击低触发" => damage.higher_crit_no_trigger,
             "触发未暴击" | "触发非暴击" | "触发低暴击" | "未暴击触发" | "非暴击触发"
             | "低暴击触发" => damage.lower_crit_trigger,
-            "未暴击未触发" | "未暴击非触发" | "未暴击低触发" | "非暴击未触发"
-            | "非暴击非触发" | "非暴击低触发" | "低暴击未触发" | "低暴击非触发"
-            | "低暴击低触发" | "未触发未暴击" | "未触发非暴击" | "未触发低暴击"
-            | "非触发未暴击" | "非触发非暴击" | "非触发低暴击" | "低触发未暴击"
-            | "低触发非暴击" | "低触发低暴击" => damage.lower_crit_no_trigger,
+            "未暴击未触发" | "未暴击非触发" | "未暴击低触发" | "非暴击未触发" | "非暴击非触发"
+            | "非暴击低触发" | "低暴击未触发" | "低暴击非触发" | "低暴击低触发"
+            | "未触发未暴击" | "未触发非暴击" | "未触发低暴击" | "非触发未暴击"
+            | "非触发非暴击" | "非触发低暴击" | "低触发未暴击" | "低触发非暴击"
+            | "低触发低暴击" => damage.lower_crit_no_trigger,
             _ => 0.0,
         }
     }
@@ -1034,7 +1028,9 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         // 「角色」按角色面板（无武器归属的技能链路），「近战」/「远程」强制用对应槽位面板
         let attack_override: Option<&str> = match field.as_ref() {
             Some(item) => match item.get().attack_base.as_deref() {
-                Some("角色") | Some("近战") | Some("远程") => item.get().attack_base.as_deref(),
+                Some("角色") | Some("近战") | Some("远程") => {
+                    item.get().attack_base.as_deref()
+                }
                 _ => None,
             },
             None => None,
@@ -1190,13 +1186,15 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         let get = |attr: &str, prefix: &str, include_mods: bool, include_buffs: bool| -> f64 {
             match (multiplicative, include_buffs) {
                 (true, true) => self.context.total_bonus_mul(attr, prefix, include_mods),
-                (true, false) => self
-                    .context
-                    .total_bonus_mul_without_buffs(attr, prefix, include_mods),
+                (true, false) => {
+                    self.context
+                        .total_bonus_mul_without_buffs(attr, prefix, include_mods)
+                }
                 (false, true) => self.context.total_bonus(attr, prefix, include_mods),
-                (false, false) => self
-                    .context
-                    .total_bonus_without_buffs(attr, prefix, include_mods),
+                (false, false) => {
+                    self.context
+                        .total_bonus_without_buffs(attr, prefix, include_mods)
+                }
             }
         };
         // 候选键：按精确度从高到低（同律近战 / 近战 / 裸键；远程同构）。
@@ -1205,7 +1203,12 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         let mut bonus = get(&keys[0], scope, true, false);
         if let Some(lower) = weapon_prefix.strip_prefix("同律") {
             let lower_scope = super::context::prefix_scope(lower);
-            bonus += get(&format!("{}{}{}", lower, prefix, attribute), lower_scope, false, false);
+            bonus += get(
+                &format!("{}{}{}", lower, prefix, attribute),
+                lower_scope,
+                false,
+                false,
+            );
             // 同律槽位 MOD 直接作用于同律武器自身：其下位作用域（近战/远程）的细分属性同样生效。
             // 只有同律作用域 MOD 参与，近战/远程槽位 MOD 不随前缀降级穿透。
             if multiplicative {
@@ -1307,8 +1310,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             let percent = raw[index] == b'{'
                 && raw.get(index + 1) == Some(&b'%')
                 && raw.get(index + 2) == Some(&b'}');
-            let plain =
-                !percent && raw[index] == b'{' && raw.get(index + 1) == Some(&b'}');
+            let plain = !percent && raw[index] == b'{' && raw.get(index + 1) == Some(&b'}');
             if percent || plain {
                 expression.push_str(&format[literal..index]);
                 count += 1;
@@ -1561,7 +1563,11 @@ impl ArithParser<'_> {
                 return None;
             }
             let right = self.parse_term()?;
-            left = if op == b'+' { left + right } else { left - right };
+            left = if op == b'+' {
+                left + right
+            } else {
+                left - right
+            };
         }
     }
 
@@ -1582,7 +1588,11 @@ impl ArithParser<'_> {
             let right = self.parse_factor()?;
             // 除零得 `0.0`，与 `eval` 的 `/` 分支一致。
             left = if op == b'*' || right != 0.0 {
-                if op == b'*' { left * right } else { left / right }
+                if op == b'*' {
+                    left * right
+                } else {
+                    left / right
+                }
             } else {
                 0.0
             };
@@ -1678,7 +1688,9 @@ fn build_panel_keys(
 }
 
 /// 预编译自定义变量表达式（解析失败按上游 `unwrap_or(0)` 处理，不放进表）。
-pub(crate) fn compiled_variables(context: &BuildContext<'_>) -> HashMap<String, std::sync::Arc<AstNode>> {
+pub(crate) fn compiled_variables(
+    context: &BuildContext<'_>,
+) -> HashMap<String, std::sync::Arc<AstNode>> {
     context
         .custom_variables
         .iter()
@@ -1730,8 +1742,7 @@ fn format_kind(template: &str) -> FormatKind {
         let percent = raw[index] == b'{'
             && raw.get(index + 1) == Some(&b'%')
             && raw.get(index + 2) == Some(&b'}');
-        let plain =
-            !percent && raw[index] == b'{' && raw.get(index + 1) == Some(&b'}');
+        let plain = !percent && raw[index] == b'{' && raw.get(index + 1) == Some(&b'}');
         if percent || plain {
             probe.push_str(&template[literal..index]);
             probe.push_str(if percent { "(0 * 0)" } else { "(0)" });
@@ -1762,7 +1773,8 @@ pub(crate) fn parse_cached(expression: &str) -> Result<std::sync::Arc<AstNode>, 
         if let Some(found) = cache.borrow().get(expression) {
             return found.clone();
         }
-        let parsed = parse_expression(expression, crate::evaluate::macros()).map(std::sync::Arc::new);
+        let parsed =
+            parse_expression(expression, crate::evaluate::macros()).map(std::sync::Arc::new);
         let mut cache = cache.borrow_mut();
         if cache.len() >= 4096 {
             cache.clear();

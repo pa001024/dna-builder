@@ -103,7 +103,11 @@ fn expected_skill_level_bonus(settings: &CharSettings) -> [f64; 3] {
 fn assert_case(tables: &BuildTables, label: &str, section: &Value) -> f64 {
     let request = request_of(section);
     let result = evaluate_build(tables, &request);
-    assert!(result.error.is_none(), "{label} 求值不应失败：{:?}", result.error);
+    assert!(
+        result.error.is_none(),
+        "{label} 求值不应失败：{:?}",
+        result.error
+    );
     let expected = &section["expected"];
     assert_close(
         result.target_value,
@@ -115,7 +119,10 @@ fn assert_case(tables: &BuildTables, label: &str, section: &Value) -> f64 {
     // U99b：E/Q/P 属性 = 技能等级加成（不是最终等级），主控 / 协战各自一面。
     // 夹具记录优先（含溯源加成）；夹具未记录时回退载荷三键合计。
     let bonus = expected_skill_level_bonus(&request.settings);
-    for (slot, key) in ["E技能等级", "Q技能等级", "P技能等级"].into_iter().enumerate() {
+    for (slot, key) in ["E技能等级", "Q技能等级", "P技能等级"]
+        .into_iter()
+        .enumerate()
+    {
         let target = expected["attributes"]
             .get(key)
             .and_then(Value::as_f64)
@@ -147,10 +154,15 @@ fn transcend_parity_all_sides_and_disabled_baseline() {
     peer_levels_request.settings.target_function =
         "角色::Q技能等级+协战1::P技能等级+协战2::P技能等级".to_string();
     let peer_levels = evaluate_build(&tables, &peer_levels_request);
-    assert!(peer_levels.error.is_none(), "协战等级加成属性表达式求值失败");
+    assert!(
+        peer_levels.error.is_none(),
+        "协战等级加成属性表达式求值失败"
+    );
     assert_close(
         peer_levels.target_value,
-        fixture["peerProbe"]["peerLevelExpr"].as_f64().unwrap_or(f64::NAN),
+        fixture["peerProbe"]["peerLevelExpr"]
+            .as_f64()
+            .unwrap_or(f64::NAN),
         "协战等级加成属性表达式",
     );
     // 远程武器技能替换（保留源字段 + 身份替换）
@@ -162,7 +174,11 @@ fn transcend_parity_all_sides_and_disabled_baseline() {
     let weakness_dot = assert_case(&tables, "weaknessDot", &fixture["weaknessDot"]);
     let weakness_dot_base = assert_case(&tables, "weaknessDotBase", &fixture["weaknessDotBase"]);
     let weakness_flipped = assert_case(&tables, "weaknessFlipped", &fixture["weaknessFlipped"]);
-    let weakness_flipped_base = assert_case(&tables, "weaknessFlippedBase", &fixture["weaknessFlippedBase"]);
+    let weakness_flipped_base = assert_case(
+        &tables,
+        "weaknessFlippedBase",
+        &fixture["weaknessFlippedBase"],
+    );
     assert!(
         (weakness / weakness_base - 2.08).abs() < 1e-9,
         "火属性弱点应让抗性区 ×2.08（{weakness} / {weakness_base}）"
@@ -177,16 +193,28 @@ fn transcend_parity_all_sides_and_disabled_baseline() {
     );
     // U95-fix：全属性弱点只作用于六元素分量（物理不变）、非匹配元素弱点不生效
     let all_weak_element = assert_case(&tables, "allWeakElement", &fixture["allWeakElement"]);
-    let all_weak_element_base = assert_case(&tables, "allWeakElementBase", &fixture["allWeakElementBase"]);
+    let all_weak_element_base = assert_case(
+        &tables,
+        "allWeakElementBase",
+        &fixture["allWeakElementBase"],
+    );
     let all_weak_physical = assert_case(&tables, "allWeakPhysical", &fixture["allWeakPhysical"]);
-    let all_weak_physical_base = assert_case(&tables, "allWeakPhysicalBase", &fixture["allWeakPhysicalBase"]);
+    let all_weak_physical_base = assert_case(
+        &tables,
+        "allWeakPhysicalBase",
+        &fixture["allWeakPhysicalBase"],
+    );
     let non_match = assert_case(&tables, "nonMatchWeak", &fixture["nonMatchWeak"]);
     let non_match_base = assert_case(&tables, "nonMatchWeakBase", &fixture["nonMatchWeakBase"]);
     assert!(
         (all_weak_element / all_weak_element_base - 2.08).abs() < 1e-9,
         "全属性弱点应作用于六元素分量（{all_weak_element} / {all_weak_element_base}）"
     );
-    assert_close(all_weak_physical, all_weak_physical_base, "全属性弱点不得影响物理分量");
+    assert_close(
+        all_weak_physical,
+        all_weak_physical_base,
+        "全属性弱点不得影响物理分量",
+    );
     assert!(
         (non_match / non_match_base - 1.0).abs() < 1e-9,
         "非匹配元素弱点不得生效（{non_match} / {non_match_base}）"
@@ -207,8 +235,18 @@ fn transcend_parity_all_sides_and_disabled_baseline() {
     );
     // 元素弱点七键必须全部进入属性表（零值也不得缺失），与 TS `CharAttr` 逐键一致
     let weakness_request = request_of(&fixture["weakness"]);
-    let weakness_attrs = evaluate_build(&tables, &weakness_request).attributes.to_btree();
-    for key in ["火属性弱点", "水属性弱点", "雷属性弱点", "风属性弱点", "光属性弱点", "暗属性弱点", "全属性弱点"] {
+    let weakness_attrs = evaluate_build(&tables, &weakness_request)
+        .attributes
+        .to_btree();
+    for key in [
+        "火属性弱点",
+        "水属性弱点",
+        "雷属性弱点",
+        "风属性弱点",
+        "光属性弱点",
+        "暗属性弱点",
+        "全属性弱点",
+    ] {
         assert!(weakness_attrs.contains_key(key), "元素弱点键缺失：{key}");
     }
     assert_close(
@@ -287,12 +325,20 @@ fn transcend_skill_level_bonus_is_attribute_not_final_level() {
     // 协战一：1506（技能威力）+ 1512 满词条（被动技能等级 +8）；自身溯源各键再 +2
     use dob_calc_core::context::{AssistSide, assemble_assist_side};
     let request = request_of(&fixture["assist1"]);
-    let mut context = assemble_assist_side(&tables, &request.settings, AssistSide::Assist1, request.char_id)
-        .expect("协战装配");
+    let mut context = assemble_assist_side(
+        &tables,
+        &request.settings,
+        AssistSide::Assist1,
+        request.char_id,
+    )
+    .expect("协战装配");
     assert_eq!(context.skill_level_bonus(), [2.0, 2.0, 10.0]);
     // 技能装配仍用最终等级：基础 10 + 加成
     assert_eq!(context.char_skill_levels, [12.0, 12.0, 20.0]);
-    assert_eq!(context.char.skills[2].level, 20.0, "被动技能应按最终等级装配");
+    assert_eq!(
+        context.char.skills[2].level, 20.0,
+        "被动技能应按最终等级装配"
+    );
     let attrs = context.calculate_attributes(false, false).to_btree();
     assert_close(
         attrs.get("P技能等级").copied().unwrap_or(f64::NAN),
@@ -312,7 +358,8 @@ fn transcend_negative_skill_level_bonus_clamps_to_one() {
     // 目标值 / 全属性表与 TS 逐值一致（属性 Q = -20，E/P = 0）
     assert_case(&tables, "negativeSkillLevel", section);
     let request = request_of(section);
-    let mut context = BuildContext::new(&tables, request.char_id, &request.settings).expect("负加成装配");
+    let mut context =
+        BuildContext::new(&tables, request.char_id, &request.settings).expect("负加成装配");
     assert_eq!(context.skill_level_bonus(), [0.0, -20.0, 0.0]);
     // 最终技能等级 = 10 - 20 → 钳 1；技能按钳后等级装配
     assert_eq!(context.char_skill_levels, [10.0, 1.0, 10.0]);
@@ -356,10 +403,12 @@ fn transcend_fingerprint_tracks_assist_payload_changes() {
     // P1 回归：主控载荷完全不变、只改 assist1/assist2 载荷也必须换指纹
     let fixture = load_fixture("transcend_parity");
     let base = request_of(&fixture).settings;
-    let fp = |settings: &CharSettings| (
-        fingerprint_settings(settings, false, None),
-        fingerprint_settings(settings, true, None),
-    );
+    let fp = |settings: &CharSettings| {
+        (
+            fingerprint_settings(settings, false, None),
+            fingerprint_settings(settings, true, None),
+        )
+    };
 
     let mut changed_assist1 = base.clone();
     let payload = changed_assist1.transcend_effects.as_mut().expect("载荷");
@@ -392,7 +441,13 @@ fn transcend_fingerprint_tracks_assist_payload_changes() {
     // 主控侧载荷变化同样敏感（既有行为不回退）
     let mut changed_main = base.clone();
     let payload = changed_main.transcend_effects.as_mut().expect("载荷");
-    payload.main.buffs.first_mut().expect("main BUFF").data.insert("attr", json!({"攻击": 9.9}));
+    payload
+        .main
+        .buffs
+        .first_mut()
+        .expect("main BUFF")
+        .data
+        .insert("attr", json!({"攻击": 9.9}));
     assert_ne!(fp(&changed_main).0, fp(&base).0);
 }
 
@@ -561,13 +616,12 @@ fn transcend_skill_weapon_level_uses_boosted_levels() {
         excludes_trace: false,
     });
     let boosted = BuildContext::new(&tables, char_id, &settings).expect("升华装配");
-    let boosted_level = boosted
-        .skill_weapon
-        .as_ref()
-        .expect("同律武器")
-        .skill_level;
+    let boosted_level = boosted.skill_weapon.as_ref().expect("同律武器").skill_level;
     // Q 10 → 13，按同律武器技能等级上限 12 钳制（与 TS `_maxSkillLevel` 一致）
-    assert_eq!(boosted_level, 12.0, "同律武器技能等级应使用叠加后的角色技能等级");
+    assert_eq!(
+        boosted_level, 12.0,
+        "同律武器技能等级应使用叠加后的角色技能等级"
+    );
 }
 
 #[test]
@@ -808,13 +862,19 @@ fn transcend_skill_level_refresh_is_idempotent() {
     );
     let mut context = BuildContext::new(&tables, request.char_id, &boosted).expect("三键装配");
     let levels = context.char_skill_levels;
-    let weapon_level = context.skill_weapon.as_ref().map(|weapon| weapon.skill_level);
+    let weapon_level = context
+        .skill_weapon
+        .as_ref()
+        .map(|weapon| weapon.skill_level);
     let attrs = context.calculate_attributes(false, false).to_btree();
     // 二次装配幂等：属性池不变时不重建，结果逐位一致
     context.refresh_skill_levels();
     assert_eq!(context.char_skill_levels, levels);
     assert_eq!(
-        context.skill_weapon.as_ref().map(|weapon| weapon.skill_level),
+        context
+            .skill_weapon
+            .as_ref()
+            .map(|weapon| weapon.skill_level),
         weapon_level
     );
     assert_eq!(context.calculate_attributes(false, false).to_btree(), attrs);
@@ -826,8 +886,14 @@ fn transcend_payload_does_not_leak_into_serialized_settings() {
     let settings = request_of(&fixture).settings;
     assert!(settings.transcend_effects.is_some(), "夹具应携带载荷");
     let value = settings.to_json_value();
-    assert!(value.get("transcendEffects").is_none(), "载荷不得写入序列化配置");
-    assert!(value.get("transcendSide").is_none(), "侧别不得写入序列化配置");
+    assert!(
+        value.get("transcendEffects").is_none(),
+        "载荷不得写入序列化配置"
+    );
+    assert!(
+        value.get("transcendSide").is_none(),
+        "侧别不得写入序列化配置"
+    );
     // `transcend` 本体原样回填：自动配装结果需要带回用户的天赋 / 装备配置
     assert_eq!(value.get("transcend"), settings.transcend_raw.as_ref());
     // 往返后载荷丢失（自动配装回填不会重复叠加）
@@ -835,5 +901,8 @@ fn transcend_payload_does_not_leak_into_serialized_settings() {
     assert!(reparsed.transcend_effects.is_none());
     // 技能等级保持原值：回填后再次请求只叠加一次
     assert_eq!(reparsed.char_skill_level, settings.char_skill_level);
-    assert_eq!(reparsed.transcend_side, dob_calc_core::config::TranscendSide::Main);
+    assert_eq!(
+        reparsed.transcend_side,
+        dob_calc_core::config::TranscendSide::Main
+    );
 }

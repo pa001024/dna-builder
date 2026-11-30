@@ -2364,32 +2364,6 @@
     "db-rouge-detail-view": {
         "not_found": "找不到迷津條目"
     },
-    "db-rouge-pro-detail": {
-        "event_defence": "據點防守",
-        "event_exterminate": "殲滅",
-        "event_kill_elite": "擊殺精英",
-        "event_occupation": "佔領",
-        "event_sabotage": "破壞",
-        "fx_block_effect": "禁用效果：{{name}}",
-        "fx_choice_number": "每次抉擇可選數量 {{num}} 個",
-        "fx_end_points_rate": "積分獲取提高 {{percent}}",
-        "fx_get_buff": "獲得 Buff #{{id}}",
-        "fx_get_mod": "全體獲得 Mod #{{id}}",
-        "fx_get_token": "立即獲得 {{num}} 餘燼",
-        "fx_get_treasure": "獲得遺物：{{name}}",
-        "fx_kill_get_token": "擊殺目標後每 {{times}} 次獲得 {{num}} 餘燼",
-        "fx_lantern_range": "提燈照亮範圍擴大 {{value}}",
-        "fx_ore_extra_rate": "礦石獲取提高 {{percent}}",
-        "fx_pay_for_reborn": "復活消耗 {{num}} 餘燼",
-        "fx_random_choice": "抉擇選項變為隨機",
-        "fx_reborn_free": "免費復活次數 +{{num}}",
-        "fx_recover_time": "受傷後回復提前 {{seconds}} 秒",
-        "fx_shop_discount": "商店價格降低 {{percent}}",
-        "fx_timber_extra_rate": "木材獲取提高 {{percent}}",
-        "fx_token_by_time": "每 {{seconds}} 秒獲得 {{num}} 餘燼",
-        "fx_token_extra_rate": "餘燼獲取提高 {{percent}}",
-        "unique": "唯一"
-    },
     "db-rouge-storyline": {
         "no_content": "該節點暫無可顯示內容",
         "no_dialogue": "暫無劇情對話"

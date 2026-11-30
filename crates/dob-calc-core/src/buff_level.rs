@@ -99,7 +99,11 @@ fn settings_buff_skill_attrs(
             continue;
         }
         let coverage = stored_coverage.unwrap_or(1.0);
-        let level = if stored_level.is_finite() { *stored_level } else { 1.0 };
+        let level = if stored_level.is_finite() {
+            *stored_level
+        } else {
+            1.0
+        };
         let a = data.num("a").unwrap_or(0.0);
         let a = if a == 0.0 { 1.0 } else { a };
         let b = data.num("b").unwrap_or(0.0);
@@ -118,7 +122,10 @@ fn settings_buff_skill_attrs(
                 Some(serde_json::Value::Array(items)) => {
                     let index_value = x.min(items.len() as f64) - lx;
                     if index_value.fract() == 0.0 && index_value >= 0.0 {
-                        if let Some(Some(raw)) = items.get(index_value as usize).map(serde_json::Value::as_f64) {
+                        if let Some(Some(raw)) = items
+                            .get(index_value as usize)
+                            .map(serde_json::Value::as_f64)
+                        {
                             attrs[index] += raw * coverage;
                         }
                     }
@@ -173,7 +180,11 @@ fn side_effective_levels(
 }
 
 /// 技能标识符在角色技能表的下标（名称 / safeName / exprName 三种写法）。
-fn match_character_skill_index(tables: &BuildTables, char_id: i64, namespace: &str) -> Option<usize> {
+fn match_character_skill_index(
+    tables: &BuildTables,
+    char_id: i64,
+    namespace: &str,
+) -> Option<usize> {
     let record = tables.chars.get(&char_id)?;
     record.objs_ref("技能").iter().position(|skill| {
         let name = skill.text("名称");
@@ -268,7 +279,11 @@ pub fn resolve_side_buff_levels(
             .is_some()
     });
     if !needs_levels {
-        return projection.buffs.iter().map(|(_, stored_level, _)| *stored_level).collect();
+        return projection
+            .buffs
+            .iter()
+            .map(|(_, stored_level, _)| *stored_level)
+            .collect();
     }
     // 各侧有效技能等级按需懒算并缓存：首个 `等级来源` 条目触发，后续条目复用。
     let mut cache: HashMap<u8, [f64; 3]> = HashMap::new();

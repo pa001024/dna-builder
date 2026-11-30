@@ -367,7 +367,9 @@ fn panels_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
 }
 
 /// 面板表 → JSON（键排序保证输出稳定）。
-fn panels_json(panels: &std::collections::HashMap<String, crate::attrmap::AttrMap>) -> serde_json::Value {
+fn panels_json(
+    panels: &std::collections::HashMap<String, crate::attrmap::AttrMap>,
+) -> serde_json::Value {
     let mut map = serde_json::Map::new();
     let mut keys: Vec<&String> = panels.keys().collect();
     keys.sort();
@@ -446,11 +448,7 @@ fn income_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
         Ok(raw) => raw,
         Err(error) => return error_envelope(error),
     };
-    let base = match raw
-        .get("base")
-        .map(BuildRequest::from_json)
-        .transpose()
-    {
+    let base = match raw.get("base").map(BuildRequest::from_json).transpose() {
         Ok(base) => base,
         Err(error) => return error_envelope(error),
     };
@@ -468,7 +466,12 @@ fn income_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
         .iter()
         .any(|item| item.get("kind").and_then(serde_json::Value::as_str) != Some("target"));
     let base_value = if needs_base {
-        crate::income::build_value(&payload, base.char_id, &base.settings, base.timeline.as_ref())
+        crate::income::build_value(
+            &payload,
+            base.char_id,
+            &base.settings,
+            base.timeline.as_ref(),
+        )
     } else {
         0.0
     };
@@ -500,7 +503,11 @@ fn income_item_value(
     item: &serde_json::Value,
     base_value: f64,
 ) -> Result<f64, String> {
-    let text = |key: &str| item.get(key).and_then(serde_json::Value::as_str).unwrap_or("");
+    let text = |key: &str| {
+        item.get(key)
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+    };
     let num = |key: &str| item.get(key).and_then(serde_json::Value::as_f64);
     let kind = text("kind");
     let timeline = base.timeline.as_ref();
@@ -629,8 +636,11 @@ fn income_item_value(
             };
             match side {
                 Some(side) => {
-                    let peer = crate::context::assemble_assist_side(payload, &settings, side, char_id)
-                        .ok_or_else(|| "协战侧不可装配：缺角色 / 无武器 / 缺 loadout".to_string())?;
+                    let peer =
+                        crate::context::assemble_assist_side(payload, &settings, side, char_id)
+                            .ok_or_else(|| {
+                                "协战侧不可装配：缺角色 / 无武器 / 缺 loadout".to_string()
+                            })?;
                     crate::timeline::finish_calculate_peer_try(*peer, timeline)
                 }
                 None => crate::timeline::calculate_request_try(

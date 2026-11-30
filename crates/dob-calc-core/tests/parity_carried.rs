@@ -75,7 +75,11 @@ fn bare_settings() -> CharSettings {
     settings
 }
 
-fn attrs_of(tables: &BuildTables, char_name: &str, settings: &CharSettings) -> std::collections::BTreeMap<String, f64> {
+fn attrs_of(
+    tables: &BuildTables,
+    char_name: &str,
+    settings: &CharSettings,
+) -> std::collections::BTreeMap<String, f64> {
     let id = char_id(tables, char_name);
     let mut context = BuildContext::new(tables, id, settings).expect("装配");
     context.calculate_attributes(false, false).to_btree()
@@ -92,11 +96,18 @@ fn trace_buffs_apply_without_payload() {
     let attrs = attrs_of(&tables, "贝蕾妮卡", &full);
     // 1 溯 技能效益 0.08 × 3 层；2 溯 增伤 0.3
     assert!(
-        (attrs.get("技能效益").copied().unwrap_or(0.0) - baseline.get("技能效益").copied().unwrap_or(0.0) - 0.24).abs()
+        (attrs.get("技能效益").copied().unwrap_or(0.0)
+            - baseline.get("技能效益").copied().unwrap_or(0.0)
+            - 0.24)
+            .abs()
             < 1e-9
     );
     assert!(
-        (attrs.get("增伤").copied().unwrap_or(0.0) - baseline.get("增伤").copied().unwrap_or(0.0) - 0.3).abs() < 1e-9
+        (attrs.get("增伤").copied().unwrap_or(0.0)
+            - baseline.get("增伤").copied().unwrap_or(0.0)
+            - 0.3)
+            .abs()
+            < 1e-9
     );
 }
 
@@ -206,10 +217,12 @@ fn legacy_payload_skips_carried_derivation() {
     let plain = damage_bonus(&tables, &settings);
     // 旧载荷未声明 excludesCarried：已由 TS 合成 carried，Rust 不再派生（无 excludesCarried 的夹具兼容）
     let mut with_payload = settings.clone();
-    with_payload.transcend_effects = Some(dob_calc_core::config::TranscendPayload::from_json(
-        &serde_json::json!({ "main": { "buffs": [] } }),
-    )
-    .expect("payload"));
+    with_payload.transcend_effects = Some(
+        dob_calc_core::config::TranscendPayload::from_json(
+            &serde_json::json!({ "main": { "buffs": [] } }),
+        )
+        .expect("payload"),
+    );
     let payload_value = damage_bonus(&tables, &with_payload);
     assert!(
         (payload_value - plain + 0.2).abs() < 1e-6,

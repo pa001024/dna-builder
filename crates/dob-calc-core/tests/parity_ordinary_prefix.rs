@@ -80,8 +80,14 @@ fn assert_fixture(name: &str) {
             if expected.is_null() {
                 continue;
             }
-            let actual = panels.get(slot).unwrap_or_else(|| panic!("{name}/{case_name}: 缺少 {slot} 面板"));
-            assert_attrs_close(&actual.to_btree(), expected, &format!("{name}/{case_name} {slot}"));
+            let actual = panels
+                .get(slot)
+                .unwrap_or_else(|| panic!("{name}/{case_name}: 缺少 {slot} 面板"));
+            assert_attrs_close(
+                &actual.to_btree(),
+                expected,
+                &format!("{name}/{case_name} {slot}"),
+            );
         }
         panels_by_case.insert(case_name.to_string(), panels);
     }
@@ -147,7 +153,10 @@ fn ordinary_prefix_inherited_sword() {
 }
 
 /// 读取面板夹具的 cases，逐槽比对 TS 期望并返回「case → 槽位 → 面板」。
-fn panels_cases(tables: &BuildTables, fixture_name: &str) -> HashMap<String, HashMap<String, AttrMap>> {
+fn panels_cases(
+    tables: &BuildTables,
+    fixture_name: &str,
+) -> HashMap<String, HashMap<String, AttrMap>> {
     let fixture = load_fixture(fixture_name);
     let cases = fixture["cases"].as_array().expect("cases 数组");
     let mut by_case = HashMap::new();
@@ -181,9 +190,19 @@ fn ordinary_prefix_all_bases_melee_and_ranged() {
     // 近战面板：攻击/暴击/暴伤/触发/攻速/多重/增伤/武器倍率/独立增伤 均随普通键上升。
     let melee_base = &by_case["baseline"]["melee"];
     let melee_all = &by_case["all_bases"]["melee"];
-    for key in ["攻击", "暴击", "暴伤", "触发", "攻速", "多重", "增伤", "武器倍率"] {
+    for key in [
+        "攻击",
+        "暴击",
+        "暴伤",
+        "触发",
+        "攻速",
+        "多重",
+        "增伤",
+        "武器倍率",
+    ] {
         assert!(
-            melee_all.get(key).copied().unwrap_or(0.0) > melee_base.get(key).copied().unwrap_or(0.0),
+            melee_all.get(key).copied().unwrap_or(0.0)
+                > melee_base.get(key).copied().unwrap_or(0.0),
             "近战 {key} 应随普通近战{key}上升"
         );
     }
@@ -197,21 +216,33 @@ fn ordinary_prefix_all_bases_melee_and_ranged() {
     // 远程面板：12 类 base 全部可观测（含 装填/弹匣/弹药）。
     let ranged_base = &by_case["ranged-baseline"]["ranged"];
     let ranged_all = &by_case["ranged-all_bases"]["ranged"];
-    for key in ["攻击", "暴击", "暴伤", "触发", "攻速", "多重", "增伤", "武器倍率"] {
+    for key in [
+        "攻击",
+        "暴击",
+        "暴伤",
+        "触发",
+        "攻速",
+        "多重",
+        "增伤",
+        "武器倍率",
+    ] {
         assert!(
-            ranged_all.get(key).copied().unwrap_or(0.0) > ranged_base.get(key).copied().unwrap_or(0.0),
+            ranged_all.get(key).copied().unwrap_or(0.0)
+                > ranged_base.get(key).copied().unwrap_or(0.0),
             "远程 {key} 应随普通远程{key}上升"
         );
     }
     for key in ["弹匣", "弹药"] {
         assert!(
-            ranged_all.get(key).copied().unwrap_or(0.0) > ranged_base.get(key).copied().unwrap_or(0.0),
+            ranged_all.get(key).copied().unwrap_or(0.0)
+                > ranged_base.get(key).copied().unwrap_or(0.0),
             "远程 {key} 应随普通远程{key}上升"
         );
     }
     // 装填是时间（base/(1+bonus)）：加成后应下降。
     assert!(
-        ranged_all.get("装填").copied().unwrap_or(0.0) < ranged_base.get("装填").copied().unwrap_or(0.0),
+        ranged_all.get("装填").copied().unwrap_or(0.0)
+            < ranged_base.get("装填").copied().unwrap_or(0.0),
         "远程装填应随普通远程装填下降"
     );
     assert_close(
@@ -221,7 +252,10 @@ fn ordinary_prefix_all_bases_melee_and_ranged() {
     );
 
     // 同律面板逐字段不变。
-    for pair in [("baseline", "all_bases"), ("ranged-baseline", "ranged-all_bases")] {
+    for pair in [
+        ("baseline", "all_bases"),
+        ("ranged-baseline", "ranged-all_bases"),
+    ] {
         let base = &by_case[pair.0]["skill"];
         let all = &by_case[pair.1]["skill"];
         assert_eq!(
@@ -264,7 +298,11 @@ fn ordinary_attack_type_keys() {
         let name = case["name"].as_str().unwrap_or("?").to_string();
         let request = request_from_fixture(case);
         let result = evaluate_build(&tables, &request);
-        assert!(result.error.is_none(), "{name}: 求值失败 {:?}", result.error);
+        assert!(
+            result.error.is_none(),
+            "{name}: 求值失败 {:?}",
+            result.error
+        );
         assert_close(
             result.target_value,
             case["expected"]["value"].as_f64().unwrap_or(f64::NAN),
@@ -274,7 +312,10 @@ fn ordinary_attack_type_keys() {
     }
     for ty in ["普攻", "蓄力", "下落", "滑行"] {
         let base = values[&format!("{ty}-baseline")];
-        assert!(values[&format!("{ty}-add")] > base, "{ty}: 普通细分增伤应抬升伤害");
+        assert!(
+            values[&format!("{ty}-add")] > base,
+            "{ty}: 普通细分增伤应抬升伤害"
+        );
         assert!(
             values[&format!("{ty}-indep")] > base,
             "{ty}: 普通细分独立增伤应抬升伤害"
@@ -323,7 +364,11 @@ fn same_law_damage(tables: &BuildTables, char_id: i64, custom_buff: &[(&str, f64
     });
     let request = BuildRequest::from_json(&raw).expect("同律请求形状非法");
     let result = evaluate_build(tables, &request);
-    assert!(result.error.is_none(), "同律面板求值失败: {:?}", result.error);
+    assert!(
+        result.error.is_none(),
+        "同律面板求值失败: {:?}",
+        result.error
+    );
     result.target_value
 }
 
@@ -346,7 +391,11 @@ fn attack_type_samelaw_specificity_counts_once() {
     }
     // 同一来源命中多层：取最精确一档，不累加。
     assert_close(
-        ratio(&[("同律近战下落增伤", 1.0), ("近战下落增伤", 2.0), ("下落增伤", 3.0)]),
+        ratio(&[
+            ("同律近战下落增伤", 1.0),
+            ("近战下落增伤", 2.0),
+            ("下落增伤", 3.0),
+        ]),
         2.0,
         "同律精确度短路",
     );
@@ -372,16 +421,28 @@ fn ordinary_inherit_code_does_not_leak() {
         let name = case["name"].as_str().unwrap_or("?").to_string();
         let request = request_from_fixture(case);
         let result = evaluate_build(&tables, &request);
-        assert!(result.error.is_none(), "{name}: 求值失败 {:?}", result.error);
+        assert!(
+            result.error.is_none(),
+            "{name}: 求值失败 {:?}",
+            result.error
+        );
         let expected = &case["expected"];
         assert_close(
             result.target_value,
             expected["calculate"].as_f64().unwrap_or(f64::NAN),
             &format!("{name} target"),
         );
-        assert_attrs_close(&result.attributes.to_btree(), &expected["attributes"], &format!("{name} attributes"));
+        assert_attrs_close(
+            &result.attributes.to_btree(),
+            &expected["attributes"],
+            &format!("{name} attributes"),
+        );
         let weapon = result.weapon.as_ref().expect("应有武器面板");
-        assert_attrs_close(&weapon.to_btree(), &expected["weapon"], &format!("{name} weapon"));
+        assert_attrs_close(
+            &weapon.to_btree(),
+            &expected["weapon"],
+            &format!("{name} weapon"),
+        );
 
         // 静态面板：近战抬升、同律不变。
         let panels = panels_of(&tables, case);
@@ -396,14 +457,24 @@ fn ordinary_inherit_code_does_not_leak() {
         totals.insert(name, (result.target_value, attack));
     }
     // code BUFF 经 `skillWeaponAttr` 读取面板：不得因普通前缀抬升角色攻击/目标值。
-    assert_close(totals["ordinary"].0, totals["baseline"].0, "code 路径目标值");
-    assert_close(totals["ordinary"].1, totals["baseline"].1, "code 路径角色攻击");
+    assert_close(
+        totals["ordinary"].0,
+        totals["baseline"].0,
+        "code 路径目标值",
+    );
+    assert_close(
+        totals["ordinary"].1,
+        totals["baseline"].1,
+        "code 路径角色攻击",
+    );
 }
 
 /// 近战槽 MOD 的裸键与普通键都只作用于近战面板，不穿透同律面板。
 #[test]
 fn melee_mod_ordinary_keys_do_not_penetrate() {
-    let Some(mut tables) = full_tables() else { return };
+    let Some(mut tables) = full_tables() else {
+        return;
+    };
     let char_id = tables
         .chars
         .iter()
@@ -431,7 +502,11 @@ fn melee_mod_ordinary_keys_do_not_penetrate() {
     };
     insert_mod(&mut tables, 999801, json!({ "近战攻击": 0.1 }));
     insert_mod(&mut tables, 999802, json!({ "普通近战攻击": 0.1 }));
-    insert_mod(&mut tables, 999803, json!({ "近战攻击": 0.1, "普通近战攻击": 0.1 }));
+    insert_mod(
+        &mut tables,
+        999803,
+        json!({ "近战攻击": 0.1, "普通近战攻击": 0.1 }),
+    );
 
     let panels_for = |tables: &BuildTables, slot: Option<i64>| {
         let melee_mods = match slot {
@@ -460,11 +535,19 @@ fn melee_mod_ordinary_keys_do_not_penetrate() {
     let bare = panels_for(&tables, Some(999801));
     let ordinary = panels_for(&tables, Some(999802));
     let both = panels_for(&tables, Some(999803));
-    let melee_atk = |panels: &HashMap<String, AttrMap>| panels["melee"].get("攻击").copied().unwrap_or(0.0);
-    let skill_atk = |panels: &HashMap<String, AttrMap>| panels["skill"].get("攻击").copied().unwrap_or(0.0);
+    let melee_atk =
+        |panels: &HashMap<String, AttrMap>| panels["melee"].get("攻击").copied().unwrap_or(0.0);
+    let skill_atk =
+        |panels: &HashMap<String, AttrMap>| panels["skill"].get("攻击").copied().unwrap_or(0.0);
 
-    assert!(melee_atk(&bare) > melee_atk(&base), "裸近战攻击 MOD 应计入近战面板");
-    assert!(melee_atk(&ordinary) > melee_atk(&base), "普通近战攻击 MOD 应计入近战面板");
+    assert!(
+        melee_atk(&bare) > melee_atk(&base),
+        "裸近战攻击 MOD 应计入近战面板"
+    );
+    assert!(
+        melee_atk(&ordinary) > melee_atk(&base),
+        "普通近战攻击 MOD 应计入近战面板"
+    );
     assert!(melee_atk(&both) > melee_atk(&bare), "两类词条应叠加");
     assert!(melee_atk(&both) > melee_atk(&ordinary), "两类词条应叠加");
     for (label, panels) in [("bare", &bare), ("ordinary", &ordinary), ("both", &both)] {

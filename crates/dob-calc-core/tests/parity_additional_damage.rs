@@ -694,7 +694,10 @@ fn static_bonus_damage_keys_are_ignored() {
             (990301, serde_json::json!({})),
             (990302, serde_json::json!({"BonusDamage_Fire": [0.3]})),
         ],
-        &[("U71别名BUFF2", serde_json::json!({"BonusDamage_Water": [0.3]}))],
+        &[(
+            "U71别名BUFF2",
+            serde_json::json!({"BonusDamage_Water": [0.3]}),
+        )],
     );
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
     let with_mod = |mod_id: i64| {
@@ -711,10 +714,7 @@ fn static_bonus_damage_keys_are_ignored() {
         base.target_value.to_bits(),
         "MOD 的 BonusDamage_Fire 应被忽略"
     );
-    assert_eq!(
-        panel(&mod_alias, "火属性追伤"),
-        panel(&base, "火属性追伤")
-    );
+    assert_eq!(panel(&mod_alias, "火属性追伤"), panel(&base, "火属性追伤"));
     assert_eq!(panel(&mod_alias, SELF_KEY), panel(&base, SELF_KEY));
 
     let mut buff_alias_request = with_mod(990301);
@@ -729,10 +729,7 @@ fn static_bonus_damage_keys_are_ignored() {
         base.target_value.to_bits(),
         "静态 BUFF 的 BonusDamage_Water 应被忽略"
     );
-    assert_eq!(
-        panel(&buff_alias, "水属性追伤"),
-        panel(&base, "水属性追伤")
-    );
+    assert_eq!(panel(&buff_alias, "水属性追伤"), panel(&base, "水属性追伤"));
     assert_eq!(panel(&buff_alias, SELF_KEY), panel(&base, SELF_KEY));
 }
 
@@ -804,8 +801,16 @@ fn assert_damage(
     element: f64,
 ) -> DamageBreakdown {
     let damage = chase_damage(tables, custom, enemy_resistance);
-    assert_close(damage.expected_damage, expected, &format!("{label} 期望伤害"));
-    assert_close(damage.physical_damage, physical, &format!("{label} 物理分量"));
+    assert_close(
+        damage.expected_damage,
+        expected,
+        &format!("{label} 期望伤害"),
+    );
+    assert_close(
+        damage.physical_damage,
+        physical,
+        &format!("{label} 物理分量"),
+    );
     assert_close(damage.element_damage, element, &format!("{label} 元素分量"));
     damage
 }

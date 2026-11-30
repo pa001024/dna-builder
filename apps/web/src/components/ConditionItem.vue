@@ -4,7 +4,7 @@ import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { questChainMap, questMap, resourceMap } from "@/data/d"
 import type { ConditionItem } from "@/data/d/condition.data"
-import { rougeLikeBlessingGroups, rougeProTreasureGroups } from "@/data/d/rouge.data"
+import { rougeLikeBlessingGroups, rougeLikeTreasureGroups } from "@/data/d/rouge.data"
 import { useSettingStore } from "@/store/setting"
 import { replaceStoryPlaceholders, type StoryTextConfig } from "@/utils/story-text"
 
@@ -73,7 +73,7 @@ function getGroupName(type: string, groupId: number): string {
         return rougeLikeBlessingGroups.find(group => group.id === groupId)?.name ?? String(groupId)
     }
     if (type === "Treasure") {
-        return rougeProTreasureGroups.find(group => group.id === groupId)?.name ?? String(groupId)
+        return rougeLikeTreasureGroups.find(group => group.id === groupId)?.name ?? String(groupId)
     }
     return String(groupId)
 }

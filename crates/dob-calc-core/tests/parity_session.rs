@@ -17,17 +17,31 @@ fn tables() -> BuildTables {
     BuildPayload::from_json(&text).expect("tables").tables
 }
 
-fn assert_same(left: &dob_calc_core::evaluate::BuildResult, right: &dob_calc_core::evaluate::BuildResult, label: &str) {
+fn assert_same(
+    left: &dob_calc_core::evaluate::BuildResult,
+    right: &dob_calc_core::evaluate::BuildResult,
+    label: &str,
+) {
     assert_eq!(
         left.target_value.to_bits(),
         right.target_value.to_bits(),
         "{label}: target 位漂移"
     );
-    assert_eq!(left.attributes, right.attributes, "{label}: attributes 漂移");
+    assert_eq!(
+        left.attributes, right.attributes,
+        "{label}: attributes 漂移"
+    );
     assert_eq!(left.weapon, right.weapon, "{label}: weapon 漂移");
-    assert_eq!(left.target_function, right.target_function, "{label}: target_function 漂移");
+    assert_eq!(
+        left.target_function, right.target_function,
+        "{label}: target_function 漂移"
+    );
     assert_eq!(left.error, right.error, "{label}: error 漂移");
-    assert_eq!(left.buffs.len(), right.buffs.len(), "{label}: buffs 长度漂移");
+    assert_eq!(
+        left.buffs.len(),
+        right.buffs.len(),
+        "{label}: buffs 长度漂移"
+    );
 }
 
 #[test]

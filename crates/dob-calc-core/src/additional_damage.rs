@@ -103,12 +103,7 @@ pub fn recompute(record: &mut AttrMap) {
 /// 按写入方式把一次聚合写入迁移到七分量。
 ///
 /// `before` 为写入前的聚合值，`after` 为写入后的聚合值；`mode` 由调用方按 code 语法识别。
-pub fn apply_write(
-    record: &mut AttrMap,
-    mode: AggregateWriteMode,
-    before: f64,
-    after: f64,
-) {
+pub fn apply_write(record: &mut AttrMap, mode: AggregateWriteMode, before: f64, after: f64) {
     match mode {
         AggregateWriteMode::Scale => {
             let factor = if before != 0.0 { after / before } else { 1.0 };
@@ -141,7 +136,11 @@ mod tests {
 
     #[test]
     fn sum_uses_fixed_component_order() {
-        let record = map(&[("火属性追伤", 0.1), ("自属性追伤", 0.2), ("暗属性追伤", 0.3)]);
+        let record = map(&[
+            ("火属性追伤", 0.1),
+            ("自属性追伤", 0.2),
+            ("暗属性追伤", 0.3),
+        ]);
         assert!((sum(&record) - 0.6).abs() < 1e-12);
     }
 
@@ -160,10 +159,19 @@ mod tests {
     fn transcend_decode_handles_bonus_damage() {
         assert_eq!(decode_transcend_key("BonusDamage"), Some(SELF_KEY));
         assert_eq!(decode_transcend_key("BonusDamage_Fire"), Some("火属性追伤"));
-        assert_eq!(decode_transcend_key("BonusDamage_Water"), Some("水属性追伤"));
-        assert_eq!(decode_transcend_key("BonusDamage_Thunder"), Some("雷属性追伤"));
+        assert_eq!(
+            decode_transcend_key("BonusDamage_Water"),
+            Some("水属性追伤")
+        );
+        assert_eq!(
+            decode_transcend_key("BonusDamage_Thunder"),
+            Some("雷属性追伤")
+        );
         assert_eq!(decode_transcend_key("BonusDamage_Wind"), Some("风属性追伤"));
-        assert_eq!(decode_transcend_key("BonusDamage_Light"), Some("光属性追伤"));
+        assert_eq!(
+            decode_transcend_key("BonusDamage_Light"),
+            Some("光属性追伤")
+        );
         assert_eq!(decode_transcend_key("BonusDamage_Dark"), Some("暗属性追伤"));
         // 未知 / 非元素后缀统一落自属性，不再空键丢弃
         assert_eq!(decode_transcend_key("BonusDamage_Foo"), Some(SELF_KEY));
@@ -189,11 +197,7 @@ mod tests {
 
     #[test]
     fn scale_keeps_element_ratio() {
-        let mut record = map(&[
-            ("火属性追伤", 1.0),
-            ("自属性追伤", 3.0),
-            ("追加伤害", 4.0),
-        ]);
+        let mut record = map(&[("火属性追伤", 1.0), ("自属性追伤", 3.0), ("追加伤害", 4.0)]);
         apply_write(&mut record, AggregateWriteMode::Scale, 4.0, 8.0);
         assert_eq!(record.get("火属性追伤"), Some(&2.0));
         assert_eq!(record.get(SELF_KEY), Some(&6.0));
@@ -202,11 +206,7 @@ mod tests {
 
     #[test]
     fn assign_zeroes_elements() {
-        let mut record = map(&[
-            ("火属性追伤", 1.0),
-            ("自属性追伤", 3.0),
-            ("追加伤害", 4.0),
-        ]);
+        let mut record = map(&[("火属性追伤", 1.0), ("自属性追伤", 3.0), ("追加伤害", 4.0)]);
         apply_write(&mut record, AggregateWriteMode::Assign, 4.0, 1.0);
         assert_eq!(record.get("火属性追伤"), Some(&0.0));
         assert_eq!(record.get(SELF_KEY), Some(&1.0));
@@ -215,11 +215,7 @@ mod tests {
 
     #[test]
     fn add_lands_on_self_only() {
-        let mut record = map(&[
-            ("火属性追伤", 1.0),
-            ("自属性追伤", 3.0),
-            ("追加伤害", 4.0),
-        ]);
+        let mut record = map(&[("火属性追伤", 1.0), ("自属性追伤", 3.0), ("追加伤害", 4.0)]);
         apply_write(&mut record, AggregateWriteMode::Add, 4.0, 4.5);
         assert_eq!(record.get("火属性追伤"), Some(&1.0));
         assert_eq!(record.get(SELF_KEY), Some(&3.5));

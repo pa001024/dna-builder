@@ -2382,32 +2382,6 @@
     "db-rouge-detail-view": {
         "not_found": "Maze entry not found"
     },
-    "db-rouge-pro-detail": {
-        "event_defence": "Stronghold Defence",
-        "event_exterminate": "Extermination",
-        "event_kill_elite": "Elite Kill",
-        "event_occupation": "Occupation",
-        "event_sabotage": "Sabotage",
-        "fx_block_effect": "Block Effects: {{name}}",
-        "fx_choice_number": "{{num}} options available per choice",
-        "fx_end_points_rate": "Point gain +{{percent}}",
-        "fx_get_buff": "Gain Buff #{{id}}",
-        "fx_get_mod": "All gain Mod #{{id}}",
-        "fx_get_token": "Immediately gain {{num}} Embers",
-        "fx_get_treasure": "Gain Artefact: {{name}}",
-        "fx_kill_get_token": "Gain {{num}} Embers every {{times}} kills",
-        "fx_lantern_range": "Lantern illumination range +{{value}}",
-        "fx_ore_extra_rate": "Ore gain +{{percent}}",
-        "fx_pay_for_reborn": "Revival costs {{num}} Embers",
-        "fx_random_choice": "Choices become random",
-        "fx_reborn_free": "Free revives +{{num}}",
-        "fx_recover_time": "Recovery starts {{seconds}}s earlier after taking damage",
-        "fx_shop_discount": "Shop prices reduced by {{percent}}",
-        "fx_timber_extra_rate": "Timber gain +{{percent}}",
-        "fx_token_by_time": "Gain {{num}} Embers every {{seconds}}s",
-        "fx_token_extra_rate": "Ember gain +{{percent}}",
-        "unique": "Unique"
-    },
     "db-rouge-storyline": {
         "no_content": "No content to display for this node",
         "no_dialogue": "No story dialogue"

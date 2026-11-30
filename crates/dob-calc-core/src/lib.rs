@@ -17,9 +17,9 @@ mod ast_parser;
 mod attributes;
 pub mod attrmap;
 pub mod autobuild;
+pub mod buff_level;
 pub mod capi;
 pub mod carried;
-pub mod buff_level;
 pub mod config;
 mod const_tables;
 pub mod context;
@@ -40,6 +40,7 @@ pub mod trace_effects;
 pub mod transcend;
 
 pub use ast_eval::Evaluator;
+pub use attrmap::AttrMap;
 pub use autobuild::{AutobuildOptions, AutobuildRequest, AutobuildResult, ModCandidate, autobuild};
 pub use error::CalcError;
 pub use evaluate::{
@@ -49,6 +50,5 @@ pub use evaluate::{
 };
 pub use income::{ModSlotKey, WeaponCandidate, calc_weapon_replacement_incomes};
 pub use session::{BuildPayload, ModulesJson};
-pub use attrmap::AttrMap;
 pub use tables::{BuildTables, TableBuilder};
 pub use timeline::RawTimelineData;

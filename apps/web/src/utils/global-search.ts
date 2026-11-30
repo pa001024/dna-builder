@@ -31,14 +31,6 @@ import {
     rougeLikeStoryEvents,
     rougeLikeTalents,
     rougeLikeTreasures,
-    rougeProClasses,
-    rougeProContracts,
-    rougeProDifficulties,
-    rougeProEvents,
-    rougeProRooms,
-    rougeProTalents,
-    rougeProTreasureGroups,
-    rougeProTreasures,
 } from "@/data/d/rouge.data"
 import shopData from "@/data/d/shop.data"
 import titleData from "@/data/d/title.data"
@@ -916,118 +908,6 @@ export class GlobalSearchService {
                         path: `/db/rouge/like/story/${event.id}`,
                     },
                     [event.id, event.name, event.type]
-                )
-            )
-        )
-        entries.push(
-            ...rougeProTreasures.map(treasure =>
-                this.buildSearchEntry(
-                    {
-                        id: `rouge-pro-treasure:${treasure.id}`,
-                        title: treasure.name,
-                        subtitle: `迷津·合作 ${t("遗物")} ID: ${treasure.id}`,
-                        typeLabel: rougeTypeLabel,
-                        path: `/db/rouge/pro/treasure/${treasure.id}`,
-                    },
-                    [treasure.id, treasure.name, treasure.desc, treasure.simpleDesc, treasure.ipDesc]
-                )
-            )
-        )
-        entries.push(
-            ...rougeProTalents.map(talent =>
-                this.buildSearchEntry(
-                    {
-                        id: `rouge-pro-talent:${talent.id}`,
-                        title: talent.name,
-                        subtitle: `迷津·合作 ${t("提灯")} ID: ${talent.id}`,
-                        typeLabel: rougeTypeLabel,
-                        path: `/db/rouge/pro/talent/${talent.id}`,
-                    },
-                    [talent.id, talent.name, talent.desc]
-                )
-            )
-        )
-        entries.push(
-            ...rougeProContracts.map(contract =>
-                this.buildSearchEntry(
-                    {
-                        id: `rouge-pro-contract:${contract.id}`,
-                        title: contract.name,
-                        subtitle: `迷津·合作 ${t("深潜")} ID: ${contract.id}`,
-                        typeLabel: rougeTypeLabel,
-                        path: `/db/rouge/pro/contract/${contract.id}`,
-                    },
-                    [contract.id, contract.name, contract.desc]
-                )
-            )
-        )
-        entries.push(
-            ...rougeProClasses.map(cls =>
-                this.buildSearchEntry(
-                    {
-                        id: `rouge-pro-class:${cls.id}`,
-                        title: cls.name,
-                        subtitle: `迷津·合作 职业 ID: ${cls.id}`,
-                        typeLabel: rougeTypeLabel,
-                        path: `/db/rouge/pro/class/${cls.id}`,
-                    },
-                    [cls.id, cls.name, cls.desc]
-                )
-            )
-        )
-        entries.push(
-            ...rougeProTreasureGroups.map(group =>
-                this.buildSearchEntry(
-                    {
-                        id: `rouge-pro-treasure-group:${group.id}`,
-                        title: group.name,
-                        subtitle: `迷津·合作 ${t("烛芯类别")} ID: ${group.id}`,
-                        typeLabel: rougeTypeLabel,
-                        path: `/db/rouge/pro/treasureGroup/${group.id}`,
-                    },
-                    [group.id, group.name, group.groupEffectDesc]
-                )
-            )
-        )
-        entries.push(
-            ...rougeProRooms.map(room =>
-                this.buildSearchEntry(
-                    {
-                        id: `rouge-pro-room:${room.id}`,
-                        title: `迷津·合作 房间 ${room.id}`,
-                        subtitle: `房间 ID: ${room.id}`,
-                        typeLabel: rougeTypeLabel,
-                        path: `/db/rouge/pro/room/${room.id}`,
-                    },
-                    [room.id]
-                )
-            )
-        )
-        entries.push(
-            ...rougeProEvents.map(event =>
-                this.buildSearchEntry(
-                    {
-                        id: `rouge-pro-event:${event.id}`,
-                        title: `迷津·合作 事件 ${event.id}`,
-                        subtitle: `事件 ID: ${event.id} | ${event.eventType}`,
-                        typeLabel: rougeTypeLabel,
-                        path: `/db/rouge/pro/event/${event.id}`,
-                    },
-                    [event.id, event.eventType]
-                )
-            )
-        )
-        entries.push(
-            ...rougeProDifficulties.map(difficulty =>
-                this.buildSearchEntry(
-                    {
-                        id: `rouge-pro-difficulty:${difficulty.id}`,
-                        title: `迷津·合作 难度 ${difficulty.id}`,
-                        subtitle: `难度 ID: ${difficulty.id}`,
-                        typeLabel: rougeTypeLabel,
-                        path: `/db/rouge/pro/difficulty/${difficulty.id}`,
-                    },
-                    [difficulty.id]
                 )
             )
         )

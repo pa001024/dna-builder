@@ -1,34 +1,23 @@
 <script lang="ts" setup>
 import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
-import { useRoute } from "vue-router"
 import { useGameText } from "@/composables/useGameText"
-import { rougeLikeTreasures, rougeProTreasures } from "@/data/d/rouge.data"
+import { rougeLikeTreasures } from "@/data/d/rouge.data"
 import { stripStoryTextTags } from "@/utils/story-text"
 
 const props = defineProps<{
     id: number
 }>()
 
-const route = useRoute()
-
 /** 游戏原文取词（遗物名与简述）与界面文案取词（数据缺失时的兜底名）。 */
 const { gt } = useGameText()
 const { t } = useTranslation()
 
 /**
- * 从当前迷津路由判断遗物所属模式，避免两套数据中重复 ID 产生歧义。
- */
-const mode = computed(() => {
-    return route.params.mode === "pro" || route.query.mode === "pro" ? "pro" : "like"
-})
-
-/**
- * 按当前模式和 ID 查找遗物数据。
+ * 按 ID 查找遗物数据。
  */
 const treasure = computed(() => {
-    const treasures = mode.value === "pro" ? rougeProTreasures : rougeLikeTreasures
-    return treasures.find(item => item.id === props.id)
+    return rougeLikeTreasures.find(item => item.id === props.id)
 })
 
 /**
@@ -57,7 +46,7 @@ const treasureDesc = computed(() => {
 
 <template>
     <SRouterLink
-        :to="`/db/rouge/${mode}/treasure/${id}`"
+        :to="`/db/rouge/like/treasure/${id}`"
         class="flex min-w-0 items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2 transition-colors duration-200 hover:border-primary/40"
     >
         <div class="size-10 shrink-0 overflow-hidden rounded-xs bg-linear-15">

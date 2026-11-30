@@ -2416,32 +2416,6 @@
     "db-rouge-detail-view": {
         "not_found": "未找到密函"
     },
-    "db-rouge-pro-detail": {
-        "event_defence": "据点防守",
-        "event_exterminate": "歼灭",
-        "event_kill_elite": "击杀精英",
-        "event_occupation": "占领",
-        "event_sabotage": "破坏",
-        "fx_block_effect": "禁用效果：{{name}}",
-        "fx_choice_number": "每次抉择可选数量 {{num}} 个",
-        "fx_end_points_rate": "积分获取提高 {{percent}}",
-        "fx_get_buff": "获得 Buff #{{id}}",
-        "fx_get_mod": "全体获得 Mod #{{id}}",
-        "fx_get_token": "立即获得 {{num}} 余烬",
-        "fx_get_treasure": "获得遗物：{{name}}",
-        "fx_kill_get_token": "击杀目标后每 {{times}} 次获得 {{num}} 余烬",
-        "fx_lantern_range": "提灯照亮范围扩大 {{value}}",
-        "fx_ore_extra_rate": "矿石获取提高 {{percent}}",
-        "fx_pay_for_reborn": "复活消耗 {{num}} 余烬",
-        "fx_random_choice": "抉择选项变为随机",
-        "fx_reborn_free": "免费复活次数 +{{num}}",
-        "fx_recover_time": "受伤后回复提前 {{seconds}} 秒",
-        "fx_shop_discount": "商店价格降低 {{percent}}",
-        "fx_timber_extra_rate": "木材获取提高 {{percent}}",
-        "fx_token_by_time": "每 {{seconds}} 秒获得 {{num}} 余烬",
-        "fx_token_extra_rate": "余烬获取提高 {{percent}}",
-        "unique": "唯一"
-    },
     "db-rouge-storyline": {
         "no_content": "该节点暂无可展示内容",
         "no_dialogue": "暂无剧情对话"

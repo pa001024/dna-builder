@@ -272,7 +272,6 @@ fn slot_capacity(key: ModSlotKey) -> usize {
     }
 }
 
-
 /// 候选特效等级（`getModBuffLvFromSetting` 口径：显式 > 配置 > 特效 `mx` > 1）。
 fn candidate_buff_level(
     tables: &BuildTables,
@@ -777,7 +776,10 @@ fn next_round<'a>(
         // 全局唯一胜者。求值路径与旧代码一致，严格 `>` 口径与首个最优保留不变。
         let mut best_swap: Option<(usize, ModCandidate, f64)> = None;
         for index in init_len..slot_len {
-            if slots_of(&context.settings, key).get(index).is_none_or(|slot| slot.is_none()) {
+            if slots_of(&context.settings, key)
+                .get(index)
+                .is_none_or(|slot| slot.is_none())
+            {
                 continue;
             }
             // 移除该槽位后：可装备候选（移除后互斥/数量占用变化，需重筛）与各候选
@@ -816,8 +818,9 @@ fn next_round<'a>(
                 }
             }
             if let Some((candidate, added)) = slot_best {
-                let better =
-                    best_swap.as_ref().is_none_or(|(_, _, best_value)| added > *best_value);
+                let better = best_swap
+                    .as_ref()
+                    .is_none_or(|(_, _, best_value)| added > *best_value);
                 if better {
                     best_swap = Some((index, candidate, added));
                 }
@@ -831,7 +834,11 @@ fn next_round<'a>(
                 slot_name(key),
                 removable_name,
                 candidate_name,
-                fmt_pct(if *best_total == 0.0 { 0.0 } else { value / *best_total - 1.0 })
+                fmt_pct(if *best_total == 0.0 {
+                    0.0
+                } else {
+                    value / *best_total - 1.0
+                })
             ));
             if value > *best_total {
                 // 物化唯一胜者（与旧 Top-N 重建同路径：改槽位 + 全量重建 + 取重建值）。
@@ -845,7 +852,11 @@ fn next_round<'a>(
                 if placed {
                     if let Some(level) = candidate_buff_level(tables, &probe_settings, &candidate) {
                         let effect_key = format!("m:{}", income_effect_key(candidate.id));
-                        if let Some(entry) = probe_settings.effect_config.iter_mut().find(|(name, _)| *name == effect_key) {
+                        if let Some(entry) = probe_settings
+                            .effect_config
+                            .iter_mut()
+                            .find(|(name, _)| *name == effect_key)
+                        {
                             entry.1 = level;
                         } else {
                             probe_settings.effect_config.push((effect_key, level));
@@ -971,7 +982,11 @@ fn candidate_effective(
         let attrs = probe.attrs();
         let values = probe.condition_values();
         let tables = probe.condition_tables(&values);
-        Some(BuildContext::check_mod_condition(&conditions, &attrs, &tables))
+        Some(BuildContext::check_mod_condition(
+            &conditions,
+            &attrs,
+            &tables,
+        ))
     });
     probed?
 }
@@ -987,8 +1002,11 @@ fn condition_deficits(
 ) -> Vec<ConditionDeficit> {
     let mut deficits = Vec::new();
     // `charModsWithAura`：角色槽 + 中枢（autobuild 无 tempMod）。
-    let condition_mods: Vec<&super::models::LeveledMod> =
-        context.char_mods.iter().chain(context.aura_mod.iter()).collect();
+    let condition_mods: Vec<&super::models::LeveledMod> = context
+        .char_mods
+        .iter()
+        .chain(context.aura_mod.iter())
+        .collect();
     for (attr, op, value) in &leveled.condition_conditions {
         // 趋向条件：`/^[DOVA]趋向$/` + `>=`/`>`/`=`。
         let is_polarity = matches!(attr.as_str(), "D趋向" | "O趋向" | "V趋向" | "A趋向")
@@ -1000,14 +1018,19 @@ fn condition_deficits(
             } else {
                 value.ceil()
             };
-            let mut current =
-                condition_mods.iter().filter(|item| item.polarity.as_deref() == Some(polarity)).count() as f64;
+            let mut current = condition_mods
+                .iter()
+                .filter(|item| item.polarity.as_deref() == Some(polarity))
+                .count() as f64;
             let has_same_id = condition_mods.iter().any(|item| item.id == leveled.id);
             if leveled.polarity.as_deref() == Some(polarity) && !has_same_id {
                 current += 1.0;
             }
             if required - current > 0.0 {
-                deficits.push(ConditionDeficit { attr: polarity.to_string(), missing: required - current });
+                deficits.push(ConditionDeficit {
+                    attr: polarity.to_string(),
+                    missing: required - current,
+                });
             }
             continue;
         }
@@ -1015,9 +1038,16 @@ fn condition_deficits(
             continue;
         };
         let self_value = leveled.props.get(attr).copied().unwrap_or(0.0);
-        let required = if op == ">" { value + f64::EPSILON } else { *value };
+        let required = if op == ">" {
+            value + f64::EPSILON
+        } else {
+            *value
+        };
         if required - (current_value + self_value) > 0.0 {
-            deficits.push(ConditionDeficit { attr: attr.clone(), missing: required - (current_value + self_value) });
+            deficits.push(ConditionDeficit {
+                attr: attr.clone(),
+                missing: required - (current_value + self_value),
+            });
         }
     }
     deficits
@@ -1096,9 +1126,18 @@ fn prioritize_condition_mods(
             let Some(source) = tables.mods.get(&candidate.id) else {
                 continue;
             };
-            let leveled = tables.templates.mod_cached(candidate.id, Some(candidate.level), buff_level, || {
-                super::models::LeveledMod::from_source(source, Some(candidate.level), buff_level)
-            });
+            let leveled = tables.templates.mod_cached(
+                candidate.id,
+                Some(candidate.level),
+                buff_level,
+                || {
+                    super::models::LeveledMod::from_source(
+                        source,
+                        Some(candidate.level),
+                        buff_level,
+                    )
+                },
+            );
             for deficit in condition_deficits(context, &attrs, &leveled) {
                 *need.entry(deficit.attr).or_insert(0.0) += deficit.missing;
                 has_need = true;
@@ -1114,9 +1153,18 @@ fn prioritize_condition_mods(
             let Some(source) = tables.mods.get(&candidate.id) else {
                 continue;
             };
-            let leveled = tables.templates.mod_cached(candidate.id, Some(candidate.level), buff_level, || {
-                super::models::LeveledMod::from_source(source, Some(candidate.level), buff_level)
-            });
+            let leveled = tables.templates.mod_cached(
+                candidate.id,
+                Some(candidate.level),
+                buff_level,
+                || {
+                    super::models::LeveledMod::from_source(
+                        source,
+                        Some(candidate.level),
+                        buff_level,
+                    )
+                },
+            );
             if leveled.has_condition {
                 let hit = effective_cache
                     .get(&(key_index(*key), candidate.id))
@@ -1137,13 +1185,19 @@ fn prioritize_condition_mods(
                 }
             }
             if score == 0.0 && leveled.has_condition {
-                score = condition_deficits(context, &attrs, &leveled).iter().map(|deficit| deficit.missing).sum();
+                score = condition_deficits(context, &attrs, &leveled)
+                    .iter()
+                    .map(|deficit| deficit.missing)
+                    .sum();
             }
             if score <= 0.0 {
                 continue;
             }
             let name = source.data.str_or_empty("名称").to_string();
-            if best.as_ref().is_none_or(|(_, _, best_score, _)| score > *best_score) {
+            if best
+                .as_ref()
+                .is_none_or(|(_, _, best_score, _)| score > *best_score)
+            {
                 best = Some((*key, candidate.clone(), score, name));
             }
         }
@@ -1164,7 +1218,10 @@ fn prioritize_condition_mods(
             break;
         }
         changed = true;
-        log.push(format!("第{iter}次迭代: 条件优先添加{}>>> {name}", slot_name(key)));
+        log.push(format!(
+            "第{iter}次迭代: 条件优先添加{}>>> {name}",
+            slot_name(key)
+        ));
     }
     changed
 }
@@ -1177,9 +1234,7 @@ fn find_max_candidate(
     base: f64,
 ) -> Option<(ModCandidate, f64)> {
     let ScanEnv {
-        tables,
-        timeline,
-        ..
+        tables, timeline, ..
     } = *env;
     let mut scored: Vec<(ModCandidate, f64, usize)> = Vec::new();
     // 先筛查收集（`equipable_candidates` 借 context），再逐个原地探查。
@@ -1187,9 +1242,11 @@ fn find_max_candidate(
     for candidate in screened {
         let buff_level = candidate_buff_level(tables, &context.settings, &candidate);
         crate::prof!("autobuild::candidate_probe");
-        let Some(value) = context.with_mod_probe(key, candidate.id, candidate.level, buff_level, |probe| {
-            context_value(probe, timeline)
-        }) else {
+        let Some(value) =
+            context.with_mod_probe(key, candidate.id, candidate.level, buff_level, |probe| {
+                context_value(probe, timeline)
+            })
+        else {
             continue;
         };
         let income = if base.abs() < f64::EPSILON {

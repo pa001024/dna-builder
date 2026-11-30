@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use serde_json::Value;
 
 use crate::config::{AssistSettings, CharSettings, ModSlot, TranscendSide};
-use crate::models::{normalize_team_char_id, LeveledBuff};
+use crate::models::{LeveledBuff, normalize_team_char_id};
 use crate::record::Record;
 use crate::tables::BuildTables;
 
@@ -35,7 +35,11 @@ fn read_side_weapons(entries: &[(Option<i64>, f64)]) -> Vec<(i64, f64)> {
         let Some(id) = raw.filter(|id| *id > 0) else {
             continue;
         };
-        let refine = if raw_refine.is_finite() { raw_refine.round() } else { 5.0 };
+        let refine = if raw_refine.is_finite() {
+            raw_refine.round()
+        } else {
+            5.0
+        };
         match weapons.iter_mut().find(|(weapon, _)| *weapon == id) {
             Some(slot) if refine > slot.1 => slot.1 = refine,
             Some(_) => {}
@@ -67,7 +71,11 @@ fn collect_mods(slots: [&Vec<ModSlot>; 4], aura: i64) -> Vec<i64> {
 fn element_of(tables: &BuildTables, char_id: Option<i64>) -> Option<String> {
     let id = char_id?;
     let element = tables.chars.get(&id)?.text("属性");
-    if element.is_empty() { None } else { Some(element) }
+    if element.is_empty() {
+        None
+    } else {
+        Some(element)
+    }
 }
 
 /// 该侧精通的武器类别（自带 + 额外精通）。
@@ -83,7 +91,11 @@ fn mastery_of(tables: &BuildTables, char_id: Option<i64>, extra_mastery: &str) -
 }
 
 /// 构造主控的装备来源上下文。
-fn build_main_side(tables: &BuildTables, settings: &CharSettings, main_char_id: Option<i64>) -> CarriedSide {
+fn build_main_side(
+    tables: &BuildTables,
+    settings: &CharSettings,
+    main_char_id: Option<i64>,
+) -> CarriedSide {
     let char_id = normalize_team_char_id(main_char_id);
     CarriedSide {
         side: TranscendSide::Main,
@@ -108,7 +120,11 @@ fn build_main_side(tables: &BuildTables, settings: &CharSettings, main_char_id: 
 }
 
 /// 构造协战的装备来源上下文。
-fn build_assist_side(tables: &BuildTables, settings: &CharSettings, side: TranscendSide) -> CarriedSide {
+fn build_assist_side(
+    tables: &BuildTables,
+    settings: &CharSettings,
+    side: TranscendSide,
+) -> CarriedSide {
     let (team_id, weapon_id, assist) = match side {
         TranscendSide::Assist1 => (
             settings.team1,
@@ -171,15 +187,15 @@ fn find_provided_source(
     condition: &Record,
     source: &CarriedSide,
 ) -> Option<(i64, &'static str)> {
-    if !is_element_allowed(condition.str_ref("来源属性"), source.char_element.as_deref()) {
+    if !is_element_allowed(
+        condition.str_ref("来源属性"),
+        source.char_element.as_deref(),
+    ) {
         return None;
     }
     if let Some(raw_weapon) = condition.num("武器") {
         let weapon_id = raw_weapon.round() as i64;
-        let (_, refine) = *source
-            .weapons
-            .iter()
-            .find(|(id, _)| *id == weapon_id)?;
+        let (_, refine) = *source.weapons.iter().find(|(id, _)| *id == weapon_id)?;
         let category = tables
             .weapons
             .get(&weapon_id)
@@ -212,7 +228,11 @@ pub const OWNER_NAMESPACE: &str = "持有者";
 
 /// 持有者命名空间：`attr` 表达式里的 `持有者::` 替换成装备持有者的角色名
 /// （持有者 = 装备该 MOD / 武器的角色；缺角色时返回 `None`，与 TS `bindOwnerNamespace` 同口径）。
-fn bind_owner_namespace(tables: &BuildTables, buff: &Record, char_id: Option<i64>) -> Option<Record> {
+fn bind_owner_namespace(
+    tables: &BuildTables,
+    buff: &Record,
+    char_id: Option<i64>,
+) -> Option<Record> {
     let token = format!("{OWNER_NAMESPACE}::");
     let owner = tables.chars.get(&char_id?)?.text("名称");
     if owner.is_empty() {
@@ -225,7 +245,7 @@ fn bind_owner_namespace(tables: &BuildTables, buff: &Record, char_id: Option<i64
     let replacement = format!("{owner}::");
     let mut next = attr.into_map();
     let mut hit = false;
-     for value in next.values_mut() {
+    for value in next.values_mut() {
         if let Value::String(expression) = value {
             if expression.contains(&token) {
                 *expression = expression.replace(&token, &replacement);
@@ -299,7 +319,8 @@ pub fn collect_carried_buffs(
                 .filter(|value| value.is_finite())
                 .map(|value| value.round().max(1.0))
                 .unwrap_or(1.0);
-            let raw = bind_owner_namespace(tables, buff, source.char_id).unwrap_or_else(|| buff.clone());
+            let raw =
+                bind_owner_namespace(tables, buff, source.char_id).unwrap_or_else(|| buff.clone());
             result.push(LeveledBuff::new(raw, Some(level)));
         }
     }

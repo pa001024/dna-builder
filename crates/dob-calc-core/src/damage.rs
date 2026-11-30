@@ -17,8 +17,8 @@
 //! 六者共享同一个比例池，合计超过 100% 时等比重压缩，剩余部分按原始物理/元素比例结算。
 
 use super::additional_damage::{
-    ELEMENT_KEYS as ADDITIONAL_DAMAGE_ELEMENT_KEYS,
-    KEYS as ADDITIONAL_DAMAGE_KEYS, LEGACY_KEY as LEGACY_ADDITIONAL_DAMAGE_KEY,
+    ELEMENT_KEYS as ADDITIONAL_DAMAGE_ELEMENT_KEYS, KEYS as ADDITIONAL_DAMAGE_KEYS,
+    LEGACY_KEY as LEGACY_ADDITIONAL_DAMAGE_KEY,
 };
 use super::attributes::WeaponAttributes;
 use super::context::{BuildContext, WeaponRef};
@@ -281,7 +281,9 @@ impl<'a> BuildContext<'a> {
             + if is_skill_pool {
                 0.0
             } else {
-                panel.and_then(|item| item.get("歧视").copied()).unwrap_or(0.0)
+                panel
+                    .and_then(|item| item.get("歧视").copied())
+                    .unwrap_or(0.0)
             }
             + faction_key
                 .map(|key| {
@@ -341,10 +343,9 @@ impl<'a> BuildContext<'a> {
         let additional_damage = if is_skill_pool {
             (1.0 + char_attrs.get("技能追伤").copied().unwrap_or(0.0)).max(0.0)
         } else {
-            (1.0
-                + panel
-                    .and_then(|item| item.get(LEGACY_ADDITIONAL_DAMAGE_KEY).copied())
-                    .unwrap_or(0.0))
+            (1.0 + panel
+                .and_then(|item| item.get(LEGACY_ADDITIONAL_DAMAGE_KEY).copied())
+                .unwrap_or(0.0))
             .max(0.0)
         };
         // 召唤物独立增伤：字段 tag 含召唤物时生效
@@ -374,8 +375,7 @@ impl<'a> BuildContext<'a> {
         let enemy_resistance = self.settings.enemy_resistance;
         // 元素弱点与敌人抗性同区加算；正负 / 转换判定仍只看基础 enemy_resistance，
         // 物理分量（因子 1）不吃弱点
-        let resistance_factor_of =
-            |resistance: f64| (1.0 - resistance + element_weakness).max(0.0);
+        let resistance_factor_of = |resistance: f64| (1.0 - resistance + element_weakness).max(0.0);
         let flipped_resistance: f64 = if enemy_resistance > 0.0 { -4.0 } else { 0.5 };
         let flipped_factor = resistance_factor_of(flipped_resistance);
         let active_element_key = if enemy_resistance > 0.0 {
@@ -575,13 +575,7 @@ impl<'a> BuildContext<'a> {
                             part_increase(true)
                         ));
                     }
-                    push_part!((
-                        elemental_part * ratio,
-                        1.0,
-                        0.0,
-                        true,
-                        part_increase(true)
-                    ));
+                    push_part!((elemental_part * ratio, 1.0, 0.0, true, part_increase(true)));
                 }
             }
             for key in PHYSICAL_CONVERT_KEYWORDS {
@@ -646,13 +640,7 @@ impl<'a> BuildContext<'a> {
                     let ratio =
                         char_attrs.get(key).copied().unwrap_or(0.0).max(0.0) * convert_scale;
                     if ratio > 0.0 {
-                        push_part!((
-                            ratio,
-                            flipped_factor,
-                            0.0,
-                            true,
-                            part_increase(true)
-                        ));
+                        push_part!((ratio, flipped_factor, 0.0, true, part_increase(true)));
                     }
                 }
             } else {
@@ -749,9 +737,7 @@ impl<'a> BuildContext<'a> {
     ) -> DamageResult {
         let skill = match skill_context {
             Some(skill) => Some(skill),
-            None => self
-                .all_skills()
-                .find(|skill| skill.name == base_name),
+            None => self.all_skills().find(|skill| skill.name == base_name),
         };
         let field_tag = skill
             .and_then(|skill| field_name.and_then(|name| skill.field(name)))
@@ -849,8 +835,7 @@ impl<'a> BuildContext<'a> {
                 .unwrap_or_default();
             // 其余属性元素种数按该来源武器面板推导（自属性追伤并入角色元素桶、不新增元素；
             // 集合天然去重，多个 BUFF 同元素只算 1 种）
-            let melee_elements =
-                dot_other_element_count(&melee_panel, self.char.element.as_str());
+            let melee_elements = dot_other_element_count(&melee_panel, self.char.element.as_str());
             let ranged_elements =
                 dot_other_element_count(&ranged_panel, self.char.element.as_str());
             let skill_weapon_elements =
@@ -865,7 +850,10 @@ impl<'a> BuildContext<'a> {
                     for key in ADDITIONAL_DAMAGE_KEYS {
                         value += item.add_attr_value(key).unwrap_or(0.0);
                     }
-                    value + item.add_attr_value(LEGACY_ADDITIONAL_DAMAGE_KEY).unwrap_or(0.0)
+                    value
+                        + item
+                            .add_attr_value(LEGACY_ADDITIONAL_DAMAGE_KEY)
+                            .unwrap_or(0.0)
                 })
                 .sum();
             let total_additional = self.total_bonus(LEGACY_ADDITIONAL_DAMAGE_KEY, "角色", true);

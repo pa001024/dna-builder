@@ -329,7 +329,9 @@ impl Record {
         match self.inner.map.get(key) {
             None | Some(Value::Null) => expected.is_empty(),
             Some(Value::String(text)) => text == expected,
-            Some(Value::Bool(flag)) => (*flag && expected == "true") || (!flag && expected == "false"),
+            Some(Value::Bool(flag)) => {
+                (*flag && expected == "true") || (!flag && expected == "false")
+            }
             Some(Value::Number(number)) => number_text(number) == expected,
             Some(other) => other.to_string() == expected,
         }

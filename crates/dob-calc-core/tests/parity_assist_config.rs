@@ -153,17 +153,11 @@ fn parses_full_assist_loadout() {
         "覆盖率缺省按 1 处理"
     );
     assert_eq!(assist.buffs[1], ("菲娜Q".to_string(), 12.0, Some(0.6)));
-    assert_eq!(
-        assist.custom_buff,
-        vec![("近战触发".to_string(), 2.32)]
-    );
+    assert_eq!(assist.custom_buff, vec![("近战触发".to_string(), 2.32)]);
     assert!(assist.use_global);
     assert_eq!(
         assist.effect_config,
-        vec![
-            ("m:43342".to_string(), 6.0),
-            ("w:20509".to_string(), 3.0)
-        ]
+        vec![("m:43342".to_string(), 6.0), ("w:20509".to_string(), 3.0)]
     );
 
     // raw parse 只按 team2 是否为非零数字推断启用位，不校验 1802 是否存在角色；
@@ -309,7 +303,10 @@ fn clamps_levels_refine_and_variant_index() {
     }));
     let assist = settings.assist1.as_ref().expect("assist1 应解析成功");
     assert_eq!(assist.mod_variant_index, 0, "负索引归零");
-    assert_eq!(assist.char_skill_level, [10.0; 3], "老格式单数字展开并钳制基础上限 10");
+    assert_eq!(
+        assist.char_skill_level, [10.0; 3],
+        "老格式单数字展开并钳制基础上限 10"
+    );
 }
 
 #[test]
@@ -326,7 +323,11 @@ fn fractional_slots_and_aura_are_rounded() {
     let assist = settings.assist1.as_ref().expect("assist1 应解析成功");
 
     assert_eq!(assist.aura_mod, 0, "auraMod 负值归零");
-    assert_eq!(assist.char_mods[0], Some((51463, 11.0)), "分数 id / 等级取整");
+    assert_eq!(
+        assist.char_mods[0],
+        Some((51463, 11.0)),
+        "分数 id / 等级取整"
+    );
     assert_eq!(assist.char_mods[1], None, "非法 id 条目补空槽");
     assert_eq!(assist.char_mods[2], None);
     assert_eq!(assist.char_mods[3], None, "缺等级条目补空槽");
@@ -354,8 +355,16 @@ fn buff_coverage_boundaries() {
     }));
     let assist = settings.assist1.as_ref().expect("assist1 应解析成功");
 
-    assert_eq!(assist.buffs[0], ("a".to_string(), 1.0, None), "覆盖率 1 省略");
-    assert_eq!(assist.buffs[1], ("b".to_string(), 1.0, None), "覆盖率 >1 省略");
+    assert_eq!(
+        assist.buffs[0],
+        ("a".to_string(), 1.0, None),
+        "覆盖率 1 省略"
+    );
+    assert_eq!(
+        assist.buffs[1],
+        ("b".to_string(), 1.0, None),
+        "覆盖率 >1 省略"
+    );
     assert_eq!(
         assist.buffs[2],
         ("c".to_string(), 1.0, Some(-0.5)),
@@ -434,7 +443,10 @@ fn to_json_value_exact_shape() {
     }
 
     assert_eq!(assist.get("charLevel"), Some(&json!(62.0)));
-    assert_eq!(assist.get("charSkillLevel"), Some(&json!([10.0, 10.0, 8.0])));
+    assert_eq!(
+        assist.get("charSkillLevel"),
+        Some(&json!([10.0, 10.0, 8.0]))
+    );
     assert_eq!(assist.get("baseName"), Some(&json!("扶疏Q")));
     assert_eq!(assist.get("extraMastery"), Some(&json!("长柄")));
     assert_eq!(assist.get("weaponLevel"), Some(&json!(70.0)));
@@ -449,10 +461,7 @@ fn to_json_value_exact_shape() {
     );
     assert_eq!(assist.get("enabled"), Some(&json!(true)));
     assert_eq!(assist.get("auraMod"), Some(&json!(51765)));
-    assert_eq!(
-        assist.get("charMods").unwrap().as_array().unwrap().len(),
-        8
-    );
+    assert_eq!(assist.get("charMods").unwrap().as_array().unwrap().len(), 8);
     assert_eq!(
         assist.get("meleeMods").unwrap().as_array().unwrap().len(),
         8
@@ -462,7 +471,12 @@ fn to_json_value_exact_shape() {
         8
     );
     assert_eq!(
-        assist.get("skillWeaponMods").unwrap().as_array().unwrap().len(),
+        assist
+            .get("skillWeaponMods")
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .len(),
         4
     );
     assert_eq!(assist.get("modVariantIndex"), Some(&json!(1)));
@@ -498,9 +512,8 @@ fn to_json_value_exact_shape() {
 
 #[test]
 fn zero_aura_variant_serializes_number_zero() {
-    let settings = CharSettings::from_json(
-        &json!({"assist1": {"modVariants": [{"角色": [[1, 2]]}]}}),
-    );
+    let settings =
+        CharSettings::from_json(&json!({"assist1": {"modVariants": [{"角色": [[1, 2]]}]}}));
     let value = settings.to_json_value();
     let aura = &value["assist1"]["modVariants"][0]["中枢"];
     assert_eq!(aura, &json!(0), "中枢未设置必须输出数字 0，而不是 null");
@@ -523,8 +536,9 @@ fn to_json_value_round_trips_assist_fields() {
     assert_eq!(value["assist1"]["skillWeaponMods"][0], json!([54003, 10.0]));
     assert_eq!(value["assist2"]["charLevel"], json!(80.0));
 
-    let reparsed =
-        CharSettings::from_json(&serde_json::from_str(&serde_json::to_string(&value).unwrap()).unwrap());
+    let reparsed = CharSettings::from_json(
+        &serde_json::from_str(&serde_json::to_string(&value).unwrap()).unwrap(),
+    );
     assert_eq!(reparsed.assist1, settings.assist1);
     assert_eq!(reparsed.assist2, settings.assist2);
 
@@ -594,7 +608,10 @@ fn fingerprint_covers_every_assist_field() {
     let base = fingerprint_base();
 
     let mutations: Vec<(&str, AssistSettings)> = vec![
-        ("charLevel", mutated(&base, |assist| assist.char_level = 79.0)),
+        (
+            "charLevel",
+            mutated(&base, |assist| assist.char_level = 79.0),
+        ),
         (
             "charSkillLevel",
             mutated(&base, |assist| assist.char_skill_level[1] = 9.0),

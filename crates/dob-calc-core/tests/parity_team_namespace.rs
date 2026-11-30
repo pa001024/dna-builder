@@ -9,13 +9,13 @@ mod common;
 
 use serde_json::Value;
 
+use dob_calc_core::Evaluator;
 use dob_calc_core::config::AssistSettings;
 use dob_calc_core::context::BuildContext;
 use dob_calc_core::evaluate::{BuildRequest, CalcSession, evaluate_build, evaluate_expressions};
 use dob_calc_core::record::Record;
 use dob_calc_core::session::BuildPayload;
 use dob_calc_core::tables::BuildTables;
-use dob_calc_core::Evaluator;
 
 /// TS `normalizeCharSettings` 产出的完整配置（1 号协战 = 扶疏，1 号武器 = 铸铁者）。
 const SETTINGS: &str = r#"{"charLevel":80,"baseName":"涡旋电场","hpPercent":1,"resonanceGain":3,"enemyId":130,"enemyLevel":80,"enemyResistance":0,"isRouge":false,"targetFunction":"","mainTargetEnabled":true,"customVariables":[],"charSkillLevel":[10,10,10],"extraMastery":"","meleeWeapon":10302,"meleeWeaponLevel":80,"meleeWeaponRefine":5,"rangedWeapon":20601,"rangedWeaponLevel":80,"rangedWeaponRefine":5,"auraMod":31524,"imbalance":false,"charMods":[null,null,null,null,null,null,null,null],"meleeMods":[null,null,null,null,null,null,null,null],"rangedMods":[null,null,null,null,null,null,null,null],"skillWeaponMods":[null,null,null,null],"modVariantIndex":0,"modVariants":[],"buffs":[],"customBuff":[],"petId":0,"petLevel":3,"petCoverage":1,"petAutoCoverage":true,"traits":[null,null,null,null],"team1":2401,"team1Weapon":10302,"team1Build":"-","team1BuildVariant":"A","team2":"-","team2Weapon":"-","team2Build":"-","team2BuildVariant":"A","assist1":{"charLevel":80,"charSkillLevel":[10,10,10],"baseName":"提挈浮沉","extraMastery":"","weaponLevel":80,"weaponRefine":5,"targetFunction":"","customVariables":[],"dotSettings":{"skill":0,"melee":0,"ranged":0,"skillweapon":0,"forceOwnAdditionalDamage":false},"enabled":true,"auraMod":0,"charMods":[[41001,10],null,null,null,null,null,null,null],"meleeMods":[null,null,null,null,null,null,null,null],"rangedMods":[null,null,null,null,null,null,null,null],"skillWeaponMods":[null,null,null,null],"modVariantIndex":0,"modVariants":[],"buffs":[["菲娜4溯",10]],"customBuff":[],"useGlobal":false,"effectConfig":{}},"assist2":{"charLevel":80,"charSkillLevel":[10,10,10],"baseName":"","extraMastery":"","weaponLevel":80,"weaponRefine":5,"targetFunction":"","customVariables":[],"dotSettings":{"skill":0,"melee":0,"ranged":0,"skillweapon":0,"forceOwnAdditionalDamage":false},"enabled":true,"auraMod":0,"charMods":[null,null,null,null,null,null,null,null],"meleeMods":[null,null,null,null,null,null,null,null],"rangedMods":[null,null,null,null,null,null,null,null],"skillWeaponMods":[null,null,null,null],"modVariantIndex":0,"modVariants":[],"buffs":[],"customBuff":[],"useGlobal":false,"effectConfig":{}},"timelineDPS":false,"useGlobal":false,"effectConfig":{},"dotSettings":{"skill":0,"melee":0,"ranged":0,"skillweapon":0,"forceOwnAdditionalDamage":false},"actions":{"enable":false,"i":[],"b":[],"hp":[],"bgs":[]}}"#;
@@ -100,9 +100,16 @@ fn peer_matches_ts_normalized_values() {
     assert_rel(value(11), 1.0, "黎瑟::技能威力");
 
     // 目标函数同口径：2.1 × 0.7 = 1.47。
-    let target = evaluate_build(&tables, &make_request(&settings(), &format!("{ASSIST_NAME}::技能威力*0.7")));
+    let target = evaluate_build(
+        &tables,
+        &make_request(&settings(), &format!("{ASSIST_NAME}::技能威力*0.7")),
+    );
     assert_rel(target.target_value, 1.47, "扶疏::技能威力*0.7");
-    assert!(target.error.is_none(), "目标函数不应报错：{:?}", target.error);
+    assert!(
+        target.error.is_none(),
+        "目标函数不应报错：{:?}",
+        target.error
+    );
 }
 
 #[test]
@@ -113,21 +120,35 @@ fn disabled_assist_missing_weapon_and_unconfigured_are_zero() {
     let mut disabled_settings = settings();
     disabled_settings["assist1"]["enabled"] = serde_json::Value::Bool(false);
     let disabled = make_request(&disabled_settings, "");
-    assert_rel(eval(&tables, &disabled, &format!("{ASSIST_NAME}::技能威力")), 2.1, "停用协战");
-    assert_rel(eval(&tables, &disabled, "协战1::技能威力"), 2.1, "停用协战别名");
+    assert_rel(
+        eval(&tables, &disabled, &format!("{ASSIST_NAME}::技能威力")),
+        2.1,
+        "停用协战",
+    );
+    assert_rel(
+        eval(&tables, &disabled, "协战1::技能威力"),
+        2.1,
+        "停用协战别名",
+    );
 
     // 无武器：命名空间仍注册，查询恒 0。
     let mut no_weapon_settings = settings();
     no_weapon_settings["team1Weapon"] = serde_json::Value::String("-".to_string());
     let no_weapon = make_request(&no_weapon_settings, "");
-    assert_eq!(eval(&tables, &no_weapon, &format!("{ASSIST_NAME}::技能威力")), 0.0);
+    assert_eq!(
+        eval(&tables, &no_weapon, &format!("{ASSIST_NAME}::技能威力")),
+        0.0
+    );
     assert_eq!(eval(&tables, &no_weapon, "协战1::技能威力"), 0.0);
 
     // 完全未配置协战：角色名不是团队命名空间，整条表达式求值 0（既有无效命名空间路径）。
     let solo = make_request(&serde_json::json!({}), &format!("{ASSIST_NAME}::技能威力"));
     let solo_result = evaluate_build(&tables, &solo);
     assert_eq!(solo_result.target_value, 0.0);
-    assert!(solo_result.error.is_some(), "未配置协战应记录无效命名空间错误");
+    assert!(
+        solo_result.error.is_some(),
+        "未配置协战应记录无效命名空间错误"
+    );
 
     // 数字 id 但角色不存在：peer 不构建，查询 0。
     let mut missing_char_settings = settings();
@@ -191,7 +212,11 @@ fn assist2_and_same_name_disambiguation() {
     let both = make_request(&both_settings, "");
 
     // TS 实跑：同名时角色名按 assist1 → assist2 取名；槽位别名可消歧。
-    assert_rel(eval(&tables, &both, &format!("{ASSIST_NAME}::技能威力")), 2.1, "角色名取 assist1");
+    assert_rel(
+        eval(&tables, &both, &format!("{ASSIST_NAME}::技能威力")),
+        2.1,
+        "角色名取 assist1",
+    );
     assert_rel(eval(&tables, &both, "协战2::技能威力"), 2.3, "协战2");
     assert_rel(eval(&tables, &both, "assist2::技能威力"), 2.3, "assist2");
 }
@@ -290,7 +315,10 @@ fn numeric_string_team_ids_are_unconfigured() {
     assert_eq!(request.settings.team1, None);
     assert_eq!(request.settings.team1_weapon, None);
     let result = evaluate_build(&tables, &request);
-    assert_eq!(result.target_value, 0.0, "数字字符串 team1 必须按未配置处理");
+    assert_eq!(
+        result.target_value, 0.0,
+        "数字字符串 team1 必须按未配置处理"
+    );
     assert!(result.error.is_some(), "应走无效命名空间路径");
 
     let alias = make_request(&legacy, "协战1::技能威力");
@@ -309,7 +337,11 @@ fn fractional_team_ids_round_like_ts() {
     assert_eq!(request.settings.team1_weapon, Some(10302));
     // peer 口径与 TS `createAssistBuildFromSettings` 一致（2.1）。注：TS 主控构造的
     // `teamWeaponCategories` 未取整，分数 teamWeapon 会在 TS 侧抛错；该既有 TS 缺口不在本单元。
-    assert_rel(evaluate_build(&tables, &request).target_value, 2.1, "分数协战 id");
+    assert_rel(
+        evaluate_build(&tables, &request).target_value,
+        2.1,
+        "分数协战 id",
+    );
 
     // team_weapon_categories 同源取整后的武器：铸铁者 类型[1] = 重剑。
     let context = BuildContext::new(&tables, MAIN_ID, &request.settings).expect("主控装配");
@@ -337,7 +369,10 @@ fn missing_assist_loadout_makes_peer_unavailable() {
         settings: missing,
         ..make_request(&settings(), "")
     };
-    assert_eq!(eval(&tables, &request, &format!("{ASSIST_NAME}::技能威力")), 0.0);
+    assert_eq!(
+        eval(&tables, &request, &format!("{ASSIST_NAME}::技能威力")),
+        0.0
+    );
     assert_eq!(eval(&tables, &request, "协战1::技能威力"), 0.0);
 }
 
@@ -392,7 +427,10 @@ fn invalid_and_team_function_namespaces_zero_whole_expression() {
     );
 
     // 未知命名空间不是单个属性 0，而是整条表达式失败 → 0（1+0 不能留下 1）。
-    let unknown = make_request(&serde_json::json!({}), &format!("1+{ASSIST_NAME}::技能威力"));
+    let unknown = make_request(
+        &serde_json::json!({}),
+        &format!("1+{ASSIST_NAME}::技能威力"),
+    );
     let result = evaluate_build(&tables, &unknown);
     assert_eq!(result.target_value, 0.0);
     assert!(
@@ -406,7 +444,11 @@ fn invalid_and_team_function_namespaces_zero_whole_expression() {
 
     // 已配置协战时同一复合表达式正常参与运算。
     let compound = make_request(&settings(), &format!("1+{ASSIST_NAME}::技能威力"));
-    assert_rel(evaluate_build(&tables, &compound).target_value, 3.1, "1+扶疏::技能威力");
+    assert_rel(
+        evaluate_build(&tables, &compound).target_value,
+        3.1,
+        "1+扶疏::技能威力",
+    );
 }
 
 #[test]
@@ -431,10 +473,18 @@ fn restricted_peer_namespace_flag_is_discriminating() {
 
     let mut evaluator = Evaluator::new(&mut peer);
     // 主控角色名在 peer 内是团队命名空间：属性恒不可解析 → 0（无 invalid namespace 错误）。
-    assert_eq!(evaluator.evaluate(&format!("{MAIN_NAME}::技能威力")), Ok(0.0));
+    assert_eq!(
+        evaluator.evaluate(&format!("{MAIN_NAME}::技能威力")),
+        Ok(0.0)
+    );
     assert_eq!(evaluator.evaluate("煜明::技能威力"), Ok(0.0));
     // 自身角色名仍读当前面板。
-    assert!(evaluator.evaluate(&format!("{ASSIST_NAME}::技能威力")).unwrap_or(0.0) > 0.0);
+    assert!(
+        evaluator
+            .evaluate(&format!("{ASSIST_NAME}::技能威力"))
+            .unwrap_or(0.0)
+            > 0.0
+    );
 }
 
 /// 请求 settings 的独立克隆（避免测试间共享）。
@@ -451,7 +501,11 @@ fn peer_ranged_weapon_variant_and_missing_buff() {
     ranged["team1Weapon"] = serde_json::json!(20601);
     let ranged_request = make_request(&ranged, "");
     assert_rel(
-        eval(&tables, &ranged_request, &format!("{ASSIST_NAME}::技能威力")),
+        eval(
+            &tables,
+            &ranged_request,
+            &format!("{ASSIST_NAME}::技能威力"),
+        ),
         2.1,
         "远程协战武器",
     );
@@ -468,7 +522,11 @@ fn peer_ranged_weapon_variant_and_missing_buff() {
     }]);
     let variant_request = make_request(&variant, "");
     assert_rel(
-        eval(&tables, &variant_request, &format!("{ASSIST_NAME}::技能威力")),
+        eval(
+            &tables,
+            &variant_request,
+            &format!("{ASSIST_NAME}::技能威力"),
+        ),
         2.52,
         "协战 B 变体",
     );
@@ -478,7 +536,11 @@ fn peer_ranged_weapon_variant_and_missing_buff() {
     missing_buff["assist1"]["buffs"] = serde_json::json!([["不存在的BUFF", 1], ["菲娜4溯", 10]]);
     let missing_buff_request = make_request(&missing_buff, "");
     assert_rel(
-        eval(&tables, &missing_buff_request, &format!("{ASSIST_NAME}::技能威力")),
+        eval(
+            &tables,
+            &missing_buff_request,
+            &format!("{ASSIST_NAME}::技能威力"),
+        ),
         2.1,
         "下线 BUFF 跳过",
     );
@@ -503,6 +565,10 @@ fn unbound_owner_namespace_evaluates_zero_without_error() {
     for expression in ["持有者::攻击", "min(持有者::攻击 * 0.209, 275)"] {
         let result = evaluate_build(&tables, &make_request(&settings(), expression));
         assert_eq!(result.target_value, 0.0, "{expression} 应按 0 求值");
-        assert!(result.error.is_none(), "{expression} 不应报错：{:?}", result.error);
+        assert!(
+            result.error.is_none(),
+            "{expression} 不应报错：{:?}",
+            result.error
+        );
     }
 }

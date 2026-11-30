@@ -52,7 +52,10 @@ fn panels_batch_by_slot() {
     let panels = dob_calc_core::evaluate::evaluate_panels(&tables, &request).expect("面板");
     for key in ["char", "melee", "ranged"] {
         assert!(panels.contains_key(key), "缺面板 {key}");
-        assert!(panels[key].get("攻击").copied().unwrap_or(0.0) > 0.0, "{key} 攻击应为正");
+        assert!(
+            panels[key].get("攻击").copied().unwrap_or(0.0) > 0.0,
+            "{key} 攻击应为正"
+        );
     }
     assert!(!panels.contains_key("skill"), "未请求的槽位不应返回");
     assert_ne!(
@@ -65,7 +68,10 @@ fn panels_batch_by_slot() {
         &tables,
         &BuildRequest::from_json(&raw).expect("求值请求"),
     );
-    assert_eq!(panels["char"], evaluation.attributes, "角色面板应与求值属性一致");
+    assert_eq!(
+        panels["char"], evaluation.attributes,
+        "角色面板应与求值属性一致"
+    );
 
     // 缺省 panels 时取全部武器槽（该构筑有同律武器）。
     raw.as_object_mut().expect("对象").remove("panels");
@@ -94,7 +100,10 @@ fn evaluate_returns_requested_panels() {
     for key in ["char", "melee"] {
         assert!(evaluation.panels.contains_key(key), "附带面板缺 {key}");
     }
-    assert!(!evaluation.panels.contains_key("ranged"), "未请求的面板不应返回");
+    assert!(
+        !evaluation.panels.contains_key("ranged"),
+        "未请求的面板不应返回"
+    );
 
     // 与独立面板请求结果一致
     let panel_request = dob_calc_core::evaluate::PanelsRequest::from_json(&raw).expect("面板请求");
@@ -126,7 +135,8 @@ fn skill_fields_roundtrip() {
         .find(|k| !["近战", "远程", "同律", "melee", "ranged", "skill"].contains(&k.as_str()))
         .cloned()
         .expect("应有武器技能键");
-    let fields = dob_calc_core::evaluate::skill_fields_for(&tables, &req, &skill).expect("字段表不应缺失");
+    let fields =
+        dob_calc_core::evaluate::skill_fields_for(&tables, &req, &skill).expect("字段表不应缺失");
     assert!(!fields.is_empty(), "{skill} 字段表不应为空");
     for field in &fields {
         assert!(!field.name.is_empty(), "字段名不应为空");

@@ -28,7 +28,9 @@ fn modules_json() -> String {
 }
 
 fn tables() -> BuildTables {
-    BuildPayload::from_json(&modules_json()).expect("建表").tables
+    BuildPayload::from_json(&modules_json())
+        .expect("建表")
+        .tables
 }
 
 fn settings_json() -> Value {
@@ -73,8 +75,12 @@ fn income_request(items: Value) -> Value {
 
 fn target_item(key: &str, side: Option<&str>, settings: Value) -> Value {
     match side {
-        Some(side) => serde_json::json!({"key": key, "kind": "target", "charId": MAIN_ID, "settings": settings, "side": side}),
-        None => serde_json::json!({"key": key, "kind": "target", "charId": MAIN_ID, "settings": settings}),
+        Some(side) => {
+            serde_json::json!({"key": key, "kind": "target", "charId": MAIN_ID, "settings": settings, "side": side})
+        }
+        None => {
+            serde_json::json!({"key": key, "kind": "target", "charId": MAIN_ID, "settings": settings})
+        }
     }
 }
 
@@ -82,25 +88,40 @@ fn target_item(key: &str, side: Option<&str>, settings: Value) -> Value {
 fn target_without_side_matches_base_evaluation() {
     let session = open_session();
     // base 只被非 target 条目消费：掺一条 buff_remove 强制基准求值（该条目对未装备的 BUFF 无害）
-    let result = run_income(session, &income_request(serde_json::json!([
-        target_item("main", None, settings_json()),
-        {"key": "force-base", "kind": "buff_remove", "name": "菲娜4溯"},
-    ])));
+    let result = run_income(
+        session,
+        &income_request(serde_json::json!([
+            target_item("main", None, settings_json()),
+            {"key": "force-base", "kind": "buff_remove", "name": "菲娜4溯"},
+        ])),
+    );
     let base = result["base"].as_f64().expect("base 数值");
     let main = result["values"]["main"].as_f64().expect("main 数值");
     assert!(base > 0.0, "基准应为正：{base}");
     assert_eq!(main, base, "同配置无 side 的 target 应与基准逐位一致");
-    assert!(result["errors"].as_object().expect("errors 表").is_empty(), "不应有错误");
+    assert!(
+        result["errors"].as_object().expect("errors 表").is_empty(),
+        "不应有错误"
+    );
 }
 
 #[test]
 fn target_only_batch_skips_base_evaluation() {
     let session = open_session();
     // 全 target 批量（装备收益形态）：base 不消费基准值，响应 base 为 0 占位
-    let result = run_income(session, &income_request(serde_json::json!([
-        target_item("main", None, settings_json()),
-    ])));
-    assert_eq!(result["base"].as_f64().expect("base 数值"), 0.0, "全 target 批量不应求基准");
+    let result = run_income(
+        session,
+        &income_request(serde_json::json!([target_item(
+            "main",
+            None,
+            settings_json()
+        ),])),
+    );
+    assert_eq!(
+        result["base"].as_f64().expect("base 数值"),
+        0.0,
+        "全 target 批量不应求基准"
+    );
     assert!(
         result["values"]["main"].as_f64().expect("main 数值") > 0.0,
         "target 条目仍正常求值"
@@ -110,9 +131,14 @@ fn target_only_batch_skips_base_evaluation() {
 #[test]
 fn target_assist_side_matches_direct_peer_assembly() {
     let session = open_session();
-    let result = run_income(session, &income_request(serde_json::json!([
-        target_item("assist", Some("assist1"), settings_json()),
-    ])));
+    let result = run_income(
+        session,
+        &income_request(serde_json::json!([target_item(
+            "assist",
+            Some("assist1"),
+            settings_json()
+        ),])),
+    );
     let value = result["values"]["assist"].as_f64().expect("assist 数值");
 
     // 同输入直接装配 peer 的参照值：ABI 路径与库内路径必须逐位一致。
@@ -120,13 +146,19 @@ fn target_assist_side_matches_direct_peer_assembly() {
     let settings = dob_calc_core::config::CharSettings::from_json(&settings_json());
     let peer = assemble_assist_side(&tables, &settings, AssistSide::Assist1, MAIN_ID)
         .expect("assist1 应可装配");
-    let reference = dob_calc_core::timeline::finish_calculate_peer_try(*peer, None).expect("peer 求值");
+    let reference =
+        dob_calc_core::timeline::finish_calculate_peer_try(*peer, None).expect("peer 求值");
     assert_eq!(value, reference, "ABI 逐侧求值应与直接装配逐位一致");
 
     // 协战值与主控值是不同角色：不应巧合相等。
-    let main_result = run_income(session, &income_request(serde_json::json!([
-        target_item("main", None, settings_json()),
-    ])));
+    let main_result = run_income(
+        session,
+        &income_request(serde_json::json!([target_item(
+            "main",
+            None,
+            settings_json()
+        ),])),
+    );
     let main_value = main_result["values"]["main"].as_f64().expect("main 数值");
     assert_ne!(value, main_value, "协战侧与主控侧目标值应不同");
 }
@@ -134,15 +166,24 @@ fn target_assist_side_matches_direct_peer_assembly() {
 #[test]
 fn unconfigured_side_is_per_item_error() {
     let session = open_session();
-    let result = run_income(session, &income_request(serde_json::json!([
-        target_item("main", None, settings_json()),
-        target_item("a2", Some("assist2"), settings_json()),
-    ])));
+    let result = run_income(
+        session,
+        &income_request(serde_json::json!([
+            target_item("main", None, settings_json()),
+            target_item("a2", Some("assist2"), settings_json()),
+        ])),
+    );
     assert_eq!(result["values"]["a2"].as_f64(), Some(0.0), "失败条目值归零");
     let errors = result["errors"].as_object().expect("errors 表");
-    assert!(errors.contains_key("a2"), "assist2 未配置应进 errors：{errors:?}");
+    assert!(
+        errors.contains_key("a2"),
+        "assist2 未配置应进 errors：{errors:?}"
+    );
     assert!(!errors.contains_key("main"), "成功条目不进 errors");
-    assert!(result["values"]["main"].as_f64().expect("main 数值") > 0.0, "其他条目不受影响");
+    assert!(
+        result["values"]["main"].as_f64().expect("main 数值") > 0.0,
+        "其他条目不受影响"
+    );
 }
 
 #[test]
@@ -150,12 +191,20 @@ fn missing_weapon_side_is_per_item_error() {
     let mut settings = settings_json();
     settings["team1Weapon"] = serde_json::json!("-");
     let session = open_session();
-    let result = run_income(session, &income_request(serde_json::json!([
-        target_item("a1", Some("assist1"), settings),
-    ])));
+    let result = run_income(
+        session,
+        &income_request(serde_json::json!([target_item(
+            "a1",
+            Some("assist1"),
+            settings
+        ),])),
+    );
     assert_eq!(result["values"]["a1"].as_f64(), Some(0.0));
     assert!(
-        result["errors"].as_object().expect("errors 表").contains_key("a1"),
+        result["errors"]
+            .as_object()
+            .expect("errors 表")
+            .contains_key("a1"),
         "协战无武器应进 errors"
     );
 }
@@ -165,12 +214,20 @@ fn invalid_expression_is_per_item_error() {
     let mut settings = settings_json();
     settings["targetFunction"] = serde_json::json!("1 +");
     let session = open_session();
-    let result = run_income(session, &income_request(serde_json::json!([
-        target_item("bad", None, settings),
-    ])));
-    assert_eq!(result["values"]["bad"].as_f64(), Some(0.0), "表达式错误条目值归零");
+    let result = run_income(
+        session,
+        &income_request(serde_json::json!([target_item("bad", None, settings),])),
+    );
+    assert_eq!(
+        result["values"]["bad"].as_f64(),
+        Some(0.0),
+        "表达式错误条目值归零"
+    );
     assert!(
-        result["errors"].as_object().expect("errors 表").contains_key("bad"),
+        result["errors"]
+            .as_object()
+            .expect("errors 表")
+            .contains_key("bad"),
         "非法表达式应进 errors"
     );
 }
@@ -178,19 +235,32 @@ fn invalid_expression_is_per_item_error() {
 #[test]
 fn unknown_side_name_is_per_item_error() {
     let session = open_session();
-    let result = run_income(session, &income_request(serde_json::json!([
-        target_item("x", Some("assist3"), settings_json()),
-    ])));
-    assert!(result["errors"].as_object().expect("errors 表").contains_key("x"));
+    let result = run_income(
+        session,
+        &income_request(serde_json::json!([target_item(
+            "x",
+            Some("assist3"),
+            settings_json()
+        ),])),
+    );
+    assert!(
+        result["errors"]
+            .as_object()
+            .expect("errors 表")
+            .contains_key("x")
+    );
 }
 
 #[test]
 fn explicit_main_side_matches_no_side() {
     let session = open_session();
-    let result = run_income(session, &income_request(serde_json::json!([
-        target_item("bare", None, settings_json()),
-        target_item("main", Some("main"), settings_json()),
-    ])));
+    let result = run_income(
+        session,
+        &income_request(serde_json::json!([
+            target_item("bare", None, settings_json()),
+            target_item("main", Some("main"), settings_json()),
+        ])),
+    );
     assert_eq!(
         result["values"]["bare"].as_f64(),
         result["values"]["main"].as_f64(),
@@ -203,9 +273,12 @@ fn explicit_main_side_matches_no_side() {
 fn error_free_items_keep_legacy_shape() {
     // 非 target 条目（buff/mod 类）行为不变：无错误时不进 errors。
     let session = open_session();
-    let result = run_income(session, &income_request(serde_json::json!([
-        {"key": "m1", "kind": "mod_add", "id": 41001, "level": 10},
-    ])));
+    let result = run_income(
+        session,
+        &income_request(serde_json::json!([
+            {"key": "m1", "kind": "mod_add", "id": 41001, "level": 10},
+        ])),
+    );
     assert!(result["values"]["m1"].is_number(), "mod_add 仍照常求值");
     assert!(result["errors"].as_object().expect("errors 表").is_empty());
 }

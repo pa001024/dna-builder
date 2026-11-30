@@ -198,7 +198,11 @@ fn season_damage_zone() {
         0.3,
         "赛季增伤汇总",
     );
-    assert_close(season.target_value, TS_DAMAGE_SEASON_03, "TS 锚点：赛季增伤 0.3");
+    assert_close(
+        season.target_value,
+        TS_DAMAGE_SEASON_03,
+        "TS 锚点：赛季增伤 0.3",
+    );
     assert_close(
         season.target_value / baseline.target_value,
         1.3,
@@ -223,7 +227,11 @@ fn season_damage_zone() {
     // 分池：同数值并入普通增伤只按增伤池稀释。两个方向都断言，
     // 增伤完全失效（ratio=1）或错误同池（ratio=1.3）都会失败。
     let normal = evaluate(serde_json::json!([["增伤", 0.3]]), 0);
-    assert_close(normal.target_value, TS_DAMAGE_NORMAL_03, "TS 锚点：普通增伤 0.3");
+    assert_close(
+        normal.target_value,
+        TS_DAMAGE_NORMAL_03,
+        "TS 锚点：普通增伤 0.3",
+    );
     let normal_ratio = normal.target_value / baseline.target_value;
     assert!(
         normal_ratio > 1.0 + 1e-9,
@@ -262,7 +270,11 @@ fn season_damage_dot_zone() {
 
     let season = evaluate(serde_json::json!([["赛季增伤", 0.3]]), 0);
     assert!(season.error.is_none(), "{:?}", season.error);
-    assert_close(season.target_value, TS_DOT_SEASON_03, "TS 锚点：DOT 赛季 0.3");
+    assert_close(
+        season.target_value,
+        TS_DOT_SEASON_03,
+        "TS 锚点：DOT 赛季 0.3",
+    );
     assert_close(
         season.target_value / baseline.target_value,
         1.3,
@@ -270,7 +282,11 @@ fn season_damage_dot_zone() {
     );
 
     let multi = evaluate(serde_json::json!([["赛季增伤", 0.1]]), 1);
-    assert_close(multi.target_value, TS_DOT_TWO_SOURCES, "TS 锚点：DOT 两来源");
+    assert_close(
+        multi.target_value,
+        TS_DOT_TWO_SOURCES,
+        "TS 锚点：DOT 两来源",
+    );
     assert_close(
         multi.target_value / baseline.target_value,
         1.2,
@@ -470,7 +486,11 @@ fn element_damage_zone() {
     assert_parity(ast_hit.target_value, TS_REMOTE_MULTI, "AST 专属键生效");
     // U112：追伤不按元素拆分，错配键对目标值无影响（= 对应基线）
     let ast_miss = evaluate(1504, serde_json::json!([]), "[远程]{火属性增伤:0.3}", 0);
-    assert_parity(ast_miss.target_value, TS_REMOTE_BASE[4], "AST 错配键不影响目标");
+    assert_parity(
+        ast_miss.target_value,
+        TS_REMOTE_BASE[4],
+        "AST 错配键不影响目标",
+    );
     let ast_stack = evaluate(
         1504,
         serde_json::json!([]),

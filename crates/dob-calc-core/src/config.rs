@@ -66,7 +66,9 @@ fn parse_trace_stacks(value: Option<&Value>) -> TraceStacks {
     };
     let mut stacks: TraceStacks = Vec::new();
     for item in items {
-        let Some(entry) = item.as_array() else { continue };
+        let Some(entry) = item.as_array() else {
+            continue;
+        };
         let (Some(root), Some(level)) = (
             entry.first().and_then(Value::as_f64),
             entry.get(1).and_then(Value::as_f64),
@@ -164,7 +166,8 @@ impl AssistSettings {
         let object = value?.as_object()?;
         let mut settings = Self::default();
 
-        settings.char_level = clamp_integer(object.get("charLevel"), 1.0, 80.0, settings.char_level);
+        settings.char_level =
+            clamp_integer(object.get("charLevel"), 1.0, 80.0, settings.char_level);
         settings.char_skill_level =
             normalize_skill_levels(object.get("charSkillLevel").unwrap_or(&Value::Null));
         settings.base_name = object
@@ -210,10 +213,8 @@ impl AssistSettings {
                 .collect();
         }
 
-        settings.dot_settings = parse_assist_dot_settings(
-            object.get("dotSettings"),
-            &settings.dot_settings,
-        );
+        settings.dot_settings =
+            parse_assist_dot_settings(object.get("dotSettings"), &settings.dot_settings);
         settings.trace_off_roots = parse_trace_off_roots(object.get("traceOffRoots"));
         settings.trace_stacks = parse_trace_stacks(object.get("traceStacks"));
 
@@ -337,7 +338,10 @@ impl AssistSettings {
             }
         }
         if !self.trace_stacks.is_empty() {
-            object.insert("traceStacks".to_string(), serde_json::json!(self.trace_stacks));
+            object.insert(
+                "traceStacks".to_string(),
+                serde_json::json!(self.trace_stacks),
+            );
         }
         value
     }
@@ -446,7 +450,13 @@ impl TranscendSkillReplacement {
             removed_fields: object
                 .get("移除字段")
                 .and_then(Value::as_array)
-                .map(|items| items.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
                 .unwrap_or_default(),
         })
     }
@@ -507,7 +517,10 @@ impl TranscendEffectSet {
             .map(|map| {
                 map.iter()
                     .filter_map(|(key, value)| {
-                        Some((key.parse::<i64>().ok()?, TranscendSkillReplacement::from_json(value)?))
+                        Some((
+                            key.parse::<i64>().ok()?,
+                            TranscendSkillReplacement::from_json(value)?,
+                        ))
                     })
                     .collect()
             })
@@ -1057,7 +1070,10 @@ impl CharSettings {
             object.insert("traceOffRoots".to_string(), serde_json::json!(offsets));
         }
         if !self.trace_stacks.is_empty() {
-            object.insert("traceStacks".to_string(), serde_json::json!(self.trace_stacks));
+            object.insert(
+                "traceStacks".to_string(),
+                serde_json::json!(self.trace_stacks),
+            );
         }
         // 协战 loadout 单独插入：两个大对象会让 `json!` 触发递归上限。
         let object = value.as_object_mut().expect("JSON 对象字面量");
@@ -1679,7 +1695,11 @@ mod tests {
             "buffs": [{"data": {"名称": "新载荷等级", "attr": {"Q技能等级": 10}}, "level": 1}],
             "skillLevelBonus": [1, 10, 0]
         })));
-        assert_eq!(mixed.buffs.len(), 1, "三键 BUFF 已存在时不得再合成旧字段 BUFF");
+        assert_eq!(
+            mixed.buffs.len(),
+            1,
+            "三键 BUFF 已存在时不得再合成旧字段 BUFF"
+        );
     }
 
     #[test]

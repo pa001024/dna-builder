@@ -93,5 +93,3 @@ fn buffs_without_level_source_keep_stored_level() {
         vec![3.0]
     );
 }
-
-

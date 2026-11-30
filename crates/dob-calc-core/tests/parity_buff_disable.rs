@@ -36,7 +36,10 @@ fn full_tables() -> Option<BuildTables> {
 /// 本文件测的是引擎层 `禁用` 互斥，因此清空 `条件` 让它们能作为普通手动 BUFF 注入。
 fn patched_tables() -> Option<BuildTables> {
     let mut tables = full_tables()?;
-    let futile = tables.buffs.get_mut("全盛·振奋").expect("夹具缺少 全盛·振奋");
+    let futile = tables
+        .buffs
+        .get_mut("全盛·振奋")
+        .expect("夹具缺少 全盛·振奋");
     futile.insert("禁用", json!([41415, 51445]));
     futile.insert("条件", json!({}));
     let seagull = tables
@@ -62,7 +65,11 @@ fn settings(buffs: serde_json::Value, char_mods: serde_json::Value) -> serde_jso
     })
 }
 
-fn attributes(tables: &BuildTables, buffs: serde_json::Value, char_mods: serde_json::Value) -> BTreeMap<String, f64> {
+fn attributes(
+    tables: &BuildTables,
+    buffs: serde_json::Value,
+    char_mods: serde_json::Value,
+) -> BTreeMap<String, f64> {
     let request = BuildRequest::from_json(&json!({
         "charId": 4101,
         "settings": settings(buffs, char_mods),

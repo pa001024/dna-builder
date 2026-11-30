@@ -68,7 +68,9 @@ pub fn trait_pet_level_bonus_of(tables: &super::tables::BuildTables, bid: i64, l
     if bid == 1030 {
         return 1.0;
     }
-    let contains = record.str_ref("name").is_some_and(|name| name.contains("老道"));
+    let contains = record
+        .str_ref("name")
+        .is_some_and(|name| name.contains("老道"));
     if contains { 1.0 } else { 0.0 }
 }
 
@@ -149,13 +151,13 @@ pub fn collect_trait_buffs(
         let Some(raw) = tables.buffs.get(&buff_name).cloned() else {
             continue;
         };
-        buffs.push(tables.templates.buff_cached(
-            &buff_name,
-            Some(level),
-            None,
-            None,
-            || LeveledBuff::new(raw, Some(level)),
-        ));
+        buffs.push(
+            tables
+                .templates
+                .buff_cached(&buff_name, Some(level), None, None, || {
+                    LeveledBuff::new(raw, Some(level))
+                }),
+        );
     }
     buffs
 }
@@ -183,13 +185,13 @@ pub fn collect_pet_buffs(
     let mut buffs = Vec::new();
     if let Some(raw) = tables.buffs.get(&pet_name).cloned() {
         let passive_name = pet_name.clone();
-        buffs.push(tables.templates.buff_cached(
-            &passive_name,
-            Some(level),
-            None,
-            None,
-            || LeveledBuff::new(raw, Some(level)),
-        ));
+        buffs.push(
+            tables
+                .templates
+                .buff_cached(&passive_name, Some(level), None, None, || {
+                    LeveledBuff::new(raw, Some(level))
+                }),
+        );
     }
     // 主动技按覆盖率缩放（`collectPetBuffs` 口径，行号见 TS 锚点 478-488）。
     let active_name = format!("{pet_name}{PET_ACTIVE_BUFF_SUFFIX}");

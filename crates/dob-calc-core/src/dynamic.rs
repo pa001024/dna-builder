@@ -1233,7 +1233,9 @@ fn is_component_target(target: &Expr) -> bool {
 /// 按整段 code 识别旧聚合写入方式；对齐 TS `additionalDamage.ts#classifyAggregateWrite`。
 ///
 /// 返回 `None` 表示 code 没有对聚合赋值（含 `==` 比较）；调用方按差值兜底。
-fn classify_aggregate_write_code(code: &str) -> Option<crate::additional_damage::AggregateWriteMode> {
+fn classify_aggregate_write_code(
+    code: &str,
+) -> Option<crate::additional_damage::AggregateWriteMode> {
     use crate::additional_damage::AggregateWriteMode;
     let key = crate::additional_damage::LEGACY_KEY;
     if !code.contains(key) {
@@ -1575,10 +1577,7 @@ mod tests {
             .into_iter()
             .collect(),
         );
-        let outcome = run_code(
-            "weaponAttr.追加伤害*=2;weaponAttr.火属性追伤=1.5",
-            &mut env,
-        );
+        let outcome = run_code("weaponAttr.追加伤害*=2;weaponAttr.火属性追伤=1.5", &mut env);
         assert!(outcome.ok, "{:?}", outcome.error);
         let panel = env.field_attrs.get("weaponAttr").unwrap();
         // 聚合写入差值 +4 落自属性；随后火分量覆盖为 1.5

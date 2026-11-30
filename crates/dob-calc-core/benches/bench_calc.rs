@@ -135,7 +135,10 @@ fn bench_calc_stages() {
         });
         *sample = micros;
     }
-    println!("stage TableBuilder::build best: {:.1}µs", best_of(&mut samples));
+    println!(
+        "stage TableBuilder::build best: {:.1}µs",
+        best_of(&mut samples)
+    );
 
     // 装配
     for _ in 0..200 {

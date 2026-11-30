@@ -38,7 +38,12 @@ fn tables() -> BuildTables {
 }
 
 /// 注入 BUFF（注册表在夹具里没有自定义条目，与 TS 侧 `buffMap.set` 同口径）。
-fn with_buff(mut tables: BuildTables, name: &str, attribute: &str, expression: &str) -> BuildTables {
+fn with_buff(
+    mut tables: BuildTables,
+    name: &str,
+    attribute: &str,
+    expression: &str,
+) -> BuildTables {
     tables.buffs.insert(
         name.to_string(),
         Record::from_value(&serde_json::json!({
@@ -99,7 +104,11 @@ fn assert_rel(actual: f64, expected: f64, label: &str) {
     );
 }
 
-fn eval(tables: &BuildTables, request: &BuildRequest, expression: &str) -> (Option<f64>, Option<String>) {
+fn eval(
+    tables: &BuildTables,
+    request: &BuildRequest,
+    expression: &str,
+) -> (Option<f64>, Option<String>) {
     let results = evaluate_expressions(tables, request, &[expression.to_string()]);
     (results[0].value, results[0].error.clone())
 }
@@ -131,8 +140,16 @@ fn assist_skill_field_matches_ts_levels() {
         );
         assert_rel(result.target_value, expected, &format!("Q={q} 目标函数"));
         // U112：追伤只在武器面板，角色属性不持有
-        assert_eq!(result.attributes.get("火属性追伤"), None, "Q={q} 角色属性不应含追伤");
-        assert_rel(chase_of_panel(&result, "melee"), expected, &format!("Q={q} 近战面板 火属性追伤"));
+        assert_eq!(
+            result.attributes.get("火属性追伤"),
+            None,
+            "Q={q} 角色属性不应含追伤"
+        );
+        assert_rel(
+            chase_of_panel(&result, "melee"),
+            expected,
+            &format!("Q={q} 近战面板 火属性追伤"),
+        );
     }
 }
 
@@ -165,7 +182,9 @@ fn namespace_spellings_and_rejections() {
     let (value, error) = eval(&tables, &request, &format!("{SKILL}::min(1)"));
     assert!(value.is_none(), "技能命名空间函数应失败");
     assert!(
-        error.as_deref().is_some_and(|message| message.contains("技能命名空间不支持函数")),
+        error
+            .as_deref()
+            .is_some_and(|message| message.contains("技能命名空间不支持函数")),
         "{error:?}"
     );
 
@@ -178,7 +197,9 @@ fn namespace_spellings_and_rejections() {
     let (value, error) = eval(&tables, &request, "不存在的技能::追加伤害倍率");
     assert!(value.is_none());
     assert!(
-        error.as_deref().is_some_and(|message| message.contains("无效命名空间")),
+        error
+            .as_deref()
+            .is_some_and(|message| message.contains("无效命名空间")),
         "{error:?}"
     );
 }
@@ -198,8 +219,16 @@ fn self_same_name_skill_wins() {
     request.settings.target_function = format!("{SKILL}::{FIELD}");
     let result = evaluate_build(&tables, &request);
     assert_rel(result.target_value, 0.15, "主控自身技能优先");
-    assert_eq!(result.attributes.get("火属性追伤"), None, "角色属性不应含追伤");
-    assert_rel(chase_of_panel(&result, "melee"), 0.15, "主控自身技能优先（近战面板）");
+    assert_eq!(
+        result.attributes.get("火属性追伤"),
+        None,
+        "角色属性不应含追伤"
+    );
+    assert_rel(
+        chase_of_panel(&result, "melee"),
+        0.15,
+        "主控自身技能优先（近战面板）",
+    );
     // 主控面板 0.15 而非协战 Q=30 的 0.37。
     let (peer, _) = eval(
         &tables,
@@ -249,7 +278,8 @@ fn peer_context_team_namespaces_stay_zero() {
     // TS 实跑：带隔离 BUFF 与不带时「持续伤害」同为 9386.531162790698（Q=12），
     // 说明 peer 内 `黎瑟::技能威力` 求值为 0。
     let mut with_isolation = settings(12.0);
-    with_isolation["assist1"]["buffs"] = serde_json::json!([[ISOLATION_BUFF, 1], ["自定义BUFF", 1]]);
+    with_isolation["assist1"]["buffs"] =
+        serde_json::json!([[ISOLATION_BUFF, 1], ["自定义BUFF", 1]]);
     let mut without = settings(12.0);
     without["assist1"]["buffs"] = serde_json::json!([["自定义BUFF", 1]]);
 
@@ -300,7 +330,11 @@ fn slash_skill_name_uses_safe_name() {
     slash["buffs"] = serde_json::json!([]);
     let request = make_request(&slash, "U105_测试技能::测试倍率");
     let result = evaluate_build(&tables, &request);
-    assert!(result.error.is_none(), "斜杠技能名不应报错：{:?}", result.error);
+    assert!(
+        result.error.is_none(),
+        "斜杠技能名不应报错：{:?}",
+        result.error
+    );
     assert_rel(result.target_value, 10.0, "safeName / 表达式标识符写法");
 
     // 原始名称里的 `/` 是除号：整条表达式按 `U105 / (测试技能::测试倍率)` 解析 → 无效命名空间。

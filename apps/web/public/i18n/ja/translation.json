@@ -2364,32 +2364,6 @@
     "db-rouge-detail-view": {
         "not_found": "迷津エントリが見つかりません"
     },
-    "db-rouge-pro-detail": {
-        "event_defence": "拠点防衛",
-        "event_exterminate": "殲滅",
-        "event_kill_elite": "エリート撃破",
-        "event_occupation": "占領",
-        "event_sabotage": "破壊",
-        "fx_block_effect": "効果無効化：{{name}}",
-        "fx_choice_number": "選択時の選択肢数 {{num}}",
-        "fx_end_points_rate": "ポイント獲得量 +{{percent}}",
-        "fx_get_buff": "Buff #{{id}} 獲得",
-        "fx_get_mod": "全員が Mod #{{id}} 獲得",
-        "fx_get_token": "即座にエンバー {{num}} 獲得",
-        "fx_get_treasure": "レリック獲得：{{name}}",
-        "fx_kill_get_token": "{{times}} 体撃破ごとにエンバー {{num}} 獲得",
-        "fx_lantern_range": "ランタン照射範囲 +{{value}}",
-        "fx_ore_extra_rate": "鉱石獲得量 +{{percent}}",
-        "fx_pay_for_reborn": "復活にエンバー {{num}} 消費",
-        "fx_random_choice": "選択肢がランダムになる",
-        "fx_reborn_free": "無料復活回数 +{{num}}",
-        "fx_recover_time": "被弾後、回復前倒し {{seconds}} 秒",
-        "fx_shop_discount": "ショップ価格 {{percent}} 低下",
-        "fx_timber_extra_rate": "木材獲得量 +{{percent}}",
-        "fx_token_by_time": "{{seconds}} 秒ごとにエンバー {{num}} 獲得",
-        "fx_token_extra_rate": "エンバー獲得量 +{{percent}}",
-        "unique": "ユニーク"
-    },
     "db-rouge-storyline": {
         "no_content": "このノードに表示できる内容がありません",
         "no_dialogue": "ストーリー会話がありません"

@@ -53,7 +53,12 @@ fn autobuild_matches_ts_baseline() {
     assert_eq!(ids.len(), 514, "候选池应与 TS 同口径 514");
     let candidates: Vec<ModCandidate> = ids
         .iter()
-        .map(|id| ModCandidate { id: *id, level: 10.0, buff_level: None, count: 8.0 })
+        .map(|id| ModCandidate {
+            id: *id,
+            level: 10.0,
+            buff_level: None,
+            count: 8.0,
+        })
         .collect();
     let request = AutobuildRequest {
         base: base.clone(),
@@ -71,7 +76,10 @@ fn autobuild_matches_ts_baseline() {
     let result = autobuild(&tables, &request);
     let evaluated = evaluate_build(
         &tables,
-        &BuildRequest { settings: result.settings.clone(), ..base },
+        &BuildRequest {
+            settings: result.settings.clone(),
+            ..base
+        },
     );
     let target = evaluated.target_value;
     assert_eq!(

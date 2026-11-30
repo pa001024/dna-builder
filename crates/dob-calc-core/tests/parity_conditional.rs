@@ -35,8 +35,7 @@ const STAR_BREAK: &str =
     r#"{"id": 6, "名称": "星河破防", "技能": "星河寥落", "tag": ["下落攻击"], "无视防御": 1.0}"#;
 
 /// 技能倍率加数：命中「海月」字段时追加 0.3 × 120 = 36 的技能倍率（与字段倍率同单位）。
-const RATE_ADD: &str =
-    r#"{"id": 7, "名称": "海月追击", "技能": "海月", "tag": ["召唤物"], "attr": {"技能倍率加数": 36}}"#;
+const RATE_ADD: &str = r#"{"id": 7, "名称": "海月追击", "技能": "海月", "tag": ["召唤物"], "attr": {"技能倍率加数": 36}}"#;
 
 /// 切割齿轮：技能倍率乘数 1.2 只作用于 tag 含 `Shotgun20406` 的无 `影响` 武器字段。
 const WEAPON_RATE: &str = r#"{"id": 8, "名称": "切割齿轮", "技能": "子弹伤害", "tag": ["Shotgun20406"], "技能倍率乘数": 1.2}"#;
@@ -175,7 +174,11 @@ fn conditional_ignore_defense_only_applies_to_matching_fields() {
         crate::common::assert_close(ratio(&mut with, &mut without, expr), 1.0, expr);
     }
     // 星河寥落：无视 100% 防御 → 乘区 1，相对基线 0.5 → ×2
-    crate::common::assert_close(ratio(&mut with, &mut without, "E::[星河寥落]伤害"), 2.0, "星河寥落命中无视防御");
+    crate::common::assert_close(
+        ratio(&mut with, &mut without, "E::[星河寥落]伤害"),
+        2.0,
+        "星河寥落命中无视防御",
+    );
     // name-hit / tag-miss：名称含「星河寥落」但 tag 不含「下落攻击」不生效
     crate::common::assert_close(
         ratio(&mut with, &mut without, "E::[星河寥落]技能伤害"),
@@ -185,8 +188,16 @@ fn conditional_ignore_defense_only_applies_to_matching_fields() {
     // 条件 BUFF 不进全局属性池：两条防御键全局均为 0
     {
         let attrs = with.attrs();
-        crate::common::assert_close(attrs.get("技能无视防御").copied().unwrap_or(0.0), 0.0, "全局技能无视防御");
-        crate::common::assert_close(attrs.get("无视防御").copied().unwrap_or(0.0), 0.0, "全局无视防御");
+        crate::common::assert_close(
+            attrs.get("技能无视防御").copied().unwrap_or(0.0),
+            0.0,
+            "全局技能无视防御",
+        );
+        crate::common::assert_close(
+            attrs.get("无视防御").copied().unwrap_or(0.0),
+            0.0,
+            "全局无视防御",
+        );
     }
     // 跨字段缓存：命中 / 未命中字段任意求值顺序同值（旧 `是否技能` 键会让第二字段复用第一字段乘区）
     let star_hit = evaluate_with(&mut with, "E::[星河寥落]伤害");
@@ -250,7 +261,10 @@ fn conditional_rate_rewrites_weapon_field_without_influence() {
     crate::common::assert_close(ratio, 1.0, "射击伤害未命中");
     // 条件倍率不进全局属性池
     crate::common::assert_close(
-        with.attrs().get("技能倍率乘数").copied().unwrap_or(f64::NAN),
+        with.attrs()
+            .get("技能倍率乘数")
+            .copied()
+            .unwrap_or(f64::NAN),
         0.0,
         "全局技能倍率乘数",
     );

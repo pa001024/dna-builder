@@ -241,12 +241,21 @@ fn dot_value(
     }))
     .expect("受控 DOT 请求");
     let result = evaluate_build(tables, &request);
-    assert!(result.error.is_none(), "受控 DOT 求值失败：{:?}", result.error);
+    assert!(
+        result.error.is_none(),
+        "受控 DOT 求值失败：{:?}",
+        result.error
+    );
     result.target_value
 }
 
 /// 单点近战频率 + 强制翻倍：DOT ∝ (2 + 2 × 其余属性种数)。
-fn melee_dot(tables: &BuildTables, char_name: &str, custom: serde_json::Value, extra_buffs: &[&str]) -> f64 {
+fn melee_dot(
+    tables: &BuildTables,
+    char_name: &str,
+    custom: serde_json::Value,
+    extra_buffs: &[&str],
+) -> f64 {
     dot_value(
         tables,
         char_name,
@@ -270,10 +279,20 @@ fn dot_other_element_count_follows_chase_component_set() {
     };
     let base = melee_dot(&tables, "黎瑟", serde_json::json!([]), &[]);
     // 仅自属性：并入角色元素桶，不新增元素
-    let self_only = melee_dot(&tables, "黎瑟", serde_json::json!([["自属性追伤", 0.3]]), &[]);
+    let self_only = melee_dot(
+        &tables,
+        "黎瑟",
+        serde_json::json!([["自属性追伤", 0.3]]),
+        &[],
+    );
     assert_close(self_only, base, "仅自属性追伤 → 其余属性 0 种");
     // 单非自身元素 → 1 种
-    let water = melee_dot(&tables, "黎瑟", serde_json::json!([["水属性追伤", 0.3]]), &[]);
+    let water = melee_dot(
+        &tables,
+        "黎瑟",
+        serde_json::json!([["水属性追伤", 0.3]]),
+        &[],
+    );
     assert_close(water, base * 2.0, "单非自身元素 → 1 种");
     // 同元素多来源去重：种数仍 1
     let water_twice = melee_dot(

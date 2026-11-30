@@ -60,7 +60,10 @@ pub fn apply_skill_replacements(
 }
 
 /// 把替换载荷应用到源技能：身份缺省回落，`字段` 整表替换，否则 `移除字段` + `字段改写`。
-pub fn apply_replacement(source: &LeveledSkill, replacement: &TranscendSkillReplacement) -> LeveledSkill {
+pub fn apply_replacement(
+    source: &LeveledSkill,
+    replacement: &TranscendSkillReplacement,
+) -> LeveledSkill {
     let mut map = source.raw.as_map().clone();
     if let Some(id) = replacement.id {
         map.insert("id".to_string(), serde_json::json!(id));
@@ -167,11 +170,20 @@ mod tests {
 
     #[test]
     fn add_skill_levels_clamps_and_rounds() {
-        assert_eq!(add_skill_levels([10.0, 10.0, 10.0], [1.0, 0.0, -2.0]), [11.0, 10.0, 8.0]);
+        assert_eq!(
+            add_skill_levels([10.0, 10.0, 10.0], [1.0, 0.0, -2.0]),
+            [11.0, 10.0, 8.0]
+        );
         // 上限 30 / 下限 1
-        assert_eq!(add_skill_levels([30.0, 1.0, 29.0], [5.0, -5.0, 0.0]), [30.0, 1.0, 29.0]);
+        assert_eq!(
+            add_skill_levels([30.0, 1.0, 29.0], [5.0, -5.0, 0.0]),
+            [30.0, 1.0, 29.0]
+        );
         // 非整数增量按四舍五入
-        assert_eq!(add_skill_levels([10.0, 10.0, 10.0], [0.4, 0.5, 0.6]), [10.0, 11.0, 11.0]);
+        assert_eq!(
+            add_skill_levels([10.0, 10.0, 10.0], [0.4, 0.5, 0.6]),
+            [10.0, 11.0, 11.0]
+        );
     }
 
     #[test]
@@ -238,7 +250,10 @@ mod tests {
         }))
         .expect("替换载荷");
         let replaced = apply_replacement(&source, &replacement);
-        assert_eq!(replaced.field("额外伤害").map(|field| field.value), Some(2.5));
+        assert_eq!(
+            replaced.field("额外伤害").map(|field| field.value),
+            Some(2.5)
+        );
     }
 
     #[test]
@@ -262,7 +277,10 @@ mod tests {
         let mut skills = vec![source_skill()];
         let replacements: BTreeMap<i64, TranscendSkillReplacement> = [(
             100,
-            TranscendSkillReplacement::from_json(&serde_json::json!({"字段改写": {"伤害": {"值": 4}}})).expect("载荷"),
+            TranscendSkillReplacement::from_json(
+                &serde_json::json!({"字段改写": {"伤害": {"值": 4}}}),
+            )
+            .expect("载荷"),
         )]
         .into_iter()
         .collect();
@@ -271,6 +289,9 @@ mod tests {
         // 未命中的技能不受影响
         let mut untouched = vec![source_skill()];
         apply_skill_replacements(&mut untouched, &BTreeMap::new());
-        assert_eq!(untouched[0].field("伤害").map(|field| field.value), Some(3.0));
+        assert_eq!(
+            untouched[0].field("伤害").map(|field| field.value),
+            Some(3.0)
+        );
     }
 }

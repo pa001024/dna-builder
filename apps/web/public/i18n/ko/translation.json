@@ -2365,32 +2365,6 @@
     "db-rouge-detail-view": {
         "not_found": "미진 항목을 찾을 수 없습니다"
     },
-    "db-rouge-pro-detail": {
-        "event_defence": "거점 방어",
-        "event_exterminate": "섬멸",
-        "event_kill_elite": "정예 처치",
-        "event_occupation": "점령",
-        "event_sabotage": "파괴",
-        "fx_block_effect": "효과 차단: {{name}}",
-        "fx_choice_number": "선택 시 선택지 수 {{num}}개",
-        "fx_end_points_rate": "포인트 획득량 +{{percent}}",
-        "fx_get_buff": "Buff #{{id}} 획득",
-        "fx_get_mod": "전원 Mod #{{id}} 획득",
-        "fx_get_token": "즉시 잿불 {{num}} 획득",
-        "fx_get_treasure": "유물 획득: {{name}}",
-        "fx_kill_get_token": "적 {{times}}명 처치마다 잿불 {{num}} 획득",
-        "fx_lantern_range": "랜턴 조명 범위 +{{value}}",
-        "fx_ore_extra_rate": "광석 획득량 +{{percent}}",
-        "fx_pay_for_reborn": "부활 시 잿불 {{num}} 소모",
-        "fx_random_choice": "선택지가 무작위로 변경",
-        "fx_reborn_free": "무료 부활 횟수 +{{num}}",
-        "fx_recover_time": "피격 후 회복 시점 {{seconds}}초 앞당김",
-        "fx_shop_discount": "상점 가격 {{percent}} 감소",
-        "fx_timber_extra_rate": "목재 획득량 +{{percent}}",
-        "fx_token_by_time": "{{seconds}}초마다 잿불 {{num}} 획득",
-        "fx_token_extra_rate": "잿불 획득량 +{{percent}}",
-        "unique": "고유"
-    },
     "db-rouge-storyline": {
         "no_content": "이 노드에 표시할 내용이 없습니다",
         "no_dialogue": "스토리 대화가 없습니다"

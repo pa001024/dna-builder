@@ -51,7 +51,9 @@ type ConditionalProp = (String, Option<f64>, Option<(f64, f64)>);
 /// 默认怪物（id130 未知怪）记录模板：装配占位随后即被替换，进程级只建一次。
 fn default_enemy_record() -> Record {
     static RECORD: std::sync::LazyLock<Record> = std::sync::LazyLock::new(|| {
-        Record::from_value(&serde_json::json!({"id": 130, "n": "未知", "atk": 0, "def": 0, "hp": 0}))
+        Record::from_value(
+            &serde_json::json!({"id": 130, "n": "未知", "atk": 0, "def": 0, "hp": 0}),
+        )
     });
     RECORD.clone()
 }
@@ -260,10 +262,7 @@ pub(crate) struct EvalMemo {
     pub attrs: [Option<(u64, AttrMap)>; 8],
     /// `code` 之前的属性基座（`nocode`/`code` 两个变体共用同一份）。
     pub base_attrs: [Option<(u64, AttrMap)>; 8],
-    pub weapon: [Option<(
-        u64,
-        super::attributes::WeaponAttributes,
-    )>; 40],
+    pub weapon: [Option<(u64, super::attributes::WeaponAttributes)>; 40],
 }
 
 impl Default for EvalMemo {
@@ -328,7 +327,15 @@ impl<'a> BuildContext<'a> {
         trace: crate::trace_effects::TraceCollect,
         buff_levels: Option<Vec<f64>>,
     ) -> Option<Self> {
-        Self::assemble(tables, char_id, settings, &[], Some(carried), Some(trace), buff_levels)
+        Self::assemble(
+            tables,
+            char_id,
+            settings,
+            &[],
+            Some(carried),
+            Some(trace),
+            buff_levels,
+        )
     }
 
     /// 带 BUFF 排除集的装配：收益计算的移除口径用（对应上游 clone 后按名过滤合并 BUFF 表）。
@@ -370,19 +377,17 @@ impl<'a> BuildContext<'a> {
             .and_then(|payload| payload.for_side(settings.transcend_side));
         let char_skill_levels = settings.char_skill_level;
         let char_level = settings.char_level;
-        let char = tables.templates.char_cached(
-            lookup_id,
-            Some(char_level),
-            &char_skill_levels,
-            || {
-                LeveledChar::new(
-                    char_raw.clone(),
-                    Some(char_level),
-                    &char_skill_levels,
-                    &crate::const_tables::COMMON_LEVEL_UP,
-                )
-            },
-        );
+        let char =
+            tables
+                .templates
+                .char_cached(lookup_id, Some(char_level), &char_skill_levels, || {
+                    LeveledChar::new(
+                        char_raw.clone(),
+                        Some(char_level),
+                        &char_skill_levels,
+                        &crate::const_tables::COMMON_LEVEL_UP,
+                    )
+                });
 
         let mut context = Self {
             tables,
@@ -531,7 +536,12 @@ impl<'a> BuildContext<'a> {
             .map_or(true, |payload| payload.excludes_carried);
         let carried_buffs = if derive_carried {
             carried.unwrap_or_else(|| {
-                crate::carried::carried_buffs_for_side(tables, settings, Some(char_id), settings.transcend_side)
+                crate::carried::carried_buffs_for_side(
+                    tables,
+                    settings,
+                    Some(char_id),
+                    settings.transcend_side,
+                )
             })
         } else {
             Vec::new()
@@ -553,7 +563,11 @@ impl<'a> BuildContext<'a> {
         } else {
             crate::trace_effects::TraceCollect::default()
         };
-        context.build_buffs(&carried_buffs, &trace_effects.overrides, &trace_effects.buffs);
+        context.build_buffs(
+            &carried_buffs,
+            &trace_effects.overrides,
+            &trace_effects.buffs,
+        );
         // BUFF 生效标记：MOD 数据先装配，`禁用` 互斥可一次性定下初始状态
         context.refresh_buff_activation();
         // 技能等级属性化（U126b）：BUFF / MOD / 自定义 BUFF 的 `E/Q/P技能等级`
@@ -651,9 +665,7 @@ impl<'a> BuildContext<'a> {
 
     /// 读取协战位最终属性中的某个字段；缺失按不可解析返回 `None`。
     pub fn peer_attribute(&mut self, side: AssistSide, attribute: &str) -> Option<f64> {
-        self.peer_attributes(side)?
-            .get(attribute)
-            .copied()
+        self.peer_attributes(side)?.get(attribute).copied()
     }
 
     /// 协战技能命名空间对应的协战位（名称 / safeName / 表达式标识符，assist1 优先）。
@@ -688,7 +700,11 @@ impl<'a> BuildContext<'a> {
                 if name.is_empty() {
                     continue;
                 }
-                for key in [name.to_string(), name.replace('/', "_"), to_expr_identifier(name)] {
+                for key in [
+                    name.to_string(),
+                    name.replace('/', "_"),
+                    to_expr_identifier(name),
+                ] {
                     index.entry(key).or_insert(side);
                 }
             }
@@ -727,7 +743,12 @@ impl<'a> BuildContext<'a> {
     ///
     /// 与 TS `teamResolver.skillFieldOf` 同语义：命名空间按名称 / safeName / 表达式标识符消歧后
     /// 统一用表达式标识符求值；peer 内团队命名空间仍为 0。不可解析返回 `None`（调用方按 0）。
-    pub fn peer_skill_field(&mut self, side: AssistSide, namespace: &str, field: &str) -> Option<f64> {
+    pub fn peer_skill_field(
+        &mut self,
+        side: AssistSide,
+        namespace: &str,
+        field: &str,
+    ) -> Option<f64> {
         let key = (side.index() as u8, namespace.to_string(), field.to_string());
         if let Some(cached) = self.peer_skill_values.get(&key) {
             return *cached;
@@ -896,10 +917,7 @@ impl<'a> BuildContext<'a> {
             else {
                 continue;
             };
-            let buff_name = format!(
-                "魔灵潜质:{}",
-                trait_record.str_ref("name").unwrap_or("")
-            );
+            let buff_name = format!("魔灵潜质:{}", trait_record.str_ref("name").unwrap_or(""));
             if let Some(raw) = self.tables.buffs.get(&buff_name).cloned() {
                 let trait_level = *level;
                 let buff = self.tables.templates.buff_cached(
@@ -1014,25 +1032,27 @@ impl<'a> BuildContext<'a> {
             return;
         }
         self.char_skill_levels = levels;
-        let lookup_id = crate::models::normalize_team_char_id(Some(self.char.id)).unwrap_or(self.char.id);
+        let lookup_id =
+            crate::models::normalize_team_char_id(Some(self.char.id)).unwrap_or(self.char.id);
         let char_level = self.settings.char_level;
         let raw = self.char.raw.clone();
-        let mut char = self.tables.templates.char_cached(
-            lookup_id,
-            Some(char_level),
-            &levels,
-            || {
-                LeveledChar::new(
-                    raw.clone(),
-                    Some(char_level),
-                    &levels,
-                    &crate::const_tables::COMMON_LEVEL_UP,
-                )
-            },
-        );
+        let mut char =
+            self.tables
+                .templates
+                .char_cached(lookup_id, Some(char_level), &levels, || {
+                    LeveledChar::new(
+                        raw.clone(),
+                        Some(char_level),
+                        &levels,
+                        &crate::const_tables::COMMON_LEVEL_UP,
+                    )
+                });
         // 技能替换与装配起点同序：替换后的字段供同律武器聚合读取
         if let Some(effects) = self.transcend_effects() {
-            crate::transcend::apply_skill_replacements(&mut char.skills, &effects.skill_replacements);
+            crate::transcend::apply_skill_replacements(
+                &mut char.skills,
+                &effects.skill_replacements,
+            );
         }
         self.char = char;
         self.rebuild_skill_weapon();
@@ -1124,10 +1144,15 @@ impl<'a> BuildContext<'a> {
                 };
                 if filter_manual_buffs {
                     // 武器 / 魔之楔自动提供的同名条目、在队角色已被溯源接管的旧 `*溯` 条目：不再手动注入（TS 工厂同口径）
-                    let auto_provided =
-                        raw.obj("条件").value("武器").is_some() || !raw.obj("条件").nums("魔之楔").is_empty();
+                    let auto_provided = raw.obj("条件").value("武器").is_some()
+                        || !raw.obj("条件").nums("魔之楔").is_empty();
                     let own_legacy_trace = raw.id("id").is_some_and(|owner_id| {
-                        crate::trace_effects::is_team_legacy_trace_buff(self.tables, owner_id, name, &team_char_ids)
+                        crate::trace_effects::is_team_legacy_trace_buff(
+                            self.tables,
+                            owner_id,
+                            name,
+                            &team_char_ids,
+                        )
                     });
                     if auto_provided || own_legacy_trace {
                         continue;
@@ -1136,8 +1161,10 @@ impl<'a> BuildContext<'a> {
                 let buff_name = name.clone();
                 // 溯源规则命中同名手动 BUFF：先用覆盖后的记录构造，跳过模板缓存
                 if overrides.iter().any(|item| item.target == buff_name) {
-                    let mut built =
-                        LeveledBuff::new(crate::trace_effects::apply_overrides(&raw, overrides), Some(level_value));
+                    let mut built = LeveledBuff::new(
+                        crate::trace_effects::apply_overrides(&raw, overrides),
+                        Some(level_value),
+                    );
                     if let Some(value) = coverage_value {
                         built.coverage = value;
                         built.update_properties();
@@ -1175,10 +1202,7 @@ impl<'a> BuildContext<'a> {
             else {
                 continue;
             };
-            let buff_name = format!(
-                "魔灵潜质:{}",
-                trait_record.str_ref("name").unwrap_or("")
-            );
+            let buff_name = format!("魔灵潜质:{}", trait_record.str_ref("name").unwrap_or(""));
             // 收益移除口径：潜质 BUFF 排除（上游 `魔灵潜质:激进` 这类移除此前恒为 0）。
             if self.is_buff_excluded(&buff_name) {
                 continue;
@@ -1318,7 +1342,9 @@ impl<'a> BuildContext<'a> {
         // 近战/远程作用域下 攻击/增伤/阵营增伤 只取该作用域自身的加成，不叠加通用池
         // （阵营增伤与 增伤 同口径：角色侧已含 BUFF，武器面板只取本槽 MOD，避免 BUFF 重复计入）
         let shared_pool = scope == "角色"
-            || (attribute != "攻击" && attribute != "增伤" && !is_faction_bonus_attribute(attribute));
+            || (attribute != "攻击"
+                && attribute != "增伤"
+                && !is_faction_bonus_attribute(attribute));
         if buff_in_scope && shared_pool {
             bonus += self
                 .source_table
@@ -1348,7 +1374,12 @@ impl<'a> BuildContext<'a> {
     ///
     /// 攻击细分乘区按来源做精确度短路时，由 `attack_type_buff_bonus` 单独聚合 BUFF，
     /// 避免同一 BUFF 被多个候选键重复计入（对应上游 `getTotalBonus(..., { includeBuffs: false })`）。
-    pub fn total_bonus_without_buffs(&self, attribute: &str, prefix: &str, include_mods: bool) -> f64 {
+    pub fn total_bonus_without_buffs(
+        &self,
+        attribute: &str,
+        prefix: &str,
+        include_mods: bool,
+    ) -> f64 {
         crate::prof!("context::total_bonus_without_buffs");
         if attribute == LEGACY_ADDITIONAL_DAMAGE_KEY {
             return ADDITIONAL_DAMAGE_KEYS
@@ -1360,20 +1391,44 @@ impl<'a> BuildContext<'a> {
         let mut bonus = 0.0;
 
         if prefix == "角色" || attribute != "攻击" {
-            bonus += self.source_table.char.get(attribute).copied().unwrap_or(0.0);
+            bonus += self
+                .source_table
+                .char
+                .get(attribute)
+                .copied()
+                .unwrap_or(0.0);
         }
-        if (scope == "角色" || (scope == "近战" && attribute != "攻击")) && self.melee_weapon.forge_effective {
-            bonus += self.source_table.melee.get(attribute).copied().unwrap_or(0.0);
+        if (scope == "角色" || (scope == "近战" && attribute != "攻击"))
+            && self.melee_weapon.forge_effective
+        {
+            bonus += self
+                .source_table
+                .melee
+                .get(attribute)
+                .copied()
+                .unwrap_or(0.0);
         }
-        if (scope == "角色" || (scope == "远程" && attribute != "攻击")) && self.ranged_weapon.forge_effective {
-            bonus += self.source_table.ranged.get(attribute).copied().unwrap_or(0.0);
+        if (scope == "角色" || (scope == "远程" && attribute != "攻击"))
+            && self.ranged_weapon.forge_effective
+        {
+            bonus += self
+                .source_table
+                .ranged
+                .get(attribute)
+                .copied()
+                .unwrap_or(0.0);
         }
         bonus += self.sum_mods(attribute, scope, include_mods);
         bonus
     }
 
     /// 同 `total_bonus_mul`，但**不含 BUFF 共享池**（对应上游 `includeBuffs: false`）。
-    pub fn total_bonus_mul_without_buffs(&self, attribute: &str, prefix: &str, include_mods: bool) -> f64 {
+    pub fn total_bonus_mul_without_buffs(
+        &self,
+        attribute: &str,
+        prefix: &str,
+        include_mods: bool,
+    ) -> f64 {
         crate::prof!("context::total_bonus_mul_without_buffs");
         let scope = prefix_scope(prefix);
         let mut bonus = 1.0;
@@ -1424,7 +1479,10 @@ impl<'a> BuildContext<'a> {
     pub fn attack_type_effect_bonus(&self, keys: &[String]) -> f64 {
         crate::prof!("context::attack_type_effect_bonus");
         let mut total = 0.0;
-        for pool in [&self.source_table.mods_buff_props, &self.source_table.weapon_buff_props] {
+        for pool in [
+            &self.source_table.mods_buff_props,
+            &self.source_table.weapon_buff_props,
+        ] {
             for key in keys {
                 if let Some(value) = pool.get(key) {
                     total += value;
@@ -1444,7 +1502,13 @@ impl<'a> BuildContext<'a> {
         // 这些属性可以从角色槽穿透到武器槽（`match` 按长度分派，比线性 `contains` 快）。
         let penetrates = matches!(
             attribute,
-            "暴击" | "暴伤" | "触发" | "攻速" | "充盈转化" | "召唤物攻击速度转化" | "召唤物范围转化"
+            "暴击"
+                | "暴伤"
+                | "触发"
+                | "攻速"
+                | "充盈转化"
+                | "召唤物攻击速度转化"
+                | "召唤物范围转化"
         );
         if penetrates {
             let mut bonus = self
@@ -1819,7 +1883,8 @@ impl<'a> BuildContext<'a> {
                 .map(|effects| &effects.skill_replacements)
                 .filter(|replacements| !replacements.is_empty());
             let melee = replace_weapon_skills(&self.melee_weapon.skills, &self.melee_mods, affix);
-            let ranged = replace_weapon_skills(&self.ranged_weapon.skills, &self.ranged_mods, affix);
+            let ranged =
+                replace_weapon_skills(&self.ranged_weapon.skills, &self.ranged_mods, affix);
             let skill = match self.skill_weapon.as_ref() {
                 Some(weapon) => replace_weapon_skills(&weapon.skills, &self.skill_mods, affix),
                 None => Vec::new(),
@@ -1953,7 +2018,10 @@ impl<'a> BuildContext<'a> {
         let own_values: Vec<[f64; 4]> = self
             .buffs
             .iter()
-            .map(|buff| limits::CAPPED_SKILL_ATTRS.map(|(key, _)| buff.props.get(key).copied().unwrap_or(0.0)))
+            .map(|buff| {
+                limits::CAPPED_SKILL_ATTRS
+                    .map(|(key, _)| buff.props.get(key).copied().unwrap_or(0.0))
+            })
             .collect();
         let mut namespaces: Vec<&str> = Vec::new();
         for (_, list) in &expressions {
@@ -2093,7 +2161,10 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 条件判定公共表（极性统计与同 id 计数只统计角色槽 + 中枢）。
-    pub(crate) fn condition_tables(&self, condition_values: &HashMap<String, f64>) -> ConditionTables {
+    pub(crate) fn condition_tables(
+        &self,
+        condition_values: &HashMap<String, f64>,
+    ) -> ConditionTables {
         let mut polarity_table: HashMap<String, f64> = HashMap::new();
         let mut id_table: HashMap<i64, f64> = HashMap::new();
         for item in self.char_mods.iter().chain(self.aura_mod.iter()) {
@@ -2298,10 +2369,9 @@ fn derive_peer_settings(
     assist: &AssistSettings,
 ) -> CharSettings {
     let mut peer = settings.clone();
-    let is_melee = tables
-        .weapons
-        .get(&weapon_id)
-        .is_some_and(|source| source.data.texts("类型").first().map(String::as_str) == Some("近战"));
+    let is_melee = tables.weapons.get(&weapon_id).is_some_and(|source| {
+        source.data.texts("类型").first().map(String::as_str) == Some("近战")
+    });
 
     peer.char_level = assist.char_level;
     peer.char_skill_level = assist.char_skill_level;
@@ -2401,19 +2471,37 @@ pub fn assemble_assist_side<'a>(
         AssistSide::Assist1 => TranscendSide::Assist1,
         AssistSide::Assist2 => TranscendSide::Assist2,
     };
-    let carried = crate::carried::carried_buffs_for_side(tables, settings, Some(main_char_id), side_group);
+    let carried =
+        crate::carried::carried_buffs_for_side(tables, settings, Some(main_char_id), side_group);
     // 溯源：载荷声明 `excludesTrace` 时从主控完整 settings 派生；旧载荷已由 TS 合成。
     let derive_trace = settings
         .transcend_effects
         .as_ref()
         .map_or(true, |payload| payload.excludes_trace);
     let trace = if derive_trace {
-        crate::trace_effects::collect_trace_effects(tables, settings, side_group, Some(main_char_id))
+        crate::trace_effects::collect_trace_effects(
+            tables,
+            settings,
+            side_group,
+            Some(main_char_id),
+        )
     } else {
         crate::trace_effects::TraceCollect::default()
     };
-    let buff_levels = crate::buff_level::resolve_side_buff_levels(tables, settings, side_group, Some(main_char_id));
-    let mut peer = BuildContext::new_with_extras(tables, char_id, &peer_settings, carried, trace, Some(buff_levels))?;
+    let buff_levels = crate::buff_level::resolve_side_buff_levels(
+        tables,
+        settings,
+        side_group,
+        Some(main_char_id),
+    );
+    let mut peer = BuildContext::new_with_extras(
+        tables,
+        char_id,
+        &peer_settings,
+        carried,
+        trace,
+        Some(buff_levels),
+    )?;
     peer.restricted_namespaces = true;
     Some(Box::new(peer))
 }
@@ -2793,13 +2881,14 @@ impl<'a> BuildContext<'a> {
         // BUFF 生效状态可能因新 MOD 的 `禁用` 互斥而改变：变化时来源表必须全量重建
         let activation_changed = self.refresh_buff_activation();
         // 增量路径：来源表已是最新，只需把新追加的 MOD 累加进去（全量重建是 O(全部词条)）。
-        let incremental = if !activation_changed && self.memo.source_version == Some(self.memo.version) {
-            let mut table = self.source_table.clone();
-            add_mod_to_source(&mut table, added);
-            Some(table)
-        } else {
-            None
-        };
+        let incremental =
+            if !activation_changed && self.memo.source_version == Some(self.memo.version) {
+                let mut table = self.source_table.clone();
+                add_mod_to_source(&mut table, added);
+                Some(table)
+            } else {
+                None
+            };
         match incremental {
             Some(table) => {
                 self.source_table = table;
@@ -3040,9 +3129,13 @@ fn build_mods(
             return Err(format!("未知 MOD：{id}"));
         };
         let buff_level = effect_level_for_mod(tables, settings, *id, is_aura);
-        result.push(tables.templates.mod_cached(*id, Some(*level), buff_level, || {
-            LeveledMod::from_source(source, Some(*level), buff_level)
-        }));
+        result.push(
+            tables
+                .templates
+                .mod_cached(*id, Some(*level), buff_level, || {
+                    LeveledMod::from_source(source, Some(*level), buff_level)
+                }),
+        );
     }
     Ok(result)
 }
@@ -3091,21 +3184,19 @@ fn build_weapon(
     }
     let source = tables.weapons.get(&weapon_id)?;
     let effect_level = weapon_effect_level(tables, settings, weapon_id, &char.element);
-    Some(tables.templates.weapon_cached(
-        weapon_id,
-        Some(refine),
-        Some(level),
-        effect_level,
-        || {
-            LeveledWeapon::from_source(
-                source,
-                Some(refine),
-                Some(level),
-                effect_level,
-                &crate::const_tables::COMMON_LEVEL_UP,
-            )
-        },
-    ))
+    Some(
+        tables
+            .templates
+            .weapon_cached(weapon_id, Some(refine), Some(level), effect_level, || {
+                LeveledWeapon::from_source(
+                    source,
+                    Some(refine),
+                    Some(level),
+                    effect_level,
+                    &crate::const_tables::COMMON_LEVEL_UP,
+                )
+            }),
+    )
 }
 
 /// 武器特效等级；对应上游 `getWBuffLvFromSetting`（限定元素不符时为 0）。
@@ -3221,7 +3312,10 @@ pub fn run_dynamic_buff(
     bases: std::sync::Arc<HashMap<String, AttrMap>>,
     mod_attrs: std::sync::Arc<HashMap<String, AttrMap>>,
     enemy_level: f64,
-) -> (std::sync::Arc<HashMap<String, AttrMap>>, dynamic::CodeOutcome) {
+) -> (
+    std::sync::Arc<HashMap<String, AttrMap>>,
+    dynamic::CodeOutcome,
+) {
     let mut env = CodeEnv {
         attrs,
         field_attrs,
@@ -3245,4 +3339,3 @@ mod send_tests {
         assert_send_sync::<super::SkillLists>();
     }
 }
-

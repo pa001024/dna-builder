@@ -1117,12 +1117,13 @@ impl<'a> BuildContext<'a> {
             WeaponRef::Ranged => Some(self.ranged_weapon.id),
             WeaponRef::Skill => self.skill_weapon_instance_id(),
             // Selected 不应出现（resolve 已消解）；防御性回退再消解一次。
-            WeaponRef::Selected => self
-                .resolve_weapon_ref(Some(WeaponRef::Selected))
-                .and_then(|resolved| match resolved {
-                    WeaponRef::Selected => None,
-                    concrete => self.weapon_instance_id(concrete),
-                }),
+            WeaponRef::Selected => {
+                self.resolve_weapon_ref(Some(WeaponRef::Selected))
+                    .and_then(|resolved| match resolved {
+                        WeaponRef::Selected => None,
+                        concrete => self.weapon_instance_id(concrete),
+                    })
+            }
             _ => None,
         }
     }
@@ -1260,23 +1261,24 @@ impl<'a> BuildContext<'a> {
         let mut wind_additional_damage = self.total_bonus("风属性追伤", "角色", true);
         let mut light_additional_damage = self.total_bonus("光属性追伤", "角色", true);
         let mut dark_additional_damage = self.total_bonus("暗属性追伤", "角色", true);
-        let mut self_additional_damage =
-            self.total_bonus(SELF_ADDITIONAL_DAMAGE_KEY, "角色", true);
+        let mut self_additional_damage = self.total_bonus(SELF_ADDITIONAL_DAMAGE_KEY, "角色", true);
         let mut weapon_multiplier = self.total_bonus(&prefixed(prefix, "武器倍率"), prefix, true)
             + self.total_bonus("武器倍率", prefix, true)
             + ordinary_bonus("武器倍率");
         // 独立增伤各自成乘区：`<prefix>独立增伤`、`普通<prefix>独立增伤` 与裸 `独立增伤` 各一个因子，
         // 不得把普通前缀加性并进前缀因子（(1+a+b) 会把两个独立乘区折叠成一个）。
-        let prefix_independent =
-            self.total_bonus_mul(&prefixed(prefix, "独立增伤"), prefix, true);
+        let prefix_independent = self.total_bonus_mul(&prefixed(prefix, "独立增伤"), prefix, true);
         let mut independent = (1.0 + prefix_independent)
             * (1.0 + ordinary_mul("独立增伤"))
             * (1.0 + self.total_bonus_mul("独立增伤", prefix, true))
             - 1.0;
 
         // `属性MOD属性` 对追伤七分量的加权（与上游 `getModsBonus` 同口径：只读分量键）
-        let mod_attribute_bonus =
-            self.total_bonus(&prefixed(self.char.element.as_str(), "MOD属性"), "角色", true);
+        let mod_attribute_bonus = self.total_bonus(
+            &prefixed(self.char.element.as_str(), "MOD属性"),
+            "角色",
+            true,
+        );
         if mod_attribute_bonus > 0.0 {
             let series_sum = |attribute: &str| -> f64 {
                 self.char_mods
@@ -1291,8 +1293,7 @@ impl<'a> BuildContext<'a> {
             wind_additional_damage += mod_attribute_bonus * series_sum("风属性追伤");
             light_additional_damage += mod_attribute_bonus * series_sum("光属性追伤");
             dark_additional_damage += mod_attribute_bonus * series_sum("暗属性追伤");
-            self_additional_damage +=
-                mod_attribute_bonus * series_sum(SELF_ADDITIONAL_DAMAGE_KEY);
+            self_additional_damage += mod_attribute_bonus * series_sum(SELF_ADDITIONAL_DAMAGE_KEY);
         }
         // 只读聚合：由七分量求和产生，不参与任何加算
         let additional_damage = fire_additional_damage
@@ -1412,10 +1413,7 @@ impl<'a> BuildContext<'a> {
         panel.insert("歧视", self.total_bonus("歧视", prefix, true));
         panel.insert("秽兽增伤", self.total_bonus("秽兽增伤", prefix, true));
         panel.insert("军团增伤", self.total_bonus("军团增伤", prefix, true));
-        panel.insert(
-            "神弃者增伤",
-            self.total_bonus("神弃者增伤", prefix, true),
-        );
+        panel.insert("神弃者增伤", self.total_bonus("神弃者增伤", prefix, true));
         panel.insert("神使增伤", self.total_bonus("神使增伤", prefix, true));
         panel.insert("华胥增伤", self.total_bonus("华胥增伤", prefix, true));
         panel

@@ -12,9 +12,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use crate::models::{
-    LeveledBuff, LeveledChar, LeveledMod, LeveledMonster, LeveledWeapon,
-};
+use crate::models::{LeveledBuff, LeveledChar, LeveledMod, LeveledMonster, LeveledWeapon};
 
 /// MOD 模板键：`(id, 等级位, 特效等级位)`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
