@@ -54,28 +54,34 @@ describe("转化类词条读取上限前合计（原技能范围）", () => {
             名称: "升华·范围转化",
             描述: "",
             attr: {
-                技能范围: "min(0,1-min(原技能范围,2.8))",
-                独立增伤: "0.04858*max(0,技能范围!-1)",
+                技能范围: "min(0,1-原技能范围)",
+                独立增伤: "0.04858*max(0,原技能范围!-1)",
             },
         })
         const boundaryBuild = createBuild([0.45, 0.45, 0.675, 0.675], [boundary], "雾海安魂")
-        expect(boundaryBuild.calculateAttributes().独立增伤).toBeCloseTo(0.04858 * 1.8, 10)
+        expect(boundaryBuild.calculateAttributes().独立增伤).toBeCloseTo(0.04858 * 3.48, 10)
     })
 
-    it("界限反转耳环·技能范围：溢出转独立增伤并从范围中扣除", () => {
+    it("界限反转耳环·技能范围：转化无上限，溢出全额转独立增伤并扣至 100%", () => {
         const boundary = new LeveledBuff({
             名称: "升华·范围转化",
             描述: "技能范围超过 100% 的部分按 4.858% 转化为独立增伤。",
             attr: {
-                技能范围: "min(0,1-min(原技能范围,2.8))",
-                独立增伤: "0.04858*max(0,技能范围!-1)",
+                技能范围: "min(0,1-原技能范围)",
+                独立增伤: "0.04858*max(0,原技能范围!-1)",
             },
         })
         const build = createBuild([0.45, 0.45, 0.675, 0.675], [boundary])
+        // 未截断合计 4.48：增益与减益同读原技能范围，范围扣至 100%，转化 3.48×4.858%
+        expect(build.calculateAttributes().技能范围).toBeCloseTo(1, 10)
+        expect(build.calculateAttributes().技能范围).toBeCloseTo(1, 10)
         const attrs = build.calculateAttributes()
-        // 上限内增量 1.8（而非未截断的 3.48）：面板保留 2.68，转化 1.8×4.858%
-        expect(attrs.技能范围).toBeCloseTo(2.68, 10)
-        expect(attrs.独立增伤).toBeCloseTo(0.04858 * 1.8, 10)
+        expect(attrs.独立增伤).toBeCloseTo(0.04858 * 3.48, 10)
+        // 低溢出（未截断 2.68）同样全额转化，不再受 280% 转化上限约束
+        const inside = createBuild([0.45], [boundary])
+        const insideAttrs = inside.calculateAttributes()
+        expect(insideAttrs.技能范围).toBeCloseTo(1, 10)
+        expect(insideAttrs.独立增伤).toBeCloseTo(0.04858 * 1.68, 10)
     })
 
     it("现有标识符保持面板语义：纯增益 code 仍读上限内的技能速度", () => {

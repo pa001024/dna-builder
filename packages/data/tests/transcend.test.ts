@@ -1095,8 +1095,8 @@ describe("Plan 4 手写词条", () => {
 
     it("动态属性词条保留表达式，覆盖率不再硬编码", () => {
         const durability = resolveGearEffects([gear({ slotId: 5, affixId: 2004 })], "main")
-        expect(durability.buffs[0].buff.attr?.独立增伤).toBe("0.02373*max(0,技能耐久!-1)")
-        expect(durability.buffs[0].buff.attr?.技能耐久).toBe("min(0,1-min(原技能耐久,4))")
+        expect(durability.buffs[0].buff.attr?.独立增伤).toBe("0.02373*max(0,原技能耐久!-1)")
+        expect(durability.buffs[0].buff.attr?.技能耐久).toBe("min(0,1-原技能耐久)")
 
         const weakness = resolveGearEffects([gear({ slotId: 8, affixId: 2008 })], "main", { charElement: "火" })
         expect(weakness.buffs[0].coverage).toBeUndefined()
@@ -1618,8 +1618,8 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
 
     it("审计表抽查：数值 / 表达式与目标触发", () => {
         expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2004].buffs)).toEqual([
-            { name: "技能耐久", value: "min(0,1-min(原技能耐久,4))" },
-            { name: "独立增伤", value: "0.02373*max(0,技能耐久!-1)" },
+            { name: "技能耐久", value: "min(0,1-原技能耐久)" },
+            { name: "独立增伤", value: "0.02373*max(0,原技能耐久!-1)" },
         ])
         expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2007].buffs)).toEqual([
             { name: "技能无视防御", value: 0.175, scope: { tag: "召唤物" } },
