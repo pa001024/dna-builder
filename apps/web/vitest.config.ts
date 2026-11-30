@@ -15,7 +15,10 @@ export default defineConfig({
     },
     resolve: {
         alias: [
-            // 数据包（packages/data）源码直引：必须排在 "@" 之前，按顺序取首个命中的前缀
+            // 数据包（packages/data）源码直引：必须排在 "@" 之前，按顺序取首个命中的前缀。
+            // 精确匹配 "@/data" 指向 index.ts：Vite 8/rolldown 对目录式解析会按 package.json 的
+            // main 字段（dist/index.js，源码仓不存在）接管，绕过直引源码的意图。
+            { find: /^@\/data$/, replacement: resolve(__dirname, "../../packages/data/index.ts") },
             { find: "@/data", replacement: resolve(__dirname, "../../packages/data") },
             { find: "@", replacement: resolve(__dirname, "src") },
             { find: "dna-api", replacement: resolve(__dirname, "../../packages/dna-api/src/index.ts") },

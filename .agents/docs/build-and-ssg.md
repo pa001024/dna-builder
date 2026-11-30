@@ -93,10 +93,25 @@ vite.config.ts 注入），`injectRegister: false` 且由 `main.ts` 手工注册
 仓库根的 `vercel.json` 固定 monorepo 的构建口径：构建命令 `pnpm --filter dna-builder-web build:vercel`，
 输出目录 `apps/web/dist`，其余路径 rewrite 到 `/index.html`（网页版用的是 history 路由，深链需要回退）。
 
-Vercel Standard 构建机只有 8 GB 内存，而 `build` 脚本的 `--max-old-space-size=8192` 会把 V8 堆顶到
-cgroup 上限、被内核 OOM kill——表现是部署日志里先出现 `STATIC_BUILD_NO_OUT_DIR`，下面才附带
-"Out of Memory" 报告，构建实际在 transform 阶段就死了。`build:vercel` 把堆上限降到 6144 MB，
-给非堆内存和 esbuild/Tailwind 的 native 进程留出余量；调整时不要让堆上限超过机器内存的约 75%。
+Vercel Standard 构建机只有 8 GB 内存。2026-11 迁移到 **Vite 8（rolldown）** 之前，rollup(esbuild)
+管线的 transform 阶段峰值 RSS 约 7.1 GB（6300+ 模块 × JS 端 AST，数据文件还在三个 worker 子构建里
+重复处理），先顶穿 V8 堆、再被内核 OOM kill——表现是部署日志里先出现 `STATIC_BUILD_NO_OUT_DIR`，
+下面才附带 "Out of Memory" 报告，`dist` 根本没生成。rolldown 把模块图挪进 Rust 原生内存后，
+峰值降到约 5 GB（V8 堆实际只用 ~1 GB，堆上限不再是瓶颈）、构建时间从 3m12s 降到 42s。
+`build` 脚本的 `--max-old-space-size` 现在只是保险丝，不是容量规划依据。
+
+两条 rolldown/rollup 的解析差异，改动别名时别退回：
+
+- `@/data` 精确匹配必须指向 `packages/data/index.ts`（`vite.config.ts` 与 `vitest.config.ts` 各有一份）。
+  目录式解析在 rolldown 下会按 package.json 的 `main` 字段（`dist/index.js`，源码仓不构建产物）接管，
+  dev/test 解析失败、build 直接报错。
+- Vite 8 起 `worker.plugins` 是函数形式；用户插件默认不进 worker 子构建——这正是
+  `Calc.worker`/`income.worker`/`build-sandbox.worker` 三份 11 MB 产物内嵌全量游戏数据的原因
+  （改写插件只在主图生效）。这同时是内存放大器与「worker 用打包时旧数据」的正确性隐患，属已知欠账；
+  要修需让 worker 自己走数据包水合（`syncDataPackModuleBindings`），不在本次迁移范围内。
+
+`vite-plugin-chunk-split` 自 2023 年起停更，rolldown 里 function-form `manualChunks` 属于
+deprecated-but-working；后续应迁到 rolldown 原生 `codeSplitting`/`advancedChunks`。
 
 ## 前端构建的数据包改写（动手前必读）
 
