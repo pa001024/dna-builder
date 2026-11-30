@@ -5811,6 +5811,8 @@
         "numberFormatAuto": "跟随语言",
         "numberFormatCommas": "千分位",
         "numberFormatKmb": "K/M/B",
+        "numberFormatMyriad": "万/亿/兆/京/垓",
+        "numberFormatScience": "科学计数法",
         "numberFormatTip": "影响怪物血量、伤害榜等大数字的展示",
         "numberFormatWan": "万/亿/万亿",
         "officialSource": "官方源",

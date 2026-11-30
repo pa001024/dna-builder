@@ -5761,6 +5761,8 @@
         "numberFormatAuto": "言語に従う",
         "numberFormatCommas": "桁区切り",
         "numberFormatKmb": "K/M/B",
+        "numberFormatMyriad": "万/亿/兆/京/垓",
+        "numberFormatScience": "科学的記数法",
         "numberFormatTip": "モンスターHPやダメージランキングなど大きな数字の表示に影響します",
         "numberFormatWan": "万/亿/万亿",
         "officialSource": "公式ソース",

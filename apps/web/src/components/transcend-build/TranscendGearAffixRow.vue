@@ -144,7 +144,7 @@ const textStyle = computed(() => ({
             <div v-if="detailRows.length" class="mt-0.5 flex flex-col gap-y-0.5 text-[0.625rem] leading-tight" data-affix-detail-row>
                 <div v-for="view in detailRowViews" :key="view.row.key" class="flex items-baseline gap-1 whitespace-nowrap" :data-affix-detail-key="view.row.key">
                     <span class="shrink-0 text-base-content/45" :data-affix-detail-name="view.row.name">{{ view.row.name }}</span>
-                    <span class="flex min-w-0 flex-1 flex-col items-end text-right">
+                    <span class="flex min-w-0 flex-col">
                         <span v-if="view.row.value" class="font-orbitron font-semibold whitespace-nowrap" :class="isGoldValue ? 'text-affix-highlight' : 'text-base-content'" :data-affix-detail-value="view.row.value">{{ view.row.value }}</span>
                         <span v-if="view.row.expression" class="whitespace-normal break-all text-[0.5625rem] leading-snug text-base-content/40" :data-affix-detail-expression="view.row.expression">{{ view.row.expression }}</span>
                     </span>

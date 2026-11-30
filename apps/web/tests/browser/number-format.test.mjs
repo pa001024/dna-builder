@@ -3,10 +3,10 @@
  * 运行: pnpm test:browser -- --filter 大数字
  *
  * 覆盖三条链路：
- * 1. 设置页能渲染「大数字格式」区块，下拉四个选项齐全；
+ * 1. 设置页能渲染「大数字格式」区块，下拉六个选项齐全；
  * 2. 直接写 localStorage 键后，useLocalStorage 的另一实例（number-format.ts 的共享 ref）同页同步 ——
  *    这是整个 reactivity 设计的基石假设；
- * 3. 切换选项后设置页实时预览按新风格刷新（auto/kmb/wan/commas 四种输出可分辨）。
+ * 3. 切换选项后设置页实时预览按新风格刷新（万进兆与组合单位万亿在万亿级样例下可区分）。
  */
 export default ({ test, expectVisible, expectNoConsoleErrors, snapshot }) => {
     const ORIGINAL_KEY = "setting_number_format"
@@ -43,7 +43,7 @@ export default ({ test, expectVisible, expectNoConsoleErrors, snapshot }) => {
         }, ORIGINAL_KEY)
         await ctx.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
         const tipAuto = await readTip(ctx)
-        if (!tipAuto.includes("1.235E") && !tipAuto.includes("123.457M")) {
+        if (!tipAuto.includes("12345.679E") && !tipAuto.includes("1234.568B")) {
             throw new Error(`auto 预览异常（实际: ${JSON.stringify(tipAuto)}）`)
         }
     })
@@ -52,7 +52,7 @@ export default ({ test, expectVisible, expectNoConsoleErrors, snapshot }) => {
         await selectStyle(ctx, "commas")
         await ctx.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
         const tip = await readTip(ctx)
-        if (!tip.includes("123,456,789")) throw new Error(`commas 预览异常（实际: ${JSON.stringify(tip)}）`)
+        if (!tip.includes("1,234,567,890,123")) throw new Error(`commas 预览异常（实际: ${JSON.stringify(tip)}）`)
         await expectNoConsoleErrors(ctx)
     })
 
@@ -60,15 +60,29 @@ export default ({ test, expectVisible, expectNoConsoleErrors, snapshot }) => {
         await selectStyle(ctx, "wan")
         await ctx.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
         const tip = await readTip(ctx)
-        if (!/1\.235(亿|億)/.test(tip)) throw new Error(`wan 预览异常（实际: ${JSON.stringify(tip)}）`)
+        if (!/1\.235(万亿|萬億)/.test(tip)) throw new Error(`wan 预览异常（实际: ${JSON.stringify(tip)}）`)
         await snapshot(ctx, "setting-number-format")
+    })
+
+    test("大数字格式: 切换为万进单字后预览刷新", async ctx => {
+        await selectStyle(ctx, "myriad")
+        await ctx.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        const tip = await readTip(ctx)
+        if (!tip.includes("1.235兆")) throw new Error(`myriad 预览异常（实际: ${JSON.stringify(tip)}）`)
+    })
+
+    test("大数字格式: 切换为科学计数法后预览刷新", async ctx => {
+        await selectStyle(ctx, "science")
+        await ctx.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+        const tip = await readTip(ctx)
+        if (!tip.includes("1.235×10¹²")) throw new Error(`science 预览异常（实际: ${JSON.stringify(tip)}）`)
     })
 
     test("大数字格式: 切换为 K/M/B 后预览刷新", async ctx => {
         await selectStyle(ctx, "kmb")
         await ctx.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
         const tip = await readTip(ctx)
-        if (!tip.includes("123.457M")) throw new Error(`kmb 预览异常（实际: ${JSON.stringify(tip)}）`)
+        if (!tip.includes("1.235T")) throw new Error(`kmb 预览异常（实际: ${JSON.stringify(tip)}）`)
     })
 
     test("大数字格式: 还原为 auto（不留脏数据）", async ctx => {
@@ -78,7 +92,7 @@ export default ({ test, expectVisible, expectNoConsoleErrors, snapshot }) => {
         }, ORIGINAL_KEY)
         await ctx.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
         const tip = await readTip(ctx)
-        if (!tip.includes("1.235E") && !tip.includes("123.457M")) {
+        if (!tip.includes("12345.679E") && !tip.includes("1234.568B")) {
             throw new Error(`还原 auto 后预览异常（实际: ${JSON.stringify(tip)}）`)
         }
     })
@@ -102,7 +116,7 @@ export default ({ test, expectVisible, expectNoConsoleErrors, snapshot }) => {
      * reka-ui Select 打开后所有 option 都在 DOM 里，但排在前面的可能滚出可视区点不中，
      * 这里直接在 DOM 里按文本定位后用真实鼠标点击中心坐标。
      * @param ctx 测试上下文
-     * @param style 目标风格值（auto/kmb/wan/commas）
+     * @param style 目标风格值（auto/kmb/wan/myriad/science/commas）
      */
     async function selectStyle(ctx, style) {
         const { page } = ctx
@@ -127,6 +141,8 @@ export default ({ test, expectVisible, expectNoConsoleErrors, snapshot }) => {
             auto: ["跟随语言", "跟隨語言", "Follow language"],
             kmb: ["K/M/B"],
             wan: ["万/亿/万亿", "萬/億/萬億"],
+            myriad: ["万/亿/兆/京/垓", "萬/億/兆/京/垓"],
+            science: ["科学计数法", "科學計數法", "Scientific notation"],
             commas: ["千分位", "Thousands separator"],
         }[style]
         const point = await page.evaluate(candidates => {

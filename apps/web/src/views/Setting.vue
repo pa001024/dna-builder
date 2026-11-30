@@ -352,8 +352,8 @@ function onMemCleanToggle(event: Event) {
     setting.setMemCleanEnabled((event.target as HTMLInputElement).checked)
 }
 
-/** 大数字格式设置的实时预览：依赖收集经 formatBigNumber 落到 setting.numberFormat，切换选项即刷新 */
-const numberFormatPreview = computed(() => formatBigNumber(123456789))
+/** 大数字格式设置的实时预览：取万亿级数值以区分组合单位（万亿）与万进单字（兆）；切换选项即刷新 */
+const numberFormatPreview = computed(() => formatBigNumber(1_234_567_890_123))
 
 /** 把字节数格式化为易读的内存占用文本（自动选 MB/GB）。 */
 function formatMemUsage(bytes: number): string {

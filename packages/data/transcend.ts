@@ -939,6 +939,22 @@ function buffMaxStacksPerSource(buff: Buff): number {
     return buff.条件?.每源上限 ?? 1
 }
 
+/** 唯一装目录引用的专属词条 id 缓存（数据包换入会替换数组，按引用校验后重建） */
+let uniqueEquipAffixIdCache: { source: unknown; ids: Set<number> } | null = null
+
+/**
+ * 判断词条是否为暗金专属词条（唯一装目录引用）。
+ * 宝石词条同为 Plan 4 但不在目录：复数镶嵌照常叠加，不参与同侧专属去重。
+ * @param affixId 词条 id
+ * @returns 是专属词条为 true
+ */
+export function isUniqueEquipAffix(affixId: number): boolean {
+    if (!uniqueEquipAffixIdCache || uniqueEquipAffixIdCache.source !== uniqueEquips) {
+        uniqueEquipAffixIdCache = { source: uniqueEquips, ids: new Set(uniqueEquips.map(equip => equip.affixId)) }
+    }
+    return uniqueEquipAffixIdCache.ids.has(Math.round(affixId))
+}
+
 /**
  * 解析一组装备词条：固定属性（含技能等级三键）、手写被动（Plan 4）。
  * 技能等级统一归一化为 `E/Q/P技能等级`，与普通属性共用同一条映射 / 抑制管线。
@@ -1076,6 +1092,9 @@ export function resolveGearEffects(
     }
     // 手写 / 残缺配置的守卫：缺数组、null 条目、非数字槽位/词条都跳过而不是抛错
     const list = Array.isArray(entries) ? entries : []
+    // 暗金专属词条同侧只生效一次：唯一装目录引用的词条跨装备位的重复副本不再计数（首个副本生效）；
+    // 宝石词条（同为 Plan 4、可复数镶嵌）与跨构筑位 / 跨角色不受影响（每次调用只解析本侧，天然各自一份）
+    const appliedUniqueAffixes = new Set<number>()
     for (const entry of list) {
         if (!entry || typeof entry !== "object") continue
         const slotId = Math.round(Number(entry.slotId))
@@ -1106,6 +1125,13 @@ export function resolveGearEffects(
         if (affix.charIds?.length && options.charId !== undefined && !affix.charIds.includes(options.charId)) {
             result.warnings.push(`词条 ${affixId} 仅适用于角色 ${affix.charIds.join("、")}，当前角色 ${options.charId} 已忽略`)
             continue
+        }
+        // 同侧重复专属词条整体跳过（技能等级 / 手写 BUFF / 技能替换 / 建模明细均不重复计入）；
+        // 专属口径 = 唯一装目录引用（宝石词条同为 Plan 4 但不在目录，复数镶嵌照常叠加）；
+        // 只有真正计数的副本占据名额：被 charIds 过滤掉的副本不阻挡后续副本
+        if (affix.plan === 4 && isUniqueEquipAffix(affixId)) {
+            if (appliedUniqueAffixes.has(affixId)) continue
+            appliedUniqueAffixes.add(affixId)
         }
 
         const special = affix.plan === 4 ? UNIQUE_AFFIX_MAP[affixId] : undefined

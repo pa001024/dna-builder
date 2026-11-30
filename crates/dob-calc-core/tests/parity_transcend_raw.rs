@@ -171,6 +171,71 @@ fn raw_transcend_settings_match_ts() {
     }
 }
 
+/// 按「升华·激昂号令」BUFF 的来源侧统计载荷内份数（ownerSide 缺省 = 本地）。
+fn count_2015_by_owner(set: &TranscendEffectSet) -> BTreeMap<String, usize> {
+    let mut counts: BTreeMap<String, usize> = BTreeMap::new();
+    for buff in &set.buffs {
+        if buff.data.text("名称") != "升华·激昂号令" {
+            continue;
+        }
+        let owner = buff
+            .data
+            .obj("source")
+            .text("ownerSide")
+            .to_string();
+        *counts.entry(owner).or_insert(0) += 1;
+    }
+    counts
+}
+
+#[test]
+fn duplicate_unique_affix_applies_once_per_side_but_stacks_across_sides() {
+    let tables = tables();
+    let fixture = common::load_fixture("transcend_raw_case");
+    let cases = fixture["cases"].as_array().expect("cases");
+    let base = cases
+        .iter()
+        .find(|case| case["name"].as_str() == Some("unique-2015-队友昂扬"))
+        .expect("缺少 2015 用例");
+    let char_id = base["charId"].as_i64().expect("charId");
+    let amulet_row = serde_json::json!([9, 1, 8, 210003, null, null, null, null, null, 2015]);
+
+    // 同侧两件同暗金（协战一 9 / 10 号位各一件 210003）：受益侧只收到协战一一股
+    // gearVariants 行布局：["A", mainGear, assist1Gear, assist2Gear]
+    let mut slot10 = amulet_row.clone();
+    slot10[0] = serde_json::json!(10);
+    let mut slot13 = amulet_row.clone();
+    slot13[0] = serde_json::json!(13);
+    let mut same_side = base["settings"].clone();
+    same_side["transcend"]["gearVariants"][0] = serde_json::json!(["A", [], [amulet_row, slot10], []]);
+    let settings = CharSettings::from_json(&same_side);
+    let payload = dob_calc_core::transcend_resolve::derive_payload(&tables, char_id, &settings)
+        .expect("应派生出载荷");
+    assert_eq!(
+        count_2015_by_owner(&payload.main),
+        BTreeMap::from([("assist1".to_string(), 1)]),
+        "同侧重复专属词条只生效一次"
+    );
+    assert_eq!(
+        count_2015_by_owner(payload.assist1.as_ref().expect("assist1 载荷")),
+        BTreeMap::new(),
+        "other 队友 BUFF 不注入装备者自身"
+    );
+
+    // 不同来源（协战一 + 协战二）各一件同暗金：受益侧两股叠加
+    let mut cross_side = base["settings"].clone();
+    cross_side["team2"] = serde_json::json!(1501);
+    cross_side["transcend"]["gearVariants"][0] = serde_json::json!(["A", [], [amulet_row], [slot13]]);
+    let settings = CharSettings::from_json(&cross_side);
+    let payload = dob_calc_core::transcend_resolve::derive_payload(&tables, char_id, &settings)
+        .expect("应派生出载荷");
+    assert_eq!(
+        count_2015_by_owner(&payload.main),
+        BTreeMap::from([("assist1".to_string(), 1), ("assist2".to_string(), 1)]),
+        "不同来源的同一专属词条在受益侧保留叠加"
+    );
+}
+
 #[test]
 fn raw_transcend_calc_session_matches_ts() {
     let tables = tables();

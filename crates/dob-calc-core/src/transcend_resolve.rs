@@ -1662,6 +1662,14 @@ fn resolve_gear_effects(
 ) -> SideEffects {
     let mut output = SideEffects::default();
     let mut seen: HashSet<String> = HashSet::new();
+    // 暗金专属词条同侧只生效一次：唯一装目录引用的词条跨装备位的重复副本不再计数（首个副本生效）；
+    // 宝石词条（同为 Plan 4、可复数镶嵌）与跨构筑位 / 跨角色不受影响（每次调用只解析本侧，天然各自一份）
+    let unique_affix_ids: HashSet<i64> = data
+        .unique_equips
+        .iter()
+        .filter_map(|equip| equip.id("affixId"))
+        .collect();
+    let mut applied_unique_affixes: HashSet<i64> = HashSet::new();
     let mut pending_replacements: Vec<(usize, i64, i64, Value)> = Vec::new();
     for entry in entries {
         if group_of_slot(entry.slot_id) != Some(side) {
@@ -1687,6 +1695,12 @@ fn resolve_gear_effects(
             continue;
         }
         let plan = affix.num("plan").unwrap_or(1.0);
+        // 同侧重复专属词条整体跳过（技能等级 / 手写 BUFF / 技能替换均不重复计入）；
+        // 专属口径 = 唯一装目录引用（宝石词条同为 Plan 4 但不在目录，复数镶嵌照常叠加）；
+        // 只有真正计数的副本占据名额：被 charIds 过滤掉的副本不阻挡后续副本
+        if plan == 4.0 && unique_affix_ids.contains(&entry.affix_id) && !applied_unique_affixes.insert(entry.affix_id) {
+            continue;
+        }
         let special = (plan == 4.0)
             .then(|| unique_mapping(data, entry.affix_id))
             .flatten();

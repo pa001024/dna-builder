@@ -5762,6 +5762,8 @@
         "numberFormatAuto": "언어 따르기",
         "numberFormatCommas": "천 단위 구분",
         "numberFormatKmb": "K/M/B",
+        "numberFormatMyriad": "万/亿/兆/京/垓",
+        "numberFormatScience": "과학적 표기법",
         "numberFormatTip": "몬스터 체력, 데미지 랭킹 등 큰 숫자 표시에 영향을 줍니다",
         "numberFormatWan": "万/亿/万亿",
         "officialSource": "공식 소스",

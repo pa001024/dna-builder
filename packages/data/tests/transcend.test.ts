@@ -1452,13 +1452,12 @@ describe("BUFF 来源标识（名称不含 id）", () => {
         const result = resolveGearEffects([gear({ slotId: 7, affixId: 2007 })], "main", { charElement: "水" })
         expect(result.buffs[0].buff.名称).toBe("升华·召唤破防")
         expect(result.buffs[0].buff.source).toMatchObject({ kind: "gear", id: 2007, slotId: 7 })
-        // 同一个词条放进两个同槽型装备位（不同装备位）：名称相同，key / slotId 不同
+        // 同词条进两个装备位：同侧只生效一次（首个副本），不再产出第二份
         const two = resolveGearEffects([gear({ slotId: 7, affixId: 2007 }), gear({ slotId: 8, affixId: 2007 })], "main", {
             charElement: "水",
         })
-        expect(two.buffs.map(item => item.buff.名称)).toEqual(["升华·召唤破防", "升华·召唤破防"])
-        expect(two.buffs.map(item => item.buff.source?.slotId)).toEqual([7, 8])
-        expect(new Set(two.buffs.map(item => item.key)).size).toBe(2)
+        expect(two.buffs.map(item => item.buff.名称)).toEqual(["升华·召唤破防"])
+        expect(two.buffs[0].buff.source?.slotId).toBe(7)
     })
 
     it("TRANSEND_BUFFS 旧拼写作为别名仍可用", () => {
@@ -1792,5 +1791,72 @@ describe("U136 同 id 随机 + 淬炼双行", () => {
         )
         expect(result.entries.map(item => item.slotId)).toEqual([3, 5])
         expect(result.entries).toHaveLength(2)
+    })
+})
+
+describe("专属词条同侧只生效一次（暗金唯一装）", () => {
+    it("同侧同 affixId 手写 BUFF / 技能等级只计首个副本（第二枚同暗金不叠加）", () => {
+        const two = resolveGearEffects([gear({ slotId: 7, affixId: 310202 }), gear({ slotId: 8, affixId: 310202 })], "main", {
+            charId: 3102,
+        })
+        const one = resolveGearEffects([gear({ slotId: 7, affixId: 310202 })], "main", { charId: 3102 })
+        expect(two.entries).toHaveLength(1)
+        expect(two.entries[0].slotId).toBe(7)
+        expect(two.attrs.P技能等级).toBe(one.attrs.P技能等级)
+        expect(two.buffs.map(buff => buff.key)).toEqual(one.buffs.map(buff => buff.key))
+        expect(two.buffs.map(buff => buff.buff.source?.slotId)).toEqual(one.buffs.map(buff => buff.buff.source?.slotId))
+    })
+
+    it("宝石词条（Plan 4 但非唯一装目录）不参与专属去重：同 id 跨装备位 / 孔位照常叠加", () => {
+        // 3101 火属性攻击是宝石词条：同名宝石多件装备 / 多孔镶嵌各自计数
+        const two = resolveGearEffects([gear({ slotId: 3, affixId: 3101 }), gear({ slotId: 4, affixId: 3101 })], "main", {
+            charElement: "火",
+        })
+        const one = resolveGearEffects([gear({ slotId: 3, affixId: 3101 })], "main", { charElement: "火" })
+        expect(two.entries).toHaveLength(2)
+        expect(two.attrs.火属性攻击).toBeCloseTo(2 * one.attrs.火属性攻击, 12)
+    })
+
+    it("不同 affixId 的专属词条互不占名额", () => {
+        const result = resolveGearEffects([gear({ slotId: 7, affixId: 2007 }), gear({ slotId: 8, affixId: 2009 })], "main", {
+            charElement: "水",
+        })
+        expect(result.entries).toHaveLength(2)
+    })
+
+    it("跨构筑位各自计一份：不同来源的同一词条在受益侧叠加，同侧重复仍只出一股", () => {
+        const settings = createDefaultTranscendSettings()
+        settings.enabled = true
+        // 2015 激昂号令（队友 other）：主控一件 + 协战一两件同暗金
+        settings.mainGear = [gear({ slotId: 8, affixId: 2015 })]
+        settings.assist1Gear = [gear({ slotId: 9, affixId: 2015 }), gear({ slotId: 10, affixId: 2015 })]
+        const teamSides = [
+            { side: "main" as const, charId: 3102, charElement: "光", active: true },
+            { side: "assist1" as const, charId: 1501, charElement: "光", active: true },
+            { side: "assist2" as const, charId: 1504, charElement: "光", active: true },
+        ]
+        const assist2 = collectTranscendEffects(settings, "assist2", { charId: 1504, charElement: "光", teamSides })
+        const buffs = assist2.buffs.filter(buff => buff.名称 === "升华·激昂号令")
+        // 受益侧收到主控 1 份 + 协战一 1 份（协战一的第二件同暗金不再产出）：不同来源保留叠加
+        expect(buffs).toHaveLength(2)
+        expect(buffs.map(buff => buff.source?.ownerSide).sort()).toEqual(["assist1", "main"])
+    })
+
+    it("收益快照 suppress 不改变名额归属：抑制首个副本后第二副本仍不生效", () => {
+        const entries = [gear({ slotId: 7, affixId: 310202 }), gear({ slotId: 8, affixId: 310202 })]
+        const suppressed = resolveGearEffects(entries, "main", {
+            charId: 3102,
+            suppress: { affixId: 310202, attrs: ["P技能等级"] },
+        })
+        expect(suppressed.entries).toHaveLength(1)
+        expect(suppressed.attrs.P技能等级).toBeUndefined()
+    })
+
+    it("被 charIds 过滤的副本不占名额（首个计入副本生效）", () => {
+        // charIds 过滤按词条判定，同 affixId 的副本同进同退；这里验证副本顺序不影响结果
+        const wrongChar = resolveGearEffects([gear({ slotId: 7, affixId: 310202 }), gear({ slotId: 8, affixId: 310202 })], "main", {
+            charId: 1801,
+        })
+        expect(wrongChar.entries).toHaveLength(0)
     })
 })

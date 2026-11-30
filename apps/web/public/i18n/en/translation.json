@@ -5783,6 +5783,8 @@
         "numberFormatAuto": "Follow language",
         "numberFormatCommas": "Thousands separator",
         "numberFormatKmb": "K/M/B",
+        "numberFormatMyriad": "万/亿/兆/京/垓",
+        "numberFormatScience": "Scientific notation",
         "numberFormatTip": "Affects display of large numbers such as monster HP and damage rankings",
         "numberFormatWan": "万/亿/万亿",
         "officialSource": "Official source",

@@ -5801,6 +5801,8 @@
         "numberFormatAuto": "Selon la langue",
         "numberFormatCommas": "Séparateur de milliers",
         "numberFormatKmb": "K/M/B",
+        "numberFormatMyriad": "万/亿/兆/京/垓",
+        "numberFormatScience": "Notation scientifique",
         "numberFormatTip": "Affecte l'affichage des grands nombres comme les PV des monstres et les dégâts",
         "numberFormatWan": "万/亿/万亿",
         "officialSource": "Source officielle",
