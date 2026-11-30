@@ -49,7 +49,7 @@ const titlePreview = computed(() => {
                     <img src="/imgs/webp/T_Icon_Random_Title.webp" alt="title-icon" class="h-full w-full object-cover" />
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Title File
                     </p>
@@ -60,7 +60,7 @@ const titlePreview = computed(() => {
                         <CopyID :id="title.id" />
                     </div>
                     <span
-                        class="mt-2 inline-flex rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] tracking-wide text-base-content/55"
+                        class="mt-2 inline-flex rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] tracking-wide text-base-content/55"
                     >
                         {{ titleTypeLabel }}
                     </span>

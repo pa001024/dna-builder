@@ -143,13 +143,13 @@ onMounted(async () => {
                     class="min-w-0 flex-1 flex items-center gap-1.5"
                     :title="t('script-runtime-floating.runningTitle', { count: runningScriptCountText, scripts: runningScriptListText })"
                 >
-                    <span class="shrink-0 text-[0.6875em] font-semibold tracking-[0.04em] opacity-85 font-orbitron">
+                    <span class="shrink-0 text-[0.6875rem] font-semibold tracking-[0.04em] opacity-85 font-orbitron">
                         {{ t("script-runtime-floating.runningLabel", { count: runningScriptCountText }) }}
                     </span>
                     <span class="min-w-0 flex-1 truncate text-sm font-medium tracking-[0.01em]">
                         {{ runningScriptListText }}
                     </span>
-                    <span class="shrink-0 text-[0.6875em] opacity-80 font-orbitron">
+                    <span class="shrink-0 text-[0.6875rem] opacity-80 font-orbitron">
                         {{ floatingRuntimeDuration }}
                     </span>
                 </div>

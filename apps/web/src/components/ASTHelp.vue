@@ -557,7 +557,7 @@ const badgeColors: Record<string, string> = {
                 <Icon icon="ri:function-line" class="h-5 w-5" />
             </div>
             <div class="min-w-0">
-                <p class="text-[0.625em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">AST</p>
+                <p class="text-[0.625rem] font-semibold tracking-[0.3em] text-base-content/55 uppercase">AST</p>
                 <h3 class="text-base font-bold leading-tight text-base-content">{{ t("ast-help.title") }}</h3>
                 <p class="truncate text-xs text-base-content/50">
                     {{ t("ast-help.syntaxDesc") }}
@@ -634,7 +634,7 @@ const badgeColors: Record<string, string> = {
                         <span class="ml-auto truncate text-xs text-base-content/45">{{ attrContextHint }}</span>
                     </div>
                     <div v-for="group in attributeGroups" :key="group.key" class="mt-2.5">
-                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ group.title }}</div>
+                        <div class="mb-1 text-[0.6875rem] tracking-wide text-base-content/55">{{ group.title }}</div>
                         <div class="flex flex-wrap gap-1.5">
                             <button
                                 v-for="item in group.items"
@@ -648,7 +648,7 @@ const badgeColors: Record<string, string> = {
                         </div>
                     </div>
                     <div class="mt-2.5">
-                        <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">
+                        <div class="mb-1 text-[0.6875rem] tracking-wide text-base-content/55">
                             {{ t("ast-help.readonly_aggregate_title") }}
                         </div>
                         <div class="flex flex-wrap gap-1.5">
@@ -660,7 +660,7 @@ const badgeColors: Record<string, string> = {
                                 {{ item.name }} · {{ item.note }}
                             </span>
                         </div>
-                        <p class="mt-1 text-[0.6875em] text-base-content/45">{{ t("ast-help.readonly_aggregate_hint") }}</p>
+                        <p class="mt-1 text-[0.6875rem] text-base-content/45">{{ t("ast-help.readonly_aggregate_hint") }}</p>
                     </div>
                 </section>
 

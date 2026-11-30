@@ -92,7 +92,7 @@ const forgeReward = computed(() => getRewardDetails(props.forge.ForgeLevelReward
                             <CopyID :id="row.detail.id" />
                         </div>
                         <div class="mt-2">
-                            <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/45">{{ t("db-forge-detail.quest_rewards") }}</div>
+                            <div class="mb-1 text-[0.6875rem] tracking-wide text-base-content/45">{{ t("db-forge-detail.quest_rewards") }}</div>
                             <RewardItem v-if="row.detail.reward" :reward="row.detail.reward" />
                             <div v-else class="text-sm text-base-content/60">{{ t("db-forge-detail.no_quest_rewards") }}</div>
                         </div>

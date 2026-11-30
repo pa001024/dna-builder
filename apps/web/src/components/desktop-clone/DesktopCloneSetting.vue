@@ -202,10 +202,10 @@ onBeforeUnmount(() => {
                     <span class="text-base-content/70">{{ item.label }}</span>
                     <span v-if="item.detail" class="truncate text-base-content/40">{{ item.detail }}</span>
                 </div>
-                <p v-if="capability && !capability.supported && capability.reason" class="text-[0.6875em] text-warning">
+                <p v-if="capability && !capability.supported && capability.reason" class="text-[0.6875rem] text-warning">
                     {{ capability.reason }}
                 </p>
-                <p class="text-[0.6875em] leading-snug text-base-content/45">{{ t("desktop_clone.settings.requirements") }}</p>
+                <p class="text-[0.6875rem] leading-snug text-base-content/45">{{ t("desktop_clone.settings.requirements") }}</p>
             </div>
         </div>
 
@@ -230,7 +230,7 @@ onBeforeUnmount(() => {
             <label class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="text-sm">
                     {{ t("desktop_clone.options.scaling") }}
-                    <span class="block text-[0.6875em] text-base-content/45">{{ t("desktop_clone.options.scaling_desc") }}</span>
+                    <span class="block text-[0.6875rem] text-base-content/45">{{ t("desktop_clone.options.scaling_desc") }}</span>
                 </span>
                 <input
                     type="checkbox"
@@ -244,7 +244,7 @@ onBeforeUnmount(() => {
             <label class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="text-sm">
                     {{ t("desktop_clone.options.aspect_lock") }}
-                    <span class="block text-[0.6875em] text-base-content/45">{{ t("desktop_clone.options.aspect_lock_desc") }}</span>
+                    <span class="block text-[0.6875rem] text-base-content/45">{{ t("desktop_clone.options.aspect_lock_desc") }}</span>
                 </span>
                 <input
                     type="checkbox"
@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="text-sm">
                     {{ t("desktop_clone.options.mouse_mode") }}
-                    <span class="block text-[0.6875em] text-base-content/45">{{ t("desktop_clone.options.mouse_mode_desc") }}</span>
+                    <span class="block text-[0.6875rem] text-base-content/45">{{ t("desktop_clone.options.mouse_mode_desc") }}</span>
                 </span>
                 <input
                     type="checkbox"
@@ -305,7 +305,7 @@ onBeforeUnmount(() => {
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="text-sm">
                     {{ t("desktop_clone.options.keyboard_hook") }}
-                    <span class="block text-[0.6875em] text-base-content/45">{{ t("desktop_clone.options.keyboard_hook_desc") }}</span>
+                    <span class="block text-[0.6875rem] text-base-content/45">{{ t("desktop_clone.options.keyboard_hook_desc") }}</span>
                 </span>
                 <input
                     type="checkbox"
@@ -319,7 +319,7 @@ onBeforeUnmount(() => {
             <label class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="text-sm">
                     {{ t("desktop_clone.options.mute") }}
-                    <span class="block text-[0.6875em] text-base-content/45">{{ t("desktop_clone.options.mute_desc") }}</span>
+                    <span class="block text-[0.6875rem] text-base-content/45">{{ t("desktop_clone.options.mute_desc") }}</span>
                 </span>
                 <input
                     type="checkbox"
@@ -330,8 +330,8 @@ onBeforeUnmount(() => {
                 />
             </label>
 
-            <p class="text-[0.6875em] leading-snug text-base-content/45">{{ t("desktop_clone.settings.reconnect_hint") }}</p>
-            <p class="text-[0.6875em] leading-snug text-base-content/45">{{ t("desktop_clone.settings.close_hint") }}</p>
+            <p class="text-[0.6875rem] leading-snug text-base-content/45">{{ t("desktop_clone.settings.reconnect_hint") }}</p>
+            <p class="text-[0.6875rem] leading-snug text-base-content/45">{{ t("desktop_clone.settings.close_hint") }}</p>
         </div>
 
         <div
@@ -341,7 +341,7 @@ onBeforeUnmount(() => {
         >
             <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-medium text-base-content/55">{{ t("desktop_clone.settings.programs") }}</span>
-                <span class="text-[0.6875em] text-base-content/40">{{ t("desktop_clone.settings.programs_count", { total: options.programs.length }) }}</span>
+                <span class="text-[0.6875rem] text-base-content/40">{{ t("desktop_clone.settings.programs_count", { total: options.programs.length }) }}</span>
             </div>
             <p v-if="!options.programs.length" class="text-xs text-base-content/45">{{ t("desktop_clone.settings.programs_empty") }}</p>
             <div
@@ -351,11 +351,11 @@ onBeforeUnmount(() => {
             >
                 <div class="flex items-center gap-2">
                     <span class="truncate text-sm">{{ program.name }}</span>
-                    <span v-if="program.elevated" class="shrink-0 rounded-xs border border-warning/40 px-1 text-[0.625em] text-warning">
+                    <span v-if="program.elevated" class="shrink-0 rounded-xs border border-warning/40 px-1 text-[0.625rem] text-warning">
                         {{ t("desktop_clone.settings.elevated_option") }}
                     </span>
                 </div>
-                <span class="truncate text-[0.6875em] text-base-content/40" :title="program.path">{{ program.path }}</span>
+                <span class="truncate text-[0.6875rem] text-base-content/40" :title="program.path">{{ program.path }}</span>
             </div>
         </div>
 
@@ -375,10 +375,10 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
             </div>
-            <p class="text-[0.6875em] leading-snug text-base-content/45">{{ t("desktop_clone.settings.diagnostics_desc") }}</p>
+            <p class="text-[0.6875rem] leading-snug text-base-content/45">{{ t("desktop_clone.settings.diagnostics_desc") }}</p>
             <pre
                 v-if="diagnostic"
-                class="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-xs bg-base-content/5 p-2 text-[0.6875em] leading-relaxed"
+                class="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-xs bg-base-content/5 p-2 text-[0.6875rem] leading-relaxed"
                 >{{ diagnostic }}</pre
             >
         </div>

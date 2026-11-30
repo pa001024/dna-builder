@@ -257,7 +257,7 @@ watch(treeId, id => {
                     />
                 </template>
             </div>
-            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.625em] leading-relaxed text-base-content/40">
+            <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.625rem] leading-relaxed text-base-content/40">
                 <span v-if="currentTree?.locked" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-warning">
                     {{ t("db-transcendence.talent.stage_locked") }}
                 </span>
@@ -289,12 +289,12 @@ watch(treeId, id => {
                         />
 
                         <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
-                            <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                            <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                                 {{ t("common.total_count") }}
                                 <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredTalents.length }}</b>
                                 {{ t("db-transcendence.talent.node_count") }}
                             </p>
-                            <p v-if="!selectedTalent" class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.talent.select_hint") }}</p>
+                            <p v-if="!selectedTalent" class="text-[0.6875rem] text-base-content/40">{{ t("db-transcendence.talent.select_hint") }}</p>
                         </div>
                     </div>
                 </template>
@@ -317,7 +317,7 @@ watch(treeId, id => {
                 {{ t("db-transcendence.talent.curve_missing") }}
             </div>
             <template v-else>
-                <div class="flex flex-none items-center gap-2 border-b border-base-content/15 px-4 py-2 text-[0.6875em] text-base-content/45">
+                <div class="flex flex-none items-center gap-2 border-b border-base-content/15 px-4 py-2 text-[0.6875rem] text-base-content/45">
                     <span class="w-16 shrink-0">{{ t("common.level") }}</span>
                     <span class="w-32 shrink-0">{{ t("db-transcendence.talent.curve_exp") }}</span>
                     <span class="min-w-0 flex-1">{{ t("db-transcendence.talent.curve_reward") }}</span>
@@ -339,20 +339,20 @@ watch(treeId, id => {
                         <span class="w-16 shrink-0 font-orbitron text-xs font-semibold text-base-content/65">
                             {{ t("db-transcendence.talent.max_lv", { level: row.level }) }}
                         </span>
-                        <span class="w-32 shrink-0 text-[0.6875em] text-base-content/50">
+                        <span class="w-32 shrink-0 text-[0.6875rem] text-base-content/50">
                             {{ t("db-transcendence.talent.curve_exp") }}
-                            <b class="font-orbitron text-[0.6875em] font-semibold text-primary">{{ row.requiredExp }}</b>
+                            <b class="font-orbitron text-[0.6875rem] font-semibold text-primary">{{ row.requiredExp }}</b>
                         </span>
                         <span class="flex min-w-0 items-center gap-1.5">
                             <ImageFallback :src="row.rewardIcon" :alt="row.rewardName" class="size-5 shrink-0 overflow-hidden rounded-xs">
                                 <span class="size-5 shrink-0 rounded-xs" :class="getRarityGradientClass(row.rewardRarity)" />
                             </ImageFallback>
-                            <span class="truncate text-[0.6875em] text-base-content/65">{{ row.rewardName }}</span>
-                            <span class="font-orbitron text-[0.6875em] font-semibold text-base-content/55">×{{ row.rewardCount }}</span>
+                            <span class="truncate text-[0.6875rem] text-base-content/65">{{ row.rewardName }}</span>
+                            <span class="font-orbitron text-[0.6875rem] font-semibold text-base-content/55">×{{ row.rewardCount }}</span>
                         </span>
                         <span
                             v-if="row.cap"
-                            class="ml-auto shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] text-primary"
+                            class="ml-auto shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] text-primary"
                         >
                             {{ t("db-transcendence.talent.curve_cap") }}
                         </span>

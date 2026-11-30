@@ -127,7 +127,7 @@ function selectMonster(monster: Monster) {
                                 class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-7 pr-12 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                             />
                             <span
-                                class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875em] tabular-nums text-base-content/40"
+                                class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875rem] tabular-nums text-base-content/40"
                             >
                                 {{ filteredMonsters.length }}
                             </span>
@@ -186,14 +186,14 @@ function selectMonster(monster: Monster) {
                                     <Icon icon="ri:skull-line" class="h-full w-full opacity-40" />
                                 </ImageFallback>
                                 <span
-                                    class="absolute left-1.5 top-1.5 rounded-xs px-1.5 py-0.5 text-[0.625em] font-medium text-primary-content"
+                                    class="absolute left-1.5 top-1.5 rounded-xs px-1.5 py-0.5 text-[0.625rem] font-medium text-primary-content"
                                     :class="getTypeStyle(getMonsterTab(monster)).color"
                                 >
                                     {{ t(getTypeStyle(getMonsterTab(monster)).key) }}
                                 </span>
                                 <span
                                     v-if="level"
-                                    class="absolute right-1.5 top-1.5 rounded-xs bg-base-100/70 px-1.5 py-0.5 font-mono text-[0.625em] tabular-nums text-base-content/70 backdrop-blur-xs"
+                                    class="absolute right-1.5 top-1.5 rounded-xs bg-base-100/70 px-1.5 py-0.5 font-mono text-[0.625rem] tabular-nums text-base-content/70 backdrop-blur-xs"
                                 >
                                     Lv.{{ level }}
                                 </span>
@@ -207,20 +207,20 @@ function selectMonster(monster: Monster) {
                                 </h3>
                                 <div class="mt-auto grid grid-cols-3 gap-1 border-t border-base-content/10 pt-1.5">
                                     <div class="flex min-w-0 flex-col gap-0.5" :title="t('生命')">
-                                        <span class="truncate text-[0.625em] text-base-content/50">{{ t("生命") }}</span>
-                                        <span class="truncate font-orbitron text-[0.6875em] font-semibold tabular-nums text-error">
+                                        <span class="truncate text-[0.625rem] text-base-content/50">{{ t("生命") }}</span>
+                                        <span class="truncate font-orbitron text-[0.6875rem] font-semibold tabular-nums text-error">
                                             {{ formatBigNumber(getDisplayStats(monster).hp, 0) }}
                                         </span>
                                     </div>
                                     <div class="flex min-w-0 flex-col gap-0.5" :title="t('护盾')">
-                                        <span class="truncate text-[0.625em] text-base-content/50">{{ t("护盾") }}</span>
-                                        <span class="truncate font-orbitron text-[0.6875em] font-semibold tabular-nums text-info">
+                                        <span class="truncate text-[0.625rem] text-base-content/50">{{ t("护盾") }}</span>
+                                        <span class="truncate font-orbitron text-[0.6875rem] font-semibold tabular-nums text-info">
                                             {{ formatBigNumber(getDisplayStats(monster).es, 0) }}
                                         </span>
                                     </div>
                                     <div class="flex min-w-0 flex-col gap-0.5" :title="t('防御')">
-                                        <span class="truncate text-[0.625em] text-base-content/50">{{ t("防御") }}</span>
-                                        <span class="truncate font-orbitron text-[0.6875em] font-semibold tabular-nums text-success">
+                                        <span class="truncate text-[0.625rem] text-base-content/50">{{ t("防御") }}</span>
+                                        <span class="truncate font-orbitron text-[0.6875rem] font-semibold tabular-nums text-success">
                                             {{ formatBigNumber(getDisplayStats(monster).def) }}
                                         </span>
                                     </div>
@@ -246,7 +246,7 @@ function selectMonster(monster: Monster) {
                     </div>
                     <span
                         v-if="activeTab !== 'all'"
-                        class="border border-primary/60 px-2 py-[0.15rem] text-[0.625em] tracking-[0.2em] text-primary"
+                        class="border border-primary/60 px-2 py-[0.15rem] text-[0.625rem] tracking-[0.2em] text-primary"
                     >
                         {{ t(getTypeStyle(activeTab).key) }}
                     </span>

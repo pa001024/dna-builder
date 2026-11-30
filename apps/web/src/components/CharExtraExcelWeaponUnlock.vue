@@ -67,9 +67,9 @@ function getResourceName(id: number): string {
         <div v-if="selectedItem" class="mt-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
                 <div class="text-sm font-semibold">{{ t(selectedItem.名称) }}</div>
-                <div class="shrink-0 font-mono text-[0.625em] tracking-[0.2em] text-base-content/40 uppercase">{{ selectedItem.id }}</div>
+                <div class="shrink-0 font-mono text-[0.625rem] tracking-[0.2em] text-base-content/40 uppercase">{{ selectedItem.id }}</div>
             </div>
-            <div class="mb-1 text-[0.6875em] tracking-wide text-base-content/55">{{ t("UI_Armory_ExtraExcelResource") }}</div>
+            <div class="mb-1 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("UI_Armory_ExtraExcelResource") }}</div>
             <div class="grid gap-1.5 grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
                 <ResourceCostItem
                     v-for="[ resourceId, count ] in Object.entries(selectedItem.消耗)"

@@ -97,7 +97,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                 <!-- 类型筛选方章 -->
                 <div class="flex-none border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                        <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">
+                        <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">
                             {{ t("类型") }}
                         </span>
                         <button
@@ -173,7 +173,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                         <CopyID :id="item.walnut.id" class="ml-auto shrink-0" />
                                     </div>
                                     <!-- 元信息行：成品名 / 类型属性 -->
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <span class="font-medium text-base-content/75">{{ getWalnutProductName(item.product, $t) }}</span>
                                         <template v-if="item.product.mod">
                                             <span>{{ t(item.product.mod.类型) }}</span>
@@ -200,7 +200,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                         </template>
                                     </div>
                                     <!-- 数值行：成品属性，同魔之楔列表 -->
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875em] text-base-content/55">
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <template v-if="item.product.mod">
                                             <template
                                                 v-for="[key, attr] in Object.entries(new LeveledMod(item.product.mod).getProperties()).filter(([_, v]) => v)"
@@ -265,7 +265,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                     </div>
                                 </div>
                                 <span
-                                    class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 tracking-wide text-base-content/55"
+                                    class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625rem] leading-4 tracking-wide text-base-content/55"
                                 >
                                     {{ t(getWalnutTypeName(item.walnut.类型)) }}
                                 </span>
@@ -276,7 +276,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
 
                 <!-- 底部统计条 -->
                 <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                    <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                    <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                         {{ t('common.total_count') }} <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredWalnuts.length }}</b> {{ t('db-walnut-list.walnut_count') }}
                     </p>
                 </div>

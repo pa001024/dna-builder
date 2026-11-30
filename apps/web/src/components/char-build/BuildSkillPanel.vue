@@ -78,7 +78,7 @@ function commitLevel(): void {
                     @change="commitLevel"
                 />
             </div>
-            <div class="font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">Lv. {{ draftLevel }}</div>
+            <div class="font-orbitron text-[0.8125rem] font-semibold tabular-nums text-primary">Lv. {{ draftLevel }}</div>
         </div>
         <SkillFields
             :skill="selectedSkill"

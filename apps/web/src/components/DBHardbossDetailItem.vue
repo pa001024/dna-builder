@@ -521,7 +521,7 @@ function getHardbossIcon(boss: HardBoss): string {
                     <img :src="getHardbossIcon(boss)" :alt="boss.name" class="h-full w-full object-cover" />
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Nightmare Echo
                     </p>
@@ -548,7 +548,7 @@ function getHardbossIcon(boss: HardBoss): string {
                         <Select
                             v-if="monsterLevels.length"
                             v-model.number="selectedMonsterLevel"
-                            class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="level in monsterLevels" :key="level" :value="level">Lv.{{ level }}</SelectItem>
                         </Select>
@@ -615,7 +615,7 @@ function getHardbossIcon(boss: HardBoss): string {
                     Lv.{{ diff.lv }}
                 </span>
                 <h3 class="text-sm font-semibold">等级奖励</h3>
-                <span v-if="timeFilterEnabled" class="ml-auto text-[0.6875em] tracking-wide text-base-content/50">
+                <span v-if="timeFilterEnabled" class="ml-auto text-[0.6875rem] tracking-wide text-base-content/50">
                     <template v-if="effectiveDiffOnlyEnabled">{{ diff.changedRewardCount }} 组变化奖励</template>
                     <template v-else>{{ diff.activeRewardCount }} 组当前奖励</template>
                 </span>

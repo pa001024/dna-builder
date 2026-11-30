@@ -150,7 +150,7 @@ const levelRows = computed(() =>
                     @click="selectSection(section.key)"
                 >
                     {{ t(section.labelKey) }}
-                    <span class="font-mono text-[0.625em] opacity-70">{{ section.count }}</span>
+                    <span class="font-mono text-[0.625rem] opacity-70">{{ section.count }}</span>
                 </button>
             </div>
             <DbSearchBox v-if="searchable" v-model="searchKeyword" :placeholder="t('db-transcendence.gear.search_base')" :count="activeSection === 'base' ? baseRows.length : prefixRows.length" />
@@ -159,14 +159,14 @@ const levelRows = computed(() =>
         <!-- 词条档位：表头 + 虚拟行 -->
         <div v-if="activeSection === 'level'" class="flex min-h-0 flex-1 flex-col">
             <template v-if="levelRows.length">
-                <div class="flex flex-none items-center gap-3 border-b border-base-content/15 px-5 py-2 text-[0.6875em] text-base-content/45">
+                <div class="flex flex-none items-center gap-3 border-b border-base-content/15 px-5 py-2 text-[0.6875rem] text-base-content/45">
                     <span class="w-16 shrink-0">{{ t("db-transcendence.gear.power") }}</span>
                     <span v-for="plan in [1, 2, 3, 4]" :key="plan" class="min-w-0 flex-1">{{ t(getPlanLabelKey(plan)) }}</span>
                 </div>
                 <VirtualList class="flex-1" :items="levelRows" :item-height="TABLE_ROW_HEIGHT" :item-key="row => row.power" v-slot="{ item: row, animate }">
                     <div class="flex items-center gap-3 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-1.5 backdrop-blur-sm" :class="animate ? 'animate-ef-rise motion-reduce:animate-none' : ''">
                         <span class="w-16 shrink-0 font-orbitron text-xs font-semibold text-base-content/65">{{ row.power }}</span>
-                        <span v-for="(cell, index) in row.cells" :key="index" class="min-w-0 flex-1 font-orbitron text-[0.6875em] text-base-content/70">{{ cell }}</span>
+                        <span v-for="(cell, index) in row.cells" :key="index" class="min-w-0 flex-1 font-orbitron text-[0.6875rem] text-base-content/70">{{ cell }}</span>
                     </div>
                 </VirtualList>
             </template>
@@ -208,19 +208,19 @@ const levelRows = computed(() =>
                                     >
                                         {{ gt(row.item.name) }}
                                     </button>
-                                    <p class="text-[0.625em] text-base-content/45">{{ row.slotName }}</p>
+                                    <p class="text-[0.625rem] text-base-content/45">{{ row.slotName }}</p>
                                 </div>
                                 <CopyID :id="row.item.id" />
                             </article>
                         </div>
                     </ScrollArea>
                     <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ baseRows.length }}</b>
                             {{ t("db-transcendence.gear.base_section_basenames") }}
                         </p>
-                        <p v-if="!selectedBaseName" class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.gear.select_hint") }}</p>
+                        <p v-if="!selectedBaseName" class="text-[0.6875rem] text-base-content/40">{{ t("db-transcendence.gear.select_hint") }}</p>
                     </div>
                 </div>
             </template>
@@ -248,13 +248,13 @@ const levelRows = computed(() =>
                                     <span class="text-xs font-semibold text-base-content/85">{{ row.name }}</span>
                                 </span>
                                 <CopyID :id="row.id" />
-                                <span class="inline-flex items-baseline gap-1 text-[0.6875em]">
-                                    <span class="text-[0.625em] text-base-content/40">{{ t("db-transcendence.gear.min_affix_count") }}</span>
+                                <span class="inline-flex items-baseline gap-1 text-[0.6875rem]">
+                                    <span class="text-[0.625rem] text-base-content/40">{{ t("db-transcendence.gear.min_affix_count") }}</span>
                                     <b class="font-orbitron font-semibold text-base-content/70">{{ row.minAffixCount }}</b>
                                 </span>
-                                <span v-if="row.hasUniqueAffix" class="text-[0.6875em] text-primary">{{ t("db-transcendence.gear.unique_affix_yes") }}</span>
-                                <span class="inline-flex items-baseline gap-1 text-[0.6875em]">
-                                    <span class="text-[0.625em] text-base-content/40">{{ t("db-transcendence.gear.craft_types") }}</span>
+                                <span v-if="row.hasUniqueAffix" class="text-[0.6875rem] text-primary">{{ t("db-transcendence.gear.unique_affix_yes") }}</span>
+                                <span class="inline-flex items-baseline gap-1 text-[0.6875rem]">
+                                    <span class="text-[0.625rem] text-base-content/40">{{ t("db-transcendence.gear.craft_types") }}</span>
                                     <span class="text-base-content/65">{{ row.craftLabels.join(" / ") }}</span>
                                 </span>
                             </div>
@@ -269,15 +269,15 @@ const levelRows = computed(() =>
                         <div v-for="row in slotRows" :key="row.id" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span class="text-sm font-semibold text-base-content/85">{{ row.name }}</span>
-                                <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/45">
+                                <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] text-base-content/45">
                                     {{ t("db-transcendence.gear.slot_positions") }} {{ row.positions }}
                                 </span>
-                                <span v-if="row.assist" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[0.625em] text-warning">
+                                <span v-if="row.assist" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[0.625rem] text-warning">
                                     {{ t("db-transcendence.gear.assist_only") }}
                                 </span>
                                 <span class="ml-auto"><CopyID :id="row.id" /></span>
                             </div>
-                            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875em] text-base-content/55">
+                            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-base-content/55">
                                 <span>{{ t("db-transcendence.gear.slot_base_affix") }}</span>
                                 <template v-if="row.baseAffixId">
                                     <CopyID :id="row.baseAffixId" />
@@ -299,7 +299,7 @@ const levelRows = computed(() =>
                     <div v-else class="space-y-1.5">
                         <div v-for="row in prefixRows" :key="row.item.id" class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2 backdrop-blur-sm">
                             <span class="text-xs font-medium text-base-content/80">{{ gt(row.item.name) }}</span>
-                            <span class="text-[0.6875em] text-base-content/45">{{ row.slotName }}</span>
+                            <span class="text-[0.6875rem] text-base-content/45">{{ row.slotName }}</span>
                             <span class="ml-auto"><CopyID :id="row.item.id" /></span>
                         </div>
                     </div>

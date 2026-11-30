@@ -220,7 +220,7 @@ onMounted(loadLists)
                     </span>
                 </p>
             </div>
-            <div class="ml-auto flex items-center pr-0.5 text-[10.5px] text-base-content/35">
+            <div class="ml-auto flex items-center pr-0.5 text-[0.65625rem] text-base-content/35">
                 {{ activeId ? "编辑已有榜单" : "新建榜单草稿" }}
             </div>
         </div>
@@ -230,11 +230,11 @@ onMounted(loadLists)
             <aside class="flex min-w-0 flex-col border-b border-base-content/10 xl:border-r xl:border-b-0">
                 <div class="flex items-center gap-2 py-2.5">
                     <h2 class="text-base font-semibold text-base-content">已有榜单</h2>
-                    <span class="font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ lists.length }}</span>
+                    <span class="font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">{{ lists.length }}</span>
                     <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 </div>
 
-                <p v-if="loading" class="border-t border-base-content/10 py-6 text-center text-[11.5px] text-base-content/40">
+                <p v-if="loading" class="border-t border-base-content/10 py-6 text-center text-[0.71875rem] text-base-content/40">
                     读取中…
                 </p>
 
@@ -257,12 +257,12 @@ onMounted(loadLists)
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
                                 <div class="flex items-baseline gap-2">
-                                    <span class="font-orbitron text-[0.625em] tabular-nums text-base-content/30">
+                                    <span class="font-orbitron text-[0.625rem] tabular-nums text-base-content/30">
                                         {{ String(index + 1).padStart(2, "0") }}
                                     </span>
-                                    <span class="truncate text-[12.5px] font-semibold text-base-content">{{ item.name }}</span>
+                                    <span class="truncate text-[0.78125rem] font-semibold text-base-content">{{ item.name }}</span>
                                 </div>
-                                <div class="mt-1 line-clamp-2 pl-6 text-[11.5px] leading-relaxed text-base-content/50">
+                                <div class="mt-1 line-clamp-2 pl-6 text-[0.71875rem] leading-relaxed text-base-content/50">
                                     {{ item.desc || "无描述" }}
                                 </div>
                             </div>
@@ -289,7 +289,7 @@ onMounted(loadLists)
 
                 <div class="flex items-center gap-2 py-2.5">
                     <h2 class="text-base font-semibold text-base-content">条目</h2>
-                    <span class="font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ rows.length }}</span>
+                    <span class="font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">{{ rows.length }}</span>
                     <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                     <button :class="ADMIN_BTN" @click="addRow">
                         <Icon icon="ri:add-line" class="h-3.25 w-3.25" />
@@ -303,7 +303,7 @@ onMounted(loadLists)
                         :key="`${row.charId}-${index}`"
                         class="grid gap-x-4 gap-y-3 border-b border-base-content/[0.07] py-3 lg:grid-cols-[26px_1fr_1fr_auto] lg:items-end"
                     >
-                        <span class="font-orbitron text-[10.5px] tabular-nums text-base-content/30 lg:pb-2">
+                        <span class="font-orbitron text-[0.65625rem] tabular-nums text-base-content/30 lg:pb-2">
                             {{ String(index + 1).padStart(2, "0") }}
                         </span>
                         <label class="block min-w-0">
@@ -350,7 +350,7 @@ onMounted(loadLists)
                         <Icon icon="ri:delete-bin-line" class="h-3.25 w-3.25" />
                         <span>删除当前榜单</span>
                     </button>
-                    <span class="ml-auto text-[10.5px] tracking-wide text-base-content/35">
+                    <span class="ml-auto text-[0.65625rem] tracking-wide text-base-content/35">
                         {{ activeId ? "正在编辑已有榜单" : "正在新建榜单" }}
                     </span>
                 </div>

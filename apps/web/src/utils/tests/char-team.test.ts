@@ -5,6 +5,7 @@ import {
     type CharSettings,
     charMap,
     createDefaultCharSettings,
+    getTeamTargetLabel,
     normalizeCharSettings,
 } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
@@ -15,7 +16,6 @@ import {
     createMainTargetSide,
     createTeamTargetResult,
 } from "@/utils/char-team"
-import { getSingleParticipatingSide, getSingleParticipatingSkillName } from "@/utils/transcend-build"
 
 const MAIN_ID = 1101
 const ASSIST1_ID = 1102
@@ -40,7 +40,7 @@ function createBaseSettings(): CharSettings {
     const settings = createDefaultCharSettings()
     settings.baseName = charSkillName(MAIN_ID)
     settings.charSkillLevel = [10, 10, 10]
-    settings.traceLevel = 0
+    settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
     return normalizeCharSettings(settings)
 }
 
@@ -73,9 +73,7 @@ function withAssist(settings: CharSettings, side: "assist1" | "assist2", options
         ...settings[side],
         baseName: charSkillName(charId),
         charSkillLevel: [10, 10, 10],
-        traceLevel: 0,
-        // 显式关闭溯源：清掉归一化后的关闭列表，让 traceLevel 迁移生效
-        traceOffRoots: undefined,
+        traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
         charLevel: options.charLevel ?? settings[side].charLevel,
         targetFunction: options.targetFunction ?? settings[side].targetFunction,
         enabled: options.enabled ?? true,
@@ -185,7 +183,8 @@ describe("原版三人快照", () => {
         expect(snapshot.sideStates.assist1.state).toBe("ok")
         expect(snapshot.assist1?.damage).toBeGreaterThan(0)
         expect(snapshot.total).toBe(snapshot.assist1?.damage)
-        expect(getSingleParticipatingSide(snapshot)).toBe("assist1")
+        // 主控禁用后唯一参与段是协战一：标签取协战一技能名
+        expect(getTeamTargetLabel(settings, MAIN_ID)).toBe("风花飞旋")
     })
 
     it("两段协战：主控禁用时合计为两条协战之和", () => {
@@ -298,25 +297,36 @@ describe("原版三人快照", () => {
         expect(buffed.total).toBeCloseTo(17408.598, 2)
     })
 
-    it("唯一参与段返回该段原始 baseName；两段 / 0 段返回 null", () => {
-        const onlyMain = snapshotOf(createBaseSettings())
-        expect(getSingleParticipatingSkillName(onlyMain)).toBe("残光")
+    it("结果行标签：主控表达式优先，单段回退技能名，多段无表达式 / 无参与段为 null", () => {
+        // 默认构筑（空目标表达式）仅主控参与：标签为技能名
+        expect(getTeamTargetLabel(createBaseSettings(), MAIN_ID)).toBe("残光")
 
+        // 主控有自定义表达式：即使多段参与也以表达式为名
+        const expressed = withAssist(createBaseSettings(), "assist1")
+        expressed.targetFunction = "综合DPS"
+        expect(getTeamTargetLabel(expressed, MAIN_ID)).toBe("综合DPS")
+
+        // 空 baseName + 表达式：单段参与时标签仍是表达式而非「合计」
+        const customOnly = createBaseSettings()
+        customOnly.baseName = ""
+        customOnly.targetFunction = "猫猫头出击::伤害"
+        expect(getTeamTargetLabel(customOnly, MAIN_ID)).toBe("猫猫头出击::伤害")
+
+        // 多段参与且主控无表达式：null（调用方显示「合计」）
+        expect(getTeamTargetLabel(withAssist(createBaseSettings(), "assist1"), MAIN_ID)).toBeNull()
+
+        // 主控禁用、仅协战一参与：协战无表达式时回退协战技能名
         const onlyAssist = withAssist(createBaseSettings(), "assist1")
         onlyAssist.mainTargetEnabled = false
-        const assistSnapshot = snapshotOf(onlyAssist)
-        expect(getSingleParticipatingSide(assistSnapshot)).toBe("assist1")
-        expect(getSingleParticipatingSkillName(assistSnapshot)).toBe("风花飞旋")
+        expect(getTeamTargetLabel(onlyAssist, MAIN_ID)).toBe("风花飞旋")
+        // 协战有表达式时取协战表达式
+        onlyAssist.assist1 = { ...onlyAssist.assist1, targetFunction: "风花飞旋::伤害" }
+        expect(getTeamTargetLabel(onlyAssist, MAIN_ID)).toBe("风花飞旋::伤害")
 
-        const twoSides = snapshotOf(withAssist(createBaseSettings(), "assist1"))
-        expect(getSingleParticipatingSide(twoSides)).toBeNull()
-        expect(getSingleParticipatingSkillName(twoSides)).toBeNull()
-
+        // 0 段参与：null
         const noSide = withAssist(createBaseSettings(), "assist1", { enabled: false })
         noSide.mainTargetEnabled = false
-        const none = snapshotOf(noSide)
-        expect(getSingleParticipatingSide(none)).toBeNull()
-        expect(getSingleParticipatingSkillName(none)).toBeNull()
+        expect(getTeamTargetLabel(noSide, MAIN_ID)).toBeNull()
     })
 
     it("inv 传给协战 build：useGlobal 时武器特效等级取背包快照", () => {
@@ -339,10 +349,10 @@ describe("原版三人快照", () => {
             ...createDefaultCharSettings(),
             baseName: "残光",
             charSkillLevel: [10, 10, 10],
-            traceLevel: 0,
+            traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
             team1: "芙罗拉",
             team1Weapon: "枯朽",
-            assist1: { baseName: "风花飞旋", traceLevel: 0, traceOffRoots: undefined },
+            assist1: { baseName: "风花飞旋", traceOffRoots: [1, 2, 3, 4, 5, 6, 7] },
         } as unknown as CharSettings
         const normalized = normalizeCharSettings(dirty)
         const snapshot = computeCharTeamSnapshot({
@@ -381,19 +391,18 @@ describe("原版三人快照", () => {
         expect(snapshotOf(createBaseSettings(), { charId: -3 }).sideStates.main).toMatchObject({ charId: 0, state: "empty" })
     })
 
-    it("invalid / failed 段仍算参与（标签返回该段原始 baseName）", () => {
+    it("invalid / failed 段不计入合计，合计为 null", () => {
         const invalidMain = createBaseSettings()
         invalidMain.targetFunction = "1 +"
         const invalidSnapshot = snapshotOf(invalidMain)
-        expect(getSingleParticipatingSide(invalidSnapshot)).toBe("main")
-        expect(getSingleParticipatingSkillName(invalidSnapshot)).toBe("残光")
+        expect(invalidSnapshot.sideStates.main.state).toBe("invalid")
+        expect(invalidSnapshot.total).toBeNull()
 
         const failedAssist = withAssist(createBaseSettings(), "assist1", { weapon: "-" })
         failedAssist.mainTargetEnabled = false
         const failedSnapshot = snapshotOf(failedAssist)
         expect(failedSnapshot.sideStates.assist1.state).toBe("failed")
-        expect(getSingleParticipatingSide(failedSnapshot)).toBe("assist1")
-        expect(getSingleParticipatingSkillName(failedSnapshot)).toBe("风花飞旋")
+        expect(failedSnapshot.total).toBeNull()
     })
 })
 

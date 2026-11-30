@@ -150,7 +150,7 @@ const getAnimationDelay = (index: number) => {
                                 </span>
                                 <span
                                     v-if="getElementDisplayName(char.属性)"
-                                    class="absolute right-2 top-2 z-10 bg-base-100/55 px-[0.45rem] py-[0.2rem] font-mono text-[0.5625em] uppercase tracking-[0.25em] text-base-content/55 backdrop-blur-[2px] transition-colors duration-200 group-hover:text-primary"
+                                    class="absolute right-2 top-2 z-10 bg-base-100/55 px-[0.45rem] py-[0.2rem] font-mono text-[0.5625rem] uppercase tracking-[0.25em] text-base-content/55 backdrop-blur-[2px] transition-colors duration-200 group-hover:text-primary"
                                 >
                                     {{ getElementDisplayName(char.属性) }}
                                 </span>
@@ -183,7 +183,7 @@ const getAnimationDelay = (index: number) => {
                                     <span
                                         v-for="tag in (char.标签 || []).slice(0, 2)"
                                         :key="tag"
-                                        class="border border-base-content/15 px-[0.4rem] py-[0.1rem] text-[0.625em] tracking-[0.08em] text-base-content/55 opacity-70 transition-opacity duration-200 group-hover:opacity-100"
+                                        class="border border-base-content/15 px-[0.4rem] py-[0.1rem] text-[0.625rem] tracking-[0.08em] text-base-content/55 opacity-70 transition-opacity duration-200 group-hover:opacity-100"
                                     >
                                         {{ t(`tag.${tag}`, t(tag)) }}
                                     </span>
@@ -231,11 +231,11 @@ const getAnimationDelay = (index: number) => {
                     <div class="flex flex-col items-end gap-1.5">
                         <span
                             v-if="activeTab !== '全部'"
-                            class="border border-primary/60 px-2 py-[0.15rem] text-[0.625em] tracking-[0.2em] text-primary"
+                            class="border border-primary/60 px-2 py-[0.15rem] text-[0.625rem] tracking-[0.2em] text-primary"
                         >
                             {{ t(activeTab) }}
                         </span>
-                        <p class="text-[0.625em] tracking-wide text-base-content/40">
+                        <p class="text-[0.625rem] tracking-wide text-base-content/40">
                             {{ t("char-list.unreleasedHint") }}
                         </p>
                     </div>

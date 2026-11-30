@@ -121,13 +121,13 @@ const filterDPSList = (dpsList: DPS[]) => {
                             v-model="searchQuery"
                             type="text"
                             :placeholder="t('dps-view.searchPlaceholder')"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         />
                     </div>
                     <div>
                         <Select
                             v-model="sortBy"
-                            class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem value="dpsValue">{{ t("dps-view.sortByDpsValue") }}</SelectItem>
                             <SelectItem value="createdAt">{{ t("dps-view.sortByCreatedAt") }}</SelectItem>

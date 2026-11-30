@@ -425,10 +425,10 @@ async function copyDiagnostics() {
     <div class="stagger-rise space-y-3">
         <!-- 说明行 + 计算中状态 -->
         <div class="flex items-center justify-between gap-2">
-            <p class="text-[0.6875em] tracking-wide text-base-content/50">{{ t("autobuild.desc") }}</p>
+            <p class="text-[0.6875rem] tracking-wide text-base-content/50">{{ t("autobuild.desc") }}</p>
             <span
                 v-if="computing"
-                class="inline-flex shrink-0 items-center gap-1.5 text-[0.6875em] font-medium text-primary"
+                class="inline-flex shrink-0 items-center gap-1.5 text-[0.6875rem] font-medium text-primary"
             >
                 <Icon icon="ri:refresh-line" class="h-3.5 w-3.5 animate-spin" />
                 {{ t("autobuild.calculating") }}
@@ -439,7 +439,7 @@ async function copyDiagnostics() {
             <SectionHeader no-animate compact kicker="RESULT" :title="t('autobuild.result')" />
             <div class="flex items-center justify-around gap-2 text-center">
                 <div class="flex min-w-0 flex-1 flex-col items-center gap-0.5 leading-none">
-                    <span class="text-[0.6875em] text-base-content/55">{{ props.charBuild.targetFunction || "—" }}</span>
+                    <span class="text-[0.6875rem] text-base-content/55">{{ props.charBuild.targetFunction || "—" }}</span>
                     <span
                         class="w-full truncate font-orbitron text-lg font-bold tabular-nums text-base-content/70"
                         :title="formatTargetValueExact(beforeValue)"
@@ -451,14 +451,14 @@ async function copyDiagnostics() {
                     <Icon icon="ri:arrow-right-line" class="size-5 text-base-content/40" />
                     <span
                         v-if="gainPct !== null"
-                        class="font-orbitron text-[0.6875em] font-bold tabular-nums"
+                        class="font-orbitron text-[0.6875rem] font-bold tabular-nums"
                         :class="gainPct >= 0 ? 'text-success' : 'text-error'"
                     >
                         {{ format100r(gainPct, 1) }}
                     </span>
                 </div>
                 <div class="flex min-w-0 flex-1 flex-col items-center gap-0.5 leading-none">
-                    <span class="text-[0.6875em] text-base-content/55">{{ autoBuild.newBuild.targetFunction || "—" }}</span>
+                    <span class="text-[0.6875rem] text-base-content/55">{{ autoBuild.newBuild.targetFunction || "—" }}</span>
                     <span
                         class="w-full truncate font-orbitron text-lg font-bold tabular-nums text-primary"
                         :title="formatTargetValueExact(afterValue)"
@@ -510,7 +510,7 @@ async function copyDiagnostics() {
                 </button>
             </div>
             <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{ t("autobuild.includeTypes") }}</span>
+                <span class="mr-1 shrink-0 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("autobuild.includeTypes") }}</span>
                 <button
                     v-for="option in [{ label: t('角色'), value: 'charMods' }, { label: t('近战'), value: 'meleeMods' }, { label: t('远程'), value: 'rangedMods' }, ...(hasStandaloneSkillWeapon ? [{ label: t('同律'), value: 'skillMods' }] : [])]"
                     :key="option.value"
@@ -529,24 +529,24 @@ async function copyDiagnostics() {
             <!-- 保留 MOD：逐件勾选当前构筑已装备件 -->
             <div class="mt-3 space-y-2">
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                    <span class="mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{ t("autobuild.preserveTypes") }}</span>
-                    <span class="text-[0.6875em] text-base-content/40">{{ t("autobuild.preserveHint") }}</span>
+                    <span class="mr-1 shrink-0 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("autobuild.preserveTypes") }}</span>
+                    <span class="text-[0.6875rem] text-base-content/40">{{ t("autobuild.preserveHint") }}</span>
                 </div>
                 <div v-for="key in preserveKeys" :key="key" class="rounded-xs border border-base-content/10 bg-base-100/40 p-2">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="shrink-0 text-[0.6875em] font-semibold text-base-content/70">{{ t(`autobuild.${key === "skillMods" ? "skillWeaponMods" : key}`) }}</span>
-                        <span class="text-[0.6875em] text-base-content/40 tabular-nums">{{ preservedSlots(key).length }}/{{ equippedCount(key) }}</span>
+                        <span class="shrink-0 text-[0.6875rem] font-semibold text-base-content/70">{{ t(`autobuild.${key === "skillMods" ? "skillWeaponMods" : key}`) }}</span>
+                        <span class="text-[0.6875rem] text-base-content/40 tabular-nums">{{ preservedSlots(key).length }}/{{ equippedCount(key) }}</span>
                         <span class="flex-1" />
                         <button
                             type="button"
-                            class="cursor-pointer text-[0.6875em] text-primary/80 hover:text-primary"
+                            class="cursor-pointer text-[0.6875rem] text-primary/80 hover:text-primary"
                             @click="setPreservedMods(key, true)"
                         >
                             {{ t("autobuild.selectAll") }}
                         </button>
                         <button
                             type="button"
-                            class="cursor-pointer text-[0.6875em] text-base-content/50 hover:text-primary"
+                            class="cursor-pointer text-[0.6875rem] text-base-content/50 hover:text-primary"
                             @click="setPreservedMods(key, false)"
                         >
                             {{ t("autobuild.clearSelection") }}
@@ -565,7 +565,7 @@ async function copyDiagnostics() {
                             </div>
                         </template>
                     </div>
-                    <p v-else class="mt-1 text-[0.6875em] text-base-content/40">{{ t("autobuild.noEquippedMods") }}</p>
+                    <p v-else class="mt-1 text-[0.6875rem] text-base-content/40">{{ t("autobuild.noEquippedMods") }}</p>
                 </div>
             </div>
         </section>

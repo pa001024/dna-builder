@@ -117,7 +117,7 @@ function handleSelectOption(dialogueId: number, optionId: number) {
                 aria-hidden="true"
             />
             <div class="relative">
-                <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                     <span class="h-px w-6 bg-primary" aria-hidden="true" />
                     NPC File
                 </p>
@@ -139,7 +139,7 @@ function handleSelectOption(dialogueId: number, optionId: number) {
             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">ID</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ npc.id }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ npc.id }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ t("db-npc-detail.name") }}</span>
@@ -164,14 +164,14 @@ function handleSelectOption(dialogueId: number, optionId: number) {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ t("db-npc-detail.char_id") }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ npc.charId }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ npc.charId }}</span>
                 </div>
                 <div
                     v-if="npc.icon"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ t("db-npc-detail.icon") }}</span>
-                    <span class="truncate font-mono text-[0.6875em] tracking-wide text-base-content/70">{{ npc.icon }}</span>
+                    <span class="truncate font-mono text-[0.6875rem] tracking-wide text-base-content/70">{{ npc.icon }}</span>
                 </div>
                 <div
                     v-if="npc.srId"

@@ -291,12 +291,12 @@ onMounted(() => load())
                     <span :class="ADMIN_NUM_UNIT">冲突 / 阻塞 / 失败</span>
                 </p>
             </div>
-            <div class="ml-auto flex items-center pr-0.5 text-[10.5px] text-base-content/35">
+            <div class="ml-auto flex items-center pr-0.5 text-[0.65625rem] text-base-content/35">
                 {{ loading ? "同步中…" : "已同步" }}
             </div>
         </div>
 
-        <p v-if="truncated" class="flex items-center gap-1.5 border-l-2 border-warning py-1.5 pl-2.5 text-[11.5px] text-warning">
+        <p v-if="truncated" class="flex items-center gap-1.5 border-l-2 border-warning py-1.5 pl-2.5 text-[0.71875rem] text-warning">
             <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
             <span>映射较多，当前只载入最近 {{ MAX_PAGES * PAGE_LIMIT }} 条，更早的映射未统计。</span>
         </p>
@@ -333,10 +333,10 @@ onMounted(() => load())
                     </button>
                 </div>
             </div>
-            <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ filteredRows.length }} 条映射</span>
+            <span class="ml-auto font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">{{ filteredRows.length }} 条映射</span>
         </div>
 
-        <p v-if="queryError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">
+        <p v-if="queryError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[0.71875rem] text-error">
             <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
             <span>{{ queryError }}</span>
         </p>
@@ -375,7 +375,7 @@ onMounted(() => load())
                                 >
                                     #{{ row.issue.issueNumber }}
                                 </a>
-                                <span :class="[ADMIN_MONO, 'ml-1.5 text-[10.5px] text-base-content/35']">{{ row.issue.role }}</span>
+                                <span :class="[ADMIN_MONO, 'ml-1.5 text-[0.65625rem] text-base-content/35']">{{ row.issue.role }}</span>
                             </td>
                             <td :class="[ADMIN_TD, 'whitespace-nowrap']">
                                 <span :class="[ADMIN_BADGE, syncStateTone(row.issue.syncState)]">{{ syncStateLabel(row.issue.syncState) }}</span>
@@ -403,7 +403,7 @@ onMounted(() => load())
                             <td colspan="7" class="border-b border-base-content/10">
                                 <div :class="ADMIN_EMPTY">
                                     <Icon icon="ri:inbox-line" class="h-6.5 w-6.5 text-base-content/20" />
-                                    <p class="text-[12.5px] text-base-content/55">
+                                    <p class="text-[0.78125rem] text-base-content/55">
                                         {{ queryError ? "查询失败" : "没有符合条件的 Issue 映射" }}
                                     </p>
                                 </div>

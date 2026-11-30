@@ -90,7 +90,7 @@ watch(
                     <p :class="ADMIN_KICKER">Session Replay</p>
                     <h3 class="mt-1.5 text-lg font-semibold leading-tight text-base-content">会话回放</h3>
                     <p :class="[ADMIN_MONO, 'mt-1 break-all text-base-content/55']">{{ sessionId }}</p>
-                    <p class="mt-1 text-[0.6875em] text-base-content/45">{{ summary }}</p>
+                    <p class="mt-1 text-[0.6875rem] text-base-content/45">{{ summary }}</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
                     <button :class="ADMIN_BTN" @click="copyText(sessionId, '会话 ID')">
@@ -114,7 +114,7 @@ watch(
                 </div>
 
                 <div v-else-if="error" class="flex-1 overflow-y-auto p-5">
-                    <p class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">
+                    <p class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[0.71875rem] text-error">
                         <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
                         <span>{{ error }}</span>
                     </p>

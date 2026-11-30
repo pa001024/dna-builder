@@ -4,7 +4,7 @@ import { nextTick } from "vue"
 import type { CharSettings } from "@/composables/useCharSettings"
 import { normalizeCharSkillLevels } from "@/composables/useCharSettings"
 import { charMap } from "@/data"
-import type { AssistCharSettings } from "@/data/charSettings"
+import { isEmptyAssistSettings } from "@/data/charSettings"
 import { NodeType, useNodeEditorStore } from "@/store/nodeEditor"
 import { clonePlain } from "@/utils/nodeEditorBuild"
 import { CORE_INPUT } from "@/utils/nodeEditorPorts"
@@ -112,26 +112,9 @@ async function layoutImportedNodes(store: NodeEditorStore) {
     }
 }
 
-/**
- * 判断协战 loadout 是否为空：无 MOD / BUFF / 目标函数 / 自定义变量 / 特效配置时视为无实质内容。
- * 等级 / 技能名 / 启用位等默认值不算内容；导入时据此决定是否用关联的在线构筑自动填充。
- * @param assist 协战配置
- * @returns 为空时返回 true
- */
+/** 判断协战 loadout 是否为空：规则收进数据层 `isEmptyAssistSettings`，此处为既有调用保留别名 */
 export function isEmptyAssistForMigration(assist: AssistCharSettings): boolean {
-    return (
-        assist.auraMod === 0 &&
-        assist.buffs.length === 0 &&
-        assist.customBuff.length === 0 &&
-        assist.targetFunction === "" &&
-        assist.customVariables.length === 0 &&
-        assist.modVariants.length === 0 &&
-        Object.keys(assist.effectConfig).length === 0 &&
-        assist.charMods.every(slot => slot === null) &&
-        assist.meleeMods.every(slot => slot === null) &&
-        assist.rangedMods.every(slot => slot === null) &&
-        assist.skillWeaponMods.every(slot => slot === null)
-    )
+    return isEmptyAssistSettings(assist)
 }
 
 /**
@@ -202,7 +185,6 @@ export function createImportedGraphSpec(charName: string, settings: CharSettings
             resonanceGain: settings.resonanceGain,
             extraMastery: settings.extraMastery,
             charSkillLevel: [...normalizeCharSkillLevels(settings.charSkillLevel)],
-            traceLevel: settings.traceLevel,
             traceOffRoots: settings.traceOffRoots ? clonePlain(settings.traceOffRoots) : undefined,
             traceStacks: settings.traceStacks ? clonePlain(settings.traceStacks) : undefined,
         },

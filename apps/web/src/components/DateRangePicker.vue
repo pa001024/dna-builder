@@ -208,7 +208,7 @@ function isEndpoint(day: number) {
                 :side-offset="4"
                 class="z-10000 w-72 rounded-xs border border-base-content/15 bg-base-100/95 p-2.5 shadow-lg backdrop-blur-md"
             >
-                <p class="mb-2 text-[0.6875em] text-base-content/50">{{ labels.hint }}</p>
+                <p class="mb-2 text-[0.6875rem] text-base-content/50">{{ labels.hint }}</p>
                 <div class="mb-2 flex flex-wrap gap-1.5">
                     <button type="button" class="btn btn-xs" @click="applyQuick('yesterday')">
                         {{ labels.yesterday }}
@@ -242,7 +242,7 @@ function isEndpoint(day: number) {
                         <Icon icon="ri:arrow-right-s-line" class="size-3.5" />
                     </button>
                 </div>
-                <div class="grid grid-cols-7 text-center text-[0.625em] text-base-content/40">
+                <div class="grid grid-cols-7 text-center text-[0.625rem] text-base-content/40">
                     <span v-for="name in weekdayNames" :key="name" class="py-1">{{ name }}</span>
                 </div>
                 <div class="grid grid-cols-7 gap-px text-center">
@@ -251,7 +251,7 @@ function isEndpoint(day: number) {
                         <button
                             v-else
                             type="button"
-                            class="rounded-xs py-1 text-[0.6875em] transition-colors"
+                            class="rounded-xs py-1 text-[0.6875rem] transition-colors"
                             :disabled="day > todayStart"
                             :class="[
                                 day > todayStart

@@ -293,7 +293,7 @@ function getAchievementIcon(category: string) {
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-baseline gap-3">
                     <h1 class="text-sm font-semibold tracking-wide">{{ t("achievement.title") }}</h1>
-                    <span class="font-mono text-[0.6875em] tabular-nums text-base-content/45">
+                    <span class="font-mono text-[0.6875rem] tabular-nums text-base-content/45">
                         {{ userFinishedIds.length }}
                         / {{ achievementData.length }}
                     </span>
@@ -347,7 +347,7 @@ function getAchievementIcon(category: string) {
                             @click="selectedCategory = null"
                         >
                             <span class="truncate text-sm font-medium">{{ t("common.all") }}</span>
-                            <span class="shrink-0 text-[0.6875em] tabular-nums opacity-80">
+                            <span class="shrink-0 text-[0.6875rem] tabular-nums opacity-80">
                                 {{ userFinishedIds.length }}/{{ totalAchievements }}
                             </span>
                         </button>
@@ -371,7 +371,7 @@ function getAchievementIcon(category: string) {
                             />
                             <div class="min-w-0 flex-1">
                                 <div class="truncate text-sm font-medium">{{ t(category) }}</div>
-                                <div class="mt-0.5 text-[0.6875em] tabular-nums opacity-70">
+                                <div class="mt-0.5 text-[0.6875rem] tabular-nums opacity-70">
                                     {{ categoryFinishedCounts[category] || 0 }}/{{ achievements.length }}
                                 </div>
                             </div>
@@ -509,7 +509,7 @@ function getAchievementIcon(category: string) {
                         <div class="flex flex-nowrap items-end justify-between gap-2 overflow-hidden border-t border-base-content/8 pt-2.5">
                             <span
                                 v-if="achievement.分类"
-                                class="inline-flex shrink-0 items-center whitespace-nowrap rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875em] font-medium leading-none text-primary"
+                                class="inline-flex shrink-0 items-center whitespace-nowrap rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875rem] font-medium leading-none text-primary"
                             >
                                 {{ t(achievement.分类) }}
                             </span>
@@ -519,8 +519,8 @@ function getAchievementIcon(category: string) {
                                     :key="key"
                                     class="inline-flex flex-col items-end leading-tight whitespace-nowrap"
                                 >
-                                    <span class="text-[0.625em] text-base-content/45">{{ t(key) }}</span>
-                                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ value }}</span>
+                                    <span class="text-[0.625rem] text-base-content/45">{{ t(key) }}</span>
+                                    <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ value }}</span>
                                 </div>
                             </div>
                         </div>

@@ -675,7 +675,7 @@ onMounted(() => {
         <div class="rounded-xs border border-base-content/10 bg-base-100/60">
             <div class="p-3 sm:p-4">
                 <!-- 活动来源切换（本地 / 线上） -->
-                <div class="mb-2 flex items-center justify-end gap-2 text-[0.6875em] text-base-content/50">
+                <div class="mb-2 flex items-center justify-end gap-2 text-[0.6875rem] text-base-content/50">
                     <span :class="{ 'text-base-content': activitySource === 'local' }">{{ t("activity-calendar.local") }}</span>
                     <input
                         type="checkbox"
@@ -734,7 +734,7 @@ onMounted(() => {
                                         <!-- 状态标签 -->
                                         <div class="flex items-center gap-2 mb-2">
                                             <span
-                                                class="px-1.5 py-0.5 rounded-xs text-[0.625em] font-semibold whitespace-nowrap"
+                                                class="px-1.5 py-0.5 rounded-xs text-[0.625rem] font-semibold whitespace-nowrap"
                                                 :class="statusBadgeClass(item.activity)"
                                             >
                                                 {{
@@ -858,7 +858,7 @@ onMounted(() => {
                                         <!-- 状态标签 -->
                                         <div class="flex items-center gap-2 mb-2">
                                             <span
-                                                class="px-1.5 py-0.5 rounded-xs text-[0.625em] font-semibold whitespace-nowrap"
+                                                class="px-1.5 py-0.5 rounded-xs text-[0.625rem] font-semibold whitespace-nowrap"
                                                 :class="statusBadgeClass(item.activity)"
                                             >
                                                 {{

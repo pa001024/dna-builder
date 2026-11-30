@@ -216,7 +216,7 @@ async function startNameEdit() {
                                         ref="nameInput"
                                         v-model="nameEdit.name"
                                         type="text"
-                                        class="h-auto min-h-0 w-auto max-w-64 font-semibold rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="h-auto min-h-0 w-auto max-w-64 font-semibold rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     />
                                     <span v-else>
                                         {{ user.name || "用户" }}
@@ -244,7 +244,7 @@ async function startNameEdit() {
                             <span class="font-medium inline-flex items-center gap-1.5">
                                 <span
                                     >{{ t("common.level") }}
-                                    <b class="font-orbitron text-[0.8125em] font-semibold text-primary">Lv.{{ user.level }}</b></span
+                                    <b class="font-orbitron text-[0.8125rem] font-semibold text-primary">Lv.{{ user.level }}</b></span
                                 >
                                 <FullTooltip side="bottom">
                                     <button type="button" class="inline-flex text-base-content/50 hover:text-base-content/80">
@@ -318,7 +318,7 @@ async function startNameEdit() {
                                                                 (dailyExperienceStatus.dailyOnlineHourProgress ?? 0) <
                                                                 (dailyExperienceStatus.dailyOnlineHourLimit ?? 1)
                                                             "
-                                                            class="text-[0.6875em] text-base-content/50"
+                                                            class="text-[0.6875rem] text-base-content/50"
                                                         >
                                                             <span
                                                                 v-if="
@@ -380,7 +380,7 @@ async function startNameEdit() {
                                 </FullTooltip>
                             </span>
                             <span class="text-base-content/60"
-                                ><b class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ user.experience }}</b>
+                                ><b class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ user.experience }}</b>
                                 {{ t("dob-account.total_exp") }}</span
                             >
                         </div>
@@ -408,7 +408,7 @@ async function startNameEdit() {
                             <span
                                 v-for="role in user.roles"
                                 :key="role"
-                                class="rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[0.6875em] font-medium text-primary"
+                                class="rounded-xs border border-primary/30 bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-medium text-primary"
                                 >{{
                                     role
                                 }}</span

@@ -371,7 +371,7 @@ function clearHistory() {
                                 <div class="space-y-2">
                                     <!-- 额外奖励 -->
                                     <div v-if="extraRewardDetail" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                                        <div class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">
+                                        <div class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">
                                             {{
                                                 t("db-fish-spot.extra_reward", {
                                                     prob:
@@ -385,7 +385,7 @@ function clearHistory() {
 
                                         <!-- 魔灵奖励 -->
                                         <div v-if="spotPet" class="mt-2">
-                                            <div class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">
+                                            <div class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">
                                                 {{
                                                     t("db-fish-spot.pet_reward", {
                                                         prob: spot.petProb !== undefined ? `${(spot.petProb * 100).toFixed(2)}%` : "-",
@@ -414,7 +414,7 @@ function clearHistory() {
                             <!-- 期望值 -->
                             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                                 <SectionHeader no-animate compact kicker="EXPECTED" :title="t('db-fish-spot.expected')" />
-                                <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">
+                                <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">
                                     {{
                                         t("db-fish-spot.expected_hint", {
                                             lure: getLureName(lure),
@@ -432,7 +432,7 @@ function clearHistory() {
                                         <div class="font-orbitron text-lg font-bold text-primary">
                                             {{ (timeExpected.value * 100).toFixed(2) }}
                                         </div>
-                                        <div class="text-[0.6875em] tabular-nums text-base-content/50">
+                                        <div class="text-[0.6875rem] tabular-nums text-base-content/50">
                                             {{ t("db-fish-spot.per_fish_expected", { value: timeExpected.value.toFixed(2) }) }}
                                         </div>
                                     </div>
@@ -478,7 +478,7 @@ function clearHistory() {
                                                 </div>
                                                 <!-- 属性行 -->
                                                 <div
-                                                    class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.625em] leading-4 text-base-content/55"
+                                                    class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.625rem] leading-4 text-base-content/55"
                                                 >
                                                     <span class="rounded-xs border border-base-content/15 px-1 tabular-nums"
                                                         >Lv.{{ fish.level }}</span
@@ -605,7 +605,7 @@ function clearHistory() {
                                     :title="t('db-fish-spot.fishing_records')"
                                     :count="catchCount"
                                 />
-                                <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">
+                                <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">
                                     {{ t("db-fish-spot.total_value") }}
                                     <b class="font-orbitron text-sm font-semibold text-primary">{{
                                         +reducedCatchHistory.reduce((acc, cur) => acc + cur.price * cur.count, 0).toFixed(2)
@@ -627,12 +627,12 @@ function clearHistory() {
                                                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                                     <span class="truncate text-sm font-semibold">{{ t(record.finalFish.name) }}</span>
                                                     <span
-                                                        class="shrink-0 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] leading-4 tabular-nums text-base-content/60"
+                                                        class="shrink-0 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] leading-4 tabular-nums text-base-content/60"
                                                     >
                                                         x{{ record.count }}
                                                     </span>
                                                 </div>
-                                                <div class="mt-1 text-[0.6875em] tabular-nums text-base-content/55">
+                                                <div class="mt-1 text-[0.6875rem] tabular-nums text-base-content/55">
                                                     {{ t("common.price") }}:
                                                     {{ record.originPrice ? `${record.originPrice} -> ${record.price}` : record.price }}
                                                     <span v-if="record.mutated" class="ml-1 font-medium text-success">{{

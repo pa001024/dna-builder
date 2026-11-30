@@ -63,7 +63,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
                     <!-- 类型筛选方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">TYPE</span>
+                            <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">TYPE</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -130,7 +130,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
                                             {{ t(title.name) }}
                                         </h3>
                                         <span
-                                            class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 tracking-wide text-base-content/55"
+                                            class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625rem] leading-4 tracking-wide text-base-content/55"
                                         >
                                             {{ title.suf ? "后缀" : "前缀" }}
                                         </span>
@@ -138,7 +138,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
                                     <div class="mt-1.5 flex items-center gap-2">
                                         <CopyID :id="title.id" />
                                     </div>
-                                    <p class="mt-2 line-clamp-2 break-all text-[0.6875em] leading-relaxed text-base-content/45">
+                                    <p class="mt-2 line-clamp-2 break-all text-[0.6875rem] leading-relaxed text-base-content/45">
                                         {{ t(title.src || "暂无来源说明") }}
                                     </p>
                                 </div>
@@ -148,7 +148,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbt-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredTitles.length }}</b>
                             {{ t("db-title-list.title_count") }}

@@ -468,10 +468,10 @@ function closeInventory(): void {
             >
                 <Icon icon="ri:box-3-line" class="size-4" />
             </button>
-            <span class="ml-0.5 shrink-0 text-[0.6875em] text-base-content/55">
+            <span class="ml-0.5 shrink-0 text-[0.6875rem] text-base-content/55">
                 {{ t("transcend-build.gear_owned_total", { count: stock.rows.value.length }) }}
             </span>
-            <span v-if="stock.usingMemory.value" class="shrink-0 text-[0.625em] text-warning/80">{{ t("transcend-build.gear_memory_short") }}</span>
+            <span v-if="stock.usingMemory.value" class="shrink-0 text-[0.625rem] text-warning/80">{{ t("transcend-build.gear_memory_short") }}</span>
         </div>
 
         <!-- @container：槽位列数按槽位区自身宽度算（同 ModEditer），不受页面外层容器影响 -->
@@ -510,7 +510,7 @@ function closeInventory(): void {
                 >
                     <div class="mb-2 flex flex-wrap items-center gap-2">
                         <span class="text-xs font-semibold text-base-content/80">{{ group.label }}</span>
-                        <span v-if="!group.enabled" class="border border-warning/40 px-1 py-px text-[0.625em] leading-none text-warning/80">
+                        <span v-if="!group.enabled" class="border border-warning/40 px-1 py-px text-[0.625rem] leading-none text-warning/80">
                             {{ t("transcend-build.assist_not_enabled") }}
                         </span>
                     </div>

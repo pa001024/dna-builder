@@ -136,7 +136,7 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                     <div class="flex-none space-y-3 border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <!-- 类型筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ t("common.type") }}</span>
+                            <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t("common.type") }}</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -165,7 +165,7 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
 
                         <!-- 稀有度筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ t("common.rarity") }}</span>
+                            <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t("common.rarity") }}</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -244,7 +244,7 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                             </div>
                                             <!-- 元信息行：类型 / 版本 / 制造时长 -->
                                             <div
-                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
+                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55"
                                             >
                                                 <span>{{ t(getRewardTypeText(draft.t)) }}</span>
                                                 <span v-if="draft.v" class="font-mono tabular-nums">v{{ draft.v }}</span>
@@ -257,7 +257,7 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                         </div>
                                     </div>
                                     <!-- 属性行：产物数量 / 批量 / 无限 / 隐藏 / ID -->
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <span
                                             >{{ t("db-draft-list.output_count") }}
                                             <span class="font-medium tabular-nums">{{ draft.c }}</span></span
@@ -274,7 +274,7 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredDrafts.length }}</b>
                             {{ t("db-draft-list.draft_count") }}

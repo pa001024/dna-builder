@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
                 <div class="flex min-w-0 flex-1 flex-col">
                     <h1 class="truncate text-xl leading-tight font-bold text-base-content">DOB Mobile</h1>
                     <p class="mt-1 text-sm leading-snug text-base-content/55">{{ t("download.subtitle") }}</p>
-                    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[0.6875em]">
+                    <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
                         <span class="rounded-full bg-base-content/6 px-2 py-0.5 font-medium text-base-content/60">{{
                             t("download.tagFree")
                         }}</span>
@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
                     <ul class="flex flex-col gap-2">
                         <li v-for="key in ['download.feature1', 'download.feature2', 'download.feature3']" :key="key" class="flex gap-2.5">
                             <Icon icon="ri:checkbox-circle-fill" class="mt-0.5 shrink-0 text-primary" />
-                            <span class="text-[12.5px] leading-relaxed text-base-content/70">{{ t(key) }}</span>
+                            <span class="text-[0.78125rem] leading-relaxed text-base-content/70">{{ t(key) }}</span>
                         </li>
                     </ul>
                 </div>
@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
             <section v-if="release?.notes" class="px-4 pt-4">
                 <h2 class="mb-2 text-base font-semibold text-base-content">{{ t("download.notesTitle") }}</h2>
                 <p
-                    class="rounded-2xl border border-base-content/8 bg-base-100/60 p-4 text-[12.5px] leading-relaxed whitespace-pre-line text-base-content/70"
+                    class="rounded-2xl border border-base-content/8 bg-base-100/60 p-4 text-[0.78125rem] leading-relaxed whitespace-pre-line text-base-content/70"
                 >
                     {{ release.notes }}
                 </p>
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
                 <ul class="flex flex-col gap-2 rounded-2xl border border-base-content/8 bg-base-100/60 p-4">
                     <li v-for="key in ['download.tipUnknownSource', 'download.tipStorage', 'download.tipIos']" :key="key" class="flex gap-2.5">
                         <Icon icon="ri:information-line" class="mt-0.5 shrink-0 text-base-content/35" />
-                        <span class="text-[12.5px] leading-relaxed text-base-content/70">{{ t(key, { size: sizeText }) }}</span>
+                        <span class="text-[0.78125rem] leading-relaxed text-base-content/70">{{ t(key, { size: sizeText }) }}</span>
                     </li>
                 </ul>
             </section>
@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
                         <Icon icon="ri:windows-fill" class="text-lg text-base-content/60" />
                         <h2 class="text-base font-semibold text-base-content">{{ t("download.desktopCardTitle") }}</h2>
                     </div>
-                    <p class="text-[12.5px] leading-relaxed text-base-content/60">{{ t("download.desktopCardDesc") }}</p>
+                    <p class="text-[0.78125rem] leading-relaxed text-base-content/60">{{ t("download.desktopCardDesc") }}</p>
                     <a class="btn btn-outline h-10 self-start rounded-full px-5 text-sm" :href="DESKTOP_DOWNLOAD_URL">
                         {{ t("download.desktopAction") }}
                     </a>

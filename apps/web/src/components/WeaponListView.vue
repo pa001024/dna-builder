@@ -252,7 +252,7 @@ function unequipCurrentWeapon() {
                                     class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-7 pr-12 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                                 />
                                 <span
-                                    class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875em] tabular-nums text-base-content/40"
+                                    class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875rem] tabular-nums text-base-content/40"
                                 >
                                     {{ filteredWeapons.length }}
                                 </span>
@@ -363,7 +363,7 @@ function unequipCurrentWeapon() {
                                 </span>
                                 <span
                                     v-if="weaponTypeNames[weapon.类型[0]]"
-                                    class="absolute right-2 top-2 z-10 bg-base-100/55 px-[0.45rem] py-[0.2rem] font-mono text-[0.5625em] uppercase tracking-[0.25em] text-base-content/55 backdrop-blur-[2px] transition-colors duration-200 group-hover:text-primary"
+                                    class="absolute right-2 top-2 z-10 bg-base-100/55 px-[0.45rem] py-[0.2rem] font-mono text-[0.5625rem] uppercase tracking-[0.25em] text-base-content/55 backdrop-blur-[2px] transition-colors duration-200 group-hover:text-primary"
                                 >
                                     {{ weaponTypeNames[weapon.类型[0]] }}
                                 </span>
@@ -377,7 +377,7 @@ function unequipCurrentWeapon() {
                                     class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 bg-base-300/70 backdrop-blur-[1px]"
                                 >
                                     <Icon icon="ri:lock-line" class="h-5 w-5 text-error" />
-                                    <span class="px-2 text-center text-[0.625em] leading-tight text-base-content/70">
+                                    <span class="px-2 text-center text-[0.625rem] leading-tight text-base-content/70">
                                         {{ t("weapon-list.calamityConflictHint") }}
                                     </span>
                                 </div>
@@ -407,7 +407,7 @@ function unequipCurrentWeapon() {
                                 <div v-if="charBuild" class="flex items-center gap-1.5 text-xs">
                                     <Icon icon="ri:bar-chart-line" class="h-3.5 w-3.5 shrink-0 text-primary/80" />
                                     <span class="text-base-content/50">{{ t("weapon-list.income") }}:</span>
-                                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">
+                                    <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">
                                         {{ format100r(weaponIncomes.get(weapon.id) || 0) }}
                                     </span>
                                 </div>
@@ -460,11 +460,11 @@ function unequipCurrentWeapon() {
                     <div class="flex flex-col items-end gap-1.5">
                         <span
                             v-if="activeTab !== '全部'"
-                            class="border border-primary/60 px-2 py-[0.15rem] text-[0.625em] tracking-[0.2em] text-primary"
+                            class="border border-primary/60 px-2 py-[0.15rem] text-[0.625rem] tracking-[0.2em] text-primary"
                         >
                             {{ t(activeTab) }}
                         </span>
-                        <p v-if="charBuild" class="text-[0.625em] tracking-wide text-base-content/40">
+                        <p v-if="charBuild" class="text-[0.625rem] tracking-wide text-base-content/40">
                             {{ sortByIncome ? t("weapon-list.sortByIncome") : t("weapon-list.defaultOrder") }}
                         </p>
                     </div>

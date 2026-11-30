@@ -91,15 +91,15 @@ function setBuildMode(mode: "override" | "append") {
 
 <template>
     <BaseNode :id="id" :data="data" :type="type" :selected="selected">
-        <div class="w-57.5 max-w-full space-y-1 text-[0.6875em]">
+        <div class="w-57.5 max-w-full space-y-1 text-[0.6875rem]">
             <!-- 构筑输入合并模式 -->
             <div v-if="hasBuildInput" class="flex items-center gap-1">
-                <span class="shrink-0 text-[0.625em] text-base-content/45">构筑输入</span>
+                <span class="shrink-0 text-[0.625rem] text-base-content/45">构筑输入</span>
                 <button
                     v-for="mode in BUILD_MODES"
                     :key="mode.value"
                     type="button"
-                    class="h-5 cursor-pointer border px-1.5 text-[0.625em] font-semibold transition-colors duration-150 active:scale-[0.97]"
+                    class="h-5 cursor-pointer border px-1.5 text-[0.625rem] font-semibold transition-colors duration-150 active:scale-[0.97]"
                     :class="
                         buildMode === mode.value
                             ? 'border-primary/40 bg-primary/15 text-primary'
@@ -127,18 +127,18 @@ function setBuildMode(mode: "override" | "append") {
             <!-- 缺少输入列表 -->
             <div v-if="hasMissingInputs">
                 <div class="mb-0.5 font-medium text-red-600">{{ t("node-editor.coreCalc.missingInputs") }}</div>
-                <ul class="list-inside list-disc text-[0.625em] text-red-500">
+                <ul class="list-inside list-disc text-[0.625rem] text-red-500">
                     <li v-for="input in data.missingInputs" :key="input">{{ input }}</li>
                 </ul>
             </div>
             <!-- 错误信息 -->
             <div v-else-if="data.error">
                 <div class="mb-0.5 font-medium text-red-600">{{ t("node-editor.coreCalc.errorInfo") }}</div>
-                <div class="text-[0.625em] text-red-500">{{ data.error }}</div>
+                <div class="text-[0.625rem] text-red-500">{{ data.error }}</div>
             </div>
             <!-- 技能选择 -->
             <div v-else-if="data.charBuild">
-                <div class="mb-0.5 text-[0.625em] text-base-content/45">{{ t("node-editor.coreCalc.defaultSkill") }}</div>
+                <div class="mb-0.5 text-[0.625rem] text-base-content/45">{{ t("node-editor.coreCalc.defaultSkill") }}</div>
                 <Select
                     class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     :model-value="data.selectedSkill || ''"
@@ -150,10 +150,10 @@ function setBuildMode(mode: "override" | "append") {
                     </SelectItem>
                 </Select>
 
-                <div v-if="data.vectorDimensions?.length" class="mt-1.5 text-[0.625em] text-base-content/45">
+                <div v-if="data.vectorDimensions?.length" class="mt-1.5 text-[0.625rem] text-base-content/45">
                     向量构筑：{{ data.vectorDimensions.join(" × ") }}（{{ data.buildVector?.contexts.length ?? 0 }} 组）
                 </div>
-                <div class="mt-1.5 text-[0.625em] text-base-content/45">构筑已就绪，可在下游计算节点求值</div>
+                <div class="mt-1.5 text-[0.625rem] text-base-content/45">构筑已就绪，可在下游计算节点求值</div>
             </div>
         </div>
     </BaseNode>

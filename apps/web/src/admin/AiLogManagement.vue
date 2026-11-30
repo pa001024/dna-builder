@@ -320,14 +320,14 @@ onMounted(async () => {
                     <span :class="[ADMIN_MONO, 'text-base-content/60']">{{ stats?.dir || "-" }}</span>
                 </p>
             </div>
-            <div class="ml-auto flex items-center pr-0.5 text-[10.5px] text-base-content/35">
+            <div class="ml-auto flex items-center pr-0.5 text-[0.65625rem] text-base-content/35">
                 {{ loading ? "同步中…" : "已同步" }}
             </div>
         </div>
 
         <p
             v-if="!enabled"
-            class="flex items-center gap-1.5 border-l-2 border-warning py-1.5 pl-2.5 text-[11.5px] text-warning"
+            class="flex items-center gap-1.5 border-l-2 border-warning py-1.5 pl-2.5 text-[0.71875rem] text-warning"
         >
             <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
             <span>服务端已关闭日志记录（AI_LOG_ENABLED=false），这里不会再有新的记录。</span>
@@ -396,10 +396,10 @@ onMounted(async () => {
                 </button>
                 <button :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL]" @click="resetFilters">重置</button>
             </div>
-            <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ logs.length }} 条已载入</span>
+            <span class="ml-auto font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">{{ logs.length }} 条已载入</span>
         </div>
 
-        <p v-if="queryError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">
+        <p v-if="queryError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[0.71875rem] text-error">
             <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
             <span>{{ queryError }}</span>
         </p>
@@ -439,13 +439,13 @@ onMounted(async () => {
                             </td>
                             <td :class="[ADMIN_TD, 'whitespace-nowrap']">
                                 <div class="text-base-content/85">{{ clientLabel(log) }}</div>
-                                <div :class="[ADMIN_MONO, 'text-[10.5px] text-base-content/40']">{{ log.client.ip || "-" }}</div>
+                                <div :class="[ADMIN_MONO, 'text-[0.65625rem] text-base-content/40']">{{ log.client.ip || "-" }}</div>
                             </td>
                             <td :class="[ADMIN_TD, 'whitespace-nowrap']">
                                 <span :class="[ADMIN_BADGE, log.ok ? ADMIN_BADGE_SUCCESS : ADMIN_BADGE_ERROR]">{{ log.status }}</span>
                                 <span
                                     v-if="log.upstreamStatus && log.upstreamStatus !== log.status"
-                                    :class="[ADMIN_MONO, 'ml-1.5 text-[10.5px] text-base-content/45']"
+                                    :class="[ADMIN_MONO, 'ml-1.5 text-[0.65625rem] text-base-content/45']"
                                 >
                                     ↑{{ log.upstreamStatus }}
                                 </span>
@@ -503,7 +503,7 @@ onMounted(async () => {
                             <td colspan="11" class="border-b border-base-content/10">
                                 <div :class="ADMIN_EMPTY">
                                     <Icon icon="ri:inbox-line" class="h-6.5 w-6.5 text-base-content/20" />
-                                    <p class="text-[12.5px] text-base-content/55">
+                                    <p class="text-[0.78125rem] text-base-content/55">
                                         {{ queryError ? "查询失败" : "没有符合条件的日志" }}
                                     </p>
                                 </div>
@@ -525,7 +525,7 @@ onMounted(async () => {
                 v-if="canLoadMore || truncated"
                 class="flex flex-wrap items-center justify-between gap-2 border-t border-base-content/10 py-2.5"
             >
-                <p class="text-[0.6875em] text-base-content/45">
+                <p class="text-[0.6875rem] text-base-content/45">
                     已加载最新 <b class="font-orbitron tabular-nums text-base-content/75">{{ logs.length }}</b> 条，扫描
                     <b class="font-orbitron tabular-nums text-base-content/75">{{ scannedDays }}</b> 个日期文件<template v-if="truncated"
                         >；可能还有更早的记录</template

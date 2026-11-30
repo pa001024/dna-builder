@@ -495,7 +495,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                     <Icon icon="ri:magic-line" class="size-8 text-primary/70" />
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         {{ unique ? "Gear File" : "Affix File" }}
                     </p>
@@ -512,16 +512,16 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                         <CopyID :id="unique ? unique.id : affix.id" />
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span v-if="showPlanBadge" class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875em] font-medium text-primary">
+                        <span v-if="showPlanBadge" class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-primary">
                             {{ planLabel }}
                         </span>
-                        <span v-if="poolLabel" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/60">
+                        <span v-if="poolLabel" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/60">
                             {{ poolLabel }}
                         </span>
-                        <span v-if="unique" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/60">
+                        <span v-if="unique" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/60">
                             {{ gt(getSlotName(unique.slot)) }}
                         </span>
-                        <span v-if="unique && ASSIST_SLOT_IDS.has(unique.slot)" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[0.6875em] text-warning">
+                        <span v-if="unique && ASSIST_SLOT_IDS.has(unique.slot)" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[0.6875rem] text-warning">
                             {{ t("db-transcendence.gear.assist_only") }}
                         </span>
                     </div>
@@ -542,23 +542,23 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                 <div v-for="row in attrRows" :key="row.key" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span class="text-sm font-medium text-base-content/85">{{ row.name }}</span>
-                        <span v-if="row.addTypeKey" class="rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/45">{{ t(row.addTypeKey) }}</span>
+                        <span v-if="row.addTypeKey" class="rounded-xs border border-base-content/15 px-1 text-[0.625rem] leading-4 text-base-content/45">{{ t(row.addTypeKey) }}</span>
                         <span v-if="row.value || row.modeled" class="ml-auto inline-flex flex-wrap items-center gap-1">
-                            <span v-if="row.value" class="font-orbitron text-[0.8125em] font-semibold text-base-content/60" :data-modeled-value="row.modeled ? row.value : undefined">{{ row.value }}</span>
+                            <span v-if="row.value" class="font-orbitron text-[0.8125rem] font-semibold text-base-content/60" :data-modeled-value="row.modeled ? row.value : undefined">{{ row.value }}</span>
                             <template v-if="row.modeled">
-                                <span v-if="row.partial" class="rounded-xs border border-warning/40 bg-warning/10 px-1 text-[0.625em] leading-4 text-warning/80" :title="row.tooltip">
+                                <span v-if="row.partial" class="rounded-xs border border-warning/40 bg-warning/10 px-1 text-[0.625rem] leading-4 text-warning/80" :title="row.tooltip">
                                     {{ t("db-transcendence.gear.modeled_tag") }}
                                 </span>
-                                <span v-else class="rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625em] leading-4 text-success/80">
+                                <span v-else class="rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625rem] leading-4 text-success/80">
                                     {{ t("db-transcendence.gear.modeled_exact") }}
                                 </span>
-                                <span v-if="row.partial" class="rounded-xs border border-warning/30 px-1 text-[0.625em] leading-4 text-warning/70" :title="row.tooltip">
+                                <span v-if="row.partial" class="rounded-xs border border-warning/30 px-1 text-[0.625rem] leading-4 text-warning/70" :title="row.tooltip">
                                     {{ t("db-transcendence.gear.modeled_partial") }}
                                 </span>
-                                <span v-if="row.coverage" class="rounded-xs border border-base-content/20 px-1 text-[0.625em] leading-4 text-base-content/50" :title="row.tooltip">
+                                <span v-if="row.coverage" class="rounded-xs border border-base-content/20 px-1 text-[0.625rem] leading-4 text-base-content/50" :title="row.tooltip">
                                     {{ t("db-transcendence.gear.modeled_coverage", { value: row.coverage }) }}
                                 </span>
-                                <span v-if="row.expression" class="rounded-xs border border-base-content/20 px-1 text-[0.625em] leading-4 text-base-content/50">
+                                <span v-if="row.expression" class="rounded-xs border border-base-content/20 px-1 text-[0.625rem] leading-4 text-base-content/50">
                                     {{ t("db-transcendence.gear.modeled_expression") }}
                                 </span>
                             </template>
@@ -578,7 +578,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                     class="flex flex-wrap items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                     :data-effect-param="row.key"
                 >
-                    <span class="text-[0.6875em] text-base-content/60">{{ row.label }}</span>
+                    <span class="text-[0.6875rem] text-base-content/60">{{ row.label }}</span>
                     <span v-if="row.value" class="font-orbitron text-xs font-semibold text-primary">{{ row.value }}</span>
                 </div>
             </div>
@@ -587,7 +587,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
         <!-- 本地建模说明：只读展示，不参与计算 -->
         <p
             v-if="noteText"
-            class="rounded-xs border border-base-content/20 bg-base-content/3 px-2.5 py-1.5 text-[0.6875em] leading-relaxed text-base-content/55"
+            class="rounded-xs border border-base-content/20 bg-base-content/3 px-2.5 py-1.5 text-[0.6875rem] leading-relaxed text-base-content/55"
             data-affix-note
         >
             <span class="text-base-content/45">{{ t("db-transcendence.gear.notes") }}：</span>{{ noteText }}
@@ -605,7 +605,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                     :key="row.fromId"
                     class="flex flex-wrap items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
-                    <span class="text-[0.6875em] text-base-content/60">{{ t("db-transcendence.gear.activate_skills") }}</span>
+                    <span class="text-[0.6875rem] text-base-content/60">{{ t("db-transcendence.gear.activate_skills") }}</span>
                     <span class="flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-xs text-base-content/80">
                         <span v-if="row.fromName" class="max-w-40 truncate">{{ row.fromName }}</span>
                         <CopyID v-else :id="row.fromId" />
@@ -621,29 +621,29 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                     data-skill-replacement
                 >
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-[0.6875em] text-base-content/60">{{ t("db-transcendence.gear.skill_replacement") }}</span>
+                        <span class="text-[0.6875rem] text-base-content/60">{{ t("db-transcendence.gear.skill_replacement") }}</span>
                         <span class="flex min-w-0 flex-wrap items-center justify-end gap-1.5 text-xs text-base-content/80">
                             <span v-if="row.name" class="max-w-40 truncate" data-skill-replacement-name>{{ row.name }}</span>
                             <CopyID v-else :id="row.targetId" />
                             <span
                                 v-if="row.handwritten"
-                                class="rounded-xs border border-warning/40 bg-warning/10 px-1 text-[0.625em] leading-4 text-warning/80"
+                                class="rounded-xs border border-warning/40 bg-warning/10 px-1 text-[0.625rem] leading-4 text-warning/80"
                             >
                                 {{ t("db-transcendence.gear.modeled_tag") }}
                             </span>
-                            <span v-if="row.partial" class="rounded-xs border border-warning/30 px-1 text-[0.625em] leading-4 text-warning/70">
+                            <span v-if="row.partial" class="rounded-xs border border-warning/30 px-1 text-[0.625rem] leading-4 text-warning/70">
                                 {{ t("db-transcendence.gear.modeled_partial") }}
                             </span>
                         </span>
                     </div>
                     <p
                         v-if="row.unchangedFields"
-                        class="mt-1 text-[0.6875em] leading-relaxed text-base-content/55"
+                        class="mt-1 text-[0.6875rem] leading-relaxed text-base-content/55"
                         data-skill-replacement-unchanged
                     >
                         {{ t("db-transcendence.gear.skill_replacement_unchanged") }}
                     </p>
-                    <p v-if="row.handwritten && excludedTokens.length" class="mt-1 text-[0.6875em] leading-relaxed text-base-content/55">
+                    <p v-if="row.handwritten && excludedTokens.length" class="mt-1 text-[0.6875rem] leading-relaxed text-base-content/55">
                         {{ t("db-transcendence.gear.excluded") }}：{{ excludedTokens.map(item => item.label).join(" / ") }}
                     </p>
                     <SkillFields v-if="row.skill" :skill="row.skill" />
@@ -677,7 +677,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             <SectionHeader no-animate compact kicker="SOURCES" :title="t('db-transcendence.gear.sources')" />
             <div class="space-y-2">
                 <div v-if="uniqueOwners.length">
-                    <p class="mb-1.5 text-[0.6875em] text-base-content/50">{{ t("db-transcendence.gear.unique_owners") }}</p>
+                    <p class="mb-1.5 text-[0.6875rem] text-base-content/50">{{ t("db-transcendence.gear.unique_owners") }}</p>
                     <div class="flex flex-wrap gap-1.5">
                         <SRouterLink
                             v-for="owner in uniqueOwners"
@@ -686,15 +686,15 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                             class="group inline-flex items-center gap-2 rounded-xs border border-base-content/15 bg-base-content/3 py-1 pr-2.5 pl-1 transition-colors duration-150 hover:border-primary/50"
                         >
                             <ImageFallback :src="`/imgs/res/${owner.icon}.webp`" :alt="owner.name" class="size-6 shrink-0 overflow-hidden rounded-xs">
-                                <span class="flex size-6 items-center justify-center rounded-xs border border-base-content/15 bg-base-content/5 text-[0.625em] text-base-content/45">{{ owner.name.slice(0, 1) }}</span>
+                                <span class="flex size-6 items-center justify-center rounded-xs border border-base-content/15 bg-base-content/5 text-[0.625rem] text-base-content/45">{{ owner.name.slice(0, 1) }}</span>
                             </ImageFallback>
                             <span class="text-xs text-base-content/75 transition-colors duration-150 group-hover:text-primary">{{ owner.name }}</span>
-                            <span class="text-[0.6875em] text-base-content/40">{{ owner.slot }}</span>
+                            <span class="text-[0.6875rem] text-base-content/40">{{ owner.slot }}</span>
                         </SRouterLink>
                     </div>
                 </div>
                 <div v-if="inlaySources.length">
-                    <p class="mb-1.5 text-[0.6875em] text-base-content/50">{{ t("db-transcendence.gear.inlay_sources") }}</p>
+                    <p class="mb-1.5 text-[0.6875rem] text-base-content/50">{{ t("db-transcendence.gear.inlay_sources") }}</p>
                     <div class="flex flex-wrap gap-1.5">
                         <SRouterLink
                             v-for="source in inlaySources"
@@ -707,7 +707,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                             </ImageFallback>
                             <span v-if="source.name" class="text-xs text-base-content/75 transition-colors duration-150 group-hover:text-primary">{{ source.name }}</span>
                             <CopyID v-else :id="source.id" />
-                            <span v-if="source.slotNames" class="text-[0.6875em] text-base-content/40">{{ source.slotNames }}</span>
+                            <span v-if="source.slotNames" class="text-[0.6875rem] text-base-content/40">{{ source.slotNames }}</span>
                         </SRouterLink>
                     </div>
                 </div>
@@ -721,11 +721,11 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                 <span
                     v-for="slot in slotRows"
                     :key="slot.id"
-                    class="inline-flex items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-content/3 px-2 py-1 text-[0.6875em] text-base-content/70"
+                    class="inline-flex items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-content/3 px-2 py-1 text-[0.6875rem] text-base-content/70"
                 >
                     <template v-if="slot.name">{{ slot.name }}</template>
                     <CopyID v-else :id="slot.id" />
-                    <span v-if="slot.assist" class="rounded-xs border border-warning/30 px-1 text-[0.625em] text-warning/80">{{ t("db-transcendence.gear.assist_only") }}</span>
+                    <span v-if="slot.assist" class="rounded-xs border border-warning/30 px-1 text-[0.625rem] text-warning/80">{{ t("db-transcendence.gear.assist_only") }}</span>
                 </span>
             </div>
         </section>
@@ -739,7 +739,7 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
                     :key="row.key"
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
-                    <span class="text-[0.6875em] text-base-content/60">{{ t(row.labelKey) }}</span>
+                    <span class="text-[0.6875rem] text-base-content/60">{{ t(row.labelKey) }}</span>
                     <span class="text-xs font-semibold" :class="row.mono ? 'font-mono text-base-content/80' : 'font-orbitron text-primary'">{{ row.value }}</span>
                 </div>
             </div>

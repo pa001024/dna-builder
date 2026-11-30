@@ -16,7 +16,7 @@ const hasSeasonData = computed(() => seasons.length > 0)
             <div class="max-w-sm rounded-xs border border-base-content/10 bg-base-100/60 p-6 text-center backdrop-blur-sm">
                 <Icon icon="ri:magic-line" class="mx-auto size-10 text-primary/40" />
                 <p class="mt-3 text-sm font-semibold text-base-content/80">{{ t("db-transcendence.empty") }}</p>
-                <p class="mt-1 text-[0.6875em] leading-relaxed text-base-content/45">{{ t("db-transcendence.empty_hint") }}</p>
+                <p class="mt-1 text-[0.6875rem] leading-relaxed text-base-content/45">{{ t("db-transcendence.empty_hint") }}</p>
             </div>
         </div>
         <div v-else class="flex min-h-0 flex-1 flex-col">

@@ -292,7 +292,7 @@ watch(
                         @drop.prevent="onDrop"
                     >
                         <img v-if="imageUrl" :src="imageUrl" alt="" class="max-h-40 max-w-full object-contain" data-gear-ocr-preview />
-                        <span class="text-[0.6875em] leading-relaxed text-base-content/45">{{ t("transcend-build.gear_ocr_hint") }}</span>
+                        <span class="text-[0.6875rem] leading-relaxed text-base-content/45">{{ t("transcend-build.gear_ocr_hint") }}</span>
                         <button type="button" class="btn btn-xs btn-outline" :disabled="recognizing || saving" data-gear-ocr-pick @click="pickImage">
                             {{ t("transcend-build.gear_ocr_pick") }}
                         </button>
@@ -308,10 +308,10 @@ watch(
                     </div>
 
                     <div class="flex min-w-0 flex-col gap-2">
-                        <p v-if="!env.isApp" class="border border-warning/30 bg-warning/5 px-2 py-1 text-[0.625em] text-warning/80" data-gear-ocr-not-desktop>
+                        <p v-if="!env.isApp" class="border border-warning/30 bg-warning/5 px-2 py-1 text-[0.625rem] text-warning/80" data-gear-ocr-not-desktop>
                             {{ t("transcend-build.gear_ocr_not_desktop") }}
                         </p>
-                        <p v-if="error" class="border border-error/30 bg-error/5 px-2 py-1 text-[0.625em] text-error/80" data-gear-ocr-error>
+                        <p v-if="error" class="border border-error/30 bg-error/5 px-2 py-1 text-[0.625rem] text-error/80" data-gear-ocr-error>
                             {{ error }}
                         </p>
                         <div class="flex flex-wrap items-center gap-2">
@@ -319,11 +319,11 @@ watch(
                                 <span v-if="recognizing" class="loading loading-spinner loading-xs" />
                                 {{ recognizing ? t("transcend-build.gear_ocr_recognizing") : t("transcend-build.gear_ocr_run") }}
                             </button>
-                            <p class="text-[0.625em] text-base-content/40">{{ t("transcend-build.gear_ocr_limitations") }}</p>
+                            <p class="text-[0.625rem] text-base-content/40">{{ t("transcend-build.gear_ocr_limitations") }}</p>
                         </div>
 
                         <div v-if="cards.length > 1" class="flex flex-col gap-1" data-gear-ocr-card-list>
-                            <p class="text-[0.625em] text-base-content/45">
+                            <p class="text-[0.625rem] text-base-content/45">
                                 {{ t("transcend-build.gear_ocr_found_count", { count: cards.length }) }}
                             </p>
                             <div class="flex flex-wrap gap-1">
@@ -346,25 +346,25 @@ watch(
                             </div>
                         </div>
 
-                        <p v-if="(activeResult && !activeResult.item) || (hasRun && cards.length === 0)" class="border border-warning/30 bg-warning/5 px-2 py-1 text-[0.625em] text-warning/80" data-gear-ocr-parse-failed>
+                        <p v-if="(activeResult && !activeResult.item) || (hasRun && cards.length === 0)" class="border border-warning/30 bg-warning/5 px-2 py-1 text-[0.625rem] text-warning/80" data-gear-ocr-parse-failed>
                             {{ t("transcend-build.gear_ocr_parse_failed") }}
                         </p>
                         <details v-if="activeResult && activeResult.warnings.length" class="border border-base-content/10" open>
-                            <summary class="cursor-pointer px-2 py-1 text-[0.625em] font-semibold text-base-content/60">
+                            <summary class="cursor-pointer px-2 py-1 text-[0.625rem] font-semibold text-base-content/60">
                                 {{ t("transcend-build.gear_ocr_warnings") }} ({{ activeResult.warnings.length }})
                             </summary>
                             <div class="max-h-28 overflow-auto px-2 py-1" data-gear-ocr-warnings>
                                 <p
                                     v-for="(warning, index) in activeResult.warnings"
                                     :key="index"
-                                    class="text-[0.625em] leading-relaxed text-base-content/55"
+                                    class="text-[0.625rem] leading-relaxed text-base-content/55"
                                     :data-gear-ocr-warning="warning.code"
                                 >
                                     {{ warningText(warning) }}
                                 </p>
                             </div>
                         </details>
-                        <p v-if="activeResult?.item" class="text-[0.625em] text-base-content/45" data-gear-ocr-review>
+                        <p v-if="activeResult?.item" class="text-[0.625rem] text-base-content/45" data-gear-ocr-review>
                             {{ t("transcend-build.gear_ocr_review") }}
                         </p>
                     </div>

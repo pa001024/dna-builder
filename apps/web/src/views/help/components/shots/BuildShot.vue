@@ -138,8 +138,8 @@ const copyToastOpacity = computed(
             <div class="help-window__bar">
                 <div class="help-window__dots"><i class="help-window__dot" /><i class="help-window__dot" /><i class="help-window__dot" /></div>
                 <span class="help-window__title">{{ tr(shot.character) }}</span>
-                <span v-if="shot.element" class="help-chip help-chip--accent h-5! px-2! text-[0.5625em]!">{{ tr(shot.element) }}</span>
-                <span class="help-muted text-[0.625em]">{{ levelLabel }}</span>
+                <span v-if="shot.element" class="help-chip help-chip--accent h-5! px-2! text-[0.5625rem]!">{{ tr(shot.element) }}</span>
+                <span class="help-muted text-[0.625rem]">{{ levelLabel }}</span>
                 <span class="help-window__tag">{{ tr(modeLabel) }}</span>
             </div>
 
@@ -152,7 +152,7 @@ const copyToastOpacity = computed(
                             <span class="help-avatar size-12!"><Icon icon="ri:user-line" class="size-6" /></span>
                             <div>
                                 <div class="text-sm font-semibold">{{ tr(shot.character) }}</div>
-                                <div class="help-muted text-[0.625em]">{{ tr(shot.element ?? L("", "", "", "", "", "")) }}</div>
+                                <div class="help-muted text-[0.625rem]">{{ tr(shot.element ?? L("", "", "", "", "", "")) }}</div>
                             </div>
                         </div>
                         <div class="mt-5 space-y-2">
@@ -180,7 +180,7 @@ const copyToastOpacity = computed(
                     <div class="help-build-panel flex flex-col">
                         <div class="flex items-center justify-between">
                             <div class="help-build-panel__title">MODS</div>
-                            <span class="help-chip help-chip--accent h-5! px-2! text-[0.5625em]!">{{ shot.tolerance?.[0] ?? 38 }}/{{ shot.tolerance?.[1] ?? 60 }}</span>
+                            <span class="help-chip help-chip--accent h-5! px-2! text-[0.5625rem]!">{{ shot.tolerance?.[0] ?? 38 }}/{{ shot.tolerance?.[1] ?? 60 }}</span>
                         </div>
                         <div class="mt-4 help-slot-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
                             <div v-for="(mod, index) in displayedMods.slice(0, 4)" :key="index" class="help-mod-slot" :class="mod ? 'help-mod-slot--filled' : 'help-mod-slot--empty'">
@@ -189,12 +189,12 @@ const copyToastOpacity = computed(
                             </div>
                         </div>
                         <div class="help-tolerance">
-                            <span class="help-muted text-[0.625em]">TOL</span>
+                            <span class="help-muted text-[0.625rem]">TOL</span>
                             <div class="help-tolerance__bar"><div class="help-tolerance__fill" :style="{ width: `${tolerancePercent}%` }" /></div>
                         </div>
                         <div class="mt-auto pt-4">
                             <div class="help-build-panel__title">OUTPUT</div>
-                            <div class="mt-2 text-[0.6875em] leading-relaxed text-white/55">
+                            <div class="mt-2 text-[0.6875rem] leading-relaxed text-white/55">
                                 {{ tr(L("目标函数：伤害", "目標函數：傷害", "Target: Damage", "目標関数：ダメージ", "목표 함수: 피해", "Cible : dégâts")) }}
                             </div>
                         </div>
@@ -343,9 +343,9 @@ const copyToastOpacity = computed(
                                         </div>
                                     </div>
                                     <div class="help-tolerance">
-                                        <span class="help-muted text-[0.5625em]">TOLERANCE</span>
+                                        <span class="help-muted text-[0.5625rem]">TOLERANCE</span>
                                         <div class="help-tolerance__bar"><div class="help-tolerance__fill" :style="{ width: `${tolerancePercent}%` }" /></div>
-                                        <span class="font-orbitron text-[0.5625em] text-white/70">{{ shot.tolerance?.[0] ?? 42 }}</span>
+                                        <span class="font-orbitron text-[0.5625rem] text-white/70">{{ shot.tolerance?.[0] ?? 42 }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -383,7 +383,7 @@ const copyToastOpacity = computed(
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <span v-for="variant in ['A', 'B', 'C']" :key="variant" class="help-chip h-7! w-8! justify-center px-0! text-[0.6875em]!" :class="{ 'help-chip--accent': variant === (shot.activeVariant ?? 'A') }">
+                            <span v-for="variant in ['A', 'B', 'C']" :key="variant" class="help-chip h-7! w-8! justify-center px-0! text-[0.6875rem]!" :class="{ 'help-chip--accent': variant === (shot.activeVariant ?? 'A') }">
                                 {{ variant }}
                             </span>
                             <span class="help-chip">+</span>
@@ -406,13 +406,13 @@ const copyToastOpacity = computed(
                         </div>
                     </div>
                     <div class="help-tolerance mt-5">
-                        <span class="help-muted text-[0.6875em]">{{ tr(L("当前有效负荷 / 耐受上限", "目前有效負荷 / 耐受上限", "Current load / tolerance", "現在の負荷 / 耐性上限", "현재 부하 / 내성 상한", "Charge / tolérance")) }}</span>
+                        <span class="help-muted text-[0.6875rem]">{{ tr(L("当前有效负荷 / 耐受上限", "目前有效負荷 / 耐受上限", "Current load / tolerance", "現在の負荷 / 耐性上限", "현재 부하 / 내성 상한", "Charge / tolérance")) }}</span>
                         <div class="help-tolerance__bar"><div class="help-tolerance__fill" :style="{ width: `${tolerancePercent}%` }" /></div>
                         <span class="font-orbitron text-xs text-white/80">{{ Math.round(tolerancePercent) }}%</span>
                     </div>
                     <div class="mt-4 flex items-center gap-2">
                         <span class="help-chip help-chip--accent">{{ tr(L("2 个移转模块", "2 個移轉模組", "2 transfer modules", "転送モジュール 2", "이전 모듈 2", "2 modules de transfert")) }}</span>
-                        <span class="help-muted text-[0.6875em]">{{ tr(L("自动计算需要用的移转模块数量", "自動計算需要用的移轉模組數量", "Automatically calculates the transfer modules needed", "必要な転送モジュール数を自動計算", "필요한 전이 모듈 수를 자동 계산", "Calcule automatiquement les modules de transfert nécessaires")) }}</span>
+                        <span class="help-muted text-[0.6875rem]">{{ tr(L("自动计算需要用的移转模块数量", "自動計算需要用的移轉模組數量", "Automatically calculates the transfer modules needed", "必要な転送モジュール数を自動計算", "필요한 전이 모듈 수를 자동 계산", "Calcule automatiquement les modules de transfert nécessaires")) }}</span>
                     </div>
                 </div>
 
@@ -430,7 +430,7 @@ const copyToastOpacity = computed(
                         </div>
                         <div class="mt-auto flex items-center gap-2 pt-4">
                             <span class="help-chip help-chip--accent">{{ tr(L("表达式合法", "表達式合法", "Expression valid", "式は有効", "표현식 유효", "Expression valide")) }}</span>
-                            <span class="help-muted text-[0.6875em]">{{ tr(L("拖拽属性行可直接插入字段", "拖曳屬性列可直接插入欄位", "Drag an attribute row to insert a field", "属性行をドラッグして挿入", "속성 행을 드래그해 삽입", "Glissez une ligne d'attribut")) }}</span>
+                            <span class="help-muted text-[0.6875rem]">{{ tr(L("拖拽属性行可直接插入字段", "拖曳屬性列可直接插入欄位", "Drag an attribute row to insert a field", "属性行をドラッグして挿入", "속성 행을 드래그해 삽입", "Glissez une ligne d'attribut")) }}</span>
                         </div>
                     </div>
                     <div class="help-build-panel flex flex-col">
@@ -454,7 +454,7 @@ const copyToastOpacity = computed(
                                 <span class="help-drag-skillicon"><Icon icon="ri:flashlight-line" class="size-3.5" /></span>
                                 <span>{{ tr(dragSkill) }}</span>
                             </div>
-                            <span class="help-chip help-chip--accent h-5! px-2! text-[0.5625em]!">E</span>
+                            <span class="help-chip help-chip--accent h-5! px-2! text-[0.5625rem]!">E</span>
                         </div>
 
                         <div class="help-drag-skillmeta">
@@ -597,17 +597,17 @@ const copyToastOpacity = computed(
 
                     <div class="mt-6 flex items-center gap-6">
                         <div class="text-center">
-                            <div class="help-muted text-[0.6875em]">BEFORE</div>
+                            <div class="help-muted text-[0.6875rem]">BEFORE</div>
                             <div class="mt-1 font-orbitron text-2xl text-white/55">{{ shot.before ?? "0" }}</div>
                         </div>
                         <Icon icon="ri:arrow-right-line" class="help-accent size-7" />
                         <div class="text-center">
-                            <div class="help-muted text-[0.6875em]">AFTER</div>
+                            <div class="help-muted text-[0.6875rem]">AFTER</div>
                             <div class="mt-1 font-orbitron text-3xl help-accent">{{ countText(shot.after, easeOutExpo(progressAt(time, 0.9, 1.4))) }}</div>
                         </div>
                         <span class="help-chip help-chip--accent h-8! text-sm!">{{ shot.percent ?? "+0%" }}</span>
                         <div class="flex-1">
-                            <div class="help-muted mb-2 text-[0.625em]">{{ tr(L("优化进度", "最佳化進度", "OPTIMIZING", "最適化中", "최적화 중", "OPTIMISATION")) }}</div>
+                            <div class="help-muted mb-2 text-[0.625rem]">{{ tr(L("优化进度", "最佳化進度", "OPTIMIZING", "最適化中", "최적화 중", "OPTIMISATION")) }}</div>
                             <div class="help-progress"><div class="help-progress__fill" :style="{ width: `${clamp01(progressAt(time, 0.5, 3.2)) * 100}%` }" /></div>
                         </div>
                     </div>
@@ -624,7 +624,7 @@ const copyToastOpacity = computed(
                         </div>
                         <div class="help-build-panel overflow-hidden">
                             <div class="help-build-panel__title">LOG</div>
-                            <div class="mt-2 space-y-1.5 font-mono text-[0.625em] leading-relaxed">
+                            <div class="mt-2 space-y-1.5 font-mono text-[0.625rem] leading-relaxed">
                                 <div v-for="(log, index) in shot.logs ?? []" :key="index" class="flex gap-2 text-white/55" :style="{ opacity: logVisible(log.at) ? 1 : 0 }">
                                     <span class="help-accent">›</span>
                                     <span>{{ tr(log.text) }}</span>

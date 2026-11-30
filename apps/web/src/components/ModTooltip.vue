@@ -55,12 +55,12 @@ const link = computed(() => props.link ?? `/db/mod/${props.mod.id}`)
         <div class="relative h-24 w-full overflow-hidden bg-linear-45" :class="getRarityGradientClass(mod.品质)">
             <img :src="mod.url" :alt="mod.名称" class="absolute inset-0 h-full w-full object-cover" />
             <span
-                class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625em] font-semibold uppercase tracking-[0.18em] text-base-100"
+                class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625rem] font-semibold uppercase tracking-[0.18em] text-base-100"
             >
                 MOD
             </span>
             <span
-                class="absolute right-2 top-2 border border-base-content/25 bg-base-100/60 px-1.5 py-0.5 font-mono text-[0.5625em] tabular-nums text-base-content/70 backdrop-blur-sm"
+                class="absolute right-2 top-2 border border-base-content/25 bg-base-100/60 px-1.5 py-0.5 font-mono text-[0.5625rem] tabular-nums text-base-content/70 backdrop-blur-sm"
             >
                 Lv.{{ mod.等级 }}/{{ mod.maxLevel }}
             </span>

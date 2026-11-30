@@ -32,14 +32,14 @@ defineProps<{
         />
         <div class="relative flex flex-wrap items-end gap-x-4 gap-y-2 pt-5 pb-3.5">
             <div class="min-w-0 flex-1">
-                <p class="mb-2 flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                <p class="mb-2 flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                     <span class="h-px w-5 bg-primary" aria-hidden="true" />
                     {{ kicker }}
                 </p>
                 <h1 class="text-[1.625rem] font-semibold leading-tight tracking-tight text-base-content">
                     {{ title }}
                 </h1>
-                <p v-if="description" class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-base-content/55">
+                <p v-if="description" class="mt-1.5 max-w-2xl text-[0.78125rem] leading-relaxed text-base-content/55">
                     {{ description }}
                 </p>
             </div>

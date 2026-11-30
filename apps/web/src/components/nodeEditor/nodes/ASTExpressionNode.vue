@@ -72,7 +72,7 @@ function openAstHelp() {
         <div class="w-95 max-w-full space-y-2">
             <div>
                 <div class="mb-0.5 flex items-center justify-between">
-                    <label class="text-[0.625em] text-base-content/45">{{ t("node-editor.astExpression.expression") }}</label>
+                    <label class="text-[0.625rem] text-base-content/45">{{ t("node-editor.astExpression.expression") }}</label>
                     <button
                         type="button"
                         class="grid size-5 cursor-pointer place-items-center text-base-content/45 transition-colors duration-150 hover:bg-base-content/5 hover:text-primary"
@@ -106,30 +106,30 @@ function openAstHelp() {
                 </div>
             </div>
 
-            <div v-if="validationError" class="text-[0.625em] text-red-500">{{ validationError }}</div>
+            <div v-if="validationError" class="text-[0.625rem] text-red-500">{{ validationError }}</div>
 
-            <label class="flex cursor-pointer items-center gap-1.5 text-[0.6875em] text-base-content/60">
+            <label class="flex cursor-pointer items-center gap-1.5 text-[0.6875rem] text-base-content/60">
                 <input type="checkbox" class="checkbox checkbox-xs" :checked="teamMode" @change="teamMode = ($event.target as HTMLInputElement).checked" />
                 队伍合计（主控用本表达式，协战用各自目标函数）
             </label>
 
-            <div v-if="teamMode && teamResult" class="space-y-0.5 border border-base-content/10 bg-base-content/3 px-1.5 py-1 text-[0.6875em]">
+            <div v-if="teamMode && teamResult" class="space-y-0.5 border border-base-content/10 bg-base-content/3 px-1.5 py-1 text-[0.6875rem]">
                 <div class="flex items-center justify-between">
                     <span class="text-base-content/45">合计</span>
-                    <span class="font-orbitron text-[0.8125em] font-bold text-primary">{{ teamResult.total === null ? "-" : formatDamage(teamResult.total) }}</span>
+                    <span class="font-orbitron text-[0.8125rem] font-bold text-primary">{{ teamResult.total === null ? "-" : formatDamage(teamResult.total) }}</span>
                 </div>
-                <div v-for="side in (['main', 'assist1', 'assist2'] as const)" :key="side" class="flex items-center justify-between text-[0.625em]">
+                <div v-for="side in (['main', 'assist1', 'assist2'] as const)" :key="side" class="flex items-center justify-between text-[0.625rem]">
                     <span class="text-base-content/40">{{ side === 'main' ? '主控' : side === 'assist1' ? '协战一' : '协战二' }}</span>
                     <span class="tabular-nums text-base-content/70">{{ teamResult.sides[side]?.damage === null || teamResult.sides[side]?.damage === undefined ? "-" : formatDamage(teamResult.sides[side].damage) }}</span>
                 </div>
             </div>
-            <div v-if="teamMode && data.error" class="text-[0.625em] text-red-500">{{ data.error }}</div>
+            <div v-if="teamMode && data.error" class="text-[0.625rem] text-red-500">{{ data.error }}</div>
 
             <div v-if="resultValue !== null" class="flex items-center gap-2">
-                <span class="text-[0.625em] text-base-content/45">{{ t("node-editor.astExpression.result") }}</span>
-                <span class="font-orbitron text-[0.8125em] font-bold text-primary">{{ resultText }}</span>
+                <span class="text-[0.625rem] text-base-content/45">{{ t("node-editor.astExpression.result") }}</span>
+                <span class="font-orbitron text-[0.8125rem] font-bold text-primary">{{ resultText }}</span>
             </div>
-            <div v-else-if="data.evalPending" class="text-[0.625em] text-base-content/45">{{ t("node-editor.astExpression.waiting") }}</div>
+            <div v-else-if="data.evalPending" class="text-[0.625rem] text-base-content/45">{{ t("node-editor.astExpression.waiting") }}</div>
             <VectorResultTable v-if="data.vectorResult" :vector="data.vectorResult" />
         </div>
 

@@ -89,7 +89,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbi-item-active" })
                                         >
                                             {{ ticket.name }}
                                         </div>
-                                        <div class="mt-1 text-[0.6875em] tabular-nums text-base-content/45">
+                                        <div class="mt-1 text-[0.6875rem] tabular-nums text-base-content/45">
                                             {{ t("iron-ticket.id") }}: {{ ticket.id }}
                                         </div>
                                     </div>
@@ -100,7 +100,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbi-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredTickets.length }}</b>
                             {{ t("db-iron-ticket-list.iron_ticket_count") }}

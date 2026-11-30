@@ -23,7 +23,7 @@ const setting = useSettingStore()
             v-if="compact"
             v-bind="$attrs"
             type="button"
-            class="truncate flex h-5 cursor-pointer items-center gap-0.5 whitespace-nowrap rounded-xs border border-base-content/15 bg-base-content/4 px-1 font-mono text-[0.625em] leading-none tabular-nums text-base-content/45 opacity-80 transition-all duration-200 hover:border-primary/50 hover:text-primary hover:opacity-100"
+            class="truncate flex h-5 cursor-pointer items-center gap-0.5 whitespace-nowrap rounded-xs border border-base-content/15 bg-base-content/4 px-1 font-mono text-[0.625rem] leading-none tabular-nums text-base-content/45 opacity-80 transition-all duration-200 hover:border-primary/50 hover:text-primary hover:opacity-100"
             :title="t('copy-id.click_copy_id')"
             @click.stop="copyText(`${id}`)"
         >
@@ -33,7 +33,7 @@ const setting = useSettingStore()
             v-else
             v-bind="$attrs"
             type="button"
-            class="truncate cursor-pointer whitespace-nowrap rounded-xs border px-2 py-px text-[0.6875em] transition-colors duration-150 active:scale-[0.97] text-base-content/60 hover:border-primary/60 hover:text-primary"
+            class="truncate cursor-pointer whitespace-nowrap rounded-xs border px-2 py-px text-[0.6875rem] transition-colors duration-150 active:scale-[0.97] text-base-content/60 hover:border-primary/60 hover:text-primary"
             :class="[border ? 'border-base-content/20' : 'border-transparent']"
             :title="t('copy-id.click_copy', { name: name ?? 'ID' })"
             @click.stop="copyText(`${id}`)"

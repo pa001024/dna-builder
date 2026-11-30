@@ -255,7 +255,7 @@ onMounted(() => {
                 </button>
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-orbitron text-[0.6875em] text-base-content/40">{{ bug?.displayKey || bugId }}</span>
+                        <span class="font-orbitron text-[0.6875rem] text-base-content/40">{{ bug?.displayKey || bugId }}</span>
                         <span v-if="bug" class="badge badge-sm" :class="severityBadgeClass(bug.severity)">
                             {{ t(severityLabelKey(bug.severity)) }}
                         </span>
@@ -265,7 +265,7 @@ onMounted(() => {
                         <span v-if="bug" class="badge badge-outline badge-sm">{{ t(categoryLabelKey(bug.primaryCategory)) }}</span>
                     </div>
                     <h1 class="mt-1 text-lg font-bold leading-snug">{{ bug?.title || t("bug-detail.title") }}</h1>
-                    <div v-if="bug" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875em] text-base-content/45">
+                    <div v-if="bug" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-base-content/45">
                         <span>{{ t("bug.votes") }}: <b class="text-base-content/75">{{ bug.votes }}</b></span>
                         <span>{{ t("bug.reporters") }}: <b class="text-base-content/75">{{ bug.reporters }}</b></span>
                         <span>{{ t("bug.occurrences") }}: <b class="text-base-content/75">{{ bug.occurrences }}</b></span>
@@ -283,7 +283,7 @@ onMounted(() => {
                         :href="bug.githubIssue.htmlUrl"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="link link-hover inline-flex items-center gap-1 text-[0.6875em] text-base-content/55"
+                        class="link link-hover inline-flex items-center gap-1 text-[0.6875rem] text-base-content/55"
                     >
                         <Icon icon="ri:git-pull-request-line" class="h-3.5 w-3.5" />
                         {{ t("bug.github_issue") }} #{{ bug.githubIssue.issueNumber }}
@@ -298,7 +298,7 @@ onMounted(() => {
             </div>
             <div v-else-if="errorMessage" class="flex h-40 flex-col items-center justify-center gap-2 text-base-content/45">
                 <Icon icon="ri:error-warning-line" class="h-7 w-7 opacity-50" />
-                <p class="text-[12.5px]">{{ errorMessage }}</p>
+                <p class="text-[0.78125rem]">{{ errorMessage }}</p>
                 <RouterLink to="/bugs" class="btn btn-ghost btn-sm">{{ t("bug-list.title") }}</RouterLink>
             </div>
             <div v-else-if="bug" class="grid grid-cols-1 gap-4 p-4 xl:grid-cols-3">
@@ -309,22 +309,22 @@ onMounted(() => {
                             <div class="safe-html text-sm leading-relaxed text-base-content/85" v-html="render(bug.summary)" />
                             <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                                 <div class="rounded-lg bg-base-200/50 p-3">
-                                    <div class="text-[0.6875em] font-bold text-base-content/50">{{ t("bug.expected") }}</div>
-                                    <div class="safe-html mt-1 text-[12.5px] text-base-content/80" v-html="render(bug.expected)" />
+                                    <div class="text-[0.6875rem] font-bold text-base-content/50">{{ t("bug.expected") }}</div>
+                                    <div class="safe-html mt-1 text-[0.78125rem] text-base-content/80" v-html="render(bug.expected)" />
                                 </div>
                                 <div class="rounded-lg bg-base-200/50 p-3">
-                                    <div class="text-[0.6875em] font-bold text-base-content/50">{{ t("bug.actual") }}</div>
-                                    <div class="safe-html mt-1 text-[12.5px] text-base-content/80" v-html="render(bug.actual)" />
+                                    <div class="text-[0.6875rem] font-bold text-base-content/50">{{ t("bug.actual") }}</div>
+                                    <div class="safe-html mt-1 text-[0.78125rem] text-base-content/80" v-html="render(bug.actual)" />
                                 </div>
                             </div>
                             <div>
-                                <div class="text-[0.6875em] font-bold text-base-content/50">{{ t("bug.steps") }}</div>
-                                <ol v-if="bug.steps?.length" class="mt-1 list-decimal space-y-1 pl-5 text-[12.5px] text-base-content/80">
+                                <div class="text-[0.6875rem] font-bold text-base-content/50">{{ t("bug.steps") }}</div>
+                                <ol v-if="bug.steps?.length" class="mt-1 list-decimal space-y-1 pl-5 text-[0.78125rem] text-base-content/80">
                                     <li v-for="(step, index) in bug.steps" :key="index">{{ step }}</li>
                                 </ol>
                                 <p v-else class="mt-1 text-xs text-base-content/40">{{ t("bug.steps_missing") }}</p>
                             </div>
-                            <div v-if="bug.environment" class="flex flex-wrap items-center gap-2 text-[0.6875em]">
+                            <div v-if="bug.environment" class="flex flex-wrap items-center gap-2 text-[0.6875rem]">
                                 <span class="text-base-content/45">{{ t("bug.environment") }}:</span>
                                 <span v-if="bug.environment.platform" class="badge badge-ghost badge-sm">{{ bug.environment.platform }}</span>
                                 <span v-if="bug.environment.region" class="badge badge-ghost badge-sm">{{ envText(bug.environment.region) }}</span>
@@ -332,10 +332,10 @@ onMounted(() => {
                                 <span v-if="bug.environment.frequency" class="badge badge-ghost badge-sm">{{ envText(bug.environment.frequency) }}</span>
                             </div>
                             <div v-if="bug.tags?.length" class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[0.6875em] text-base-content/45">{{ t("bug.tags") }}:</span>
+                                <span class="text-[0.6875rem] text-base-content/45">{{ t("bug.tags") }}:</span>
                                 <span v-for="tagKey in bug.tags" :key="tagKey" class="badge badge-outline badge-sm">{{ tagLabel(tagKey) }}</span>
                             </div>
-                            <p class="text-[0.6875em] text-base-content/35">{{ t("bug.ai_disclaimer") }}</p>
+                            <p class="text-[0.6875rem] text-base-content/35">{{ t("bug.ai_disclaimer") }}</p>
                         </div>
                     </section>
 
@@ -344,7 +344,7 @@ onMounted(() => {
                             <h2 class="card-title text-sm">{{ t("bug-detail.evidence") }}</h2>
                             <p v-if="evidence.length === 0" class="text-xs text-base-content/40">{{ t("bug.evidence_none") }}</p>
                             <div v-for="item in evidence" :key="item.occurrenceId" class="rounded-lg border border-base-content/10 p-3">
-                                <div class="flex flex-wrap items-center gap-2 text-[0.6875em] text-base-content/45">
+                                <div class="flex flex-wrap items-center gap-2 text-[0.6875rem] text-base-content/45">
                                     <span>{{ formatDateTime(item.createdAt) }}</span>
                                     <span v-if="item.environment?.platform">· {{ item.environment.platform }}</span>
                                     <span v-if="item.environment?.gameVersion">· v{{ item.environment.gameVersion }}</span>
@@ -357,7 +357,7 @@ onMounted(() => {
                                             :full-url="bugAssetContentUrl(ref.assetId)"
                                             class="h-28 w-full rounded-lg border border-base-content/10"
                                         />
-                                        <div v-else-if="ref.type === 'text'" class="rounded-lg bg-base-200/60 p-2 text-[11.5px] text-base-content/70">
+                                        <div v-else-if="ref.type === 'text'" class="rounded-lg bg-base-200/60 p-2 text-[0.71875rem] text-base-content/70">
                                             {{ ref.quote }}
                                         </div>
                                     </template>
@@ -370,15 +370,15 @@ onMounted(() => {
                         <div class="card-body gap-2 p-4">
                             <button class="flex w-full items-center gap-1.5 text-left" @click="toggleRawSubmissions">
                                 <Icon :icon="rawOpen ? 'ri:arrow-down-s-line' : 'ri:arrow-right-s-line'" class="h-4 w-4 text-base-content/50" />
-                                <span class="text-[12.5px] text-base-content/70">{{ t("bug.raw_submission") }}</span>
-                                <span class="ml-auto text-[10.5px] text-base-content/35">{{ t("bug.raw_submission_hint") }}</span>
+                                <span class="text-[0.78125rem] text-base-content/70">{{ t("bug.raw_submission") }}</span>
+                                <span class="ml-auto text-[0.65625rem] text-base-content/35">{{ t("bug.raw_submission_hint") }}</span>
                             </button>
                             <template v-if="rawOpen">
                                 <div v-if="rawLoading" class="flex justify-center py-2">
                                     <span class="loading loading-spinner loading-xs" />
                                 </div>
-                                <p v-else-if="rawError" class="text-[11.5px] text-error">{{ rawError }}</p>
-                                <p v-else-if="!rawSubmissions?.length" class="text-[11.5px] text-base-content/40">
+                                <p v-else-if="rawError" class="text-[0.71875rem] text-error">{{ rawError }}</p>
+                                <p v-else-if="!rawSubmissions?.length" class="text-[0.71875rem] text-base-content/40">
                                     {{ t("bug.raw_submission_empty") }}
                                 </p>
                                 <div v-else class="space-y-2">
@@ -387,11 +387,11 @@ onMounted(() => {
                                         :key="`${item.submissionId}:${item.revision}`"
                                         class="rounded-lg border border-base-content/10 p-3"
                                     >
-                                        <div class="flex flex-wrap items-center gap-2 text-[10.5px] text-base-content/40">
+                                        <div class="flex flex-wrap items-center gap-2 text-[0.65625rem] text-base-content/40">
                                             <span class="font-orbitron">rev.{{ item.revision }}</span>
                                             <span class="ml-auto">{{ item.createdAt ? formatDateTime(item.createdAt) : "" }}</span>
                                         </div>
-                                        <pre class="mt-1.5 whitespace-pre-wrap wrap-break-word font-sans text-[12.5px] leading-relaxed text-base-content/80">{{ item.text }}</pre>
+                                        <pre class="mt-1.5 whitespace-pre-wrap wrap-break-word font-sans text-[0.78125rem] leading-relaxed text-base-content/80">{{ item.text }}</pre>
                                     </div>
                                 </div>
                             </template>
@@ -402,7 +402,7 @@ onMounted(() => {
                         <div class="card-body gap-3 p-4">
                             <div class="flex items-center justify-between">
                                 <h2 class="card-title text-sm">{{ t("bug-detail.community") }}</h2>
-                                <span class="text-[0.6875em] text-base-content/40">{{ t("bug.comment_count", { count: discussion?.total ?? 0 }) }}</span>
+                                <span class="text-[0.6875rem] text-base-content/40">{{ t("bug.comment_count", { count: discussion?.total ?? 0 }) }}</span>
                             </div>
 
                             <div class="rounded-lg bg-base-200/40 p-3">
@@ -421,23 +421,23 @@ onMounted(() => {
                                         v-model="feedbackText"
                                         type="text"
                                         :placeholder="t('bug.feedback_placeholder')"
-                                        class="h-7 min-w-40 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 text-[12.5px] outline-none placeholder:text-base-content/30 focus:border-primary"
+                                        class="h-7 min-w-40 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 text-[0.78125rem] outline-none placeholder:text-base-content/30 focus:border-primary"
                                     />
                                     <button class="btn btn-primary btn-sm" :disabled="submittingFeedback" @click="submitFeedback">
                                         {{ t("bug.submit_feedback") }}
                                     </button>
                                 </div>
-                                <p class="mt-2 text-[10.5px] text-base-content/35">{{ t("bug.feedback_receipt_hint") }}</p>
+                                <p class="mt-2 text-[0.65625rem] text-base-content/35">{{ t("bug.feedback_receipt_hint") }}</p>
                             </div>
 
                             <div class="space-y-2">
                                 <div v-for="entry in discussion?.items" :key="entry.id" class="rounded-lg border border-base-content/10 p-2.5">
-                                    <div class="flex items-center gap-2 text-[0.6875em] text-base-content/45">
+                                    <div class="flex items-center gap-2 text-[0.6875rem] text-base-content/45">
                                         <span class="font-medium text-base-content/65">{{ entry.author || t("bug.anonymous") }}</span>
                                         <span class="badge badge-ghost badge-xs">{{ entry.source }}</span>
                                         <span class="ml-auto">{{ formatRelativeTime(entry.createdAt) }}</span>
                                     </div>
-                                    <div class="safe-html mt-1 text-[12.5px] text-base-content/80" v-html="render(entry.body)" />
+                                    <div class="safe-html mt-1 text-[0.78125rem] text-base-content/80" v-html="render(entry.body)" />
                                 </div>
                                 <p v-if="!discussion?.items?.length" class="text-xs text-base-content/40">{{ t("bug.no_comments") }}</p>
                             </div>
@@ -447,10 +447,10 @@ onMounted(() => {
                                     v-model="commentText"
                                     rows="3"
                                     :placeholder="t('bug.comment_placeholder')"
-                                    class="textarea textarea-bordered w-full text-[12.5px]"
+                                    class="textarea textarea-bordered w-full text-[0.78125rem]"
                                 />
                                 <div class="mt-2 flex items-center justify-between">
-                                    <span class="text-[10.5px] text-base-content/35">{{ t("bug.comment_rule") }}</span>
+                                    <span class="text-[0.65625rem] text-base-content/35">{{ t("bug.comment_rule") }}</span>
                                     <button class="btn btn-primary btn-sm" :disabled="submittingComment" @click="submitComment">
                                         {{ t("bug.submit_comment") }}
                                     </button>
@@ -466,34 +466,34 @@ onMounted(() => {
                             <h2 class="card-title text-sm">{{ t("bug-detail.status") }}</h2>
                             <div class="flex items-center gap-2">
                                 <span class="badge badge-sm" :class="statusBadgeClass(bug.status)">{{ t(statusLabelKey(bug.status)) }}</span>
-                                <span class="text-[0.6875em] text-base-content/45">{{ t("bug.severity_source") }}: {{ bug.severitySource || "-" }}</span>
+                                <span class="text-[0.6875rem] text-base-content/45">{{ t("bug.severity_source") }}: {{ bug.severitySource || "-" }}</span>
                             </div>
-                            <p v-if="bug.resolution" class="text-[11.5px] text-base-content/55">{{ t("bug.resolution") }}: {{ bug.resolution }}</p>
+                            <p v-if="bug.resolution" class="text-[0.71875rem] text-base-content/55">{{ t("bug.resolution") }}: {{ bug.resolution }}</p>
                             <div class="divider my-1" />
-                            <h3 class="text-[0.6875em] font-bold text-base-content/50">{{ t("bug-detail.timeline") }}</h3>
-                            <div v-for="event in timeline" :key="event.eventId" class="flex items-start gap-2 text-[0.6875em]">
+                            <h3 class="text-[0.6875rem] font-bold text-base-content/50">{{ t("bug-detail.timeline") }}</h3>
+                            <div v-for="event in timeline" :key="event.eventId" class="flex items-start gap-2 text-[0.6875rem]">
                                 <span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
                                 <div class="min-w-0 flex-1">
                                     <div class="text-base-content/70">{{ eventLabel(event.kind) }}</div>
-                                    <div class="text-[0.625em] text-base-content/35">{{ formatDateTime(event.createdAt) }}</div>
+                                    <div class="text-[0.625rem] text-base-content/35">{{ formatDateTime(event.createdAt) }}</div>
                                 </div>
                             </div>
-                            <p v-if="timeline.length === 0" class="text-[0.6875em] text-base-content/35">{{ t("bug.no_events") }}</p>
+                            <p v-if="timeline.length === 0" class="text-[0.6875rem] text-base-content/35">{{ t("bug.no_events") }}</p>
                         </div>
                     </section>
 
                     <section class="card bg-base-100 shadow-lg">
                         <div class="card-body gap-2 p-4">
                             <h2 class="card-title text-sm">{{ t("bug-detail.relations") }}</h2>
-                            <p v-if="relations.length === 0" class="text-[11.5px] text-base-content/40">{{ t("bug.no_relations") }}</p>
+                            <p v-if="relations.length === 0" class="text-[0.71875rem] text-base-content/40">{{ t("bug.no_relations") }}</p>
                             <div v-for="relation in relations" :key="relation.id" class="rounded-lg bg-base-200/40 p-2">
-                                <div class="flex items-center gap-1.5 text-[0.6875em] text-base-content/45">
+                                <div class="flex items-center gap-1.5 text-[0.6875rem] text-base-content/45">
                                     <span class="badge badge-outline badge-xs">{{ t(relationLabelKey(relation.relationType)) }}</span>
                                     <span>{{ relationDirection(relation) }}</span>
                                 </div>
                                 <RouterLink
                                     :to="{ name: 'bug-detail', params: { bugId: relationOther(relation) } }"
-                                    class="link link-hover mt-1 block truncate font-orbitron text-[11.5px] text-primary"
+                                    class="link link-hover mt-1 block truncate font-orbitron text-[0.71875rem] text-primary"
                                 >
                                     {{ relationOther(relation) }}
                                 </RouterLink>
@@ -501,7 +501,7 @@ onMounted(() => {
                             <RouterLink
                                 v-if="bug.duplicateOf"
                                 :to="{ name: 'bug-detail', params: { bugId: bug.duplicateOf } }"
-                                class="link link-hover text-[11.5px] text-warning"
+                                class="link link-hover text-[0.71875rem] text-warning"
                             >
                                 {{ t("bug.duplicate_of") }}: {{ bug.duplicateOf }}
                             </RouterLink>
@@ -513,15 +513,15 @@ onMounted(() => {
                             <h2 class="card-title text-sm">{{ t("bug-detail.fix_tracking") }}</h2>
                             <div class="flex items-center gap-2 text-xs">
                                 <span class="badge badge-sm badge-outline">{{ t(fixStageLabelKey(bug.fixStage)) }}</span>
-                                <span class="text-[0.6875em] text-base-content/45">{{ bug.fixStageSource || "-" }}</span>
+                                <span class="text-[0.6875rem] text-base-content/45">{{ bug.fixStageSource || "-" }}</span>
                             </div>
-                            <p class="text-[11.5px] text-base-content/55">
+                            <p class="text-[0.71875rem] text-base-content/55">
                                 {{ t("bug.fixed_version") }}: {{ bug.fixedVersion || t("bug.not_provided") }}
                             </p>
-                            <p class="text-[11.5px] text-base-content/55">
+                            <p class="text-[0.71875rem] text-base-content/55">
                                 {{ t("bug.fix_evidence") }}: {{ bug.fixEvidenceStatus || t("bug.not_provided") }}
                             </p>
-                            <p class="text-[10.5px] text-base-content/35">{{ t("bug.fix_tag_disclaimer") }}</p>
+                            <p class="text-[0.65625rem] text-base-content/35">{{ t("bug.fix_tag_disclaimer") }}</p>
                         </div>
                     </section>
 
@@ -529,32 +529,32 @@ onMounted(() => {
                         <div class="card-body gap-2 p-4">
                             <h2 class="card-title text-sm">{{ t("bug-detail.sync") }}</h2>
                             <template v-if="bug.githubIssue">
-                                <p class="text-[11.5px] text-base-content/60">
+                                <p class="text-[0.71875rem] text-base-content/60">
                                     {{ t("bug.sync_state") }}: <b>{{ bug.githubIssue.syncState }}</b>
                                 </p>
-                                <p class="text-[11.5px] text-base-content/60">
+                                <p class="text-[0.71875rem] text-base-content/60">
                                     {{ t("bug.remote_state") }}: {{ bug.githubIssue.remoteState || "-" }}
                                     <span v-if="bug.githubIssue.remoteStateReason">/ {{ bug.githubIssue.remoteStateReason }}</span>
                                 </p>
-                                <p v-if="bug.githubIssue.updatedAt" class="text-[0.6875em] text-base-content/40">
+                                <p v-if="bug.githubIssue.updatedAt" class="text-[0.6875rem] text-base-content/40">
                                     {{ t("bug.last_reconcile") }}: {{ formatDateTime(bug.githubIssue.updatedAt) }}
                                 </p>
                                 <a
                                     :href="bug.githubIssue.htmlUrl"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="link link-hover text-[11.5px] text-primary"
+                                    class="link link-hover text-[0.71875rem] text-primary"
                                 >
                                     {{ t("bug.open_on_github") }}
                                 </a>
                                 <p
                                     v-if="bug.githubIssue.remoteState === 'closed' && bug.githubIssue.remoteStateReason === 'completed'"
-                                    class="text-[10.5px] text-warning"
+                                    class="text-[0.65625rem] text-warning"
                                 >
                                     {{ t("bug.issue_closed_pending_verify") }}
                                 </p>
                             </template>
-                            <p v-else class="text-[11.5px] text-base-content/40">{{ t("bug.not_synced") }}</p>
+                            <p v-else class="text-[0.71875rem] text-base-content/40">{{ t("bug.not_synced") }}</p>
                         </div>
                     </section>
                 </div>
@@ -566,7 +566,7 @@ onMounted(() => {
                 <div class="card-body gap-3 p-5">
                     <h3 class="card-title text-base">{{ t("bug.receipt_token_notice") }}</h3>
                     <p class="text-xs text-base-content/60">{{ t("bug.receipt_token_hint") }}</p>
-                    <code class="break-all rounded-lg bg-base-200 p-2 font-mono text-[0.6875em]">{{ receiptInfo.token }}</code>
+                    <code class="break-all rounded-lg bg-base-200 p-2 font-mono text-[0.6875rem]">{{ receiptInfo.token }}</code>
                     <div class="flex justify-end gap-2">
                         <button class="btn btn-ghost btn-sm" @click="receiptInfo = null">{{ t("common.close") }}</button>
                         <RouterLink

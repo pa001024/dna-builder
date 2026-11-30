@@ -6,18 +6,21 @@ import {
     type CharSettingsInput,
     type CharSkillLevels,
     createDefaultAssistSideSettings,
+    isEmptyAssistSettings,
     MOD_SLOT_TYPES,
     type ModSlot,
     type ModVariant,
+    type ModVariantLetter,
     normalizeAssistSideSettings,
     normalizeCharSettings,
     normalizeCharSkillLevels,
+    normalizeModVariantLetter,
     resolveCharSkillLevel,
 } from "@/data/charSettings"
 import { charMap, weaponMap } from "@/data/d"
 import { LeveledSkill } from "@/data/leveled"
 import type { AssistSide } from "@/data/teamResolver"
-import { clampTraceLevel, normalizeTraceOffRoots, normalizeTraceStacks, resolveTraceOffRoots } from "@/data/traceEffects"
+import { normalizeTraceOffRoots, normalizeTraceStacks, resolveTraceOffRoots } from "@/data/traceEffects"
 import type { TranscendSideLoadout } from "@/data/transcendBuild"
 
 // 协战 facade：teamN / teamNWeapon 是 id 真源，assistN 只存本位配置；面板读写都经过这里，纯函数、不改入参。
@@ -26,6 +29,11 @@ const TEAM_KEYS: Record<AssistSide, "team1" | "team2"> = { assist1: "team1", ass
 const TEAM_WEAPON_KEYS: Record<AssistSide, "team1Weapon" | "team2Weapon"> = {
     assist1: "team1Weapon",
     assist2: "team2Weapon",
+}
+const TEAM_BUILD_KEYS: Record<AssistSide, "team1Build" | "team2Build"> = { assist1: "team1Build", assist2: "team2Build" }
+const TEAM_BUILD_VARIANT_KEYS: Record<AssistSide, "team1BuildVariant" | "team2BuildVariant"> = {
+    assist1: "team1BuildVariant",
+    assist2: "team2BuildVariant",
 }
 
 /** `"-"` / 0 / 非法值统一视为未选择（构筑 / 装备 id 归一化的共享口径） */
@@ -63,8 +71,7 @@ export function getAssistFacade(settings: CharSettings, side: AssistSide): Trans
         charId,
         charLevel: assist.charLevel,
         charSkillLevel: [...assist.charSkillLevel] as CharSkillLevels,
-        traceLevel: assist.traceLevel,
-        traceOffRoots: [...resolveTraceOffRoots(assist.traceOffRoots, assist.traceLevel, charId)],
+        traceOffRoots: [...resolveTraceOffRoots(assist.traceOffRoots, charId)],
         traceStacks: normalizeTraceStacks(assist.traceStacks, charId),
         meleeWeapon: melee ? weaponId : 0,
         meleeWeaponLevel: assist.weaponLevel,
@@ -118,11 +125,6 @@ export function mapAssistPatch(settings: CharSettings, side: AssistSide, patch: 
     }
     if (patch.charSkillLevel !== undefined) {
         assist.charSkillLevel = normalizeCharSkillLevels(patch.charSkillLevel)
-    }
-    if (patch.traceLevel !== undefined) {
-        assist.traceLevel = clampTraceLevel(patch.traceLevel, toId(settings[TEAM_KEYS[side]]))
-        // 旧字段显式写入时清空关闭列表，保证迁移生效
-        assist.traceOffRoots = undefined
     }
     if (patch.traceOffRoots !== undefined) {
         assist.traceOffRoots = normalizeTraceOffRoots(patch.traceOffRoots, toId(settings[TEAM_KEYS[side]]))
@@ -253,7 +255,6 @@ export function convertTopSettingsToAssist(
     const raw: Partial<AssistCharSettings> = {
         charLevel: top.charLevel,
         charSkillLevel: [...top.charSkillLevel],
-        traceLevel: top.traceLevel,
         traceOffRoots: [...(top.traceOffRoots ?? [])],
         traceStacks: normalizeTraceStacks(top.traceStacks, charId > 0 ? charId : undefined),
         baseName: top.baseName,
@@ -279,4 +280,36 @@ export function convertTopSettingsToAssist(
     const assist = normalizeAssistSideSettings(raw, charId > 0 ? charId : "-", createDefaultAssistSideSettings())
     const sourceBaseName = top.baseName.trim()
     return { assist, weaponId, baseNameFallback: sourceBaseName !== "" && assist.baseName !== sourceBaseName }
+}
+
+/** 本地协战来源（归一化后的 assistN + 配套的角色 / 单武器 id） */
+export interface AssistLocalSource {
+    assist: AssistCharSettings
+    charId: number
+    weaponId: number
+}
+
+/** 协战构筑的展示来源：本地 assistN 优先，空 loadout 时回退到关联的在线构筑 */
+export type AssistBuildSource = { kind: "local"; local: AssistLocalSource } | { kind: "online"; buildId: string; variant: ModVariantLetter }
+
+/**
+ * 解析协战构筑的展示来源（双路径）：本地 assistN 有实质内容时以本地为准，
+ * 空 loadout 时回退到 `teamNBuild` 关联的在线构筑；两者都没有时无来源（不可点击查看）。
+ * 未配置角色（teamN 为空）视为无来源，避免脏的 assistN 数据在空位上冒泡。
+ * @param settings 主控完整配置
+ * @param side 协战位
+ * @returns 展示来源
+ */
+export function resolveAssistBuildSource(settings: CharSettings, side: AssistSide): AssistBuildSource | null {
+    const charId = toId(settings[TEAM_KEYS[side]])
+    if (!charId) return null
+    const assist = normalizeAssistSideSettings(settings[side], settings[TEAM_KEYS[side]], createDefaultAssistSideSettings())
+    if (!isEmptyAssistSettings(assist)) {
+        return { kind: "local", local: { assist, charId, weaponId: toId(settings[TEAM_WEAPON_KEYS[side]]) } }
+    }
+    const buildId = String(settings[TEAM_BUILD_KEYS[side]] ?? "").trim()
+    if (buildId && buildId !== "-") {
+        return { kind: "online", buildId, variant: normalizeModVariantLetter(settings[TEAM_BUILD_VARIANT_KEYS[side]]) }
+    }
+    return null
 }

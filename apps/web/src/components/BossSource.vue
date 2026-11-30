@@ -22,7 +22,7 @@ function getHardbossIcon(hardbossId?: number) {
 
 <template>
     <div v-if="props.bossSources.length > 0" class="space-y-2">
-        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("database.hardboss") }}</div>
+        <div class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("database.hardboss") }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2">
             <div
                 v-for="source in props.bossSources"
@@ -48,14 +48,14 @@ function getHardbossIcon(hardbossId?: number) {
                         </h4>
                         <span
                             v-if="source.hardbossLv"
-                            class="ml-auto shrink-0 border border-base-content/25 px-1 py-px font-mono text-[0.5625em] tracking-[0.12em] text-base-content/70"
+                            class="ml-auto shrink-0 border border-base-content/25 px-1 py-px font-mono text-[0.5625rem] tracking-[0.12em] text-base-content/70"
                         >
                             Lv.{{ source.hardbossLv }}
                         </span>
                     </div>
-                    <div class="mt-0.5 flex items-center gap-1.5 text-[0.625em] text-base-content/45">
+                    <div class="mt-0.5 flex items-center gap-1.5 text-[0.625rem] text-base-content/45">
                         <span
-                            class="shrink-0 rounded-xs bg-red-500/15 px-1 py-px font-mono text-[0.5em] font-semibold tracking-[0.15em] uppercase text-red-400"
+                            class="shrink-0 rounded-xs bg-red-500/15 px-1 py-px font-mono text-[0.5rem] font-semibold tracking-[0.15em] uppercase text-red-400"
                         >
                             BOSS
                         </span>

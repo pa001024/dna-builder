@@ -236,7 +236,7 @@ const guideFromId = ref<string | null>(null)
 const guideEditId = ref<string | null>(null)
 const guideDraft = ref("")
 
-/** 引导线标签字号（与模板中的 text-[0.6875em] 保持一致） */
+/** 引导线标签字号（与模板中的 text-[0.6875rem] 保持一致） */
 const GUIDE_LABEL_FONT_SIZE = 11
 
 /** 可见引导线的几何：两端主题都可见才画，折叠分支里的引导线随之隐藏 */
@@ -1683,7 +1683,7 @@ defineExpose({ fitMindMap })
             <div
                 v-for="shape in guideShapes"
                 :key="`guide-label-${shape.guide.id}`"
-                class="mind-guide-label nodrag nopan absolute z-10 -translate-x-1/2 -translate-y-1/2 cursor-text select-none whitespace-nowrap rounded-xs px-1 text-[0.6875em] leading-normal"
+                class="mind-guide-label nodrag nopan absolute z-10 -translate-x-1/2 -translate-y-1/2 cursor-text select-none whitespace-nowrap rounded-xs px-1 text-[0.6875rem] leading-normal"
                 title="双击编辑文字，右键删除"
                 :style="{
                     left: `${shape.labelX}px`,
@@ -1699,7 +1699,7 @@ defineExpose({ fitMindMap })
                     v-if="guideEditId === shape.guide.id"
                     :ref="bindGuideInput"
                     v-model="guideDraft"
-                    class="nodrag nopan nowheel select-text border-0 bg-transparent p-0 text-[0.6875em] leading-normal text-base-content outline-none"
+                    class="nodrag nopan nowheel select-text border-0 bg-transparent p-0 text-[0.6875rem] leading-normal text-base-content outline-none"
                     :style="{ width: `${guideInputWidth}px` }"
                     @keydown.enter.exact.prevent="commitGuideText(shape.guide.id)"
                     @keydown.esc.prevent.stop="cancelGuideEdit"
@@ -1745,8 +1745,8 @@ defineExpose({ fitMindMap })
             >
                 <div class="flex items-center gap-1 px-2 py-1">
                     <Icon icon="ri:node-tree" class="size-3 shrink-0 text-base-content/40" />
-                    <span class="min-w-0 flex-1 truncate text-[0.6875em] font-medium text-base-content/70">{{ menuText }}</span>
-                    <span v-if="selectedIds.size > 1" class="shrink-0 text-[0.625em] text-base-content/35">已选 {{ selectedIds.size }} 项</span>
+                    <span class="min-w-0 flex-1 truncate text-[0.6875rem] font-medium text-base-content/70">{{ menuText }}</span>
+                    <span v-if="selectedIds.size > 1" class="shrink-0 text-[0.625rem] text-base-content/35">已选 {{ selectedIds.size }} 项</span>
                 </div>
                 <div class="my-1 h-px bg-base-content/10" />
 
@@ -1763,7 +1763,7 @@ defineExpose({ fitMindMap })
                 <div class="my-1 h-px bg-base-content/10" />
                 <!-- 绑定真实节点：插入任意节点 / 解绑，绑定后位置由导图布局驱动 -->
                 <template v-if="!menuBound">
-                    <div class="px-2 py-1 text-[0.625em] text-base-content/40">插入节点作为此主题</div>
+                    <div class="px-2 py-1 text-[0.625rem] text-base-content/40">插入节点作为此主题</div>
                     <div class="max-h-52 overflow-y-auto">
                         <button v-for="item in visibleInsertItems" :key="item.type" class="menu-item" @click="menuInsertNode(item.type)">
                             <Icon v-if="item.icon" :icon="item.icon" class="size-3 shrink-0 opacity-60" />
@@ -1783,7 +1783,7 @@ defineExpose({ fitMindMap })
                 <button class="menu-item" @click="menuFontSize(-2)">减小字号<span class="menu-hint">A−</span></button>
                 <button class="menu-item" @click="menuFontSize(2)">增大字号<span class="menu-hint">A+</span></button>
                 <div class="px-2 py-1">
-                    <div class="mb-1 text-[0.625em] text-base-content/40">主题颜色</div>
+                    <div class="mb-1 text-[0.625rem] text-base-content/40">主题颜色</div>
                     <div class="flex flex-wrap items-center gap-1">
                         <button
                             v-for="color in MIND_MAP_COLORS"
@@ -1795,7 +1795,7 @@ defineExpose({ fitMindMap })
                             @click="menuColor(color)"
                         />
                         <button
-                            class="grid size-3.5 cursor-pointer place-items-center rounded-full border border-base-content/20 bg-base-100 text-[0.5625em] leading-none text-base-content/60 hover:text-primary"
+                            class="grid size-3.5 cursor-pointer place-items-center rounded-full border border-base-content/20 bg-base-100 text-[0.5625rem] leading-none text-base-content/60 hover:text-primary"
                             title="恢复继承父级颜色"
                             @click="menuColor(undefined)"
                         >

@@ -1151,7 +1151,7 @@ watch(flattenedDialogueChain, () => {
                         {{ formatStoryText(node.name) || t("db-quest-story-nodes.unnamed_media_node") }}
                     </span>
                     <span class="text-base-content/45">·</span>
-                    <span class="truncate text-[0.6875em] text-accent">{{ node.type }}</span>
+                    <span class="truncate text-[0.6875rem] text-accent">{{ node.type }}</span>
                 </div>
 
                 <div v-if="node.resource" class="space-y-1.5">
@@ -1161,7 +1161,7 @@ watch(flattenedDialogueChain, () => {
                             <span>{{ t("db-quest-story-nodes.bgm_resource") }}</span>
                         </span>
                         <code
-                            class="rounded-xs border border-base-content/15 bg-base-100/60 px-1.5 py-0.5 font-mono text-[0.625em] tabular-nums text-base-content/80"
+                            class="rounded-xs border border-base-content/15 bg-base-100/60 px-1.5 py-0.5 font-mono text-[0.625rem] tabular-nums text-base-content/80"
                         >
                             {{ node.resource }}
                         </code>
@@ -1213,7 +1213,7 @@ watch(flattenedDialogueChain, () => {
 
             <!-- 侦探问答 -->
             <div v-if="node.questions?.length" class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                <div class="text-[0.6875em] font-semibold tracking-wide text-accent">{{ t("db-quest-story-nodes.detective_quiz") }}</div>
+                <div class="text-[0.6875rem] font-semibold tracking-wide text-accent">{{ t("db-quest-story-nodes.detective_quiz") }}</div>
 
                 <div
                     v-for="question in node.questions"

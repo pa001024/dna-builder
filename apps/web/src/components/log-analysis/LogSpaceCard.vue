@@ -110,7 +110,7 @@ function toggleLayer(key: LayerKey) {
                 @click="toggleLayer('kills')"
             >
                 {{ t("log-analysis.layer_kills") }}
-                <span class="font-orbitron text-[0.6875em]">{{ fmtInt(session.space.kills.length) }}</span>
+                <span class="font-orbitron text-[0.6875rem]">{{ fmtInt(session.space.kills.length) }}</span>
             </button>
             <button
                 type="button"
@@ -119,7 +119,7 @@ function toggleLayer(key: LayerKey) {
                 @click="toggleLayer('hits')"
             >
                 {{ t("log-analysis.layer_hits") }}
-                <span class="font-orbitron text-[0.6875em]">{{ fmtInt(session.space.hits.length) }}</span>
+                <span class="font-orbitron text-[0.6875rem]">{{ fmtInt(session.space.hits.length) }}</span>
             </button>
             <button
                 type="button"
@@ -128,7 +128,7 @@ function toggleLayer(key: LayerKey) {
                 @click="toggleLayer('bossSpawns')"
             >
                 {{ t("log-analysis.layer_boss_spawns") }}
-                <span class="font-orbitron text-[0.6875em]">{{ fmtInt(bossSpawnPoints.length) }}</span>
+                <span class="font-orbitron text-[0.6875rem]">{{ fmtInt(bossSpawnPoints.length) }}</span>
             </button>
         </div>
 
@@ -177,31 +177,31 @@ function toggleLayer(key: LayerKey) {
 
             <div class="flex min-w-0 flex-col justify-between gap-2">
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                    <p class="text-[0.6875em] text-base-content/55">{{ concentrationText }}</p>
+                    <p class="text-[0.6875rem] text-base-content/55">{{ concentrationText }}</p>
                 </div>
                 <div class="space-y-1.5">
-                    <div class="flex items-center gap-2 text-[0.6875em] text-base-content/55">
+                    <div class="flex items-center gap-2 text-[0.6875rem] text-base-content/55">
                         <span class="size-2 shrink-0 bg-primary" aria-hidden="true" />
                         {{ t("log-analysis.space_legend_boss") }}
                         <span class="ml-auto font-orbitron">{{ fmtInt(bossKillCount) }}</span>
                     </div>
-                    <div class="flex items-center gap-2 text-[0.6875em] text-base-content/55">
+                    <div class="flex items-center gap-2 text-[0.6875rem] text-base-content/55">
                         <span class="size-2 shrink-0 bg-base-content/60" aria-hidden="true" />
                         {{ t("log-analysis.space_legend_normal") }}
                         <span class="ml-auto font-orbitron">{{ fmtInt(normalKillCount) }}</span>
                     </div>
-                    <div class="flex items-center gap-2 text-[0.6875em] text-base-content/55">
+                    <div class="flex items-center gap-2 text-[0.6875rem] text-base-content/55">
                         <Icon icon="ri:crosshair-line" class="size-3 shrink-0" />
                         {{ t("log-analysis.layer_hits") }}
                         <span class="ml-auto font-orbitron">{{ fmtInt(session.space.hits.length) }}</span>
                     </div>
-                    <div class="flex items-center gap-2 text-[0.6875em] text-base-content/55">
+                    <div class="flex items-center gap-2 text-[0.6875rem] text-base-content/55">
                         <span class="size-2 shrink-0 border border-warning" aria-hidden="true" />
                         {{ t("log-analysis.layer_boss_spawns") }}
                         <span class="ml-auto font-orbitron">{{ fmtInt(bossSpawnPoints.length) }}</span>
                     </div>
                 </div>
-                <p class="text-[0.625em] text-base-content/40">{{ t("log-analysis.space_desc") }}</p>
+                <p class="text-[0.625rem] text-base-content/40">{{ t("log-analysis.space_desc") }}</p>
             </div>
         </div>
 

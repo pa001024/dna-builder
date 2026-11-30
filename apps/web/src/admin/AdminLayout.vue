@@ -60,19 +60,19 @@ async function copyAdminId() {
             <span class="h-4 w-px bg-base-content/15" aria-hidden="true" />
             <span class="flex items-center gap-1 font-orbitron text-xs font-semibold leading-none text-primary">
                 ADMIN
-                <span class="text-[9.5px] text-primary/50">/</span>
+                <span class="text-[0.59375rem] text-primary/50">/</span>
             </span>
-            <nav class="flex min-w-0 items-center gap-2 text-[12.5px]">
+            <nav class="flex min-w-0 items-center gap-2 text-[0.78125rem]">
                 <button class="shrink-0 cursor-pointer text-base-content/45 transition-colors duration-150 hover:text-primary" @click="navigateTo('/admin')">
                     后台
                 </button>
                 <Icon icon="ri:arrow-right-s-line" class="h-3.5 w-3.5 shrink-0 text-base-content/20" />
                 <span class="truncate font-semibold text-base-content">{{ activeItem?.name || "后台管理" }}</span>
-                <span class="hidden shrink-0 font-orbitron text-[0.625em] tabular-nums text-base-content/30 sm:inline">
+                <span class="hidden shrink-0 font-orbitron text-[0.625rem] tabular-nums text-base-content/30 sm:inline">
                     {{ activeItem ? adminMenuNo(activeItem.path) : "--" }}
                 </span>
             </nav>
-            <div class="ml-auto flex items-center gap-2 text-[0.6875em] text-base-content/45">
+            <div class="ml-auto flex items-center gap-2 text-[0.6875rem] text-base-content/45">
                 <span class="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
                 <span class="max-w-40 truncate">{{ adminName }}</span>
                 <span class="h-4 w-px bg-base-content/15" aria-hidden="true" />
@@ -82,7 +82,7 @@ async function copyAdminId() {
                     @click="copyAdminId"
                 >
                     <Icon icon="ri:file-copy-line" class="h-3.25 w-3.25" />
-                    <span class="hidden font-orbitron text-[0.625em] tabular-nums md:inline">{{ user.id ? user.id.slice(0, 8) : "—" }}</span>
+                    <span class="hidden font-orbitron text-[0.625rem] tabular-nums md:inline">{{ user.id ? user.id.slice(0, 8) : "—" }}</span>
                 </button>
             </div>
         </header>
@@ -97,7 +97,7 @@ async function copyAdminId() {
                         <template v-for="group in ADMIN_MENU_GROUPS" :key="group.name">
                             <p
                                 v-if="!collapsed"
-                                class="mt-3 mb-1 flex items-center gap-2 px-3 text-[9.5px] font-semibold tracking-[0.24em] text-base-content/30 uppercase first:mt-0"
+                                class="mt-3 mb-1 flex items-center gap-2 px-3 text-[0.59375rem] font-semibold tracking-[0.24em] text-base-content/30 uppercase first:mt-0"
                             >
                                 {{ group.name }}
                                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
@@ -107,7 +107,7 @@ async function copyAdminId() {
                                 v-for="item in group.items"
                                 :key="item.path"
                                 :title="collapsed ? item.name : undefined"
-                                class="relative flex w-full cursor-pointer items-center gap-2.5 py-1.5 pr-3 pl-3 text-left text-[12.5px] transition-colors duration-150"
+                                class="relative flex w-full cursor-pointer items-center gap-2.5 py-1.5 pr-3 pl-3 text-left text-[0.78125rem] transition-colors duration-150"
                                 :class="
                                     activeItem?.path === item.path
                                         ? 'bg-primary/8 font-semibold text-base-content'
@@ -121,7 +121,7 @@ async function copyAdminId() {
                                     aria-hidden="true"
                                 />
                                 <span
-                                    class="w-4 shrink-0 font-orbitron text-[9.5px] tabular-nums"
+                                    class="w-4 shrink-0 font-orbitron text-[0.59375rem] tabular-nums"
                                     :class="activeItem?.path === item.path ? 'text-primary' : 'text-base-content/30'"
                                 >
                                     {{ adminMenuNo(item.path) }}
@@ -132,7 +132,7 @@ async function copyAdminId() {
                         </template>
                     </nav>
                 </ScrollArea>
-                <div v-if="!collapsed" class="shrink-0 border-t border-base-content/10 px-3 py-2 text-[0.625em] tracking-wide text-base-content/30">
+                <div v-if="!collapsed" class="shrink-0 border-t border-base-content/10 px-3 py-2 text-[0.625rem] tracking-wide text-base-content/30">
                     {{ ADMIN_MENU_FLAT.length }} 个模块 · {{ ADMIN_MENU_GROUPS.length }} 组
                 </div>
             </aside>

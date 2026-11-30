@@ -173,7 +173,7 @@ onMounted(() => {
     >
         <div class="flex flex-col gap-3">
             <div class="flex items-center gap-2">
-                <span class="text-[0.6875em] font-medium text-base-content/55">
+                <span class="text-[0.6875rem] font-medium text-base-content/55">
                     {{ t("automation.plugins_installed") }} · {{ installedIds.length }}
                 </span>
                 <button type="button" class="btn btn-xs ml-auto" @click="openManager">
@@ -185,7 +185,7 @@ onMounted(() => {
                     <div class="flex flex-col gap-3">
             <AniTabs v-model="managerTab" :tabs="managerTabs" />
             <div v-show="managerTab === 'installed'" class="flex flex-col gap-1">
-                <div v-if="installedIds.length === 0" class="py-1 text-center text-[0.6875em] text-base-content/45">
+                <div v-if="installedIds.length === 0" class="py-1 text-center text-[0.6875rem] text-base-content/45">
                     {{ t("automation.plugins_empty") }}
                 </div>
                 <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-[180px_1fr]">
@@ -193,7 +193,7 @@ onMounted(() => {
                         <div
                             v-for="id in installedIds"
                             :key="id"
-                            class="flex items-center gap-1.5 rounded-xs border px-1.5 py-1 text-[0.6875em]"
+                            class="flex items-center gap-1.5 rounded-xs border px-1.5 py-1 text-[0.6875rem]"
                             :class="selectedPlugin === id ? 'border-secondary/50 bg-secondary/10 text-base-content/85' : 'border-base-content/15 text-base-content/70'"
                         >
                             <input
@@ -206,10 +206,10 @@ onMounted(() => {
                             <button type="button" class="min-w-0 flex-1 truncate text-left" @click="selectedPlugin = id">
                                 {{ pluginName(id, installedPlugins[id].title) }}
                             </button>
-                            <span class="font-mono text-[0.625em] text-base-content/35">v{{ installedPlugins[id].version }}</span>
+                            <span class="font-mono text-[0.625rem] text-base-content/35">v{{ installedPlugins[id].version }}</span>
                             <button
                                 type="button"
-                                class="btn btn-xs h-5 min-h-0 px-1 text-[0.625em] text-error/80 hover:text-error"
+                                class="btn btn-xs h-5 min-h-0 px-1 text-[0.625rem] text-error/80 hover:text-error"
                                 :title="t('automation.plugin_uninstall')"
                                 @click="uninstall(id)"
                             >
@@ -224,7 +224,7 @@ onMounted(() => {
                             :model-value="EMPTY_CONFIG"
                             :account-only="true"
                         />
-                        <p v-else class="py-2 text-center text-[0.6875em] text-base-content/45">
+                        <p v-else class="py-2 text-center text-[0.6875rem] text-base-content/45">
                             {{ t("automation.plugin_select_hint") }}
                         </p>
                     </div>
@@ -232,7 +232,7 @@ onMounted(() => {
             </div>
             <div v-show="managerTab === 'market'" class="flex flex-col gap-1">
                 <div class="flex items-center gap-2">
-                    <span class="text-[0.6875em] font-medium text-base-content/55">{{ t("automation.plugins_market") }}</span>
+                    <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("automation.plugins_market") }}</span>
                     <button
                         type="button"
                         class="btn btn-xs ml-auto"
@@ -254,19 +254,19 @@ onMounted(() => {
                             <span class="min-w-0 flex-1 truncate text-xs font-semibold text-base-content">
                                 {{ pluginName(item.id, item.title) }}
                             </span>
-                            <span class="font-mono text-[0.625em] text-base-content/35">v{{ item.version }}</span>
+                            <span class="font-mono text-[0.625rem] text-base-content/35">v{{ item.version }}</span>
                         </div>
-                        <p v-if="item.desc" class="min-h-8 text-[0.6875em] leading-relaxed text-base-content/55">
+                        <p v-if="item.desc" class="min-h-8 text-[0.6875rem] leading-relaxed text-base-content/55">
                             {{ item.desc }}
                         </p>
                         <div class="flex items-center gap-1.5">
-                            <span v-if="installedPlugins[item.id]" class="text-[0.625em] text-success">
+                            <span v-if="installedPlugins[item.id]" class="text-[0.625rem] text-success">
                                 {{ t("automation.plugin_installed_tag", { version: installedPlugins[item.id].version }) }}
                             </span>
                             <button
                                 v-else
                                 type="button"
-                                class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em]"
+                                class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625rem]"
                                 :disabled="operatingId === item.id"
                                 @click="install(item.id)"
                             >
@@ -290,10 +290,10 @@ onMounted(() => {
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <div class="mb-1.5 flex flex-wrap items-end gap-2">
                     <label class="flex min-w-32 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.kind") }}</span>
+                        <span class="text-[0.6875rem] text-base-content/55">{{ t("automation.kind") }}</span>
                         <Select
                             v-model="presetShape"
-                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="shape in SHAPES" :key="shape" :value="shape">
                                 {{ t(`automation.preset_${shape}`) }}
@@ -301,10 +301,10 @@ onMounted(() => {
                         </Select>
                     </label>
                     <label v-if="presetShape === 'dungeon_complete'" class="flex min-w-32 flex-1 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.preset_dungeon") }}</span>
+                        <span class="text-[0.6875rem] text-base-content/55">{{ t("automation.preset_dungeon") }}</span>
                         <Select
                             v-model="presetDungeon"
-                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="option in dungeonOptions" :key="option.value" :value="option.value">
                                 {{ option.label }}
@@ -312,30 +312,30 @@ onMounted(() => {
                         </Select>
                     </label>
                     <label v-else-if="presetShape === 'commission_refresh'" class="flex min-w-32 flex-1 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.preset_mission") }}</span>
+                        <span class="text-[0.6875rem] text-base-content/55">{{ t("automation.preset_mission") }}</span>
                         <input
                             v-model="presetItem"
                             type="text"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :placeholder="t('automation.preset_mission_placeholder')"
                             autocomplete="off"
                         />
                     </label>
                     <label v-else class="flex min-w-32 flex-1 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.preset_item") }}</span>
+                        <span class="text-[0.6875rem] text-base-content/55">{{ t("automation.preset_item") }}</span>
                         <input
                             v-model="presetItem"
                             type="text"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :placeholder="t('automation.preset_item_placeholder')"
                             autocomplete="off"
                         />
                     </label>
                     <label v-if="presetShape === 'commission_refresh'" class="flex min-w-28 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.preset_mihan_type") }}</span>
+                        <span class="text-[0.6875rem] text-base-content/55">{{ t("automation.preset_mihan_type") }}</span>
                         <Select
                             v-model="presetMihanType"
-                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem value="-">{{ t("automation.mihan_type_any") }}</SelectItem>
                             <SelectItem v-for="type in MIHAN_TYPES" :key="type" :value="type">
@@ -344,10 +344,10 @@ onMounted(() => {
                         </Select>
                     </label>
                     <label v-if="presetShape === 'item_drop'" class="flex min-w-28 flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ t("automation.preset_rarity") }}</span>
+                        <span class="text-[0.6875rem] text-base-content/55">{{ t("automation.preset_rarity") }}</span>
                         <Select
                             v-model="presetRarity"
-                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="option in rarityOptions" :key="option.value" :value="option.value">
                                 {{ option.label }}

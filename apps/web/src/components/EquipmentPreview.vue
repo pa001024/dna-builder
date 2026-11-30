@@ -104,7 +104,7 @@ function formatCharAttrValue(key: string, value: number): string {
             </div>
             <div class="flex min-w-0 flex-1 flex-col justify-between py-0.5">
                 <div>
-                    <div class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">CHARACTER</div>
+                    <div class="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">CHARACTER</div>
                     <h3 class="flex items-center gap-2 text-xl font-bold text-base-content/90">
                         <img :src="charBuild.char.elementUrl" :alt="charBuild.char.属性" class="h-8 w-5 object-cover" />
                         {{ t(charName) }}
@@ -133,7 +133,7 @@ function formatCharAttrValue(key: string, value: number): string {
                         <div class="text-xs text-base-content/50">
                             {{ t(slot.label) }} · {{ t("char-build.weapon_slot_not_equipped") }}
                         </div>
-                        <p class="truncate text-[0.6875em] text-base-content/35">{{ t("char-build.weapon_slot_empty_desc") }}</p>
+                        <p class="truncate text-[0.6875rem] text-base-content/35">{{ t("char-build.weapon_slot_empty_desc") }}</p>
                     </div>
                 </div>
             </template>
@@ -146,14 +146,14 @@ function formatCharAttrValue(key: string, value: number): string {
         <div>
             <SectionHeader number="01" kicker="STATS" :title="t('char-build.char_attributes')" no-animate>
                 <template #trailing>
-                    <span class="text-[0.6875em] font-medium text-base-content/50"
+                    <span class="text-[0.6875rem] font-medium text-base-content/50"
                         >{{ t("char-build.resonance_gain") }} {{ charSettings.resonanceGain * 100 }}%</span
                     >
                 </template>
             </SectionHeader>
             <!-- 技能伤害主值：独占一行醒目展示 -->
             <div class="mb-2 flex items-center justify-between gap-2 rounded-xs border border-primary/30 bg-primary/10 px-2.5 py-2">
-                <div class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/50">
+                <div class="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/50">
                     {{ charSettings.baseName }}{{ charBuild.selectedSkill?.召唤物?.名称 ? ` [${charBuild.selectedSkill?.召唤物?.名称}]` : "" }}
                 </div>
                 <div class="font-orbitron text-base font-semibold text-primary group">
@@ -169,7 +169,7 @@ function formatCharAttrValue(key: string, value: number): string {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
                     <div class="text-xs text-base-content/65">{{ t(attrName(key)) }}</div>
-                    <div class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ formatCharAttrValue(key, val) }}</div>
+                    <div class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ formatCharAttrValue(key, val) }}</div>
                 </div>
             </div>
         </div>
@@ -189,7 +189,7 @@ function formatCharAttrValue(key: string, value: number): string {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
                     <div class="text-xs text-base-content/65">{{ prop.名称 }}</div>
-                    <div class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ formatSkillProp(prop.名称, prop) }}</div>
+                    <div class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ formatSkillProp(prop.名称, prop) }}</div>
                 </div>
             </div>
         </div>
@@ -204,7 +204,7 @@ function formatCharAttrValue(key: string, value: number): string {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-1.5"
                 >
                     <div class="text-xs text-base-content/65">{{ t(attrName(key)) }}</div>
-                    <div class="font-orbitron text-[0.8125em] font-semibold text-primary">
+                    <div class="font-orbitron text-[0.8125rem] font-semibold text-primary">
                         {{ ["攻击", "攻速", "多重", "弹匣", "装填"].includes(key) ? `${+val.toFixed(2)}` : `${+(val * 100).toFixed(2)}%` }}
                         {{ key === "多重" && (charBuild.selectedWeapon?.弹片数 || 1) > 1 ? ` * ${charBuild.selectedWeapon.弹片数! * val}` : "" }}
                     </div>
@@ -233,7 +233,7 @@ function formatCharAttrValue(key: string, value: number): string {
                         <!-- 重复数量角标（右上角） -->
                         <span
                             v-if="mod.count > 1"
-                            class="absolute -top-2 -right-2 inline-flex h-5 min-w-5 items-center justify-center rounded-xs bg-primary px-1 font-orbitron text-[0.6875em] font-semibold text-primary-content tabular-nums"
+                            class="absolute -top-2 -right-2 inline-flex h-5 min-w-5 items-center justify-center rounded-xs bg-primary px-1 font-orbitron text-[0.6875rem] font-semibold text-primary-content tabular-nums"
                             >×{{ mod.count }}</span
                         >
                         <img class="w-8 h-8 object-cover rounded-xs" :src="mod.mod.url" alt="" />

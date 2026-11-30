@@ -13,8 +13,9 @@ import { charMap, LeveledChar, LeveledWeapon, weaponMap } from "@/data"
  * 点击任意一侧才弹出选择器（卡片网格，与额外精通/武器选择的弹窗同一套交互）。
  * 未选择时预览保持简洁模式的空位样式（虚线框 + 「—」），所以不选也像在看预览。
  *
- * 「协战构筑」是可选的服务器构筑关联：写入 charSettings.teamNBuild（"-" 表示未关联），
- * 简洁模式点击该协战角色或武器即可弹窗查看其魔之楔。
+ * 「协战构筑」是可选的服务器构筑关联：写入 charSettings.teamNBuild（"-" 表示未关联）。
+ * 简洁模式点击该协战角色或武器即可弹窗查看其魔之楔——本地 assistN 有实质内容时优先展示
+ * 本地配置，空 loadout 时回退到这份关联的在线构筑（与节点编辑器导入的口径一致）。
  * 关联时还可以指定查看该构筑的哪一份 MOD 配置（A/B/C）：目标构筑没有所选配置时降级为 A。
  * 构筑挑选器是「选中 → 读描述 → 点确定」两步：同名构筑较多时，先看描述再决定关联哪一份。
  */
@@ -498,7 +499,7 @@ watch(
                             <span class="truncate text-xs font-semibold">{{
                                 charInfo(teamChar(slot)).name ? t(charInfo(teamChar(slot)).name) : "—"
                             }}</span>
-                            <span v-if="charInfo(teamChar(slot)).element" class="truncate text-[0.625em] text-base-content/55">
+                            <span v-if="charInfo(teamChar(slot)).element" class="truncate text-[0.625rem] text-base-content/55">
                                 {{ t(`${charInfo(teamChar(slot)).element}属性`) }}
                             </span>
                         </span>
@@ -531,7 +532,7 @@ watch(
                             <span class="truncate text-xs font-semibold">{{
                                 weaponInfo(teamWeapon(slot)).name ? t(weaponInfo(teamWeapon(slot)).name) : "—"
                             }}</span>
-                            <span v-if="weaponInfo(teamWeapon(slot)).type" class="truncate text-[0.625em] text-base-content/55">
+                            <span v-if="weaponInfo(teamWeapon(slot)).type" class="truncate text-[0.625rem] text-base-content/55">
                                 {{ t(weaponInfo(teamWeapon(slot)).type) }}
                             </span>
                         </span>
@@ -545,7 +546,7 @@ watch(
                 <!-- 协战构筑：可选的服务器构筑关联，简洁模式据此弹窗展示该队友的魔之楔；未选队友时禁用 -->
                 <button
                     type="button"
-                    class="flex items-center gap-1.5 rounded-xs border border-dashed border-base-content/20 px-1.5 py-1 text-left text-[0.6875em] text-base-content/60 transition-[border-color,color] duration-150 ease-[ease] enabled:hover:border-primary/55 enabled:hover:text-primary focus-visible:border-primary/55 focus-visible:text-primary disabled:cursor-not-allowed disabled:opacity-45"
+                    class="flex items-center gap-1.5 rounded-xs border border-dashed border-base-content/20 px-1.5 py-1 text-left text-[0.6875rem] text-base-content/60 transition-[border-color,color] duration-150 ease-[ease] enabled:hover:border-primary/55 enabled:hover:text-primary focus-visible:border-primary/55 focus-visible:text-primary disabled:cursor-not-allowed disabled:opacity-45"
                     :disabled="typeof teamChar(slot) !== 'number'"
                     :title="t('char-build.team_build_hint')"
                     @click="openPicker('build', slot)"
@@ -557,7 +558,7 @@ watch(
                         <!-- 已关联时标出查看的是哪一份 MOD 配置（A/B/C） -->
                         <span
                             v-if="teamBuild(slot) !== EMPTY_VALUE"
-                            class="rounded-xs border border-primary/40 px-1 text-[0.625em] leading-4 text-primary/85"
+                            class="rounded-xs border border-primary/40 px-1 text-[0.625rem] leading-4 text-primary/85"
                             :title="t('char-build.team_build_variant')"
                         >
                             {{ teamBuildVariant(slot) }}
@@ -600,7 +601,7 @@ watch(
                                     {{ letter }}
                                 </button>
                             </span>
-                            <span class="text-[0.6875em] text-base-content/45">{{ t("char-build.team_build_variant_hint") }}</span>
+                            <span class="text-[0.6875rem] text-base-content/45">{{ t("char-build.team_build_variant_hint") }}</span>
                         </div>
                         <p v-if="pickerBuildsLoading" class="py-4 text-sm text-base-content/60">
                             {{ t("char-build.team_build_loading") }}
@@ -636,7 +637,7 @@ watch(
                             <div class="mt-3 flex flex-col gap-1.5 rounded-xs border border-base-content/12 bg-base-content/5 px-2.5 py-2">
                                 <div class="flex items-baseline gap-2">
                                     <span class="shrink-0 text-xs font-semibold text-base-content/70">{{ t("common.description") }}</span>
-                                    <span v-if="pickerBuildDetail?.title" class="min-w-0 truncate text-[0.6875em] text-base-content/50">
+                                    <span v-if="pickerBuildDetail?.title" class="min-w-0 truncate text-[0.6875rem] text-base-content/50">
                                         {{ pickerBuildDetail.title }}
                                     </span>
                                 </div>
@@ -690,7 +691,7 @@ watch(
                                             class="size-5 opacity-45"
                                         />
                                     </span>
-                                    <span class="max-w-full truncate text-[0.6875em]">{{ t(option.label) }}</span>
+                                    <span class="max-w-full truncate text-[0.6875rem]">{{ t(option.label) }}</span>
                                 </button>
                             </div>
                         </div>

@@ -5,39 +5,39 @@
  */
 
 /** 装饰性英文小标（纯英文大写才配字距） */
-export const ADMIN_KICKER = "text-[10px] font-semibold tracking-[0.32em] text-primary uppercase"
+export const ADMIN_KICKER = "text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase"
 
 /** 页面主标题 */
 export const ADMIN_PAGE_TITLE = "text-[1.625rem] font-semibold leading-tight tracking-tight text-base-content"
 
 /** 页面副标题 */
-export const ADMIN_PAGE_DESC = "mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-base-content/55"
+export const ADMIN_PAGE_DESC = "mt-1.5 max-w-2xl text-[0.78125rem] leading-relaxed text-base-content/55"
 
 /** 区块小标（表头式，全大写 + 字距） */
-export const ADMIN_LABEL = "text-[9.5px] font-semibold tracking-[0.2em] text-base-content/40 uppercase"
+export const ADMIN_LABEL = "text-[0.59375rem] font-semibold tracking-[0.2em] text-base-content/40 uppercase"
 
 /** 下划线输入框 */
 export const ADMIN_INPUT =
-    "w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[13px] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+    "w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
 
 /** 下划线输入框（数值 / 日期） */
 export const ADMIN_INPUT_NUM = `${ADMIN_INPUT} font-orbitron tabular-nums`
 
 /** 方章按钮（描边） */
 export const ADMIN_BTN =
-    "inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-base-content/20 px-2.5 text-[11.5px] text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary disabled:cursor-not-allowed disabled:border-base-content/10 disabled:text-base-content/25"
+    "inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-base-content/20 px-2.5 text-[0.71875rem] text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary disabled:cursor-not-allowed disabled:border-base-content/10 disabled:text-base-content/25"
 
 /** 主色方章按钮 */
 export const ADMIN_BTN_PRIMARY =
-    "inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-primary bg-primary px-2.5 text-[11.5px] font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:border-base-content/12 disabled:bg-base-content/12 disabled:text-base-content/35"
+    "inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-primary bg-primary px-2.5 text-[0.71875rem] font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 disabled:cursor-not-allowed disabled:border-base-content/12 disabled:bg-base-content/12 disabled:text-base-content/35"
 
 /** 危险方章按钮 */
 export const ADMIN_BTN_DANGER =
-    "inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-error/50 px-2.5 text-[11.5px] text-error transition-colors duration-150 hover:bg-error/10 disabled:cursor-not-allowed disabled:border-base-content/10 disabled:text-base-content/25"
+    "inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-error/50 px-2.5 text-[0.71875rem] text-error transition-colors duration-150 hover:bg-error/10 disabled:cursor-not-allowed disabled:border-base-content/10 disabled:text-base-content/25"
 
 /** 筛选方章（可选中）：配合 on 状态使用 */
 export const ADMIN_CHIP =
-    "inline-flex h-6 shrink-0 cursor-pointer items-center rounded-xs border px-2 text-[11px] transition-colors duration-150 active:scale-[0.97]"
+    "inline-flex h-6 shrink-0 cursor-pointer items-center rounded-xs border px-2 text-[0.6875rem] transition-colors duration-150 active:scale-[0.97]"
 
 /** 筛选方章：未选中 */
 export const ADMIN_CHIP_OFF = "border-base-content/18 text-base-content/55 hover:border-base-content/35 hover:text-base-content/80"
@@ -47,7 +47,7 @@ export const ADMIN_CHIP_ON = "border-primary bg-primary/12 font-semibold text-pr
 
 /** 状态方章（表内小标）：高度 18px、10px 字并加字距，保证深色主题下能读清 */
 export const ADMIN_BADGE =
-    "inline-flex h-[18px] items-center rounded-xs border px-1.5 text-[10px] font-medium tracking-[0.04em] whitespace-nowrap"
+    "inline-flex h-[18px] items-center rounded-xs border px-1.5 text-[0.625rem] font-medium tracking-[0.04em] whitespace-nowrap"
 
 /** 状态方章：中性 / 主色 / 成功 / 危险 / 警告 */
 export const ADMIN_BADGE_NEUTRAL = "border-base-content/25 text-base-content/65"
@@ -58,7 +58,7 @@ export const ADMIN_BADGE_WARNING = "border-warning/45 bg-warning/10 text-warning
 
 /** 表头单元格 */
 export const ADMIN_TH =
-    "border-b border-base-content/15 px-3 py-2 text-left text-[9.5px] font-semibold tracking-[0.16em] whitespace-nowrap text-base-content/40 uppercase"
+    "border-b border-base-content/15 px-3 py-2 text-left text-[0.59375rem] font-semibold tracking-[0.16em] whitespace-nowrap text-base-content/40 uppercase"
 
 /** 表体单元格 */
 export const ADMIN_TD = "border-b border-base-content/[0.06] px-3 py-2.5 text-xs text-base-content/80"
@@ -85,14 +85,14 @@ export const ADMIN_STAT_VALUE = "mt-1 flex items-baseline gap-1.5"
 export const ADMIN_NUM = "font-orbitron text-lg font-semibold leading-none tabular-nums text-base-content"
 
 /** 统计条数字后缀说明 */
-export const ADMIN_NUM_UNIT = "text-[10.5px] text-base-content/40"
+export const ADMIN_NUM_UNIT = "text-[0.65625rem] text-base-content/40"
 
 /** 表格 / 链接类数据里的编号（孤儿 ID、会话 ID） */
-export const ADMIN_MONO = "font-mono text-[11.5px] tabular-nums"
+export const ADMIN_MONO = "font-mono text-[0.71875rem] tabular-nums"
 
 /** 行内文字操作（基础部分，颜色由 tone 单独给，避免同属性工具类互相覆盖） */
 export const ADMIN_ROW_ACTION =
-    "cursor-pointer text-[11.5px] transition-colors duration-150 disabled:cursor-not-allowed disabled:text-base-content/20"
+    "cursor-pointer text-[0.71875rem] transition-colors duration-150 disabled:cursor-not-allowed disabled:text-base-content/20"
 
 /** 行内操作为中性 */
 export const ADMIN_ROW_TONE_NEUTRAL = "text-base-content/55 hover:text-base-content"

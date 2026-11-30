@@ -194,7 +194,7 @@ useReaderArticle(() => readerMeta.value)
                     <img :src="getBookIcon(book.icon)" :alt="book.name" class="h-full w-full object-cover" loading="lazy" />
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Book File
                     </p>
@@ -226,7 +226,7 @@ useReaderArticle(() => readerMeta.value)
                 <template #trailing>
                     <button
                         type="button"
-                        class="inline-flex h-7 shrink-0 items-center rounded-xs border border-base-content/15 px-2 text-[0.6875em] font-medium text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
+                        class="inline-flex h-7 shrink-0 items-center rounded-xs border border-base-content/15 px-2 text-[0.6875rem] font-medium text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                         @click="readerOpen = true"
                     >
                         {{ t("reader.enter") }}
@@ -242,7 +242,7 @@ useReaderArticle(() => readerMeta.value)
                         <CopyID :id="selectedResource.id" />
                     </div>
                     <span
-                        class="shrink-0 rounded-xs border border-base-content/20 px-1.5 py-0.5 text-[0.6875em] tracking-wide text-base-content/60"
+                        class="shrink-0 rounded-xs border border-base-content/20 px-1.5 py-0.5 text-[0.6875rem] tracking-wide text-base-content/60"
                     >
                         {{ gt(getResourceTypeLabel(selectedResource.type)) }}
                     </span>
@@ -271,7 +271,7 @@ useReaderArticle(() => readerMeta.value)
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="text-xs text-base-content/60">{{ t("book-detail.mechanismId") }}</span>
-                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ selectedResource.mId }}</span>
+                        <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ selectedResource.mId }}</span>
                     </div>
 
                     <div

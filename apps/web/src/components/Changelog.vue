@@ -51,7 +51,7 @@ onMounted(fetchChangelog)
         <!-- 版本列表 -->
         <div v-else class="space-y-1.5">
             <div v-for="version in versions" :key="version.version" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3">
-                <div class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{ version.version }}</div>
+                <div class="font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{ version.version }}</div>
                 <ul class="mt-1.5 space-y-1">
                     <li v-for="item in version.msg.split(', ')" :key="item" class="flex items-start gap-1.5 text-xs text-base-content/65">
                         <span class="mt-1.25 h-1 w-1 shrink-0 rounded-full bg-primary/60" aria-hidden="true" />

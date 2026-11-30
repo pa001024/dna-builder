@@ -115,13 +115,13 @@ const iconClass = computed(() => (props.mini ? "size-5 shrink-0 rounded-xs" : "s
 /** 名称样式：mini 截断并按链接悬停变色，卡片截断后保留下划线 */
 const nameClass = computed(() =>
     props.mini
-        ? "max-w-40 truncate text-[0.6875em] text-base-content/70 transition-colors duration-150 hover:text-primary"
+        ? "max-w-40 truncate text-[0.6875rem] text-base-content/70 transition-colors duration-150 hover:text-primary"
         : "min-w-0 truncate hover:underline"
 )
 
 /** 数量样式：mini 用小号金色字，卡片右上角粗体 */
 const countClass = computed(() =>
-    props.mini ? "shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary" : "ml-auto shrink-0 pl-2 font-orbitron text-sm font-bold text-primary"
+    props.mini ? "shrink-0 font-orbitron text-[0.6875rem] font-semibold text-primary" : "ml-auto shrink-0 pl-2 font-orbitron text-sm font-bold text-primary"
 )
 
 /** 是否展示数量：纯图标模式不展示；mini 下数量传 0 表示不显示数字（角色/武器这类单件条目） */

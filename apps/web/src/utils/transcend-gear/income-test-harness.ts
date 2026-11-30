@@ -135,7 +135,7 @@ export function createIncomeTeamSettings(mainId: number, assist1Id: number, assi
     const settings = createDefaultCharSettings()
     settings.baseName = skillName(mainId)
     settings.charSkillLevel = [10, 10, 10]
-    settings.traceLevel = 0
+    settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
     settings.meleeWeapon = 10302
     settings.rangedWeapon = 20601
     settings.auraMod = 0
@@ -146,7 +146,7 @@ export function createIncomeTeamSettings(mainId: number, assist1Id: number, assi
         ...settings.assist1,
         charLevel: 80,
         charSkillLevel: [10, 10, 10],
-        traceLevel: 0,
+        traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
         baseName: skillName(assist1Id),
         targetFunction: "伤害",
         enabled: true,
@@ -158,7 +158,7 @@ export function createIncomeTeamSettings(mainId: number, assist1Id: number, assi
             ...settings.assist2,
             charLevel: 80,
             charSkillLevel: [10, 10, 10],
-            traceLevel: 0,
+            traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
             baseName: skillName(assist2Id),
             targetFunction: "伤害",
             enabled: true,

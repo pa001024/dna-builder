@@ -13,7 +13,7 @@ function baseSettings(mainName: string): CharSettings {
     const settings = createDefaultCharSettings()
     settings.baseName = skillName(charId(mainName))
     settings.charSkillLevel = [10, 10, 10]
-    settings.traceLevel = 0
+    settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
     settings.meleeWeapon = 0
     settings.rangedWeapon = 0
     settings.auraMod = 0

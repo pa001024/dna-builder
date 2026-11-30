@@ -612,7 +612,7 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                                         <input
                                             v-model="config.name"
                                             type="text"
-                                            class="w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                            class="w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         />
                                     </h3>
                                     <!-- Character Selection -->
@@ -631,7 +631,7 @@ function formatWeaponAttribute(configIndex: number, colKey: string): string {
                                         <Select
                                             v-if="config.projects.length > 0"
                                             v-model="config.selectedProject"
-                                            class="w-40 inline-flex justify-between rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                            class="w-40 inline-flex justify-between rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         >
                                             <SelectItem v-for="project in config.projects" :key="project.name" :value="project.name">
                                                 {{ project.name }}

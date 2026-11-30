@@ -75,7 +75,7 @@ function getTicketIconUrl(icon: string): string {
                     </ImageFallback>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Iron Ticket
                     </p>
@@ -92,7 +92,7 @@ function getTicketIconUrl(icon: string): string {
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span class="inline-flex items-center gap-1.5">
                             {{ t("iron-ticket.level") }}
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ ticket.level }}</span>
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ ticket.level }}</span>
                         </span>
                     </div>
                 </div>

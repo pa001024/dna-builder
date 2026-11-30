@@ -77,7 +77,7 @@ function select(charId: number): void {
                     <input
                         v-model="search"
                         type="text"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         :placeholder="t('transcend-build.search_placeholder')"
                     />
                 </div>
@@ -111,7 +111,7 @@ function select(charId: number): void {
                             </ImageFallback>
                             <div class="absolute inset-x-0 bottom-0 bg-base-100/40 px-2 py-1.5 backdrop-blur-sm">
                                 <div class="truncate text-xs font-semibold text-base-content/85">{{ gt(char.名称) }}</div>
-                                <div class="truncate text-[0.625em] text-base-content/55">{{ getElementDisplayName(char.属性) }}</div>
+                                <div class="truncate text-[0.625rem] text-base-content/55">{{ getElementDisplayName(char.属性) }}</div>
                             </div>
                             <Icon v-if="char.id === selectedId" icon="ri:checkbox-circle-fill" class="absolute top-1.5 left-1.5 size-4 text-primary" />
                         </button>

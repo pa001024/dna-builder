@@ -631,7 +631,7 @@ function feinaSettings(item: TranscendGearItemConfig, slotId: number): CharSetti
     settings.charSkillLevel = [10, 10, 10]
     settings.meleeWeapon = 10302
     settings.targetFunction = "伤害"
-    settings.traceLevel = 0
+    settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
     settings.transcend = { ...settings.transcend, enabled: true, mainGear: [{ slotId, item }] }
     return normalizeCharSettings(settings)
 }
@@ -740,7 +740,7 @@ describe("U130-fix：建模组件与脏数据 key 对齐", () => {
         settings.charSkillLevel = [10, 10, 10]
         settings.meleeWeapon = 10303
         settings.targetFunction = "伤害"
-        settings.traceLevel = 0
+        settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         settings.transcend = { ...settings.transcend, enabled: true, mainGear: [{ slotId, item }] }
         const context = createTranscendGainContext({ settings: normalizeCharSettings(settings), charId: 3101 })
         const componentKey = "unique-component:2008:modeled:0:火属性弱点"

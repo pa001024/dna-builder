@@ -719,7 +719,7 @@ onMounted(async () => {
                             <span class="label-text mb-1 text-xs">{{ t("race-lottery.server") }}</span>
                             <Select
                                 v-model="selectedServer"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             >
                                 <SelectItem v-for="server in RACE_LOTTERY_SERVERS" :key="server" :value="server">{{ server }}</SelectItem>
                             </Select>
@@ -729,7 +729,7 @@ onMounted(async () => {
                             <input
                                 v-model="selectedDate"
                                 type="date"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             />
                         </label>
                         <button
@@ -1060,7 +1060,7 @@ onMounted(async () => {
                                     <span class="label-text mb-1 text-xs">选手</span>
                                     <Select
                                         v-model="selectedPlayerId"
-                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     >
                                         <SelectItem v-for="player in orderedPlayers" :key="player.playerId" :value="player.playerId">
                                             {{ player.name }}
@@ -1073,7 +1073,7 @@ onMounted(async () => {
                                         <span class="label-text mb-1 text-xs">{{ t("race-lottery.status_slot", { slot }) }}</span>
                                         <Select
                                             v-model="selectedBuffIds[slot - 1]"
-                                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                             :aria-label="`状态${slot}`"
                                         >
                                             <SelectItem :value="0">不选择</SelectItem>
@@ -1123,7 +1123,7 @@ onMounted(async () => {
                                         type="number"
                                         step="0.01"
                                         min="0"
-                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                         :aria-label="`${player.name} 最终速度`"
                                     />
                                 </label>

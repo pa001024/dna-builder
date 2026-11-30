@@ -212,7 +212,7 @@ async function uploadPostAbyssUsage() {
                         </SRouterLink>
                         <div class="relative min-w-0 flex-1">
                             <p
-                                class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase"
+                                class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase"
                             >
                                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                                 Post File
@@ -249,20 +249,20 @@ async function uploadPostAbyssUsage() {
                             <div class="mt-2 flex flex-wrap gap-1.5">
                                 <span
                                     v-if="postRes.postDetail.isElite === 1"
-                                    class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 text-[0.625em] font-medium text-secondary"
+                                    class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 text-[0.625rem] font-medium text-secondary"
                                 >
                                     {{ t("dna-post.featured") }}
                                 </span>
                                 <span
                                     v-if="postRes.postDetail.isOfficial === 1"
-                                    class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-medium text-primary"
+                                    class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-medium text-primary"
                                 >
                                     {{ t("dna-post.official") }}
                                 </span>
                                 <span
                                     v-for="(topic, index) in postRes.postDetail.topics"
                                     :key="index"
-                                    class="inline-flex shrink-0 items-center gap-0.5 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/60"
+                                    class="inline-flex shrink-0 items-center gap-0.5 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] text-base-content/60"
                                 >
                                     <Icon icon="ri:hashtag" class="size-3" />
                                     {{ topic.topicName }}</span
@@ -322,13 +322,13 @@ async function uploadPostAbyssUsage() {
                                         <span class="truncate text-sm font-medium text-base-content">{{ comment.userName }}</span>
                                         <span
                                             v-if="comment.isOfficial === 1"
-                                            class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-medium text-primary"
+                                            class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-medium text-primary"
                                         >
                                             {{ t("common.official") }}
                                         </span>
                                         <span
                                             v-if="comment.isCreator === 1"
-                                            class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 text-[0.625em] font-medium text-secondary"
+                                            class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 text-[0.625rem] font-medium text-secondary"
                                         >
                                             {{ t("dna-post-detail.creator") }}
                                         </span>
@@ -410,14 +410,14 @@ async function uploadPostAbyssUsage() {
 
                     <!-- 发表评论 -->
                     <div class="mt-3 border-t border-base-content/15 pt-3">
-                        <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">
+                        <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">
                             {{ t("dna-post-detail.post_comment") }}
                         </div>
                         <div class="space-y-2.5">
                             <textarea
                                 v-model="commentContent"
                                 :placeholder="t('dna-post-detail.comment_placeholder')"
-                                class="w-full min-h-30 rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none"
+                                class="w-full min-h-30 rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary resize-none"
                                 :disabled="commentLoading"
                             />
                             <div class="flex justify-end">

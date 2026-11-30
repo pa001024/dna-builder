@@ -17,7 +17,7 @@ const comboSummary = computed(() => getMeleeSkillComboSummary(props.skill))
 <template>
     <div v-if="skill">
         <!-- 连段汇总：时长 / 秒均倍率 / 总倍率 / Boss削韧，与 dbweapon 技能块一致 -->
-        <div v-if="comboSummary" class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[0.6875em] tabular-nums text-base-content/55">
+        <div v-if="comboSummary" class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[0.6875rem] tabular-nums text-base-content/55">
             <span> {{ t("连段总时长") }}: {{ +comboSummary.comboTime.toFixed(4) }}{{ t("skill-fields.seconds") }} </span>
             <span> {{ t("秒均倍率") }}: {{ +(comboSummary.multiplierPerSecond * 100).toFixed(1) }}%/s </span>
             <span> {{ t("总倍率") }}: {{ +(comboSummary.totalMultiplier * 100).toFixed(1) }}% </span>

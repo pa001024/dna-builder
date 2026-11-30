@@ -65,6 +65,7 @@ describe("useBuildSummaries", () => {
             targetValue: null,
             baseName: "",
             targetFunction: "",
+            targetLabel: null,
             melee: null,
             ranged: null,
             team: [],
@@ -207,5 +208,32 @@ describe("useBuildSummaries", () => {
         expect(second.id).toBe(mateIds[1])
         expect(second.char.等级).toBe(75)
         expect(second.weapon?.weapon.等级).toBe(75)
+    })
+
+    it("结果行标签与目标函数卡同规则：主控表达式优先，多段无表达式为 null，单段回退技能名", async () => {
+        // 主控带自定义表达式：即使多段参与，标签也是表达式（与目标函数卡一致）
+        const expressed = createDefaultCharSettings()
+        expressed.targetFunction = "综合DPS"
+        expressed.team1 = mateIds[0]
+        expressed.team1Weapon = expressed.meleeWeapon
+        // 多段参与但主控无表达式：null（界面显示「合计」）
+        const plain = createDefaultCharSettings()
+        plain.team1 = mateIds[0]
+        plain.team1Weapon = plain.meleeWeapon
+        // 默认构筑仅主控参与：标签为技能名
+        const solo = createDefaultCharSettings()
+        solo.baseName = charData[0].技能[0].名称!
+
+        mocks.requestBuildTargetValues.mockResolvedValue({})
+        const { summaries, refresh } = useBuildSummaries()
+        await refresh([
+            { key: "expressed", charId, charSettings: serializeCharSettings(expressed) },
+            { key: "plain", charId, charSettings: serializeCharSettings(plain) },
+            { key: "solo", charId, charSettings: serializeCharSettings(solo) },
+        ])
+
+        expect(summaries.value.expressed.targetLabel).toBe("综合DPS")
+        expect(summaries.value.plain.targetLabel).toBeNull()
+        expect(summaries.value.solo.targetLabel).toBe(charData[0].技能[0].名称)
     })
 })

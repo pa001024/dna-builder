@@ -147,7 +147,7 @@ useInitialScrollToSelectedItem({
                 <div class="flex-none space-y-3 border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                     <!-- 赛季分组筛选 -->
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                        <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ t('common.season') }}</span>
+                        <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t('common.season') }}</span>
                         <button
                             class="btn btn-xs whitespace-nowrap"
                             :class="
@@ -176,7 +176,7 @@ useInitialScrollToSelectedItem({
 
                     <!-- 版本筛选 -->
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                        <span class="mr-1 shrink-0 text-[0.625em] text-base-content/40">{{ t('common.version') }}</span>
+                        <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t('common.version') }}</span>
                         <button
                             class="btn btn-xs whitespace-nowrap tabular-nums"
                             :class="
@@ -245,14 +245,14 @@ useInitialScrollToSelectedItem({
                                                     <span v-if="group.cid"> - {{ t(getCharName(group.cid)) }}</span>
                                                 </h3>
                                                 <span
-                                                    class="shrink-0 rounded-xs bg-warning px-1.5 py-0.5 text-[0.625em] leading-4 tracking-wide text-warning-content whitespace-nowrap"
+                                                    class="shrink-0 rounded-xs bg-warning px-1.5 py-0.5 text-[0.625rem] leading-4 tracking-wide text-warning-content whitespace-nowrap"
                                                 >
                                                     {{ t(getAbyssDungeonGroup(group.dungeons[0])) }}
                                                 </span>
                                             </div>
                                             <div
                                                 v-if="group.dungeons[0]?.st && group.dungeons[0]?.et"
-                                                class="mt-1 flex flex-wrap items-center gap-x-2 text-[0.6875em] text-base-content/55"
+                                                class="mt-1 flex flex-wrap items-center gap-x-2 text-[0.6875rem] text-base-content/55"
                                             >
                                                 <span class="font-mono tabular-nums">
                                                     {{ new Date(group.dungeons[0].st! * 1000).toLocaleDateString() }} -
@@ -263,7 +263,7 @@ useInitialScrollToSelectedItem({
                                                 </span>
                                             </div>
                                         </div>
-                                        <div class="shrink-0 text-[0.6875em] tabular-nums text-base-content/50">
+                                        <div class="shrink-0 text-[0.6875rem] tabular-nums text-base-content/50">
                                             {{ t('common.total_count') }} <span class="font-mono">{{ group.dungeons.length }}</span> {{ t('common.items') }}
                                         </div>
                                     </div>
@@ -294,13 +294,13 @@ useInitialScrollToSelectedItem({
                                             <span
                                                 v-for="buff in group.dungeons[0].buff.slice(0, 3)"
                                                 :key="buff.id"
-                                                class="rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 tracking-wide text-base-content/55"
+                                                class="rounded-xs border border-base-content/15 px-1 text-[0.625rem] leading-4 tracking-wide text-base-content/55"
                                             >
                                                 {{ t(buff.n) }}
                                             </span>
                                             <span
                                                 v-if="group.dungeons[0].buff.length > 3"
-                                                class="font-mono text-[0.625em] tabular-nums text-base-content/40"
+                                                class="font-mono text-[0.625rem] tabular-nums text-base-content/40"
                                                 >+{{ group.dungeons[0].buff.length - 3 }}</span
                                             >
                                         </span>
@@ -324,7 +324,7 @@ useInitialScrollToSelectedItem({
 
                 <!-- 底部统计条 -->
                 <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                    <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                    <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                         {{ t('common.total_count') }} <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredDungeons.length }}</b> {{ t('db-abyss-dungeon-list.abyss_count') }}
                     </p>
                 </div>

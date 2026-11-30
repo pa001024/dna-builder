@@ -40,7 +40,7 @@ import { buildSkillMentionMarkdown, parseSkillMentions, SKILL_MENTION_TRIGGER } 
  * `db-skill-chip` 本体是样式与识别共用的标记类（icon 的 ::before 装饰在宿主 scoped CSS 里）。
  */
 const SKILL_MENTION_NODE_CLASS =
-    "db-skill-chip mx-0.5 inline-flex h-5 items-center gap-1 rounded-xs border border-primary/50 bg-primary/10 px-1.5 align-top text-[11px] leading-none font-semibold text-primary cursor-default"
+    "db-skill-chip mx-0.5 inline-flex h-5 items-center gap-1 rounded-xs border border-primary/50 bg-primary/10 px-1.5 align-top text-[0.6875rem] leading-none font-semibold text-primary cursor-default"
 
 /** chip 图标（ri:bard-line，与 Icon.vue 注册表同一份路径）生成的 CSS mask 数据源 */
 const SKILL_MENTION_ICON_PATH =

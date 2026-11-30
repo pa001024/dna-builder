@@ -72,12 +72,12 @@ onBeforeUnmount(() => window.removeEventListener("pointerdown", handleOutside, t
     <!-- 标题栏即拖动把手：拖它移动整个导图节点；按钮各自标 nodrag 以免误触 -->
     <div class="flex h-8 cursor-grab items-center gap-1 overflow-hidden border-b border-base-content/10 px-2 active:cursor-grabbing">
         <Icon icon="ri:node-tree" class="size-3.5 shrink-0 text-base-content/55" title="思维导图" />
-        <span class="shrink-0 font-mono text-[0.625em] text-base-content/35">{{ props.nodeCount }}</span>
+        <span class="shrink-0 font-mono text-[0.625rem] text-base-content/35">{{ props.nodeCount }}</span>
 
         <button
             ref="layoutAnchor"
             type="button"
-            class="nodrag ml-0.5 flex h-5 max-w-24 shrink-0 cursor-pointer items-center gap-0.5 border border-base-content/15 px-1 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
+            class="nodrag ml-0.5 flex h-5 max-w-24 shrink-0 cursor-pointer items-center gap-0.5 border border-base-content/15 px-1 text-[0.625rem] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
             title="切换布局"
             @click.stop="toggleLayout"
         >
@@ -93,10 +93,10 @@ onBeforeUnmount(() => window.removeEventListener("pointerdown", handleOutside, t
                 <Icon icon="ri:file-add-line" class="size-3" />
             </button>
             <button type="button" class="tool-btn nodrag" title="减小字号" @click="emit('font-size', -2)">
-                <span class="flex items-baseline leading-none"><span class="text-[0.5625em] font-semibold">A</span><span class="ml-px text-[0.625em]">−</span></span>
+                <span class="flex items-baseline leading-none"><span class="text-[0.5625rem] font-semibold">A</span><span class="ml-px text-[0.625rem]">−</span></span>
             </button>
             <button type="button" class="tool-btn nodrag" title="增大字号" @click="emit('font-size', 2)">
-                <span class="flex items-baseline leading-none"><span class="text-sm font-semibold">A</span><span class="ml-px text-[0.625em]">+</span></span>
+                <span class="flex items-baseline leading-none"><span class="text-sm font-semibold">A</span><span class="ml-px text-[0.625rem]">+</span></span>
             </button>
             <button ref="paletteAnchor" type="button" class="tool-btn nodrag" title="分支色" @click.stop="togglePalette">
                 <Icon icon="ri:palette-line" class="size-3" />
@@ -120,7 +120,7 @@ onBeforeUnmount(() => window.removeEventListener("pointerdown", handleOutside, t
                     v-for="item in layouts"
                     :key="item.kind"
                     type="button"
-                    class="flex w-full cursor-pointer items-center gap-1.5 px-2 py-1 text-left text-[0.6875em] transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
+                    class="flex w-full cursor-pointer items-center gap-1.5 px-2 py-1 text-left text-[0.6875rem] transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
                     :class="item.kind === props.layout ? 'text-primary' : 'text-base-content/75'"
                     :title="item.description"
                     @click="emit('change-layout', item.kind); layoutOpen = false"
@@ -150,7 +150,7 @@ onBeforeUnmount(() => window.removeEventListener("pointerdown", handleOutside, t
                 />
                 <button
                     type="button"
-                    class="size-4 cursor-pointer rounded-full border border-base-content/20 bg-base-100 text-[0.5625em]"
+                    class="size-4 cursor-pointer rounded-full border border-base-content/20 bg-base-100 text-[0.5625rem]"
                     title="恢复继承"
                     @click="emit('color', undefined); paletteOpen = false"
                 >

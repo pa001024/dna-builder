@@ -20,6 +20,7 @@ import {
     getAssistFacade,
     mapAssistPatch,
     resetAssistForChar,
+    resolveAssistBuildSource,
     suggestAssistWeapon,
 } from "@/utils/char-assist"
 
@@ -353,11 +354,8 @@ describe("溯源关闭列表携带（U113）", () => {
         expect(empty.traceOffRoots).toEqual([])
     })
 
-    it("mapAssistPatch：旧字段 patch 清空关闭列表，新字段直接写回", () => {
+    it("mapAssistPatch：关闭列表直接写回", () => {
         const settings = createSettings({ assist1: createAssist({ traceOffRoots: [2] }) })
-        const legacy = mapAssistPatch(settings, "assist1", { traceLevel: 0 }).assist
-        expect(legacy.traceLevel).toBe(0)
-        expect(legacy.traceOffRoots).toBeUndefined()
         const next = mapAssistPatch(settings, "assist1", { traceOffRoots: [1, 3] }).assist
         expect(next.traceOffRoots).toEqual([1, 3])
     })

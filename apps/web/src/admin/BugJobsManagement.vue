@@ -77,7 +77,7 @@ async function retryJob() {
             description="重试卡在失败 / 等待状态的队列任务；队列明细与租约信息等待服务端补列表查询"
         />
 
-        <p class="flex items-center gap-1.5 border-l-2 border-warning py-1.5 pl-2.5 text-[11.5px] text-warning">
+        <p class="flex items-center gap-1.5 border-l-2 border-warning py-1.5 pl-2.5 text-[0.71875rem] text-warning">
             <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
             <span>后端当前只有 adminRetryJob / adminReconcile 两个运维 mutation，没有任务列表查询，因此这里不展示队列明细。</span>
         </p>
@@ -119,10 +119,10 @@ async function retryJob() {
                 </button>
                 <button :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL]" @click="jobId = ''; error = ''">清空</button>
             </div>
-            <span class="ml-auto text-[0.6875em] text-base-content/45">step 必须与任务自身的 kind 一致，否则服务端会拒绝</span>
+            <span class="ml-auto text-[0.6875rem] text-base-content/45">step 必须与任务自身的 kind 一致，否则服务端会拒绝</span>
         </div>
 
-        <p v-if="error" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">
+        <p v-if="error" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[0.71875rem] text-error">
             <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
             <span>{{ error }}</span>
         </p>
@@ -150,7 +150,7 @@ async function retryJob() {
                             <td colspan="10" class="border-b border-base-content/10">
                                 <div :class="ADMIN_EMPTY">
                                     <Icon icon="ri:inbox-line" class="h-6.5 w-6.5 text-base-content/20" />
-                                    <p class="text-[12.5px] text-base-content/55">等待服务端提供任务列表查询（adminBugJobs）</p>
+                                    <p class="text-[0.78125rem] text-base-content/55">等待服务端提供任务列表查询（adminBugJobs）</p>
                                 </div>
                             </td>
                         </tr>

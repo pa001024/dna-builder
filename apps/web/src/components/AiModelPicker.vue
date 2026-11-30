@@ -69,7 +69,7 @@ function selectModel(id: string) {
             spellcheck="false"
             autocomplete="off"
             :placeholder="placeholder"
-            class="min-w-0 grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+            class="min-w-0 grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
         />
         <PopoverRoot v-model:open="open">
             <PopoverTrigger as-child>
@@ -96,7 +96,7 @@ function selectModel(id: string) {
                         <span class="text-xs font-semibold text-base-content/70">{{ t("setting.aiModelPickerTitle") }}</span>
                         <button
                             type="button"
-                            class="btn btn-ghost btn-xs h-6 min-h-0 gap-1 px-1.5 text-[0.6875em]"
+                            class="btn btn-ghost btn-xs h-6 min-h-0 gap-1 px-1.5 text-[0.6875rem]"
                             :disabled="loading"
                             @click="emit('refresh')"
                         >

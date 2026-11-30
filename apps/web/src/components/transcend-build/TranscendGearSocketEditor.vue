@@ -214,7 +214,7 @@ function detachAll(): void {
 
 <template>
     <div class="space-y-2" data-gear-socket-editor>
-        <div class="flex flex-wrap items-center gap-2 text-[0.6875em] text-base-content/55">
+        <div class="flex flex-wrap items-center gap-2 text-[0.6875rem] text-base-content/55">
             <span v-if="slotName" class="text-base-content/80">{{ gt(slotName) }}</span>
             <span>{{ t("transcend-build.gear_socket_used") }} {{ socketState.used }}</span>
             <span
@@ -227,14 +227,14 @@ function detachAll(): void {
                 {{ t("transcend-build.gear_socket_opened") }} {{ opened }} / {{ maxInlay }}
             </span>
         </div>
-        <p v-if="maxInlay > 0" class="text-[0.625em] leading-relaxed text-base-content/40">{{ t("transcend-build.gear_socket_desc") }}</p>
+        <p v-if="maxInlay > 0" class="text-[0.625rem] leading-relaxed text-base-content/40">{{ t("transcend-build.gear_socket_desc") }}</p>
 
         <div v-if="maxInlay > 0" class="flex flex-wrap items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2" data-create-craft="5">
             <button v-if="punchAvailable" type="button" class="btn btn-sm btn-primary" data-create-craft-socket data-gear-socket-punch @click="punch">
                 <Icon icon="ri:add-line" class="size-4" />
                 {{ t("transcend-build.gear_socket_add", { current: opened, max: maxInlay }) }}
             </button>
-            <span v-else class="text-[0.6875em] text-warning/90" data-craft-gate="5" data-gear-socket-limit>{{ gateText(5) }}</span>
+            <span v-else class="text-[0.6875rem] text-warning/90" data-craft-gate="5" data-gear-socket-limit>{{ gateText(5) }}</span>
             <TranscendCraftCost v-if="punchAvailable" :craft-id="5" class="ml-auto" />
         </div>
 
@@ -269,34 +269,34 @@ function detachAll(): void {
                     </span>
                 </ImageFallback>
                 <span class="min-w-0 flex-1">
-                    <span class="block truncate text-[0.6875em] text-base-content/75">
+                    <span class="block truncate text-[0.6875rem] text-base-content/75">
                         {{ socketName(index - 1) }}
                         <CopyID v-if="socketPhase(index - 1) === 'inlaid' && socketAt(index - 1)?.unknownGem" :id="socketAt(index - 1)?.gemId ?? 0" compact />
                     </span>
-                    <span v-if="socketPhase(index - 1) !== 'locked'" class="block truncate text-[0.625em] text-base-content/45">
+                    <span v-if="socketPhase(index - 1) !== 'locked'" class="block truncate text-[0.625rem] text-base-content/45">
                         {{ effectText(socketAt(index - 1)?.affix) }}
                     </span>
                 </span>
             </button>
         </div>
-        <p v-else class="py-6 text-center text-[0.6875em] text-base-content/40" data-gear-socket-none>{{ t("transcend-build.gear_socket_none") }}</p>
+        <p v-else class="py-6 text-center text-[0.6875rem] text-base-content/40" data-gear-socket-none>{{ t("transcend-build.gear_socket_none") }}</p>
 
         <div v-if="opened > 0" class="space-y-2 border-t border-base-content/10 pt-3" data-create-craft="6">
             <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs font-semibold text-base-content/80">
                     {{ socketAt(activeIndex) ? t("transcend-build.gear_socket_replace") : t("transcend-build.gear_socket_inlay") }}
                 </span>
-                <span class="text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_cost_gem") }}</span>
-                <span v-if="!inlayAvailable" class="text-[0.625em] text-warning/80" data-craft-gate="6">{{ gateText(6) }}</span>
+                <span class="text-[0.625rem] text-base-content/40">{{ t("transcend-build.craft_cost_gem") }}</span>
+                <span v-if="!inlayAvailable" class="text-[0.625rem] text-warning/80" data-craft-gate="6">{{ gateText(6) }}</span>
                 <input
                     v-model="search"
                     type="text"
-                    class="ml-auto w-44 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[0.6875em] outline-none placeholder:text-base-content/30 focus:border-primary"
+                    class="ml-auto w-44 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[0.6875rem] outline-none placeholder:text-base-content/30 focus:border-primary"
                     :placeholder="t('transcend-build.gear_search_gem')"
                     data-gear-socket-search
                 />
             </div>
-            <p v-if="socketAt(activeIndex)" class="text-[0.625em] leading-relaxed text-base-content/40">
+            <p v-if="socketAt(activeIndex)" class="text-[0.625rem] leading-relaxed text-base-content/40">
                 {{ t("transcend-build.craft_socket_replace_note") }}
             </p>
             <ScrollArea class="max-h-72 pr-1">
@@ -314,17 +314,17 @@ function detachAll(): void {
                             <span class="flex size-8 items-center justify-center text-base-content/30"><Icon icon="ri:sparkling-line" /></span>
                         </ImageFallback>
                         <span class="min-w-0 flex-1">
-                            <span class="block truncate text-[0.6875em] text-base-content/75">
+                            <span class="block truncate text-[0.6875rem] text-base-content/75">
                                 <template v-if="gem.unknownGem">
                                     {{ t("transcend-build.gear_unknown_gem") }}
                                     <CopyID :id="gem.gemId" compact />
                                 </template>
                                 <template v-else>{{ gt(gem.name) }}</template>
                             </span>
-                            <span class="block text-[0.625em] leading-snug text-base-content/45">{{ effectText(gem.affix) }}</span>
+                            <span class="block text-[0.625rem] leading-snug text-base-content/45">{{ effectText(gem.affix) }}</span>
                         </span>
                     </button>
-                    <p v-if="!gemOptions.length" class="col-span-full py-4 text-center text-[0.6875em] text-base-content/35">
+                    <p v-if="!gemOptions.length" class="col-span-full py-4 text-center text-[0.6875rem] text-base-content/35">
                         {{ t("transcend-build.gear_socket_no_gem") }}
                     </p>
                 </div>
@@ -332,7 +332,7 @@ function detachAll(): void {
         </div>
 
         <div v-if="maxInlay > 0" class="flex flex-wrap items-center gap-2 border-t border-base-content/10 pt-3" data-create-craft="7" data-gear-socket-detach>
-            <span class="text-[0.6875em] font-medium text-base-content/75">{{ t("transcend-build.craft_unequip_inlay") }}</span>
+            <span class="text-[0.6875rem] font-medium text-base-content/75">{{ t("transcend-build.craft_unequip_inlay") }}</span>
             <button
                 v-if="detachAvailable"
                 type="button"
@@ -343,9 +343,9 @@ function detachAll(): void {
             >
                 {{ t("transcend-build.craft_detach_all") }}
             </button>
-            <span v-else class="text-[0.625em] text-base-content/40" data-craft-gate="7">{{ gateText(7) }}</span>
+            <span v-else class="text-[0.625rem] text-base-content/40" data-craft-gate="7">{{ gateText(7) }}</span>
             <TranscendCraftCost v-if="detachAvailable" :craft-id="7" />
-            <span class="w-full text-[0.625em] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_detach_note") }}</span>
+            <span class="w-full text-[0.625rem] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_detach_note") }}</span>
         </div>
     </div>
 </template>

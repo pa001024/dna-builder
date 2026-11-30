@@ -139,7 +139,7 @@ function handleWeaponSelection(melee: number, ranged: number) {
                     <div v-else class="grid h-full place-items-center text-base-content/25">
                         <Icon :icon="isMelee ? 'ri:sword-line' : 'ri:crosshair-line'" class="size-5" />
                     </div>
-                    <span class="absolute left-0 top-0 bg-base-content px-1 py-0.5 font-mono text-[0.5em] font-semibold uppercase tracking-[0.16em] text-base-100">
+                    <span class="absolute left-0 top-0 bg-base-content px-1 py-0.5 font-mono text-[0.5rem] font-semibold uppercase tracking-[0.16em] text-base-100">
                         WEAPON
                     </span>
                 </div>
@@ -147,8 +147,8 @@ function handleWeaponSelection(melee: number, ranged: number) {
                     <div class="truncate text-sm font-semibold" :class="weaponName ? 'text-base-content' : 'text-base-content/40'">
                         {{ weaponName ? t(weaponName) : t(labels.choose) }}
                     </div>
-                    <div class="mt-1 truncate text-[0.625em] text-base-content/45">{{ weaponMeta || "—" }}</div>
-                    <div class="mt-1 flex items-center gap-2 text-[0.625em] text-base-content/45">
+                    <div class="mt-1 truncate text-[0.625rem] text-base-content/45">{{ weaponMeta || "—" }}</div>
+                    <div class="mt-1 flex items-center gap-2 text-[0.625rem] text-base-content/45">
                         <span>精炼 {{ refineLevel }}</span>
                         <span>Lv. {{ weaponLevel }}</span>
                     </div>

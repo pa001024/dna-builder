@@ -49,7 +49,7 @@ const linePoints = computed(() => {
                 <div class="flex items-center justify-between">
                     <div class="help-build-panel__title">TREND</div>
                     <div class="flex gap-1">
-                        <span class="help-chip h-5! px-2! text-[0.5625em]!">{{ tr(shot.chart.labels?.[0] ?? "") }}</span>
+                        <span class="help-chip h-5! px-2! text-[0.5625rem]!">{{ tr(shot.chart.labels?.[0] ?? "") }}</span>
                     </div>
                 </div>
 
@@ -60,7 +60,7 @@ const linePoints = computed(() => {
                         class="flex h-full flex-1 flex-col items-center justify-end gap-1"
                     >
                         <div class="help-bars__bar w-full" :style="{ height: barHeight(value, index) }" />
-                        <span v-if="shot.chart.labels?.[index]" class="truncate text-[0.5em] text-white/30">{{ tr(shot.chart.labels[index]) }}</span>
+                        <span v-if="shot.chart.labels?.[index]" class="truncate text-[0.5rem] text-white/30">{{ tr(shot.chart.labels[index]) }}</span>
                     </div>
                 </div>
 
@@ -74,7 +74,7 @@ const linePoints = computed(() => {
                 <div v-for="(row, index) in shot.rows" :key="index" class="flex items-center justify-between border-b border-white/8 py-2" :style="enterStyle(time, 0.6 + index * 0.07, 0.4, 8)">
                     <div class="min-w-0">
                         <div class="truncate text-xs text-white/70">{{ tr(row.label) }}</div>
-                        <div v-if="row.meta" class="truncate text-[0.5625em] text-white/30">{{ tr(row.meta) }}</div>
+                        <div v-if="row.meta" class="truncate text-[0.5625rem] text-white/30">{{ tr(row.meta) }}</div>
                     </div>
                     <span class="ml-3 shrink-0 font-orbitron text-xs text-white/80">{{ tr(row.value) }}</span>
                 </div>

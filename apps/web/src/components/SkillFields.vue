@@ -242,7 +242,7 @@ onBeforeUnmount(() => {
             >
                 <div class="flex justify-between items-center gap-4">
                     <div>{{ t(field.名称) }}</div>
-                    <div class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
+                    <div class="shrink-0 font-orbitron text-sm font-semibold text-primary">
                         {{ formatSkillProp(field.名称, field) }}
                     </div>
                 </div>

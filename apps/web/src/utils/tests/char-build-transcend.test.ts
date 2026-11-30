@@ -63,7 +63,7 @@ function createTeamSettings(): CharSettings {
     settings.baseName = charSkillName(MAIN_ID, 1)
     settings.charSkillLevel = [10, 10, 10]
     // 本文件验证升华 / 装备注入口径：关闭溯源，避免默认满溯的派生 BUFF 混淆断言
-    settings.traceLevel = 0
+    settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
     settings.meleeWeapon = MELEE_WEAPON
     settings.targetFunction = "伤害"
     settings.team1 = ASSIST1_ID
@@ -72,7 +72,7 @@ function createTeamSettings(): CharSettings {
         ...settings.assist1,
         charLevel: 80,
         charSkillLevel: [10, 10, 10],
-        traceLevel: 0,
+        traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
         baseName: charSkillName(ASSIST1_ID),
         targetFunction: "伤害",
         enabled: true,
@@ -83,7 +83,7 @@ function createTeamSettings(): CharSettings {
         ...settings.assist2,
         charLevel: 80,
         charSkillLevel: [10, 10, 10],
-        traceLevel: 0,
+        traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
         baseName: charSkillName(ASSIST2_ID),
         targetFunction: "伤害",
         enabled: true,

@@ -99,16 +99,16 @@ const effectiveHealth = computed(() => {
 
                 <div class="mt-1 flex flex-wrap items-center gap-1">
                     <span
-                        class="rounded-xs px-1.5 py-0.5 text-[0.625em] font-medium text-primary-content"
+                        class="rounded-xs px-1.5 py-0.5 text-[0.625rem] font-medium text-primary-content"
                         :class="getMonsterType(displayMonster.t).color"
                     >
                         {{ getMonsterType(displayMonster.t).label }}
                     </span>
                     <span
-                        class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625em] font-medium tabular-nums text-primary"
+                        class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625rem] font-medium tabular-nums text-primary"
                         >Lv.{{ level }}</span
                     >
-                    <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/60">{{
+                    <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] text-base-content/60">{{
                         t(getFactionName(displayMonster.f))
                     }}</span>
                 </div>
@@ -120,8 +120,8 @@ const effectiveHealth = computed(() => {
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 :title="t('攻击')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ t("攻击") }}</div>
-                <div class="font-orbitron text-[0.8125em] font-semibold text-warning">
+                <div class="text-[0.625rem] text-base-content/55">{{ t("攻击") }}</div>
+                <div class="font-orbitron text-[0.8125rem] font-semibold text-warning">
                     {{ formatBigNumber(displayMonster.atk) }}
                 </div>
             </div>
@@ -129,15 +129,15 @@ const effectiveHealth = computed(() => {
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 :title="t('生命')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ t("生命") }}</div>
-                <div class="font-orbitron text-[0.8125em] font-semibold text-error">{{ formatBigNumber(displayMonster.hp) }}</div>
+                <div class="text-[0.625rem] text-base-content/55">{{ t("生命") }}</div>
+                <div class="font-orbitron text-[0.8125rem] font-semibold text-error">{{ formatBigNumber(displayMonster.hp) }}</div>
             </div>
             <div
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 :title="t('护盾')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ t("护盾") }}</div>
-                <div class="font-orbitron text-[0.8125em] font-semibold text-info">
+                <div class="text-[0.625rem] text-base-content/55">{{ t("护盾") }}</div>
+                <div class="font-orbitron text-[0.8125rem] font-semibold text-info">
                     {{ formatBigNumber(displayMonster.es || 0) }}
                 </div>
             </div>
@@ -145,8 +145,8 @@ const effectiveHealth = computed(() => {
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 :title="t('防御')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ t("防御") }}</div>
-                <div class="font-orbitron text-[0.8125em] font-semibold text-success">
+                <div class="text-[0.625rem] text-base-content/55">{{ t("防御") }}</div>
+                <div class="font-orbitron text-[0.8125rem] font-semibold text-success">
                     {{ formatBigNumber(displayMonster.def) }}
                 </div>
             </div>
@@ -154,8 +154,8 @@ const effectiveHealth = computed(() => {
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 :title="t('战姿')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ t("战姿") }}</div>
-                <div class="font-orbitron text-[0.8125em] font-semibold text-secondary">
+                <div class="text-[0.625rem] text-base-content/55">{{ t("战姿") }}</div>
+                <div class="font-orbitron text-[0.8125rem] font-semibold text-secondary">
                     {{ formatBigNumber(displayMonster.tn || 0) }}
                 </div>
             </div>
@@ -163,8 +163,8 @@ const effectiveHealth = computed(() => {
                 class="flex flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 :title="t('有效生命')"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ t("有效生命") }}</div>
-                <div class="font-orbitron text-[0.8125em] font-semibold text-accent">{{ formatBigNumber(effectiveHealth) }}</div>
+                <div class="text-[0.625rem] text-base-content/55">{{ t("有效生命") }}</div>
+                <div class="font-orbitron text-[0.8125rem] font-semibold text-accent">{{ formatBigNumber(effectiveHealth) }}</div>
             </div>
         </div>
     </div>

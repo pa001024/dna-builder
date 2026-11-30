@@ -258,7 +258,7 @@ function getSelectedDisplayBuff(buff: BuffOption) {
             <input
                 v-model="searchKeyword"
                 type="search"
-                class="min-w-48 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                class="min-w-48 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                 :placeholder="t('buff-editor.search_placeholder')"
             />
             <button type="button" class="btn btn-sm btn-square" :title="t('buff-editor.copy_buff')" @click="copySelectedBuffs">

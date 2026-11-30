@@ -29,9 +29,9 @@ const attrsOutput = computed(() => ports.value.outputs[0])
         <template #ports>
             <NodePortRow :input="buildInput" :output="attrsOutput" />
         </template>
-        <div class="w-62.5 max-w-full space-y-1 text-[0.6875em]">
-            <div v-if="data.error" class="text-[0.6875em] text-error">{{ data.error }}</div>
-            <div v-else-if="!attrs" class="text-[0.6875em] text-base-content/45">{{ t("node-editor.attrCalc.waiting") }}</div>
+        <div class="w-62.5 max-w-full space-y-1 text-[0.6875rem]">
+            <div v-if="data.error" class="text-[0.6875rem] text-error">{{ data.error }}</div>
+            <div v-else-if="!attrs" class="text-[0.6875rem] text-base-content/45">{{ t("node-editor.attrCalc.waiting") }}</div>
             <AttributeOutputList
                 kind="char"
                 :values="attrs"

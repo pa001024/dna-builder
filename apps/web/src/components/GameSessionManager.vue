@@ -241,7 +241,7 @@ async function removeAccount(account: GameAccount) {
                             >
                             <span
                                 v-if="account.id === Number(currentAccountId)"
-                                class="shrink-0 whitespace-nowrap rounded-xs border border-primary/50 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-semibold text-primary"
+                                class="shrink-0 whitespace-nowrap rounded-xs border border-primary/50 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-primary"
                             >
                                 {{ t("game-launcher.accountCurrent") }}
                             </span>
@@ -280,7 +280,7 @@ async function removeAccount(account: GameAccount) {
                         v-model="pendingAccountName"
                         type="text"
                         :placeholder="t('game-launcher.accountNamePlaceholder')"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
                 </p>
                 <div class="modal-action">

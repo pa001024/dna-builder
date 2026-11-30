@@ -265,19 +265,19 @@ onBeforeUnmount(() => {
                                             {{ user.name }}
                                         </span>
                                     </div>
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <!-- UID -->
                                         <CopyID :id="user.uid" name="UID" />
                                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                                         <!-- 服务器 -->
                                         <span
-                                            class="rounded-xs border border-base-content/15 px-1.5 py-px text-[0.625em] tracking-wide text-base-content/55"
+                                            class="rounded-xs border border-base-content/15 px-1.5 py-px text-[0.625rem] tracking-wide text-base-content/55"
                                         >
                                             {{ user.server === "global" ? "国际服" : "国服" }}
                                         </span>
                                         <!-- 绑定状态 -->
                                         <span
-                                            class="rounded-xs border px-1.5 py-px text-[0.625em] tracking-wide"
+                                            class="rounded-xs border px-1.5 py-px text-[0.625rem] tracking-wide"
                                             :class="
                                                 user.isComplete
                                                     ? 'border-primary/40 bg-primary/10 font-medium text-primary'
@@ -289,7 +289,7 @@ onBeforeUnmount(() => {
                                         <!-- 官方标记 -->
                                         <span
                                             v-if="user.isOfficial"
-                                            class="rounded-xs border border-base-content/20 px-1.5 py-px text-[0.625em] tracking-wide text-base-content/55"
+                                            class="rounded-xs border border-base-content/20 px-1.5 py-px text-[0.625rem] tracking-wide text-base-content/55"
                                         >
                                             官方
                                         </span>
@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
 
             <!-- 底部统计条 -->
             <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                     共 <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ users.length }}</b> 个账号
                 </p>
             </div>

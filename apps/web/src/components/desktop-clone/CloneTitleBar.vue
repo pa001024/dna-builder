@@ -171,7 +171,7 @@ onBeforeUnmount(() => {
         <div class="flex min-w-0 items-center gap-1.5 pl-1" data-tauri-drag-region>
             <span class="size-2 shrink-0 rounded-full" :class="statusTone" :title="statusLabel" />
             <span class="truncate text-sm font-semibold" data-tauri-drag-region>{{ t("desktop_clone.title") }}</span>
-            <span v-if="store.sessionId !== null" class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] text-base-content/55">
+            <span v-if="store.sessionId !== null" class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625rem] text-base-content/55">
                 {{ t("desktop_clone.session_id", { id: store.sessionId }) }}
             </span>
         </div>
@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
             <button type="button" class="btn btn-ghost btn-xs gap-1" :title="mouseTitle" :aria-label="mouseTitle" @click="toggleMouseMode">
                 <Icon :icon="store.options.mouseMode === 'game' ? 'ri:crosshair-line' : 'ri:mouse-line'" class="size-3.5" />
                 <span class="max-w-24 truncate">{{ t(mouseModeKey) }}</span>
-                <span v-if="store.options.mouseMode === 'game'" class="text-[0.5625em] text-base-content/45">Alt</span>
+                <span v-if="store.options.mouseMode === 'game'" class="text-[0.5625rem] text-base-content/45">Alt</span>
             </button>
             <button
                 type="button"
@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
             <button type="button" class="btn btn-ghost btn-xs" @click="cancelConnect">{{ t("desktop_clone.action.cancel") }}</button>
         </div>
 
-        <span v-if="notice" class="min-w-0 flex-1 truncate text-center text-[0.6875em] text-warning">{{ notice }}</span>
+        <span v-if="notice" class="min-w-0 flex-1 truncate text-center text-[0.6875rem] text-warning">{{ notice }}</span>
         <div v-else class="min-w-0 flex-1" data-tauri-drag-region />
 
         <div class="flex shrink-0 items-center gap-0.5">

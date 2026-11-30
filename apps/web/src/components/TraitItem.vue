@@ -219,11 +219,11 @@ function handleMouseUp(event: MouseEvent) {
                 <div class="flex min-w-0 flex-col">
                     <div class="flex items-center gap-1">
                         <span class="truncate text-sm leading-tight font-semibold text-base-content/85">{{ t(trait.name) }}</span>
-                        <span v-if="trait.buffName" class="shrink-0 text-[0.625em] tabular-nums text-base-content/45">
+                        <span v-if="trait.buffName" class="shrink-0 text-[0.625rem] tabular-nums text-base-content/45">
                             Lv.{{ trait.level }}
                         </span>
                     </div>
-                    <div class="truncate text-[0.6875em] leading-tight text-base-content/55">{{ trait.desc }}</div>
+                    <div class="truncate text-[0.6875rem] leading-tight text-base-content/55">{{ trait.desc }}</div>
                 </div>
             </div>
         </ShowProps>

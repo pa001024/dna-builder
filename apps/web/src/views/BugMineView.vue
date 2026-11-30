@@ -200,9 +200,9 @@ watch(
     <div class="flex h-full flex-col">
         <!-- 顶部标题行：kicker + 标题 + 入口按钮 -->
         <div class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-base-content/15 px-4 py-3">
-            <p class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">My Reports</p>
+            <p class="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">My Reports</p>
             <h1 class="text-lg font-semibold text-base-content">{{ t("bug-mine.title") }}</h1>
-            <span class="text-[0.6875em] text-base-content/45">{{ t("bug-mine.subtitle") }}</span>
+            <span class="text-[0.6875rem] text-base-content/45">{{ t("bug-mine.subtitle") }}</span>
             <div class="ml-auto flex items-center gap-2">
                 <RouterLink to="/bugs" class="btn btn-xs">
                     <Icon icon="ri:bug-line" class="h-3.5 w-3.5" />
@@ -220,7 +220,7 @@ watch(
         </div>
         <div v-else-if="!user.jwtToken" class="flex flex-1 flex-col items-center justify-center gap-3">
             <Icon icon="ri:user-line" class="h-8 w-8 text-base-content/25" />
-            <p class="text-[12.5px] text-base-content/50">{{ t("bug-mine.login_hint") }}</p>
+            <p class="text-[0.78125rem] text-base-content/50">{{ t("bug-mine.login_hint") }}</p>
             <LoginButton />
         </div>
         <div v-else class="flex min-h-0 flex-1">
@@ -229,8 +229,8 @@ watch(
                 <ScrollArea class="min-h-0 flex-1">
                     <div class="space-y-4 p-3">
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-mine.my_submissions") }}</p>
-                            <p v-if="submissions.length === 0" class="text-[11.5px] text-base-content/35">{{ t("bug-mine.no_submissions") }}</p>
+                            <p class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("bug-mine.my_submissions") }}</p>
+                            <p v-if="submissions.length === 0" class="text-[0.71875rem] text-base-content/35">{{ t("bug-mine.no_submissions") }}</p>
                             <div class="space-y-1.5">
                                 <button
                                     v-for="item in submissions"
@@ -253,10 +253,10 @@ watch(
                                         <span class="badge badge-xs" :class="stateBadgeClass(item.state)">
                                             {{ t(submissionStateLabelKey(item.state)) }}
                                         </span>
-                                        <span class="font-orbitron text-[10.5px] text-base-content/35">rev.{{ item.revision }}</span>
-                                        <span class="ml-auto text-[10.5px] text-base-content/35">{{ formatDateTime(item.createdAt) }}</span>
+                                        <span class="font-orbitron text-[0.65625rem] text-base-content/35">rev.{{ item.revision }}</span>
+                                        <span class="ml-auto text-[0.65625rem] text-base-content/35">{{ formatDateTime(item.createdAt) }}</span>
                                     </div>
-                                    <div class="mt-1 flex items-center gap-1.5 text-[0.6875em] text-base-content/45">
+                                    <div class="mt-1 flex items-center gap-1.5 text-[0.6875rem] text-base-content/45">
                                         <span class="truncate font-mono">{{ item.submissionId }}</span>
                                         <span v-if="item.bugIds?.length" class="shrink-0">
                                             · {{ t("bug.related_bugs") }} {{ item.bugIds.length }}
@@ -267,14 +267,14 @@ watch(
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-mine.my_votes") }}</p>
-                            <p v-if="voted.length === 0" class="text-[11.5px] text-base-content/35">{{ t("bug-mine.no_votes") }}</p>
+                            <p class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("bug-mine.my_votes") }}</p>
+                            <p v-if="voted.length === 0" class="text-[0.71875rem] text-base-content/35">{{ t("bug-mine.no_votes") }}</p>
                             <div class="space-y-1">
                                 <RouterLink
                                     v-for="bugId in voted"
                                     :key="bugId"
                                     :to="{ name: 'bug-detail', params: { bugId } }"
-                                    class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5 text-[11.5px] transition-colors duration-150 hover:border-primary/40"
+                                    class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5 text-[0.71875rem] transition-colors duration-150 hover:border-primary/40"
                                 >
                                     <Icon icon="ri:thumb-up-line" class="h-3.5 w-3.5 shrink-0 text-primary/70" />
                                     <span class="truncate">{{ bugTitles[bugId] || bugId }}</span>
@@ -283,14 +283,14 @@ watch(
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-mine.my_subscriptions") }}</p>
-                            <p v-if="subscribed.length === 0" class="text-[11.5px] text-base-content/35">{{ t("bug-mine.no_subscriptions") }}</p>
+                            <p class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("bug-mine.my_subscriptions") }}</p>
+                            <p v-if="subscribed.length === 0" class="text-[0.71875rem] text-base-content/35">{{ t("bug-mine.no_subscriptions") }}</p>
                             <div class="space-y-1">
                                 <RouterLink
                                     v-for="bugId in subscribed"
                                     :key="bugId"
                                     :to="{ name: 'bug-detail', params: { bugId } }"
-                                    class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5 text-[11.5px] transition-colors duration-150 hover:border-primary/40"
+                                    class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5 text-[0.71875rem] transition-colors duration-150 hover:border-primary/40"
                                 >
                                     <Icon icon="ri:notification-3-line" class="h-3.5 w-3.5 shrink-0 text-base-content/50" />
                                     <span class="truncate">{{ bugTitles[bugId] || bugId }}</span>
@@ -299,9 +299,9 @@ watch(
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-mine.local_receipts") }}</p>
-                            <p class="mb-1.5 text-[10.5px] text-base-content/35">{{ t("bug-mine.local_receipts_hint") }}</p>
-                            <p v-if="receiptSubmissions.length === 0" class="text-[11.5px] text-base-content/35">
+                            <p class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("bug-mine.local_receipts") }}</p>
+                            <p class="mb-1.5 text-[0.65625rem] text-base-content/35">{{ t("bug-mine.local_receipts_hint") }}</p>
+                            <p v-if="receiptSubmissions.length === 0" class="text-[0.71875rem] text-base-content/35">
                                 {{ t("bug-mine.no_local_receipts") }}
                             </p>
                             <div class="flex flex-wrap gap-1.5">
@@ -334,7 +334,7 @@ watch(
                             class="flex h-52 flex-col items-center justify-center gap-2 text-base-content/45"
                         >
                             <Icon icon="ri:file-list-line" class="h-8 w-8 opacity-40" />
-                            <p class="text-[12.5px]">{{ t("bug-mine.select_hint") }}</p>
+                            <p class="text-[0.78125rem]">{{ t("bug-mine.select_hint") }}</p>
                         </div>
                         <div v-else class="space-y-4">
                             <!-- 摘要头 -->
@@ -344,14 +344,14 @@ watch(
                                         {{ t(submissionStateLabelKey(detail.submission.state)) }}
                                     </span>
                                     <CopyID :id="detail.submission.submissionId" />
-                                    <span class="font-orbitron text-[0.6875em] text-base-content/40">
+                                    <span class="font-orbitron text-[0.6875rem] text-base-content/40">
                                         rev.{{ detail.submission.currentRevision }}
                                     </span>
-                                    <span class="ml-auto text-[0.6875em] text-base-content/40">
+                                    <span class="ml-auto text-[0.6875rem] text-base-content/40">
                                         {{ formatDateTime(detail.submission.createdAt) }}
                                     </span>
                                 </div>
-                                <p v-if="detail.submission.anonymous" class="mt-1 text-[10.5px] text-base-content/35">
+                                <p v-if="detail.submission.anonymous" class="mt-1 text-[0.65625rem] text-base-content/35">
                                     {{ t("bug.receipt_token_hint") }}
                                 </p>
                             </header>
@@ -365,7 +365,7 @@ watch(
                                         :key="version.revision"
                                         class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                                     >
-                                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10.5px] text-base-content/40">
+                                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.65625rem] text-base-content/40">
                                             <span class="font-orbitron">rev.{{ version.revision }}</span>
                                             <span>{{ t(publicationPolicyLabelKey(version.publicationPolicy)) }}</span>
                                             <span v-if="version.context?.platform">· {{ version.context.platform }}</span>
@@ -375,7 +375,7 @@ watch(
                                             <span class="ml-auto">{{ formatDateTime(version.createdAt) }}</span>
                                         </div>
                                         <pre
-                                            class="mt-1.5 whitespace-pre-wrap wrap-break-word font-sans text-[12.5px] leading-relaxed text-base-content/80"
+                                            class="mt-1.5 whitespace-pre-wrap wrap-break-word font-sans text-[0.78125rem] leading-relaxed text-base-content/80"
                                         >{{ version.text || t("bug.text_empty") }}</pre>
                                     </div>
                                 </div>
@@ -401,11 +401,11 @@ watch(
                                         />
                                         <div
                                             v-else
-                                            class="flex h-28 items-center justify-center bg-base-content/3 text-[10.5px] text-base-content/35"
+                                            class="flex h-28 items-center justify-center bg-base-content/3 text-[0.65625rem] text-base-content/35"
                                         >
                                             {{ t("bug.image_pending") }}
                                         </div>
-                                        <div class="flex items-center gap-1.5 px-1.5 py-1 text-[0.625em] text-base-content/40">
+                                        <div class="flex items-center gap-1.5 px-1.5 py-1 text-[0.625rem] text-base-content/40">
                                             <span v-if="asset.width">{{ asset.width }}×{{ asset.height }}</span>
                                             <span class="ml-auto font-mono">{{ Math.round(asset.bytes / 1024) }} KB</span>
                                         </div>
@@ -440,7 +440,7 @@ watch(
                                     <Icon icon="ri:arrow-right-up-line" class="h-3.5 w-3.5" />
                                     {{ t("bug.view_receipt") }}
                                 </button>
-                                <span class="text-[10.5px] text-base-content/35">{{ t("bug-submission.add_revision_hint") }}</span>
+                                <span class="text-[0.65625rem] text-base-content/35">{{ t("bug-submission.add_revision_hint") }}</span>
                             </div>
                         </div>
                     </div>

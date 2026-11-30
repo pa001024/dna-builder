@@ -422,7 +422,7 @@ const auraPolset = computed(
         <Teleport to="body">
             <dialog class="modal" :class="{ 'modal-open': !!ownerConflict }">
                 <div class="modal-box max-w-md">
-                    <p class="font-mono text-[0.625em] tracking-[0.2em] text-primary/70 uppercase">IMPORT</p>
+                    <p class="font-mono text-[0.625rem] tracking-[0.2em] text-primary/70 uppercase">IMPORT</p>
                     <h3 class="mt-0.5 text-base font-semibold">{{ t("modEditor.ownerMismatchTitle") }}</h3>
                     <p class="mt-2 text-sm leading-relaxed text-base-content/70">
                         {{

@@ -73,10 +73,10 @@ function setBuffCondition(event: Event) {
                         </span>
                     </div>
                     <div v-if="income" class="shrink-0 text-right">
-                        <div class="text-[0.625em] font-medium tracking-[0.12em] text-base-content/40">
+                        <div class="text-[0.625rem] font-medium tracking-[0.12em] text-base-content/40">
                             {{ t("char-build.income") }}
                         </div>
-                        <div class="mt-1 font-orbitron text-[0.8125em] font-semibold leading-none text-primary">
+                        <div class="mt-1 font-orbitron text-[0.8125rem] font-semibold leading-none text-primary">
                             {{ format100(income) }}
                         </div>
                     </div>
@@ -89,10 +89,10 @@ function setBuffCondition(event: Event) {
                     class="mt-auto flex items-center gap-2 border-t border-base-content/10 pt-2"
                 >
                     <div v-if="buff.mx" class="flex h-6 items-center gap-1.5">
-                        <span class="font-orbitron text-[0.625em] tracking-wide text-base-content/40">Lv.</span>
+                        <span class="font-orbitron text-[0.625rem] tracking-wide text-base-content/40">Lv.</span>
                         <template v-if="buff.等级来源">
                             <span class="font-orbitron text-xs font-medium text-base-content/70">{{ lv }}</span>
-                            <span class="font-orbitron text-[0.625em] tracking-wide text-base-content/40">({{ buff.等级来源 }})</span>
+                            <span class="font-orbitron text-[0.625rem] tracking-wide text-base-content/40">({{ buff.等级来源 }})</span>
                         </template>
                         <NumberInput
                             v-else-if="selected"
@@ -105,7 +105,7 @@ function setBuffCondition(event: Event) {
                     </div>
                     <label
                         v-if="selected && conditionLabel"
-                        class="flex items-center gap-1.5 text-[0.6875em] text-base-content/60 cursor-pointer"
+                        class="flex items-center gap-1.5 text-[0.6875rem] text-base-content/60 cursor-pointer"
                         @click.stop
                     >
                         <input

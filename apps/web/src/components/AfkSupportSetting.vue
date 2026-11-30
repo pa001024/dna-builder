@@ -148,7 +148,7 @@ function timeLabel(ms: number) {
                         <Icon icon="ri:external-link-line" class="h-3.5 w-3.5" />
                     </RouterLink>
                 </div>
-                <div class="mt-1 flex gap-3 text-[0.625em] text-base-content/45">
+                <div class="mt-1 flex gap-3 text-[0.625rem] text-base-content/45">
                     <span>{{ t("afk-support.received") }} {{ afk.status?.received ?? 0 }}</span>
                     <span>{{ t("afk-support.dropped") }} {{ afk.status?.dropped ?? 0 }}</span>
                 </div>
@@ -157,7 +157,7 @@ function timeLabel(ms: number) {
             <!-- 最近事件 -->
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <div class="mb-1.5 flex items-center gap-2">
-                    <span class="text-[0.6875em] font-medium text-base-content/55">{{ t("afk-support.events") }}</span>
+                    <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("afk-support.events") }}</span>
                     <button
                         v-if="afk.events.length"
                         type="button"
@@ -177,8 +177,8 @@ function timeLabel(ms: number) {
                         :key="`${event.receivedAt}-${index}`"
                         class="flex items-center gap-2 rounded-xs bg-base-100/60 px-1.5 py-1"
                     >
-                        <span class="font-mono text-[0.625em] text-base-content/35">{{ timeLabel(event.receivedAt) }}</span>
-                        <span class="inline-flex h-4 items-center rounded-xs bg-secondary/15 px-1 text-[0.5625em] font-semibold text-secondary">
+                        <span class="font-mono text-[0.625rem] text-base-content/35">{{ timeLabel(event.receivedAt) }}</span>
+                        <span class="inline-flex h-4 items-center rounded-xs bg-secondary/15 px-1 text-[0.5625rem] font-semibold text-secondary">
                             {{ event.kind }}
                         </span>
                         <!-- 品质只用色块表示，不写数字 -->
@@ -189,11 +189,11 @@ function timeLabel(ms: number) {
                         <SRouterLink
                             v-if="eventLink(event)"
                             :to="eventLink(event)"
-                            class="truncate text-[0.6875em] text-base-content/75 hover:text-primary hover:underline"
+                            class="truncate text-[0.6875rem] text-base-content/75 hover:text-primary hover:underline"
                         >
                             {{ eventText(event) }}
                         </SRouterLink>
-                        <span v-else class="truncate text-[0.6875em] text-base-content/75">{{ eventText(event) }}</span>
+                        <span v-else class="truncate text-[0.6875rem] text-base-content/75">{{ eventText(event) }}</span>
                     </div>
                 </div>
             </div>

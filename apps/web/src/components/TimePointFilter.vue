@@ -95,7 +95,7 @@ function resetToCurrent(): void {
                         <span class="relative inline-flex size-2 rounded-full bg-success"></span>
                     </span>
                     <div class="text-xs font-medium leading-tight">{{ point.shortLabel }}</div>
-                    <div class="text-[0.625em] leading-tight opacity-70">{{ point.activeCount }} {{ pointUnit }}</div>
+                    <div class="text-[0.625rem] leading-tight opacity-70">{{ point.activeCount }} {{ pointUnit }}</div>
                 </button>
             </div>
             <div v-if="points.length > 1" class="flex items-center gap-3">

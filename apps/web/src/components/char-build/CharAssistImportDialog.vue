@@ -365,7 +365,7 @@ watch(tab, value => {
                         >
                             <span class="truncate text-sm font-semibold">{{ choice.label }}</span>
                             <span v-if="skillText(choice.settings)" class="truncate text-xs text-base-content/55">{{ skillText(choice.settings) }}</span>
-                            <span class="text-[0.6875em] text-base-content/45">{{ countsText(choice.settings) }}</span>
+                            <span class="text-[0.6875rem] text-base-content/45">{{ countsText(choice.settings) }}</span>
                         </button>
                     </div>
                     <p v-else class="py-4 text-center text-sm text-base-content/45">{{ t("char-build.assist_import_empty_local") }}</p>
@@ -388,7 +388,7 @@ watch(tab, value => {
                                 <span class="min-w-0 truncate">{{ build.title }}</span>
                                 <span
                                     v-if="build.linked"
-                                    class="shrink-0 rounded-xs border border-primary/40 px-1 text-[0.625em] leading-4 text-primary/85"
+                                    class="shrink-0 rounded-xs border border-primary/40 px-1 text-[0.625rem] leading-4 text-primary/85"
                                 >
                                     {{ t("char-build.assist_import_linked") }}
                                 </span>
@@ -401,7 +401,7 @@ watch(tab, value => {
                         >
                             <div class="flex items-baseline gap-2">
                                 <span class="shrink-0 text-xs font-semibold text-base-content/70">{{ t("common.description") }}</span>
-                                <span class="min-w-0 truncate text-[0.6875em] text-base-content/50">{{ shareSelectedDetail.title }}</span>
+                                <span class="min-w-0 truncate text-[0.6875rem] text-base-content/50">{{ shareSelectedDetail.title }}</span>
                             </div>
                             <p class="max-h-24 overflow-y-auto text-xs leading-relaxed whitespace-pre-wrap wrap-break-word text-base-content/75">
                                 {{ shareSelectedDetail.desc || t("char-build.team_build_desc_empty") }}

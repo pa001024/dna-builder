@@ -16,7 +16,6 @@ import {
     type ModSlot,
     type ModSlotType,
     type ModVariant,
-    migrateLegacyTraceSettings,
     normalizeAssistSideSettings,
     normalizeCharSettings,
     normalizeCharSkillLevels,
@@ -24,7 +23,7 @@ import {
     serializeCharSettings,
 } from "@/data/charSettings"
 import { isPetRelatedBuffName, normalizeTraitSlots } from "@/data/petTrait"
-import { normalizeTraceStacks, resolveHighestActiveRoot, resolveTraceOffRoots, TRACE_LEVEL_MAX } from "@/data/traceEffects"
+import { normalizeTraceStacks, resolveTraceOffRoots } from "@/data/traceEffects"
 import { NodeType } from "@/store/nodeEditorTypes"
 import { convertTopSettingsToAssist } from "@/utils/char-assist"
 import {
@@ -959,19 +958,11 @@ export function createSettingsFromNodeInputs(
     if (charId <= 0) missing.push("角色")
     /** 溯源收集期钳制用角色 id；缺失时传 undefined（按通用上限处理，与标准构筑载入期一致） */
     const traceCharId = charId > 0 ? charId : undefined
-    // 旧 `*溯` 手写 BUFF 迁移的显式标志：以最终生效的队友配置携带为准；
-    // 连入构筑转换出的协战恒为数组（上游已归一化），天然视为显式；有构筑基底时沿用基底（上游已迁移）。
-    const explicitAssistTrace = { assist1: false, assist2: false }
 
-    // 主控溯源三字段由角色节点提供：显式携带（数组 / 有限数）时覆盖基底，否则保留基底；
-    // 新图无基底时默认全激活，旧图缺键时行为不变。显式标志决定旧 `*溯` 手写 BUFF 是否只消费不激活。
-    const explicitMainTrace = Array.isArray(data.traceOffRoots)
-    if (explicitMainTrace || data.traceStacks !== undefined || Number.isFinite(toFiniteNumber(data.traceLevel, NaN))) {
-        const carriedLevel = toFiniteNumber(data.traceLevel, NaN)
-        if (Number.isFinite(carriedLevel)) base.traceLevel = Math.max(0, Math.min(TRACE_LEVEL_MAX, Math.round(carriedLevel)))
+    // 主控溯源两字段由角色节点提供：显式携带时覆盖基底，否则保留基底；新图无基底时默认全激活
+    if (Array.isArray(data.traceOffRoots) || data.traceStacks !== undefined) {
         if (data.traceOffRoots !== undefined) {
-            base.traceOffRoots = resolveTraceOffRoots(data.traceOffRoots, data.traceLevel ?? base.traceLevel, traceCharId)
-            base.traceLevel = resolveHighestActiveRoot(base.traceOffRoots, traceCharId)
+            base.traceOffRoots = resolveTraceOffRoots(data.traceOffRoots, traceCharId)
         }
         if (data.traceStacks !== undefined) base.traceStacks = normalizeTraceStacks(data.traceStacks, traceCharId)
     }
@@ -1013,8 +1004,6 @@ export function createSettingsFromNodeInputs(
     if (inputs.buffInputs.length > 0) {
         const buffs: [string, number, number?][] = []
         let customBuff: [string, number][] = []
-        explicitAssistTrace.assist1 = options.baseBuild ? true : false
-        explicitAssistTrace.assist2 = options.baseBuild ? true : false
         inputs.buffInputs.forEach(node => {
             buffs.push(...readNodeBuffEntries(node.data))
             const nodeCustomBuff = readNodeCustomBuff(node.data)
@@ -1033,11 +1022,9 @@ export function createSettingsFromNodeInputs(
                 // 协战完整 loadout 只在节点携带对象时覆盖；旧节点图缺这两个键时保留基底值
                 if (team.assist1) {
                     base.assist1 = team.assist1
-                    explicitAssistTrace.assist1 = Array.isArray(team.assist1.traceOffRoots)
                 }
                 if (team.assist2) {
                     base.assist2 = team.assist2
-                    explicitAssistTrace.assist2 = Array.isArray(team.assist2.traceOffRoots)
                 }
             }
         })
@@ -1085,13 +1072,6 @@ export function createSettingsFromNodeInputs(
     if (inputs.duplicates.length > 0) {
         missing.push(`重复输入: ${[...new Set(inputs.duplicates)].join("、")}`)
     }
-    // 旧 `*溯` 手写 BUFF 迁移：与标准构筑载入同口径消费为溯级，避免溯源自动注入与手动条目双计；
-    // 未显式配置溯源的侧按迁移 grade 激活对应根源，显式携带关闭列表的侧只消费不激活。
-    migrateLegacyTraceSettings(base, {
-        main: options.baseBuild ? true : explicitMainTrace,
-        assist1: explicitAssistTrace.assist1,
-        assist2: explicitAssistTrace.assist2,
-    })
     return { charId, settings: base, missing }
 }
 

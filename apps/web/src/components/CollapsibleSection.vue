@@ -66,13 +66,13 @@ function toggle() {
             <div class="flex min-w-0 items-baseline gap-2.5">
                 <h2 class="truncate text-base leading-tight font-semibold text-base-content">{{ title }}</h2>
                 <!-- kicker 是装饰性英文小标：本行放不下时优先让位给标题（容器宽度 < @md 448px 时隐藏） -->
-                <span v-if="kicker" class="hidden font-mono text-[0.625em] tracking-[0.25em] text-base-content/35 uppercase @md:inline">
+                <span v-if="kicker" class="hidden font-mono text-[0.625rem] tracking-[0.25em] text-base-content/35 uppercase @md:inline">
                     {{ kicker }}
                 </span>
             </div>
             <span
                 v-if="badge !== undefined && badge !== ''"
-                class="inline-flex h-5 shrink-0 items-center rounded-xs border border-primary/25 bg-primary/10 px-1.5 text-[0.6875em] font-semibold text-primary"
+                class="inline-flex h-5 shrink-0 items-center rounded-xs border border-primary/25 bg-primary/10 px-1.5 text-[0.6875rem] font-semibold text-primary"
                 :class="{ 'font-orbitron': typeof badge === 'number' }"
             >
                 {{ badge }}

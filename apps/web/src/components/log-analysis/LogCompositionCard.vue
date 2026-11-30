@@ -46,10 +46,10 @@ const rows = computed(() => {
         <div v-if="rows.length" class="space-y-2.5">
             <div v-for="row in rows" :key="row.key" class="min-w-0">
                 <div class="flex items-center gap-2 text-xs">
-                    <span class="shrink-0 border px-1 text-[0.625em] leading-4" :class="row.kindClass">{{ row.kindLabel }}</span>
+                    <span class="shrink-0 border px-1 text-[0.625rem] leading-4" :class="row.kindClass">{{ row.kindLabel }}</span>
                     <span class="min-w-0 flex-1 truncate font-medium">{{ row.name }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.6875em] text-primary">{{ row.pct }}</span>
-                    <span class="w-12 shrink-0 text-right font-orbitron text-[0.6875em] text-base-content/55">×{{ row.count }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.6875rem] text-primary">{{ row.pct }}</span>
+                    <span class="w-12 shrink-0 text-right font-orbitron text-[0.6875rem] text-base-content/55">×{{ row.count }}</span>
                 </div>
                 <div class="mt-1 h-1 w-full bg-base-content/8">
                     <div class="h-full bg-primary/60" :style="{ width: `${row.width}%` }" />

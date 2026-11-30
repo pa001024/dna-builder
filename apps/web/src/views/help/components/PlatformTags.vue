@@ -18,7 +18,7 @@ const META: Record<PlatformTag, { icon: "ri:compass-3-line" | "ri:windows-fill" 
         <span
             v-for="platform in platforms"
             :key="platform"
-            class="inline-flex items-center gap-1 rounded-xs border border-base-content/12 bg-base-content/4 px-1.5 py-0.5 text-[0.625em] text-base-content/55"
+            class="inline-flex items-center gap-1 rounded-xs border border-base-content/12 bg-base-content/4 px-1.5 py-0.5 text-[0.625rem] text-base-content/55"
             :class="{ 'px-1!': compact }"
         >
             <Icon :icon="META[platform].icon" class="size-3" />

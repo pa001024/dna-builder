@@ -41,13 +41,13 @@ function setMode(next: "union" | "intersect") {
     <BaseNode v-bind="{ id, data, type, selected }">
         <div class="w-60 max-w-full space-y-1.5">
             <div class="flex items-center gap-1.5">
-                <span class="shrink-0 text-[0.625em] text-base-content/45">合并模式</span>
+                <span class="shrink-0 text-[0.625rem] text-base-content/45">合并模式</span>
                 <div class="flex shrink-0 items-center gap-0.5">
                     <button
                         v-for="item in MERGE_MODES"
                         :key="item.mode"
                         type="button"
-                        class="h-5 cursor-pointer border px-1.5 text-[0.625em] transition-colors duration-150"
+                        class="h-5 cursor-pointer border px-1.5 text-[0.625rem] transition-colors duration-150"
                         :class="
                             mode === item.mode
                                 ? 'border-primary/50 bg-primary/10 text-primary'
@@ -60,18 +60,18 @@ function setMode(next: "union" | "intersect") {
                     </button>
                 </div>
             </div>
-            <div v-if="buffs.length === 0" class="text-[0.625em] leading-snug text-base-content/40">
+            <div v-if="buffs.length === 0" class="text-[0.625rem] leading-snug text-base-content/40">
                 连接两路 BUFF 输入后按所选模式合并
             </div>
             <template v-else>
-                <div class="text-[0.625em] font-semibold tracking-[0.2em] text-base-content/45 uppercase">
+                <div class="text-[0.625rem] font-semibold tracking-[0.2em] text-base-content/45 uppercase">
                     合并结果 · {{ buffs.length }} 项
                 </div>
                 <div class="nowheel max-h-40 space-y-0.5 overflow-y-auto pr-0.5" @wheel.stop>
                     <div v-for="item in buffs" :key="item.name" class="flex items-center gap-1.5">
-                        <span class="min-w-0 flex-1 truncate text-[0.625em] text-base-content/60" :title="item.name">{{ item.name }}</span>
-                        <span class="shrink-0 font-mono text-[0.625em] tabular-nums text-base-content/45">Lv.{{ item.level }}</span>
-                        <span v-if="item.coverageLabel" class="shrink-0 font-mono text-[0.625em] tabular-nums text-base-content/35">
+                        <span class="min-w-0 flex-1 truncate text-[0.625rem] text-base-content/60" :title="item.name">{{ item.name }}</span>
+                        <span class="shrink-0 font-mono text-[0.625rem] tabular-nums text-base-content/45">Lv.{{ item.level }}</span>
+                        <span v-if="item.coverageLabel" class="shrink-0 font-mono text-[0.625rem] tabular-nums text-base-content/35">
                             {{ item.coverageLabel }}
                         </span>
                     </div>

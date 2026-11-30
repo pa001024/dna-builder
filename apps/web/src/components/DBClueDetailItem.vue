@@ -43,7 +43,7 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
             />
             <div class="relative flex items-start gap-3.5">
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Clue File
                     </p>

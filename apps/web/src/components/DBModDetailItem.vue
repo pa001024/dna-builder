@@ -275,7 +275,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                     :class="getRarityGradientClass(mod.品质)"
                 />
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Mod File
                     </p>
@@ -351,7 +351,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ t(key) }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{
                         formatProp(key, attr)
                     }}</span>
                 </div>
@@ -368,7 +368,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ t(key) }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{
                         formatProp(key, attr)
                     }}</span>
                 </div>
@@ -425,11 +425,11 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                 >
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-medium">{{ rate.label }}</span>
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary"
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary"
                             >{{ +(rate.probability * 100).toFixed(2) }}%</span
                         >
                     </div>
-                    <div class="flex justify-between gap-2 text-[0.6875em] tabular-nums text-base-content/50">
+                    <div class="flex justify-between gap-2 text-[0.6875rem] tabular-nums text-base-content/50">
                         <span>由3个同品质魔之楔转换</span>
                         <span>权重 {{ rate.weight }}/{{ rate.totalWeight }}</span>
                     </div>

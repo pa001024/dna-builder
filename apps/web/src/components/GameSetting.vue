@@ -1126,19 +1126,19 @@ function openConfigDir() {
                         <input
                             v-model.number="customResolution.width"
                             type="number"
-                            class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :placeholder="t('game-setting.width')"
                         />
                         <span class="text-base-content/50">x</span>
                         <input
                             v-model.number="customResolution.height"
                             type="number"
-                            class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-24 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :placeholder="t('game-setting.height')"
                         />
                         <button
                             type="button"
-                            class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs bg-primary px-2.5 py-1 text-[0.6875em] font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
+                            class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs bg-primary px-2.5 py-1 text-[0.6875rem] font-semibold text-primary-content transition-colors duration-150 active:scale-[0.97]"
                             @click="applyCustomResolution"
                         >
                             {{ t('game-setting.apply') }}
@@ -1182,7 +1182,7 @@ function openConfigDir() {
                             <input
                                 :value="getOptionValue(option)"
                                 type="number"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 @input="setOptionValue(option, parseFloat(($event.target as HTMLInputElement).value))"
                             />
                         </div>
@@ -1191,7 +1191,7 @@ function openConfigDir() {
                         <div v-else-if="option.type === 'select'" class="flex-1">
                             <Select
                                 :model-value="getOptionValue(option)"
-                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 @update:model-value="setOptionValue(option, $event)"
                             >
                                 <SelectItem v-for="(opt, idx) in option.options" :key="idx" :value="opt.value">
@@ -1261,7 +1261,7 @@ function openConfigDir() {
                                 <input
                                     :value="getOptionValue(option)"
                                     type="number"
-                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :disabled="!isOptionEnabled(option)"
                                     @input="setOptionValue(option, parseFloat(($event.target as HTMLInputElement).value))"
                                 />
@@ -1272,7 +1272,7 @@ function openConfigDir() {
                                 <input
                                     :value="getOptionValue(option)"
                                     type="text"
-                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :disabled="!isOptionEnabled(option)"
                                     @input="setOptionValue(option, ($event.target as HTMLInputElement).value)"
                                 />
@@ -1282,7 +1282,7 @@ function openConfigDir() {
                             <div v-else-if="option.type === 'select'" class="flex-1">
                                 <Select
                                     :model-value="getOptionValue(option)"
-                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :disabled="!isOptionEnabled(option)"
                                     @update:model-value="setOptionValue(option, $event)"
                                 >

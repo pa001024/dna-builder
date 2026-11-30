@@ -39,12 +39,12 @@ const refineLabel = computed(() => (props.weapon.hasForge ? gt("熔炼") : `${gt
         <div class="relative h-24 w-full overflow-hidden bg-base-content/4">
             <img :src="weapon.url" :alt="weapon.名称" class="absolute inset-0 h-full w-full object-cover" />
             <span
-                class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625em] font-semibold uppercase tracking-[0.18em] text-base-100"
+                class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625rem] font-semibold uppercase tracking-[0.18em] text-base-100"
             >
                 WEAPON
             </span>
             <span
-                class="absolute right-2 top-2 border border-base-content/25 bg-base-100/60 px-1.5 py-0.5 font-mono text-[0.5625em] tabular-nums text-base-content/70 backdrop-blur-sm"
+                class="absolute right-2 top-2 border border-base-content/25 bg-base-100/60 px-1.5 py-0.5 font-mono text-[0.5625rem] tabular-nums text-base-content/70 backdrop-blur-sm"
             >
                 {{ refineLabel }}
                 · Lv.{{ weapon.等级 }}
@@ -81,13 +81,13 @@ const refineLabel = computed(() => (props.weapon.hasForge ? gt("熔炼") : `${gt
                     {{ formatProp(key, val) }}
                 </div>
             </div>
-            <div v-if="weapon.射速 || weapon.基础弹匣" class="flex flex-wrap gap-x-3 gap-y-1 text-[0.6875em] text-base-content/45">
+            <div v-if="weapon.射速 || weapon.基础弹匣" class="flex flex-wrap gap-x-3 gap-y-1 text-[0.6875rem] text-base-content/45">
                 <span v-if="weapon.射速">{{ gt("射速") }} <span class="font-mono tabular-nums">{{ weapon.射速 }}/s</span></span>
                 <span v-if="weapon.基础弹匣">{{ gt("弹匣") }} <span class="font-mono tabular-nums">{{ weapon.基础弹匣 }}</span></span>
                 <span v-if="weapon.弹道类型">{{ gt(weapon.弹道类型) }}</span>
             </div>
             <div v-if="effectText" class="text-xs leading-5 text-neutral-500">{{ effectText }}</div>
-            <div v-if="weapon.描述" class="text-[0.6875em] leading-5 text-base-content/40">{{ gt(weapon.描述) }}</div>
+            <div v-if="weapon.描述" class="text-[0.6875rem] leading-5 text-base-content/40">{{ gt(weapon.描述) }}</div>
         </div>
     </div>
 </template>

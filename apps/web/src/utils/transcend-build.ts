@@ -588,44 +588,6 @@ export function getModeResult(snapshot: TranscendTeamSnapshot, mode: TranscendRe
 }
 
 /**
- * 结果行标签所需的最小快照结构：升华三段快照（`TranscendTeamSnapshot`）与原版三人快照
- * （`CharTeamSnapshot`）都结构兼容，两侧共用同一对标签纯函数。
- */
-export interface TeamSnapshotLike {
-    sideStates: Record<TranscendSlotGroup, { state: TranscendSideState }>
-    settings: Record<TranscendSlotGroup, { baseName: string }>
-}
-
-/**
- * 取唯一参与合计的构筑位：已选角色且未禁用的段恰好一段时返回该段，否则返回 null。
- * 表达式无效 / 构建失败仍算参与（与合计统计口径一致），仅用于结果行标签。
- * @param snapshot 计算快照（升华或原版三人快照）
- * @returns 唯一参与的构筑位；0 段或多段时为 null
- */
-export function getSingleParticipatingSide(snapshot: TeamSnapshotLike): TranscendSlotGroup | null {
-    let found: TranscendSlotGroup | null = null
-    for (const side of TRANSCEND_BUILD_SIDES) {
-        const state = snapshot.sideStates[side].state
-        if (state === "empty" || state === "disabled") continue
-        if (found) return null
-        found = side
-    }
-    return found
-}
-
-/**
- * 取唯一参与段的所选技能名（原始 baseName，调用方决定是否本地化）：
- * 恰好一段参与且该段 baseName 非空时返回，否则 null（调用方显示「合计」）。
- * @param snapshot 计算快照（升华或原版三人快照）
- * @returns 技能名；多段 / 0 段 / 空 baseName 时为 null
- */
-export function getSingleParticipatingSkillName(snapshot: TeamSnapshotLike): string | null {
-    const side = getSingleParticipatingSide(snapshot)
-    if (!side) return null
-    return snapshot.settings[side].baseName || null
-}
-
-/**
  * 构筑位的界面文案键。
  * @param side 构筑位
  * @returns i18n 键

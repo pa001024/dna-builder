@@ -710,7 +710,7 @@ onBeforeUnmount(() => {
                     </ImageFallback>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Character File
                     </p>
@@ -777,7 +777,7 @@ onBeforeUnmount(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ t(attr.name) }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ attr.value }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ attr.value }}</span>
                 </div>
             </div>
         </section>
@@ -792,7 +792,7 @@ onBeforeUnmount(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ t(attr.name) }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{
                         formatProp(attr.name, attr.value)
                     }}</span>
                 </div>
@@ -855,7 +855,7 @@ onBeforeUnmount(() => {
                                 {{ t(trait.名称) }}
                             </SRouterLink>
                             <span
-                                class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875em] font-semibold text-primary"
+                                class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875rem] font-semibold text-primary"
                             >
                                 Lv.{{ trait.等级 }}
                             </span>
@@ -865,7 +865,7 @@ onBeforeUnmount(() => {
                             <span
                                 v-for="level in trait.levels"
                                 :key="level.level"
-                                class="inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 text-[0.6875em] tabular-nums"
+                                class="inline-flex items-center gap-1 rounded-xs border px-1.5 py-0.5 text-[0.6875rem] tabular-nums"
                                 :class="
                                     level.unlocked
                                         ? 'border-base-content/15 text-base-content/60'
@@ -915,7 +915,7 @@ onBeforeUnmount(() => {
                     >
                         {{ t(exclusiveWeapon.名称) }}
                     </SRouterLink>
-                    <div class="mt-1 truncate text-[0.625em] text-base-content/45">
+                    <div class="mt-1 truncate text-[0.625rem] text-base-content/45">
                         {{ exclusiveWeapon.类型.map(type => t(type)).join(" / ") }}
                         ·
                         {{ t(exclusiveWeapon.伤害类型) }}
@@ -931,13 +931,13 @@ onBeforeUnmount(() => {
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ t(attr.name) }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ attr.value }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ attr.value }}</span>
                 </div>
             </div>
 
             <!-- 熔炼效果 -->
             <div v-if="exclusiveWeapon.熔炼" class="mt-2.5">
-                <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ t("属性") }}</div>
+                <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("属性") }}</div>
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-relaxed text-base-content/85">
                     {{ gpt(exclusiveWeapon.熔炼, 5, { stripFirstSentence: true }) }}
                 </div>
@@ -971,7 +971,7 @@ onBeforeUnmount(() => {
                         </div>
                         <div class="min-w-0">
                             <div class="truncate text-sm font-semibold">{{ t(leveledWeapon.名称) }}</div>
-                            <div class="mt-1 truncate text-[0.625em] text-base-content/45">
+                            <div class="mt-1 truncate text-[0.625rem] text-base-content/45">
                                 {{
                                     leveledWeapon._originalWeaponData.类型.map(type => t(type === "同律" ? "同律武器" : type)).join(" / ")
                                 }}
@@ -994,7 +994,7 @@ onBeforeUnmount(() => {
                                 class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                             >
                                 <span class="text-xs text-base-content/60">{{ t(attr.name) }}</span>
-                                <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ attr.value }}</span>
+                                <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ attr.value }}</span>
                             </div>
                         </div>
                     </template>
@@ -1054,7 +1054,7 @@ onBeforeUnmount(() => {
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
                                         <div class="text-sm font-medium">{{ t(skin.name) }}</div>
-                                        <div class="mt-1 text-[0.625em] text-base-content/45">
+                                        <div class="mt-1 text-[0.625rem] text-base-content/45">
                                             {{ skin.release ? `v${skin.release}` : t("char-detail.skin_no_version") }}
                                         </div>
                                     </div>
@@ -1064,12 +1064,12 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div v-if="skin.bust" class="space-y-2">
-                            <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-detail.skin_bust") }}</div>
+                            <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("char-detail.skin_bust") }}</div>
                             <ImagePreview :thumb-url="`/imgs/bust/${skin.bust}.webp`" :full-url="buildBustUrl(skin.bust)" />
                         </div>
 
                         <div v-if="skin.defaultItem && Object.keys(skin.defaultItem).length > 0" class="space-y-2">
-                            <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-detail.skin_default_rewards") }}</div>
+                            <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("char-detail.skin_default_rewards") }}</div>
                             <div class="space-y-2">
                                 <div v-for="groupName in Object.keys(skin.defaultItem)" :key="`${skin.id}-${groupName}`" class="space-y-1">
                                     <div class="text-xs text-base-content/55">{{ t(getRewardTypeText(groupName)) }}</div>
@@ -1088,14 +1088,14 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div v-if="skin.upgrade && skin.upgrade.length > 0" class="space-y-2">
-                            <div class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">{{ t("char-detail.skin_upgrade_cost") }}</div>
+                            <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("char-detail.skin_upgrade_cost") }}</div>
                             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
                                 <div
                                     v-for="entry in skinUpgradeCostItems.filter(entry => entry.skinId === skin.id)"
                                     :key="`${entry.skinId}-${entry.step.step}`"
                                     class="space-y-1"
                                 >
-                                    <div class="text-[0.6875em] text-base-content/55">Lv.{{ entry.step.step }}</div>
+                                    <div class="text-[0.6875rem] text-base-content/55">Lv.{{ entry.step.step }}</div>
                                     <ResourceCostItem :name="entry.step.currency" :value="getSkinUpgradeValue(entry.step)" />
                                 </div>
                             </div>
@@ -1122,7 +1122,7 @@ onBeforeUnmount(() => {
                         <div class="text-sm font-medium" :class="selectedVoiceLocale === option.key ? 'text-primary' : ''">
                             {{ option.label }}
                         </div>
-                        <div class="mt-0.5 text-[0.6875em] text-base-content/50">CV: {{ getCvNameByLocale(option.key) }}</div>
+                        <div class="mt-0.5 text-[0.6875rem] text-base-content/50">CV: {{ getCvNameByLocale(option.key) }}</div>
                     </button>
                 </div>
                 <div v-if="charVoiceList.length === 0" class="text-sm text-base-content/60">{{ t("char-detail.voice_empty") }}</div>
@@ -1153,7 +1153,7 @@ onBeforeUnmount(() => {
                                 <SRouterLink
                                     v-if="entry.companio"
                                     :to="`/db/char/${entry.companio.id}`"
-                                    class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-content/3 px-1.5 py-1 text-[0.6875em] transition-colors duration-150 hover:border-primary/50 hover:bg-primary/5"
+                                    class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-content/3 px-1.5 py-1 text-[0.6875rem] transition-colors duration-150 hover:border-primary/50 hover:bg-primary/5"
                                 >
                                     <span class="shrink-0 text-base-content/45">{{ t("char-detail.companio_char") }}</span>
                                     <img
@@ -1166,7 +1166,7 @@ onBeforeUnmount(() => {
                                 </SRouterLink>
                                 <div
                                     v-else-if="entry.voice.hide"
-                                    class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-content/3 px-1.5 py-1 text-[0.6875em] transition-colors duration-150 hover:border-primary/50 hover:bg-primary/5"
+                                    class="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-content/3 px-1.5 py-1 text-[0.6875rem] transition-colors duration-150 hover:border-primary/50 hover:bg-primary/5"
                                 >
                                     <span class="text-base-content/45">{{
                                         t("char-detail.companio_char_absent", { name: t("char-detail.companio_char") })

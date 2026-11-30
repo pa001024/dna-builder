@@ -334,7 +334,7 @@ function handleMouseUp(event: MouseEvent) {
             </div>
             <span
                 v-if="index !== undefined"
-                class="pointer-events-none absolute top-1.5 left-2 font-orbitron text-[0.6875em] text-base-content/30 transition-colors duration-200 group-hover/mod:text-primary/70"
+                class="pointer-events-none absolute top-1.5 left-2 font-orbitron text-[0.6875rem] text-base-content/30 transition-colors duration-200 group-hover/mod:text-primary/70"
                 aria-hidden="true"
             >
                 {{ String(index + 1).padStart(2, "0") }}

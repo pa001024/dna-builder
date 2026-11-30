@@ -1929,7 +1929,7 @@ onBeforeUnmount(() => {
                             <h2 class="card-title text-sm">{{ t("timeline.save_scheme") }}</h2>
                             <input
                                 v-model="schemeNameInput"
-                                class="w-full rounded-none border-b border-base-content/25 bg-transparent px-0.5 pb-1 text-[0.8125em] outline-none focus:border-primary"
+                                class="w-full rounded-none border-b border-base-content/25 bg-transparent px-0.5 pb-1 text-[0.8125rem] outline-none focus:border-primary"
                                 :placeholder="t('timeline.schemeNamePlaceholder')"
                                 @click.stop
                             />
@@ -1982,7 +1982,7 @@ onBeforeUnmount(() => {
                 <div class="flex flex-none items-center border-b border-base-content/10 px-1.5 py-1">
                     <button
                         type="button"
-                        class="px-2 py-0.5 text-[0.6875em] tracking-wide"
+                        class="px-2 py-0.5 text-[0.6875rem] tracking-wide"
                         :class="libTab === 'skill' ? 'bg-primary/10 text-primary' : 'text-base-content/50 hover:text-base-content/80'"
                         @click="libTab = 'skill'"
                     >
@@ -1990,13 +1990,13 @@ onBeforeUnmount(() => {
                     </button>
                     <button
                         type="button"
-                        class="px-2 py-0.5 text-[0.6875em] tracking-wide"
+                        class="px-2 py-0.5 text-[0.6875rem] tracking-wide"
                         :class="libTab === 'buff' ? 'bg-success/10 text-success' : 'text-base-content/50 hover:text-base-content/80'"
                         @click="libTab = 'buff'"
                     >
                         {{ t("timeline.buffLibrary") }}
                     </button>
-                    <span class="ml-auto pr-1 font-orbitron text-[0.6875em] tabular-nums text-base-content/40">
+                    <span class="ml-auto pr-1 font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">
                         {{ libTab === "skill" ? skillLibrary.length : buffLibrary.length }}
                     </span>
                 </div>
@@ -2005,7 +2005,7 @@ onBeforeUnmount(() => {
                     <div class="flex flex-none items-center gap-1.5 border-b border-base-content/10 px-2 py-1.5">
                         <img :src="charIcon(activeSlot.charName)" :alt="activeSlot.charName" class="size-6 shrink-0 border border-base-content/15 object-cover object-top" />
                         <span class="min-w-0 flex-1 truncate text-sm">{{ activeSlot.charName }}</span>
-                        <span class="text-[0.625em] text-base-content/40">{{ t("timeline.libraryOf") }}</span>
+                        <span class="text-[0.625rem] text-base-content/40">{{ t("timeline.libraryOf") }}</span>
                     </div>
 
                     <div class="min-h-0 flex-1 overflow-y-auto p-1.5">
@@ -2021,7 +2021,7 @@ onBeforeUnmount(() => {
                             >
                                 <img :src="skill.icon" :alt="skill.name" class="size-6 shrink-0 object-cover" />
                                 <span class="min-w-0 flex-1 truncate text-sm">{{ skill.name }}</span>
-                                <span class="font-orbitron shrink-0 text-[0.6875em] tabular-nums text-base-content/50">{{ skill.duration.toFixed(3) }}s</span>
+                                <span class="font-orbitron shrink-0 text-[0.6875rem] tabular-nums text-base-content/50">{{ skill.duration.toFixed(3) }}s</span>
                             </div>
                             <div v-if="skillLibrary.length === 0" class="px-2 py-4 text-center text-xs text-base-content/40">{{ t("timeline.libraryEmpty") }}</div>
                         </div>
@@ -2041,7 +2041,7 @@ onBeforeUnmount(() => {
                                     <button type="button" class="grid size-4 place-items-center text-base-content/50 hover:text-primary" @click.stop="stepBuffLv(buff.name, buff.mx, -1)">
                                         <Icon icon="ri:subtract-line" class="size-3" />
                                     </button>
-                                    <span class="font-orbitron w-4 text-center text-[0.6875em] tabular-nums">{{ buffLvOf(buff.name) }}</span>
+                                    <span class="font-orbitron w-4 text-center text-[0.6875rem] tabular-nums">{{ buffLvOf(buff.name) }}</span>
                                     <button type="button" class="grid size-4 place-items-center text-base-content/50 hover:text-primary" @click.stop="stepBuffLv(buff.name, buff.mx, 1)">
                                         <Icon icon="ri:add-line" class="size-3" />
                                     </button>
@@ -2051,7 +2051,7 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
 
-                    <div class="flex-none border-t border-base-content/10 px-2 py-1 text-[0.6875em] leading-tight text-base-content/40">
+                    <div class="flex-none border-t border-base-content/10 px-2 py-1 text-[0.6875rem] leading-tight text-base-content/40">
                         {{ t("timeline.dragHint") }}
                     </div>
                 </div>
@@ -2076,7 +2076,7 @@ onBeforeUnmount(() => {
                                 <!-- 左上角块：与刻度同高 -->
                                 <div class="sticky top-0 z-40 flex items-center gap-1.5 border-b border-base-content/15 bg-base-100 px-2" :style="{ height: `${RULER_HEIGHT}px` }">
                                     <Icon icon="ri:group-2-line" class="size-3.5 text-base-content/50" />
-                                    <span class="text-[0.6875em] text-base-content/50">{{ t("timeline.charRail") }}</span>
+                                    <span class="text-[0.6875rem] text-base-content/50">{{ t("timeline.charRail") }}</span>
                                 </div>
 
                                 <!-- 4 个角色槽（纵向排列，可拖动重排） -->
@@ -2113,7 +2113,7 @@ onBeforeUnmount(() => {
                                         </div>
                                         <Select
                                             :model-value="slots[row.slotIndex].charName || '-'"
-                                            class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[0.8125em] text-base-content outline-none transition-colors duration-150 focus:border-primary"
+                                            class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 focus:border-primary"
                                             :placeholder="t('timeline.selectSlot')"
                                             @update:model-value="slots[row.slotIndex].charName = $event === '-' ? '' : String($event)"
                                         >
@@ -2129,7 +2129,7 @@ onBeforeUnmount(() => {
 
                                     <!-- 近战武器 -->
                                     <div class="flex flex-none items-center gap-1.5">
-                                        <span class="w-6 shrink-0 text-[0.625em] text-base-content/45">{{ t("timeline.meleeWeapon") }}</span>
+                                        <span class="w-6 shrink-0 text-[0.625rem] text-base-content/45">{{ t("timeline.meleeWeapon") }}</span>
                                         <img :src="weaponIcon(slotMeleeWeapon(row.slotIndex))" alt="" class="size-5 shrink-0 object-cover" />
                                         <Select
                                             :model-value="weaponSelectValue(slotMeleeWeapon(row.slotIndex))"
@@ -2148,7 +2148,7 @@ onBeforeUnmount(() => {
 
                                     <!-- 远程武器 -->
                                     <div class="flex flex-none items-center gap-1.5">
-                                        <span class="w-6 shrink-0 text-[0.625em] text-base-content/45">{{ t("timeline.rangedWeapon") }}</span>
+                                        <span class="w-6 shrink-0 text-[0.625rem] text-base-content/45">{{ t("timeline.rangedWeapon") }}</span>
                                         <img :src="weaponIcon(slotRangedWeapon(row.slotIndex))" alt="" class="size-5 shrink-0 object-cover" />
                                         <Select
                                             :model-value="weaponSelectValue(slotRangedWeapon(row.slotIndex))"
@@ -2169,7 +2169,7 @@ onBeforeUnmount(() => {
                                     <div class="mt-auto flex flex-none items-center gap-1">
                                         <button
                                             type="button"
-                                            class="flex min-w-0 flex-1 items-center gap-1 border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/70 hover:border-primary/60 hover:text-primary"
+                                            class="flex min-w-0 flex-1 items-center gap-1 border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/70 hover:border-primary/60 hover:text-primary"
                                             :title="t('timeline.modTitle')"
                                             @click.stop="openModDialog(row.slotIndex)"
                                         >
@@ -2203,7 +2203,7 @@ onBeforeUnmount(() => {
                             <div id="track-name-column" class="relative flex-none border-r border-base-content/10 bg-base-100" :style="{ width: `${TRACK_NAME_WIDTH}px` }">
                                 <div class="sticky top-0 z-40 flex items-center gap-1 border-b border-base-content/15 bg-base-100 px-1.5" :style="{ height: `${RULER_HEIGHT}px` }">
                                     <Icon icon="ri:list-check-2" class="size-3.5 text-base-content/50" />
-                                    <span class="text-[0.6875em] text-base-content/50">{{ t("timeline.trackRail") }}</span>
+                                    <span class="text-[0.6875rem] text-base-content/50">{{ t("timeline.trackRail") }}</span>
                                 </div>
 
                                 <div
@@ -2216,7 +2216,7 @@ onBeforeUnmount(() => {
                                         <input
                                             id="track-name-input"
                                             v-model="editTrackName"
-                                            class="w-full min-w-0 rounded-none border-b border-base-content/25 bg-transparent px-0.5 pb-0.5 text-[0.6875em] outline-none focus:border-primary"
+                                            class="w-full min-w-0 rounded-none border-b border-base-content/25 bg-transparent px-0.5 pb-0.5 text-[0.6875rem] outline-none focus:border-primary"
                                             @click.stop
                                             @pointerdown.stop
                                             @blur="finishEditTrackName"
@@ -2254,7 +2254,7 @@ onBeforeUnmount(() => {
                                 <div
                                     v-for="mark in timeMarks"
                                     :key="`mark-${mark.time}`"
-                                    class="absolute bottom-0 border-l border-base-content/25 font-orbitron text-[0.625em] tabular-nums text-base-content/50"
+                                    class="absolute bottom-0 border-l border-base-content/25 font-orbitron text-[0.625rem] tabular-nums text-base-content/50"
                                     :class="mark.major ? 'h-full pl-1' : 'h-2'"
                                     :style="{ left: `${mark.left}px` }"
                                 >
@@ -2293,7 +2293,7 @@ onBeforeUnmount(() => {
                                                             <span class="text-base-content/50">{{ val.名称 }}</span>
                                                             <span class="font-orbitron tabular-nums text-primary">{{ formatSkillProp(val.名称, val) }}</span>
                                                         </div>
-                                                        <div v-if="val.影响" class="flex items-center justify-between gap-4 text-[0.6875em] text-base-content/50">
+                                                        <div v-if="val.影响" class="flex items-center justify-between gap-4 text-[0.6875rem] text-base-content/50">
                                                             <span>{{ t("timeline.attributeImpact") }}</span>
                                                             <span>{{ val.影响 }}</span>
                                                         </div>
@@ -2311,7 +2311,7 @@ onBeforeUnmount(() => {
                                             <div
                                                 :data-id="block.id"
                                                 :title="`${formatTime(block.startTime)} / ${formatDuration(block.duration)}`"
-                                                class="absolute flex cursor-grab items-center overflow-hidden border border-black/20 px-1 text-[0.6875em] leading-tight shadow-sm transition-shadow select-none"
+                                                class="absolute flex cursor-grab items-center overflow-hidden border border-black/20 px-1 text-[0.6875rem] leading-tight shadow-sm transition-shadow select-none"
                                                 :class="isSelected(block) ? 'z-20 ring-2 ring-primary' : 'z-10 hover:z-20'"
                                                 :style="blockStyle(block)"
                                                 @pointerdown.stop="onPointerDown($event, block)"
@@ -2354,7 +2354,7 @@ onBeforeUnmount(() => {
                             class="absolute inset-y-0 left-0 z-10 flex items-center justify-end border-r border-base-content/10 bg-base-100 px-2"
                             :style="{ width: `${GRID_LEFT}px` }"
                         >
-                            <span class="text-[0.6875em] text-error">{{ t("timeline.healthLabel") }}</span>
+                            <span class="text-[0.6875rem] text-error">{{ t("timeline.healthLabel") }}</span>
                         </div>
                         <svg class="absolute inset-y-0" :style="{ left: `${GRID_LEFT}px` }" :width="contentWidth" :height="CHART_HEIGHT">
                             <path v-if="healthPoints.length > 0" :d="healthCurveFillPath" fill="color-mix(in oklab, var(--color-error) 18%, transparent)" />
@@ -2377,9 +2377,9 @@ onBeforeUnmount(() => {
 
                 <!-- 状态栏 -->
                 <div class="flex flex-none items-center gap-3 border-t border-base-content/10 bg-base-100 px-3 py-1">
-                    <span class="font-orbitron text-[0.6875em] tabular-nums text-base-content/50">{{ selectedIds.size }} / {{ blocks.length }}</span>
-                    <span class="font-orbitron text-[0.6875em] tabular-nums text-base-content/50">{{ t("timeline.totalTime") }} {{ formatDuration(totalDuration) }}</span>
-                    <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/50">{{ zoomPercent }}%</span>
+                    <span class="font-orbitron text-[0.6875rem] tabular-nums text-base-content/50">{{ selectedIds.size }} / {{ blocks.length }}</span>
+                    <span class="font-orbitron text-[0.6875rem] tabular-nums text-base-content/50">{{ t("timeline.totalTime") }} {{ formatDuration(totalDuration) }}</span>
+                    <span class="ml-auto font-orbitron text-[0.6875rem] tabular-nums text-base-content/50">{{ zoomPercent }}%</span>
                 </div>
             </div>
         </section>
@@ -2419,7 +2419,7 @@ onBeforeUnmount(() => {
                         {{ t(type) }}
                     </button>
                     <div v-if="modDialogType === '角色'" class="ml-4 flex items-center gap-2">
-                        <span class="text-[0.6875em] text-base-content/50">{{ t("timeline.auraMod") }}</span>
+                        <span class="text-[0.6875rem] text-base-content/50">{{ t("timeline.auraMod") }}</span>
                         <Select
                             :model-value="dialogAuraMod"
                             class="w-44 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-0.5 text-xs text-base-content outline-none transition-colors duration-150 focus:border-primary"
@@ -2428,7 +2428,7 @@ onBeforeUnmount(() => {
                             <SelectItem v-for="mod in auraModOptions" :key="mod.id" :value="mod.id">{{ t(mod.名称) }}</SelectItem>
                         </Select>
                     </div>
-                    <button type="button" class="ml-auto border border-base-content/15 px-2 py-0.5 text-[0.6875em] text-base-content/60 hover:border-primary/60 hover:text-primary" @click="resetSlotLoadout">
+                    <button type="button" class="ml-auto border border-base-content/15 px-2 py-0.5 text-[0.6875rem] text-base-content/60 hover:border-primary/60 hover:text-primary" @click="resetSlotLoadout">
                         {{ t("timeline.resetLoadout") }}
                     </button>
                 </div>
@@ -2477,7 +2477,7 @@ onBeforeUnmount(() => {
                                 v-for="quality in MOD_QUALITIES"
                                 :key="quality"
                                 type="button"
-                                class="inline-flex items-center px-1.5 py-0.5 text-[0.6875em]"
+                                class="inline-flex items-center px-1.5 py-0.5 text-[0.6875rem]"
                                 :class="modQuality === quality ? 'bg-primary/10 text-primary' : 'text-base-content/45 hover:text-base-content/80'"
                                 @click="modQuality = quality"
                             >
@@ -2485,7 +2485,7 @@ onBeforeUnmount(() => {
                                 <span v-else :class="getRaritySwatchClass(quality)" :title="quality" />
                             </button>
                         </div>
-                        <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ pickerMods.length }}</span>
+                        <span class="ml-auto font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">{{ pickerMods.length }}</span>
                     </div>
                     <div class="min-h-0 flex-1 overflow-y-auto p-3">
                         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">

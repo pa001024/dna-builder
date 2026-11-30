@@ -108,7 +108,7 @@ const removeBuff = (index: number) => {
                 <div class="text-xs text-base-content/60 mb-1">{{ t("custom-buff-editor.attribute") }}</div>
                 <Select
                     v-model="newBuff.property"
-                    class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                 >
                     <SelectItem v-for="prop in CUSTOM_BUFF_PROPERTIES" :key="prop" :value="prop">
                         {{ prop }}
@@ -125,7 +125,7 @@ const removeBuff = (index: number) => {
                     v-model="newBuff.value"
                     type="number"
                     step="0.01"
-                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
+                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
                     :placeholder="t('custom-buff-editor.value_placeholder')"
                 />
                 <div v-if="errors.value" class="text-xs text-error mt-1">

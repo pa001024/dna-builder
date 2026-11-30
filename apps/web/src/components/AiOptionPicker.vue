@@ -43,7 +43,7 @@ function pick(value: string) {
             spellcheck="false"
             autocomplete="off"
             :placeholder="placeholder"
-            class="min-w-0 grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+            class="min-w-0 grow rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
         />
         <PopoverRoot v-model:open="open">
             <PopoverTrigger as-child>

@@ -365,7 +365,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                     </ImageFallback>
                 </div>
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Pet File
                     </p>
@@ -378,7 +378,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                         </SRouterLink>
                         <CopyID :id="pet.id" />
                         <span
-                            class="ml-auto shrink-0 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] tracking-wide text-base-content/55"
+                            class="ml-auto shrink-0 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] tracking-wide text-base-content/55"
                         >
                             {{ t(getPetTypeName(pet.类型)) }}
                         </span>
@@ -391,7 +391,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                         <span>
                             {{ t("pet_detail.exp") }}:
-                            <b class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ displayedExperience }}</b>
+                            <b class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ displayedExperience }}</b>
                         </span>
                     </div>
                 </div>
@@ -439,7 +439,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
         <section v-if="leveledPet.主动" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ACTIVE" :title="t('pet_detail.active_skill')">
                 <template #trailing>
-                    <span class="font-mono text-[0.6875em] tabular-nums text-base-content/45">CD: {{ leveledPet.主动.cd }}</span>
+                    <span class="font-mono text-[0.6875rem] tabular-nums text-base-content/45">CD: {{ leveledPet.主动.cd }}</span>
                 </template>
             </SectionHeader>
             <div
@@ -470,11 +470,11 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                 >
                     <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                         <SubRegionLink :sub-region-id="location.subRegionId" />
-                        <div class="text-[0.6875em] text-base-content/55">
+                        <div class="text-[0.6875rem] text-base-content/55">
                             <span>{{ gt(location.regionName) }}</span>
                         </div>
                         <div class="flex-1"></div>
-                        <span class="text-[0.6875em] tabular-nums text-base-content/50">
+                        <span class="text-[0.6875rem] tabular-nums text-base-content/50">
                             {{ t("pet_detail.spot_count") }}: {{ location.spotCount }} | {{ t("pet_detail.refresh_count") }}:
                             {{ location.refreshCount }}
                         </span>
@@ -483,7 +483,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                         <SRouterLink
                             v-for="rcWeight in location.rcWeights"
                             :key="`${location.subRegionId}-${rcWeight.rcId}-${rcWeight.rcIndex}`"
-                            class="cursor-pointer rounded-xs border border-base-content/15 px-1.5 py-0.5 font-mono text-[0.6875em] tabular-nums text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
+                            class="cursor-pointer rounded-xs border border-base-content/15 px-1.5 py-0.5 font-mono text-[0.6875rem] tabular-nums text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                             :to="{
                                 name: 'map-tool',
                                 query: {
@@ -521,15 +521,15 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                                 {{ gt(source.mainTabName) }}
                                 / {{ gt(source.subTabName) }}
                             </SRouterLink>
-                            <span class="shrink-0 text-[0.6875em] text-base-content/55">({{ gt(source.shopName) }})</span>
+                            <span class="shrink-0 text-[0.6875rem] text-base-content/55">({{ gt(source.shopName) }})</span>
                         </div>
                         <div class="flex shrink-0 items-center gap-1">
                             <img :src="getPriceIcon(source.priceName)" class="size-4 rounded-xs object-cover" :alt="gt(source.priceName)" />
-                            <span class="text-[0.6875em] text-base-content/55">{{ gt(source.priceName) }}</span>
-                            <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ source.price }}</span>
+                            <span class="text-[0.6875rem] text-base-content/55">{{ gt(source.priceName) }}</span>
+                            <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ source.price }}</span>
                         </div>
                     </div>
-                    <div v-if="source.timeStart" class="text-[0.6875em] tabular-nums text-base-content/50">
+                    <div v-if="source.timeStart" class="text-[0.6875rem] tabular-nums text-base-content/50">
                         {{ formatTimeRange(source.timeStart, source.timeEnd) }}
                     </div>
                 </div>
@@ -557,7 +557,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                     >
                         {{ gt(reward.name) }}
                     </SRouterLink>
-                    <span class="ml-auto shrink-0 pl-2 font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">
+                    <span class="ml-auto shrink-0 pl-2 font-orbitron text-[0.8125rem] font-semibold tabular-nums text-primary">
                         x{{ reward.count }}
                     </span>
                 </div>
@@ -569,13 +569,13 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
             <SectionHeader no-animate compact kicker="ENTRY" :title="t('魔灵潜质')" />
             <div v-if="petToEnteySources.length" class="mt-2 space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("pet_detail.group_by_weight") }}</span>
+                    <span class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("pet_detail.group_by_weight") }}</span>
                     <input v-model="groupPetSourcesByWeight" type="checkbox" class="toggle toggle-primary toggle-sm" />
                 </div>
 
                 <template v-if="groupPetSourcesByWeight">
                     <div v-for="group in groupedPetToEnteySources" :key="group.weight" class="space-y-1">
-                        <div class="px-1 text-[0.6875em] tabular-nums text-base-content/45">
+                        <div class="px-1 text-[0.6875rem] tabular-nums text-base-content/45">
                             {{ formatWeight(group.weight) }} · {{ group.sources.length }} {{ t("pet_detail.count_suffix") }}
                         </div>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
@@ -623,11 +623,11 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                                     {{ t(source.entryName) }}
                                 </SRouterLink>
                             </div>
-                            <span class="shrink-0 text-[0.6875em] text-base-content/55">{{
+                            <span class="shrink-0 text-[0.6875rem] text-base-content/55">{{
                                 formatWeight(source.weight)
                             }}</span>
                         </div>
-                        <div class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
+                        <div class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
                             <span>ID: {{ source.entryId }}</span>
                             <span class="truncate">{{ gt(source.entryDesc) }}</span>
                         </div>

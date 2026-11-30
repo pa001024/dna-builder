@@ -264,18 +264,18 @@ const selectedIndex = computed(() => {
                                     >
                                         {{ gt(row.equip.name) }}
                                     </button>
-                                    <span class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 text-base-content/45">{{ row.slotName }}</span>
-                                    <span v-if="uniqueRarityName" class="shrink-0 rounded-xs border border-warning/30 px-1 text-[0.625em] leading-4 text-warning/80">{{ uniqueRarityName }}</span>
-                                    <span v-if="row.assist" class="shrink-0 rounded-xs border border-warning/30 px-1 text-[0.625em] leading-4 text-warning/80">{{ t("db-transcendence.gear.assist_only") }}</span>
+                                    <span class="shrink-0 rounded-xs border border-base-content/15 px-1 text-[0.625rem] leading-4 text-base-content/45">{{ row.slotName }}</span>
+                                    <span v-if="uniqueRarityName" class="shrink-0 rounded-xs border border-warning/30 px-1 text-[0.625rem] leading-4 text-warning/80">{{ uniqueRarityName }}</span>
+                                    <span v-if="row.assist" class="shrink-0 rounded-xs border border-warning/30 px-1 text-[0.625rem] leading-4 text-warning/80">{{ t("db-transcendence.gear.assist_only") }}</span>
                                     <span class="ml-auto shrink-0"><CopyID :id="row.equip.id" /></span>
                                 </div>
-                                <p class="mt-1 truncate text-[0.6875em] text-base-content/55">{{ row.summary }}</p>
-                                <p v-if="row.affix" class="mt-0.5 flex flex-wrap items-center gap-1 text-[0.625em] text-base-content/35">
+                                <p class="mt-1 truncate text-[0.6875rem] text-base-content/55">{{ row.summary }}</p>
+                                <p v-if="row.affix" class="mt-0.5 flex flex-wrap items-center gap-1 text-[0.625rem] text-base-content/35">
                                     <span>{{ t(row.planKey) }}</span>
                                     <CopyID :id="row.equip.affixId" />
                                     <span
                                         v-if="row.modeledHint === 'partial'"
-                                        class="shrink-0 rounded-xs border border-warning/30 px-1 text-[0.625em] leading-4 text-warning/70"
+                                        class="shrink-0 rounded-xs border border-warning/30 px-1 text-[0.625rem] leading-4 text-warning/70"
                                         :title="t('db-transcendence.gear.modeled_tag')"
                                         data-modeled-hint
                                     >
@@ -283,7 +283,7 @@ const selectedIndex = computed(() => {
                                     </span>
                                     <span
                                         v-else-if="row.modeledHint === 'exact'"
-                                        class="shrink-0 rounded-xs border border-success/30 px-1 text-[0.625em] leading-4 text-success/70"
+                                        class="shrink-0 rounded-xs border border-success/30 px-1 text-[0.625rem] leading-4 text-success/70"
                                         data-modeled-hint
                                     >
                                         {{ t("db-transcendence.gear.modeled_exact") }}
@@ -295,12 +295,12 @@ const selectedIndex = computed(() => {
                     </VirtualList>
 
                     <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredRows.length }}</b>
                             {{ t("db-transcendence.gear.unique_count") }}
                         </p>
-                        <p v-if="!selectedRow" class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.gear.select_hint") }}</p>
+                        <p v-if="!selectedRow" class="text-[0.6875rem] text-base-content/40">{{ t("db-transcendence.gear.select_hint") }}</p>
                     </div>
                 </div>
             </template>

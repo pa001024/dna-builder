@@ -255,7 +255,7 @@ function handleCustomInput(questionId: string, event: Event) {
         <div class="flex items-center justify-between gap-2">
             <div class="flex min-w-0 items-baseline gap-2">
                 <Icon icon="ri:questionnaire-line" class="h-3.5 w-3.5 shrink-0 translate-y-0.5 text-primary" />
-                <p class="truncate text-[0.625em] tracking-[0.2em] text-primary/70 uppercase">
+                <p class="truncate text-[0.625rem] tracking-[0.2em] text-primary/70 uppercase">
                     {{ request.title || label("askDefaultTitle") }}
                 </p>
             </div>
@@ -273,7 +273,7 @@ function handleCustomInput(questionId: string, event: Event) {
                     <Icon icon="ri:arrow-left-s-line" class="h-3.5 w-3.5" />
                 </button>
 
-                <span class="min-w-9 text-center font-orbitron text-[0.6875em] tabular-nums text-base-content/55">
+                <span class="min-w-9 text-center font-orbitron text-[0.6875rem] tabular-nums text-base-content/55">
                     {{ page + 1 }}/{{ total }}
                 </span>
 
@@ -295,7 +295,7 @@ function handleCustomInput(questionId: string, event: Event) {
             <div class="flex flex-col gap-0.5">
                 <p class="text-sm leading-6 font-medium text-base-content/85">{{ current.header }}</p>
                 <p v-if="current.question" class="text-xs leading-5 text-base-content/55">{{ current.question }}</p>
-                <p v-if="current.multiple && current.options.length" class="text-[0.625em] leading-4 text-base-content/40">
+                <p v-if="current.multiple && current.options.length" class="text-[0.625rem] leading-4 text-base-content/40">
                     {{ label("askMultipleHint") }}
                 </p>
             </div>
@@ -341,7 +341,7 @@ function handleCustomInput(questionId: string, event: Event) {
         <div class="mt-2.5 flex items-center justify-between gap-3">
             <button
                 type="button"
-                class="cursor-pointer text-[0.625em] text-base-content/40 transition-colors duration-200 hover:text-base-content/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed"
+                class="cursor-pointer text-[0.625rem] text-base-content/40 transition-colors duration-200 hover:text-base-content/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed"
                 :disabled="props.busy"
                 @click="emit('skip')"
             >
@@ -349,14 +349,14 @@ function handleCustomInput(questionId: string, event: Event) {
             </button>
 
             <div class="flex shrink-0 items-center gap-2">
-                <span v-if="isLast && !allAnswered" class="text-[0.625em] text-base-content/40">
+                <span v-if="isLast && !allAnswered" class="text-[0.625rem] text-base-content/40">
                     {{ label("askUnanswered", { n: unansweredCount }) }}
                 </span>
 
                 <button
                     v-if="!isLast"
                     type="button"
-                    class="cursor-pointer border border-primary bg-primary px-2 py-0.5 text-[0.6875em] font-semibold text-primary-content transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
+                    class="cursor-pointer border border-primary bg-primary px-2 py-0.5 text-[0.6875rem] font-semibold text-primary-content transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
                     :disabled="props.busy"
                     @click="goNext"
                 >
@@ -367,7 +367,7 @@ function handleCustomInput(questionId: string, event: Event) {
                 <button
                     v-else-if="showSubmit"
                     type="button"
-                    class="cursor-pointer border px-2 py-0.5 text-[0.6875em] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97] disabled:cursor-not-allowed"
+                    class="cursor-pointer border px-2 py-0.5 text-[0.6875rem] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97] disabled:cursor-not-allowed"
                     :class="
                         allAnswered && !props.busy
                             ? 'border-primary bg-primary font-semibold text-primary-content'

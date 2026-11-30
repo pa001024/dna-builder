@@ -151,7 +151,7 @@ const productDisplay = computed(() => {
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
             />
-            <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+            <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                 Blueprint File
             </p>
@@ -171,13 +171,13 @@ const productDisplay = computed(() => {
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ t("draft-detail.rarity") }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">
                         <Icon v-for="i in draft.r" :key="i" class="mr-1 inline-block" icon="ri:star-fill" />
                     </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ t("draft-detail.version") }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">
                         {{ draft.v }}
                     </span>
                 </div>
@@ -189,7 +189,7 @@ const productDisplay = computed(() => {
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ t("draft-detail.craftDuration") }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">
                         {{ formatDuration(draft.d) }}
                     </span>
                 </div>

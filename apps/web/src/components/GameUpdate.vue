@@ -1561,7 +1561,7 @@ const launchGame = async () => {
                         style="animation-delay: 0ms"
                     >
                         <div class="flex justify-between items-center mb-3">
-                            <span class="text-[0.6875em] font-semibold text-base-content/45">{{ t("game-update.install_path") }}</span>
+                            <span class="text-[0.6875rem] font-semibold text-base-content/45">{{ t("game-update.install_path") }}</span>
                             <button
                                 @click="selectGameDir"
                                 class="text-primary hover:text-base-content text-xs flex items-center gap-1 transition-colors duration-200"
@@ -1592,7 +1592,7 @@ const launchGame = async () => {
                         >
                             <Icon icon="ri:file-list-line" class="size-4" />
                         </button>
-                        <span class="text-[0.6875em] font-semibold text-base-content/45">{{ t("game-update.version") }}</span>
+                        <span class="text-[0.6875rem] font-semibold text-base-content/45">{{ t("game-update.version") }}</span>
                         <div class="flex items-end gap-2">
                             <span class="text-2xl font-bold font-mono tabular-nums">{{
                                 gameUpdateStore.concreteVersion ?? fullPackageInfo?.latestVersion ?? versionList?.subVersion
@@ -1614,7 +1614,7 @@ const launchGame = async () => {
                         class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm flex flex-col justify-between"
                         style="animation-delay: 140ms"
                     >
-                        <span class="text-[0.6875em] font-semibold text-base-content/45">{{ t("game-update.size") }}</span>
+                        <span class="text-[0.6875rem] font-semibold text-base-content/45">{{ t("game-update.size") }}</span>
                         <div class="flex items-end gap-2">
                             <span class="font-orbitron text-2xl font-bold tabular-nums text-primary">{{
                                 gameUpdateStore.formatSize(displayDownloadSize)
@@ -1624,7 +1624,7 @@ const launchGame = async () => {
                         <!-- 差分包提示：本地版本符合 min_supported_version 时只下载差分数据 -->
                         <span
                             v-if="needUpdate && diffPackageInfo"
-                            class="mt-1 truncate text-[0.6875em] text-primary/80"
+                            class="mt-1 truncate text-[0.6875rem] text-primary/80"
                             :title="`差分更新 v${diffPackageInfo.fromVersion} → v${diffPackageInfo.toVersion}`"
                         >
                             差分 v{{ diffPackageInfo.fromVersion }}
@@ -1653,7 +1653,7 @@ const launchGame = async () => {
                                     })
                                 }}
                             </p>
-                            <p v-if="preDiffPackageInfo" class="text-[0.6875em] text-info/70">
+                            <p v-if="preDiffPackageInfo" class="text-[0.6875rem] text-info/70">
                                 差分 v{{ preDiffPackageInfo.fromVersion }} → v{{ preDiffPackageInfo.toVersion }}
                             </p>
                         </div>
@@ -1674,7 +1674,7 @@ const launchGame = async () => {
                     style="animation-delay: 280ms"
                 >
                     <div class="flex items-center justify-between">
-                        <span class="text-[0.6875em] font-semibold text-base-content/45">{{ t("game-update.voicePack") }}</span>
+                        <span class="text-[0.6875rem] font-semibold text-base-content/45">{{ t("game-update.voicePack") }}</span>
                         <span class="text-xs text-base-content/50">{{ t("game-update.localCache") }}</span>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">

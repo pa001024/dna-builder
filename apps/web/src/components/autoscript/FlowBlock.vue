@@ -140,7 +140,7 @@ const slots = () => getNodeSlots(props.node)
 
         <!-- 容器插槽 -->
         <div v-for="slot in slots()" :key="slot.key" class="ml-5 mt-1 mb-1 pl-2 border-l-2 border-dashed border-base-300">
-            <div class="text-[0.625em] uppercase text-base-content/40 mb-0.5">{{ slot.label }}</div>
+            <div class="text-[0.625rem] uppercase text-base-content/40 mb-0.5">{{ slot.label }}</div>
             <FlowList :nodes="slot.list" :depth="depth + 1" />
         </div>
     </div>

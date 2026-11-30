@@ -162,13 +162,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbb-item-active" })
                         class="flex-none space-y-2.5 border-b border-base-content/15 px-4 py-3 stagger-rise"
                         style="animation-delay: 0.05s"
                     >
-                        <label class="flex cursor-pointer select-none items-center gap-2 text-[0.6875em] text-base-content/55">
+                        <label class="flex cursor-pointer select-none items-center gap-2 text-[0.6875rem] text-base-content/55">
                             <input v-model="showFullTextSearch" type="checkbox" class="checkbox checkbox-xs" />
                             <span>{{ t("book-list.enableFullTextSearch") }}</span>
                         </label>
 
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">REGION</span>
+                            <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">REGION</span>
                             <button
                                 class="btn btn-xs whitespace-nowrap"
                                 :class="
@@ -234,7 +234,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbb-item-active" })
                                         {{ t(book.name) }}
                                     </div>
                                     <div
-                                        class="mt-1 flex items-center justify-center gap-2 font-mono text-[0.625em] tabular-nums text-base-content/40"
+                                        class="mt-1 flex items-center justify-center gap-2 font-mono text-[0.625rem] tabular-nums text-base-content/40"
                                     >
                                         <span>ID: {{ book.id }}</span>
                                         <span>x{{ book.res.length }}</span>
@@ -246,7 +246,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbb-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("book-list.totalCount", { count: filteredBooks.length }) }}
                         </p>
                     </div>

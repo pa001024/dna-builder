@@ -24,7 +24,7 @@ defineProps<{
 <template>
     <div class="space-y-9">
         <div v-for="line in lines" :key="line.key">
-            <p v-if="line.speaker" class="mb-1.5 text-[0.6875em] font-semibold tracking-[0.18em] text-primary">
+            <p v-if="line.speaker" class="mb-1.5 text-[0.6875rem] font-semibold tracking-[0.18em] text-primary">
                 {{ t(line.speaker) }}
             </p>
             <StoryArticleBody :text="line.content" paragraph-gap="space-y-4" unwrap-lines :translate="false" />

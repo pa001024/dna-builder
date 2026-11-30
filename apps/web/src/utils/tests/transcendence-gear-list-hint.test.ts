@@ -165,8 +165,8 @@ describe("U139 列表数值提示：属性名（含 scope） + 数值", () => {
         const html = await renderView(DBTranscendenceGearInlayView)
         const group = inlayGroupOf(html, "生命回复")
 
-        expect(spanTexts(group, "min-w-0 truncate text-[0.6875em] text-base-content/70")).toEqual(["生命回复"])
-        expect(spanTexts(group, "font-orbitron text-[0.625em] text-primary/70")).toEqual(["+12"])
+        expect(spanTexts(group, "min-w-0 truncate text-[0.6875rem] text-base-content/70")).toEqual(["生命回复"])
+        expect(spanTexts(group, "font-orbitron text-[0.625rem] text-primary/70")).toEqual(["+12"])
     })
 })
 

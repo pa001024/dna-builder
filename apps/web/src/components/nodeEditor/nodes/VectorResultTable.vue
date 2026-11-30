@@ -12,7 +12,7 @@ defineProps<{
 
 <template>
     <div class="mt-2 space-y-1">
-        <div class="text-[0.6875em] font-semibold tracking-[0.2em] text-base-content/45 uppercase">向量结果 · {{ vector.labels.length }} 组</div>
+        <div class="text-[0.6875rem] font-semibold tracking-[0.2em] text-base-content/45 uppercase">向量结果 · {{ vector.labels.length }} 组</div>
         <div class="nowheel max-h-48 overflow-y-auto rounded border border-base-300/60" @wheel.stop>
             <table class="table table-xs">
                 <thead>

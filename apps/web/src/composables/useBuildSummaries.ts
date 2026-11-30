@@ -1,6 +1,6 @@
 import { shallowRef } from "vue"
 import { requestBuildTargetValues, type SharedTargetValueItem } from "@/composables/useBuildIncomeWorker"
-import { charMap, LeveledChar, LeveledWeapon, weaponMap } from "@/data"
+import { charMap, getTeamTargetLabel, LeveledChar, LeveledWeapon, weaponMap } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { type CharSettings, normalizeCharSettings } from "@/data/charSettings"
@@ -39,6 +39,8 @@ export interface BuildSummary {
     baseName: string
     /** 构筑的目标函数表达式 */
     targetFunction: string
+    /** 目标值的结果行标签：与目标函数卡同一条规则（目标表达式 → 技能名），无可用名称时为 null（调用方显示「合计」） */
+    targetLabel: string | null
     melee: BuildSummaryWeapon | null
     ranged: BuildSummaryWeapon | null
     team: BuildSummaryChar[]
@@ -133,6 +135,7 @@ function parseSummary(source: BuildSummarySource): { summary: BuildSummary; snap
         targetValue: null,
         baseName: "",
         targetFunction: "",
+        targetLabel: null,
         melee: null,
         ranged: null,
         team: [],
@@ -152,6 +155,8 @@ function parseSummary(source: BuildSummarySource): { summary: BuildSummary; snap
     summary.buildType = source.buildType ?? (isTranscendBuildEnabled(settings.transcend) ? "transcend" : "normal")
     summary.baseName = settings.baseName
     summary.targetFunction = settings.targetFunction
+    // 结果行标签与目标函数卡共用数据层同一条规则（纯配置投影，不触发任何计算）
+    summary.targetLabel = getTeamTargetLabel(settings, source.charId)
     summary.melee = readWeapon(settings.meleeWeapon, settings.meleeWeaponLevel, settings.meleeWeaponRefine)
     summary.ranged = readWeapon(settings.rangedWeapon, settings.rangedWeaponLevel, settings.rangedWeaponRefine)
     summary.team = [

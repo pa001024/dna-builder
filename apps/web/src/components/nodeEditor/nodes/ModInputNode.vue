@@ -514,7 +514,7 @@ const codeOwner = computed(() => {
                     v-for="item in tabs"
                     :key="item.name"
                     type="button"
-                    class="h-6 cursor-pointer border px-2 text-[0.625em] font-semibold transition-colors duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+                    class="h-6 cursor-pointer border px-2 text-[0.625rem] font-semibold transition-colors duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
                     :class="
                         item.name === activeTab
                             ? 'border-primary/40 bg-primary/15 text-primary'
@@ -543,10 +543,10 @@ const codeOwner = computed(() => {
                                 class="size-2.5 opacity-45"
                             />
                         </span>
-                        <span class="min-w-0 truncate text-[0.625em] font-semibold">{{
+                        <span class="min-w-0 truncate text-[0.625rem] font-semibold">{{
                             ownerInfo ? t(ownerInfo.name) : charBuild ? "—" : "未选择"
                         }}</span>
-                        <span v-if="ownerInfo?.sub" class="shrink-0 text-[0.5625em] text-base-content/45">{{ t(ownerInfo.sub) }}</span>
+                        <span v-if="ownerInfo?.sub" class="shrink-0 text-[0.5625rem] text-base-content/45">{{ t(ownerInfo.sub) }}</span>
                         <Icon v-if="!charBuild" icon="ri:exchange-line" class="size-3 shrink-0 opacity-40" />
                     </component>
                     <button
@@ -558,7 +558,7 @@ const codeOwner = computed(() => {
                     >
                         <Icon icon="ri:close-line" class="size-3" />
                     </button>
-                    <span v-if="modCost" class="font-mono text-[0.625em] tabular-nums text-base-content/40">
+                    <span v-if="modCost" class="font-mono text-[0.625rem] tabular-nums text-base-content/40">
                         {{ modCost.used }}/{{ modCost.cap }}
                     </span>
                 </div>

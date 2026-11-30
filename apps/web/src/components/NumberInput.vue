@@ -48,7 +48,7 @@ const decrement = () => {
         >
             −
         </button>
-        <span class="min-w-6 text-center font-orbitron text-[0.8125em] font-semibold leading-6 text-primary">{{ props.modelValue }}</span>
+        <span class="min-w-6 text-center font-orbitron text-[0.8125rem] font-semibold leading-6 text-primary">{{ props.modelValue }}</span>
         <button
             type="button"
             class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 text-sm leading-none text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary active:scale-[0.97]"

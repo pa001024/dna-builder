@@ -68,7 +68,7 @@ const treasureDesc = computed(() => {
         <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
                 <span class="truncate text-sm font-medium">{{ treasureName }}</span>
-                <span class="ml-auto shrink-0 font-mono text-[0.625em] tabular-nums text-base-content/35">ID {{ id }}</span>
+                <span class="ml-auto shrink-0 font-mono text-[0.625rem] tabular-nums text-base-content/35">ID {{ id }}</span>
             </div>
             <div v-if="treasureDesc" class="mt-0.5 line-clamp-2 text-xs leading-relaxed text-base-content/55">
                 {{ treasureDesc }}

@@ -29,7 +29,7 @@ const rarity = computed(() => soloTreasureRarityData[props.treasure.rarity])
     <div class="stagger-rise space-y-3">
         <!-- 宝物档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+            <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                 Treasure File
             </p>
@@ -65,7 +65,7 @@ const rarity = computed(() => soloTreasureRarityData[props.treasure.rarity])
                     class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="text-xs text-base-content/60">{{ stat.label }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ stat.value }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ stat.value }}</span>
                 </div>
             </div>
         </section>

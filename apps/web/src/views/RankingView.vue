@@ -271,7 +271,7 @@ onMounted(async () => {
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="min-w-0">
                                 <p
-                                    class="mb-1.5 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase"
+                                    class="mb-1.5 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase"
                                 >
                                     <span class="h-px w-5 bg-primary" aria-hidden="true" />
                                     Ranking
@@ -290,7 +290,7 @@ onMounted(async () => {
 
                             <!-- 状态方章 -->
                             <span
-                                class="inline-flex h-6 shrink-0 items-center rounded-xs border px-2 text-[0.6875em] transition-colors duration-150"
+                                class="inline-flex h-6 shrink-0 items-center rounded-xs border px-2 text-[0.6875rem] transition-colors duration-150"
                                 :class="
                                     loading || switching || computing
                                         ? 'border-primary/40 bg-primary/10 font-semibold text-primary'
@@ -354,7 +354,7 @@ onMounted(async () => {
                                 >
                                     {{ format100(res) }}
                                 </button>
-                                <span class="text-[0.6875em] tabular-nums text-base-content/40">
+                                <span class="text-[0.6875rem] tabular-nums text-base-content/40">
                                     {{ resistanceOverride === null ? "使用默认抗性" : `抗性统一为 ${format100(resistanceOverride)}` }}
                                 </span>
                             </div>
@@ -390,7 +390,7 @@ onMounted(async () => {
                                 >
                                     {{ def.toLocaleString() }}
                                 </button>
-                                <span class="text-[0.6875em] tabular-nums text-base-content/40">
+                                <span class="text-[0.6875rem] tabular-nums text-base-content/40">
                                     {{ defenseOverride === null ? "使用默认防御" : `防御统一为 ${defenseOverride.toLocaleString()}` }}
                                 </span>
                             </div>
@@ -425,7 +425,7 @@ onMounted(async () => {
                                 >
                                     {{ buff.label }}
                                 </button>
-                                <span class="text-[0.6875em] tabular-nums text-base-content/40">
+                                <span class="text-[0.6875rem] tabular-nums text-base-content/40">
                                     {{ moonBuffOverride === null ? "未添加月阶BUFF" : `已添加 ${moonBuffOverrideLabel}` }}
                                 </span>
                             </div>
@@ -484,7 +484,7 @@ onMounted(async () => {
                                     <div class="flex items-center gap-2.5 min-w-24">
                                         <!-- 角色名方章 -->
                                         <span
-                                            class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875em] font-medium text-primary"
+                                            class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-primary"
                                         >
                                             {{ t(item.charName) }}
                                         </span>
@@ -508,7 +508,7 @@ onMounted(async () => {
                                 <div class="flex shrink-0 gap-2">
                                     <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2">
                                         <div
-                                            class="max-w-40 truncate text-[0.6875em] text-base-content/55"
+                                            class="max-w-40 truncate text-[0.6875rem] text-base-content/55"
                                             :title="`${item.baseName} - ${item.targetFunction}`"
                                         >
                                             {{ item.targetFunction }}
@@ -518,7 +518,7 @@ onMounted(async () => {
                                         </div>
                                     </div>
                                     <div class="w-28 rounded-xs border border-primary/30 bg-primary/10 px-3 py-2">
-                                        <div class="text-[0.6875em] text-base-content/55">{{ t("ranking-view.ranking") }}</div>
+                                        <div class="text-[0.6875rem] text-base-content/55">{{ t("ranking-view.ranking") }}</div>
                                         <div class="mt-1 font-orbitron text-xl font-bold tabular-nums text-primary">#{{ index + 1 }}</div>
                                     </div>
                                 </div>

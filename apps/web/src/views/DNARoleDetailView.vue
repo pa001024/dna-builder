@@ -153,7 +153,7 @@ async function loadRoleDetail() {
                         </div>
                         <div class="relative min-w-0 flex-1">
                             <p
-                                class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase"
+                                class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase"
                             >
                                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                                 Character File
@@ -178,11 +178,11 @@ async function loadRoleDetail() {
                                 <span v-else>{{ charDetail.elementName }}</span>
                                 <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                                 <span
-                                    class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875em] font-semibold text-primary tabular-nums"
+                                    class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875rem] font-semibold text-primary tabular-nums"
                                     >{{ ["0", "I", "II", "III", "IV", "V", "VI"][charDetail.gradeLevel] }}</span
                                 >
                                 <span
-                                    class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 font-mono text-[0.6875em] font-semibold text-secondary tabular-nums"
+                                    class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold text-secondary tabular-nums"
                                     >Lv.{{ charDetail.level }}</span
                                 >
                             </div>
@@ -198,7 +198,7 @@ async function loadRoleDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t(`${charDetail.elementName}属性攻击`) }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.atk
                             }}</span>
                         </div>
@@ -206,7 +206,7 @@ async function loadRoleDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("dna-role-detail.hp") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.maxHp
                             }}</span>
                         </div>
@@ -214,7 +214,7 @@ async function loadRoleDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("防御") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.def
                             }}</span>
                         </div>
@@ -222,7 +222,7 @@ async function loadRoleDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("护盾") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.maxES
                             }}</span>
                         </div>
@@ -230,7 +230,7 @@ async function loadRoleDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("dna-role-detail.max_sanity") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.maxSp
                             }}</span>
                         </div>
@@ -238,7 +238,7 @@ async function loadRoleDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("技能威力") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.skillIntensity
                             }}</span>
                         </div>
@@ -246,7 +246,7 @@ async function loadRoleDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("技能耐久") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.skillSustain
                             }}</span>
                         </div>
@@ -254,7 +254,7 @@ async function loadRoleDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("技能效益") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.skillEfficiency
                             }}</span>
                         </div>
@@ -262,7 +262,7 @@ async function loadRoleDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("技能范围") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                                 charDetail.attribute.skillRange
                             }}</span>
                         </div>
@@ -321,7 +321,7 @@ async function loadRoleDetail() {
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="text-sm font-medium"> 第{{ getTraceOrdinal(index) }}根源 </span>
                                         <span
-                                            class="shrink-0 rounded-xs border px-1.5 py-0.5 text-[0.625em] font-medium tabular-nums"
+                                            class="shrink-0 rounded-xs border px-1.5 py-0.5 text-[0.625rem] font-medium tabular-nums"
                                             :class="
                                                 charDetail.gradeLevel > index
                                                     ? 'border-primary/40 bg-primary/10 text-primary'

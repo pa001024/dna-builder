@@ -23,7 +23,7 @@ const calendar = Array.from({ length: 28 }, (_, index) => index < 18 || [20, 21,
                     <span
                         v-for="(item, index) in shot.nav ?? []"
                         :key="index"
-                        class="help-chip h-6! px-2! text-[0.625em]!"
+                        class="help-chip h-6! px-2! text-[0.625rem]!"
                         :class="{ 'help-chip--accent': item.active }"
                     >
                         <Icon v-if="item.icon" :icon="item.icon" class="size-3" />
@@ -41,7 +41,7 @@ const calendar = Array.from({ length: 28 }, (_, index) => index < 18 || [20, 21,
                                 <span class="help-chip help-chip--accent">{{ tr(L("已签 18 天", "已簽 18 天", "18 days", "18 日", "18일", "18 jours")) }}</span>
                             </div>
                             <div class="mt-4 grid grid-cols-7 gap-1.5">
-                                <div v-for="(checked, index) in calendar" :key="index" class="flex aspect-square items-center justify-center border text-[0.5625em]" :class="checked ? 'border-(--accent)/45 bg-(--accent)/14 help-accent' : 'border-white/8 bg-white/3 text-white/25'">
+                                <div v-for="(checked, index) in calendar" :key="index" class="flex aspect-square items-center justify-center border text-[0.5625rem]" :class="checked ? 'border-(--accent)/45 bg-(--accent)/14 help-accent' : 'border-white/8 bg-white/3 text-white/25'">
                                     <Icon v-if="checked" icon="ri:check-line" class="size-3" />
                                     <span v-else>{{ index + 1 }}</span>
                                 </div>
@@ -65,29 +65,29 @@ const calendar = Array.from({ length: 28 }, (_, index) => index < 18 || [20, 21,
                         <div class="flex h-90 flex-col border border-white/10 bg-white/3">
                             <div class="flex-1 space-y-3 overflow-hidden p-4">
                                 <div v-for="(message, index) in shot.messages ?? []" :key="index" class="flex gap-2.5" :class="{ 'flex-row-reverse': message.from === 'me' }" :style="enterStyle(time, 0.3 + index * 0.18, 0.45, 10)">
-                                    <span class="help-avatar size-8! text-[0.625em]">{{ (tr(message.author ?? L("我", "我", "ME", "自分", "나", "MOI"))).slice(0, 1) }}</span>
+                                    <span class="help-avatar size-8! text-[0.625rem]">{{ (tr(message.author ?? L("我", "我", "ME", "自分", "나", "MOI"))).slice(0, 1) }}</span>
                                     <div class="min-w-0">
-                                        <div class="mb-1 flex items-center gap-1.5 text-[0.5625em] text-white/35" :class="{ 'justify-end': message.from === 'me' }">
+                                        <div class="mb-1 flex items-center gap-1.5 text-[0.5625rem] text-white/35" :class="{ 'justify-end': message.from === 'me' }">
                                             <span>{{ tr(message.author ?? L("我", "我", "Me", "自分", "나", "Moi")) }}</span>
-                                            <span v-if="message.tag" class="help-chip h-4! px-1! text-[0.5em]!">{{ tr(message.tag) }}</span>
+                                            <span v-if="message.tag" class="help-chip h-4! px-1! text-[0.5rem]!">{{ tr(message.tag) }}</span>
                                         </div>
                                         <div class="help-bubble" :class="{ 'help-bubble--me': message.from === 'me' }">{{ tr(message.text) }}</div>
                                     </div>
                                 </div>
                             </div>
                             <div class="border-t border-white/10 p-3">
-                                <div class="flex items-center gap-2 border border-white/10 bg-black/20 px-3 py-2 text-[0.6875em] text-white/35">
+                                <div class="flex items-center gap-2 border border-white/10 bg-black/20 px-3 py-2 text-[0.6875rem] text-white/35">
                                     <Icon icon="ri:chat-3-line" class="size-3.5" />
                                     <span>{{ tr(L("说点什么…", "說點什麼…", "Say something…", "何か入力…", "무언가 입력…", "Dites quelque chose…")) }}</span>
-                                    <span class="ml-auto help-chip help-chip--accent h-5! px-2! text-[0.5625em]!">{{ tr(L("发送", "傳送", "Send", "送信", "보내기", "Envoyer")) }}</span>
+                                    <span class="ml-auto help-chip help-chip--accent h-5! px-2! text-[0.5625rem]!">{{ tr(L("发送", "傳送", "Send", "送信", "보내기", "Envoyer")) }}</span>
                                 </div>
                             </div>
                         </div>
                         <div class="space-y-2">
                             <div class="help-build-panel__title">{{ tr(L("在线", "線上", "ONLINE", "オンライン", "온라인", "EN LIGNE")) }}</div>
                             <div v-for="index in 5" :key="index" class="flex items-center gap-2 border border-white/8 bg-white/3 px-2.5 py-2">
-                                <span class="help-avatar size-6! text-[0.5625em]">{{ String.fromCharCode(64 + index) }}</span>
-                                <span class="text-[0.625em] text-white/55">{{ tr(L("旅人", "旅人", "Traveler", "旅人", "여행자", "Voyageur")) }} {{ index }}</span>
+                                <span class="help-avatar size-6! text-[0.5625rem]">{{ String.fromCharCode(64 + index) }}</span>
+                                <span class="text-[0.625rem] text-white/55">{{ tr(L("旅人", "旅人", "Traveler", "旅人", "여행자", "Voyageur")) }} {{ index }}</span>
                                 <span class="ml-auto size-1.5 rounded-full bg-emerald-400" />
                             </div>
                         </div>
@@ -102,18 +102,18 @@ const calendar = Array.from({ length: 28 }, (_, index) => index < 18 || [20, 21,
                             class="flex items-center gap-3 border border-white/10 bg-white/3 px-4 py-3"
                             :style="enterStyle(time, 0.3 + index * 0.12, 0.45, 10)"
                         >
-                            <span class="flex size-8 items-center justify-center border border-white/10 bg-white/4 font-orbitron text-[0.625em] text-white/50">
+                            <span class="flex size-8 items-center justify-center border border-white/10 bg-white/4 font-orbitron text-[0.625rem] text-white/50">
                                 {{ String(index + 1).padStart(2, "0") }}
                             </span>
                             <div class="min-w-0 flex-1">
                                 <div class="truncate text-xs font-medium text-white/80">{{ tr(post.title) }}</div>
-                                <div class="mt-0.5 flex items-center gap-2 text-[0.5625em] text-white/35">
+                                <div class="mt-0.5 flex items-center gap-2 text-[0.5625rem] text-white/35">
                                     <span>{{ tr(post.author ?? "") }}</span>
                                     <span>·</span>
                                     <span>{{ tr(post.meta ?? "") }}</span>
                                 </div>
                             </div>
-                            <span v-if="post.tag" class="help-chip h-5! px-2! text-[0.5625em]!" :class="{ 'help-chip--accent': index === 0 }">{{ tr(post.tag) }}</span>
+                            <span v-if="post.tag" class="help-chip h-5! px-2! text-[0.5625rem]!" :class="{ 'help-chip--accent': index === 0 }">{{ tr(post.tag) }}</span>
                         </div>
                     </div>
                 </template>

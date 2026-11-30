@@ -457,7 +457,6 @@ export function createTranscendEditorSettings(settings: CharSettings, mainCharId
             charId: mainCharId,
             charLevel: settings.charLevel,
             charSkillLevel: [...settings.charSkillLevel] as [number, number, number],
-            traceLevel: settings.traceLevel,
             traceOffRoots: [...(settings.traceOffRoots ?? [])],
             traceStacks: [...(settings.traceStacks ?? [])],
             meleeWeapon: settings.meleeWeapon,

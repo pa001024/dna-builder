@@ -42,8 +42,8 @@ function resourceIcon(id: number): string {
 <template>
     <div class="space-y-2" data-create-craft="sell">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span class="text-[0.6875em] font-medium text-base-content/75">{{ t("transcend-build.craft_tab_sell") }}</span>
-            <span class="ml-auto text-[0.625em] leading-relaxed text-warning/80" data-craft-sell-readonly>
+            <span class="text-[0.6875rem] font-medium text-base-content/75">{{ t("transcend-build.craft_tab_sell") }}</span>
+            <span class="ml-auto text-[0.625rem] leading-relaxed text-warning/80" data-craft-sell-readonly>
                 {{ t("transcend-build.craft_sell_readonly_note") }}
             </span>
         </div>
@@ -51,14 +51,14 @@ function resourceIcon(id: number): string {
         <div v-if="preview" class="grid gap-2 sm:grid-cols-2">
             <div class="rounded-xs border border-base-content/12 bg-base-100/50 p-2" data-craft-sell="breakdown">
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-[0.6875em] font-medium text-base-content/75">{{ t("transcend-build.craft_sell_breakdown") }}</span>
-                    <span class="text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_sell_gain_material") }}</span>
+                    <span class="text-[0.6875rem] font-medium text-base-content/75">{{ t("transcend-build.craft_sell_breakdown") }}</span>
+                    <span class="text-[0.625rem] text-base-content/40">{{ t("transcend-build.craft_sell_gain_material") }}</span>
                 </div>
                 <div v-if="preview.breakdown" class="mt-1.5 flex flex-wrap gap-2">
                     <span
                         v-for="(itemId, index) in preview.breakdown.itemIds"
                         :key="itemId"
-                        class="inline-flex items-center gap-1 text-[0.625em] text-base-content/65"
+                        class="inline-flex items-center gap-1 text-[0.625rem] text-base-content/65"
                         :data-sell-item-id="itemId"
                     >
                         <ImageFallback :src="resourceIcon(itemId)" :alt="resourceName(itemId)" class="size-4 shrink-0 overflow-hidden rounded-xs">
@@ -68,16 +68,16 @@ function resourceIcon(id: number): string {
                         <b class="font-orbitron text-primary">{{ preview.breakdown.itemCounts[index] }}</b>
                     </span>
                 </div>
-                <p v-else class="mt-1 text-[0.625em] text-base-content/35">{{ t("transcend-build.craft_sell_empty") }}</p>
+                <p v-else class="mt-1 text-[0.625rem] text-base-content/35">{{ t("transcend-build.craft_sell_empty") }}</p>
             </div>
 
             <div class="rounded-xs border border-base-content/12 bg-base-100/50 p-2" data-craft-sell="price">
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-[0.6875em] font-medium text-base-content/75">{{ t("transcend-build.craft_sell_price") }}</span>
-                    <span class="text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_sell_gain_resource") }}</span>
+                    <span class="text-[0.6875rem] font-medium text-base-content/75">{{ t("transcend-build.craft_sell_price") }}</span>
+                    <span class="text-[0.625rem] text-base-content/40">{{ t("transcend-build.craft_sell_gain_resource") }}</span>
                 </div>
                 <div v-if="preview.sell" class="mt-1.5 flex flex-wrap gap-2">
-                    <span class="inline-flex items-center gap-1 text-[0.625em] text-base-content/65" :data-sell-price-id="preview.sell.priceId">
+                    <span class="inline-flex items-center gap-1 text-[0.625rem] text-base-content/65" :data-sell-price-id="preview.sell.priceId">
                         <ImageFallback
                             :src="resourceIcon(preview.sell.priceId)"
                             :alt="resourceName(preview.sell.priceId)"
@@ -89,11 +89,11 @@ function resourceIcon(id: number): string {
                         <b class="font-orbitron text-primary">{{ preview.sell.price }}</b>
                     </span>
                 </div>
-                <p v-else class="mt-1 text-[0.625em] text-base-content/35">{{ t("transcend-build.craft_sell_empty") }}</p>
+                <p v-else class="mt-1 text-[0.625rem] text-base-content/35">{{ t("transcend-build.craft_sell_empty") }}</p>
             </div>
         </div>
 
-        <p v-else class="rounded-xs border border-base-content/12 bg-base-100/50 p-3 text-[0.625em] text-base-content/35" data-craft-sell-empty>
+        <p v-else class="rounded-xs border border-base-content/12 bg-base-100/50 p-3 text-[0.625rem] text-base-content/35" data-craft-sell-empty>
             {{ t("transcend-build.craft_sell_empty") }}
         </p>
     </div>

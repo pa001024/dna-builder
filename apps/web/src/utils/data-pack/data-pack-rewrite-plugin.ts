@@ -68,6 +68,7 @@ const DATA_PACK_MODULES = new Set([
     "title.data.ts",
     "titleframe.data.ts",
     "transcendbuff.data.ts",
+    "trace.data.ts",
     "translations.data.ts",
     "pet.data.ts",
     "monstertag.data.ts",

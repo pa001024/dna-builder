@@ -138,14 +138,14 @@ const targetPath = computed(() => {
             />
 
             <span
-                class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625em] font-semibold uppercase tracking-[0.18em] text-base-100"
+                class="absolute left-2 top-2 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625rem] font-semibold uppercase tracking-[0.18em] text-base-100"
             >
                 {{ kindLabel }}
             </span>
 
             <span
                 v-if="version"
-                class="absolute right-2 top-2 border border-base-content/25 bg-base-100/60 px-1.5 py-0.5 font-mono text-[0.5625em] tracking-[0.12em] text-base-content/70 backdrop-blur-sm"
+                class="absolute right-2 top-2 border border-base-content/25 bg-base-100/60 px-1.5 py-0.5 font-mono text-[0.5625rem] tracking-[0.12em] text-base-content/70 backdrop-blur-sm"
             >
                 {{ version }}
             </span>
@@ -155,7 +155,7 @@ const targetPath = computed(() => {
             <h4 class="truncate text-sm font-semibold text-base-content transition-colors duration-200 group-hover:text-primary">
                 {{ t(name) }}
             </h4>
-            <div class="flex items-center gap-1.5 text-[0.625em] text-base-content/45">
+            <div class="flex items-center gap-1.5 text-[0.625rem] text-base-content/45">
                 <span v-if="accent" class="size-1.5 shrink-0" :style="{ backgroundColor: accent }" />
                 <span class="truncate">{{ meta }}</span>
             </div>

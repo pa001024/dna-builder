@@ -374,11 +374,11 @@ function getPriceIcon(name: string) {
                         </SRouterLink>
                         <span v-else><HighlightKeywordText :text="t(itemDisplayName)" :keyword="keyword" /></span>
                     </h4>
-                    <span class="shrink-0 bg-base-content px-1 py-px text-[0.625em] uppercase text-base-100">
+                    <span class="shrink-0 bg-base-content px-1 py-px text-[0.625rem] uppercase text-base-100">
                         {{ t(getRewardTypeText(item.itemType)) }}
                     </span>
-                    <span class="shrink-0 text-[0.625em] text-base-content/60">x{{ item.num }}</span>
-                    <span class="shrink-0 text-[0.625em] text-base-content/60">{{ t("shop-item.limit") }} {{ item.limit || "∞" }}</span>
+                    <span class="shrink-0 text-[0.625rem] text-base-content/60">x{{ item.num }}</span>
+                    <span class="shrink-0 text-[0.625rem] text-base-content/60">{{ t("shop-item.limit") }} {{ item.limit || "∞" }}</span>
                     <FullTooltip v-if="payInfo" side="top">
                         <template #tooltip>
                             <div class="flex flex-col gap-2 min-w-28">
@@ -394,7 +394,7 @@ function getPriceIcon(name: string) {
                             </div>
                         </template>
                         <span
-                            class="ml-auto max-w-full min-w-0 shrink border border-base-content/25 bg-base-100/60 px-1 py-px text-[0.625em] wrap-break-word"
+                            class="ml-auto max-w-full min-w-0 shrink border border-base-content/25 bg-base-100/60 px-1 py-px text-[0.625rem] wrap-break-word"
                         >
                             {{ payInfo.currency }} {{ payInfo.amount }}
                         </span>
@@ -442,7 +442,7 @@ function getPriceIcon(name: string) {
                 <!-- 搜索命中但命中字段不是名称时，补充展示命中内容 -->
                 <div
                     v-if="searchHit && searchHit.field !== 'name'"
-                    class="mt-1 flex min-w-0 items-center gap-1 text-[0.6875em] text-base-content/55"
+                    class="mt-1 flex min-w-0 items-center gap-1 text-[0.6875rem] text-base-content/55"
                 >
                     <span class="shrink-0 text-base-content/40">{{ t(SHOP_MATCH_FIELD_LABEL_KEYS[searchHit.field]) }}</span>
                     <HighlightKeywordText :snippet="searchHit.snippet" class="min-w-0 truncate" />

@@ -35,8 +35,6 @@ import {
     getSideGear,
     getSideGearSlots,
     getSideSlotIds,
-    getSingleParticipatingSide,
-    getSingleParticipatingSkillName,
     getTranscendAssistBuffSources,
     getTranscendBuffOptions,
     getTranscendBuildStorageKey,
@@ -449,63 +447,6 @@ describe("三段计算与缓存", () => {
         expect(getModeResult(snapshot, "main")).toMatchObject({ active: true, damage: snapshot.main?.damage })
         expect(getModeResult(snapshot, "assist1")).toMatchObject({ active: false, damage: null })
         expect(getModeResult(snapshot, "total")).toMatchObject({ active: true, damage: snapshot.total })
-    })
-
-    it("唯一参与段：单段返回该段，多段返回 null", () => {
-        const settings = mainCharSettings()
-        settings.assist1 = { ...settings.assist1, enabled: true, charId: 1102, baseName: "风花飞旋" }
-        settings.assist2 = { ...settings.assist2, enabled: true, charId: 1103, baseName: "幻景Q" }
-        // 三段参与
-        expect(getSingleParticipatingSide(computeTranscendTeamSnapshot(settings))).toBeNull()
-        // 两段参与
-        settings.assist2.enabled = false
-        expect(getSingleParticipatingSide(computeTranscendTeamSnapshot(settings))).toBeNull()
-        // 仅主控参与（协战一、协战二均禁用）
-        settings.assist1.enabled = false
-        expect(getSingleParticipatingSide(computeTranscendTeamSnapshot(settings))).toBe("main")
-        // 主控禁用、仅协战一参与
-        settings.main.enabled = false
-        settings.assist1.enabled = true
-        expect(getSingleParticipatingSide(computeTranscendTeamSnapshot(settings))).toBe("assist1")
-    })
-
-    it("唯一参与段的技能名：单段取该段 baseName，空名 / 多段 / 0 段为 null", () => {
-        const settings = mainCharSettings()
-        expect(getSingleParticipatingSkillName(computeTranscendTeamSnapshot(settings))).toBe("残光")
-        // 单段空 baseName → null（调用方显示「合计」）
-        settings.main.baseName = ""
-        expect(getSingleParticipatingSkillName(computeTranscendTeamSnapshot(settings))).toBeNull()
-        // 多段参与 → null
-        settings.main.baseName = "残光"
-        settings.assist1 = { ...settings.assist1, enabled: true, charId: 1102, baseName: "风花飞旋" }
-        expect(getSingleParticipatingSkillName(computeTranscendTeamSnapshot(settings))).toBeNull()
-        // 主控禁用后唯一参与段是协战一，取协战一自己的技能名
-        settings.main.enabled = false
-        expect(getSingleParticipatingSkillName(computeTranscendTeamSnapshot(settings))).toBe("风花飞旋")
-        // 0 段参与 → null
-        settings.assist1.enabled = false
-        expect(getSingleParticipatingSkillName(computeTranscendTeamSnapshot(settings))).toBeNull()
-        expect(getSingleParticipatingSkillName(computeTranscendTeamSnapshot(createDefaultTranscendBuildSettings(0)))).toBeNull()
-    })
-
-    it("无角色 / 全部禁用不算参与段，invalid / failed 仍算参与", () => {
-        expect(getSingleParticipatingSide(computeTranscendTeamSnapshot(createDefaultTranscendBuildSettings(0)))).toBeNull()
-        const settings = mainCharSettings()
-        settings.assist1 = { ...settings.assist1, charId: 1102, enabled: false }
-        expect(getSingleParticipatingSide(computeTranscendTeamSnapshot(settings))).toBe("main")
-        // 全部禁用 → 无参与段
-        settings.main.enabled = false
-        expect(getSingleParticipatingSide(computeTranscendTeamSnapshot(settings))).toBeNull()
-        // 唯一启用段的表达式无效仍算参与
-        settings.main.enabled = true
-        settings.main.targetFunction = "1 +"
-        expect(getSingleParticipatingSide(computeTranscendTeamSnapshot(settings))).toBe("main")
-        // 唯一启用段构建失败仍算参与
-        const huge = "9".repeat(200)
-        settings.main.targetFunction = `${huge} * ${huge}`
-        const failed = computeTranscendTeamSnapshot(settings)
-        expect(failed.sideStates.main.state).toBe("failed")
-        expect(getSingleParticipatingSide(failed)).toBe("main")
     })
 
     it("启用协战后合计包含协战段，协战不吃主控天赋", () => {

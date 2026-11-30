@@ -121,7 +121,7 @@ function onSelectChar(charId: number): void {
                         :resonance-gain="resonanceGain"
                         :source-names="sourceNames"
                     />
-                    <p v-else class="py-4 text-center text-[0.6875em] text-base-content/40">
+                    <p v-else class="py-4 text-center text-[0.6875rem] text-base-content/40">
                         {{ t("char-build.weapon_slot_empty_desc") }}
                     </p>
                 </div>

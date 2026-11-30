@@ -247,7 +247,7 @@ onUnmounted(() => {
                                 </div>
                             </span>
                             <span
-                                class="font-orbitron text-[0.8125em] font-semibold"
+                                class="font-orbitron text-[0.8125rem] font-semibold"
                                 :class="gameFound ? 'text-success' : 'text-base-content/40'"
                             >
                                 {{ gameFound ? `${clientSize.width} × ${clientSize.height}` : t("skill-cd-overlay.not_detected") }}
@@ -292,7 +292,7 @@ onUnmounted(() => {
                             <input
                                 :value="binding.label"
                                 type="text"
-                                class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 :placeholder="t('skill-cd-overlay.label_placeholder')"
                                 @input="updateKey(binding.id, { label: ($event.target as HTMLInputElement).value })"
                             />
@@ -417,7 +417,7 @@ onUnmounted(() => {
                                 />
                             </div>
                         </div>
-                        <div v-if="state" class="text-[0.6875em] text-base-content/50">
+                        <div v-if="state" class="text-[0.6875rem] text-base-content/50">
                             {{
                                 t("skill-cd-overlay.resolved_info", {
                                     x: state.resolvedX,
@@ -456,7 +456,7 @@ onUnmounted(() => {
                                     step="0.1"
                                     @input="setScale(+($event.target as HTMLInputElement).value)"
                                 />
-                                <span class="w-10 text-right font-orbitron text-[0.8125em] font-semibold text-primary">{{
+                                <span class="w-10 text-right font-orbitron text-[0.8125rem] font-semibold text-primary">{{
                                     setting.skillCdOverlay.scale.toFixed(1)
                                 }}</span>
                             </div>
@@ -478,7 +478,7 @@ onUnmounted(() => {
                                     step="0.02"
                                     @input="setDiscAlpha(+($event.target as HTMLInputElement).value)"
                                 />
-                                <span class="w-10 text-right font-orbitron text-[0.8125em] font-semibold text-primary"
+                                <span class="w-10 text-right font-orbitron text-[0.8125rem] font-semibold text-primary"
                                     >{{ Math.round(setting.skillCdOverlay.discAlpha * 100) }}%</span
                                 >
                             </div>
@@ -550,7 +550,7 @@ onUnmounted(() => {
                             <input
                                 v-model="setting.skillCdOverlay.processName"
                                 type="text"
-                                class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                class="w-64 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                 placeholder="EM-Win64-Shipping.exe"
                                 @input="scheduleApply()"
                             />

@@ -6,6 +6,7 @@ import {
     type CharSettings,
     getModVariantAura,
     getModVariantIndex,
+    getModVariantLetter,
     getModVariantSlots,
     type ModSlot,
     type ModVariantLetter,
@@ -14,17 +15,22 @@ import {
     resolveModVariantLetter,
 } from "@/composables/useCharSettings"
 import { charMap, LeveledChar, LeveledMod, LeveledModHelper, LeveledWeapon, weaponMap } from "@/data"
+import type { AssistCharSettings, CharSkillLevels, ModVariantCarrier } from "@/data/charSettings"
 import { useUIStore } from "@/store/ui"
 import { copyText } from "@/util"
+import type { AssistLocalSource } from "@/utils/char-assist"
 import { encodeModCode } from "@/utils/modCode"
 
 /**
  * 协战构筑弹窗——简洁模式下点击协战角色/协战武器时打开。
  *
- * 数据来源是专业模式里为该协战角色关联的服务器分享构筑 id（charSettings.teamNBuild）：
- * 打开时按 id 拉取构筑快照，再按「角色魔之楔 + 各武器槽位魔之楔」分组展示。
- * 展示的 MOD 取关联时选定的配置变体（charSettings.teamNBuildVariant，A/B/C）；
- * 关联的构筑没有该变体时降级为配置 A（默认配置），并在标题栏标注实际展示的配置。
+ * 双路径数据源（父级解析后按优先级传入）：
+ * 1. 本地 assistN（`localAssist`）：协战位自己的完整 loadout，有实质内容时优先展示，
+ *    MOD 取该 loadout 当前激活的变体，无需网络请求；
+ * 2. 在线构筑 id（`buildId`，即 charSettings.teamNBuild）：本地 loadout 为空时的备用路径，
+ *    打开时按 id 拉取构筑快照，MOD 取关联时选定的配置变体（charSettings.teamNBuildVariant，A/B/C），
+ *    目标构筑没有该变体时降级为配置 A（默认配置），并在标题栏标注实际展示的配置。
+ * 展示按「角色魔之楔 + 各武器槽位魔之楔」分组；协战单武器按类型只落在近战 / 远程一组。
  * 本组件只读，不修改任何构筑数据。
  *
  * 每个魔之楔分组都带一个「复制社区代码」按钮：把该组魔之楔按游戏社区代码格式抄出来，
@@ -56,7 +62,7 @@ interface ModGroup {
 
 /** 弹窗展示数据 */
 interface DialogView {
-    /** 服务器上的构筑标题 */
+    /** 构筑标题（本地路径为「本地构筑」文案，在线路径为服务器上的构筑标题） */
     title: string
     /** 队友名 */
     charName: string
@@ -70,9 +76,11 @@ interface DialogView {
     skillName: string
     /** 技能等级 */
     skillLevel: number
+    /** 展示数据来源：本地 loadout / 在线分享构筑 */
+    source: "local" | "online"
     /** 实际展示的 MOD 配置变体（A/B/C） */
     variant: ModVariantLetter
-    /** 期望的配置变体在目标构筑里不存在，已降级为配置 A */
+    /** 期望的配置变体在目标构筑里不存在，已降级为配置 A（仅在线路径可能出现） */
     variantFallenBack: boolean
     /** 魔之楔分组 */
     groups: ModGroup[]
@@ -80,16 +88,18 @@ interface DialogView {
 
 const props = withDefaults(
     defineProps<{
-        /** 关联的服务器构筑 id（空串表示未关联，弹窗展示空态） */
+        /** 关联的服务器构筑 id（空串表示未关联；本地来源优先时不会发起拉取） */
         buildId: string
+        /** 本地协战来源（assistN 有实质内容时传入，优先于在线构筑 id） */
+        localAssist?: AssistLocalSource | null
         /** 当前构筑中的协战角色名（拉取成功前用于标题占位） */
         charName: string
         /** 点击来源：角色 / 武器，打开后自动定位到对应区块 */
         focus?: "char" | "weapon"
-        /** 关联时选定的 MOD 配置变体（A/B/C），目标构筑没有该配置时降级为 A */
+        /** 在线路径下关联时选定的 MOD 配置变体（A/B/C），目标构筑没有该配置时降级为 A */
         variant?: ModVariantLetter
     }>(),
-    { focus: "char", variant: "A" }
+    { focus: "char", variant: "A", localAssist: null }
 )
 
 /** 弹窗开关（父级 v-model） */
@@ -149,16 +159,33 @@ function readWeapon(weaponId: number, level: number, refine: number) {
 }
 
 /**
+ * 弹窗渲染所需的配置形状：顶层构筑与协战 loadout 转换后的统一视图模型。
+ * 协战单武器按类型只落在近战 / 远程一侧，另一侧恒为 0（不渲染该组）。
+ */
+interface TeamBuildViewSource extends ModVariantCarrier {
+    charLevel: number
+    charSkillLevel: CharSkillLevels
+    baseName: string
+    meleeWeapon: number
+    meleeWeaponLevel: number
+    meleeWeaponRefine: number
+    rangedWeapon: number
+    rangedWeaponLevel: number
+    rangedWeaponRefine: number
+}
+
+/**
  * 把一份角色配置转换为弹窗展示数据。
  * 同律武器按继承规则归位：继承近战/远程时其魔之楔就是被继承槽位的槽位，
  * 因此不再单独成组（避免同一批魔之楔出现两次），仅独立同律武器才展示「同律」组。
  * @param charId 构筑所属角色 id
- * @param settings 已标准化的角色配置
- * @param title 服务器上的构筑标题
- * @param requestedVariant 关联时选定的配置变体（A/B/C）
+ * @param settings 已标准化的配置（顶层构筑或协战 loadout 转换结果）
+ * @param title 展示标题（本地路径为「本地构筑」文案，在线路径为服务器构筑标题）
+ * @param requestedVariant 期望使用的配置变体（A/B/C）
+ * @param source 数据来源：本地 loadout / 在线分享构筑
  * @returns 弹窗展示数据
  */
-function createView(charId: number, settings: CharSettings, title: string, requestedVariant: ModVariantLetter): DialogView {
+function createView(charId: number, settings: TeamBuildViewSource, title: string, requestedVariant: ModVariantLetter, source: "local" | "online"): DialogView {
     const char = charMap.get(charId)
     // 目标构筑没有所选变体（旧构筑、或作者只传了配置 A）时降级为配置 A
     const variant = resolveModVariantLetter(settings, requestedVariant)
@@ -235,6 +262,7 @@ function createView(charId: number, settings: CharSettings, title: string, reque
         element: char?.属性 ? t(`${char.属性}属性`) : "",
         skillName: settings.baseName,
         skillLevel: resolveCharSkillLevel(settings.charSkillLevel, skillIndex === -1 ? 2 : skillIndex),
+        source,
         variant,
         variantFallenBack: variant !== requestedVariant,
         groups,
@@ -242,13 +270,53 @@ function createView(charId: number, settings: CharSettings, title: string, reque
 }
 
 /**
- * 拉取并解析关联的协战构筑。
- * 未关联构筑时不发请求，直接清空展示数据。
+ * 把本地协战来源（assistN loadout）转换为弹窗的视图模型。
+ * 协战是单武器：按武器类型只落在近战 / 远程一侧，等级 / 精炼两个槽位共用同一份。
+ * @param local 本地协战来源（归一化后的 loadout 与配套 id）
+ * @returns 视图模型
+ */
+function toLocalViewSource(local: AssistLocalSource): TeamBuildViewSource {
+    const assist: AssistCharSettings = local.assist
+    const isMelee = weaponMap.get(local.weaponId)?.类型?.[0] === "近战"
+    return {
+        charLevel: assist.charLevel,
+        charSkillLevel: assist.charSkillLevel,
+        baseName: assist.baseName,
+        auraMod: assist.auraMod,
+        charMods: assist.charMods,
+        meleeMods: assist.meleeMods,
+        rangedMods: assist.rangedMods,
+        skillWeaponMods: assist.skillWeaponMods,
+        modVariantIndex: assist.modVariantIndex,
+        modVariants: assist.modVariants,
+        meleeWeapon: isMelee ? local.weaponId : 0,
+        meleeWeaponLevel: assist.weaponLevel,
+        meleeWeaponRefine: assist.weaponRefine,
+        rangedWeapon: isMelee ? 0 : local.weaponId,
+        rangedWeaponLevel: assist.weaponLevel,
+        rangedWeaponRefine: assist.weaponRefine,
+    }
+}
+
+/**
+ * 解析协战构筑展示数据（双路径）。
+ * 本地 assistN 优先：loadout 直接转视图模型，不发网络请求，变体取当前激活配置；
+ * 本地为空时回退到关联的在线构筑 id，拉取后按关联时选定的变体展示；
+ * 两者都没有时直接清空，模板走空态文案。
  */
 async function load() {
-    const buildId = resolvedBuildId.value
     view.value = null
     error.value = ""
+
+    const local = props.localAssist
+    if (local) {
+        const source = toLocalViewSource(local)
+        const variant = resolveModVariantLetter(source, getModVariantLetter(source.modVariantIndex))
+        view.value = createView(local.charId, source, t("char-build.team_build_source_local"), variant, "local")
+        return
+    }
+
+    const buildId = resolvedBuildId.value
     if (!buildId) return
 
     loading.value = true
@@ -258,7 +326,7 @@ async function load() {
             throw new Error(t("char-build.team_build_empty"))
         }
         const settings = normalizeCharSettings(JSON.parse(build.charSettings) as Partial<CharSettings>)
-        view.value = createView(build.charId, settings, build.title, props.variant ?? "A")
+        view.value = createView(build.charId, settings, build.title, props.variant ?? "A", "online")
     } catch (err) {
         error.value = err instanceof Error ? err.message : String(err)
         console.error("加载协战构筑失败", err)
@@ -307,7 +375,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 watch(
-    () => [open.value, resolvedBuildId.value, props.variant] as const,
+    () => [open.value, resolvedBuildId.value, props.variant, props.localAssist] as const,
     ([isOpen]) => {
         if (isOpen) {
             void load().then(scrollToFocus)
@@ -340,7 +408,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                             <span v-if="view?.charLevel">Lv.{{ view.charLevel }}</span>
                             <span v-if="view?.element">{{ view.element }}</span>
                             <span v-if="view?.skillName">{{ t(view.skillName) }} Lv.{{ view.skillLevel }}</span>
-                            <!-- 当前展示的 MOD 配置（A/B/C）：关联时选了目标构筑没有的配置会降级为 A -->
+                            <!-- 数据来源标识：本地 loadout 时标出，避免误以为在看在线分享构筑 -->
+                            <span v-if="view?.source === 'local'" class="tb-source">{{ t("char-build.team_build_source_local") }}</span>
+                            <!-- 当前展示的 MOD 配置（A/B/C）：在线路径选了目标构筑没有的配置会降级为 A -->
                             <span
                                 v-if="view"
                                 class="tb-variant"
@@ -366,7 +436,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                 <div ref="bodyEl" class="tb-body">
                     <p v-if="loading" class="tb-note">{{ t("char-build.team_build_loading") }}</p>
                     <p v-else-if="error" class="tb-note is-error">{{ t("char-build.team_build_failed") }}：{{ error }}</p>
-                    <p v-else-if="!resolvedBuildId" class="tb-note">{{ t("char-build.team_build_unlinked") }}</p>
+                    <p v-else-if="!localAssist && !resolvedBuildId" class="tb-note">{{ t("char-build.team_build_unlinked") }}</p>
 
                     <template v-else-if="view">
                         <section
@@ -541,6 +611,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
     flex-wrap: wrap;
     gap: 8px;
     font-size: 11px;
+    color: var(--tb-text-dim);
+}
+
+/* 数据来源标识：本地 loadout 与在线构筑视觉区分（本地为中性色，不抢变体字母的焦点） */
+.tb-source {
+    padding: 0 4px;
+    border: 1px solid var(--tb-line-strong);
     color: var(--tb-text-dim);
 }
 

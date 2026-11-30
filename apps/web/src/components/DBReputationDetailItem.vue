@@ -146,7 +146,7 @@ const totalLevelExp = computed(() => {
                     class="size-16 shrink-0 rounded-xs bg-base-content/3 object-cover sm:size-20"
                 />
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Reputation File
                     </p>
@@ -172,24 +172,24 @@ const totalLevelExp = computed(() => {
             <div class="mt-2 grid grid-cols-1 gap-1.5 text-sm md:grid-cols-2">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ t("reputation.weeklyExpLimit") }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ reputation.weekLimit }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ reputation.weekLimit }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ t("reputation.totalLevel") }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ reputation.levels.length }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ reputation.levels.length }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ t("reputation.totalExp") }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ totalLevelExp }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ totalLevelExp }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs text-base-content/60">{{ t("reputation.entrustCount") }}</span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ reputation.entrusts.length }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ reputation.entrusts.length }}</span>
                 </div>
             </div>
 
             <div class="mt-3 space-y-1.5">
-                <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("reputation.refreshCost") }}</div>
+                <div class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("reputation.refreshCost") }}</div>
                 <div class="flex flex-wrap gap-1.5">
                     <div
                         v-for="[ name, value ] in refreshCostEntries"
@@ -219,17 +219,17 @@ const totalLevelExp = computed(() => {
             <div class="mt-2 space-y-2">
                 <div v-for="level in levelDetails" :key="level.lv" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary"
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary"
                             >{{ t("reputation.level") }} {{ level.lv }}</span
                         >
-                        <span class="text-[0.6875em] tabular-nums text-base-content/50"
+                        <span class="text-[0.6875rem] tabular-nums text-base-content/50"
                             >{{ t("reputation.accumulatedExp") }}: {{ level.totalExp }}</span
                         >
                     </div>
                     <div class="mt-1 text-xs text-base-content/70">{{ t("reputation.levelUpExp") }}: {{ level.exp }}</div>
 
                     <div class="mt-2">
-                        <div class="mb-1 flex items-center gap-1.5 text-[0.6875em] tracking-wide text-base-content/55">
+                        <div class="mb-1 flex items-center gap-1.5 text-[0.6875rem] tracking-wide text-base-content/55">
                             {{ t("reputation.levelReward") }}
                             <CopyID :id="level.reward" />
                         </div>
@@ -263,9 +263,9 @@ const totalLevelExp = computed(() => {
                                 <CopyID :id="entrust.id" />
                             </div>
                         </div>
-                        <div class="shrink-0 text-right text-[0.6875em]">
+                        <div class="shrink-0 text-right text-[0.6875rem]">
                             <div
-                                class="inline-block rounded-xs bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875em] font-semibold text-primary"
+                                class="inline-block rounded-xs bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875rem] font-semibold text-primary"
                             >
                                 EXP +{{ entrust.exp }}
                             </div>

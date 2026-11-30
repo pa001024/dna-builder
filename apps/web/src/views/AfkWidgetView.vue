@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
         <!-- 掉落悬停提示：不拦截鼠标，小窗按钮不受影响 -->
         <div
             v-if="hovered"
-            class="pointer-events-none absolute z-10 max-w-[95%] -translate-x-1/2 -translate-y-full truncate rounded-xs bg-base-100/95 px-1.5 py-0.5 text-[0.625em] whitespace-nowrap text-base-content shadow-md backdrop-blur-sm"
+            class="pointer-events-none absolute z-10 max-w-[95%] -translate-x-1/2 -translate-y-full truncate rounded-xs bg-base-100/95 px-1.5 py-0.5 text-[0.625rem] whitespace-nowrap text-base-content shadow-md backdrop-blur-sm"
             :style="{ left: `${hovered.x}px`, top: `${hovered.y - 4}px` }"
         >
             {{ t(hovered.name) }}
@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
         <button
             v-if="hovering"
             type="button"
-            class="absolute right-1 bottom-1 rounded-xs bg-base-100/70 px-1.5 py-0.5 text-[0.5625em] text-base-content/60 backdrop-blur-sm hover:text-base-content"
+            class="absolute right-1 bottom-1 rounded-xs bg-base-100/70 px-1.5 py-0.5 text-[0.5625rem] text-base-content/60 backdrop-blur-sm hover:text-base-content"
             :title="t('afk-widget.reset')"
             @click="resetPosition"
         >
@@ -233,13 +233,13 @@ onBeforeUnmount(() => {
             <span
                 v-for="notice in notices"
                 :key="notice.at"
-                class="max-w-[95%] truncate rounded-xs bg-base-100/90 px-2 py-0.5 text-[0.625em] text-base-content shadow-sm backdrop-blur-sm"
+                class="max-w-[95%] truncate rounded-xs bg-base-100/90 px-2 py-0.5 text-[0.625rem] text-base-content shadow-sm backdrop-blur-sm"
             >
                 {{ notice.text }}
             </span>
         </div>
 
-        <span v-if="error && hasGameDir" class="absolute left-1 bottom-1 max-w-2/3 text-[0.5625em] text-warning">
+        <span v-if="error && hasGameDir" class="absolute left-1 bottom-1 max-w-2/3 text-[0.5625rem] text-warning">
             {{ t("afk-ledger.hero_res_missing") }}
             <a
                 :href="env.afkResPackUrl"
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
                 {{ t("afk-ledger.hero_res_download") }}
             </a>
         </span>
-        <span v-else-if="error" class="absolute left-1 bottom-1 max-w-2/3 truncate text-[0.5625em] text-warning">
+        <span v-else-if="error" class="absolute left-1 bottom-1 max-w-2/3 truncate text-[0.5625rem] text-warning">
             {{ t("afk-ledger.hero_missing") }}
         </span>
     </div>

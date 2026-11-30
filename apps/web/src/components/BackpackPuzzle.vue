@@ -1837,7 +1837,7 @@ function getItemRotation(item: BackpackPuzzleItem, rotationIndex: number): numbe
         <div class="grid gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
             <div>
                 <div class="mb-2 flex items-center justify-between gap-2">
-                    <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("backpack-puzzle.drag_item_hint") }}</span>
+                    <span class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("backpack-puzzle.drag_item_hint") }}</span>
                     <div class="flex items-center gap-2">
                         <button
                             type="button"
@@ -1910,7 +1910,7 @@ function getItemRotation(item: BackpackPuzzleItem, rotationIndex: number): numbe
                                 >
                                     <div
                                         v-if="isStackCountAnchorCell(placement, cell) && getPlacementBadgeText(placement)"
-                                        class="z-30 absolute bottom-2 right-2 translate-x-1/4 translate-y-1/4 rounded-xs bg-neutral px-1 text-[0.625em] leading-4 text-neutral-content shadow"
+                                        class="z-30 absolute bottom-2 right-2 translate-x-1/4 translate-y-1/4 rounded-xs bg-neutral px-1 text-[0.625rem] leading-4 text-neutral-content shadow"
                                     >
                                         {{ getPlacementBadgeText(placement) }}
                                     </div>
@@ -1932,14 +1932,14 @@ function getItemRotation(item: BackpackPuzzleItem, rotationIndex: number): numbe
                             >
                                 <button
                                     type="button"
-                                    class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 bg-base-100/85 text-[0.6875em] text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
+                                    class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 bg-base-100/85 text-[0.6875rem] text-base-content/70 transition-colors duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.97]"
                                     @click.stop="rotatePlacedItem(placement)"
                                 >
                                     ↻
                                 </button>
                                 <button
                                     type="button"
-                                    class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 bg-base-100/85 text-[0.6875em] text-base-content/70 transition-colors duration-150 hover:border-error hover:bg-error/10 hover:text-error active:scale-[0.97]"
+                                    class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-xs border border-base-content/20 bg-base-100/85 text-[0.6875rem] text-base-content/70 transition-colors duration-150 hover:border-error hover:bg-error/10 hover:text-error active:scale-[0.97]"
                                     @click.stop="removePlacement(placement)"
                                 >
                                     ×
@@ -1955,25 +1955,25 @@ function getItemRotation(item: BackpackPuzzleItem, rotationIndex: number): numbe
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-[0.6875em] tracking-wide text-base-content/55">当前分数</span>
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ bestSolution.score }}</span>
+                        <span class="text-[0.6875rem] tracking-wide text-base-content/55">当前分数</span>
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ bestSolution.score }}</span>
                     </div>
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-[0.6875em] tracking-wide text-base-content/55">ID</span>
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{ selectedLevel.id }}</span>
+                        <span class="text-[0.6875rem] tracking-wide text-base-content/55">ID</span>
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{ selectedLevel.id }}</span>
                     </div>
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-[0.6875em] tracking-wide text-base-content/55">已放置</span>
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ bestSolution.placements.length }}</span>
+                        <span class="text-[0.6875rem] tracking-wide text-base-content/55">已放置</span>
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ bestSolution.placements.length }}</span>
                     </div>
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
-                        <span class="text-[0.6875em] tracking-wide text-base-content/55">求解状态</span>
+                        <span class="text-[0.6875rem] tracking-wide text-base-content/55">求解状态</span>
                         <span class="text-sm font-semibold text-primary">{{
                             isSolving ? "计算中" : needsSolve ? "待求解" : "已完成"
                         }}</span>
@@ -1981,15 +1981,15 @@ function getItemRotation(item: BackpackPuzzleItem, rotationIndex: number): numbe
                 </div>
 
                 <div class="space-y-2">
-                    <div class="text-[0.6875em] tracking-wide text-base-content/55">奖励分数</div>
+                    <div class="text-[0.6875rem] tracking-wide text-base-content/55">奖励分数</div>
                     <div
                         v-for="row in rewardRows"
                         :key="row.rewardId"
                         class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                     >
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[0.6875em] tracking-wide text-base-content/55">目标</span>
-                            <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ row.score }}</span>
+                            <span class="text-[0.6875rem] tracking-wide text-base-content/55">目标</span>
+                            <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ row.score }}</span>
                         </div>
                         <CopyID :id="row.rewardId" />
                         <RewardItem :reward="row.reward" />
@@ -1999,7 +1999,7 @@ function getItemRotation(item: BackpackPuzzleItem, rotationIndex: number): numbe
         </div>
 
         <div class="mt-3 space-y-2">
-            <div class="text-[0.6875em] tracking-wide text-base-content/55">道具列表</div>
+            <div class="text-[0.6875rem] tracking-wide text-base-content/55">道具列表</div>
             <div v-if="itemUsageState.length" class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 <div v-for="entry in itemUsageState" :key="entry.key">
                     <div
@@ -2013,7 +2013,7 @@ function getItemRotation(item: BackpackPuzzleItem, rotationIndex: number): numbe
                         <div class="flex items-start justify-start gap-2">
                             <div class="text-sm font-medium">{{ entry.item.name }}</div>
                             <CopyID :id="entry.item.id" />
-                            <span class="font-mono text-[0.6875em] tabular-nums text-base-content/45">x{{ entry.quantity }}</span>
+                            <span class="font-mono text-[0.6875rem] tabular-nums text-base-content/45">x{{ entry.quantity }}</span>
                             <div class="flex-1"></div>
                             <button
                                 type="button"
@@ -2022,16 +2022,16 @@ function getItemRotation(item: BackpackPuzzleItem, rotationIndex: number): numbe
                             >
                                 {{ getRotationLabel(getDraftRotationIndex(entry.itemIndexes[0])) }}
                             </button>
-                            <span class="shrink-0 text-[0.6875em] text-base-content/55">分数</span>
-                            <span class="font-orbitron shrink-0 text-[0.8125em] font-semibold text-primary">{{ entry.item.basicPoint }}</span>
+                            <span class="shrink-0 text-[0.6875rem] text-base-content/55">分数</span>
+                            <span class="font-orbitron shrink-0 text-[0.8125rem] font-semibold text-primary">{{ entry.item.basicPoint }}</span>
                         </div>
                         <div class="mt-1 flex items-center gap-2">
-                            <span class="font-mono text-[0.6875em] tabular-nums text-base-content/50">
+                            <span class="font-mono text-[0.6875rem] tabular-nums text-base-content/50">
                                 {{ entry.displayUsedCount }}/{{ entry.quantity }}
                             </span>
                             <span
                                 v-if="entry.item.type === 'Ammo'"
-                                class="font-mono text-[0.6875em] tabular-nums"
+                                class="font-mono text-[0.6875rem] tabular-nums"
                                 :class="entry.remainingRounds < entry.totalRounds ? 'text-warning' : 'text-base-content/50'"
                             >
                                 {{ entry.remainingRounds }}/{{ entry.totalRounds }}

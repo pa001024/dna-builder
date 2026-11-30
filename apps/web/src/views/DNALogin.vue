@@ -284,7 +284,7 @@ interface Captcha4Instance {
                         />
                     </div>
                     <div class="min-w-0">
-                        <p class="mb-1 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                        <p class="mb-1 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                             <span class="h-px w-6 bg-primary" aria-hidden="true" />
                             Account Login
                         </p>
@@ -297,7 +297,7 @@ interface Captcha4Instance {
             <div class="flex-1 space-y-4 overflow-y-auto p-5">
                 <!-- 服务器选择 -->
                 <div>
-                    <label for="server" class="mb-1.5 block text-[0.6875em] tracking-wide text-base-content/55">{{
+                    <label for="server" class="mb-1.5 block text-[0.6875rem] tracking-wide text-base-content/55">{{
                         t("dna-login.server")
                     }}</label>
                     <Select
@@ -312,7 +312,7 @@ interface Captcha4Instance {
 
                 <!-- 邮箱输入 -->
                 <div v-if="server !== 'cn'">
-                    <label for="email" class="mb-1.5 block text-[0.6875em] tracking-wide text-base-content/55">{{
+                    <label for="email" class="mb-1.5 block text-[0.6875rem] tracking-wide text-base-content/55">{{
                         t("dna-login.email")
                     }}</label>
                     <input
@@ -328,7 +328,7 @@ interface Captcha4Instance {
 
                 <!-- 手机号输入 -->
                 <div v-if="server === 'cn'">
-                    <label for="phone" class="mb-1.5 block text-[0.6875em] tracking-wide text-base-content/55">{{
+                    <label for="phone" class="mb-1.5 block text-[0.6875rem] tracking-wide text-base-content/55">{{
                         t("dna-login.phone")
                     }}</label>
                     <input
@@ -345,7 +345,7 @@ interface Captcha4Instance {
 
                 <!-- 验证码输入和获取按钮 -->
                 <div>
-                    <label for="code" class="mb-1.5 block text-[0.6875em] tracking-wide text-base-content/55">{{ t("dna-login.code") }}</label>
+                    <label for="code" class="mb-1.5 block text-[0.6875rem] tracking-wide text-base-content/55">{{ t("dna-login.code") }}</label>
                     <div class="flex gap-2">
                         <input
                             id="code"

@@ -199,9 +199,9 @@ function resetFilters() {
     <div class="flex h-full flex-col">
         <!-- 顶部标题行：kicker + 标题 + 入口按钮 -->
         <div class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-base-content/15 px-4 py-3">
-            <p class="font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">Bug Library</p>
+            <p class="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">Bug Library</p>
             <h1 class="text-lg font-semibold text-base-content">{{ t("bug-list.title") }}</h1>
-            <span class="text-[0.6875em] text-base-content/45">{{ t("bug-list.public_hint") }}</span>
+            <span class="text-[0.6875rem] text-base-content/45">{{ t("bug-list.public_hint") }}</span>
             <div class="ml-auto flex items-center gap-2">
                 <RouterLink to="/bugs/mine" class="btn btn-xs">
                     <Icon icon="ri:user-line" class="h-3.5 w-3.5" />
@@ -238,7 +238,7 @@ function resetFilters() {
                         </div>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-list.col.category") }}</p>
+                            <p class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("bug-list.col.category") }}</p>
                             <div class="space-y-0.5">
                                 <button
                                     v-for="option in categoryOptions"
@@ -254,7 +254,7 @@ function resetFilters() {
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-list.col.status") }}</p>
+                            <p class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("bug-list.col.status") }}</p>
                             <div class="space-y-0.5">
                                 <button
                                     v-for="option in statusOptions"
@@ -270,7 +270,7 @@ function resetFilters() {
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-list.col.severity") }}</p>
+                            <p class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("bug-list.col.severity") }}</p>
                             <div class="space-y-0.5">
                                 <button
                                     v-for="option in severityOptions"
@@ -286,7 +286,7 @@ function resetFilters() {
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug-list.col.fix_stage") }}</p>
+                            <p class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("bug-list.col.fix_stage") }}</p>
                             <div class="space-y-0.5">
                                 <button
                                     v-for="option in fixStageOptions"
@@ -302,10 +302,10 @@ function resetFilters() {
                         </section>
 
                         <section>
-                            <p class="mb-1.5 text-[0.6875em] tracking-wide text-base-content/55">{{ t("bug.environment") }}</p>
+                            <p class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("bug.environment") }}</p>
                             <div class="space-y-2">
                                 <div>
-                                    <span class="text-[10.5px] text-base-content/40">{{ t("bug.filter.platform") }}</span>
+                                    <span class="text-[0.65625rem] text-base-content/40">{{ t("bug.filter.platform") }}</span>
                                     <Select
                                         v-model="platformModel"
                                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs outline-none focus:border-primary"
@@ -321,7 +321,7 @@ function resetFilters() {
                                     </Select>
                                 </div>
                                 <div>
-                                    <span class="text-[10.5px] text-base-content/40">{{ t("bug.filter.region") }}</span>
+                                    <span class="text-[0.65625rem] text-base-content/40">{{ t("bug.filter.region") }}</span>
                                     <Select
                                         v-model="regionModel"
                                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs outline-none focus:border-primary"
@@ -337,7 +337,7 @@ function resetFilters() {
                                     </Select>
                                 </div>
                                 <div>
-                                    <span class="text-[10.5px] text-base-content/40">{{ t("bug.filter.game_version") }}</span>
+                                    <span class="text-[0.65625rem] text-base-content/40">{{ t("bug.filter.game_version") }}</span>
                                     <input
                                         v-model="gameVersion"
                                         type="text"
@@ -376,7 +376,7 @@ function resetFilters() {
                         >
                             {{ t(`bug.sort.${key}`) }}
                         </button>
-                        <span v-if="!loading" class="ml-auto text-[0.6875em] text-base-content/45">
+                        <span v-if="!loading" class="ml-auto text-[0.6875rem] text-base-content/45">
                             {{ t("bug-list.total_count", { count: total }) }}
                         </span>
                     </div>
@@ -392,7 +392,7 @@ function resetFilters() {
                             class="flex h-40 flex-col items-center justify-center gap-2 text-base-content/45"
                         >
                             <Icon icon="ri:bug-line" class="h-7 w-7 opacity-40" />
-                            <p class="text-[12.5px]">{{ errorMessage || t("bug.no_bugs") }}</p>
+                            <p class="text-[0.78125rem]">{{ errorMessage || t("bug.no_bugs") }}</p>
                             <RouterLink v-if="!errorMessage" to="/bugs/new" class="btn btn-xs btn-primary">
                                 {{ t("bug.submit") }}
                             </RouterLink>
@@ -413,11 +413,11 @@ function resetFilters() {
                                             >
                                                 {{ bug.title }}
                                             </h3>
-                                            <span class="shrink-0 font-orbitron text-[10.5px] text-base-content/35">
+                                            <span class="shrink-0 font-orbitron text-[0.65625rem] text-base-content/35">
                                                 {{ bug.displayKey }}
                                             </span>
                                         </div>
-                                        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em]">
+                                        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem]">
                                             <span class="badge badge-sm" :class="severityBadgeClass(bug.severity)">
                                                 {{ t(severityLabelKey(bug.severity)) }}
                                             </span>
@@ -432,18 +432,18 @@ function resetFilters() {
                                             <span v-if="bug.environment?.region" class="text-base-content/40">
                                                 · {{ envText(bug.environment.region) }}
                                             </span>
-                                            <span v-if="bug.environment?.gameVersion" class="font-mono text-[0.625em] text-base-content/40">
+                                            <span v-if="bug.environment?.gameVersion" class="font-mono text-[0.625rem] text-base-content/40">
                                                 v{{ bug.environment.gameVersion }}
                                             </span>
                                             <span
                                                 v-if="bug.severitySource === 'ai' || bug.severitySource === 'provisional'"
-                                                class="text-[0.625em] text-base-content/35"
+                                                class="text-[0.625rem] text-base-content/35"
                                             >
                                                 {{ t("bug.severity_suggested") }}
                                             </span>
                                         </div>
                                     </div>
-                                    <div class="hidden shrink-0 flex-col items-end gap-1 text-[10.5px] text-base-content/40 sm:flex">
+                                    <div class="hidden shrink-0 flex-col items-end gap-1 text-[0.65625rem] text-base-content/40 sm:flex">
                                         <span class="inline-flex items-center gap-1 text-base-content/70">
                                             <Icon icon="ri:arrow-up-line" class="h-3 w-3" />
                                             <b class="font-orbitron text-xs">{{ bug.votes }}</b>
@@ -460,7 +460,7 @@ function resetFilters() {
                                             :href="bug.githubIssue.htmlUrl"
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            class="link link-hover inline-flex items-center gap-1 text-[10.5px] text-base-content/55"
+                                            class="link link-hover inline-flex items-center gap-1 text-[0.65625rem] text-base-content/55"
                                             @click.stop
                                         >
                                             <Icon icon="ri:git-pull-request-line" class="h-3 w-3" />

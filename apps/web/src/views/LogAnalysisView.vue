@@ -167,7 +167,7 @@ onMounted(async () => {
                 </button>
                 <span class="h-3 w-px bg-base-content/15" aria-hidden="true" />
                 <span
-                    class="border px-2 py-0.5 font-mono text-[0.625em] font-semibold tracking-[0.2em]"
+                    class="border px-2 py-0.5 font-mono text-[0.625rem] font-semibold tracking-[0.2em]"
                     :class="
                         store.running
                             ? 'border-success/50 bg-success/10 text-success'
@@ -178,7 +178,7 @@ onMounted(async () => {
                 </span>
                 <span
                     v-if="status"
-                    class="hidden shrink-0 items-center gap-1 font-mono text-[0.625em] tabular-nums text-base-content/45 md:inline-flex"
+                    class="hidden shrink-0 items-center gap-1 font-mono text-[0.625rem] tabular-nums text-base-content/45 md:inline-flex"
                     :title="`${t('log-analysis.lines_read')} / ${t('log-analysis.events_title')}`"
                 >
                     <Icon icon="ri:file-list-line" class="size-3" />
@@ -190,7 +190,7 @@ onMounted(async () => {
 
                 <!-- 对局切换放在工具栏中间，只留最近三场，其余收进「更多」 -->
                 <div class="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
-                    <span v-if="hasSessions" class="shrink-0 text-[0.6875em] tracking-wide text-base-content/50">
+                    <span v-if="hasSessions" class="shrink-0 text-[0.6875rem] tracking-wide text-base-content/50">
                         {{ t("log-analysis.sessions") }}
                     </span>
                     <button
@@ -202,7 +202,7 @@ onMounted(async () => {
                         @click="selectSession(option.index)"
                     >
                         <span class="max-w-40 truncate font-semibold">{{ option.place }}</span>
-                        <span class="text-[0.625em] tabular-nums opacity-60">{{ option.relative }}</span>
+                        <span class="text-[0.625rem] tabular-nums opacity-60">{{ option.relative }}</span>
                     </button>
                     <Popover
                         v-if="hasMoreSessions"
@@ -237,7 +237,7 @@ onMounted(async () => {
                                         @click="selectFromMore(option.index)"
                                     >
                                         <span class="min-w-0 flex-1 truncate text-xs">{{ option.label }}</span>
-                                        <span class="shrink-0 font-mono text-[0.625em] tabular-nums text-base-content/45">
+                                        <span class="shrink-0 font-mono text-[0.625rem] tabular-nums text-base-content/45">
                                             {{ formatDateTime(option.time) }}
                                         </span>
                                     </button>
@@ -262,7 +262,7 @@ onMounted(async () => {
                                     >
                                         <Icon icon="ri:arrow-left-s-line" class="size-4" />
                                     </button>
-                                    <span class="font-mono text-[0.625em] tabular-nums text-base-content/45">
+                                    <span class="font-mono text-[0.625rem] tabular-nums text-base-content/45">
                                         {{ t("log-analysis.session_page", { page: sessionPage, pages: sessionPageCount }) }}
                                     </span>
                                     <button
@@ -304,7 +304,7 @@ onMounted(async () => {
                     <template #content>
                         <div class="flex flex-col gap-2">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                <span class="text-[0.6875em] tracking-wide text-base-content/50">{{ t("log-analysis.log_path") }}</span>
+                                <span class="text-[0.6875rem] tracking-wide text-base-content/50">{{ t("log-analysis.log_path") }}</span>
                                 <span class="min-w-0 flex-1 truncate text-xs text-base-content/75" :title="pathText">{{ pathText }}</span>
                             </div>
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-base-content/10 pt-2">
@@ -329,16 +329,16 @@ onMounted(async () => {
                             </div>
                             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-base-content/10 pt-2">
                                 <span class="inline-flex items-center gap-1.5">
-                                    <span class="text-[0.6875em] text-base-content/50">{{ t("log-analysis.lines_read") }}</span>
-                                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ status ? fmtInt(status.linesRead) : "—" }}</span>
+                                    <span class="text-[0.6875rem] text-base-content/50">{{ t("log-analysis.lines_read") }}</span>
+                                    <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ status ? fmtInt(status.linesRead) : "—" }}</span>
                                 </span>
                                 <span class="inline-flex items-center gap-1.5">
-                                    <span class="text-[0.6875em] text-base-content/50">{{ t("log-analysis.bytes_read") }}</span>
-                                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ status ? fmtBytes(status.bytesRead) : "—" }}</span>
+                                    <span class="text-[0.6875rem] text-base-content/50">{{ t("log-analysis.bytes_read") }}</span>
+                                    <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ status ? fmtBytes(status.bytesRead) : "—" }}</span>
                                 </span>
                                 <span class="inline-flex items-center gap-1.5">
-                                    <span class="text-[0.6875em] text-base-content/50">{{ t("log-analysis.file_size") }}</span>
-                                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ status ? fmtBytes(status.fileSize) : "—" }}</span>
+                                    <span class="text-[0.6875rem] text-base-content/50">{{ t("log-analysis.file_size") }}</span>
+                                    <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ status ? fmtBytes(status.fileSize) : "—" }}</span>
                                 </span>
                             </div>
                         </div>

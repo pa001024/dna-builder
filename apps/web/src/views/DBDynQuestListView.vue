@@ -801,12 +801,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                                                         </div>
                                                         <!-- 元信息行：类型 / 印象 / 冷却 / 人数 / 权重 -->
                                                         <div
-                                                            class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
+                                                            class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55"
                                                         >
                                                             <span>{{ gt(getDynQuestTypeLabel(questResult.quest.type)) }}</span>
                                                             <span
                                                                 v-if="hasDynQuestImprIncrease(questResult.quest.id)"
-                                                                class="rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625em] leading-4 tracking-wide text-success"
+                                                                class="rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625rem] leading-4 tracking-wide text-success"
                                                             >
                                                                 {{ t("common.impression_increase") }}
                                                             </span>
@@ -835,12 +835,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                                                     <span
                                                         v-for="level in questResult.levelGroups"
                                                         :key="`${questResult.quest.id}-${level.key}`"
-                                                        class="rounded-xs border border-base-content/15 px-1.5 py-0.5 font-mono text-[0.6875em] text-base-content/55 tabular-nums"
+                                                        class="rounded-xs border border-base-content/15 px-1.5 py-0.5 font-mono text-[0.6875rem] text-base-content/55 tabular-nums"
                                                     >
                                                         {{ level.label }}
                                                     </span>
                                                     <span
-                                                        class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875em] text-primary"
+                                                        class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875rem] text-primary"
                                                     >
                                                         {{ t(getRegionName(questResult.quest.regionId)) }}·
                                                         <span>{{ t(getSubRegionName(questResult.quest.subRegionId)) }}</span>
@@ -882,7 +882,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             共
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredQuests.length }}</b>
                             个委托

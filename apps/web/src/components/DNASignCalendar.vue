@@ -189,11 +189,11 @@ const isSignFinished = computed(() => {
                 <div v-if="calendarData?.period" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <div class="flex items-center gap-2 text-xs text-base-content/55">
                         <span>{{ t("dna-sign-calendar.period") }}</span>
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ calendarData.period.name }}</span>
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ calendarData.period.name }}</span>
                     </div>
                     <div class="flex items-center gap-2 text-xs text-base-content/55">
                         <span>{{ t("dna-sign-calendar.signed_in") }}</span>
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ signedDaysCount }} 天</span>
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ signedDaysCount }} 天</span>
                     </div>
                     <div class="flex items-center gap-3">
                         <!-- 自动签到开关 -->
@@ -220,7 +220,7 @@ const isSignFinished = computed(() => {
                         </button>
                         <span
                             v-else-if="calendarData.todaySignin"
-                            class="rounded-xs border border-primary/40 bg-primary/10 px-2 py-1 text-[0.6875em] font-medium text-primary"
+                            class="rounded-xs border border-primary/40 bg-primary/10 px-2 py-1 text-[0.6875rem] font-medium text-primary"
                             >{{
                                 t("dna-sign-calendar.signed_in_today")
                             }}</span
@@ -272,7 +272,7 @@ const isSignFinished = computed(() => {
                             </div>
                             <div class="flex flex-col items-center gap-0.5">
                                 <img v-if="dayInfo.iconUrl" :src="dayInfo.iconUrl" :alt="dayInfo.awardName" class="size-8 object-contain" />
-                                <div class="text-[0.625em] tabular-nums">
+                                <div class="text-[0.625rem] tabular-nums">
                                     {{ dayInfo.awardNum }}
                                 </div>
                             </div>
@@ -297,7 +297,7 @@ const isSignFinished = computed(() => {
                             </div>
                             <div class="shrink-0 text-xs text-base-content/55">
                                 <span>{{ t("dna-sign-calendar.progress") }}</span>
-                                <span class="font-orbitron text-[0.8125em] font-semibold text-primary"
+                                <span class="font-orbitron text-[0.8125rem] font-semibold text-primary"
                                     >{{ task.completeTimes }}/{{ task.times }}</span
                                 >
                             </div>
@@ -311,7 +311,7 @@ const isSignFinished = computed(() => {
                                 <span class="tabular-nums">金币: +{{ task.gainGold }}</span>
                             </div>
                             <span
-                                class="shrink-0 rounded-xs border px-2 py-0.5 text-[0.6875em] font-medium"
+                                class="shrink-0 rounded-xs border px-2 py-0.5 text-[0.6875rem] font-medium"
                                 :class="
                                     task.completeTimes >= task.times
                                         ? 'border-success/40 bg-success/10 text-success'

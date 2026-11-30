@@ -49,7 +49,7 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
 
 <template>
     <!-- 外层容器不画背景也不画边框:整条只有每个条目的胶囊自己有底,胶囊之间直接透出窗口后面的画面 -->
-    <div class="flex w-fit items-center gap-1.5 text-[0.6875em] leading-none text-base-content" :style="{ opacity, zoom: scale }">
+    <div class="flex w-fit items-center gap-1.5 text-[0.6875rem] leading-none text-base-content" :style="{ opacity, zoom: scale }">
         <template v-for="item in items" :key="item.id">
             <!-- 时钟 -->
             <span

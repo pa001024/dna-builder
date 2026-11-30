@@ -390,28 +390,28 @@ watch(
         :data-enchant-random-mode="randomMode ? '1' : '0'"
     >
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span class="text-[0.6875em] font-medium text-base-content/75">{{ t("transcend-build.craft_tab_enchant") }}</span>
-            <span class="text-[0.625em] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_enchant_desc") }}</span>
-            <span class="text-[0.625em] text-base-content/40" data-enchant-count>
+            <span class="text-[0.6875rem] font-medium text-base-content/75">{{ t("transcend-build.craft_tab_enchant") }}</span>
+            <span class="text-[0.625rem] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_enchant_desc") }}</span>
+            <span class="text-[0.625rem] text-base-content/40" data-enchant-count>
                 {{ t("transcend-build.craft_enchant_count", { count: state.enchantCount }) }}
             </span>
-            <span v-if="condition" class="text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_condition") }} · {{ condition }}</span>
-            <span v-if="!availability.available" class="ml-auto text-[0.625em] text-warning/80" data-craft-gate="4">{{ gate }}</span>
+            <span v-if="condition" class="text-[0.625rem] text-base-content/40">{{ t("transcend-build.craft_condition") }} · {{ condition }}</span>
+            <span v-if="!availability.available" class="ml-auto text-[0.625rem] text-warning/80" data-craft-gate="4">{{ gate }}</span>
         </div>
 
         <div class="space-y-2 rounded-xs border border-base-content/12 bg-base-100/50 p-2" data-create-craft="4">
             <div v-if="enchantLine" class="space-y-1" data-craft-enchant-current>
-                <span class="block text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_enchant_current") }}</span>
+                <span class="block text-[0.625rem] text-base-content/40">{{ t("transcend-build.craft_enchant_current") }}</span>
                 <TranscendGearAffixRow :line="enchantLine" :slot-id="slotId" :char-id="charId" :show-roll="false" />
-                <span class="block text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_enchant_replace_desc") }}</span>
+                <span class="block text-[0.625rem] text-base-content/40">{{ t("transcend-build.craft_enchant_replace_desc") }}</span>
             </div>
 
             <template v-if="phase === 'idle'">
                 <div class="flex flex-wrap items-center gap-1.5" data-enchant-mode>
-                    <span class="text-[0.625em] text-base-content/40">{{ t("transcend-build.craft_enchant_select_affix") }}</span>
+                    <span class="text-[0.625rem] text-base-content/40">{{ t("transcend-build.craft_enchant_select_affix") }}</span>
                     <button
                         type="button"
-                        class="flex h-6 items-center gap-1 rounded-xs border px-1.5 text-[0.625em] transition-colors duration-150"
+                        class="flex h-6 items-center gap-1 rounded-xs border px-1.5 text-[0.625rem] transition-colors duration-150"
                         :class="randomMode ? 'border-primary/70 bg-primary/10 text-primary' : 'border-base-content/20 text-base-content/60 hover:border-primary/50'"
                         :title="t('transcend-build.craft_enchant_random_hint')"
                         data-enchant-random
@@ -421,7 +421,7 @@ watch(
                         <Icon icon="ri:exchange-line" class="size-3" />
                         {{ t("transcend-build.craft_random") }}
                     </button>
-                    <span class="text-[0.625em] text-base-content/35" data-enchant-mode-hint>{{ enchantModeHint }}</span>
+                    <span class="text-[0.625rem] text-base-content/35" data-enchant-mode-hint>{{ enchantModeHint }}</span>
                 </div>
 
                 <template v-if="flow.stage === 'first'">
@@ -436,11 +436,11 @@ watch(
                             :data-enchant-target-index="option.index"
                             @click="selectTarget(option.index)"
                         >
-                            <span class="block truncate text-[0.625em] text-base-content/70">{{ affixName(option.line.affix) }}</span>
-                            <span class="block font-orbitron text-[0.625em] text-primary">{{ option.line.valueText }}</span>
+                            <span class="block truncate text-[0.625rem] text-base-content/70">{{ affixName(option.line.affix) }}</span>
+                            <span class="block font-orbitron text-[0.625rem] text-primary">{{ option.line.valueText }}</span>
                         </button>
                     </div>
-                    <p v-else class="text-[0.625em] text-warning/80" data-craft-gate="4">{{ t("transcend-build.craft_gate_no_enchant_target") }}</p>
+                    <p v-else class="text-[0.625rem] text-warning/80" data-craft-gate="4">{{ t("transcend-build.craft_gate_no_enchant_target") }}</p>
                 </template>
             </template>
 
@@ -463,10 +463,10 @@ watch(
                 <TranscendCraftCost :craft-id="4" :state="state" class="ml-auto" />
             </div>
 
-            <p v-if="noCandidates" class="text-[0.625em] text-warning/80" data-enchant-no-candidates>{{ t("transcend-build.craft_no_candidates") }}</p>
+            <p v-if="noCandidates" class="text-[0.625rem] text-warning/80" data-enchant-no-candidates>{{ t("transcend-build.craft_no_candidates") }}</p>
 
             <div v-if="phase === 'confirm'" class="space-y-1.5 border-t border-base-content/10 pt-2" data-enchant-first-confirm>
-                <p class="text-[0.625em] leading-relaxed text-warning/85">{{ t("transcend-build.craft_enchant_first_confirm") }}</p>
+                <p class="text-[0.625rem] leading-relaxed text-warning/85">{{ t("transcend-build.craft_enchant_first_confirm") }}</p>
                 <div class="flex flex-wrap gap-1.5">
                     <button type="button" class="btn btn-xs btn-primary" data-enchant-first-confirm-yes @click="confirmFirstEnchant">
                         {{ t("transcend-build.craft_enchant_confirm") }}
@@ -478,9 +478,9 @@ watch(
             </div>
 
             <div v-if="phase === 'candidates'" class="space-y-1.5 border-t border-base-content/10 pt-2" data-enchant-candidates>
-                <span class="block text-[0.625em] text-base-content/45">{{ t("transcend-build.craft_enchant_candidates") }}</span>
+                <span class="block text-[0.625rem] text-base-content/45">{{ t("transcend-build.craft_enchant_candidates") }}</span>
                 <div v-if="flow.stage === 'first' && candidateTargetLine" class="space-y-1" data-enchant-candidate-current>
-                    <span class="block text-[0.625em] text-base-content/40">{{ t("transcend-build.gear_current_affixes") }}</span>
+                    <span class="block text-[0.625rem] text-base-content/40">{{ t("transcend-build.gear_current_affixes") }}</span>
                     <TranscendGearAffixRow :line="candidateTargetLine" :slot-id="slotId" :char-id="charId" :show-roll="false" />
                 </div>
                 <div class="flex flex-wrap gap-1.5">
@@ -495,8 +495,8 @@ watch(
                         :data-selected="selectedIndex === index ? '1' : '0'"
                         @click="selectedIndex = index"
                     >
-                        <span class="block truncate text-[0.625em] text-base-content/70">{{ affixName(candidate.affix) }}</span>
-                        <span class="block font-orbitron text-[0.625em] text-primary">{{ candidateValue(candidate) }}</span>
+                        <span class="block truncate text-[0.625rem] text-base-content/70">{{ affixName(candidate.affix) }}</span>
+                        <span class="block font-orbitron text-[0.625rem] text-primary">{{ candidateValue(candidate) }}</span>
                     </button>
                     <button
                         type="button"
@@ -506,7 +506,7 @@ watch(
                         :data-selected="selectedIndex === candidates.length ? '1' : '0'"
                         @click="selectedIndex = candidates.length"
                     >
-                        <span class="block text-[0.625em] text-base-content/70">{{ t("transcend-build.craft_enchant_no_change") }}</span>
+                        <span class="block text-[0.625rem] text-base-content/70">{{ t("transcend-build.craft_enchant_no_change") }}</span>
                     </button>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
@@ -516,12 +516,12 @@ watch(
             </div>
 
             <div v-if="flow.stage === 'replace'" class="flex flex-wrap items-center gap-2 border-t border-base-content/10 pt-2" data-enchant-reset-block>
-                <span class="border border-warning/40 px-1 py-px text-[0.5625em] leading-none text-warning/80">{{ t("transcend-build.craft_simulator_only") }}</span>
+                <span class="border border-warning/40 px-1 py-px text-[0.5625rem] leading-none text-warning/80">{{ t("transcend-build.craft_simulator_only") }}</span>
                 <button type="button" class="btn btn-xs btn-outline" data-enchant-reset @click="resetEnchantNow">
                     <Icon icon="ri:refresh-line" class="size-3.5" />
                     {{ t("transcend-build.craft_enchant_reset") }}
                 </button>
-                <span class="text-[0.625em] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_enchant_reset_note") }}</span>
+                <span class="text-[0.625rem] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_enchant_reset_note") }}</span>
             </div>
         </div>
 
@@ -530,7 +530,7 @@ watch(
                 <div class="modal-box relative max-w-96 space-y-2">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-xs font-semibold text-base-content/85">{{ t("transcend-build.craft_enchant_custom") }}</span>
-                        <span class="text-[0.625em] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_enchant_custom_desc") }}</span>
+                        <span class="text-[0.625rem] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_enchant_custom_desc") }}</span>
                         <button type="button" class="btn btn-ghost btn-xs btn-square ml-auto" data-enchant-custom-close @click="closeCustom">
                             <Icon bold icon="codicon:chrome-close" />
                         </button>
@@ -545,7 +545,7 @@ watch(
                             data-enchant-custom-select
                             @update:model-value="selectCustomAffix"
                         />
-                        <label v-if="customAffix" class="flex items-center gap-2 text-[0.625em] text-base-content/45">
+                        <label v-if="customAffix" class="flex items-center gap-2 text-[0.625rem] text-base-content/45">
                             <span class="shrink-0">{{ t("transcend-build.gear_roll") }} {{ customRange.min }}–{{ customRange.max }}</span>
                             <input
                                 :value="customRollLevel"
@@ -557,13 +557,13 @@ watch(
                                 data-enchant-custom-roll
                                 @input="adjustCustomRoll(Number(($event.target as HTMLInputElement).value))"
                             />
-                            <b class="w-8 shrink-0 text-right font-orbitron text-[0.6875em] text-primary" data-enchant-custom-level>{{ customRollLevel }}</b>
+                            <b class="w-8 shrink-0 text-right font-orbitron text-[0.6875rem] text-primary" data-enchant-custom-level>{{ customRollLevel }}</b>
                         </label>
-                        <p v-if="customValueText" class="font-orbitron text-[0.6875em] text-primary" data-enchant-custom-value>{{ customValueText }}</p>
+                        <p v-if="customValueText" class="font-orbitron text-[0.6875rem] text-primary" data-enchant-custom-value>{{ customValueText }}</p>
                     </div>
 
                     <div v-if="customConfirming" class="space-y-1.5 border-t border-base-content/10 pt-2" data-enchant-custom-first-confirm>
-                        <p class="text-[0.625em] leading-relaxed text-warning/85">{{ t("transcend-build.craft_enchant_first_confirm") }}</p>
+                        <p class="text-[0.625rem] leading-relaxed text-warning/85">{{ t("transcend-build.craft_enchant_first_confirm") }}</p>
                         <div class="flex flex-wrap justify-end gap-1.5">
                             <button type="button" class="btn btn-xs btn-ghost" @click="customConfirming = false">{{ t("transcend-build.craft_cancel") }}</button>
                             <button type="button" class="btn btn-xs btn-primary" data-enchant-custom-apply @click="applyCustomEnchant">

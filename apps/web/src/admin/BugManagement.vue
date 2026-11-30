@@ -538,7 +538,7 @@ onMounted(() => search())
                     <span :class="ADMIN_NUM_UNIT">本页已关联 Issue</span>
                 </p>
             </div>
-            <div class="ml-auto flex items-center pr-0.5 text-[10.5px] text-base-content/35">
+            <div class="ml-auto flex items-center pr-0.5 text-[0.65625rem] text-base-content/35">
                 {{ loading ? "同步中…" : "已同步" }}
             </div>
         </div>
@@ -572,7 +572,7 @@ onMounted(() => search())
                 </button>
                 <button :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL]" @click="resetFilters">重置</button>
             </div>
-            <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ total }} 条匹配</span>
+            <span class="ml-auto font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">{{ total }} 条匹配</span>
         </div>
 
         <div class="flex flex-wrap items-end gap-x-5 gap-y-3 border-b border-base-content/10 py-2.5">
@@ -629,7 +629,7 @@ onMounted(() => search())
             </div>
         </div>
 
-        <p v-if="queryError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">
+        <p v-if="queryError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[0.71875rem] text-error">
             <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
             <span>{{ queryError }}</span>
         </p>
@@ -709,7 +709,7 @@ onMounted(() => search())
                             <td colspan="10" class="border-b border-base-content/10">
                                 <div :class="ADMIN_EMPTY">
                                     <Icon icon="ri:inbox-line" class="h-6.5 w-6.5 text-base-content/20" />
-                                    <p class="text-[12.5px] text-base-content/55">
+                                    <p class="text-[0.78125rem] text-base-content/55">
                                         {{ queryError ? "查询失败" : "没有符合条件的 BUG" }}
                                     </p>
                                 </div>
@@ -792,7 +792,7 @@ onMounted(() => search())
                             <span :class="ADMIN_LABEL">修复版本</span>
                             <input v-model="editForm.fixedVersion" type="text" placeholder="如 1.4.0" :class="[ADMIN_INPUT, 'mt-1 font-mono']" />
                         </label>
-                        <div class="flex items-end pb-1 text-[0.6875em] text-base-content/45">留空表示清除已记录的修复版本</div>
+                        <div class="flex items-end pb-1 text-[0.6875rem] text-base-content/45">留空表示清除已记录的修复版本</div>
                     </div>
 
                     <label class="block">
@@ -810,7 +810,7 @@ onMounted(() => search())
                         />
                     </label>
 
-                    <p v-if="editError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">
+                    <p v-if="editError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[0.71875rem] text-error">
                         <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
                         <span>{{ editError }}</span>
                     </p>
@@ -845,14 +845,14 @@ onMounted(() => search())
                             >
                                 {{ target.displayKey }}
                             </button>
-                            <span v-if="mergeTargets.length === 0" class="text-[11.5px] text-base-content/45">当前页没有可选目标，请先筛选出目标 BUG</span>
+                            <span v-if="mergeTargets.length === 0" class="text-[0.71875rem] text-base-content/45">当前页没有可选目标，请先筛选出目标 BUG</span>
                         </div>
                     </div>
                     <label class="block">
                         <span :class="ADMIN_LABEL">合并理由 · 必填</span>
                         <textarea v-model="mergeReason" rows="2" :class="[ADMIN_INPUT, 'mt-1 min-h-16 resize-y border border-base-content/15 p-2']" />
                     </label>
-                    <p v-if="mergeError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">
+                    <p v-if="mergeError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[0.71875rem] text-error">
                         <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
                         <span>{{ mergeError }}</span>
                     </p>
@@ -888,7 +888,7 @@ onMounted(() => search())
                         <span :class="ADMIN_LABEL">解除理由 · 必填</span>
                         <textarea v-model="revertReason" rows="2" :class="[ADMIN_INPUT, 'mt-1 min-h-16 resize-y border border-base-content/15 p-2']" />
                     </label>
-                    <p v-if="revertError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">
+                    <p v-if="revertError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[0.71875rem] text-error">
                         <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
                         <span>{{ revertError }}</span>
                     </p>

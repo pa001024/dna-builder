@@ -11,12 +11,12 @@ const tr = useHelpText()
     <div class="help-db-shot">
         <div class="help-db-window">
             <div class="help-db-list">
-                <div class="mb-3 flex items-center gap-2 border border-white/10 bg-white/4 px-2.5 py-2 text-[0.6875em] text-white/45">
+                <div class="mb-3 flex items-center gap-2 border border-white/10 bg-white/4 px-2.5 py-2 text-[0.6875rem] text-white/45">
                     <Icon icon="ri:search-line" class="size-3.5" />
                     <span class="truncate">{{ tr(shot.search ?? "") }}</span>
                 </div>
                 <div class="mb-3 flex flex-wrap gap-1">
-                    <span v-for="(filter, index) in shot.filters ?? []" :key="index" class="help-chip h-5! px-1.5! text-[0.5625em]!" :class="{ 'help-chip--accent': index === 0 }">
+                    <span v-for="(filter, index) in shot.filters ?? []" :key="index" class="help-chip h-5! px-1.5! text-[0.5625rem]!" :class="{ 'help-chip--accent': index === 0 }">
                         {{ tr(filter) }}
                     </span>
                 </div>
@@ -29,7 +29,7 @@ const tr = useHelpText()
                 >
                     <Icon :icon="item.icon ?? 'ri:file-list-line'" class="size-3.5 shrink-0 opacity-70" />
                     <span class="min-w-0 flex-1 truncate">{{ tr(item.title) }}</span>
-                    <span class="shrink-0 text-[0.5625em] text-white/30">{{ tr(item.meta ?? "") }}</span>
+                    <span class="shrink-0 text-[0.5625rem] text-white/30">{{ tr(item.meta ?? "") }}</span>
                 </div>
             </div>
 
@@ -41,14 +41,14 @@ const tr = useHelpText()
                     <div class="min-w-0">
                         <div class="help-kicker">DATABASE ENTRY</div>
                         <div class="mt-1 text-2xl font-bold leading-tight">{{ tr(shot.detail.title) }}</div>
-                        <div class="mt-1 text-[0.6875em] text-white/45">{{ tr(shot.detail.subtitle ?? "") }}</div>
+                        <div class="mt-1 text-[0.6875rem] text-white/45">{{ tr(shot.detail.subtitle ?? "") }}</div>
                     </div>
                     <span class="help-chip help-chip--accent ml-auto h-6!">{{ tr(shot.title) }}</span>
                 </div>
 
                 <div class="mt-5 grid grid-cols-3 gap-2">
                     <div v-for="(stat, index) in shot.detail.stats ?? []" :key="index" class="border border-white/10 bg-white/4 px-3 py-2.5" :style="enterStyle(time, 0.45 + index * 0.07, 0.4, 8)">
-                        <div class="text-[0.5625em] tracking-widest text-white/35">{{ tr(stat.label) }}</div>
+                        <div class="text-[0.5625rem] tracking-widest text-white/35">{{ tr(stat.label) }}</div>
                         <div class="mt-1 font-orbitron text-base text-white/85">{{ stat.value }}</div>
                     </div>
                 </div>

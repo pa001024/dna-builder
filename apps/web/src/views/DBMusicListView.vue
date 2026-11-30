@@ -136,7 +136,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <p
-                                                class="mb-1 flex items-center gap-1.5 font-mono text-[0.625em] uppercase tracking-[0.24em] text-base-content/40"
+                                                class="mb-1 flex items-center gap-1.5 font-mono text-[0.625rem] uppercase tracking-[0.24em] text-base-content/40"
                                             >
                                                 <span class="h-px w-3.5 bg-base-content/25" aria-hidden="true" />
                                                 Album {{ formatSequenceNumber(groupIndex + 1) }}
@@ -155,7 +155,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                             </div>
                                         </div>
                                         <span
-                                            class="shrink-0 font-orbitron text-[0.8125em] font-semibold tabular-nums transition-colors duration-200"
+                                            class="shrink-0 font-orbitron text-[0.8125rem] font-semibold tabular-nums transition-colors duration-200"
                                             :class="isGroupActive(group) ? 'text-primary' : 'text-base-content/40'"
                                         >
                                             {{ formatSequenceNumber(group.music.length) }}
@@ -186,7 +186,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                             <!-- 序号行 + hover 打开箭头 -->
                                             <span class="flex items-center gap-2">
                                                 <span
-                                                    class="font-mono text-[0.625em] tabular-nums tracking-wider transition-colors duration-200"
+                                                    class="font-mono text-[0.625rem] tabular-nums tracking-wider transition-colors duration-200"
                                                     :class="selectedSheetId === sheet.id ? 'text-primary' : 'text-base-content/35'"
                                                 >
                                                     {{ trackNumber(sheet) }}
@@ -212,7 +212,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredTrackCount }}</b>
                             {{ t("db-music-list.track_count") }}

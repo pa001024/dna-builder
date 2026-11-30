@@ -167,7 +167,7 @@ function formatBonusValue(value: number): string {
                 aria-hidden="true"
             />
             <div class="relative">
-                <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                     <span class="h-px w-6 bg-primary" aria-hidden="true" />
                     Commander Tag
                 </p>
@@ -201,14 +201,14 @@ function formatBonusValue(value: number): string {
                     class="flex items-start justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                 >
                     <span class="shrink-0 pt-0.5 text-xs text-base-content/60">{{ t(key) }}</span>
-                    <span class="break-all text-right font-orbitron text-[0.8125em] font-semibold text-primary">{{
+                    <span class="break-all text-right font-orbitron text-[0.8125rem] font-semibold text-primary">{{
                         formatVarValue(key, value)
                     }}</span>
                 </div>
             </div>
 
             <div v-if="bonusVars.length > 0" class="mt-3">
-                <div class="mb-2 text-[0.625em] text-base-content/40">
+                <div class="mb-2 text-[0.625rem] text-base-content/40">
                     {{ t("monster-tag-detail.bonus") }}
                 </div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
@@ -218,7 +218,7 @@ function formatBonusValue(value: number): string {
                         class="flex items-start justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                     >
                         <span class="shrink-0 pt-0.5 text-xs text-base-content/60">{{ t(name) }}</span>
-                        <span class="break-all text-right font-orbitron text-[0.8125em] font-semibold text-success">{{
+                        <span class="break-all text-right font-orbitron text-[0.8125rem] font-semibold text-success">{{
                             formatBonusValue(value)
                         }}</span>
                     </div>

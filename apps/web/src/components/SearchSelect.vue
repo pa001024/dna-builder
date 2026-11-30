@@ -128,7 +128,7 @@ function onSearchKeydown(event: KeyboardEvent) {
                     class="inline-block size-2.5 shrink-0 rounded-xs border"
                     :class="selectedOption.dotClass"
                 />
-                <span class="truncate text-[0.6875em]" :class="isSelected ? 'font-semibold text-primary-content' : 'text-base-content/55'">
+                <span class="truncate text-[0.6875rem]" :class="isSelected ? 'font-semibold text-primary-content' : 'text-base-content/55'">
                     {{ displayText }}
                 </span>
                 <Icon v-if="!isSelected" icon="radix-icons:chevron-down" class="size-3 shrink-0 text-base-content/40" />
@@ -160,7 +160,7 @@ function onSearchKeydown(event: KeyboardEvent) {
                         spellcheck="false"
                         autocomplete="off"
                         :placeholder="searchPlaceholder || t('common.search')"
-                        class="w-full rounded-xs border border-base-content/10 bg-base-content/5 py-1 pl-6 pr-2 text-[0.6875em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-xs border border-base-content/10 bg-base-content/5 py-1 pl-6 pr-2 text-[0.6875rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         @input="onSearchInput"
                         @keydown="onSearchKeydown"
                     />
@@ -173,18 +173,18 @@ function onSearchKeydown(event: KeyboardEvent) {
                         type="button"
                         :data-active="index === activeIndex"
                         :data-search-select-value="option.value"
-                        class="flex w-full cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-left text-[0.6875em] transition-colors duration-150 hover:bg-primary/10"
+                        class="flex w-full cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-left text-[0.6875rem] transition-colors duration-150 hover:bg-primary/10"
                         :class="optionClass(option, index)"
                         @click="select(option.value)"
                     >
                         <span v-if="option.swatch" :class="getRaritySwatchClass(option.swatch)" />
                         <span v-else-if="option.dotClass" class="inline-block size-2.5 shrink-0 rounded-xs border" :class="option.dotClass" />
                         <span class="min-w-0 flex-1 truncate">{{ menuLabel(option) }}</span>
-                        <span v-if="option.count !== undefined" class="shrink-0 text-[0.625em] tabular-nums text-base-content/40">{{ option.count }}</span>
+                        <span v-if="option.count !== undefined" class="shrink-0 text-[0.625rem] tabular-nums text-base-content/40">{{ option.count }}</span>
                         <Icon v-if="option.value === modelValue" icon="radix-icons:check" class="size-3.5 shrink-0 text-primary" />
                     </button>
                 </div>
-                <p v-if="!filteredOptions.length" class="px-2 py-4 text-center text-[0.6875em] text-base-content/40">
+                <p v-if="!filteredOptions.length" class="px-2 py-4 text-center text-[0.6875rem] text-base-content/40">
                     {{ t("common.no_match") }}
                 </p>
             </PopoverContent>

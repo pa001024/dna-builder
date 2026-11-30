@@ -248,14 +248,14 @@ const selectedModIndex = computed(() => {
                                         </h3>
                                         <span
                                             v-if="isModConvertible(mod.id)"
-                                            class="shrink-0 rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625em] leading-4 font-medium text-success"
+                                            class="shrink-0 rounded-xs border border-success/40 bg-success/10 px-1 text-[0.625rem] leading-4 font-medium text-success"
                                         >
                                             {{ t('db-mod-list.convertible') }}
                                         </span>
                                         <span class="ml-auto shrink-0"><CopyID :id="mod.id" /></span>
                                     </div>
                                     <!-- 元信息行：类型 / 属性 / 限定 / 版本 / 极性耐受 -->
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <span>{{ t(mod.类型) }}</span>
                                         <span v-if="mod.属性">{{ t(`${mod.属性}属性`) }}</span>
                                         <span v-if="mod.限定">{{ t(formatModLimit(mod.限定)) }}</span>
@@ -269,7 +269,7 @@ const selectedModIndex = computed(() => {
                                         </span>
                                     </div>
                                     <!-- 数值行：基础属性 / 生效属性 / 技能替换数 -->
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875em] text-base-content/55">
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <template
                                             v-for="[key, attr] in Object.entries(new LeveledMod(mod).getProperties()).filter(([_, v]) => v)"
                                             :key="key"
@@ -315,7 +315,7 @@ const selectedModIndex = computed(() => {
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             共
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredMods.length }}</b> 个魔之楔
                         </p>

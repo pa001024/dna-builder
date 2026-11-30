@@ -1276,7 +1276,7 @@ onUnmounted(() => {
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <button
                                     type="button"
-                                    class="cursor-pointer text-[0.6875em] text-base-content/50 transition-colors duration-150 hover:text-primary"
+                                    class="cursor-pointer text-[0.6875rem] text-base-content/50 transition-colors duration-150 hover:text-primary"
                                     @click="resetToCurrentTimePoint"
                                 >
                                     {{ t("common.reset_to_current") }}
@@ -1296,7 +1296,7 @@ onUnmounted(() => {
                             </div>
 
                             <div class="flex items-center gap-3">
-                                <span class="w-24 shrink-0 font-mono text-[0.6875em] tabular-nums text-base-content/60">{{
+                                <span class="w-24 shrink-0 font-mono text-[0.6875rem] tabular-nums text-base-content/60">{{
                                     formatEventTimePoint(eventTimePoints[0] ?? null)
                                 }}</span>
                                 <input
@@ -1307,11 +1307,11 @@ onUnmounted(() => {
                                     :max="Math.max(eventTimePoints.length - 1, 0)"
                                     step="1"
                                 />
-                                <span class="w-24 shrink-0 text-right font-mono text-[0.6875em] tabular-nums text-base-content/60">{{
+                                <span class="w-24 shrink-0 text-right font-mono text-[0.6875rem] tabular-nums text-base-content/60">{{
                                     formatEventTimePoint(eventTimePoints.at(-1) ?? null)
                                 }}</span>
                             </div>
-                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] tabular-nums text-base-content/55">
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] tabular-nums text-base-content/55">
                                 <span
                                     >{{ t("db-event-list.current_time_point")
                                     }}<span class="font-mono">{{
@@ -1327,12 +1327,12 @@ onUnmounted(() => {
                                     }}<span class="font-mono">{{ formatEventTimePoint(previousSelectedTimePoint) }}</span></span
                                 >
                                 <span
-                                    class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] tracking-wide text-base-content/55"
+                                    class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] tracking-wide text-base-content/55"
                                     >{{ eventTimePoints.length }}
                                     个时间点</span
                                 >
                                 <span
-                                    class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-semibold text-primary"
+                                    class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-primary"
                                     >{{ visibleEventCount }}
                                     个活动</span
                                 >
@@ -1388,7 +1388,7 @@ onUnmounted(() => {
                                                 >
                                                     {{ t(item.name) }}
                                                 </div>
-                                                <div class="mt-1 flex flex-wrap items-center gap-x-2 text-[0.6875em] text-base-content/55">
+                                                <div class="mt-1 flex flex-wrap items-center gap-x-2 text-[0.6875rem] text-base-content/55">
                                                     {{ formatTimeRange(item.startTime, item.endTime) }}
                                                     <span v-if="getVersionByTime(item.startTime)" class="font-mono tabular-nums"
                                                         >v{{ getVersionByTime(item.startTime) }}</span
@@ -1433,7 +1433,7 @@ onUnmounted(() => {
 
                         <!-- 底部统计条 -->
                         <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                            <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
+                            <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                                 共 <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredEvents.length }}</b> 个活动
                             </p>
                         </div>

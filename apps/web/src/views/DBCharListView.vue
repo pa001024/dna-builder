@@ -258,13 +258,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                                 >
                                                     {{ t(char.名称) }}
                                                 </h3>
-                                                <span v-if="char.别名" class="truncate text-[0.6875em] text-base-content/45">
+                                                <span v-if="char.别名" class="truncate text-[0.6875rem] text-base-content/45">
                                                     ({{ t(char.别名) }})
                                                 </span>
                                                 <!-- 阵营 -->
                                                 <div
                                                     v-if="char.阵营"
-                                                    class="shrink-0 text-right text-[0.6875em] leading-5 text-base-content/45"
+                                                    class="shrink-0 text-right text-[0.6875rem] leading-5 text-base-content/45"
                                                 >
                                                     {{ t(char.阵营) }}
                                                 </div>
@@ -272,7 +272,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                             </div>
                                             <!-- 元信息行：元素 / 版本 / 标签 -->
                                             <div
-                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
+                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55"
                                             >
                                                 <span class="inline-flex items-center gap-1">
                                                     <img
@@ -286,7 +286,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                                 <span
                                                     v-for="tag in char.标签"
                                                     :key="tag"
-                                                    class="rounded-xs border border-base-content/15 px-1 text-[0.625em] leading-4 tracking-wide text-base-content/55"
+                                                    class="rounded-xs border border-base-content/15 px-1 text-[0.625rem] leading-4 tracking-wide text-base-content/55"
                                                 >
                                                     {{ t(`tag.${tag}`, t(tag)) }}
                                                 </span>
@@ -300,7 +300,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredChars.length }}</b>
                             {{ t("db-char-list.char_count") }}

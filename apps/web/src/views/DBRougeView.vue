@@ -688,7 +688,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                             >
                                                 {{ getItemTitle(item) }}
                                             </div>
-                                            <span v-if="getItemMeta(item)" class="shrink-0 truncate text-[0.6875em] text-base-content/45">
+                                            <span v-if="getItemMeta(item)" class="shrink-0 truncate text-[0.6875rem] text-base-content/45">
                                                 {{ getItemMeta(item) }}
                                             </span>
                                             <div class="flex-1"></div>
@@ -711,7 +711,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredItems.length }}</b>
                             {{ t("db-rouge.item_count") }}

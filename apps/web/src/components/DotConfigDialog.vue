@@ -118,7 +118,7 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
                 <Icon icon="radix-icons:cross2" />
             </button>
         </div>
-        <p class="mt-1 text-[0.6875em] tracking-wide text-base-content/55">
+        <p class="mt-1 text-[0.6875rem] tracking-wide text-base-content/55">
             {{ t("dot-config.formula_desc") }}
         </p>
 
@@ -134,13 +134,13 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
                         {{ sourceName(source.type) }}
                         <span v-if="source.type !== 'skill'" class="ml-1 font-normal text-base-content/55">{{ source.label }}</span>
                     </span>
-                    <span class="text-[0.6875em] tracking-wide text-base-content/55">
+                    <span class="text-[0.6875rem] tracking-wide text-base-content/55">
                         {{ t("dot-config.trigger") }}
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                             formatTrigger(source.trigger)
                         }}</span>
                         {{ t("dot-config.upper_limit") }}
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{ formatFreq(source.cap) }}</span>
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{ formatFreq(source.cap) }}</span>
                         {{ t("dot-config.per_second") }}
                     </span>
                 </div>
@@ -149,7 +149,7 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
                         v-model.number="dotSettings[source.type]"
                         type="text"
                         inputmode="decimal"
-                        class="w-14 rounded-none border-b border-base-content/25 bg-transparent py-0.5 text-center font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums outline-none transition-colors duration-200 focus:border-primary"
+                        class="w-14 rounded-none border-b border-base-content/25 bg-transparent py-0.5 text-center font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums outline-none transition-colors duration-200 focus:border-primary"
                     />
                     <div class="grow">
                         <input
@@ -160,7 +160,7 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
                             :max="source.cap"
                             step="0.01"
                         />
-                        <div class="mt-0.5 flex justify-between text-[0.625em] text-base-content/40">
+                        <div class="mt-0.5 flex justify-between text-[0.625rem] text-base-content/40">
                             <span>0</span>
                             <span class="font-orbitron tabular-nums text-primary"
                                 >{{ formatFreq(source.freq) }}
@@ -169,7 +169,7 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
                         </div>
                     </div>
                 </div>
-                <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.6875em] text-base-content/55">
+                <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.6875rem] text-base-content/55">
                     <span v-if="source.type !== 'skill' && source.otherElementCount > 0">
                         {{ t("dot-config.other_elements") }}
                         <span class="font-orbitron tabular-nums text-primary">{{ source.otherElementCount }}</span>
@@ -195,7 +195,7 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
             </div>
         </div>
 
-        <label class="mt-3 flex items-center gap-2 text-[0.6875em] text-base-content/65">
+        <label class="mt-3 flex items-center gap-2 text-[0.6875rem] text-base-content/65">
             <input v-model="dotSettings.forceOwnAdditionalDamage" type="checkbox" class="checkbox checkbox-xs checkbox-primary" />
             <span>{{ t("dot-config.manual_self_elem_note") }}</span>
         </label>
@@ -203,8 +203,8 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
         <!-- 频率分解汇总 -->
         <div class="mt-3 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ t("dot-config.char_self_dot_freq") }}</span>
-                <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
+                <span class="text-[0.6875rem] tracking-wide text-base-content/60">{{ t("dot-config.char_self_dot_freq") }}</span>
+                <span class="font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums"
                     >{{ formatFreq(dotFrequencies.ownFreq) }}
                     次/秒</span
                 >
@@ -212,15 +212,15 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
             <div
                 class="mt-2 flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
-                <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ t("dot-config.other_elem_dot_freq") }}</span>
-                <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
+                <span class="text-[0.6875rem] tracking-wide text-base-content/60">{{ t("dot-config.other_elem_dot_freq") }}</span>
+                <span class="font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums"
                     >{{ formatFreq(dotFrequencies.otherFreq) }}
                     次/秒</span
                 >
             </div>
             <div class="mt-2 flex items-center justify-between gap-2 rounded-xs border border-primary/30 bg-primary/5 px-2.5 py-2">
-                <span class="text-[0.6875em] font-semibold tracking-wide text-base-content/80">{{ t("dot-config.total_frequency") }}</span>
-                <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
+                <span class="text-[0.6875rem] font-semibold tracking-wide text-base-content/80">{{ t("dot-config.total_frequency") }}</span>
+                <span class="font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums"
                     >{{ formatFreq(dotFrequencies.totalFreq) }}
                     次/秒</span
                 >
@@ -235,7 +235,7 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
                 :title="t('dot-config.drag_hint')"
                 @pointerdown="startSourceDrag('', $event)"
             >
-                <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ t("dot-config.all_sources") }}</span>
+                <span class="text-[0.6875rem] tracking-wide text-base-content/60">{{ t("dot-config.all_sources") }}</span>
                 <DamageShow :value="charBuild.calculateDotDamage()" />
             </div>
             <div
@@ -245,7 +245,7 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
                 :title="t('dot-config.drag_hint')"
                 @pointerdown="startSourceDrag(sourceNamespace(source.type), $event)"
             >
-                <span class="text-[0.6875em] tracking-wide text-base-content/60">{{ sourceNamespace(source.type) }}::DOT伤害</span>
+                <span class="text-[0.6875rem] tracking-wide text-base-content/60">{{ sourceNamespace(source.type) }}::DOT伤害</span>
                 <DamageShow :value="sourceDamage(source.type)" />
             </div>
         </div>

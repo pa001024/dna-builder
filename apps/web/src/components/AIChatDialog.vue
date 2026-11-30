@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
             <!-- 头部：等宽小标 + hairline 分隔，右侧为清空与关闭 -->
             <header class="flex shrink-0 items-center justify-between gap-3 border-b border-base-content/12 px-4 py-3">
                 <div class="flex min-w-0 items-baseline gap-2">
-                    <p class="shrink-0 font-mono text-[0.625em] tracking-[0.28em] text-base-content/40 uppercase">Build Agent</p>
+                    <p class="shrink-0 font-mono text-[0.625rem] tracking-[0.28em] text-base-content/40 uppercase">Build Agent</p>
                     <p class="min-w-0 truncate text-xs text-base-content/55">{{ selectedChar }}</p>
                 </div>
 
@@ -244,7 +244,7 @@ onBeforeUnmount(() => {
                     <button
                         v-if="user.jwtToken"
                         type="button"
-                        class="cursor-pointer border border-base-content/20 px-1.5 py-0.5 font-mono text-[0.625em] tabular-nums text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        class="cursor-pointer border border-base-content/20 px-1.5 py-0.5 font-mono text-[0.625rem] tabular-nums text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         :title="t('ai-recharge.balance')"
                         @click="rechargeOpen = true"
                     >
@@ -290,7 +290,7 @@ onBeforeUnmount(() => {
                 <div v-if="failedPrompt" class="mb-2 flex items-center gap-2">
                     <button
                         type="button"
-                        class="cursor-pointer border border-base-content/20 px-2 py-0.5 text-[0.6875em] text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+                        class="cursor-pointer border border-base-content/20 px-2 py-0.5 text-[0.6875rem] text-base-content/60 transition-colors duration-150 hover:border-primary/60 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
                         :disabled="isBusy"
                         @click="handleRetry"
                     >

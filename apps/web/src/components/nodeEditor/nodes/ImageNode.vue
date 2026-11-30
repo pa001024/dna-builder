@@ -375,7 +375,7 @@ onBeforeUnmount(() => {
         >
             <!-- 模式切换与操作：沉浸查看时全部收起 -->
             <template v-if="!focusMode">
-                <div class="mb-1 flex items-center gap-1 text-[0.625em]">
+                <div class="mb-1 flex items-center gap-1 text-[0.625rem]">
                     <div class="flex overflow-hidden rounded-xs border border-base-content/15">
                         <button
                             type="button"
@@ -412,7 +412,7 @@ onBeforeUnmount(() => {
                         ref="urlInput"
                         v-model="urlDraft"
                         type="text"
-                        class="nodrag nopan min-w-0 flex-1 rounded-none border border-base-content/15 bg-base-100/60 px-1.5 py-1 text-[0.6875em] outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary/60"
+                        class="nodrag nopan min-w-0 flex-1 rounded-none border border-base-content/15 bg-base-100/60 px-1.5 py-1 text-[0.6875rem] outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary/60"
                         placeholder="https://example.com/image.png"
                         @keydown.enter.prevent="commitUrl"
                         @blur="commitUrl"
@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
                     />
                     <button
                         type="button"
-                        class="nodrag shrink-0 cursor-pointer border border-base-content/15 px-1.5 py-1 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
+                        class="nodrag shrink-0 cursor-pointer border border-base-content/15 px-1.5 py-1 text-[0.625rem] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
                         @click.stop="commitUrl"
                     >
                         应用
@@ -432,14 +432,14 @@ onBeforeUnmount(() => {
                 <div v-else class="mb-1 flex items-center gap-1">
                     <button
                         type="button"
-                        class="nodrag flex shrink-0 cursor-pointer items-center gap-1 border border-base-content/15 px-1.5 py-1 text-[0.625em] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary disabled:cursor-progress disabled:opacity-50"
+                        class="nodrag flex shrink-0 cursor-pointer items-center gap-1 border border-base-content/15 px-1.5 py-1 text-[0.625rem] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary disabled:cursor-progress disabled:opacity-50"
                         :disabled="compressing"
                         @click.stop="pickFile"
                     >
                         <Icon :icon="compressing ? 'ri:refresh-line' : 'ri:upload-2-line'" class="size-3" :class="compressing ? 'animate-spin' : ''" />
                         {{ compressing ? "压缩中" : data.imageData ? "替换" : "选择图片" }}
                     </button>
-                    <span v-if="data.imageName" class="min-w-0 flex-1 truncate text-right text-[0.625em] text-base-content/35" :title="data.imageName">
+                    <span v-if="data.imageName" class="min-w-0 flex-1 truncate text-right text-[0.625rem] text-base-content/35" :title="data.imageName">
                         {{ data.imageName }}
                     </span>
                 </div>
@@ -464,7 +464,7 @@ onBeforeUnmount(() => {
                 <button
                     v-else
                     type="button"
-                    class="nodrag flex size-full cursor-pointer flex-col items-center justify-center gap-1 text-[0.6875em] text-base-content/35 transition-colors duration-150 hover:text-primary"
+                    class="nodrag flex size-full cursor-pointer flex-col items-center justify-center gap-1 text-[0.6875rem] text-base-content/35 transition-colors duration-150 hover:text-primary"
                     @click.stop="handleEmptyClick"
                 >
                     <Icon :icon="displayUrl && imageFailed ? 'ri:error-warning-line' : mode === 'embed' ? 'ri:image-add-line' : 'ri:image-line'" class="size-6" />
@@ -485,7 +485,7 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <div v-if="!focusMode && (error || embedError)" class="mt-1 max-w-80 text-[0.625em] leading-snug text-error">
+            <div v-if="!focusMode && (error || embedError)" class="mt-1 max-w-80 text-[0.625rem] leading-snug text-error">
                 {{ error || embedError }}
             </div>
 

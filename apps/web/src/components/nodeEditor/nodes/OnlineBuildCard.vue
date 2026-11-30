@@ -200,19 +200,19 @@ const updatedAtText = computed(() => {
             <div class="text-sm font-semibold text-base-content/60">
                 {{ settings ? "构筑角色数据缺失" : "尚未选择在线构筑" }}
             </div>
-            <div class="text-[0.6875em] text-base-content/40">退出沉浸模式后选择一份在线构筑</div>
+            <div class="text-[0.6875rem] text-base-content/40">退出沉浸模式后选择一份在线构筑</div>
         </div>
 
         <div v-else class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 shadow-lg backdrop-blur-sm">
             <div class="grid grid-cols-[150px_repeat(3,minmax(0,1fr))] gap-2.5">
                 <!-- 栏目标题：角色 / 协战同伴 -->
                 <div class="flex items-baseline gap-2 border-b border-base-content/10 pb-1.5">
-                    <span class="font-orbitron text-[0.625em] font-bold text-primary">01</span>
+                    <span class="font-orbitron text-[0.625rem] font-bold text-primary">01</span>
                     <span class="text-xs font-semibold tracking-[0.18em] text-base-content">角色</span>
                     <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 </div>
                 <div class="col-span-3 flex items-baseline gap-2 border-b border-base-content/10 pb-1.5">
-                    <span class="font-orbitron text-[0.625em] font-bold text-primary">02</span>
+                    <span class="font-orbitron text-[0.625rem] font-bold text-primary">02</span>
                     <span class="text-xs font-semibold tracking-[0.18em] text-base-content">协战同伴</span>
                     <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 </div>
@@ -236,11 +236,11 @@ const updatedAtText = computed(() => {
                             class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-base-100/95 via-base-100/45 to-transparent"
                         />
                         <div class="absolute inset-x-0 bottom-0 p-2.5">
-                            <div class="text-[0.5625em] tracking-[0.28em] text-base-content/50 uppercase">Character</div>
+                            <div class="text-[0.5625rem] tracking-[0.28em] text-base-content/50 uppercase">Character</div>
                             <div class="truncate text-lg leading-tight font-bold text-base-content">
                                 {{ t(charInfo.名称) }}
                             </div>
-                            <div class="mt-1 flex items-center gap-2 text-[0.625em] text-base-content/65">
+                            <div class="mt-1 flex items-center gap-2 text-[0.625rem] text-base-content/65">
                                 <span
                                     v-if="elementAccent"
                                     class="size-1.5 shrink-0"
@@ -269,7 +269,7 @@ const updatedAtText = computed(() => {
                             />
                             <span
                                 v-if="item.badge"
-                                class="absolute top-1 right-1 border border-base-content/15 bg-base-100/80 px-1 py-0.5 font-orbitron text-[0.5625em] text-base-content/70 backdrop-blur-sm"
+                                class="absolute top-1 right-1 border border-base-content/15 bg-base-100/80 px-1 py-0.5 font-orbitron text-[0.5625rem] text-base-content/70 backdrop-blur-sm"
                             >
                                 {{ item.badge }}
                             </span>
@@ -277,7 +277,7 @@ const updatedAtText = computed(() => {
                                 <div class="truncate text-sm leading-tight font-semibold text-base-content">
                                     {{ t(item.label) }}
                                 </div>
-                                <div class="flex items-center gap-1 text-[0.5625em] text-base-content/55">
+                                <div class="flex items-center gap-1 text-[0.5625rem] text-base-content/55">
                                     <span class="truncate">{{ item.meta }}</span>
                                     <template v-if="item.element">
                                         <span class="shrink-0 text-base-content/30">·</span>
@@ -297,14 +297,14 @@ const updatedAtText = computed(() => {
                         >
                             <div>
                                 <Icon icon="ri:add-line" class="mx-auto size-4 text-base-content/25" />
-                                <div class="mt-1 text-[0.625em] text-base-content/35">{{ index === 2 || index === 5 ? "未配置同伴武器" : "未配置" }}</div>
+                                <div class="mt-1 text-[0.625rem] text-base-content/35">{{ index === 2 || index === 5 ? "未配置同伴武器" : "未配置" }}</div>
                             </div>
                         </div>
                     </template>
 
                     <!-- 技能卡：角色三个技能（E / Q / 被动），各自展示图标、名称与等级 -->
                     <div class="flex min-h-0 flex-col rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                        <div class="text-[0.5625em] tracking-[0.2em] text-base-content/45">技能</div>
+                        <div class="text-[0.5625rem] tracking-[0.2em] text-base-content/45">技能</div>
                         <div class="mt-1.5 flex flex-col gap-1">
                             <div v-for="skill in charSkills" :key="skill.key" class="flex items-center gap-1.5">
                                 <span
@@ -314,16 +314,16 @@ const updatedAtText = computed(() => {
                                     <Icon v-else icon="ri:magic-line" class="size-3 text-base-content/30" />
                                 </span>
                                 <span class="min-w-0 flex-1">
-                                    <span class="block truncate text-[0.6875em] leading-tight font-semibold text-base-content">
+                                    <span class="block truncate text-[0.6875rem] leading-tight font-semibold text-base-content">
                                         {{ t(skill.name) }}
                                     </span>
-                                    <span class="block text-[0.5625em] text-base-content/45">
+                                    <span class="block text-[0.5625rem] text-base-content/45">
                                         {{ skill.label }} ·
-                                        <b class="font-orbitron text-[0.625em] font-semibold text-base-content/70">Lv.{{ skill.level }}</b>
+                                        <b class="font-orbitron text-[0.625rem] font-semibold text-base-content/70">Lv.{{ skill.level }}</b>
                                     </span>
                                 </span>
                             </div>
-                            <div v-if="charSkills.length === 0" class="text-[0.625em] text-base-content/40">暂无技能数据</div>
+                            <div v-if="charSkills.length === 0" class="text-[0.625rem] text-base-content/40">暂无技能数据</div>
                         </div>
                     </div>
 
@@ -341,7 +341,7 @@ const updatedAtText = computed(() => {
                             <div class="truncate text-sm leading-tight font-semibold text-base-content">
                                 {{ t(petItem.label) }}
                             </div>
-                            <div class="truncate text-[0.5625em] text-base-content/55">{{ petItem.meta }}</div>
+                            <div class="truncate text-[0.5625rem] text-base-content/55">{{ petItem.meta }}</div>
                         </div>
                     </div>
                     <div
@@ -350,7 +350,7 @@ const updatedAtText = computed(() => {
                     >
                         <div>
                             <Icon icon="ri:ghost-2-line" class="mx-auto size-4 text-base-content/25" />
-                            <div class="mt-1 text-[0.625em] text-base-content/35">未配置魔灵</div>
+                            <div class="mt-1 text-[0.625rem] text-base-content/35">未配置魔灵</div>
                         </div>
                     </div>
 
@@ -366,13 +366,13 @@ const updatedAtText = computed(() => {
                             <div class="truncate text-sm leading-tight font-semibold text-base-content" :title="buildTitle">
                                 {{ buildTitle }}
                             </div>
-                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.625em] text-base-content/50">
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.625rem] text-base-content/50">
                                 <span v-if="buildAuthor" class="truncate">{{ buildAuthor }}</span>
                                 <span v-if="updatedAtText" class="shrink-0">更新于 {{ updatedAtText }}</span>
                             </div>
                             <div
                                 v-if="buildDesc"
-                                class="mt-1 line-clamp-3 text-[0.6875em] leading-4 whitespace-pre-wrap text-base-content/60"
+                                class="mt-1 line-clamp-3 text-[0.6875rem] leading-4 whitespace-pre-wrap text-base-content/60"
                             >
                                 {{ buildDesc }}
                             </div>

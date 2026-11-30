@@ -280,7 +280,6 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
                 if (data.extraMastery === undefined) data.extraMastery = legacy.extraMastery
                 if (data.charSkillLevel === undefined) data.charSkillLevel = legacy.charSkillLevel
                 // 主控溯源三字段随角色快照迁移：组装期按数组显式性决定旧 `*溯` 迁移是否激活
-                if (data.traceLevel === undefined) data.traceLevel = legacy.traceLevel
                 if (data.traceOffRoots === undefined) data.traceOffRoots = legacy.traceOffRoots
                 if (data.traceStacks === undefined) data.traceStacks = legacy.traceStacks
                 delete data.settings

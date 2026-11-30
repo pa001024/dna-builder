@@ -59,7 +59,7 @@ function getImprRoute(): string {
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
             />
-            <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+            <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                 Impression File
             </p>
@@ -97,7 +97,7 @@ function getImprRoute(): string {
                     <span class="shrink-0 text-xs text-base-content/60">{{ t("印象") }}</span>
                     <span class="text-right text-xs font-medium">
                         {{ t(getImprType(props.entry.valueType)) }}
-                        <b class="font-orbitron text-[0.8125em] font-semibold text-primary">
+                        <b class="font-orbitron text-[0.8125rem] font-semibold text-primary">
                             {{ props.entry.value > 0 ? `+${props.entry.value}` : props.entry.value }}
                         </b>
                     </span>
@@ -124,7 +124,7 @@ function getImprRoute(): string {
                 >
                     <div class="flex items-start gap-2">
                         <span
-                            class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border text-[0.5625em] font-semibold"
+                            class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border text-[0.5625rem] font-semibold"
                             :class="
                                 optionIndex === props.entry.sourceOptionIndex
                                     ? 'border-primary bg-primary text-primary-content'

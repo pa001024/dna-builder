@@ -142,8 +142,8 @@ defineExpose({ handleKeydown })
     >
         <!-- 头部：单分组标题 + 触发符提示（等宽只用于纯 ASCII 的 `$`） -->
         <div class="flex items-center justify-between gap-3 border-b border-base-content/10 px-3 py-2">
-            <p class="min-w-0 truncate text-[0.6875em] tracking-wide text-base-content/55">{{ t(label("skillPanel.title")) }}</p>
-            <span class="shrink-0 font-mono text-[0.625em] text-base-content/40">$</span>
+            <p class="min-w-0 truncate text-[0.6875rem] tracking-wide text-base-content/55">{{ t(label("skillPanel.title")) }}</p>
+            <span class="shrink-0 font-mono text-[0.625rem] text-base-content/40">$</span>
         </div>
 
         <!-- 候选为空：说明当前没有可用技能，或查询词没命中 -->
@@ -174,7 +174,7 @@ defineExpose({ handleKeydown })
                         >
                             ${{ skill.name }}
                         </span>
-                        <span v-if="describe(skill)" class="mt-0.5 block truncate text-[0.6875em] text-base-content/45">{{
+                        <span v-if="describe(skill)" class="mt-0.5 block truncate text-[0.6875rem] text-base-content/45">{{
                             describe(skill)
                         }}</span>
                     </span>

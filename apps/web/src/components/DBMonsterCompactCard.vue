@@ -255,27 +255,27 @@ function handleClickMonsterCard(): void {
                 <div class="mt-1 flex flex-wrap items-center gap-1">
                     <span
                         v-if="displayMonster.t"
-                        class="rounded-xs px-1.5 py-0.5 text-[0.625em] font-medium text-primary-content"
+                        class="rounded-xs px-1.5 py-0.5 text-[0.625rem] font-medium text-primary-content"
                         :class="getMonsterType(displayMonster.t).color"
                     >
                         {{ getMonsterTypeLabel(displayMonster.t) }}
                     </span>
                     <span
-                        class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625em] font-medium tabular-nums text-primary"
+                        class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625rem] font-medium tabular-nums text-primary"
                         >Lv.{{ monsterLevel ?? "--" }}</span
                     >
-                    <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/60">{{
+                    <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] text-base-content/60">{{
                         t(getFactionName(displayMonster.f))
                     }}</span>
                     <span
                         v-if="quantity !== undefined"
-                        class="rounded-xs border border-warning/30 bg-warning/10 px-1.5 py-0.5 font-mono text-[0.625em] font-medium tabular-nums text-warning"
+                        class="rounded-xs border border-warning/30 bg-warning/10 px-1.5 py-0.5 font-mono text-[0.625rem] font-medium tabular-nums text-warning"
                     >
                         ×{{ quantity }}
                     </span>
                     <span
                         v-if="soloTreasureRewards.length"
-                        class="rounded-xs border border-secondary/30 bg-secondary/10 px-1.5 py-0.5 text-[0.625em] text-secondary"
+                        class="rounded-xs border border-secondary/30 bg-secondary/10 px-1.5 py-0.5 text-[0.625rem] text-secondary"
                     >
                         {{ getSoloTreasureRewardText() }}
                     </span>
@@ -288,8 +288,8 @@ function handleClickMonsterCard(): void {
                 class="flex min-w-0 flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 :title="`${gt('生命')}: ${formatBigNumber(displayMonster.hp, 0)}`"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ gt("生命") }}</div>
-                <div class="truncate font-orbitron text-[0.8125em] font-semibold tabular-nums text-error">
+                <div class="text-[0.625rem] text-base-content/55">{{ gt("生命") }}</div>
+                <div class="truncate font-orbitron text-[0.8125rem] font-semibold tabular-nums text-error">
                     {{ formatBigNumber(displayMonster.hp, 0) }}
                 </div>
             </div>
@@ -297,8 +297,8 @@ function handleClickMonsterCard(): void {
                 class="flex min-w-0 flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 :title="`${gt('护盾')}: ${formatBigNumber(displayMonster.es || 0, 0)}`"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ gt("护盾") }}</div>
-                <div class="truncate font-orbitron text-[0.8125em] font-semibold tabular-nums text-info">
+                <div class="text-[0.625rem] text-base-content/55">{{ gt("护盾") }}</div>
+                <div class="truncate font-orbitron text-[0.8125rem] font-semibold tabular-nums text-info">
                     {{ formatBigNumber(displayMonster.es || 0, 0) }}
                 </div>
             </div>
@@ -306,8 +306,8 @@ function handleClickMonsterCard(): void {
                 class="flex min-w-0 flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 :title="`${gt('防御')}: ${formatBigNumber(displayMonster.def)}`"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ gt("防御") }}</div>
-                <div class="truncate font-orbitron text-[0.8125em] font-semibold tabular-nums text-success">
+                <div class="text-[0.625rem] text-base-content/55">{{ gt("防御") }}</div>
+                <div class="truncate font-orbitron text-[0.8125rem] font-semibold tabular-nums text-success">
                     {{ formatBigNumber(displayMonster.def) }}
                 </div>
             </div>
@@ -315,15 +315,15 @@ function handleClickMonsterCard(): void {
                 class="flex min-w-0 flex-col justify-between gap-0.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1.5"
                 :title="`${gt('有效生命')}: ${formatBigNumber(effectiveHealth, 0)}`"
             >
-                <div class="text-[0.625em] text-base-content/55">{{ gt("有效生命") }}</div>
-                <div class="truncate font-orbitron text-[0.8125em] font-semibold tabular-nums text-accent">
+                <div class="text-[0.625rem] text-base-content/55">{{ gt("有效生命") }}</div>
+                <div class="truncate font-orbitron text-[0.8125rem] font-semibold tabular-nums text-accent">
                     {{ formatBigNumber(effectiveHealth, 0) }}
                 </div>
             </div>
         </div>
 
         <div v-if="dropMechanisms.length" class="mt-2 space-y-1.5">
-            <span class="text-[0.625em] text-base-content/40">{{ t("db-monster-compact-card.drops") }}</span>
+            <span class="text-[0.625rem] text-base-content/40">{{ t("db-monster-compact-card.drops") }}</span>
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-1.5 py-1">
                 <DBSoloTreasureMechanismItem v-for="mechanism in dropMechanisms" :key="mechanism.id" :mechanism="mechanism" />
             </div>

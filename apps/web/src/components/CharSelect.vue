@@ -18,7 +18,7 @@ const charOptions = charData.map(char => ({
 const model = defineModel<T extends "id" ? number : string>()
 </script>
 <template>
-    <Select v-model="model" class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary">
+    <Select v-model="model" class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary">
         <template v-for="charWithElm in groupBy(charOptions, 'elm')" :key="charWithElm[0].elm">
             <SelectLabel class="p-2 text-sm font-semibold text-primary">
                 {{ t(charWithElm[0].elm) }}

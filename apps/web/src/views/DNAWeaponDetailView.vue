@@ -108,7 +108,7 @@ async function loadWeaponDetail() {
                         <!-- 武器名称与等级 -->
                         <div class="relative min-w-0 flex-1">
                             <p
-                                class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase"
+                                class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase"
                             >
                                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                                 Weapon File
@@ -134,7 +134,7 @@ async function loadWeaponDetail() {
                                 <span v-else>{{ weaponDetail.elementName }}</span>
                                 <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                                 <span
-                                    class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 font-mono text-[0.6875em] font-semibold text-secondary tabular-nums"
+                                    class="shrink-0 rounded-xs border border-secondary/40 bg-secondary/10 px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold text-secondary tabular-nums"
                                     >Lv.{{ weaponDetail.level }}</span
                                 >
                             </div>
@@ -167,7 +167,7 @@ async function loadWeaponDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("dna-weapon-detail.atk") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{
                                 weaponDetail.attribute.atk
                             }}</span>
                         </div>
@@ -175,7 +175,7 @@ async function loadWeaponDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("dna-weapon-detail.crit_rate") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums"
                                 >{{ +(weaponDetail.attribute.cri * 100).toFixed(2) }}%</span
                             >
                         </div>
@@ -183,7 +183,7 @@ async function loadWeaponDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("暴击伤害") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums"
                                 >{{ +(weaponDetail.attribute.crd * 100).toFixed(2) }}%</span
                             >
                         </div>
@@ -191,7 +191,7 @@ async function loadWeaponDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("攻速") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{
                                 weaponDetail.attribute.speed
                             }}</span>
                         </div>
@@ -199,7 +199,7 @@ async function loadWeaponDetail() {
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
                             <span class="text-xs text-base-content/60">{{ t("触发") }}</span>
-                            <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums"
+                            <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums"
                                 >{{ +(weaponDetail.attribute.trigger * 100).toFixed(2) }}%</span
                             >
                         </div>

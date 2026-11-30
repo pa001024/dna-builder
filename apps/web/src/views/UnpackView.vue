@@ -388,7 +388,7 @@ onMounted(async () => {
                         class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-7 pr-12 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                     />
                     <span
-                        class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875em] tabular-nums text-base-content/40"
+                        class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875rem] tabular-nums text-base-content/40"
                     >
                         {{ filteredPakLists.length }}
                     </span>
@@ -426,7 +426,7 @@ onMounted(async () => {
                         class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-7 pr-12 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
                     />
                     <span
-                        class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875em] tabular-nums text-base-content/40"
+                        class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875rem] tabular-nums text-base-content/40"
                     >
                         {{ mergedFilePaths.length }}
                     </span>
@@ -503,7 +503,7 @@ onMounted(async () => {
                     <div class="text-sm text-base-content/60">pak 根目录</div>
                     <input
                         v-model="rootPath"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         placeholder="pak 根目录"
                     />
                     <button class="btn btn-outline w-full rounded-xs" @click="chooseDirectory('root')">选择目录</button>
@@ -513,27 +513,27 @@ onMounted(async () => {
                     <div class="text-sm text-base-content/60">AES key</div>
                     <input
                         v-model="aesKey"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         placeholder="AES key"
                     />
                     <div class="text-sm text-base-content/60">导出目录</div>
                     <input
                         v-model="targetPath"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         placeholder="导出目录"
                     />
                     <button class="btn btn-outline w-full rounded-xs" @click="chooseDirectory('target')">选择目录</button>
                     <div class="text-sm text-base-content/60">unluac jar</div>
                     <input
                         v-model="unluacPath"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         placeholder="unluac.jar"
                     />
                     <button class="btn btn-outline w-full rounded-xs" @click="chooseUnluacFile">选择文件</button>
                     <div class="text-sm text-base-content/60">Lua 输出目录</div>
                     <input
                         v-model="luaOutputPath"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         placeholder="Lua 输出目录"
                     />
                     <button class="btn btn-outline w-full rounded-xs" @click="chooseDirectory('luaOutput')">选择目录</button>

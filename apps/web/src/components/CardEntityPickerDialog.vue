@@ -125,7 +125,7 @@ function pickClass(id: number) {
                                         class="size-5 opacity-45"
                                     />
                                 </span>
-                                <span class="max-w-full truncate text-[0.6875em]">{{ t(option.label) }}</span>
+                                <span class="max-w-full truncate text-[0.6875rem]">{{ t(option.label) }}</span>
                             </button>
                         </div>
                     </div>

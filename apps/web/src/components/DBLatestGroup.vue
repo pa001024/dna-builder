@@ -501,7 +501,7 @@ onBeforeUnmount(() => {
         -->
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
             <div class="flex min-w-0 flex-1 items-center gap-3">
-                <p class="inline-flex shrink-0 items-center gap-2 text-[0.625em] font-semibold text-base-content/60 uppercase">
+                <p class="inline-flex shrink-0 items-center gap-2 text-[0.625rem] font-semibold text-base-content/60 uppercase">
                     {{ label }}
                 </p>
                 <span class="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-base-content/40">
@@ -514,7 +514,7 @@ onBeforeUnmount(() => {
             <button
                 v-if="!canHover && hasStack"
                 type="button"
-                class="shrink-0 cursor-pointer rounded-xs border border-base-content/25 px-3 py-1 text-[0.625em] text-base-content/60 transition-colors duration-200 hover:border-primary/60 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97]"
+                class="shrink-0 cursor-pointer rounded-xs border border-base-content/25 px-3 py-1 text-[0.625rem] text-base-content/60 transition-colors duration-200 hover:border-primary/60 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.97]"
                 @click="toggle"
             >
                 {{ isExpanded ? t("view.collapse") : `${t("view.expand")} +${stackedEntries.length}` }}
@@ -550,7 +550,7 @@ onBeforeUnmount(() => {
                 <DBLatestItemCard :entry="entry" />
             </div>
 
-            <span class="absolute -bottom-3 right-0 z-30 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625em] font-semibold text-base-100"
+            <span class="absolute -bottom-3 right-0 z-30 bg-base-content px-1.5 py-0.5 font-mono text-[0.5625rem] font-semibold text-base-100"
                 >+{{ stackedEntries.length }}</span
             >
         </div>

@@ -63,13 +63,13 @@ const attrsOutput = computed(() => ports.value.outputs[0])
         <template #ports>
             <NodePortRow :input="buildInput" :output="attrsOutput" />
         </template>
-        <div class="w-55 max-w-full text-[0.6875em]">
+        <div class="w-55 max-w-full text-[0.6875rem]">
             <div class="mb-1 flex items-center gap-1">
                 <button
                     v-for="option in slotOptions"
                     :key="option.value"
                     type="button"
-                    class="h-5 cursor-pointer border px-1.5 text-[0.625em] font-semibold transition-colors duration-150 active:scale-[0.97]"
+                    class="h-5 cursor-pointer border px-1.5 text-[0.625rem] font-semibold transition-colors duration-150 active:scale-[0.97]"
                     :class="
                         activeSlot === option.value
                             ? 'border-primary/40 bg-primary/15 text-primary'
@@ -81,8 +81,8 @@ const attrsOutput = computed(() => ports.value.outputs[0])
                     {{ option.label }}
                 </button>
             </div>
-            <div v-if="data.error" class="text-[0.6875em] text-error">{{ data.error }}</div>
-            <div v-else-if="!weaponAttrs" class="text-[0.6875em] text-base-content/45">{{ t("node-editor.weaponAttr.waiting") }}</div>
+            <div v-if="data.error" class="text-[0.6875rem] text-error">{{ data.error }}</div>
+            <div v-else-if="!weaponAttrs" class="text-[0.6875rem] text-base-content/45">{{ t("node-editor.weaponAttr.waiting") }}</div>
             <AttributeOutputList
                 kind="weapon"
                 :values="weaponAttrs"

@@ -551,7 +551,7 @@ nextTick(initPlayer)
                     @input="seekVideo"
                 />
 
-                <span class="shrink-0 font-mono text-[0.625em] tabular-nums text-white/85">
+                <span class="shrink-0 font-mono text-[0.625rem] tabular-nums text-white/85">
                     {{ formatTime(currentTime) }}
                     / {{ formatTime(duration) }}
                 </span>
@@ -579,7 +579,7 @@ nextTick(initPlayer)
                 <Select
                     :model-value="playbackRate"
                     aria-label="播放倍速"
-                    class="w-14 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.625em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="w-14 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.625rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     @update:modelValue="(val: number) => changePlaybackRate({ target: { value: String(val) } } as unknown as Event)"
                 >
                     <SelectItem v-for="rate in [0.5, 0.75, 1, 1.25, 1.5, 2]" :key="rate" :value="rate">x{{ rate }}</SelectItem>

@@ -502,7 +502,7 @@ const accessoryUnlock = computed(() => {
                     "
                 />
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Accessory File
                     </p>
@@ -522,13 +522,13 @@ const accessoryUnlock = computed(() => {
                         </div>
                         <span
                             v-if="isHiddenAccessory"
-                            class="shrink-0 rounded-xs border border-warning/60 bg-warning/10 px-2 py-0.5 text-[0.625em] tracking-[0.15em] text-warning"
+                            class="shrink-0 rounded-xs border border-warning/60 bg-warning/10 px-2 py-0.5 text-[0.625rem] tracking-[0.15em] text-warning"
                         >
                             {{ t("accessory.hidden") }}
                         </span>
                         <span
                             v-if="accessoryVersionText"
-                            class="shrink-0 rounded-xs border border-base-content/15 px-2 py-0.5 font-mono text-[0.625em] uppercase tracking-[0.15em] text-base-content/50"
+                            class="shrink-0 rounded-xs border border-base-content/15 px-2 py-0.5 font-mono text-[0.625rem] uppercase tracking-[0.15em] text-base-content/50"
                         >
                             {{ accessoryVersionText }}
                         </span>

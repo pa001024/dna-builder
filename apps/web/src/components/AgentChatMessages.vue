@@ -1032,7 +1032,7 @@ onBeforeUnmount(() => {
             <div class="mx-auto w-full max-w-3xl px-1 pb-1">
                 <!-- 空状态：给出可直接照抄的提问示例 -->
                 <div v-if="!props.messages.length" class="py-2">
-                    <p v-if="props.emptyKicker" class="text-[0.6875em] uppercase tracking-[0.28em] text-base-content/35">
+                    <p v-if="props.emptyKicker" class="text-[0.6875rem] uppercase tracking-[0.28em] text-base-content/35">
                         {{ props.emptyKicker }}
                     </p>
                     <p class="mt-2 text-sm text-base-content/60">{{ t(label("chatEmptyTip")) }}</p>
@@ -1080,7 +1080,7 @@ onBeforeUnmount(() => {
                             <div
                                 class="mt-1 flex h-4 items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100"
                             >
-                                <span class="text-[0.625em] tabular-nums text-base-content/35">
+                                <span class="text-[0.625rem] tabular-nums text-base-content/35">
                                     {{ formatMessageTime(message.createdAt) }}
                                 </span>
                                 <button
@@ -1102,7 +1102,7 @@ onBeforeUnmount(() => {
                         -->
                         <div v-else-if="message.role === 'system'" class="flex items-center gap-3 py-1">
                             <span class="h-px min-w-0 flex-1 bg-base-content/12" />
-                            <span class="flex shrink-0 items-center gap-1.5 text-[0.6875em] tracking-wide text-base-content/40">
+                            <span class="flex shrink-0 items-center gap-1.5 text-[0.6875rem] tracking-wide text-base-content/40">
                                 <Icon icon="ri:file-zip-line" class="h-3 w-3" />
                                 {{ t(label("compactedSeparator")) }}
                             </span>
@@ -1128,7 +1128,7 @@ onBeforeUnmount(() => {
                                         class="h-3 w-3 shrink-0 text-base-content/35 transition-transform duration-200"
                                         :class="expandedProcessIds.includes(message.id) ? 'rotate-90' : ''"
                                     />
-                                    <span class="text-[0.6875em] text-base-content/45">
+                                    <span class="text-[0.6875rem] text-base-content/45">
                                         {{
                                             message.processMs
                                                 ? t(label("processDone"), { duration: formatProcessDuration(message.processMs) })
@@ -1156,12 +1156,12 @@ onBeforeUnmount(() => {
                                                             : ''
                                                     "
                                                 />
-                                                <span class="shrink-0 text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">
+                                                <span class="shrink-0 text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">
                                                     {{ t(label("thinking")) }}
                                                 </span>
                                                 <span
                                                     v-if="!expandedReasoningKeys.includes(reasoningKey(message.id, item.index ?? 0))"
-                                                    class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/35"
+                                                    class="min-w-0 flex-1 truncate text-[0.6875rem] text-base-content/35"
                                                 >
                                                     {{ reasoningPreview(item.text ?? "") }}
                                                 </span>
@@ -1169,7 +1169,7 @@ onBeforeUnmount(() => {
 
                                             <p
                                                 v-if="expandedReasoningKeys.includes(reasoningKey(message.id, item.index ?? 0))"
-                                                class="db-selectable border-l border-base-content/12 pl-2 text-[0.6875em] leading-5 text-base-content/45 whitespace-pre-wrap"
+                                                class="db-selectable border-l border-base-content/12 pl-2 text-[0.6875rem] leading-5 text-base-content/45 whitespace-pre-wrap"
                                             >
                                                 {{ item.text }}
                                             </p>
@@ -1206,7 +1206,7 @@ onBeforeUnmount(() => {
                                                     icon="ri:refresh-line"
                                                     class="h-3 w-3 shrink-0 animate-spin text-primary"
                                                 />
-                                                <span class="text-[0.6875em] text-base-content/45">
+                                                <span class="text-[0.6875rem] text-base-content/45">
                                                     {{
                                                         t(label("toolsUsed"), {
                                                             total: itemTraces(item).length,
@@ -1235,7 +1235,7 @@ onBeforeUnmount(() => {
                                                     <component
                                                         :is="trace.result ? 'button' : 'div'"
                                                         :type="trace.result ? 'button' : undefined"
-                                                        class="flex w-full items-baseline gap-1.5 text-left text-[0.6875em] leading-5"
+                                                        class="flex w-full items-baseline gap-1.5 text-left text-[0.6875rem] leading-5"
                                                         :class="
                                                             trace.result
                                                                 ? 'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
@@ -1275,10 +1275,10 @@ onBeforeUnmount(() => {
                                                     >
                                                         <pre
                                                             v-if="formatToolJson(trace)"
-                                                            class="font-mono text-[0.6875em] leading-5 whitespace-pre-wrap wrap-break-word text-base-content/60"
+                                                            class="font-mono text-[0.6875rem] leading-5 whitespace-pre-wrap wrap-break-word text-base-content/60"
                                                         >{{ formatToolJson(trace) }}</pre>
                                                         <pre
-                                                            class="max-h-48 overflow-auto border-l border-primary/40 pl-2 font-mono text-[0.6875em] leading-5 whitespace-pre-wrap wrap-break-word text-base-content/45"
+                                                            class="max-h-48 overflow-auto border-l border-primary/40 pl-2 font-mono text-[0.6875rem] leading-5 whitespace-pre-wrap wrap-break-word text-base-content/45"
                                                         >{{ trace.result }}</pre>
                                                     </div>
                                                 </li>
@@ -1289,10 +1289,10 @@ onBeforeUnmount(() => {
                                     <!-- 流式过程中尚未收尾的思考段落 -->
                                     <div v-if="liveReasoningOf(message)" class="flex items-baseline gap-1.5">
                                         <Icon icon="ri:refresh-line" class="h-3 w-3 shrink-0 translate-y-0.5 animate-spin text-primary" />
-                                        <span class="shrink-0 text-[0.625em] uppercase tracking-[0.2em] text-primary/70">{{
+                                        <span class="shrink-0 text-[0.625rem] uppercase tracking-[0.2em] text-primary/70">{{
                                             t(label("thinkingLive"))
                                         }}</span>
-                                        <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/40">
+                                        <span class="min-w-0 flex-1 truncate text-[0.6875rem] text-base-content/40">
                                             {{ reasoningPreview(liveReasoningOf(message) ?? "") }}
                                         </span>
                                     </div>
@@ -1334,11 +1334,11 @@ onBeforeUnmount(() => {
                             <div
                                 class="flex h-4 items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100"
                             >
-                                <span class="text-[0.625em] tabular-nums text-base-content/35">
+                                <span class="text-[0.625rem] tabular-nums text-base-content/35">
                                     {{ formatMessageTime(message.createdAt) }}
                                 </span>
                                 <!-- 本条回复的输入 / 输出、费用与耗时：与时间同行的小字（含中文，不用 font-mono） -->
-                                <span v-if="statsNoteOf(message)" class="text-[0.625em] tabular-nums text-base-content/35">
+                                <span v-if="statsNoteOf(message)" class="text-[0.625rem] tabular-nums text-base-content/35">
                                     {{ statsNoteOf(message) }}
                                 </span>
                                 <button
@@ -1353,7 +1353,7 @@ onBeforeUnmount(() => {
                             </div>
 
                             <!-- 元信息小字（后台日志回放用）：token 数 / 费用 / 耗时 / 失败原因，前端实时对话不渲染 -->
-                            <p v-if="message.metaNote" class="font-mono text-[0.625em] leading-4 text-base-content/35">
+                            <p v-if="message.metaNote" class="font-mono text-[0.625rem] leading-4 text-base-content/35">
                                 {{ message.metaNote }}
                             </p>
                         </div>

@@ -15,7 +15,7 @@ const tr = useHelpText()
                 <div
                     v-for="(item, index) in shot.nav ?? []"
                     :key="index"
-                    class="mb-1 flex items-center gap-2 px-2.5 py-2 text-[0.6875em]"
+                    class="mb-1 flex items-center gap-2 px-2.5 py-2 text-[0.6875rem]"
                     :style="{
                         color: index === (shot.activeNav ?? 0) ? 'color-mix(in oklch, var(--accent) 74%, white)' : 'rgba(222,232,250,0.46)',
                         background: index === (shot.activeNav ?? 0) ? 'color-mix(in oklch, var(--accent) 9%, transparent)' : 'transparent',
@@ -35,13 +35,13 @@ const tr = useHelpText()
                     </div>
                     <div class="mt-2 border border-white/8 bg-white/3">
                         <div v-for="(row, rowIndex) in section.rows" :key="rowIndex" class="flex items-center justify-between gap-4 border-b border-white/6 px-3 py-2.5 last:border-b-0">
-                            <span class="text-[0.6875em] text-white/55">{{ tr(row.label) }}</span>
+                            <span class="text-[0.6875rem] text-white/55">{{ tr(row.label) }}</span>
                             <span v-if="row.control === 'toggle'" class="help-toggle" :class="{ 'help-toggle--on': row.on !== false }"><span class="help-toggle__knob" /></span>
                             <span v-else-if="row.control === 'slider'" class="flex items-center gap-2">
                                 <span class="help-slider"><span class="help-slider__fill" :style="{ width: `${row.level ?? 60}%` }" /></span>
-                                <span class="w-9 text-right font-orbitron text-[0.625em] text-white/50">{{ row.level ?? 60 }}%</span>
+                                <span class="w-9 text-right font-orbitron text-[0.625rem] text-white/50">{{ row.level ?? 60 }}%</span>
                             </span>
-                            <span v-else class="help-chip h-6! px-2! text-[0.625em]!">{{ tr(row.value ?? "") }}</span>
+                            <span v-else class="help-chip h-6! px-2! text-[0.625rem]!">{{ tr(row.value ?? "") }}</span>
                         </div>
                     </div>
                 </div>

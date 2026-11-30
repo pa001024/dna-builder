@@ -56,7 +56,7 @@ const rootClass = computed(() => {
     const hasBtn = /\bbtn\b/.test(external)
     const base = hasBtn
         ? "inline-flex items-center justify-between gap-2 text-sm text-base-content outline-none transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50"
-        : "inline-flex items-center justify-between gap-2 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+        : "inline-flex items-center justify-between gap-2 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
     return `${base} ${external}`
 })
 
@@ -145,7 +145,7 @@ const handleMaxInput = (event: Event) => {
                                 :min="props.min"
                                 :max="tempTo"
                                 :step="props.step"
-                                class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-center font-orbitron text-[0.8125em] tabular-nums text-base-content outline-none transition-colors duration-150 focus:border-primary"
+                                class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-center font-orbitron text-[0.8125rem] tabular-nums text-base-content outline-none transition-colors duration-150 focus:border-primary"
                             />
                             <span class="text-lg font-medium">-</span>
                             <input
@@ -155,7 +155,7 @@ const handleMaxInput = (event: Event) => {
                                 :min="tempFrom"
                                 :max="props.max"
                                 :step="props.step"
-                                class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-center font-orbitron text-[0.8125em] tabular-nums text-base-content outline-none transition-colors duration-150 focus:border-primary"
+                                class="w-20 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-center font-orbitron text-[0.8125rem] tabular-nums text-base-content outline-none transition-colors duration-150 focus:border-primary"
                             />
                         </div>
 

@@ -86,7 +86,7 @@ const commitPercent = () => {
             >
                 <div class="flex items-start justify-between gap-2">
                     <div class="flex flex-col">
-                        <span class="font-mono text-[0.625em] tracking-[0.2em] text-primary/70 uppercase">COVERAGE</span>
+                        <span class="font-mono text-[0.625rem] tracking-[0.2em] text-primary/70 uppercase">COVERAGE</span>
                         <DialogTitle class="text-sm font-semibold text-base-content">
                             {{ title || t("char-build.coverage") }}
                         </DialogTitle>
@@ -130,12 +130,12 @@ const commitPercent = () => {
                             v-model="percentText"
                             type="text"
                             inputmode="numeric"
-                            class="w-10 bg-transparent text-center font-orbitron text-[0.8125em] font-semibold text-primary outline-none"
+                            class="w-10 bg-transparent text-center font-orbitron text-[0.8125rem] font-semibold text-primary outline-none"
                             :aria-label="t('coverage-dialog.coverage_percent')"
                             @blur="commitPercent"
                             @keydown.enter.prevent="commitPercent"
                         />
-                        <span class="text-[0.6875em] text-base-content/50">%</span>
+                        <span class="text-[0.6875rem] text-base-content/50">%</span>
                     </div>
                     <button
                         type="button"

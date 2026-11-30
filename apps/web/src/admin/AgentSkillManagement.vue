@@ -121,7 +121,7 @@ onMounted(loadSkills)
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-base-content/10 py-2">
             <span :class="ADMIN_LABEL">Skill Dir</span>
             <span :class="[ADMIN_MONO, 'text-base-content/70']">server/skills/&lt;技能名&gt;/</span>
-            <span class="text-[10.5px] text-base-content/35">版本由 git 管理</span>
+            <span class="text-[0.65625rem] text-base-content/35">版本由 git 管理</span>
         </div>
 
         <!-- 统计开本：技能总数 / 文件总数 / 包总体积 -->
@@ -147,7 +147,7 @@ onMounted(loadSkills)
                     <span :class="ADMIN_NUM_UNIT">下发时打包</span>
                 </p>
             </div>
-            <div class="ml-auto flex items-center pr-0.5 text-[10.5px] text-base-content/35">
+            <div class="ml-auto flex items-center pr-0.5 text-[0.65625rem] text-base-content/35">
                 {{ loading ? "同步中…" : "已同步" }}
             </div>
         </div>
@@ -164,18 +164,18 @@ onMounted(loadSkills)
                     @input="page = 1"
                 />
                 <kbd
-                    class="pointer-events-none absolute right-0 bottom-1.5 border border-base-content/15 px-1 text-[0.5625em] tracking-[0.08em] text-base-content/30"
+                    class="pointer-events-none absolute right-0 bottom-1.5 border border-base-content/15 px-1 text-[0.5625rem] tracking-[0.08em] text-base-content/30"
                 >
                     FILTER
                 </kbd>
             </div>
             <button :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL]" @click="resetFilters">重置</button>
-            <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">
+            <span class="ml-auto font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">
                 {{ filteredSkills.length }} / {{ stats.total }} 条
             </span>
         </div>
 
-        <p v-if="queryError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[11.5px] text-error">
+        <p v-if="queryError" class="flex items-center gap-1.5 border-l-2 border-error py-1.5 pl-2.5 text-[0.71875rem] text-error">
             <Icon icon="ri:error-warning-line" class="h-3.25 w-3.25" />
             <span>{{ queryError }}</span>
         </p>
@@ -200,12 +200,12 @@ onMounted(loadSkills)
                         <tr v-for="skill in visibleSkills" :key="skill.name" :class="ADMIN_ROW">
                             <td :class="ADMIN_TD">
                                 <div :class="[ADMIN_MONO, 'font-semibold text-base-content/85']">{{ skill.name }}</div>
-                                <div v-if="skill.version" class="text-[10.5px] text-base-content/45">v{{ skill.version }}</div>
+                                <div v-if="skill.version" class="text-[0.65625rem] text-base-content/45">v{{ skill.version }}</div>
                             </td>
                             <td :class="ADMIN_TD">
                                 <div class="max-w-130">
                                     <div class="text-base-content/85">{{ skill.description }}</div>
-                                    <div v-if="skill.whenToUse" class="mt-0.5 text-[0.6875em] text-base-content/45">
+                                    <div v-if="skill.whenToUse" class="mt-0.5 text-[0.6875rem] text-base-content/45">
                                         时机：{{ skill.whenToUse }}
                                     </div>
                                 </div>
@@ -234,7 +234,7 @@ onMounted(loadSkills)
                             <td colspan="5" class="border-b border-base-content/10">
                                 <div :class="ADMIN_EMPTY">
                                     <Icon icon="ri:magic-line" class="h-6.5 w-6.5 text-base-content/20" />
-                                    <p class="text-[12.5px] text-base-content/55">
+                                    <p class="text-[0.78125rem] text-base-content/55">
                                         {{ queryError ? "加载失败" : "服务端 skills 目录下还没有技能，把技能目录放进去即可" }}
                                     </p>
                                 </div>

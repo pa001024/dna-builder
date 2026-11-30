@@ -18,7 +18,7 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
 2. **半透明分层**：页面不设实底背景色（去掉根节点 `bg-base-100` 等），靠窗口本体 `bg-base-100/30`、内容区 `bg-base-200/50` 透出透明窗体或自定义底图。
 3. **主色克制强调**：primary 只用于选中态、序号块、数值、kicker 徽记、下划线指示条。
 4. **子页面无页头**：/db 下所有页面都是 ResizeableWindow 的子页面，**禁止**添加 hero/header 大标题区。
-5. **等宽对齐**：`font-mono` 本身就是等宽，不再叠加 `tabular-nums`；只有时间显示用 `font-orbitron`＋`tabular-nums`，纯数值（计数、分数、等级）只用 `font-orbitron`。装饰性**纯英文**小标用 `font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40`（kicker 专用，原 10px 的 em 等价，随宿主字号及 UI 缩放）；含中文的文本禁止 font-mono（见禁则清单）。
+5. **等宽对齐**：`font-mono` 本身就是等宽，不再叠加 `tabular-nums`；只有时间显示用 `font-orbitron`＋`tabular-nums`，纯数值（计数、分数、等级）只用 `font-orbitron`。装饰性**纯英文**小标用 `font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40`（kicker 专用，原 10px 的 rem 等价，随 UI 缩放）；含中文的文本禁止 font-mono（见禁则清单）。
 6. **动画不进祖先**：任何 opacity/transform 入场动画（含 `animate-ef-rise`）只能加在「自身带 backdrop-filter」或「无 blur 后代」的元素上；需要容器级交错入场用 `.stagger-rise`（详见动效章节）。
 
 ## 卡片分层体系（严格两级，不得混用）
@@ -28,7 +28,7 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
 | 外层区块卡 | `rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm`                                   | 页面顶级 section（属性、技能、溯源、筛选区…）   |
 | 内层小卡   | `rounded-xs border border-base-content/10 bg-base-content/3 p-2.5`                                               | 外层卡内的条目卡（皮肤条目、子技能、武器名片…） |
 | 属性格     | `flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2` | 键值对小格                                      |
-| 数值文本   | `font-orbitron text-[0.8125em] font-semibold text-primary`                                                           | 属性数值、计数（原 13px 的 em 等价，随 UI 缩放）                                  |
+| 数值文本   | `font-orbitron text-[0.8125rem] font-semibold text-primary`                                                           | 属性数值、计数（原 13px 的 rem 等价，随 UI 缩放）                                  |
 
 规则：
 
@@ -72,7 +72,7 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
     />
     <div class="relative flex items-start gap-3.5">
         <div class="min-w-0 flex-1">
-            <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+            <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
                 Character File
             </p>
@@ -119,7 +119,7 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
 <button type="button" class="btn btn-xs" :class="on ? 'border-primary bg-primary/10 font-semibold text-primary' : ''"></button>
 ```
 
-筛选组标签（**纯英文**才配 mono/大写）：`mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40`；中文组标签用普通字体：`mr-1 shrink-0 text-[0.6875em] tracking-wide text-base-content/55`（分别为原 10px / 11px 的 em 等价）。
+筛选组标签（**纯英文**才配 mono/大写）：`mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40`；中文组标签用普通字体：`mr-1 shrink-0 text-[0.6875rem] tracking-wide text-base-content/55`（分别为原 10px / 11px 的 rem 等价）。
 
 ## 下划线搜索框
 
@@ -132,7 +132,7 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
         placeholder="..."
         class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-7 pr-12 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
     />
-    <span class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875em] text-base-content/40"
+    <span class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875rem] text-base-content/40"
         >{{ list.length }}</span
     >
 </div>
@@ -146,12 +146,12 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
 <input
     v-model="keyword"
     type="text"
-    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
 />
 ```
 
 - 除「宽度/栅格/禁用/等宽数字」外，**其余类不得增删**：`w-full` / `w-24` / `col-span-*` 按布局补。
-- 数值输入追加 `font-mono`（本身等宽，编辑态对齐）；**展示态**数值用 `font-orbitron text-[0.8125em] font-semibold text-primary`。
+- 数值输入追加 `font-mono`（本身等宽，编辑态对齐）；**展示态**数值用 `font-orbitron text-[0.8125rem] font-semibold text-primary`。
 - 只读/禁用：追加 `disabled:border-base-content/10 disabled:opacity-50`。
 - 百分比输入（`usePercentInput` / `toInputDisplayValue`）只换 class，`step`、label 后缀与换算逻辑保持不变。
 - 搜索框仍用上面的「下划线搜索框」配方（带图标与计数），不要混用。
@@ -161,7 +161,7 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
 ```html
 <Select
     v-model="item.stepId"
-    class="col-span-9 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] outline-none focus:border-primary"
+    class="col-span-9 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] outline-none focus:border-primary"
 >
     <SelectItem v-for="option in options" :key="option.id" :value="option.id">{{ option.label }}</SelectItem>
 </Select>
@@ -213,7 +213,7 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
 - **切换选中必须重播入场动画**：右侧内嵌 DetailItem 必须绑定选中参数作为 key：
   `<DBXxxDetailItem :key="selectedXxxId" :xxx="selectedXxx" />`
 - 选中项名称加 `text-primary`；可在左侧加主色竖条 `absolute inset-y-0 left-0 z-10 w-[3px] bg-primary`（选中时 opacity-100）。
-- 底部统计条：`flex-none border-t border-base-content/15 px-4 py-2.5` + `text-[0.6875em] tracking-wide text-base-content/50` 文本（含中文**不加 font-mono**，原 11px 的 em 等价），数字用 `font-orbitron text-sm font-semibold text-primary`。
+- 底部统计条：`flex-none border-t border-base-content/15 px-4 py-2.5` + `text-[0.6875rem] tracking-wide text-base-content/50` 文本（含中文**不加 font-mono**，原 11px 的 rem 等价），数字用 `font-orbitron text-sm font-semibold text-primary`。
 - 面板分隔线用 `border-base-content/10~15`（替代旧 `border-base-200`）。
 
 ## 动效（与毛玻璃的硬性约束）
@@ -265,7 +265,7 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
 - ❌ 动画祖先包 blur 后代（见动效章节）——`animate-ef-rise` 与 `backdrop-blur-*` 必须同元素或无嵌套关系
 - ❌ **`leading-none` 用在标题 / 可能换行或被 `truncate` 的文本上**：CJK 字形墨迹会被 `overflow:hidden` 切掉 0.5~1px，改 `leading-tight`。**允许保留**：徽章方章内部——`getRarityBadgeClass` 与 `CopyID` 自身就用 `leading-none`。
 - ❌ `#{{ xxx.id }}` 纯文本实体 ID（改 CopyID）
-- ❌ **px 固定像素字号**（`text-[10px]` / `text-[11px]` / `text-[13px]` 等不随 UI 缩放）：正文一律用 rem 系（`text-xs/sm/base/lg…`），微标注/数值/输入框用 em 等价（10px→`text-[0.625em]`、11px→`text-[0.6875em]`、13px→`text-[0.8125em]`，以 16px 为基准的精确等价，默认缩放下像素一致）。
+- ❌ **px 固定像素字号**（`text-[10px]` / `text-[11px]` / `text-[13px]` 等不随 UI 缩放）：正文一律用 rem 系（`text-xs/sm/base/lg…`），微标注/数值/输入框用 rem 等价（10px→`text-[0.625rem]`、11px→`text-[0.6875rem]`、13px→`text-[0.8125rem]`，以 16px 为基准的精确等价，默认缩放下像素一致）。
 
 ## 其他约定
 

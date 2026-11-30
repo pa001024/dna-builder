@@ -1009,7 +1009,7 @@ onBeforeUnmount(() => {
                 <div class="mx-auto flex w-full max-w-7xl shrink-0 items-center gap-3 px-4 pt-2 md:hidden md:px-6 lg:px-8">
                     <button
                         type="button"
-                        class="inline-flex shrink-0 cursor-pointer items-center gap-1 text-[0.6875em] text-base-content/45 transition-colors duration-200 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        class="inline-flex shrink-0 cursor-pointer items-center gap-1 text-[0.6875rem] text-base-content/45 transition-colors duration-200 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         :title="t('dbAgent.ui.backToDatabase')"
                         @click="handleExitChat"
                     >
@@ -1050,7 +1050,7 @@ onBeforeUnmount(() => {
                             <div class="mx-auto w-full max-w-7xl px-4 pb-4 md:px-6 lg:px-8">
                                 <div class="db-ask-panel">
                                     <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-1 pb-2">
-                                        <p class="font-mono text-[0.625em] uppercase tracking-[0.28em] text-base-content/45">Search Results</p>
+                                        <p class="font-mono text-[0.625rem] uppercase tracking-[0.28em] text-base-content/45">Search Results</p>
                                         <p class="text-xs text-base-content/45">{{ searchStatusText }}</p>
                                     </div>
 
@@ -1080,7 +1080,7 @@ onBeforeUnmount(() => {
                                                 </span>
                                                 <span class="db-ask-result-path">{{ getItemPathLabel(option.path) }}</span>
                                                 <span
-                                                    class="shrink-0 border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/55"
+                                                    class="shrink-0 border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] text-base-content/55"
                                                 >
                                                     {{ option.typeLabel }}
                                                 </span>
@@ -1113,7 +1113,7 @@ onBeforeUnmount(() => {
                             <div class="db-rise mx-auto w-full max-w-7xl px-4 pt-6 pb-4 md:px-6 lg:px-8">
                                 <!-- 模块分类过滤条：改选立刻过滤下方模块列表 -->
                                 <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                                    <p class="shrink-0 font-mono text-[0.625em] uppercase tracking-[0.28em] text-base-content/40">Modules</p>
+                                    <p class="shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.28em] text-base-content/40">Modules</p>
                                     <div class="db-chip-row flex min-w-0 flex-1 flex-wrap items-center gap-2">
                                         <button
                                             v-for="chip in moduleChips"
@@ -1128,10 +1128,10 @@ onBeforeUnmount(() => {
                                             @click="toggleSearchScope(chip.id)"
                                         >
                                             {{ chip.label }}
-                                            <span class="ml-1.5 font-mono text-[0.625em] tabular-nums opacity-60">{{ chip.count }}</span>
+                                            <span class="ml-1.5 font-mono text-[0.625rem] tabular-nums opacity-60">{{ chip.count }}</span>
                                         </button>
                                     </div>
-                                    <p class="shrink-0 text-[0.6875em] text-base-content/40">{{ moduleFilterStatus }}</p>
+                                    <p class="shrink-0 text-[0.6875rem] text-base-content/40">{{ moduleFilterStatus }}</p>
                                 </div>
 
                                 <ul class="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2">

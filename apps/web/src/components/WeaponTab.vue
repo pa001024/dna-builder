@@ -388,7 +388,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                     </div>
                 </template>
                 <div
-                    class="flex cursor-grab items-center justify-between gap-3 rounded-xs border-b border-base-content/6 px-2 py-1.5 transition-colors duration-150 select-none hover:bg-base-content/5 active:cursor-grabbing"
+                    class="flex cursor-grab items-center justify-between gap-3 rounded-xs px-2 py-1.5 transition-colors duration-150 select-none hover:bg-base-content/5 active:cursor-grabbing"
                     @pointerdown="startWeaponAttrDrag(key, $event)"
                     @dblclick="handleWeaponAttrDblClick(key)"
                 >
@@ -405,7 +405,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                             </button>
                         </FullTooltip>
                     </div>
-                    <div class="shrink-0 font-orbitron text-[0.8125em] font-semibold whitespace-nowrap text-primary">
+                    <div class="shrink-0 font-orbitron text-sm font-semibold whitespace-nowrap text-primary">
                         {{ formatWeaponProp(["攻速", "多重", "弹匣", "装填", "弹药"].includes(key) ? "基础攻击" : key, val) }}
                     </div>
                 </div>

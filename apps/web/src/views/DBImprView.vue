@@ -591,7 +591,7 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                                     <!-- 来源徽记 + 名称 + ID -->
                                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                         <span
-                                            class="shrink-0 rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 tracking-wide text-base-content/55"
+                                            class="shrink-0 rounded-xs border border-base-content/15 px-1.5 text-[0.625rem] leading-4 tracking-wide text-base-content/55"
                                         >
                                             {{ t(`database.${item.entry.sourceType}`) }}
                                         </span>
@@ -633,13 +633,13 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                                 <!-- 地区 + 五维数值 -->
                                 <div class="flex shrink-0 flex-col items-end gap-1">
                                     <span
-                                        class="rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 tracking-wide text-base-content/55"
+                                        class="rounded-xs border border-base-content/15 px-1.5 text-[0.625rem] leading-4 tracking-wide text-base-content/55"
                                     >
                                         {{ item.entry.regionLabel }}
                                     </span>
-                                    <span class="text-right text-[0.6875em] leading-5 text-base-content/55">
+                                    <span class="text-right text-[0.6875rem] leading-5 text-base-content/55">
                                         {{ t(getImprType(item.entry.valueType)) }}
-                                        <b class="font-orbitron text-[0.8125em] font-semibold text-primary">
+                                        <b class="font-orbitron text-[0.8125rem] font-semibold text-primary">
                                             {{ item.entry.value > 0 ? `+${item.entry.value}` : item.entry.value }}
                                         </b>
                                     </span>
@@ -650,7 +650,7 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                             共
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredEntries.length }}</b>
                             条印象

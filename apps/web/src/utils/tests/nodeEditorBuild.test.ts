@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { createDefaultCharSettings } from "@/composables/useCharSettings"
 import { charMap, modData } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
-import { resolveHighestActiveRoot, TRACE_LEVEL_MAX, type TraceStack } from "@/data/traceEffects"
+import type { TraceStack } from "@/data/traceEffects"
 import { NodeType } from "@/store/nodeEditorTypes"
 import {
     type BuildGraphNode,
@@ -897,10 +897,9 @@ describe("nodeEditorBuild 协战 loadout 往返（U88a-fix）", () => {
             { baseBuild }
         )
 
-        // 基底内容原样保留；溯源等级按协战角色上限归一（与标准构筑载入期一致）
+        // 基底内容原样保留
         expect(resolved.assist1).toMatchObject({ auraMod: 31524, buffs: [["某BUFF", 2]] })
         expect(resolved.assist1.charMods[0]).toEqual([51441, 10])
-        expect(resolved.assist1.traceLevel).toBe(resolveHighestActiveRoot([], CHAR_ID))
     })
 
     it("节点携带残缺协战 loadout 时按默认值归一化", () => {
@@ -929,13 +928,12 @@ describe("nodeEditorBuild 协战 loadout 往返（U88a-fix）", () => {
             { baseBuild }
         )
 
-        // 脏数据丢弃、基底保留；溯源等级按标准口径归一
+        // 脏数据丢弃、基底保留
         expect(resolved.assist1.auraMod).toBe(31524)
-        expect(resolved.assist1.traceLevel).toBe(resolveHighestActiveRoot([], CHAR_ID))
     })
 })
 
-describe("nodeEditorBuild 溯源状态往返与迁移", () => {
+describe("nodeEditorBuild 溯源状态往返", () => {
     /**
      * 构造只带角色节点与 BUFF 节点的最小图输入。
      * @param charData 角色节点数据
@@ -951,47 +949,43 @@ describe("nodeEditorBuild 溯源状态往返与迁移", () => {
         }
     }
 
-    it("导入规格携带主控溯源三字段", async () => {
+    it("导入规格携带主控溯源开关与层数", async () => {
         const { createImportedGraphSpec } = await import("@/utils/importCharSettingsToNodeEditor")
-        const settings = { ...createDefaultCharSettings(), traceLevel: 6, traceOffRoots: [3], traceStacks: [[3, 2, 0.5] as TraceStack] }
+        const settings = { ...createDefaultCharSettings(), traceOffRoots: [3], traceStacks: [[3, 2, 0.5] as TraceStack] }
         const spec = createImportedGraphSpec("法露茜", settings)
         const char = spec.nodes.find(node => node.type === NodeType.CHAR_INPUT)
         expect(char?.data.traceOffRoots).toEqual([3])
         expect(char?.data.traceStacks).toEqual([[3, 2, 0.5]])
-        expect(char?.data.traceLevel).toBe(6)
     })
 
-    it("组装应用角色节点携带的主控溯源并同步溯级", () => {
+    it("组装应用角色节点携带的主控溯源", () => {
         const { settings } = createSettingsFromNodeInputs(
             createTraceInputs({ charId: CHAR_ID, traceOffRoots: [3], traceStacks: [[3, 2] as TraceStack] }, { buffs: [] }),
             {}
         )
         expect(settings.traceOffRoots).toEqual([3])
         expect(settings.traceStacks).toEqual([[3, 2]])
-        // 主控溯级取通用上限（与标准载入期一致，收集期再按角色实际上限钳制）
-        expect(settings.traceLevel).toBe(resolveHighestActiveRoot([3], undefined))
     })
 
     it("未携带溯源时默认全激活", () => {
         const { settings } = createSettingsFromNodeInputs(createTraceInputs({ charId: CHAR_ID }, { buffs: [] }), {})
         expect(settings.traceOffRoots).toBeUndefined()
-        expect(settings.traceLevel).toBe(TRACE_LEVEL_MAX)
     })
 
-    it("协战侧旧溯源条目消费为溯级", () => {
+    it("协战侧固定键条目保留配置但不进入计算（本角色双计防护）", () => {
         const { settings } = createSettingsFromNodeInputs(
             createTraceInputs({ charId: CHAR_ID }, { buffs: [], team1: 4201, team1Weapon: 10206, assist1: { buffs: [["煜明6溯", 3]] } }),
             {}
         )
-        expect(settings.assist1.buffs.some(([name]) => name === "煜明6溯")).toBe(false)
-        expect(settings.assist1.traceLevel).toBe(resolveHighestActiveRoot([], 4201))
+        // 配置保留：注入跳过由构筑工厂按角色 id 判定，归一化期不删除条目
+        expect(settings.assist1.buffs.some(([name]) => name === "煜明6溯")).toBe(true)
     })
 
     it("主侧旧溯源条目保留配置但不进入计算", () => {
         const plain = createBuildContextFromInputs(createTraceInputs({ charId: CHAR_ID }, { buffs: [] }))
         const legacy = createBuildContextFromInputs(createTraceInputs({ charId: CHAR_ID }, { buffs: [["法露茜6溯", 1]] }))
         expect(legacy.context).toBeDefined()
-        // 配置保留（导出 / 迁移口径与标准构筑一致）
+        // 配置保留（导出口径与标准构筑一致）
         expect(legacy.context!.settings.buffs).toContainEqual(["法露茜6溯", 1])
         // 计算不双计：溯源自动注入已含该效果，手写条目不再叠加
         expect(legacy.context!.charBuild.calculateAttributes()["属性穿透"]).toBe(plain.context!.charBuild.calculateAttributes()["属性穿透"])

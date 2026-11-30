@@ -50,7 +50,7 @@ function copied(): boolean {
             </div>
 
             <div v-if="shot.result" class="flex items-center justify-between border-t border-white/10 px-5 py-3" :style="{ opacity: clamp01(progressAt(time, 0.3 + shot.lines.length * 0.11, 0.5)) }">
-                <span class="text-[0.6875em] text-white/45">{{ tr(shot.result) }}</span>
+                <span class="text-[0.6875rem] text-white/45">{{ tr(shot.result) }}</span>
                 <span class="help-chip help-chip--accent">{{ tr(L("复制社区代码", "複製社群代碼", "Copy community code", "コミュニティコードをコピー", "커뮤니티 코드 복사", "Copier le code")) }}</span>
             </div>
         </div>

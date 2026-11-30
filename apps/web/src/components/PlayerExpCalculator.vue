@@ -629,7 +629,7 @@ const extraTotalExp = computed(() => {
                 </template>
             </SectionHeader>
             <div class="flex items-center gap-3">
-                <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold tabular-nums text-base-content/50">
+                <span class="shrink-0 font-orbitron text-[0.6875rem] font-semibold tabular-nums text-base-content/50">
                     {{ remainingExp.toLocaleString() }}
                     / {{ expToNextLevel.toLocaleString() }}
                 </span>
@@ -639,14 +639,14 @@ const extraTotalExp = computed(() => {
                         :style="{ width: `${progressPercent}%` }"
                     />
                 </div>
-                <span class="min-w-12 shrink-0 text-right font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary"
+                <span class="min-w-12 shrink-0 text-right font-orbitron text-[0.8125rem] font-semibold tabular-nums text-primary"
                     >{{ progressPercent }}%</span
                 >
             </div>
             <div
                 class="mt-3 flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
-                <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("player-exp.total_exp") }}</span>
+                <span class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("player-exp.total_exp") }}</span>
                 <span class="font-orbitron text-base font-semibold tabular-nums text-primary">{{ totalExp.toLocaleString() }}</span>
             </div>
         </section>
@@ -658,26 +658,26 @@ const extraTotalExp = computed(() => {
                 <div v-for="reason in MANUAL_EXP_SOURCE_ORDER" :key="reason" class="grid grid-cols-[1fr_4.5rem] items-end gap-3">
                     <div class="min-w-0">
                         <div class="mb-1 flex items-baseline justify-between gap-2">
-                            <span class="truncate text-[0.6875em] tracking-wide text-base-content/55"
+                            <span class="truncate text-[0.6875rem] tracking-wide text-base-content/55"
                                 >{{ reason }}{{ ["每日任务", "其他", "魔灵获取", "魔灵突破"].includes(reason) ? "" : "(可同步)" }}</span
                             >
-                            <span class="shrink-0 text-[0.625em] text-base-content/35">{{ getExpPerItemLabel(reason) }}</span>
+                            <span class="shrink-0 text-[0.625rem] text-base-content/35">{{ getExpPerItemLabel(reason) }}</span>
                         </div>
                         <input
                             v-model.number="manualExpSources[reason]"
                             type="number"
                             min="0"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] tabular-nums text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125rem] tabular-nums text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             :placeholder="t('player-exp.amount')"
                         />
                     </div>
-                    <span class="pb-1 text-right font-orbitron text-[0.8125em] font-semibold tabular-nums text-base-content/45">
+                    <span class="pb-1 text-right font-orbitron text-[0.8125rem] font-semibold tabular-nums text-base-content/45">
                         {{ getExpPerItem(reason) }}
                     </span>
                 </div>
             </div>
             <div class="mt-auto flex items-center justify-between gap-2 border-t border-base-content/10 pt-2">
-                <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("player-exp.subtotal") }}</span>
+                <span class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("player-exp.subtotal") }}</span>
                 <span class="text-base font-semibold tabular-nums text-primary">{{
                     t("common.label_exp", { count: manualTotalExp.toLocaleString() })
                 }}</span>
@@ -689,19 +689,19 @@ const extraTotalExp = computed(() => {
             <SectionHeader no-animate compact kicker="BREAKTHROUGH" :title="t('player-exp.breakthrough_record')" />
             <div class="space-y-3">
                 <div v-for="(counts, reason) in breakthroughRecords" :key="reason" class="space-y-1.5">
-                    <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ reason }}</div>
+                    <div class="text-[0.6875rem] tracking-wide text-base-content/55">{{ reason }}</div>
                     <div class="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
                         <div v-for="(_, index) in counts" :key="index" class="space-y-1">
-                            <div class="text-[0.625em] text-base-content/40">{{ t("player-exp.nth_time", { n: index + 1 }) }}</div>
+                            <div class="text-[0.625rem] text-base-content/40">{{ t("player-exp.nth_time", { n: index + 1 }) }}</div>
                             <div class="flex items-center gap-2">
                                 <input
                                     v-model.number="breakthroughRecords[reason][index]"
                                     type="number"
                                     min="0"
-                                    class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] tabular-nums text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125rem] tabular-nums text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     :placeholder="t('player-exp.times')"
                                 />
-                                <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold tabular-nums text-base-content/45">{{
+                                <span class="shrink-0 font-orbitron text-[0.6875rem] font-semibold tabular-nums text-base-content/45">{{
                                     getExpPerItem(reason, index)
                                 }}</span>
                             </div>
@@ -710,7 +710,7 @@ const extraTotalExp = computed(() => {
                 </div>
             </div>
             <div class="mt-auto flex items-center justify-between gap-2 border-t border-base-content/10 pt-2">
-                <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("player-exp.subtotal") }}</span>
+                <span class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("player-exp.subtotal") }}</span>
                 <span class="text-base font-semibold tabular-nums text-primary">{{
                     t("common.label_exp", { count: breakthroughTotalExp.toLocaleString() })
                 }}</span>
@@ -723,8 +723,8 @@ const extraTotalExp = computed(() => {
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div v-for="(_, reason) in extraExpInputs" :key="reason" class="space-y-1">
                     <div class="flex items-baseline justify-between gap-2">
-                        <span class="truncate text-[0.6875em] tracking-wide text-base-content/55">{{ reason }}</span>
-                        <span class="shrink-0 text-[0.625em] tabular-nums text-base-content/35">{{
+                        <span class="truncate text-[0.6875rem] tracking-wide text-base-content/55">{{ reason }}</span>
+                        <span class="shrink-0 text-[0.625rem] tabular-nums text-base-content/35">{{
                             t("player-exp.max_value", {
                                 value: ExtraExpInputMax[reason as keyof typeof ExtraExpInputMax].toLocaleString(),
                             })
@@ -735,13 +735,13 @@ const extraTotalExp = computed(() => {
                         type="number"
                         min="0"
                         :max="ExtraExpInputMax[reason as keyof typeof ExtraExpInputMax]"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] tabular-nums text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125rem] tabular-nums text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         :placeholder="t('player-exp.exp_value')"
                     />
                 </div>
             </div>
             <div class="mt-auto flex items-center justify-between gap-2 border-t border-base-content/10 pt-2">
-                <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("player-exp.subtotal") }}</span>
+                <span class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("player-exp.subtotal") }}</span>
                 <span class="text-base font-semibold tabular-nums text-primary">{{
                     t("common.label_exp", { count: extraTotalExp.toLocaleString() })
                 }}</span>
@@ -752,11 +752,11 @@ const extraTotalExp = computed(() => {
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm md:col-span-2">
             <SectionHeader no-animate compact kicker="MODS" :title="t('player-exp.mod_exp')">
                 <template #trailing>
-                    <span class="text-[0.6875em] text-base-content/45">{{ t("player-exp.auto_calc") }}</span>
+                    <span class="text-[0.6875rem] text-base-content/45">{{ t("player-exp.auto_calc") }}</span>
                 </template>
             </SectionHeader>
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <span class="text-[0.6875em] tracking-wide text-base-content/55">{{ t("player-exp.mod_acquisition") }}</span>
+                <span class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("player-exp.mod_acquisition") }}</span>
                 <span class="font-orbitron text-base font-semibold tabular-nums text-primary">{{ modExp.toLocaleString() }}</span>
             </div>
         </section>
@@ -768,10 +768,10 @@ const extraTotalExp = computed(() => {
                 <table class="w-full min-w-100">
                     <thead>
                         <tr class="border-b border-base-content/20">
-                            <th class="px-3 py-2 text-left text-[0.625em] text-base-content/40">{{ t("player-exp.source") }}</th>
-                            <th class="px-3 py-2 text-right text-[0.625em] text-base-content/40">{{ t("player-exp.amount") }}</th>
-                            <th class="px-3 py-2 text-right text-[0.625em] text-base-content/40">{{ t("player-exp.exp_per_unit") }}</th>
-                            <th class="px-3 py-2 text-right text-[0.625em] text-base-content/40">{{ t("player-exp.total_exp") }}</th>
+                            <th class="px-3 py-2 text-left text-[0.625rem] text-base-content/40">{{ t("player-exp.source") }}</th>
+                            <th class="px-3 py-2 text-right text-[0.625rem] text-base-content/40">{{ t("player-exp.amount") }}</th>
+                            <th class="px-3 py-2 text-right text-[0.625rem] text-base-content/40">{{ t("player-exp.exp_per_unit") }}</th>
+                            <th class="px-3 py-2 text-right text-[0.625rem] text-base-content/40">{{ t("player-exp.total_exp") }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -783,7 +783,7 @@ const extraTotalExp = computed(() => {
                             <td class="px-3 py-2 text-sm">{{ reason }}</td>
                             <td class="px-3 py-2 text-right text-sm tabular-nums">{{ count }}</td>
                             <td class="px-3 py-2 text-right text-sm tabular-nums text-base-content/55">{{ getExpPerItem(reason) }}</td>
-                            <td class="px-3 py-2 text-right font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">
+                            <td class="px-3 py-2 text-right font-orbitron text-[0.8125rem] font-semibold tabular-nums text-primary">
                                 {{ (count * getExpPerItem(reason)).toLocaleString() }}
                             </td>
                         </tr>
@@ -795,7 +795,7 @@ const extraTotalExp = computed(() => {
                             <td class="px-3 py-2 text-sm">{{ reason }}</td>
                             <td class="px-3 py-2 text-right text-sm tabular-nums text-base-content/55">{{ counts.join(", ") }}</td>
                             <td class="px-3 py-2 text-right text-sm tabular-nums text-base-content/55">{{ formatExpValue(reason) }}</td>
-                            <td class="px-3 py-2 text-right font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">
+                            <td class="px-3 py-2 text-right font-orbitron text-[0.8125rem] font-semibold tabular-nums text-primary">
                                 {{ counts.reduce((sum, count, i) => sum + count * getExpPerItem(reason, i), 0).toLocaleString() }}
                             </td>
                         </tr>
@@ -807,7 +807,7 @@ const extraTotalExp = computed(() => {
                             <td class="px-3 py-2 text-sm">{{ reason }}</td>
                             <td class="px-3 py-2 text-right text-sm text-base-content/35">-</td>
                             <td class="px-3 py-2 text-right text-sm text-base-content/35">-</td>
-                            <td class="px-3 py-2 text-right font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">
+                            <td class="px-3 py-2 text-right font-orbitron text-[0.8125rem] font-semibold tabular-nums text-primary">
                                 {{ exp.toLocaleString() }}
                             </td>
                         </tr>
@@ -815,7 +815,7 @@ const extraTotalExp = computed(() => {
                             <td class="px-3 py-2 text-sm text-base-content/80">{{ t("player-exp.mod_acquisition") }}</td>
                             <td class="px-3 py-2 text-right text-sm text-base-content/35">-</td>
                             <td class="px-3 py-2 text-right text-sm text-base-content/35">-</td>
-                            <td class="px-3 py-2 text-right font-orbitron text-[0.8125em] font-semibold tabular-nums text-primary">
+                            <td class="px-3 py-2 text-right font-orbitron text-[0.8125rem] font-semibold tabular-nums text-primary">
                                 {{ modExp.toLocaleString() }}
                             </td>
                         </tr>

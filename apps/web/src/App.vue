@@ -526,7 +526,7 @@ onBeforeUnmount(() => {
                                 <div class="flex h-full w-full flex-col items-center justify-center gap-3">
                                     <img src="/app-icon.png" class="size-10 object-contain" alt="" />
                                     <span class="loading loading-spinner loading-sm text-primary" />
-                                    <span class="text-[0.6875em] tracking-wide text-base-content/45">正在加载…</span>
+                                    <span class="text-[0.6875rem] tracking-wide text-base-content/45">正在加载…</span>
                                 </div>
                             </template>
                         </Suspense>

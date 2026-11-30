@@ -142,7 +142,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
                                         <!-- 难度数 / 幽灵 ID -->
                                         <div class="ml-2 flex shrink-0 flex-col items-end gap-1">
                                             <span
-                                                class="rounded-xs bg-primary/10 px-2 py-0.5 font-orbitron text-[0.6875em] font-semibold text-primary"
+                                                class="rounded-xs bg-primary/10 px-2 py-0.5 font-orbitron text-[0.6875rem] font-semibold text-primary"
                                             >
                                                 {{ boss.diff.length }}
                                                 个难度
@@ -157,7 +157,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredBosses.length }}</b>
                             {{ t("db-hardboss-list.hardboss_count") }}

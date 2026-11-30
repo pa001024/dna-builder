@@ -165,7 +165,7 @@ function onPointerCancel(event: PointerEvent) {
         />
         <span
             v-if="label"
-            class="nodrag w-16 shrink-0 cursor-text truncate text-[0.625em] leading-none text-base-content/45"
+            class="nodrag w-16 shrink-0 cursor-text truncate text-[0.625rem] leading-none text-base-content/45"
             :class="{ 'opacity-50': disabled }"
             :title="label"
             @pointerdown.stop
@@ -174,7 +174,7 @@ function onPointerCancel(event: PointerEvent) {
         >
             {{ label }}
         </span>
-        <span v-if="hint" class="shrink-0 text-[0.5625em] leading-none text-primary/70">{{ hint }}</span>
+        <span v-if="hint" class="shrink-0 text-[0.5625rem] leading-none text-primary/70">{{ hint }}</span>
         <div
             class="ml-auto flex h-5 min-w-0 flex-1 items-stretch border border-base-content/10 bg-base-content/4 transition-colors duration-150"
             :class="disabled ? 'opacity-50' : 'hover:border-base-content/20'"
@@ -194,7 +194,7 @@ function onPointerCancel(event: PointerEvent) {
                 v-model="draft"
                 type="text"
                 inputmode="decimal"
-                class="nodrag nowheel min-w-0 flex-1 border-0 bg-transparent px-1 text-center font-mono text-[0.6875em] tabular-nums text-base-content outline-none"
+                class="nodrag nowheel min-w-0 flex-1 border-0 bg-transparent px-1 text-center font-mono text-[0.6875rem] tabular-nums text-base-content outline-none"
                 @keydown.enter.prevent="commitEdit"
                 @keydown.esc.prevent="cancelEdit"
                 @blur="commitEdit"
@@ -204,7 +204,7 @@ function onPointerCancel(event: PointerEvent) {
             />
             <div
                 v-else
-                class="nodrag flex min-w-0 flex-1 touch-none select-none items-center justify-center px-1 font-mono text-[0.6875em] tabular-nums text-base-content/85"
+                class="nodrag flex min-w-0 flex-1 touch-none select-none items-center justify-center px-1 font-mono text-[0.6875rem] tabular-nums text-base-content/85"
                 :class="disabled ? 'cursor-not-allowed' : 'cursor-ew-resize'"
                 :title="disabled ? '该参数已由连线输入驱动' : '拖动调整，点击输入'"
                 @pointerdown="onPointerDown"

@@ -64,7 +64,7 @@ const musicAudioUrl = computed(() => buildMusicAudioUrl(props.music.music))
                 </div>
                 <div class="min-w-0 flex-1">
                     <!-- 徽记行：分类小标 -->
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Music File
                     </p>
@@ -89,28 +89,28 @@ const musicAudioUrl = computed(() => buildMusicAudioUrl(props.music.music))
             <!-- 元数据格：位置 / 音频文件 / 目录 / 资源 ID -->
             <dl class="relative mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-base-content/10 pt-3">
                 <div class="min-w-0">
-                    <dt class="font-mono text-[0.625em] uppercase tracking-[0.18em] text-base-content/45">Position</dt>
+                    <dt class="font-mono text-[0.625rem] uppercase tracking-[0.18em] text-base-content/45">Position</dt>
                     <dd class="mt-1.5 flex items-center gap-1.5">
                         <i class="size-1.25 shrink-0 bg-primary/70" aria-hidden="true" />
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary tabular-nums">{{ positionText }}</span>
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{ positionText }}</span>
                     </dd>
                 </div>
                 <div class="min-w-0">
-                    <dt class="font-mono text-[0.625em] uppercase tracking-[0.18em] text-base-content/45">Asset ID</dt>
+                    <dt class="font-mono text-[0.625rem] uppercase tracking-[0.18em] text-base-content/45">Asset ID</dt>
                     <dd class="mt-1.5 flex items-center gap-1.5">
                         <i class="size-1.25 shrink-0 bg-primary/70" aria-hidden="true" />
                         <CopyID :id="music.rId" />
                     </dd>
                 </div>
                 <div class="min-w-0">
-                    <dt class="font-mono text-[0.625em] uppercase tracking-[0.18em] text-base-content/45">Audio File</dt>
+                    <dt class="font-mono text-[0.625rem] uppercase tracking-[0.18em] text-base-content/45">Audio File</dt>
                     <dd class="mt-1.5 flex items-center gap-1.5">
                         <i class="size-1.25 shrink-0 bg-primary/70" aria-hidden="true" />
                         <span class="min-w-0 truncate font-mono text-xs text-base-content/75">{{ audioFileName }}</span>
                     </dd>
                 </div>
                 <div class="min-w-0">
-                    <dt class="font-mono text-[0.625em] uppercase tracking-[0.18em] text-base-content/45">Library</dt>
+                    <dt class="font-mono text-[0.625rem] uppercase tracking-[0.18em] text-base-content/45">Library</dt>
                     <dd class="mt-1.5 flex items-center gap-1.5">
                         <i class="size-1.25 shrink-0 bg-primary/70" aria-hidden="true" />
                         <span class="min-w-0 truncate font-mono text-xs text-base-content/75">{{ audioDirectory }}</span>

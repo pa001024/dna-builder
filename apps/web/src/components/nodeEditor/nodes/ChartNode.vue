@@ -157,16 +157,16 @@ onBeforeUnmount(disposeChart)
     <BaseNode v-bind="{ id, data, type, selected }">
         <div class="w-88 max-w-full space-y-1.5">
             <div class="flex items-center gap-1.5">
-                <span class="min-w-0 flex-1 truncate text-[0.6875em] font-semibold text-base-content/70" :title="vector?.title">
+                <span class="min-w-0 flex-1 truncate text-[0.6875rem] font-semibold text-base-content/70" :title="vector?.title">
                     {{ vector?.title || data.label || "图表" }}
                 </span>
-                <span v-if="vector?.valueLabel" class="shrink-0 text-[0.625em] text-base-content/40">{{ vector.valueLabel }}</span>
+                <span v-if="vector?.valueLabel" class="shrink-0 text-[0.625rem] text-base-content/40">{{ vector.valueLabel }}</span>
                 <div class="flex shrink-0 items-center gap-0.5">
                     <button
                         v-for="item in CHART_TYPES"
                         :key="item.type"
                         type="button"
-                        class="flex h-5 cursor-pointer items-center gap-0.5 border px-1 text-[0.625em] transition-colors duration-150"
+                        class="flex h-5 cursor-pointer items-center gap-0.5 border px-1 text-[0.625rem] transition-colors duration-150"
                         :class="
                             chartType === item.type
                                 ? 'border-primary/50 bg-primary/10 text-primary'
@@ -183,7 +183,7 @@ onBeforeUnmount(disposeChart)
                 <div ref="element" class="nodrag nowheel w-full" style="height: 170px" />
                 <div
                     v-if="!vector"
-                    class="pointer-events-none absolute inset-0 grid place-items-center text-[0.625em] text-base-content/40"
+                    class="pointer-events-none absolute inset-0 grid place-items-center text-[0.625rem] text-base-content/40"
                 >
                     连接向量输入以绘制图表
                 </div>

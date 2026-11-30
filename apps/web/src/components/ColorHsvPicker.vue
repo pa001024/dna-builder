@@ -225,7 +225,7 @@ onMounted(() => {
             <input
                 v-model="hexText"
                 type="text"
-                class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] tabular-nums text-base-content uppercase outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125rem] tabular-nums text-base-content uppercase outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                 maxlength="7"
                 spellcheck="false"
                 aria-label="十六进制色值"

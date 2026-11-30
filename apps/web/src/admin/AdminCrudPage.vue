@@ -568,21 +568,21 @@ onMounted(() => {
                 <p :class="ADMIN_STAT_LABEL">Total</p>
                 <p :class="ADMIN_STAT_VALUE">
                     <span :class="ADMIN_NUM">{{ total.toLocaleString() }}</span>
-                    <span class="text-[10.5px] text-base-content/40">条</span>
+                    <span class="text-[0.65625rem] text-base-content/40">条</span>
                 </p>
             </div>
             <div :class="ADMIN_STAT_CELL">
                 <p :class="ADMIN_STAT_LABEL">On Page</p>
                 <p :class="ADMIN_STAT_VALUE">
                     <span :class="ADMIN_NUM">{{ pageCount }}</span>
-                    <span class="text-[10.5px] text-base-content/40">条</span>
+                    <span class="text-[0.65625rem] text-base-content/40">条</span>
                 </p>
             </div>
             <div :class="ADMIN_STAT_CELL">
                 <p :class="ADMIN_STAT_LABEL">Page</p>
                 <p :class="ADMIN_STAT_VALUE">
                     <span :class="ADMIN_NUM">{{ page }}</span>
-                    <span class="text-[10.5px] text-base-content/40">/ {{ totalPages }}</span>
+                    <span class="text-[0.65625rem] text-base-content/40">/ {{ totalPages }}</span>
                 </p>
             </div>
             <button
@@ -594,10 +594,10 @@ onMounted(() => {
                 <p :class="ADMIN_STAT_LABEL">Selected</p>
                 <p :class="ADMIN_STAT_VALUE">
                     <span :class="[ADMIN_NUM, selectedItems.length ? 'text-primary' : '']">{{ selectedItems.length }}</span>
-                    <span class="text-[10.5px] text-base-content/40">项</span>
+                    <span class="text-[0.65625rem] text-base-content/40">项</span>
                 </p>
             </button>
-            <div class="ml-auto flex items-center pr-0.5 text-[10.5px] text-base-content/35">
+            <div class="ml-auto flex items-center pr-0.5 text-[0.65625rem] text-base-content/35">
                 {{ loading ? "同步中…" : "已同步" }}
             </div>
         </div>
@@ -618,7 +618,7 @@ onMounted(() => {
                     @keyup.enter="handleSearch"
                 />
                 <kbd
-                    class="pointer-events-none absolute right-0 bottom-1.5 border border-base-content/15 px-1 text-[0.5625em] tracking-[0.08em] text-base-content/30"
+                    class="pointer-events-none absolute right-0 bottom-1.5 border border-base-content/15 px-1 text-[0.5625rem] tracking-[0.08em] text-base-content/30"
                 >
                     ENTER
                 </kbd>
@@ -627,7 +627,7 @@ onMounted(() => {
             <template v-for="filter in config.filters || []" :key="filter.key">
                 <!-- 下拉型筛选用方章组，避免引入第二套表单控件 -->
                 <div v-if="filter.type === 'select'" class="flex flex-wrap items-center gap-1">
-                    <span v-if="filter.label" class="mr-0.5 shrink-0 text-[10.5px] tracking-wide text-base-content/40">{{ filter.label }}</span>
+                    <span v-if="filter.label" class="mr-0.5 shrink-0 text-[0.65625rem] tracking-wide text-base-content/40">{{ filter.label }}</span>
                     <button
                         v-for="option in filterOptions(filter)"
                         :key="String(option.value)"
@@ -657,7 +657,7 @@ onMounted(() => {
             </button>
             <button v-if="hasQuery" :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_NEUTRAL]" @click="resetQuery">重置</button>
 
-            <span class="ml-auto font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ total }} 条</span>
+            <span class="ml-auto font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">{{ total }} 条</span>
         </div>
 
         <!-- 批量操作条 -->
@@ -665,7 +665,7 @@ onMounted(() => {
             v-if="config.selectable && selectedItems.length > 0"
             class="flex flex-wrap items-center gap-2 border-b border-base-content/10 bg-primary/5 px-1 py-1.5"
         >
-            <span class="font-orbitron text-[0.6875em] tabular-nums text-primary">已选 {{ selectedItems.length }}</span>
+            <span class="font-orbitron text-[0.6875rem] tabular-nums text-primary">已选 {{ selectedItems.length }}</span>
             <button :class="ADMIN_BTN" @click="toggleSelectAll">{{ selectedAll ? "取消全选" : "全选本页" }}</button>
             <button
                 v-for="bulkAction in config.bulkActions || []"
@@ -764,7 +764,7 @@ onMounted(() => {
                             <td :colspan="columnSpan" class="border-b border-base-content/10">
                                 <div :class="ADMIN_EMPTY">
                                     <Icon icon="ri:inbox-line" class="h-6.5 w-6.5 text-base-content/20" />
-                                    <p class="text-[12.5px] text-base-content/55">
+                                    <p class="text-[0.78125rem] text-base-content/55">
                                         {{ hasQuery ? "没有符合条件的结果" : config.emptyText || "暂无数据" }}
                                     </p>
                                     <button v-if="hasQuery" :class="[ADMIN_ROW_ACTION, ADMIN_ROW_TONE_PRIMARY]" class="mt-1" @click="resetQuery">
@@ -788,7 +788,7 @@ onMounted(() => {
             <template #content>
                 <div class="space-y-4 py-1">
                     <div v-for="field in config.form.fields" :key="field.key" class="space-y-1.5">
-                        <label class="block text-[0.6875em] tracking-wide text-base-content/55">
+                        <label class="block text-[0.6875rem] tracking-wide text-base-content/55">
                             {{ field.label }}
                             <span v-if="field.required" class="text-error">*</span>
                         </label>
@@ -850,7 +850,7 @@ onMounted(() => {
             <template #content>
                 <div class="space-y-4 py-1">
                     <div v-for="field in config.form.fields" :key="field.key" class="space-y-1.5">
-                        <label class="block text-[0.6875em] tracking-wide text-base-content/55">
+                        <label class="block text-[0.6875rem] tracking-wide text-base-content/55">
                             {{ field.label }}
                             <span v-if="field.required" class="text-error">*</span>
                         </label>

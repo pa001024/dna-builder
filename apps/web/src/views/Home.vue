@@ -364,7 +364,7 @@ async function checkUpdate() {
             <div class="mx-auto max-w-6xl px-5 py-8 pb-10">
                 <!-- 板块工具栏：编辑模式开关 / 恢复默认 -->
                 <div class="mb-6 flex items-center justify-end gap-2">
-                    <span v-if="editingSections" class="mr-auto text-[0.6875em] text-base-content/50">
+                    <span v-if="editingSections" class="mr-auto text-[0.6875rem] text-base-content/50">
                         {{ t("home.editHint") }}
                     </span>
                     <button
@@ -435,7 +435,7 @@ async function checkUpdate() {
 
                 <!-- 已隐藏板块托盘（仅编辑模式展示） -->
                 <div v-if="editingSections" class="mt-10 rounded-xs border border-dashed border-base-content/20 p-4">
-                    <div class="mb-3 flex items-center gap-2 text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
+                    <div class="mb-3 flex items-center gap-2 text-[0.6875rem] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
                         <Icon icon="ri:eye-off-line" class="h-4 w-4" />
                         {{ t("home.hiddenSections") }}
                     </div>

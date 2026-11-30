@@ -19,7 +19,6 @@ import BuildTargetPanel, { type TargetSideState } from "@/components/char-build/
 import FloatingWindow from "@/components/FloatingWindow.vue"
 import type { CharBuild, TranscendSlotGroup } from "@/data"
 import type { CharTeamSnapshot } from "@/utils/char-team"
-import { getSingleParticipatingSkillName } from "@/utils/transcend-build"
 
 /**
  * 目标函数卡：左栏底部 / 浮动窗口 / 吸附右侧三态共用同一份内容。
@@ -32,6 +31,8 @@ const props = defineProps<{
     sideBuilds: Record<TranscendSlotGroup, CharBuild | null>
     /** 主控 + 两条协战的伤害快照 */
     snapshot: CharTeamSnapshot
+    /** 结果行标签（由宿主按完整配置用数据层统一规则求出；空时显示「合计」） */
+    resultLabel?: string | null
     /** 当前停靠状态 */
     dock: TargetDock
     /** 面板初始化时的构筑位（之后由面板自己的页签决定，不双向联动） */
@@ -88,8 +89,8 @@ onMounted(() => {
 
 const title = computed(() => t("char-build.target_function"))
 
-/** 结果行左标签：恰好一段参与时显示原始技能名，多段 / 0 段显示「合计」 */
-const resultLabel = computed(() => getSingleParticipatingSkillName(props.snapshot) ?? t("transcend-build.mode_total"))
+/** 结果行左标签：宿主按数据层统一规则求出（与构筑列表卡同一条规则），无可用名称时显示「合计」 */
+const resultLabel = computed(() => props.resultLabel?.trim() || t("transcend-build.mode_total"))
 
 /** 合计不可用且存在表达式错误：错误行替代结果行（沿用原版目标卡结构） */
 const resultError = computed(() => (props.snapshot.total === null ? props.snapshot.totalError : null))

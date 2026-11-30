@@ -35,7 +35,7 @@ const summary = computed(() => [
         <SectionHeader no-animate compact kicker="DAMAGE" :title="t('log-analysis.board_title')" />
 
         <div v-if="rows.length" class="space-y-1.5">
-            <div class="flex items-center gap-2 px-1 text-[0.625em] text-base-content/40">
+            <div class="flex items-center gap-2 px-1 text-[0.625rem] text-base-content/40">
                 <span class="w-4 shrink-0">#</span>
                 <span class="min-w-0 flex-1" />
                 <span class="shrink-0">{{ t("log-analysis.board_damage") }}</span>
@@ -47,27 +47,27 @@ const summary = computed(() => [
                 class="min-w-0 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
                 <div class="flex items-center gap-2 text-xs">
-                    <span class="w-4 shrink-0 font-orbitron text-[0.6875em] text-base-content/45">{{ row.rank }}</span>
+                    <span class="w-4 shrink-0 font-orbitron text-[0.6875rem] text-base-content/45">{{ row.rank }}</span>
                     <ImageFallback :src="row.iconUrl" :alt="row.name" class="size-6 shrink-0 rounded-xs object-cover">
                         <img src="/imgs/webp/T_Head_Empty.webp" :alt="row.name" class="size-6 shrink-0 rounded-xs object-cover" />
                     </ImageFallback>
                     <div class="min-w-0 flex-1 leading-tight">
                         <div class="truncate font-semibold" :class="{ 'text-primary': row.mvp }">{{ row.name }}</div>
-                        <div v-if="row.nickname" class="truncate text-[0.625em] text-base-content/45">{{ row.nickname }}</div>
+                        <div v-if="row.nickname" class="truncate text-[0.625rem] text-base-content/45">{{ row.nickname }}</div>
                     </div>
                     <span
                         v-if="row.mvp"
-                        class="shrink-0 border border-primary/40 bg-primary/10 px-1 text-[0.625em] font-semibold leading-4 text-primary"
+                        class="shrink-0 border border-primary/40 bg-primary/10 px-1 text-[0.625rem] font-semibold leading-4 text-primary"
                     >
                         {{ t("log-analysis.board_mvp") }}
                     </span>
-                    <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">{{ row.damage }}</span>
-                    <span class="w-14 shrink-0 text-right font-orbitron text-[0.6875em] text-base-content/55">{{ row.pct }}</span>
+                    <span class="shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">{{ row.damage }}</span>
+                    <span class="w-14 shrink-0 text-right font-orbitron text-[0.6875rem] text-base-content/55">{{ row.pct }}</span>
                 </div>
                 <div class="mt-1 h-1 w-full bg-base-content/8">
                     <div class="h-full bg-primary/60" :style="{ width: `${row.width}%` }" />
                 </div>
-                <div class="mt-1 flex items-center justify-end text-[0.625em] text-base-content/40">
+                <div class="mt-1 flex items-center justify-end text-[0.625rem] text-base-content/40">
                     <span class="font-orbitron tabular-nums">{{ t("log-analysis.board_dps") }} {{ row.dps }}</span>
                 </div>
             </div>
@@ -84,8 +84,8 @@ const summary = computed(() => [
                 :key="item.key"
                 class="flex flex-col rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
-                <span class="truncate text-[0.625em] text-base-content/45">{{ item.label }}</span>
-                <span class="mt-0.5 truncate font-orbitron text-[0.8125em] font-semibold text-primary">{{ item.value }}</span>
+                <span class="truncate text-[0.625rem] text-base-content/45">{{ item.label }}</span>
+                <span class="mt-0.5 truncate font-orbitron text-[0.8125rem] font-semibold text-primary">{{ item.value }}</span>
             </div>
         </div>
     </section>

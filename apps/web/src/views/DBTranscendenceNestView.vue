@@ -187,16 +187,16 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
                                         <CopyID :id="row.dungeonId" />
                                     </div>
                                     <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                                        <span v-if="row.type" class="rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 text-base-content/55">{{ row.type }}</span>
-                                        <span v-if="row.level !== undefined" class="rounded-xs border border-primary/40 px-1.5 text-[0.625em] leading-4 text-primary">
+                                        <span v-if="row.type" class="rounded-xs border border-base-content/15 px-1.5 text-[0.625rem] leading-4 text-base-content/55">{{ row.type }}</span>
+                                        <span v-if="row.level !== undefined" class="rounded-xs border border-primary/40 px-1.5 text-[0.625rem] leading-4 text-primary">
                                             {{ t("db-transcendence.common.lv", { level: row.level }) }}
                                         </span>
-                                        <span class="rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 text-base-content/55">{{ row.key.name }}</span>
+                                        <span class="rounded-xs border border-base-content/15 px-1.5 text-[0.625rem] leading-4 text-base-content/55">{{ row.key.name }}</span>
                                         <SRouterLink
                                             v-if="row.hardBossId"
                                             :to="`/db/hardboss/${row.hardBossId}`"
                                             stop
-                                            class="rounded-xs border border-base-content/15 px-1.5 text-[0.625em] leading-4 text-base-content/45 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
+                                            class="rounded-xs border border-base-content/15 px-1.5 text-[0.625rem] leading-4 text-base-content/45 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
                                             :title="t('db-transcendence.nest.hardboss_source')"
                                         >
                                             {{ t("database.hard_boss") }}
@@ -208,13 +208,13 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
                     </ScrollArea>
 
                     <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredNestRows.length }}</b>
                             {{ t("db-transcendence.nest.boss_count") }}
                         </p>
-                        <p v-if="!selectedNest" class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.nest.select_hint") }}</p>
-                        <p v-else class="text-[0.6875em] text-base-content/50">{{ selectedNest.name }}</p>
+                        <p v-if="!selectedNest" class="text-[0.6875rem] text-base-content/40">{{ t("db-transcendence.nest.select_hint") }}</p>
+                        <p v-else class="text-[0.6875rem] text-base-content/50">{{ selectedNest.name }}</p>
                     </div>
                 </div>
             </template>

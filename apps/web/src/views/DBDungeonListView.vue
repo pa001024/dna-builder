@@ -231,15 +231,15 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                                                 </h3>
                                                 <CopyID :id="dungeon.id" class="ml-auto shrink-0" />
                                             </div>
-                                            <div v-if="dungeon.desc" class="mt-0.5 truncate text-[0.6875em] text-base-content/45">
+                                            <div v-if="dungeon.desc" class="mt-0.5 truncate text-[0.6875rem] text-base-content/45">
                                                 {{ dungeon.desc }}
                                             </div>
                                             <!-- 元信息行：类型 / 等级 / 怪物统计 -->
                                             <div
-                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55"
+                                                class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55"
                                             >
                                                 <span
-                                                    class="rounded-xs px-1.5 py-0.5 text-[0.625em] leading-4 tracking-wide"
+                                                    class="rounded-xs px-1.5 py-0.5 text-[0.625rem] leading-4 tracking-wide"
                                                     :class="getDungeonType(dungeon.t).color + ' text-white'"
                                                 >
                                                     {{ getDungeonType(dungeon.t).label }}
@@ -260,7 +260,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredDungeons.length }}</b>
                             {{ t("db-dungeon-list.dungeon_count") }}

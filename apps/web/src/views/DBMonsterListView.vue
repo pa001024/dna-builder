@@ -312,7 +312,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
                                             >
                                                 {{ t(monster.n) }}
                                             </div>
-                                            <div class="mt-1 truncate text-[0.6875em] text-base-content/55">
+                                            <div class="mt-1 truncate text-[0.6875rem] text-base-content/55">
                                                 {{ t(getFactionName(monster.f)) }}
                                             </div>
                                         </div>
@@ -349,12 +349,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
                                                 >
                                                     {{ monsterTag.name }}
                                                 </div>
-                                                <div class="mt-1 font-mono text-[0.625em] tabular-nums text-base-content/35">
+                                                <div class="mt-1 font-mono text-[0.625rem] tabular-nums text-base-content/35">
                                                     {{ monsterTag.primaryTag.id }}
                                                 </div>
                                             </div>
                                             <span
-                                                class="shrink-0 rounded-xs border border-base-content/15 px-1 py-0.5 text-[0.625em] leading-4 tracking-wide text-base-content/55"
+                                                class="shrink-0 rounded-xs border border-base-content/15 px-1 py-0.5 text-[0.625rem] leading-4 tracking-wide text-base-content/55"
                                             >
                                                 {{ monsterTag.tags.length }}
                                                 词条
@@ -371,7 +371,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmo-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-center text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                             <template v-if="normalizedSelectedType === 'allMonster'">
                                 共 <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredMonsters.length }}</b> 个怪物
                             </template>

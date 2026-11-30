@@ -233,7 +233,7 @@ defineExpose({ startNewRule })
 <template>
     <div class="flex flex-col gap-2">
         <div class="mb-1.5 flex items-center gap-2">
-            <span class="text-[0.6875em] font-medium text-base-content/55">{{ t("automation.title") }}</span>
+            <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("automation.title") }}</span>
             <button type="button" class="btn btn-xs ml-auto" @click="startNewRule()">
                 {{ t("automation.add_rule") }}
             </button>
@@ -256,22 +256,22 @@ defineExpose({ startNewRule })
                     :checked="rule.enabled"
                     @change="store.updateRule(rule.id, { enabled: ($event.target as HTMLInputElement).checked })"
                 />
-                <span class="min-w-0 flex-1 truncate text-[0.6875em] text-base-content/75">
+                <span class="min-w-0 flex-1 truncate text-[0.6875rem] text-base-content/75">
                     {{ rule.name }}
                     <span class="text-base-content/45">{{ ruleSummary(rule) }}</span>
                 </span>
-                <span v-if="rule.fireOnce" class="inline-flex h-4 items-center rounded-xs bg-warning/15 px-1 text-[0.5625em] font-semibold text-warning">
+                <span v-if="rule.fireOnce" class="inline-flex h-4 items-center rounded-xs bg-warning/15 px-1 text-[0.5625rem] font-semibold text-warning">
                     {{ t("automation.only_once") }}
                 </span>
-                <span v-if="lastFiredAt[rule.id]" class="font-orbitron text-[0.625em] text-base-content/35 tabular-nums">
+                <span v-if="lastFiredAt[rule.id]" class="font-orbitron text-[0.625rem] text-base-content/35 tabular-nums">
                     {{ t("automation.fired_at", { time: timeLabel(lastFiredAt[rule.id]) }) }}
                 </span>
-                <span v-if="fireError[rule.id]" class="max-w-48 truncate text-[0.625em] text-error" :title="fireError[rule.id]">
+                <span v-if="fireError[rule.id]" class="max-w-48 truncate text-[0.625rem] text-error" :title="fireError[rule.id]">
                     {{ fireError[rule.id] }}
                 </span>
                 <button
                     type="button"
-                    class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em]"
+                    class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625rem]"
                     :disabled="firingId === rule.id"
                     :title="t('automation.fire_now')"
                     @click="fireNow(rule.id)"
@@ -280,7 +280,7 @@ defineExpose({ startNewRule })
                 </button>
                 <button
                     type="button"
-                    class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em]"
+                    class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625rem]"
                     :title="t('automation.edit_rule')"
                     @click="openEdit(rule)"
                 >
@@ -288,7 +288,7 @@ defineExpose({ startNewRule })
                 </button>
                 <button
                     type="button"
-                    class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em] text-error/80 hover:text-error"
+                    class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625rem] text-error/80 hover:text-error"
                     :title="t('automation.delete')"
                     @click="store.removeRule(rule.id)"
                 >
@@ -302,20 +302,20 @@ defineExpose({ startNewRule })
                 <div class="flex flex-col gap-2">
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <label class="flex flex-col gap-1">
-                    <span class="text-[0.6875em] text-base-content/55">{{ t("automation.name") }}</span>
+                    <span class="text-[0.6875rem] text-base-content/55">{{ t("automation.name") }}</span>
                     <input
                         v-model="draftName"
                         type="text"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         autocomplete="off"
                     />
                 </label>
                 <div v-if="!actionFilter" class="flex flex-col gap-1">
-                    <span class="text-[0.6875em] text-base-content/55">{{ t("automation.action") }}</span>
+                    <span class="text-[0.6875rem] text-base-content/55">{{ t("automation.action") }}</span>
                     <Select
                         :model-value="draftActionId"
                         :placeholder="t('automation.actions_empty')"
-                        class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         @update:model-value="switchAction($event as string)"
                     >
                         <SelectItem v-for="action in effectiveActions" :key="action.id" :value="action.id">
@@ -324,18 +324,18 @@ defineExpose({ startNewRule })
                     </Select>
                 </div>
                 <div class="flex items-center gap-4">
-                    <label class="flex items-center gap-1.5 text-[0.6875em] text-base-content/55">
+                    <label class="flex items-center gap-1.5 text-[0.6875rem] text-base-content/55">
                         <input v-model="draftEnabled" type="checkbox" class="toggle toggle-xs toggle-secondary" />
                         {{ t("automation.enable") }}
                     </label>
-                    <label class="flex items-center gap-1.5 text-[0.6875em] text-base-content/55">
+                    <label class="flex items-center gap-1.5 text-[0.6875rem] text-base-content/55">
                         <input v-model="draftFireOnce" type="checkbox" class="toggle toggle-xs toggle-secondary" />
                         {{ t("automation.only_once") }}
                     </label>
                 </div>
             </div>
             <div class="flex flex-col gap-1">
-                <span class="text-[0.6875em] text-base-content/55">{{ t("automation.kind") }}</span>
+                <span class="text-[0.6875rem] text-base-content/55">{{ t("automation.kind") }}</span>
                 <div class="flex flex-wrap gap-1.5">
                     <Tooltip
                         v-for="kind in AFK_KINDS"
@@ -344,7 +344,7 @@ defineExpose({ startNewRule })
                         side="top"
                     >
                         <label
-                            class="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/70 has-checked:border-secondary/50 has-checked:bg-secondary/10"
+                            class="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/70 has-checked:border-secondary/50 has-checked:bg-secondary/10"
                         >
                             <input
                                 v-model="draftKind"
@@ -357,7 +357,7 @@ defineExpose({ startNewRule })
                         </label>
                     </Tooltip>
                     <label
-                        class="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875em] text-base-content/70 has-checked:border-secondary/50 has-checked:bg-secondary/10"
+                        class="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/70 has-checked:border-secondary/50 has-checked:bg-secondary/10"
                     >
                         <input v-model="draftKind" type="radio" value="" class="radio radio-xs" @change="pruneConditions" />
                         {{ t("automation.kind_any") }}
@@ -366,17 +366,17 @@ defineExpose({ startNewRule })
             </div>
             <div class="flex flex-col gap-1">
                 <div class="flex items-center gap-2">
-                    <span class="text-[0.6875em] text-base-content/55">{{ t("automation.when") }}</span>
-                    <button type="button" class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em]" @click="addCondition">
+                    <span class="text-[0.6875rem] text-base-content/55">{{ t("automation.when") }}</span>
+                    <button type="button" class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625rem]" @click="addCondition">
                         {{ t("automation.add_condition") }}
                     </button>
                 </div>
                 <div v-for="(cond, index) in draftWhen" :key="index" class="grid grid-cols-[1fr_110px_1fr_auto] items-end gap-1.5">
                     <label class="flex flex-col gap-1">
-                        <span class="text-[0.625em] text-base-content/45">{{ t("automation.field") }}</span>
+                        <span class="text-[0.625rem] text-base-content/45">{{ t("automation.field") }}</span>
                         <Select
                             v-model="cond.field"
-                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="option in schemaFields" :key="option.field" :value="option.field">
                                 {{ t(option.labelKey) }}
@@ -384,10 +384,10 @@ defineExpose({ startNewRule })
                         </Select>
                     </label>
                     <div class="flex flex-col gap-1">
-                        <span class="text-[0.625em] text-base-content/45">{{ t("automation.op") }}</span>
+                        <span class="text-[0.625rem] text-base-content/45">{{ t("automation.op") }}</span>
                         <Select
                             v-model="cond.op"
-                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="op in OP_OPTIONS" :key="op" :value="op">
                                 {{ t(`automation.op_${op}`) }}
@@ -395,11 +395,11 @@ defineExpose({ startNewRule })
                         </Select>
                     </div>
                     <label class="flex flex-col gap-1">
-                        <span class="text-[0.625em] text-base-content/45">{{ t("automation.value") }}</span>
+                        <span class="text-[0.625rem] text-base-content/45">{{ t("automation.value") }}</span>
                         <Select
                             v-if="valueOptionsOf(cond) === 'dungeons'"
                             v-model="cond.value"
-                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem v-for="option in dungeonOptions" :key="option.value" :value="option.value">
                                 {{ option.label }}
@@ -408,7 +408,7 @@ defineExpose({ startNewRule })
                         <Select
                             v-else-if="Array.isArray(valueOptionsOf(cond))"
                             v-model="cond.value"
-                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         >
                             <SelectItem
                                 v-for="option in valueOptionsOf(cond) as CondValueOption[]"
@@ -422,14 +422,14 @@ defineExpose({ startNewRule })
                             v-else
                             :value="String(cond.value ?? '')"
                             type="text"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             autocomplete="off"
                             @input="cond.value = ($event.target as HTMLInputElement).value"
                         />
                     </label>
                     <button
                         type="button"
-                        class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625em] text-error/80 hover:text-error"
+                        class="btn btn-xs h-5 min-h-0 px-1.5 text-[0.625rem] text-error/80 hover:text-error"
                         :title="t('automation.delete')"
                         @click="removeCondition(index)"
                     >
@@ -446,19 +446,19 @@ defineExpose({ startNewRule })
                 />
                 <template v-else v-for="field in activeActionDef.fields" :key="field.key">
                     <label class="flex flex-col gap-1">
-                        <span class="text-[0.6875em] text-base-content/55">{{ field.label }}</span>
+                        <span class="text-[0.6875rem] text-base-content/55">{{ field.label }}</span>
                         <input
                             v-if="field.type === 'text' || field.type === 'password' || field.type === 'number'"
                             :value="configString(field.key)"
                             :type="field.type === 'number' ? 'number' : field.type"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             autocomplete="off"
                             @input="setConfig(field.key, ($event.target as HTMLInputElement).value)"
                         />
                         <textarea
                             v-else-if="field.type === 'textarea'"
                             :value="configString(field.key)"
-                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                             rows="2"
                             @input="setConfig(field.key, ($event.target as HTMLTextAreaElement).value)"
                         />

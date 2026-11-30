@@ -60,7 +60,7 @@ function onDragLeave() {
             <FlowBlock :node="node" :depth="depth" />
         </template>
         <div
-            class="drop-zone min-h-6 rounded border border-dashed text-center text-[0.625em] leading-6 transition-colors"
+            class="drop-zone min-h-6 rounded border border-dashed text-center text-[0.625rem] leading-6 transition-colors"
             :class="dropIndex === nodes.length ? 'border-primary bg-primary/10 text-primary' : 'border-base-300 text-base-content/30'"
             @dragover="onDragOver($event, nodes.length)"
             @drop="onDrop($event, nodes.length)"

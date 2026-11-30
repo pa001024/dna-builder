@@ -26,8 +26,6 @@ export interface CharSettings {
     customVariables: [string, string][]
     /** 技能等级 `[E, Q, 被动]`，每项 1-30 */
     charSkillLevel: [number, number, number]
-    /** 旧字段（1..N 根源生效），缺省取最大；仅用于迁移为 `traceOffRoots` */
-    traceLevel: number
     /** 关闭的根源序号（1..该角色最大根源）；缺省 = 全部激活 */
     traceOffRoots?: number[]
     /** 溯源层数 / 覆盖率设置 `[根源序号, 等级, 覆盖率?]`；缺省 = 该根源按层数上限满层、覆盖率 1 */
@@ -176,8 +174,6 @@ export interface AssistCharSettings {
     charLevel: number
     /** 技能等级 `[E, Q, 被动]`，每项 1-30 */
     charSkillLevel: [number, number, number]
-    /** 旧字段（1..N 根源生效），缺省取最大；仅用于迁移为 `traceOffRoots` */
-    traceLevel: number
     /** 关闭的根源序号（1..该角色最大根源）；缺省 = 全部激活 */
     traceOffRoots?: number[]
     /** 溯源层数 / 覆盖率设置 `[根源序号, 等级, 覆盖率?]`；缺省 = 该根源按层数上限满层、覆盖率 1 */

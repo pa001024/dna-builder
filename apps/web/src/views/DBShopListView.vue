@@ -151,7 +151,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                         <CopyID :id="shop.id" class="ml-auto shrink-0" />
                                     </div>
                                     <!-- 元信息行：主标签 / 子标签 / 商品总数 -->
-                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875em] text-base-content/55">
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <span class="tabular-nums">{{
                                             t("db-shop-list.main_tabs", { count: shop.mainTabs.length })
                                         }}</span>
@@ -168,7 +168,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                     <!-- 标签命中摘要 -->
                                     <div
                                         v-if="searchResultMap.get(shop.id)?.tabSnippets.length"
-                                        class="mt-1.5 flex flex-wrap gap-1 text-[0.6875em] leading-none"
+                                        class="mt-1.5 flex flex-wrap gap-1 text-[0.6875rem] leading-none"
                                     >
                                         <span
                                             v-for="(snippet, snippetIndex) in searchResultMap
@@ -186,7 +186,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                         <li v-for="hit in getVisibleItemHits(shop)" :key="hit.itemId">
                                             <button
                                                 type="button"
-                                                class="group/hit flex w-full min-w-0 items-center gap-1.5 rounded-xs px-1 py-1 text-left text-[0.6875em] text-base-content/60 transition-colors duration-150 hover:bg-primary/10 hover:text-base-content"
+                                                class="group/hit flex w-full min-w-0 items-center gap-1.5 rounded-xs px-1 py-1 text-left text-[0.6875rem] text-base-content/60 transition-colors duration-150 hover:bg-primary/10 hover:text-base-content"
                                                 :title="t('db-shop-list.jump_to_item')"
                                                 :data-shop-hit-item="hit.itemId"
                                                 @click.stop="selectShopItem(shop, hit)"
@@ -208,7 +208,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                         </li>
                                         <li
                                             v-if="(searchResultMap.get(shop.id)?.itemHits.size ?? 0) > MAX_VISIBLE_ITEM_HITS"
-                                            class="px-1 text-[0.6875em] text-base-content/40"
+                                            class="px-1 text-[0.6875rem] text-base-content/40"
                                         >
                                             {{
                                                 t("db-shop-list.more_match_items", {
@@ -224,7 +224,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
                             <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredShops.length }}</b>
                             {{ t("db-shop-list.shop_count") }}

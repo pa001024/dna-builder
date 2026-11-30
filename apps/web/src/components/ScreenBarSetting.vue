@@ -295,7 +295,7 @@ function itemParams(item: ScreenBarItem) {
 
             <!-- 实时预览:预览容器挂上信息条独立主题,保证"预览所见即浮窗所得" -->
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ t("screenBar.preview") }}</div>
+                <div class="mb-1.5 text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.preview") }}</div>
                 <div class="flex min-h-8 items-center overflow-hidden" :data-theme="config.theme || undefined">
                     <ScreenBarContent :items="previewItems" :opacity="config.opacity" :scale="config.scale" />
                 </div>
@@ -304,8 +304,8 @@ function itemParams(item: ScreenBarItem) {
             <!-- 条目列表 -->
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <div class="mb-1.5 flex items-center gap-2">
-                    <span class="text-[0.6875em] font-medium text-base-content/55">{{ t("screenBar.items") }}</span>
-                    <span class="text-[0.625em] text-base-content/40">{{ config.items.length }} / {{ SCREEN_BAR_MAX_ITEMS }}</span>
+                    <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.items") }}</span>
+                    <span class="text-[0.625rem] text-base-content/40">{{ config.items.length }} / {{ SCREEN_BAR_MAX_ITEMS }}</span>
                 </div>
 
                 <div v-if="config.items.length === 0" class="py-2 text-center text-xs text-base-content/45">
@@ -321,7 +321,7 @@ function itemParams(item: ScreenBarItem) {
                         <!-- 条目头部:类型 + 排序 + 删除 -->
                         <div class="flex items-center gap-2">
                             <span
-                                class="inline-flex h-5 items-center rounded-xs bg-secondary/15 px-1.5 text-[0.625em] font-semibold text-secondary"
+                                class="inline-flex h-5 items-center rounded-xs bg-secondary/15 px-1.5 text-[0.625rem] font-semibold text-secondary"
                             >
                                 {{ t(itemTypeKey(item.type)) }}
                             </span>
@@ -368,7 +368,7 @@ function itemParams(item: ScreenBarItem) {
                                 v-for="preset in SCREEN_BAR_CLOCK_PRESETS"
                                 :key="preset"
                                 type="button"
-                                class="inline-flex h-5 cursor-pointer items-center rounded-xs border px-1.5 text-[0.625em] transition-colors"
+                                class="inline-flex h-5 cursor-pointer items-center rounded-xs border px-1.5 text-[0.625rem] transition-colors"
                                 :class="
                                     itemParams(item).format === preset
                                         ? 'border-primary/50 bg-primary/10 text-primary'
@@ -400,12 +400,12 @@ function itemParams(item: ScreenBarItem) {
                         <!-- 铸造完成提醒:两种取数方式,提醒来自「游戏信息」的铸造卡片,摘要来自同一份铸造队列 -->
                         <div v-else-if="item.type === 'forge'" class="mt-1.5 flex flex-col gap-1">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[0.625em] text-base-content/45">{{ t("screenBar.forgeMode") }}</span>
+                                <span class="text-[0.625rem] text-base-content/45">{{ t("screenBar.forgeMode") }}</span>
                                 <button
                                     v-for="mode in SCREEN_BAR_FORGE_MODES"
                                     :key="mode"
                                     type="button"
-                                    class="inline-flex h-5 cursor-pointer items-center rounded-xs border px-1.5 text-[0.625em] transition-colors"
+                                    class="inline-flex h-5 cursor-pointer items-center rounded-xs border px-1.5 text-[0.625rem] transition-colors"
                                     :class="
                                         itemParams(item).forgeMode === mode
                                             ? 'border-primary/50 bg-primary/10 text-primary'
@@ -416,7 +416,7 @@ function itemParams(item: ScreenBarItem) {
                                     {{ t(forgeModeKey(mode)) }}
                                 </button>
                             </div>
-                            <div class="text-[0.625em] leading-relaxed text-base-content/45">
+                            <div class="text-[0.625rem] leading-relaxed text-base-content/45">
                                 {{ t(forgeModeHintKey(itemParams(item).forgeMode)) }}
                             </div>
                         </div>
@@ -424,12 +424,12 @@ function itemParams(item: ScreenBarItem) {
                         <!-- 狩月账本:指标 / 范围 / 来源 -->
                         <div v-else-if="item.type === 'afk'" class="mt-1.5 flex flex-col gap-1.5">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[0.625em] text-base-content/45">{{ t("screenBar.afkMetric") }}</span>
+                                <span class="text-[0.625rem] text-base-content/45">{{ t("screenBar.afkMetric") }}</span>
                                 <button
                                     v-for="metric in SCREEN_BAR_AFK_METRICS"
                                     :key="metric"
                                     type="button"
-                                    class="inline-flex h-5 cursor-pointer items-center rounded-xs border px-1.5 text-[0.625em] transition-colors"
+                                    class="inline-flex h-5 cursor-pointer items-center rounded-xs border px-1.5 text-[0.625rem] transition-colors"
                                     :class="
                                         item.metric === metric
                                             ? 'border-primary/50 bg-primary/10 text-primary'
@@ -439,12 +439,12 @@ function itemParams(item: ScreenBarItem) {
                                 >
                                     {{ t(AFK_METRIC_KEYS[metric]) }}
                                 </button>
-                                <span class="ml-2 text-[0.625em] text-base-content/45">{{ t("screenBar.afkPeriod") }}</span>
+                                <span class="ml-2 text-[0.625rem] text-base-content/45">{{ t("screenBar.afkPeriod") }}</span>
                                 <button
                                     v-for="period in SCREEN_BAR_AFK_PERIODS"
                                     :key="period"
                                     type="button"
-                                    class="inline-flex h-5 cursor-pointer items-center rounded-xs border px-1.5 text-[0.625em] transition-colors"
+                                    class="inline-flex h-5 cursor-pointer items-center rounded-xs border px-1.5 text-[0.625rem] transition-colors"
                                     :class="
                                         item.period === period
                                             ? 'border-primary/50 bg-primary/10 text-primary'
@@ -456,7 +456,7 @@ function itemParams(item: ScreenBarItem) {
                                 </button>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="text-[0.625em] text-base-content/45">{{ t("screenBar.afkSource") }}</span>
+                                <span class="text-[0.625rem] text-base-content/45">{{ t("screenBar.afkSource") }}</span>
                                 <Select
                                     :model-value="item.source || AFK_SOURCE_ALL"
                                     class="w-44 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -473,7 +473,7 @@ function itemParams(item: ScreenBarItem) {
                                         {{ dungeon.name }}
                                     </SelectItem>
                                 </Select>
-                                <span class="text-[0.625em] text-base-content/40">{{ t("screenBar.afkSourceHint") }}</span>
+                                <span class="text-[0.625rem] text-base-content/40">{{ t("screenBar.afkSourceHint") }}</span>
                             </div>
                         </div>
 
@@ -483,7 +483,7 @@ function itemParams(item: ScreenBarItem) {
                                 <label
                                     v-for="(type, index) in MIHAN_TYPES"
                                     :key="type"
-                                    class="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/75 transition-colors has-checked:border-secondary/40 has-checked:bg-secondary/10 has-checked:text-secondary"
+                                    class="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] text-base-content/75 transition-colors has-checked:border-secondary/40 has-checked:bg-secondary/10 has-checked:text-secondary"
                                 >
                                     <input
                                         type="checkbox"
@@ -493,7 +493,7 @@ function itemParams(item: ScreenBarItem) {
                                     />
                                     {{ t(type) }}
                                 </label>
-                                <label class="inline-flex cursor-pointer items-center gap-1.5 text-[0.6875em] text-base-content/75">
+                                <label class="inline-flex cursor-pointer items-center gap-1.5 text-[0.6875rem] text-base-content/75">
                                     <input
                                         type="checkbox"
                                         class="toggle toggle-xs toggle-secondary"
@@ -509,7 +509,7 @@ function itemParams(item: ScreenBarItem) {
                                 <label
                                     v-for="mission in MIHAN_MISSIONS"
                                     :key="mission"
-                                    class="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625em] text-base-content/75 transition-colors has-checked:border-secondary/40 has-checked:bg-secondary/10 has-checked:text-secondary"
+                                    class="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] text-base-content/75 transition-colors has-checked:border-secondary/40 has-checked:bg-secondary/10 has-checked:text-secondary"
                                 >
                                     <input
                                         type="checkbox"
@@ -526,7 +526,7 @@ function itemParams(item: ScreenBarItem) {
 
                 <!-- 添加条目 -->
                 <div class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-base-content/10 pt-2">
-                    <span class="text-[0.625em] text-base-content/40">{{ t("screenBar.add") }}</span>
+                    <span class="text-[0.625rem] text-base-content/40">{{ t("screenBar.add") }}</span>
                     <button
                         v-for="type in SCREEN_BAR_ITEM_TYPES"
                         :key="type"
@@ -543,7 +543,7 @@ function itemParams(item: ScreenBarItem) {
 
             <!-- 外观:数值统一用可拖拽数字框,滑块太短没法精调 -->
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <div class="mb-1.5 text-[0.6875em] font-medium text-base-content/55">{{ t("screenBar.appearance") }}</div>
+                <div class="mb-1.5 text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.appearance") }}</div>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <div class="flex items-center gap-2 text-xs text-base-content/75">
                         {{ t("screenBar.opacity") }}

@@ -128,7 +128,7 @@ onUnmounted(() => {
                     >
                         {{ t(section.bossName) }}
                     </SRouterLink>
-                    <div class="text-[0.6875em] text-base-content/55">
+                    <div class="text-[0.6875rem] text-base-content/55">
                         <template v-if="section.nextRotationTime">
                             {{ t("home.hardbossNextRotation") }} {{ formatRotationTime(section.nextRotationTime) }}
                         </template>
@@ -148,7 +148,7 @@ onUnmounted(() => {
                         />
                     </SRouterLink>
                     <div v-else class="size-9 rounded-xs border border-dashed border-base-content/15" />
-                    <span v-if="slot.currentItem" class="text-[0.5625em] leading-none text-base-content/55 tabular-nums">
+                    <span v-if="slot.currentItem" class="text-[0.5625rem] leading-none text-base-content/55 tabular-nums">
                         {{ slot.currentItem.value[0] }}
                     </span>
                 </div>
@@ -173,12 +173,12 @@ onUnmounted(() => {
                             />
                             <span
                                 v-if="slot.nextItem.diffState === 'added'"
-                                class="absolute -top-1.5 -right-1.5 z-10 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-xs bg-success px-0.5 text-[0.5em] font-bold text-success-content"
+                                class="absolute -top-1.5 -right-1.5 z-10 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-xs bg-success px-0.5 text-[0.5rem] font-bold text-success-content"
                             >
                                 NEW
                             </span>
                         </div>
-                        <span v-if="slot.nextItem" class="text-[0.5625em] leading-none text-base-content/55 tabular-nums">
+                        <span v-if="slot.nextItem" class="text-[0.5625rem] leading-none text-base-content/55 tabular-nums">
                             {{ slot.nextItem.value[0] }}
                         </span>
                     </div>

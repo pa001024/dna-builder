@@ -19,7 +19,7 @@ defineProps<{
                 <h5 class="whitespace-nowrap text-sm font-semibold text-base-content/85">
                     {{ t(weapon.名称) }}
                 </h5>
-                <span class="rounded-xs border border-base-content/20 bg-base-content/5 px-2 py-0.5 text-[0.625em] uppercase tracking-wide text-base-content/55">
+                <span class="rounded-xs border border-base-content/20 bg-base-content/5 px-2 py-0.5 text-[0.625rem] uppercase tracking-wide text-base-content/55">
                     {{ t(weapon.类型) }}
                 </span>
             </div>

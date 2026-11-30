@@ -261,7 +261,7 @@ onMounted(async () => {
             description="批量生成面额兑换码，用户在前端输入兑换后额度永久到账；免费额度仍每日重置"
         >
             <template #actions>
-                <span class="font-orbitron text-[0.625em] tabular-nums text-base-content/30">
+                <span class="font-orbitron text-[0.625rem] tabular-nums text-base-content/30">
                     {{ generating ? "GENERATING" : "READY" }}
                 </span>
             </template>
@@ -297,7 +297,7 @@ onMounted(async () => {
                     <span :class="ADMIN_NUM_UNIT">{{ lastCodes.length ? "张待复制" : "尚未生成" }}</span>
                 </p>
             </div>
-            <div class="ml-auto flex items-center pr-0.5 text-[10.5px] text-base-content/35">
+            <div class="ml-auto flex items-center pr-0.5 text-[0.65625rem] text-base-content/35">
                 {{ codesLoading || batchesLoading ? "同步中…" : "已同步" }}
             </div>
         </div>
@@ -344,7 +344,7 @@ onMounted(async () => {
 
             <div v-if="lastCodes.length > 0" class="mt-3 border-t border-base-content/10 pt-3">
                 <div class="mb-2 flex flex-wrap items-center gap-3">
-                    <span class="text-[11.5px] text-base-content/60">
+                    <span class="text-[0.71875rem] text-base-content/60">
                         本批 <b class="font-orbitron tabular-nums text-base-content/85">{{ lastCodes.length }}</b> 张（批次
                         <span :class="[ADMIN_MONO, 'text-base-content/70']">{{ lastBatchId }}</span>）
                     </span>
@@ -371,7 +371,7 @@ onMounted(async () => {
         <section class="border-b border-base-content/10 py-3">
             <div class="mb-2 flex items-center gap-2">
                 <h2 class="text-base font-semibold text-base-content">批次</h2>
-                <span class="font-orbitron text-[0.6875em] tabular-nums text-base-content/40">{{ batches.length }}</span>
+                <span class="font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">{{ batches.length }}</span>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 <button :class="ADMIN_BTN" :disabled="batchesLoading" @click="loadBatches">
                     <Icon icon="ri:refresh-line" :class="['h-3.25 w-3.25', batchesLoading ? 'animate-spin' : '']" />
@@ -532,7 +532,7 @@ onMounted(async () => {
                                         >
                                             作废
                                         </button>
-                                        <span v-else class="text-[11.5px] text-base-content/30">-</span>
+                                        <span v-else class="text-[0.71875rem] text-base-content/30">-</span>
                                     </div>
                                 </td>
                             </tr>

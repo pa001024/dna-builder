@@ -181,7 +181,7 @@ function handleCompact() {
                 <!-- 头部：标题 + 已用/窗口（含「万」等本地化单位，不用 font-mono） -->
                 <div class="flex items-baseline justify-between gap-3">
                     <p class="shrink-0 text-xs font-medium text-base-content/85">{{ t(label("contextUsage.title")) }}</p>
-                    <p class="min-w-0 truncate text-[0.6875em] tabular-nums text-base-content/55">{{ usageLabel }}（{{ percentLabel }}）</p>
+                    <p class="min-w-0 truncate text-[0.6875rem] tabular-nums text-base-content/55">{{ usageLabel }}（{{ percentLabel }}）</p>
                 </div>
 
                 <!-- 总量进度条（线性）：接近上限时逐级告警 -->
@@ -189,7 +189,7 @@ function handleCompact() {
                     <div class="h-1 w-full bg-base-content/10">
                         <div class="h-full transition-[width] duration-300" :class="barClass" :style="{ width: `${usedPercent * 100}%` }" />
                     </div>
-                    <p v-if="props.usage.isEstimate" class="mt-1.5 text-[0.6875em] tracking-wide text-base-content/40">
+                    <p v-if="props.usage.isEstimate" class="mt-1.5 text-[0.6875rem] tracking-wide text-base-content/40">
                         {{ t(label("contextUsage.estimated")) }}
                     </p>
                 </div>
@@ -199,14 +199,14 @@ function handleCompact() {
                     <li v-for="row in breakdownRows" :key="row.key" class="flex items-center gap-2">
                         <span class="size-1.5 shrink-0 rounded-xs" :class="row.dotClass" />
                         <span class="min-w-0 flex-1 text-xs text-base-content/60">{{ t(label(row.labelKey)) }}</span>
-                        <span class="shrink-0 font-mono text-[0.625em] tabular-nums text-base-content/55">{{ row.percentText }}</span>
+                        <span class="shrink-0 font-mono text-[0.625rem] tabular-nums text-base-content/55">{{ row.percentText }}</span>
                     </li>
                 </ul>
 
                 <!-- 平均缓存命中率：上游回传了缓存数据且命中率可信时才展示 -->
                 <div v-if="showCacheHitRate" class="mt-1 flex items-center justify-between gap-3 border-t border-base-content/10 pt-2.5">
                     <span class="text-xs text-base-content/60">{{ t(label("contextUsage.cacheHitRate")) }}</span>
-                    <span class="font-mono text-[0.625em] tabular-nums text-base-content/75">{{ cacheHitRateLabel }}</span>
+                    <span class="font-mono text-[0.625rem] tabular-nums text-base-content/75">{{ cacheHitRateLabel }}</span>
                 </div>
 
                 <!-- 手动压缩入口：方章按钮（db-style「方章」配方） -->

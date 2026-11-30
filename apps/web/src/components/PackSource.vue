@@ -32,7 +32,7 @@ const sourceTitle = computed(() => props.sourceTitle || "道具箱")
 
 <template>
     <div v-if="displayPackSources.length > 0" class="space-y-2">
-        <div class="text-[0.6875em] tracking-wide text-base-content/55">{{ sourceTitle }}</div>
+        <div class="text-[0.6875rem] tracking-wide text-base-content/55">{{ sourceTitle }}</div>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(560px,1fr))] gap-2">
             <div
                 v-for="source in displayPackSources"
@@ -60,20 +60,20 @@ const sourceTitle = computed(() => props.sourceTitle || "道具箱")
                         </h4>
                         <span
                             v-if="typeof source.pp === 'number'"
-                            class="ml-auto shrink-0 border border-base-content/25 px-1 py-px font-mono text-[0.5625em] tracking-[0.12em] text-base-content/70"
+                            class="ml-auto shrink-0 border border-base-content/25 px-1 py-px font-mono text-[0.5625rem] tracking-[0.12em] text-base-content/70"
                         >
                             {{ +(source.pp * 100).toFixed(2) }}%
                         </span>
                         <span
                             v-else-if="typeof source.times === 'number'"
-                            class="ml-auto shrink-0 border border-base-content/25 px-1 py-px font-mono text-[0.5625em] tracking-[0.12em] text-base-content/70"
+                            class="ml-auto shrink-0 border border-base-content/25 px-1 py-px font-mono text-[0.5625rem] tracking-[0.12em] text-base-content/70"
                         >
                             x{{ +source.times.toFixed(2) }}
                         </span>
                     </div>
-                    <div class="mt-0.5 flex items-center gap-1.5 text-[0.625em] text-base-content/45">
+                    <div class="mt-0.5 flex items-center gap-1.5 text-[0.625rem] text-base-content/45">
                         <span
-                            class="shrink-0 rounded-xs bg-purple-500/15 px-1 py-px font-mono text-[0.5em] font-semibold tracking-[0.15em] uppercase text-purple-400"
+                            class="shrink-0 rounded-xs bg-purple-500/15 px-1 py-px font-mono text-[0.5rem] font-semibold tracking-[0.15em] uppercase text-purple-400"
                         >
                             PACK
                         </span>

@@ -133,7 +133,7 @@ function setGearCondition(effect: GearEffectConditionOption, checked: boolean) {
     />
     <div v-if="gearEffects.length" class="mt-4 space-y-2">
         <div class="mb-2 flex items-center gap-3">
-            <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55">{{ t("effect-settings.gear_effects") }}</span>
+            <span class="text-[0.6875rem] font-semibold tracking-[0.3em] text-base-content/55">{{ t("effect-settings.gear_effects") }}</span>
             <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
         </div>
         <div v-for="effect in gearEffects" :key="effect.key" class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2.5">
@@ -142,7 +142,7 @@ function setGearCondition(effect: GearEffectConditionOption, checked: boolean) {
                     <div class="text-sm font-medium leading-snug">{{ t(effect.buff.名称) }}</div>
                     <div v-if="effect.buff.描述" class="mt-1 text-xs leading-5 text-base-content/55">{{ t(effect.buff.描述) }}</div>
                 </div>
-                <label v-if="effect.buff.条件勾选" class="flex shrink-0 items-center gap-1.5 text-[0.6875em] text-base-content/60 cursor-pointer">
+                <label v-if="effect.buff.条件勾选" class="flex shrink-0 items-center gap-1.5 text-[0.6875rem] text-base-content/60 cursor-pointer">
                     <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" :checked="effect.checked" @change="setGearCondition(effect, ($event.target as HTMLInputElement).checked)" />
                     {{ t(effectConditionKey(effect.buff.条件勾选 ?? "")) }}
                 </label>

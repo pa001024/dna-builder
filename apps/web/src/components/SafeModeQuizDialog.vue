@@ -298,7 +298,7 @@ async function handleCopyShareLink() {
                     <div class="shrink-0 border-b border-base-content/10 px-4 pt-3 pb-2 pr-12">
                         <SectionHeader no-animate compact kicker="SAFE MODE" :title="t('setting.safeModeQuizTitle')">
                             <template #trailing>
-                                <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold text-primary">
+                                <span class="shrink-0 text-[0.8125rem] font-semibold text-primary">
                                     {{ answeredCount }}
                                     / {{ SAFE_MODE_REQUIRED_COUNT }}
                                 </span>
@@ -308,7 +308,7 @@ async function handleCopyShareLink() {
 
                     <!-- 题目区（含下方追加的恢复密码区） -->
                     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-                        <p class="mb-3 text-[0.6875em] tracking-wide text-base-content/55">
+                        <p class="mb-3 text-[0.6875rem] tracking-wide text-base-content/55">
                             {{ t("setting.safeModeQuizTip", { count: SAFE_MODE_REQUIRED_COUNT }) }}
                         </p>
                         <div class="flex flex-col gap-2.5">
@@ -321,7 +321,7 @@ async function handleCopyShareLink() {
                                     <span class="text-sm leading-5 text-base-content/90 font-wt select-text">{{
                                         question.question
                                     }}</span>
-                                    <span class="shrink-0 font-orbitron text-[0.6875em] tabular-nums text-base-content/45">
+                                    <span class="shrink-0 font-orbitron text-[0.6875rem] tabular-nums text-base-content/45">
                                         #{{ index + 1 }}
                                     </span>
                                 </div>
@@ -363,7 +363,7 @@ async function handleCopyShareLink() {
                             <div class="mb-1 text-sm text-base-content/90 font-wt">
                                 {{ t("setting.safeModeRecoveryTitle") }}
                             </div>
-                            <p class="mb-2 text-[0.6875em] tracking-wide text-base-content/55">
+                            <p class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">
                                 {{ t("setting.safeModeRecoveryTip") }}
                             </p>
                             <div v-if="!hasShareLink" class="py-2 text-xs text-warning">
@@ -388,7 +388,7 @@ async function handleCopyShareLink() {
                                                 <rect x="-4" y="-4" :width="qrCode.size + 8" :height="qrCode.size + 8" fill="white" />
                                                 <path :d="qrCode.path" fill="black" />
                                             </svg>
-                                            <span class="mt-1 block text-center text-[0.6875em] text-base-content/60">{{
+                                            <span class="mt-1 block text-center text-[0.6875rem] text-base-content/60">{{
                                                 t("setting.safeModeRecoveryQrCaption")
                                             }}</span>
                                         </span>
@@ -400,7 +400,7 @@ async function handleCopyShareLink() {
                                     >
                                         {{ linkCopied ? t("setting.safeModeRecoveryCopied") : t("setting.safeModeRecoveryCopyLink") }}
                                     </button>
-                                    <span v-if="vaultStatus" class="shrink-0 text-[0.6875em] tabular-nums text-base-content/45">{{
+                                    <span v-if="vaultStatus" class="shrink-0 text-[0.6875rem] tabular-nums text-base-content/45">{{
                                         vaultUploadedText
                                     }}</span>
                                 </div>
@@ -427,7 +427,7 @@ async function handleCopyShareLink() {
                     <!-- 底部操作 -->
                     <div class="flex-none border-t border-base-content/10 px-4 py-2.5">
                         <div class="flex items-center justify-between gap-3">
-                            <div class="min-w-0 text-[0.6875em] tracking-wide text-base-content/50">
+                            <div class="min-w-0 text-[0.6875rem] tracking-wide text-base-content/50">
                                 {{ t("setting.safeModeHint") }}
                             </div>
                             <div class="flex shrink-0 items-center gap-2">

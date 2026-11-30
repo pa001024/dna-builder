@@ -406,7 +406,7 @@ defineExpose({
                     v-model="searchKeyword"
                     type="text"
                     placeholder="搜索节点图标题..."
-                    class="min-w-50 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="min-w-50 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     @keyup.enter="handleSearch"
                 />
                 <Select :model-value="sortBy" class="w-36" @update:model-value="handleSortSelect">
@@ -513,7 +513,7 @@ defineExpose({
                         </div>
 
                         <div class="mb-3 flex items-center justify-between gap-2">
-                            <span class="font-mono text-[0.6875em] tabular-nums text-base-content/55">
+                            <span class="font-mono text-[0.6875rem] tabular-nums text-base-content/55">
                                 {{ nodeCountOf(graph) ?? "—" }} 节点 · {{ edgeCountOf(graph) ?? "—" }} 边
                             </span>
                             <span class="font-orbitron text-xs tabular-nums text-base-content/50">{{ formatDate(graph.updateAt) }}</span>
@@ -537,7 +537,7 @@ defineExpose({
                                     <span>{{ graph.likes }}</span>
                                 </div>
                             </div>
-                            <span v-if="mineOnly && userStore.id === graph.userId" class="text-[0.6875em] text-base-content/40">我的分享</span>
+                            <span v-if="mineOnly && userStore.id === graph.userId" class="text-[0.6875rem] text-base-content/40">我的分享</span>
                         </div>
 
                         <div class="card-actions mt-2 flex justify-end gap-2">
@@ -593,7 +593,7 @@ defineExpose({
                         id="edit-graph-title"
                         v-model="editTitle"
                         type="text"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         placeholder="输入标题..."
                         maxlength="50"
                     />
@@ -605,7 +605,7 @@ defineExpose({
                     <textarea
                         id="edit-graph-desc"
                         v-model="editDesc"
-                        class="w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 py-1 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         placeholder="输入描述..."
                         rows="3"
                         maxlength="800"

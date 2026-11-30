@@ -168,7 +168,7 @@ const topUpRanks = computed(() => {
                 aria-hidden="true"
             />
             <div class="relative">
-                <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                     <span class="h-px w-6 bg-primary" aria-hidden="true" />
                     Event File
                 </p>
@@ -181,7 +181,7 @@ const topUpRanks = computed(() => {
                     </SRouterLink>
                     <CopyID :id="event.id" />
                 </div>
-                <div class="mt-2 text-[0.6875em] tabular-nums text-base-content/55">
+                <div class="mt-2 text-[0.6875rem] tabular-nums text-base-content/55">
                     {{ formatTimeRange(event.startTime, event.endTime) }}
                 </div>
             </div>
@@ -218,14 +218,14 @@ const topUpRanks = computed(() => {
                 >
                     <div class="flex items-start gap-2.5">
                         <div class="w-9 shrink-0">
-                            <div class="font-orbitron text-[0.8125em] font-semibold text-primary">
+                            <div class="font-orbitron text-[0.8125rem] font-semibold text-primary">
                                 {{ String(task.id).padStart(2, "0") }}
                             </div>
-                            <div class="text-[0.625em] tracking-wide text-base-content/45">{{ t("event.photo_task_index") }}</div>
+                            <div class="text-[0.625rem] tracking-wide text-base-content/45">{{ t("event.photo_task_index") }}</div>
                         </div>
                         <div class="min-w-0 grow space-y-1.5">
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                                <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
+                                <span class="shrink-0 text-[0.6875rem] tracking-wide text-base-content/55">{{
                                     t("event.photo_task_unlock")
                                 }}</span>
                                 <span class="text-sm tabular-nums text-base-content/85">
@@ -233,7 +233,7 @@ const topUpRanks = computed(() => {
                                 </span>
                             </div>
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                                <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
+                                <span class="shrink-0 text-[0.6875rem] tracking-wide text-base-content/55">{{
                                     t("event.photo_task_location")
                                 }}</span>
                                 <span class="text-sm text-base-content/85">{{ t(task.locationName) }}</span>
@@ -245,24 +245,24 @@ const topUpRanks = computed(() => {
                                 />
                             </div>
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                                <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
+                                <span class="shrink-0 text-[0.6875rem] tracking-wide text-base-content/55">{{
                                     t("event.photo_task_region")
                                 }}</span>
                                 <SubRegionLink :sub-region-id="task.subRegionId" />
                             </div>
                             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                                <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
+                                <span class="shrink-0 text-[0.6875rem] tracking-wide text-base-content/55">{{
                                     t("event.photo_task_quest")
                                 }}</span>
                                 <SRouterLink v-if="task.questChainName" :to="`/db/questchain/${task.questChain}`" class="link link-primary">
                                     {{ task.questChainName }}
                                 </SRouterLink>
-                                <span v-else class="font-orbitron text-[0.8125em] tabular-nums text-base-content/60">
+                                <span v-else class="font-orbitron text-[0.8125rem] tabular-nums text-base-content/60">
                                     {{ task.questChain }}
                                 </span>
                             </div>
                             <div v-if="task.reward" class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                                <span class="shrink-0 text-[0.6875em] tracking-wide text-base-content/55">{{
+                                <span class="shrink-0 text-[0.6875rem] tracking-wide text-base-content/55">{{
                                     t("event.photo_task_reward")
                                 }}</span>
                                 <RewardItem :reward="task.reward" />
@@ -289,18 +289,18 @@ const topUpRanks = computed(() => {
                     :class="entry.big ? 'border-primary/40 bg-primary/5' : ''"
                 >
                     <div class="mb-1.5 flex items-center justify-between gap-2">
-                        <span class="text-[0.6875em] tracking-wide text-base-content/55">{{
+                        <span class="text-[0.6875rem] tracking-wide text-base-content/55">{{
                             t("event.sign_in_day", { day: entry.day })
                         }}</span>
                         <span
                             v-if="entry.big"
-                            class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625em] font-semibold text-primary"
+                            class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-primary"
                         >
                             {{ t("event.sign_in_big") }}
                         </span>
                     </div>
                     <RewardItem v-if="entry.reward" :reward="entry.reward" />
-                    <div v-else class="text-[0.6875em] tabular-nums text-base-content/45">ID: {{ entry.rewardId }}</div>
+                    <div v-else class="text-[0.6875rem] tabular-nums text-base-content/45">ID: {{ entry.rewardId }}</div>
                 </div>
             </div>
         </section>
@@ -315,13 +315,13 @@ const topUpRanks = computed(() => {
                     class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                 >
                     <div class="mb-1.5 flex items-center justify-between gap-2">
-                        <span class="text-[0.6875em] tracking-wide text-base-content/55">{{
+                        <span class="text-[0.6875rem] tracking-wide text-base-content/55">{{
                             t("event.online_time_target", { target: entry.target })
                         }}</span>
                         <Icon icon="ri:time-line" class="size-3.5 shrink-0 text-base-content/40" />
                     </div>
                     <RewardItem v-if="entry.reward" :reward="entry.reward" />
-                    <div v-else class="text-[0.6875em] tabular-nums text-base-content/45">ID: {{ entry.rewardId }}</div>
+                    <div v-else class="text-[0.6875rem] tabular-nums text-base-content/45">ID: {{ entry.rewardId }}</div>
                 </div>
             </div>
         </section>
@@ -344,8 +344,8 @@ const topUpRanks = computed(() => {
                     class="grid grid-cols-[88px_1fr] items-start gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2 transition-colors duration-200 hover:border-primary/40 hover:bg-base-content/5"
                 >
                     <div class="flex flex-col items-start gap-0.5 pt-0.5">
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ rank.score }}</span>
-                        <span class="text-[0.625em] tracking-wide text-base-content/45">积分档位</span>
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ rank.score }}</span>
+                        <span class="text-[0.625rem] tracking-wide text-base-content/45">积分档位</span>
                     </div>
                     <RewardItem v-if="rank.reward" :reward="rank.reward" />
                 </div>

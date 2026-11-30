@@ -339,7 +339,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
 
                         <!-- 类型筛选方章 -->
                         <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                            <span class="mr-1 shrink-0 font-mono text-[0.625em] uppercase tracking-[0.2em] text-base-content/40">TYPE</span>
+                            <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">TYPE</span>
                             <button
                                 v-for="tab in typeTabs"
                                 :key="tab.key"
@@ -437,12 +437,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                                             </div>
                                             <div
                                                 v-if="'meta' in item"
-                                                class="mt-0.5 truncate text-[0.625em] tracking-wide text-base-content/40"
+                                                class="mt-0.5 truncate text-[0.625rem] tracking-wide text-base-content/40"
                                             >
                                                 {{ item.meta }}
                                             </div>
                                         </div>
-                                        <div class="shrink-0 text-[0.6875em] text-base-content/45">
+                                        <div class="shrink-0 text-[0.6875rem] text-base-content/45">
                                             <CopyID :id="item.id" />
                                         </div>
                                     </div>
@@ -453,7 +453,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
 
                     <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
-                        <p class="text-[0.6875em] tracking-wide text-base-content/50">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("db-solo-treasure.total_count", { count: filteredSoloTreasure.length }) }}
                         </p>
                     </div>

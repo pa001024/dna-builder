@@ -234,10 +234,10 @@ function shouldRenderRewardNode(item: RewardItemType | null): boolean {
     <!-- reward 解析失败（模型编造了不存在的奖励组 id）的降级提示，与 DBAICard / DBMapLink 口径一致 -->
     <div
         v-if="!reward"
-        class="inline-flex max-w-full flex-col gap-1 rounded-xs border border-dashed border-base-content/20 p-2.5 text-left text-[0.6875em] leading-5 text-base-content/45"
+        class="inline-flex max-w-full flex-col gap-1 rounded-xs border border-dashed border-base-content/20 p-2.5 text-left text-[0.6875rem] leading-5 text-base-content/45"
     >
         <span>{{ t("dbAgent.card.notFound") }}</span>
-        <span v-if="fallbackRewardLabel()" class="truncate text-[0.625em] text-base-content/35">{{ fallbackRewardLabel() }}</span>
+        <span v-if="fallbackRewardLabel()" class="truncate text-[0.625rem] text-base-content/35">{{ fallbackRewardLabel() }}</span>
     </div>
     <div v-else class="space-y-1">
         <div class="flex items-center gap-2 mb-1" v-if="reward && header">

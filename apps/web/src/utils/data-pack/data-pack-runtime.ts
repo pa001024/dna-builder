@@ -92,6 +92,7 @@ const DATA_PACK_MODULES = [
     "dynquest.data",
     "hardboss.data",
     "transcendbuff.data",
+    "trace.data",
 ] as const
 
 export { bootstrapDataPack, getLoadedDataPackImgsCacheInfo, getLoadedDataPackImgsManifest }

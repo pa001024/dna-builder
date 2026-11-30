@@ -132,7 +132,7 @@ describe("requestGearIncomes：真实求值端到端（wasm 不可用 → TS 回
             baseName: "月猎",
             charSkillLevel: [10, 10, 10],
             meleeWeapon: 10302,
-            traceLevel: 0,
+            traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
             targetFunction: "伤害",
             transcend: { ...createDefaultCharSettings().transcend, enabled: true },
         })

@@ -30,7 +30,7 @@ const emit = defineEmits<{
         <div
             role="button"
             tabindex="0"
-            class="flex w-full cursor-pointer items-center gap-1 px-1 pt-0.5 pb-1 text-[0.625em] font-semibold tracking-[0.2em] text-base-content/45 uppercase select-none"
+            class="flex w-full cursor-pointer items-center gap-1 px-1 pt-0.5 pb-1 text-[0.625rem] font-semibold tracking-[0.2em] text-base-content/45 uppercase select-none"
             :aria-expanded="!collapsed"
             @click="emit('toggle-collapse')"
             @keydown.enter="emit('toggle-collapse')"

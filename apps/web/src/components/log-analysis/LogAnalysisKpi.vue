@@ -63,12 +63,12 @@ const cells = computed(() => {
                 :key="cell.key"
                 class="flex min-w-0 flex-col rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
             >
-                <span class="text-[0.6875em] tracking-wide text-base-content/50">{{ cell.label }}</span>
+                <span class="text-[0.6875rem] tracking-wide text-base-content/50">{{ cell.label }}</span>
                 <span class="mt-1 flex min-w-0 items-baseline gap-1">
                     <span class="truncate font-orbitron text-lg font-semibold leading-tight text-primary">{{ cell.value }}</span>
-                    <span v-if="cell.unit" class="shrink-0 text-[0.625em] text-base-content/45">{{ cell.unit }}</span>
+                    <span v-if="cell.unit" class="shrink-0 text-[0.625rem] text-base-content/45">{{ cell.unit }}</span>
                 </span>
-                <span v-if="cell.sub" class="mt-0.5 truncate text-[0.625em] text-base-content/45">{{ cell.sub }}</span>
+                <span v-if="cell.sub" class="mt-0.5 truncate text-[0.625rem] text-base-content/45">{{ cell.sub }}</span>
             </div>
         </div>
     </section>

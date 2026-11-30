@@ -1,0 +1,254 @@
+{
+ "charLevel": 80,
+ "baseName": "心动印记！",
+ "hpPercent": 1,
+ "resonanceGain": 3,
+ "enemyId": 300,
+ "enemyLevel": 80,
+ "enemyResistance": -4,
+ "isRouge": false,
+ "targetFunction": "综合DPS",
+ "mainTargetEnabled": true,
+ "customVariables": [
+  [
+   "[猫猫头出击]初始攻击间隔",
+   "0.5"
+  ],
+  [
+   "[炮台]数量",
+   "3"
+  ],
+  [
+   "[今日惊喜]每发灵感回填",
+   "30"
+  ],
+  [
+   "[毁灭灵感]每秒消耗",
+   "20"
+  ],
+  [
+   "[今日惊喜]用时",
+   "[今日惊喜]每发灵感回填/[毁灭灵感]每秒消耗"
+  ],
+  [
+   "[猫猫头出击]攻击间隔",
+   "[猫猫头出击]初始攻击间隔"
+  ],
+  [
+   "[灰烬]DPS",
+   "p::[灰烬标记]触发伤害/2"
+  ],
+  [
+   "[贯穿模式]DPS",
+   "猫猫头出击::[贯穿模式]伤害/[猫猫头出击]攻击间隔*[炮台]数量"
+  ],
+  [
+   "[今日惊喜]DPS",
+   "(e::弹跳伤害+ e::爆炸伤害 + e::碰撞伤害)/[今日惊喜]用时"
+  ],
+  [
+   "[求索]DPS",
+   "求索::[求索]伤害/1"
+  ],
+  [
+   "[炮台]DPS",
+   "[贯穿模式]DPS"
+  ],
+  [
+   "技能DPS",
+   "[炮台]DPS+[今日惊喜]DPS+[灰烬]DPS"
+  ],
+  [
+   "综合DPS",
+   "技能DPS+[求索]DPS"
+  ]
+ ],
+ "charSkillLevel": [
+  10,
+  10,
+  10
+ ],
+ "traceOffRoots": [],
+ "traceStacks": [],
+ "extraMastery": "单手剑",
+ "meleeWeapon": 10199,
+ "meleeWeaponLevel": 80,
+ "meleeWeaponRefine": 5,
+ "rangedWeapon": 0,
+ "rangedWeaponLevel": 80,
+ "rangedWeaponRefine": 5,
+ "auraMod": 51736,
+ "imbalance": false,
+ "charMods": [
+  [
+   56132,
+   10
+  ],
+  [
+   51932,
+   10
+  ],
+  [
+   51431,
+   10
+  ],
+  [
+   51323,
+   10
+  ],
+  [
+   51737,
+   10
+  ],
+  [
+   51739,
+   10
+  ],
+  [
+   51737,
+   10
+  ],
+  [
+   51739,
+   10
+  ]
+ ],
+ "meleeMods": [
+  [
+   52008,
+   10
+  ],
+  [
+   42006,
+   10
+  ],
+  [
+   52004,
+   10
+  ],
+  [
+   52203,
+   10
+  ],
+  [
+   52005,
+   10
+  ],
+  [
+   52010,
+   10
+  ],
+  [
+   52007,
+   10
+  ],
+  [
+   52011,
+   10
+  ]
+ ],
+ "rangedMods": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "skillWeaponMods": [
+  null,
+  null,
+  null,
+  null
+ ],
+ "modVariantIndex": 0,
+ "modVariants": [],
+ "buffs": [
+  [
+   "卡嘉Q(贯穿)",
+   12
+  ],
+  [
+   "卡嘉Q(毁灭灵感)",
+   12
+  ],
+  [
+   "卡嘉2溯",
+   1
+  ],
+  [
+   "卡嘉助战",
+   1
+  ],
+  [
+   "无解谜题5熔",
+   1
+  ]
+ ],
+ "customBuff": [],
+ "petId": 4231,
+ "petLevel": 3,
+ "petCoverage": 0.6,
+ "petAutoCoverage": true,
+ "traits": [
+  [
+   1030,
+   3
+  ],
+  [
+   1010,
+   3
+  ],
+  [
+   1023,
+   3
+  ],
+  [
+   1019,
+   3
+  ]
+ ],
+ "team1": "-",
+ "team1Weapon": "-",
+ "team1Build": "-",
+ "team1BuildVariant": "A",
+ "team2": "-",
+ "team2Weapon": "-",
+ "team2Build": "-",
+ "team2BuildVariant": "A",
+ "timelineDPS": false,
+ "transcend": {
+  "enabled": false,
+  "talentLevels": [],
+  "mainGear": [],
+  "assist1Gear": [],
+  "assist2Gear": [],
+  "gearVariants": [
+   {
+    "id": "A",
+    "mainGear": [],
+    "assist1Gear": [],
+    "assist2Gear": []
+   }
+  ],
+  "activeGearVariant": "A"
+ },
+ "useGlobal": false,
+ "effectConfig": {},
+ "dotSettings": {
+  "skill": 0,
+  "melee": 0,
+  "ranged": 0,
+  "skillweapon": 0,
+  "forceOwnAdditionalDamage": false
+ },
+ "actions": {
+  "enable": false,
+  "i": [],
+  "b": [],
+  "hp": [],
+  "bgs": []
+ }
+}

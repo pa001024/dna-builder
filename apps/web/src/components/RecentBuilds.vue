@@ -100,7 +100,7 @@ onMounted(fetchRecentBuilds)
                         {{ build.title }}
                     </span>
                     <span v-if="build.desc" class="line-clamp-1 text-xs text-base-content/60">{{ build.desc }}</span>
-                    <span class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.6875em] text-base-content/45">
+                    <span class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[0.6875rem] text-base-content/45">
                         <span class="flex items-center gap-1">
                             <Icon icon="ri:user-line" class="h-3 w-3 shrink-0" />
                             <span class="truncate">{{ build.user?.name || build.user?.qq || "—" }}</span>

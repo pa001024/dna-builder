@@ -110,17 +110,17 @@ function close() {
                 <div v-else-if="quota" class="mt-3 space-y-3">
                     <div class="grid grid-cols-3 gap-2">
                         <div class="overflow-hidden border border-base-content/10 p-2 text-center">
-                            <div class="text-[0.6875em] whitespace-nowrap text-base-content/55">{{ t("ai-recharge.free_balance") }}</div>
+                            <div class="text-[0.6875rem] whitespace-nowrap text-base-content/55">{{ t("ai-recharge.free_balance") }}</div>
                             <div class="font-orbitron text-sm font-semibold whitespace-nowrap text-primary tabular-nums">{{ formatCost(quota.freeBalance) }}</div>
                         </div>
                         <div class="overflow-hidden border border-base-content/10 p-2 text-center">
-                            <div class="text-[0.6875em] whitespace-nowrap text-base-content/55">{{ t("ai-recharge.permanent_balance") }}</div>
+                            <div class="text-[0.6875rem] whitespace-nowrap text-base-content/55">{{ t("ai-recharge.permanent_balance") }}</div>
                             <div class="font-orbitron text-sm font-semibold whitespace-nowrap text-secondary tabular-nums">
                                 {{ formatCost(quota.permanentBalance) }}
                             </div>
                         </div>
                         <div class="overflow-hidden border border-primary/30 bg-primary/5 p-2 text-center">
-                            <div class="text-[0.6875em] whitespace-nowrap text-base-content/55">{{ t("ai-recharge.total_balance") }}</div>
+                            <div class="text-[0.6875rem] whitespace-nowrap text-base-content/55">{{ t("ai-recharge.total_balance") }}</div>
                             <div class="font-orbitron text-sm font-semibold whitespace-nowrap text-primary tabular-nums">
                                 {{ formatCost(quota.totalBalance) }}
                             </div>
@@ -131,7 +131,7 @@ function close() {
                         <input
                             v-model="code"
                             type="text"
-                            class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125em] uppercase text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
+                            class="min-w-0 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 font-mono text-[0.8125rem] uppercase text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:border-base-content/10 disabled:opacity-50"
                             :placeholder="t('ai-recharge.code_placeholder')"
                             :disabled="redeeming"
                             @keyup.enter="redeem"
@@ -153,7 +153,7 @@ function close() {
                             href="https://afdian.com/a/pa001024"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="inline-flex cursor-pointer items-center gap-1 text-[0.6875em] text-primary/80 transition-colors duration-150 hover:text-primary"
+                            class="inline-flex cursor-pointer items-center gap-1 text-[0.6875rem] text-primary/80 transition-colors duration-150 hover:text-primary"
                         >
                             {{ t("ai-recharge.buy_code") }}
                             <Icon icon="ri:external-link-line" class="h-3 w-3" />

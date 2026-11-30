@@ -217,7 +217,7 @@ function handleTrackKeydown(event: KeyboardEvent): void {
             </div>
 
             <!-- 时长（播放中跟随 rAF 平滑时钟，暂停/拖动时与 audio 精确一致） -->
-            <span class="shrink-0 font-mono text-[0.6875em] tabular-nums text-base-content/70">
+            <span class="shrink-0 font-mono text-[0.6875rem] tabular-nums text-base-content/70">
                 {{ formatTime(displayTime) }} <span class="text-base-content/35">/</span> {{ formatTime(duration) }}
             </span>
 
@@ -238,8 +238,8 @@ function handleTrackKeydown(event: KeyboardEvent): void {
             </button>
         </div>
 
-        <p v-if="isLoading" class="text-[0.6875em] text-base-content/50">{{ t("music-player.loading_audio") }}</p>
-        <p v-else-if="error" class="text-[0.6875em] text-error">
+        <p v-if="isLoading" class="text-[0.6875rem] text-base-content/50">{{ t("music-player.loading_audio") }}</p>
+        <p v-else-if="error" class="text-[0.6875rem] text-error">
             {{ t(error === "play-failed" ? "music-player.play_failed" : "music-player.load_failed") }}
         </p>
 

@@ -437,12 +437,12 @@ defineExpose({
                     v-model="searchKeyword"
                     type="text"
                     :placeholder="t('搜索构筑标题...')"
-                    class="flex-1 min-w-50 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="flex-1 min-w-50 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     @keyup.enter="handleSearch"
                 />
                 <Select
                     :model-value="sortBy"
-                    class="w-36 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                    class="w-36 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     @update:model-value="handleSortSelect"
                 >
                     <SelectItem value="latest">{{ t("dob-build-show.recently_modified") }}</SelectItem>
@@ -451,7 +451,7 @@ defineExpose({
                 <Select
                     :model-value="buildTypeSelectValue"
                     :disabled="!buildTypeSupported"
-                    class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+                    class="w-28 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary disabled:cursor-not-allowed disabled:opacity-50"
                     data-build-type-filter
                     @update:model-value="handleBuildTypeSelect"
                 >
@@ -580,10 +580,10 @@ defineExpose({
                             </div>
                             <div class="flex min-w-0 flex-1 flex-col items-end justify-center gap-0.5 leading-none">
                                 <span
-                                    class="w-full truncate text-right text-[0.6875em] text-base-content/55"
+                                    class="w-full truncate text-right text-[0.6875rem] text-base-content/55"
                                     :title="summaryTitle(buildSummary(build.id))"
                                 >
-                                    {{ buildSummary(build.id)?.targetFunction || "—" }}
+                                    {{ buildSummary(build.id)?.targetLabel ?? (buildSummary(build.id) ? t("transcend-build.mode_total") : "—") }}
                                 </span>
                                 <span
                                     class="w-full truncate text-right font-orbitron text-sm font-bold tabular-nums text-primary"
@@ -673,7 +673,7 @@ defineExpose({
                         id="edit-title"
                         v-model="edit_title"
                         type="text"
-                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         :placeholder="t('输入标题...')"
                         maxlength="50"
                     />
@@ -685,7 +685,7 @@ defineExpose({
                     <textarea
                         id="edit-desc"
                         v-model="edit_desc"
-                        class="w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 py-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                        class="w-full resize-none rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 py-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                         :placeholder="t('输入描述...')"
                         rows="3"
                         maxlength="800"

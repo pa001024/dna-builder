@@ -1010,7 +1010,7 @@ const handleMouseUp = () => {
         <!-- 动作列表 -->
         <div class="mt-4">
             <div class="mt-4 mb-2 flex items-center gap-3">
-                <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">{{ t("char-action-editor.action_list") }}</span>
+                <span class="text-[0.6875rem] font-semibold tracking-[0.3em] text-base-content/55 uppercase">{{ t("char-action-editor.action_list") }}</span>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
             </div>
             <div class="space-y-2">
@@ -1115,7 +1115,7 @@ const handleMouseUp = () => {
         <!-- 背景动作列表 -->
         <div class="mt-4">
             <div class="mt-4 mb-2 flex items-center gap-3">
-                <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">背景动作列表</span>
+                <span class="text-[0.6875rem] font-semibold tracking-[0.3em] text-base-content/55 uppercase">背景动作列表</span>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 <button class="btn btn-xs btn-primary" @click="addBackgroundAction()">添加背景动作</button>
             </div>
@@ -1132,7 +1132,7 @@ const handleMouseUp = () => {
                                 <!-- 技能选择 -->
                                 <Select
                                     v-model="actionSkillStates[action.id].skill"
-                                    class="flex-1 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="flex-1 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     @update:model-value="
                                         updateActionSkillExpr(
                                             action.id,
@@ -1157,7 +1157,7 @@ const handleMouseUp = () => {
                                     v-model="actionSkillStates[action.id].field"
                                     type="text"
                                     placeholder="表达式, 如: 伤害"
-                                    class="w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125em] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    class="w-32 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                                     @update:model-value="
                                         updateActionSkillExpr(
                                             action.id,
@@ -1237,7 +1237,7 @@ const handleMouseUp = () => {
         <!-- BUFF组列表 -->
         <div class="mt-4">
             <div class="mt-4 mb-2 flex items-center gap-3">
-                <span class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/55 uppercase">BUFF组</span>
+                <span class="text-[0.6875rem] font-semibold tracking-[0.3em] text-base-content/55 uppercase">BUFF组</span>
                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 <button class="btn btn-xs btn-primary" @click="addBuffGroup">添加BUFF组</button>
             </div>
@@ -1272,7 +1272,7 @@ const handleMouseUp = () => {
     <DialogModel v-model="showBuffEditor" @submit="updateBuffGroup(currentSelectedBuffs)">
         <div class="flex flex-col">
             <div class="mb-4 flex items-center gap-3">
-                <span class="text-[0.625em] font-semibold tracking-[0.3em] text-primary uppercase">BUFF</span>
+                <span class="text-[0.625rem] font-semibold tracking-[0.3em] text-primary uppercase">BUFF</span>
                 <h3 class="text-base font-semibold">编辑BUFF组</h3>
             </div>
             <div class="flex-1 overflow-y-auto">

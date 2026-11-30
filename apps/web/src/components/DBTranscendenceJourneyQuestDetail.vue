@@ -45,7 +45,7 @@ const rewards = computed(() =>
             <span class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]" aria-hidden="true" />
             <div class="relative flex items-start gap-3.5">
                 <div class="min-w-0 flex-1">
-                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625em] font-semibold tracking-[0.32em] text-primary uppercase">
+                    <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                         <span class="h-px w-6 bg-primary" aria-hidden="true" />
                         Journey Quest
                     </p>
@@ -57,7 +57,7 @@ const rewards = computed(() =>
                             {{ desc }}
                         </SRouterLink>
                         <CopyID :id="quest.id" />
-                        <span class="rounded-xs border border-primary/40 px-1.5 text-[0.625em] leading-4 text-primary">{{ t("db-transcendence.journey.phase_n", { n: quest.phase }) }}</span>
+                        <span class="rounded-xs border border-primary/40 px-1.5 text-[0.625rem] leading-4 text-primary">{{ t("db-transcendence.journey.phase_n", { n: quest.phase }) }}</span>
                     </div>
                 </div>
             </div>
@@ -67,13 +67,13 @@ const rewards = computed(() =>
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="TARGET" :title="t('db-transcendence.journey.target')" />
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="text-[0.6875em] text-base-content/50">{{ t("db-transcendence.journey.target_count") }}</span>
-                    <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ quest.target }}</span>
+                    <span class="text-[0.6875rem] text-base-content/50">{{ t("db-transcendence.journey.target_count") }}</span>
+                    <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ quest.target }}</span>
                 </div>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
-                    <span class="text-[0.6875em] text-base-content/50">{{ t("db-transcendence.journey.target_ids") }}</span>
+                    <span class="text-[0.6875rem] text-base-content/50">{{ t("db-transcendence.journey.target_ids") }}</span>
                     <CopyID v-for="targetId in quest.targetIds" :key="targetId" compact :id="targetId" />
-                    <span v-if="!quest.targetIds.length" class="text-[0.6875em] text-base-content/40">{{ t("common.no_data") }}</span>
+                    <span v-if="!quest.targetIds.length" class="text-[0.6875rem] text-base-content/40">{{ t("common.no_data") }}</span>
                 </div>
             </section>
 
@@ -86,11 +86,11 @@ const rewards = computed(() =>
                             <CopyID :id="chip.missingId ?? '?'" />
                         </template>
                         <template v-else>
-                            <span class="max-w-44 truncate text-[0.6875em] text-base-content/70">{{ chip.unnamed ? t("db-transcendence.unknown_reward") : gt(chip.name) || chip.name }}</span>
-                            <span class="font-orbitron text-[0.6875em] font-semibold text-primary">{{ chip.count }}</span>
+                            <span class="max-w-44 truncate text-[0.6875rem] text-base-content/70">{{ chip.unnamed ? t("db-transcendence.unknown_reward") : gt(chip.name) || chip.name }}</span>
+                            <span class="font-orbitron text-[0.6875rem] font-semibold text-primary">{{ chip.count }}</span>
                         </template>
                     </span>
-                    <span v-if="!rewards.length" class="text-[0.6875em] text-base-content/40">{{ t("common.no_data") }}</span>
+                    <span v-if="!rewards.length" class="text-[0.6875rem] text-base-content/40">{{ t("common.no_data") }}</span>
                 </div>
             </section>
 
@@ -100,7 +100,7 @@ const rewards = computed(() =>
                     <template v-if="quest.jumpUiId !== undefined">
                         <CopyID :id="quest.jumpUiId" />
                     </template>
-                    <span v-else class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.journey.jump_none") }}</span>
+                    <span v-else class="text-[0.6875rem] text-base-content/40">{{ t("db-transcendence.journey.jump_none") }}</span>
                 </div>
             </section>
 
@@ -108,11 +108,11 @@ const rewards = computed(() =>
                 <SectionHeader no-animate compact kicker="PHASE" :title="t('db-transcendence.journey.belongs')" />
                 <div class="grid grid-cols-2 gap-2">
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[0.6875em] text-base-content/50">{{ t("db-transcendence.journey.phase") }}</span>
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ quest.phase }}</span>
+                        <span class="text-[0.6875rem] text-base-content/50">{{ t("db-transcendence.journey.phase") }}</span>
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ quest.phase }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                        <span class="text-[0.6875em] text-base-content/50">{{ t("db-transcendence.journey.core_quest") }}</span>
+                        <span class="text-[0.6875rem] text-base-content/50">{{ t("db-transcendence.journey.core_quest") }}</span>
                         <CopyID compact :id="quest.coreQuestId" />
                     </div>
                 </div>

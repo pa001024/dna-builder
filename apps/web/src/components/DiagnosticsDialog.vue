@@ -435,7 +435,7 @@ function handleClose() {
 
                     <div class="flex-none border-t border-base-content/10 px-4 py-2.5">
                         <div class="flex items-center justify-between gap-3">
-                            <div class="min-w-0 text-[0.6875em] tracking-wide text-base-content/50">
+                            <div class="min-w-0 text-[0.6875rem] tracking-wide text-base-content/50">
                                 {{ t("diagnostics.copyHint") }}
                             </div>
                             <div class="flex shrink-0 items-center gap-2">

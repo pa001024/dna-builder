@@ -328,7 +328,7 @@ const inlayPriceCurrency = computed(() => {
                 />
                 <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
                     <div class="min-w-0">
-                        <p class="mb-1 text-[0.6875em] tracking-wide text-base-content/45">{{ t("db-transcendence.overview.event") }}</p>
+                        <p class="mb-1 text-[0.6875rem] tracking-wide text-base-content/45">{{ t("db-transcendence.overview.event") }}</p>
                         <SRouterLink
                             v-if="season"
                             :to="`/db/event/${season.eventId}`"
@@ -361,7 +361,7 @@ const inlayPriceCurrency = computed(() => {
                     </ImageFallback>
                 </div>
                 <div v-if="eventRule" class="mt-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                    <p class="mb-1 text-[0.6875em] font-semibold tracking-wide text-base-content/55">{{ t("db-transcendence.overview.rule") }}</p>
+                    <p class="mb-1 text-[0.6875rem] font-semibold tracking-wide text-base-content/55">{{ t("db-transcendence.overview.rule") }}</p>
                     <p class="whitespace-pre-line text-xs leading-relaxed text-base-content/65">{{ eventRule }}</p>
                 </div>
             </section>
@@ -369,9 +369,9 @@ const inlayPriceCurrency = computed(() => {
             <!-- 难度阶：按难度档分组的表格，掉率加成按图例列对齐 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="DIFFICULTY" :title="t('db-transcendence.overview.tiers')" :count="tierRows.length" />
-                <p v-if="!tierRows.length" class="text-[0.6875em] text-base-content/35">{{ t("common.no_data") }}</p>
+                <p v-if="!tierRows.length" class="text-[0.6875rem] text-base-content/35">{{ t("common.no_data") }}</p>
                 <template v-else>
-                    <div v-if="tierBonusLegend.length" class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.6875em] text-base-content/55">
+                    <div v-if="tierBonusLegend.length" class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.6875rem] text-base-content/55">
                         <span class="text-base-content/40">{{ t("db-transcendence.overview.drop_bonus") }}</span>
                         <span v-for="item in tierBonusLegend" :key="item.typeId" class="inline-flex items-center gap-1">
                             <ImageFallback v-if="item.icon" :src="`/imgs/webp/${item.icon}.webp`" :alt="item.name" class="size-4 shrink-0" />
@@ -380,7 +380,7 @@ const inlayPriceCurrency = computed(() => {
                     </div>
                     <div class="overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3">
                         <div
-                            class="hidden border-b border-base-content/10 px-2.5 py-1.5 text-[0.625em] tracking-wide text-base-content/40 lg:grid lg:grid-cols-[3rem_4.5rem_10rem_13rem_minmax(0,1fr)] lg:gap-x-4"
+                            class="hidden border-b border-base-content/10 px-2.5 py-1.5 text-[0.625rem] tracking-wide text-base-content/40 lg:grid lg:grid-cols-[3rem_4.5rem_10rem_13rem_minmax(0,1fr)] lg:gap-x-4"
                         >
                             <span />
                             <span>{{ t("db-transcendence.overview.tier_level") }}</span>
@@ -400,9 +400,9 @@ const inlayPriceCurrency = computed(() => {
                         <div v-for="group in tierGroups" :key="group.level" class="border-b border-base-content/10 last:border-b-0">
                             <div class="flex items-center gap-2 bg-base-content/4 px-2.5 py-1.5">
                                 <span class="text-xs font-semibold text-base-content/85">{{ group.name }}</span>
-                                <span class="font-orbitron text-[0.6875em] text-base-content/40">×{{ group.rows.length }}</span>
+                                <span class="font-orbitron text-[0.6875rem] text-base-content/40">×{{ group.rows.length }}</span>
                                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
-                                <span class="font-orbitron text-[0.6875em] text-base-content/45">
+                                <span class="font-orbitron text-[0.6875rem] text-base-content/45">
                                     Lv {{ group.minLevel }}<template v-if="group.maxLevel !== group.minLevel"> – {{ group.maxLevel }}</template>
                                 </span>
                             </div>
@@ -413,15 +413,15 @@ const inlayPriceCurrency = computed(() => {
                                     class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-2.5 py-2 transition-colors duration-150 hover:bg-base-content/3 lg:grid lg:grid-cols-[3rem_4.5rem_10rem_13rem_minmax(0,1fr)] lg:items-start lg:gap-x-4"
                                 >
                                     <span
-                                        class="inline-flex h-5 min-w-7 items-center justify-center justify-self-start rounded-xs bg-primary px-1.5 font-orbitron text-[0.6875em] font-semibold text-primary-content"
+                                        class="inline-flex h-5 min-w-7 items-center justify-center justify-self-start rounded-xs bg-primary px-1.5 font-orbitron text-[0.6875rem] font-semibold text-primary-content"
                                     >
                                         {{ tier.nameTier }}
                                     </span>
                                     <span class="inline-flex items-baseline gap-1">
-                                        <span class="text-[0.625em] text-base-content/40 lg:hidden">{{ t("db-transcendence.overview.tier_level") }}</span>
-                                        <b class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ tier.monsterLevel }}</b>
+                                        <span class="text-[0.625rem] text-base-content/40 lg:hidden">{{ t("db-transcendence.overview.tier_level") }}</span>
+                                        <b class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ tier.monsterLevel }}</b>
                                     </span>
-                                    <span class="inline-flex min-w-0 items-center gap-1 text-[0.6875em]" :class="tier.unlockText ? 'text-base-content/60' : 'text-base-content/25'">
+                                    <span class="inline-flex min-w-0 items-center gap-1 text-[0.6875rem]" :class="tier.unlockText ? 'text-base-content/60' : 'text-base-content/25'">
                                         <Icon v-if="tier.unlockText" icon="ri:lock-line" class="size-3.5 shrink-0" />
                                         {{ tier.unlockText || "—" }}
                                     </span>
@@ -433,13 +433,13 @@ const inlayPriceCurrency = computed(() => {
                                         <span v-for="cell in tier.bonusCells" :key="cell.typeId" class="inline-flex items-center gap-1" :title="cell.bonus?.name">
                                             <template v-if="cell.bonus">
                                                 <ImageFallback v-if="cell.bonus.icon" :src="`/imgs/webp/${cell.bonus.icon}.webp`" :alt="cell.bonus.name" class="size-4 shrink-0 lg:hidden" />
-                                                <b class="font-orbitron text-[0.6875em] font-semibold text-primary">+{{ cell.bonus.percent }}%</b>
+                                                <b class="font-orbitron text-[0.6875rem] font-semibold text-primary">+{{ cell.bonus.percent }}%</b>
                                             </template>
-                                            <span v-else class="text-[0.6875em] text-base-content/25">—</span>
+                                            <span v-else class="text-[0.6875rem] text-base-content/25">—</span>
                                         </span>
                                     </span>
                                     <span v-else class="hidden lg:block" />
-                                    <div v-if="tier.tipLines.length" class="basis-full space-y-0.5 text-[0.6875em] leading-relaxed lg:basis-auto">
+                                    <div v-if="tier.tipLines.length" class="basis-full space-y-0.5 text-[0.6875rem] leading-relaxed lg:basis-auto">
                                         <p v-for="(line, index) in tier.tipLines" :key="index" :class="line.fact ? 'text-base-content/45' : 'text-base-content/70'">
                                             {{ line.text }}
                                         </p>
@@ -454,18 +454,18 @@ const inlayPriceCurrency = computed(() => {
             <!-- 资源页 / 背包页 / 仓库页 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="RESOURCES" :title="t('db-transcendence.overview.resources')" :count="resourceRows.length" />
-                <p v-if="!resourceRows.length" class="text-[0.6875em] text-base-content/35">{{ t("common.no_data") }}</p>
+                <p v-if="!resourceRows.length" class="text-[0.6875rem] text-base-content/35">{{ t("common.no_data") }}</p>
                 <div v-else class="space-y-4">
                     <div>
                         <div class="mb-2 flex items-center gap-2">
-                            <span class="text-[0.6875em] font-semibold tracking-wide text-base-content/55">{{ t("db-transcendence.overview.resource_page") }}</span>
+                            <span class="text-[0.6875rem] font-semibold tracking-wide text-base-content/55">{{ t("db-transcendence.overview.resource_page") }}</span>
                             <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                         </div>
                         <div class="grid gap-2 md:grid-cols-3">
                             <div v-for="group in resourceTabGroups" :key="group.id" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                                 <div class="mb-1.5 flex items-center justify-between gap-2">
                                     <p class="text-xs font-semibold text-base-content/80">{{ group.name }}</p>
-                                    <span class="font-orbitron text-[0.6875em] text-base-content/40">{{ group.rows.length }}</span>
+                                    <span class="font-orbitron text-[0.6875rem] text-base-content/40">{{ group.rows.length }}</span>
                                 </div>
                                 <div class="grid gap-0.5">
                                     <SRouterLink
@@ -479,7 +479,7 @@ const inlayPriceCurrency = computed(() => {
                                         </ImageFallback>
                                         <span class="min-w-0 flex-1">
                                             <span class="block truncate text-xs leading-6 text-base-content/75 transition-colors duration-150 group-hover:text-primary">{{ row.name }}</span>
-                                            <span v-if="row.desc" class="line-clamp-2 text-[0.625em] leading-relaxed text-base-content/40">{{ row.desc }}</span>
+                                            <span v-if="row.desc" class="line-clamp-2 text-[0.625rem] leading-relaxed text-base-content/40">{{ row.desc }}</span>
                                         </span>
                                     </SRouterLink>
                                 </div>
@@ -489,7 +489,7 @@ const inlayPriceCurrency = computed(() => {
 
                     <div>
                         <div class="mb-2 flex items-center gap-2">
-                            <span class="text-[0.6875em] font-semibold tracking-wide text-base-content/55">{{ t("db-transcendence.overview.bag_page") }}</span>
+                            <span class="text-[0.6875rem] font-semibold tracking-wide text-base-content/55">{{ t("db-transcendence.overview.bag_page") }}</span>
                             <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                         </div>
                         <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -500,11 +500,11 @@ const inlayPriceCurrency = computed(() => {
                             >
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="truncate text-xs font-semibold text-base-content/80">{{ group.name }}</span>
-                                    <span class="shrink-0 font-orbitron text-[0.6875em] font-semibold text-primary">
+                                    <span class="shrink-0 font-orbitron text-[0.6875rem] font-semibold text-primary">
                                         {{ t("db-transcendence.overview.capacity", { count: group.maxItemNum }) }}
                                     </span>
                                 </div>
-                                <span v-if="group.fullToast" class="truncate text-[0.625em] text-base-content/40" :title="group.fullToast">
+                                <span v-if="group.fullToast" class="truncate text-[0.625rem] text-base-content/40" :title="group.fullToast">
                                     {{ t("db-transcendence.overview.full_toast") }} · {{ group.fullToast }}
                                 </span>
                             </div>
@@ -514,14 +514,14 @@ const inlayPriceCurrency = computed(() => {
                                 <div v-if="group.rows.length" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                                     <div class="mb-1.5 flex items-center gap-2">
                                         <p class="text-xs font-semibold text-base-content/80">{{ group.name }}</p>
-                                        <span class="font-orbitron text-[0.6875em] text-base-content/40">{{ group.rows.length }}</span>
+                                        <span class="font-orbitron text-[0.6875rem] text-base-content/40">{{ group.rows.length }}</span>
                                     </div>
                                     <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-1">
                                         <SRouterLink
                                             v-for="row in group.rows"
                                             :key="row.id"
                                             :to="`/db/resource/${row.id}`"
-                                            class="flex min-w-0 items-center gap-1.5 rounded-xs border border-base-content/8 px-1.5 py-1 text-[0.6875em] text-base-content/70 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
+                                            class="flex min-w-0 items-center gap-1.5 rounded-xs border border-base-content/8 px-1.5 py-1 text-[0.6875rem] text-base-content/70 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
                                         >
                                             <ImageFallback :src="row.icon" :alt="row.name" class="size-5 shrink-0 overflow-hidden rounded-xs">
                                                 <span class="size-5 shrink-0 rounded-xs" :class="rarityGradient(row.rarity)" />
@@ -534,15 +534,15 @@ const inlayPriceCurrency = computed(() => {
                             <div v-if="looseResources.length" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                                 <div class="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                     <p class="text-xs font-semibold text-base-content/80">{{ t("db-transcendence.overview.other_resources") }}</p>
-                                    <span class="font-orbitron text-[0.6875em] text-base-content/40">{{ looseResources.length }}</span>
-                                    <span class="ml-auto text-[0.625em] text-base-content/40">{{ t("db-transcendence.overview.not_in_bag") }}</span>
+                                    <span class="font-orbitron text-[0.6875rem] text-base-content/40">{{ looseResources.length }}</span>
+                                    <span class="ml-auto text-[0.625rem] text-base-content/40">{{ t("db-transcendence.overview.not_in_bag") }}</span>
                                 </div>
                                 <div class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-1">
                                     <SRouterLink
                                         v-for="row in looseResources"
                                         :key="row.id"
                                         :to="`/db/resource/${row.id}`"
-                                        class="flex min-w-0 items-center gap-1.5 rounded-xs border border-base-content/8 px-1.5 py-1 text-[0.6875em] text-base-content/70 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
+                                        class="flex min-w-0 items-center gap-1.5 rounded-xs border border-base-content/8 px-1.5 py-1 text-[0.6875rem] text-base-content/70 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
                                     >
                                         <ImageFallback :src="row.icon" :alt="row.name" class="size-5 shrink-0 overflow-hidden rounded-xs">
                                             <span class="size-5 shrink-0 rounded-xs" :class="rarityGradient(row.rarity)" />
@@ -556,23 +556,23 @@ const inlayPriceCurrency = computed(() => {
 
                     <div>
                         <div class="mb-2 flex items-center gap-2">
-                            <span class="text-[0.6875em] font-semibold tracking-wide text-base-content/55">{{ t("db-transcendence.overview.stash_page") }}</span>
+                            <span class="text-[0.6875rem] font-semibold tracking-wide text-base-content/55">{{ t("db-transcendence.overview.stash_page") }}</span>
                             <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
-                            <span class="font-orbitron text-[0.6875em] text-base-content/40">{{ stashRows.length }}</span>
+                            <span class="font-orbitron text-[0.6875rem] text-base-content/40">{{ stashRows.length }}</span>
                         </div>
-                        <p v-if="!stashRows.length" class="text-[0.6875em] text-base-content/35">{{ t("common.no_data") }}</p>
+                        <p v-if="!stashRows.length" class="text-[0.6875rem] text-base-content/35">{{ t("common.no_data") }}</p>
                         <div v-else class="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-5">
                             <div v-for="row in stashRows" :key="row.id" class="flex min-w-0 flex-col gap-1.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-medium text-base-content/80">{{ t("db-transcendence.overview.stash_row", { id: row.id }) }}</span>
-                                    <span class="font-orbitron text-[0.6875em] font-semibold text-primary">
+                                    <span class="font-orbitron text-[0.6875rem] font-semibold text-primary">
                                         {{ t("db-transcendence.overview.capacity", { count: row.maxItemNum }) }}
                                     </span>
                                 </div>
                                 <div v-if="row.unlockCost" class="flex flex-wrap items-center gap-1" :title="t('db-transcendence.overview.unlock_cost')">
                                     <ResourceCostItem v-for="(count, id) in row.unlockCost" :key="id" :value="[count, id, 'Resource']" mini />
                                 </div>
-                                <span v-else class="text-[0.6875em] leading-6 text-base-content/25">—</span>
+                                <span v-else class="text-[0.6875rem] leading-6 text-base-content/25">—</span>
                             </div>
                         </div>
                     </div>
@@ -583,10 +583,10 @@ const inlayPriceCurrency = computed(() => {
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="SEASON BUFF" :title="t('db-transcendence.overview.buffs')" :count="buffGroups.length">
                     <template #trailing>
-                        <span class="text-[0.6875em] text-base-content/40">{{ t("db-transcendence.overview.drop_bonus") }}</span>
+                        <span class="text-[0.6875rem] text-base-content/40">{{ t("db-transcendence.overview.drop_bonus") }}</span>
                     </template>
                 </SectionHeader>
-                <p v-if="!buffGroups.length" class="text-[0.6875em] text-base-content/35">{{ t("common.no_data") }}</p>
+                <p v-if="!buffGroups.length" class="text-[0.6875rem] text-base-content/35">{{ t("common.no_data") }}</p>
                 <div v-else class="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                     <div v-for="group in buffGroups" :key="group.id" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                         <div class="mb-1.5 flex items-center gap-2">
@@ -597,10 +597,10 @@ const inlayPriceCurrency = computed(() => {
                         </div>
                         <div class="divide-y divide-base-content/8">
                             <div v-for="level in group.levels" :key="level.id" class="grid grid-cols-[3rem_3.5rem_minmax(0,1fr)] items-center gap-2 py-1">
-                                <span class="font-orbitron text-[0.6875em] font-semibold text-base-content/50">
+                                <span class="font-orbitron text-[0.6875rem] font-semibold text-base-content/50">
                                     {{ t("db-transcendence.overview.buff_level", { level: level.level }) }}
                                 </span>
-                                <span class="font-orbitron text-[0.8125em] font-semibold text-primary">+{{ level.percent }}%</span>
+                                <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">+{{ level.percent }}%</span>
                                 <span class="flex flex-wrap items-center justify-end gap-1">
                                     <ResourceCostItem v-for="(count, id) in level.cost" :key="id" :value="[count, id, 'Resource']" mini />
                                 </span>
@@ -617,7 +617,7 @@ const inlayPriceCurrency = computed(() => {
                         <span class="inline-block size-5 shrink-0 bg-current text-base-content" aria-hidden="true" data-craft-icon :style="craftIconMaskStyle('FinalForge')" />
                     </template>
                 </SectionHeader>
-                <p v-if="!craftRows.length" class="text-[0.6875em] text-base-content/35">{{ t("common.no_data") }}</p>
+                <p v-if="!craftRows.length" class="text-[0.6875rem] text-base-content/35">{{ t("common.no_data") }}</p>
                 <div v-else class="divide-y divide-base-content/8 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3">
                     <article
                         v-for="craft in craftRows"
@@ -637,10 +637,10 @@ const inlayPriceCurrency = computed(() => {
                                     data-craft-title
                                     >{{ craft.title }}</SRouterLink
                                 >
-                                <span v-if="craft.label" class="block text-[0.625em] text-base-content/40" data-craft-label>{{ craft.label }}</span>
+                                <span v-if="craft.label" class="block text-[0.625rem] text-base-content/40" data-craft-label>{{ craft.label }}</span>
                             </div>
                         </div>
-                        <div class="min-w-0 space-y-1 text-[0.6875em] leading-relaxed">
+                        <div class="min-w-0 space-y-1 text-[0.6875rem] leading-relaxed">
                             <p v-if="craft.desc" class="line-clamp-2 text-base-content/60" :title="craft.desc" data-craft-desc>{{ craft.desc }}</p>
                             <div v-if="craft.condition || craft.maxCount" class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-base-content/45">
                                 <span v-if="craft.condition" class="inline-flex items-center gap-1">
@@ -671,7 +671,7 @@ const inlayPriceCurrency = computed(() => {
                         <span class="inline-block size-4 shrink-0 bg-current text-base-content" aria-hidden="true" data-craft-dismantle-icon :style="craftIconMaskStyle('Sell')" />
                     </template>
                 </SectionHeader>
-                <p v-if="!breakdownRows.length" class="text-[0.6875em] text-base-content/35">{{ t("common.no_data") }}</p>
+                <p v-if="!breakdownRows.length" class="text-[0.6875rem] text-base-content/35">{{ t("common.no_data") }}</p>
                 <div v-else class="grid gap-1.5 md:grid-cols-2">
                     <div
                         v-for="row in breakdownRows"
@@ -691,11 +691,11 @@ const inlayPriceCurrency = computed(() => {
                 <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <span class="text-xs font-semibold text-base-content/80">{{ t("db-transcendence.overview.inlay_summary", { count: inlays.length }) }}</span>
                     <template v-if="inlayPrices.length">
-                        <span class="font-orbitron text-[0.8125em] font-semibold text-primary">{{ Math.min(...inlayPrices) }} – {{ Math.max(...inlayPrices) }}</span>
-                        <span v-if="inlayPriceCurrency" class="text-[0.6875em] text-base-content/45">{{ inlayPriceCurrency }}</span>
+                        <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ Math.min(...inlayPrices) }} – {{ Math.max(...inlayPrices) }}</span>
+                        <span v-if="inlayPriceCurrency" class="text-[0.6875rem] text-base-content/45">{{ inlayPriceCurrency }}</span>
                     </template>
-                    <span v-else class="text-[0.6875em] text-base-content/35">{{ t("common.no_data") }}</span>
-                    <span class="ml-auto text-[0.6875em] text-base-content/40">{{ t("db-transcendence.overview.inlay_hint") }}</span>
+                    <span v-else class="text-[0.6875rem] text-base-content/35">{{ t("common.no_data") }}</span>
+                    <span class="ml-auto text-[0.6875rem] text-base-content/40">{{ t("db-transcendence.overview.inlay_hint") }}</span>
                 </div>
             </section>
         </div>

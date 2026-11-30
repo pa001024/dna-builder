@@ -136,7 +136,7 @@ function removeValue(index: number) {
                         :ref="setLabelInput"
                         v-model="labelDraft"
                         type="text"
-                        class="nodrag w-14 shrink-0 rounded-none border-b border-primary/60 bg-transparent px-0.5 pb-0.5 font-mono text-[0.625em] text-base-content outline-none"
+                        class="nodrag w-14 shrink-0 rounded-none border-b border-primary/60 bg-transparent px-0.5 pb-0.5 font-mono text-[0.625rem] text-base-content outline-none"
                         @keydown.enter.prevent="commitLabelEdit"
                         @keydown.esc.prevent="cancelLabelEdit"
                         @blur="commitLabelEdit"
@@ -146,7 +146,7 @@ function removeValue(index: number) {
                     />
                     <span
                         v-else
-                        class="nodrag w-14 shrink-0 cursor-text truncate text-right font-mono text-[0.625em] tabular-nums text-base-content/35 transition-colors duration-150 hover:text-primary"
+                        class="nodrag w-14 shrink-0 cursor-text truncate text-right font-mono text-[0.625rem] tabular-nums text-base-content/35 transition-colors duration-150 hover:text-primary"
                         :title="`点击重命名维度 ${index + 1}`"
                         @pointerdown.stop
                         @mousedown.stop
@@ -169,7 +169,7 @@ function removeValue(index: number) {
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <span class="text-[0.625em] text-base-content/45">长度</span>
+                <span class="text-[0.625rem] text-base-content/45">长度</span>
                 <NumberRowInput
                     class="min-w-0 flex-1"
                     :model-value="values.length"
@@ -180,7 +180,7 @@ function removeValue(index: number) {
                     @update:model-value="setDimCount($event)"
                 />
             </div>
-            <div class="text-[0.625em] leading-snug text-base-content/40">连接到自定义变量组中某个变量的输入端口，只覆盖该变量的取值</div>
+            <div class="text-[0.625rem] leading-snug text-base-content/40">连接到自定义变量组中某个变量的输入端口，只覆盖该变量的取值</div>
         </div>
     </BaseNode>
 </template>

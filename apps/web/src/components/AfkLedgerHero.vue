@@ -42,7 +42,7 @@ const { manifest, error, hasGameDir, hovered } = useAfkAnimation(canvas, {
         <!-- 掉落悬停提示：坐标与画布 CSS 像素一一对应 -->
         <div
             v-if="hovered"
-            class="pointer-events-none absolute z-10 max-w-2/3 -translate-x-1/2 -translate-y-full truncate rounded-xs bg-base-100/95 px-2 py-0.5 text-[0.6875em] whitespace-nowrap text-base-content shadow-md backdrop-blur-sm"
+            class="pointer-events-none absolute z-10 max-w-2/3 -translate-x-1/2 -translate-y-full truncate rounded-xs bg-base-100/95 px-2 py-0.5 text-[0.6875rem] whitespace-nowrap text-base-content shadow-md backdrop-blur-sm"
             :style="{ left: `${hovered.x}px`, top: `${hovered.y - 4}px` }"
         >
             {{ t(hovered.name) }}
@@ -58,19 +58,19 @@ const { manifest, error, hasGameDir, hovered } = useAfkAnimation(canvas, {
         />
         <!-- 标题压在动画上，左侧留出可读区 -->
         <div class="pointer-events-none absolute inset-0 flex flex-col justify-center gap-0.5 px-4">
-            <span class="text-[0.625em] font-semibold tracking-[0.3em] text-base-content/50 uppercase">{{ props.kicker }}</span>
+            <span class="text-[0.625rem] font-semibold tracking-[0.3em] text-base-content/50 uppercase">{{ props.kicker }}</span>
             <span class="text-lg font-semibold text-base-content drop-shadow-sm">{{ props.title }}</span>
-            <span class="text-[0.6875em] text-base-content/60">{{ props.subtitle }}</span>
+            <span class="text-[0.6875rem] text-base-content/60">{{ props.subtitle }}</span>
         </div>
         <span
             v-if="!env.isApp"
-            class="absolute right-2 bottom-2 rounded-xs bg-base-content/60 px-1.5 py-0.5 text-[0.625em] text-base-100"
+            class="absolute right-2 bottom-2 rounded-xs bg-base-content/60 px-1.5 py-0.5 text-[0.625rem] text-base-100"
         >
             {{ t("afk-support.app_only") }}
         </span>
         <span
             v-else-if="error && hasGameDir"
-            class="absolute right-2 bottom-2 max-w-2/3 text-[0.625em] text-warning"
+            class="absolute right-2 bottom-2 max-w-2/3 text-[0.625rem] text-warning"
         >
             {{ t("afk-ledger.hero_res_missing") }}
             <a
@@ -82,7 +82,7 @@ const { manifest, error, hasGameDir, hovered } = useAfkAnimation(canvas, {
                 {{ t("afk-ledger.hero_res_download") }}
             </a>
         </span>
-        <span v-else-if="error" class="absolute right-2 bottom-2 max-w-2/3 truncate text-[0.625em] text-warning">
+        <span v-else-if="error" class="absolute right-2 bottom-2 max-w-2/3 truncate text-[0.625rem] text-warning">
             {{ t("afk-ledger.hero_missing") }}
         </span>
     </div>

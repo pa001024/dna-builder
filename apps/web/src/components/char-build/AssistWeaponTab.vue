@@ -426,7 +426,7 @@ const dragFieldHint = computed(() => t("char-build.drag_field_hint"))
                         @dblclick="handleWeaponAttrDblClick(key)"
                     >
                         <span class="min-w-0 truncate text-sm text-base-content/70">{{ t(attrName(key)) }}</span>
-                        <span class="shrink-0 font-orbitron text-[0.8125em] font-semibold whitespace-nowrap text-primary">{{ formatAttrValue(key, val) }}</span>
+                        <span class="shrink-0 text-[0.8125rem] whitespace-nowrap text-primary">{{ formatAttrValue(key, val) }}</span>
                     </div>
                 </FullTooltip>
             </div>

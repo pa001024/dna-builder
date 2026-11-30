@@ -51,7 +51,7 @@ watch(() => props.activeKey, revealActive)
         class="scrollbar-hide flex shrink-0 gap-1 overflow-x-auto bg-base-300/50 backdrop-blur-sm border-b border-base-content/10 p-2 md:h-full md:w-56 md:flex-col md:gap-0.5 md:overflow-x-hidden md:overflow-y-auto md:border-r md:border-b-0 md:p-3"
     >
         <div v-if="kicker || description" class="hidden px-1.5 pb-2 md:block">
-            <div v-if="kicker" class="text-[0.6875em] font-semibold tracking-[0.3em] text-base-content/45 uppercase">{{ kicker }}</div>
+            <div v-if="kicker" class="text-[0.6875rem] font-semibold tracking-[0.3em] text-base-content/45 uppercase">{{ kicker }}</div>
             <div v-if="description" class="mt-1 text-xs text-base-content/50">{{ description }}</div>
         </div>
         <button
