@@ -8,14 +8,14 @@ import type { TranscendGearAffixRoll, TranscendGearItemConfig } from "../transce
 
 /**
  * wasm 产物过期校验：读取仓库内 `apps/web/public/wasm/dob_calc_core.wasm`，
- * 跑 U126b 三键来源（装备 / 溯源 / 自定义 BUFF）并把 targetValue / 三键面板与 TS 对比。
+ * 跑三键来源（装备 / 溯源 / 自定义 BUFF）并把 targetValue / 三键面板与 TS 对比。
  * 旧装配语义的产物会忽略三键 BUFF → 等级不重建 → 数值与 TS 不符，测试即失败。
  */
 
 const WASM_URL = new URL("../../../apps/web/public/wasm/dob_calc_core.wasm", import.meta.url)
 const MODULES_URL = new URL("../../../crates/dob-calc-core/tests/fixtures/modules.json", import.meta.url)
 
-/** U126b 引入、随载荷解析进入产物的标记字符串（旧产物缺失）。 */
+/** 引入、随载荷解析进入产物的标记字符串（旧产物缺失）。 */
 const U126B_MARKER = "旧载荷技能等级加成"
 
 /** wasm 导出（与 `tools/smoke-dob-calc-core.ts` 同口径）。 */

@@ -60,7 +60,7 @@ const currentTree = computed(() => treeRows.value.find(tree => tree.id === activ
 
 const treeTalents = computed(() => talents.filter(talent => talent.stageId === activeTreeId.value))
 
-/** 选中节点变化（含 U4 检索跳转）时按节点所属阶段自动切树 */
+/** 选中节点变化（含检索跳转）时按节点所属阶段自动切树 */
 watch(
     selectedTalentId,
     id => {

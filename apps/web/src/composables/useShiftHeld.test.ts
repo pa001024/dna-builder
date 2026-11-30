@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 /**
- * U120：预览卡片按住 Shift 展开专属词条生效字段的共享状态源。
+ * 预览卡片按住 Shift 展开专属词条生效字段的共享状态源。
  * node 环境没有 window，这里注入最小事件宿主后动态 import，
  * 每个用例拿到独立的模块级单例。
  */

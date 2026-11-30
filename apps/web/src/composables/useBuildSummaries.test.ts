@@ -176,7 +176,7 @@ describe("useBuildSummaries", () => {
     it("旧服务端无 info 时按 charSettings 本地回退（只认 enabled）", async () => {
         const ascended = createDefaultCharSettings()
         ascended.transcend = { ...ascended.transcend, enabled: true }
-        // 关闭总开关但保留天赋 / 装备：按 enabled-only 口径是普通（U140-fix §156）
+        // 关闭总开关但保留天赋 / 装备：按 enabled-only 口径是普通
         const disabled = createDefaultCharSettings()
         disabled.transcend = { ...disabled.transcend, enabled: false, talentLevels: [[1, 1]] }
         mocks.requestBuildTargetValues.mockResolvedValue({})

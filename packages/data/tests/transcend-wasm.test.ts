@@ -95,7 +95,7 @@ describe("升华 wasm 载荷（U91e）", () => {
 
     it("载荷携带技能等级三键与技能替换（源技能 id → 载荷）", () => {
         const payload = buildWasmTranscendPayload(MAIN_ID, createTranscendSettings())!
-        // U126b：三键随 BUFF 原样下发，Rust 汇总属性池后二次装配等级（不再有专用字段）
+        // 三键随 BUFF 原样下发，Rust 汇总属性池后二次装配等级（无专用字段）
         expect(payload.main).not.toHaveProperty("skillLevelBonus")
         const skillBuffs = payload.main.buffs.filter(buff => buff.data.名称.endsWith("技能等级"))
         expect(skillBuffs).toHaveLength(2)

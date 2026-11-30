@@ -6,7 +6,7 @@ import { computeGearIncomes, evaluatePlanTs, prepareIncomePlan, resolveIncomeSid
 import { createIncomeTeamSettings, normalItem, roll, skillName } from "./income-test-harness"
 
 /**
- * U146 收益内核：求值计划构造与 TS 求值路径的行为锚点。
+ * 收益内核：求值计划构造与 TS 求值路径的行为锚点。
  * vitest 环境 wasm 不可用（`fetch` 拿不到 `/wasm/dob_calc_core.wasm`），
  * `computeGearIncomes` 端到端自然走 TS 回退；wasm 引擎数值等价由 wasm parity 文件覆盖。
  */

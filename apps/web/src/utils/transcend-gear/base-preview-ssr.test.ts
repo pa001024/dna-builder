@@ -10,7 +10,7 @@ import type { TranscendGearItemConfig } from "@/data"
 import { getBaseNameById, getBaseNameOptions } from "./catalog"
 
 /**
- * U141：基底卡片副标题按「本卡基底」独立计算，不得串台成当前选中项的预览名；
+ * 基底卡片副标题按「本卡基底」独立计算，不得串台成当前选中项的预览名；
  * 底部「名称预览」仍跟随选中项。顺带锁住六语言 `gear_subject` 文案。
  */
 

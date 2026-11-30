@@ -96,7 +96,7 @@ const BASE_ATTR_KEYS: Record<string, string> = {
 }
 
 /**
- * 元素专属伤害率规范名（U14b）：上游按元素分量输出独立键，元素仅对匹配元素的角色生效。
+ * 元素专属伤害率规范名：上游按元素分量输出独立键，元素仅对匹配元素的角色生效。
  * `element` 字段保留作出处，但 key 本身已区分元素。
  */
 const ELEMENT_DAMAGE_ATTRS: Record<string, string> = {
@@ -109,14 +109,14 @@ const ELEMENT_DAMAGE_ATTRS: Record<string, string> = {
 }
 
 /**
- * 元素弱点规范名（U95）：与敌人抗性同区加算，正值为弱点。
+ * 元素弱点规范名：与敌人抗性同区加算，正值为弱点。
  * 键名与 `CharBuild.ELEMENT_WEAKNESS_KEYS` 同源，避免双份字面量漂移。
  * `WeaknessType` 只作 UI 元数据，元素信息由属性名承载（`<Element>DamagedRate`）。
  */
 const ELEMENT_WEAKNESS_ATTRS: Record<string, string> = Object.fromEntries(ELEMENT_WEAKNESS_KEYS.map(key => [key, key.slice(0, 1)]))
 
 /**
- * 元素追伤规范名（U70）：键本身已区分元素；追伤是 otherMore 全局因子，不按角色元素过滤（§131/§132）。
+ * 元素追伤规范名：键本身已区分元素；追伤是 otherMore 全局因子，不按角色元素过滤。
  * 旧数据 `追加伤害` + element / `BonusDamage_<Element>` 迁回同一分量键。
  */
 const ELEMENT_CHASE_ATTRS = new Set<string>(ADDITIONAL_DAMAGE_ELEMENT_KEYS)
@@ -176,11 +176,11 @@ const DISPLAY_ONLY_ATTRS: Record<string, string> = {
     WalkSpeedModifier: "移动速度",
 }
 
-/** 只作展示的规范名（U14 起上游直接输出规范名） */
+/** 只作展示的规范名（上游直接输出规范名） */
 const DISPLAY_ONLY_KEYS = new Set(Object.values(DISPLAY_ONLY_ATTRS))
 
 /**
- * 上游 U14 起 `attr` 直接输出规范名，这些值可原样作为 CharBuild 属性键。
+ * 上游 `attr` 直接输出规范名，这些值可原样作为 CharBuild 属性键。
  * 元素限定（元素增伤 / `<元素>属性攻击` / `<元素>属性弱点`）与减伤另行处理。
  */
 const CANONICAL_ATTR_KEYS = new Set<string>([
@@ -218,8 +218,8 @@ function normalizeElement(value?: string): string | undefined {
 
 /**
  * 从上游元数据恢复元素限定：旧数据把 `<Element>DamageRate` 收敛为 `元素增伤`、
- * 追伤收敛为 `追加伤害`，元素只剩在元数据里（U70 起按元数据迁回 `<元素>属性追伤`）。
- * 优先级：`element`（U14b 机读字段）→ `elementType` → `type`。
+ * 追伤收敛为 `追加伤害`，元素只剩在元数据里（按元数据迁回 `<元素>属性追伤`）。
+ * 优先级：`element`（机读字段）→ `elementType` → `type`。
  */
 function elementFromMeta(meta?: TranscendAttrMeta): string | undefined {
     return normalizeElement(meta?.element) ?? normalizeElement(meta?.elementType) ?? normalizeElement(meta?.type)
@@ -318,12 +318,12 @@ export interface TranscendAttrMapping {
     negate?: boolean
 }
 
-/** 上游属性元数据：U14 后元素限定只保留在这里 */
+/** 上游属性元数据：元素限定只保留在这里 */
 export interface TranscendAttrMeta {
     /** 上游枚举（如 `Water` / `CMelee`） */
     type?: string
     elementType?: string
-    /** U14b：折叠属性的机读元素（`Fire`/`Water`/`Thunder`/`Wind`/`Light`/`Dark`） */
+    /** 折叠属性的机读元素（`Fire`/`Water`/`Thunder`/`Wind`/`Light`/`Dark`） */
     element?: string
     /** 伤害率分区（如 `S0DamageRate`） */
     rateZone?: string
@@ -368,7 +368,7 @@ function talentBuffKey(talentId: number, effectIndex: number): string {
 
 /**
  * 装备 BUFF 的稳定 key：装备位 + 孔位 + 词条 id + 来源类（缺孔位记 `-`）。
- * 来源类与 U135 去重口径一致（tempering 单独一类，其余 / 缺失 / 非法值同一类），
+ * 来源类按去重口径归一（tempering 单独一类，其余 / 缺失 / 非法值同一类），
  * 直接取归一化类而非信任原始 `source`；身份只表达「哪一行」，不表达档位 / 太古等行内容。
  */
 function gearBuffKey(slotId: number, affixId: number, socketIndex?: number, source?: TranscendGearAffixSource): string {
@@ -646,7 +646,7 @@ export function resolveSignedValue(value: number, negate?: boolean): number {
  * 把上游属性映射到 CharBuild 属性键。
  * `rateZone` 先于属性名与只读属性判定：未登记的分区（含空串）降级为手写 + 部分覆盖并附说明，
  * 已知分区只覆盖纯伤害率属性，避免改写元素限定 / 减伤 / 取反语义。
- * @param attr 上游属性名（U14 起为规范名；仍兼容旧 raw 引擎名）
+ * @param attr 上游属性名（规范名；仍兼容旧 raw 引擎名）
  * @param meta 属性元数据：元素限定与伤害率分区只能从这里恢复
  * @returns 映射结果；不可映射时 key 为空串、status 为 `handwritten`（需人工裁决）
  */
@@ -739,7 +739,7 @@ function mapTranscendAttrByName(attr: string, meta?: TranscendAttrMeta): Transce
         const element = lookup(ELEMENT_NAMES, attr.slice(4))
         if (element) return { key: `${element}属性攻击`, status: "exact", element }
     }
-    // 元素弱点（U95）：`<Element>DamagedRate` → `<元素>属性弱点`；裸 `DamagedRate` 仍走上面的 `减伤`
+    // 元素弱点：`<Element>DamagedRate` → `<元素>属性弱点`；裸 `DamagedRate` 仍走上面的 `减伤`
     if (attr.endsWith("DamagedRate")) {
         const element = lookup(ELEMENT_NAMES, attr.slice(0, -"DamagedRate".length))
         if (element) return { key: `${element}属性弱点`, status: "exact", element }
@@ -758,7 +758,7 @@ function mapTranscendAttrByName(attr: string, meta?: TranscendAttrMeta): Transce
             warnLegacyAdditionalDamage("升华旧数据「BonusDamage」")
             return { key: SELF_ADDITIONAL_DAMAGE_KEY, status: "handwritten", note: "裸 BonusDamage 无元素信息，按自属性追伤计入" }
         }
-        // 非元素后缀（如 BonusDamage_Normal / BonusDamage_Attack）：无元素信息 → 自属性追伤（U69-fix 口径）
+        // 非元素后缀（如 BonusDamage_Normal / BonusDamage_Attack）：无元素信息 → 自属性追伤
         warnUnknownChaseSuffix(attr)
         return { key: SELF_ADDITIONAL_DAMAGE_KEY, status: "handwritten", note: `非元素后缀「${suffix}」按自属性追伤计入` }
     }
@@ -790,7 +790,7 @@ function applyUpdateFunc(value: number, func?: { Multi?: number; Add?: number })
     return value * (func.Multi ?? 1) + (func.Add ?? 0)
 }
 
-/** 词条数值的逐段结果（与 U3 计算器同口径，供展示与测试） */
+/** 词条数值的逐段结果（供展示与测试） */
 export interface AffixValueResult {
     rollLevel: number
     masterworkLevel: number

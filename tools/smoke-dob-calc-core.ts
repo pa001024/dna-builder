@@ -9,11 +9,11 @@
 // <modules.json>：模块 JSON（7 记录模块 + petTraits，见 ModulesJson）。
 // <request.json>：求值请求 JSON（{charId, settings, seed?, timeline?}）。
 // [expectedTargetValue]：可选，期望 targetValue；给出则按 §6.3 容差比对，不给只打印。
-// `--elements`：U61 六元素增伤逐元素 parity + U62 元素限定键不进通用桶
+// `--elements`：六元素增伤逐元素 parity + 元素限定键不进通用桶
 // （锚点与 `tests/parity_charbuild.rs` 的 `element_damage_zone` / `element_damage_mod_weight` 同源，
-// 均为 TS 实跑值，按相对 1e-9 比对；U62 场景额外注入合成 MOD 并断言 attributes）。
-// `--team`：U89d2 协战命名空间端到端（`扶疏::技能威力` 等；锚点为 TS 归一化实跑值）。
-// `--income`：U112 追伤分池收益 parity——同一构筑（含 customBuff 追伤分量）+ 同一 BUFF，
+// 均为 TS 实跑值，按相对 1e-9 比对；场景额外注入合成 MOD 并断言 attributes）。
+// `--team`：协战命名空间端到端（`扶疏::技能威力` 等；锚点为 TS 归一化实跑值）。
+// `--income`：追伤分池收益 parity——同一构筑（含 customBuff 追伤分量）+ 同一 BUFF，
 // TS `calcIncome` 与 wasm `dobcc_income` 逐值一致且非零（TS 侧现算，不用静态锚点）。
 // wasm 路径：`$DOBCC_WASM` 或默认 `apps/web/public/wasm/dob_calc_core.wasm`。
 
@@ -73,7 +73,7 @@ function copyIn(bytes: Uint8Array): number {
     return ptr
 }
 
-// U62：合成 MOD（狮鹫系列 / 角色槽），仅 `--elements` 注入，与 TS/Rust 测试同一记录。
+// 合成 MOD（狮鹫系列 / 角色槽），仅 `--elements` 注入，与 TS/Rust 测试同一记录。
 // `加成` 用单元素数组，取值与等级无关（TS/Rust 数组按下标取绝对值），避免浮点缩放误差。
 const U62_MODS: [number, Record<string, number[]>][] = [
     [990001, {}],
@@ -162,7 +162,7 @@ if (!elementMode && !teamMode && !incomeMode) {
     }
     console.log(`smoke 通过${sizeText()}`)
 } else if (incomeMode) {
-    // U112：同一构筑（customBuff 火属性追伤 0.3 → 武器池 Σ 因子）+ 同一 BUFF，
+    // 同一构筑（customBuff 火属性追伤 0.3 → 武器池 Σ 因子）+ 同一 BUFF，
     // TS `calcIncome` 与 wasm `dobcc_income` 逐值一致且非零。
     const BUFF = "羽翼·鼓舞·昂扬(雷)"
     const settings = normalizeCharSettings({
@@ -217,7 +217,7 @@ if (!elementMode && !teamMode && !incomeMode) {
     }
     console.log(`smoke 通过：收益 parity${sizeText()}`)
 } else if (teamMode) {
-    // U89d2：协战命名空间端到端。锚点为 TS `normalizeCharSettings` 后实跑值
+    // 协战命名空间端到端。锚点为 TS `normalizeCharSettings` 后实跑值
     // （`.tmp/u89d2-baseline.ts`：扶疏面板 技能威力 = 2.1）。
     const modules = JSON.parse(decoder.decode(modulesBytes)) as {
         "char.data": { id: number; 名称: string; 技能?: { 名称?: string }[] }[]
@@ -321,9 +321,9 @@ if (!elementMode && !teamMode && !incomeMode) {
     }
     console.log(`smoke 通过：协战 ${cases.length}/${cases.length}${sizeText()}`)
 } else {
-    // U61：六元素 `*属性增伤` 逐元素 parity。settings 基座 = `dobapp_OkdnBN3OlC` 夹具，
+    // 六元素 `*属性增伤` 逐元素 parity。settings 基座 = `dobapp_OkdnBN3OlC` 夹具，
     // 仅替换 charId / customBuff / targetFunction；锚点为 TS 实跑值（`.tmp/u61-anchors.ts`）。
-    // U112 追伤分池后，元素限定键不再作用于追伤（整段 Σ 因子），错配键目标值 = 基线。
+    // 追伤分池后，元素限定键不作用于追伤（整段 Σ 因子），错配键目标值 = 基线。
     const fixturePath = resolve(root, "crates/dob-calc-core/tests/fixtures/dobapp_OkdnBN3OlC.json")
     const fixture = JSON.parse(await readFile(fixturePath, "utf8")) as {
         request: { settings: Record<string, unknown> }
@@ -336,14 +336,14 @@ if (!elementMode && !teamMode && !incomeMode) {
         ["光", 1504],
         ["暗", 1101],
     ]
-    // 2026-11-30 U147 溯源固定键后按当前 TS 重采（smoke-elements-ts 逐位核对）。
+    // TS 实跑值（smoke-elements-ts 逐位核对）。
     const TS_REMOTE_BASE = [
         206681.76068552068, 488626.25894410803, 197858.97972228477, 141612.62020367716, 456284.58817499573, 314639.8151424587,
     ]
     const TS_REMOTE_HIT = [
         262033.55700398702, 573741.891870529, 250804.5630507777, 178899.21996763142, 579565.3643155983, 380746.0972027319,
     ]
-    // 相邻元素键（U112：追伤整段只进 Σ 因子，错配键不影响目标 → 等于基线）
+    // 相邻元素键（追伤整段只进 Σ 因子，错配键不影响目标 → 等于基线）
     const TS_REMOTE_MISS = TS_REMOTE_BASE
     const TS_REMOTE_LEGACY = 579565.3643155983
     const TS_REMOTE_STACK = 661752.5484093331
@@ -362,7 +362,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         dot?: Record<string, number>,
         modId?: number
     ): string {
-        // 与 `parity_charbuild` 同口径：原始设置裸配置，溯源 / 升华双端原生派生（U147）。
+        // 与 `parity_charbuild` 一致：原始设置裸配置，溯源 / 升华双端原生派生。
         const requestRoot = fixture.request as {
             originalSettings?: Record<string, unknown>
         }
@@ -372,7 +372,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         settings.customBuff = customBuff
         settings.targetFunction = target
         if (dot) settings.dotSettings = dot
-        // U62：只保留一个合成角色槽 MOD（元素系列），原夹具 MOD 槽整体替换
+        // 只保留一个合成角色槽 MOD（元素系列），原夹具 MOD 槽整体替换
         if (modId !== undefined) settings.charMods = [[modId, 10]]
         const buffs = settings.buffs as [string, number][]
         if (!buffs.some(item => item[0] === "自定义BUFF")) buffs.push(["自定义BUFF", 1])
@@ -436,7 +436,7 @@ if (!elementMode && !teamMode && !incomeMode) {
             ),
             expected: TS_DAMAGE_STACK,
         },
-        // U112：追伤只进 Σ 因子，元素键不再作用于追伤；错配键 = 基线
+        // 追伤只进 Σ 因子，元素键不作用于追伤；错配键 = 基线
         { label: "AST [远程]{光属性增伤:0.3}", request: request(1504, [], "[远程]{光属性增伤:0.3}"), expected: TS_REMOTE_MULTI },
         {
             label: "AST [远程]{火属性增伤:0.3}(相邻元素)",
@@ -452,7 +452,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         { label: "DOT +光属性增伤0.3", request: request(1504, [["光属性增伤", 0.3]], "melee::DOT伤害", 0, DOT), expected: TS_DOT_BASE }
     )
 
-    // U62：元素限定键不得并入通用 `元素增伤`（MOD属性加权只落同名键）。
+    // 元素限定键不得并入通用 `元素增伤`（MOD属性加权只落同名键）。
     // 目标值无法区分新旧口径（池总和相同），因此这些场景同时断言 attributes。
     const U62_MOD_ATTR_A: [string, number][] = [["雷MOD属性", 0.5]]
     const U62_MOD_ATTR_B: [string, number][] = [["光MOD属性", 0.5]]
@@ -567,7 +567,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         }
     )
 
-    // U112：追伤分池——角色属性不持有追伤；武器池吃面板 Σ 因子，技能池只吃 `技能追伤`。
+    // 追伤分池——角色属性不持有追伤；武器池吃面板 Σ 因子，技能池只吃 `技能追伤`。
     // 锚点同 `tests/parity_additional_damage.rs`（`.tmp/u112-anchors.ts`）。
     const CHASE_KEYS = ["火属性追伤", "水属性追伤", "雷属性追伤", "风属性追伤", "光属性追伤", "暗属性追伤", "自属性追伤", "追加伤害"]
     const chaseRequest = (customBuff: [string, number][], target: string, baseName = "普通攻击") =>

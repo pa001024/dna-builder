@@ -4,11 +4,11 @@
  * 贴图来源（官方导出，非相似图）：
  * - 槽型：`EM/Content/UI/Texture/Dynamic/Atlas/Season/T_Season_Equipment_Icon*.uasset`，128×128 DXT5；
  * - 标记：`EM/Content/UI/Texture/Static/Atlas/Season/Tips/T_Season_Tips_Point_0{1,2,3}.png`
- *   （U66a 从 1.8 客户端 pak 按 32/56/40 原尺寸重导，太古为红色多刺星，不再靠染色）。
+ *   （32/56/40 原尺寸，太古为红色多刺星）。
  * 槽型与图标角标是纯白 alpha 剪影，用 mask + `currentColor` 着色，深浅主题跟随正文色；
  * 词条行的彩色标记（太古红星 / 最终金星 / 专属橙星）改用 `<img>` 原色渲染，保留太阳黑心与星星层次。
  *
- * maskSize 口径：贴图字形只占画布一部分，`contain` 铺进 24px 盒子里只剩细笔画（U41 craft 图标同病）。
+ * maskSize 取值：贴图字形只占画布一部分，`contain` 铺进 24px 盒子里只剩细笔画。
  * 这里按各图 alpha 包围盒换算放大倍数、取「不裁边」的上限（单值百分比保持等比，mask-position:center）。
  * 实测 alpha 包围盒（alpha>8，烘焙后的 PNG）：Head (34,22)-(93,105) 60×84、Body (29,23)-(98,103) 70×81、
  * Hand (34,20)-(92,107) 59×88、Foot (22,32)-(104,94) 83×63、Ear (40,20)-(87,106) 48×87、

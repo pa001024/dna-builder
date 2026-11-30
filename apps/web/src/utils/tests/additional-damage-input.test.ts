@@ -7,7 +7,7 @@ import { CUSTOM_BUFF_PROPERTIES } from "@/utils/customBuffProperties"
 import { getNodePorts, PortType, resolvePort, WEAPON_ATTR_OUTPUT_KEYS } from "@/utils/nodeEditorPorts"
 
 /**
- * U72 / U101c / U112：追伤聚合「追加伤害」只读，输入面为七分量；
+ * / / 追伤聚合「追加伤害」只读，输入面为七分量；
  * 武器池按 Σ 七分量整体乘算，技能池只吃 `技能追伤`。
  */
 describe("追伤七分量输入面（U72 / U101c）", () => {
@@ -26,7 +26,7 @@ describe("追伤七分量输入面（U72 / U101c）", () => {
 
     it("自定义 BUFF 可写属性不含聚合「追加伤害」，七分量齐全", () => {
         expect(CUSTOM_BUFF_PROPERTIES).not.toContain(LEGACY_ADDITIONAL_DAMAGE_KEY)
-        // U101c：异常数量已从引擎与可写清单删除
+        // 异常数量已从引擎与可写清单删除
         expect(CUSTOM_BUFF_PROPERTIES).not.toContain("异常数量")
         for (const key of ADDITIONAL_DAMAGE_KEYS) expect(CUSTOM_BUFF_PROPERTIES).toContain(key)
     })

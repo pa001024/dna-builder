@@ -278,7 +278,7 @@ describe("宿主收益上下文（U91b）", () => {
         const settings = enableTranscend(createTeamSettings(), { mainGear: [gear({ slotId: 3, affixId: 101 })] })
         const context = createTranscendGainContext({ settings, charId: MAIN_ID })
 
-        // U146 起上下文只携带纯数据：装配 / 求值在收益 worker 内完成
+        // 上下文只携带纯数据：装配 / 求值在收益 worker 内完成
         expect(context.charId).toBe(MAIN_ID)
         expect(context.settings.transcend?.mainGear).toHaveLength(1)
         expect(context.settings.assist1?.baseName).toBe(settings.assist1.baseName)

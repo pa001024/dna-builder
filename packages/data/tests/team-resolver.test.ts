@@ -376,7 +376,7 @@ describe("P1/P2 隔离：协战命名空间 / 函数体 / 校验", () => {
         // 行为变更：收口前 `黎瑟::[攻击]` 走伪字段分支读主控面板（实测 866.99），现只读自身普通属性 → 0
         expect(main.evaluateAST(`${MAIN_CHAR}::[攻击]`)).toBe(0)
         expect(main.evaluateAST(`${MAIN_CHAR}::[近战]`)).toBe(0)
-        // validate 仍按伪字段白名单通过（假通过口径待 U89b 定稿）
+        // validate 仍按伪字段白名单通过
         expect(main.validateAST(`${MAIN_CHAR}::[攻击]`)).toBeUndefined()
         expect(main.validateAST(`${MAIN_CHAR}::[近战]`)).toBeUndefined()
         // 自身名 DOT伤害 维持自身面板口径（无 DOT 来源 → 0，validate 通过）
@@ -543,7 +543,7 @@ describe("U99b E/Q/P 技能等级加成属性", () => {
     /** 被动技能等级词条 1512 满值（按部位映射：协战典籍 = 装备位 11/15） */
     const assistPassiveLevelGear = (slotId: number) => ({ ...mainPassiveLevelGear(slotId), affixId: 1512 })
 
-    /** 关闭两侧溯源：本组用例只验证技能等级词条口径（U114 起非菲娜 3/5 根源也会提供等级增量） */
+    /** 关闭两侧溯源：本组用例只验证技能等级词条（非菲娜 3/5 根源也会提供等级增量） */
     const withoutTrace = (settings: ReturnType<typeof createTeamSettings>) => {
         settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         settings.assist1 = { ...settings.assist1, traceOffRoots: [1, 2, 3, 4, 5, 6, 7] }

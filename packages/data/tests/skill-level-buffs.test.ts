@@ -29,7 +29,7 @@ const SKILL_LEVEL_BUFFS: Record<string, "E" | "Q" | "P"> = {
     赛琪被动: "P",
 }
 
-/** 主控/协战共用的基础配置（武器只用于满足构筑装配；本文件验证 U99c 等级来源口径，关闭溯源） */
+/** 主控/协战共用的基础配置（武器只用于满足构筑装配；本文件验证等级来源口径，关闭溯源） */
 function createSettings(patch: Partial<CharSettings> = {}): CharSettings {
     return normalizeCharSettings({
         ...createDefaultCharSettings(),

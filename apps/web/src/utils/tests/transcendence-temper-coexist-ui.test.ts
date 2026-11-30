@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 /**
- * U135 源码锚点：淬炼候选池不再按「已存在 affixId」排除，随机词条同 id 的词条可选；
+ * 淬炼候选池不按「已存在 affixId」排除，随机词条同 id 的词条可选；
  * 组件渲染依赖 Tauri / store（无 @vue/test-utils 环境），纯逻辑由 `getTemperCandidates` 单测覆盖。
  */
 

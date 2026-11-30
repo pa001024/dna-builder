@@ -375,7 +375,7 @@ export type Plan4MappingStatus = "exact" | "handwritten"
 
 /**
  * Plan 4 的 addAttrs 精确映射白名单（与 `packages/data/transcend.ts` 的 `mapTranscendAttr` 对齐）。
- * U14 起上游直接输出规范名；白名单外的属性一律按 handwritten 处理并告警，避免静默标 exact。
+ * 上游直接输出规范名；白名单外的属性一律按 handwritten 处理并告警，避免静默标 exact。
  */
 const PLAN4_EXACT_ATTRS = new Set([
     "攻击",
@@ -405,7 +405,7 @@ const PLAN4_EXACT_ATTRS = new Set([
     "风属性增伤",
     "光属性增伤",
     "暗属性增伤",
-    // 元素弱点七键（U95）：与敌人抗性同区加算，上游 `<Element>DamagedRate` 按 exact 导出
+    // 元素弱点七键：与敌人抗性同区加算，上游 `<Element>DamagedRate` 按 exact 导出
     "火属性弱点",
     "水属性弱点",
     "雷属性弱点",
@@ -413,7 +413,7 @@ const PLAN4_EXACT_ATTRS = new Set([
     "光属性弱点",
     "暗属性弱点",
     "全属性弱点",
-    // 追伤七分量（U70）：元素写在键名里，与运行时 mapTranscendAttr 同口径按 exact 处理
+    // 追伤七分量：元素写在键名里，与运行时 mapTranscendAttr 一致，按 exact 处理
     "火属性追伤",
     "水属性追伤",
     "雷属性追伤",
@@ -435,9 +435,9 @@ const PLAN4_WEAPON_ATTRS = new Set(
 const PLAN4_HANDWRITTEN_ATTRS = new Set(["生命回复", "生命恢复增幅", "移动速度"])
 
 /**
- * 元素限定属性：上游规范名不再单独携带元素，按手写部分覆盖处理。
- * 追伤自 U70 起按 `<元素>属性追伤` 分量输出，元素写在键名里，不再走折叠恢复；
- * 旧快照的字面 `追加伤害` 由运行时 `transcend.ts` 按 element 元数据迁移。
+ * 元素限定属性：上游规范名不单独携带元素，按手写部分覆盖处理。
+ * 追伤按 `<元素>属性追伤` 分量输出，元素写在键名里，不走折叠恢复；
+ * 历史数据中的字面 `追加伤害` 由运行时 `transcend.ts` 按 element 元数据迁移。
  */
 const FOLDED_ELEMENT_ATTRS = new Set(["元素增伤"])
 const PLAN4_ELEMENT_LIMITED_ATTRS = FOLDED_ELEMENT_ATTRS
@@ -504,7 +504,7 @@ const PLAN4_LEGACY_DAMAGE_RATE_KEYS = new Set([
     "DamageRate_NoTag_S0DamageRate",
 ])
 
-/** 旧快照兼容：U14 之前的引擎原始名（仅用于历史数据，不再作为新导出口径） */
+/** 兼容历史数据：引擎原始名（不作为导出口径） */
 const PLAN4_LEGACY_EXACT_ATTRS = new Set([
     "ATK",
     "MaxHp",
@@ -535,7 +535,7 @@ const LEGACY_WEAPON_SCOPES = new Set(["CMelee", "CRanged", "UMelee", "URanged"])
 /** 旧快照兼容：六种元素攻击 raw 后缀（`ATK_<Element>`） */
 const PLAN4_LEGACY_ELEMENT_ATTACKS = new Set(["Fire", "Water", "Thunder", "Wind", "Light", "Dark"].map(element => `ATK_${element}`))
 
-/** 旧快照兼容：元素弱点 raw 后缀（`<Element>DamagedRate`，U95 起运行时映射为 `<元素>属性弱点`） */
+/** 兼容历史数据：元素弱点 raw 后缀（`<Element>DamagedRate`，运行时映射为 `<元素>属性弱点`） */
 const PLAN4_LEGACY_ELEMENT_DAMAGED_RATES = new Set(
     ["Fire", "Water", "Thunder", "Wind", "Light", "Dark"].map(element => `${element}DamagedRate`)
 )

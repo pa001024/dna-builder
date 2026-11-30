@@ -1617,7 +1617,7 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
         },
 
         async raw() {
-            // 返回完整内存结构（归一化 + 深拷贝），不把 U96 压缩载荷（数组 / 1|0）交给调用方；
+            // 返回完整内存结构（归一化 + 深拷贝），不把压缩载荷（数组 / 1|0）交给调用方；
             // 沿用序列化「未配置 actions 时省略」的口径
             const raw = JSON.parse(JSON.stringify(normalizeCharSettings(host.charSettings.value))) as CharSettings
             if (isEmptyInlineActions(raw.actions)) delete (raw as Partial<CharSettings>).actions

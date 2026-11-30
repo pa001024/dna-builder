@@ -81,7 +81,7 @@ function attrName(key: string): string {
 }
 
 /**
- * 角色属性的展示格式：技能等级（U99b）按带符号整数（`+N`），数值型属性按平值，其余按百分比。
+ * 角色属性的展示格式：技能等级按带符号整数（`+N`），数值型属性按平值，其余按百分比。
  * @param key 属性键名
  * @param value 属性值
  * @returns 展示字符串

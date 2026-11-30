@@ -25,10 +25,10 @@ import {
 } from "./income-test-harness"
 
 /**
- * U137 / U146：收益一律按目标函数卡当前显示的团队合计测量。
+ * / 收益一律按目标函数卡当前显示的团队合计测量。
  * baseline = `computeCharTeamSnapshot(...).total`（启用侧伤害之和），
  * 候选只改写 owner side 装备组后按同一口径重建全部启用侧。
- * U146 起装配与求值下沉 worker（wasm 引擎优先，vitest 环境走 TS 回退），
+ * 装配与求值下沉 worker（wasm 引擎优先，vitest 环境走 TS 回退），
  * 行为断言一律对页面口径（工厂 / `computeCharTeamSnapshot`）做独立参考。
  */
 
@@ -45,7 +45,7 @@ function mainSlotOf(slotType: number): number {
 const SYNTH_TEAMMATE_ID = 9902015
 
 /**
- * 页面等价主控构造（U137-fix）：与 `CharBuildView` 一样只传 `teamWeapons`，
+ * 页面等价主控构造：与 `CharBuildView` 一样只传 `teamWeapons`，
  * 不显式给 `teamWeaponCategories`，用于验证页面与工厂同源。
  * @param build 工厂主控（取其已解析的字段做深拷贝）
  * @param teamWeapons 协战武器 id 列表
@@ -105,7 +105,7 @@ function installRealHarness() {
 
 /**
  * synthetic 纯队友词条：临时注册词条 / 映射 / BUFF，回调完成后逐项恢复。
- * 必须 await 回调：U146 起求值在 worker（异步）完成，同步恢复会在求值前把表拆掉。
+ * 必须 await 回调：求值在 worker（异步）完成，同步恢复会在求值前把表拆掉。
  * 真实数据里可装的 other 词条只有 2015（协战槽），主控侧规则用本夹具验证。
  * @param run 使用注入数据的回调
  * @returns 回调结果

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { deriveTranscendDisplayValues, TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
 
 /**
- * 批次 E（U129）范围的存量缺口：note 已自认未建模 / 上界但尚未登记 excluded。
+ * 批次 E范围的存量缺口：note 已自认未建模 / 上界但尚未登记 excluded。
  * 只允许这里列出的条目，新增缺口必须同时补 `excluded` 或在评审时显式加入本集合。
  */
 const PENDING_BATCH_E = new Set<number>()

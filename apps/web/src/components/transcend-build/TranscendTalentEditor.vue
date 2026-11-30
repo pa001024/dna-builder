@@ -8,8 +8,8 @@ import { areAllTargetTalentsMaxed, getVisibleTalentStageWarnings } from "@/utils
 import { cleanGameMarkup, formatTalentEffectValue, getTalentIconUrl, getTalentKindLabelKey } from "@/utils/transcendence-display"
 
 /**
- * 升华天赋编辑器（仅主控生效）：复用 U13 天赋树画布，节点等级在右侧详情里编辑。
- * U13 画布只负责浏览/选中（不支持写等级），等级状态由本组件通过 `update-talent-levels` 回传。
+ * 升华天赋编辑器（仅主控生效）：复用天赋树画布，节点等级在右侧详情里编辑。
+ * 画布只负责浏览/选中（不支持写等级），等级状态由本组件通过 `update-talent-levels` 回传。
  */
 
 const props = defineProps<{

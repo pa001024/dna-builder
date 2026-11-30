@@ -41,7 +41,7 @@ export interface DnaSeasonTalentEffect {
     index: number
     attr: string
     addType: "Rate" | "Value"
-    /** 上游 U14b：元素限定属性的机读元素枚举（Fire/Water/…）；折叠恢复仅用于 `元素增伤`。 */
+    /** 上游元素限定属性的机读元素枚举（Fire/Water/…）；折叠恢复仅用于 `元素增伤`。 */
     element?: string
     base?: number
     levelGrow?: number

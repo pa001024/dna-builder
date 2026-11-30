@@ -267,7 +267,7 @@ impl<'a> BuildContext<'a> {
         let mut wind_damage_increase = self.total_bonus("风属性增伤", "角色", true);
         let mut light_damage_increase = self.total_bonus("光属性增伤", "角色", true);
         let mut dark_damage_increase = self.total_bonus("暗属性增伤", "角色", true);
-        // 元素弱点（U95）：与敌人抗性同区加算，正值 = 受到该元素伤害提高；六元素 + 全属性均插入，
+        // 元素弱点：与敌人抗性同区加算，正值 = 受到该元素伤害提高；六元素 + 全属性均插入，
         // 保持与 TS `CharAttr` 逐键一致（伤害结算只读取角色元素 + 全属性）
         let fire_weakness = self.total_bonus("火属性弱点", "角色", true);
         let water_weakness = self.total_bonus("水属性弱点", "角色", true);
@@ -434,7 +434,7 @@ impl<'a> BuildContext<'a> {
         attrs.insert("风属性增伤", wind_damage_increase);
         attrs.insert("光属性增伤", light_damage_increase);
         attrs.insert("暗属性增伤", dark_damage_increase);
-        // 元素弱点七键（U95）
+        // 元素弱点七键
         attrs.insert("火属性弱点", fire_weakness);
         attrs.insert("水属性弱点", water_weakness);
         attrs.insert("雷属性弱点", thunder_weakness);
@@ -495,7 +495,7 @@ impl<'a> BuildContext<'a> {
             "神智回复",
             sanity_regen_bonus + 2.0 + (sanity / 200.0).floor(),
         );
-        // 技能等级加成（U126b）：属性值 = 标准属性池汇总（BUFF / MOD / 装备 / 溯源），
+        // 技能等级加成：属性值 = 标准属性池汇总（BUFF / MOD / 装备 / 溯源），
         // 不是最终等级；最终等级见 `char_skill_levels`，只用于技能装配，两者不重复相加
         attrs.insert("E技能等级", self.total_bonus("E技能等级", "角色", true));
         attrs.insert("Q技能等级", self.total_bonus("Q技能等级", "角色", true));
@@ -751,7 +751,7 @@ impl<'a> BuildContext<'a> {
     /// 同律武器槽的面板；对应上游 `getAllWeaponsAttrs` 的逐槽重算。
     ///
     /// 继承型同律**不再复用**近战/远程面板：面板来源仍是同律，`普通近战/远程*` 不得经
-    /// `skillWeaponAttr` 泄漏进同律面板（与 U16b `panelSource:"skill"` 同口径）。
+    /// `skillWeaponAttr` 泄漏进同律面板（与 `panelSource:"skill"` 一致）。
     fn all_weapon_attrs(&mut self) -> [Option<AttrMap>; 4] {
         let melee = self
             .calculate_weapon_attributes_raw(Some(WeaponRef::Melee), true, true)

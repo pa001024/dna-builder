@@ -31,7 +31,7 @@ const RIGHT_CARD = [
     "装备",
 ]
 
-/** U90a 实测：两张卡按 y 交错输出的 21 行（文本逐字取自 REPORT-u90a.md） */
+/** 实测：两张卡按 y 交错输出的 21 行（文本逐字取自 REPORT-u90a.md） */
 const REAL_OCR_LINES: GearOcrLine[] = [
     { text: "精致海蚀护胸", x: 16, y: 67, width: 107, height: 23 },
     { text: "精致海妖护胸", x: 366, y: 67, width: 107, height: 23 },

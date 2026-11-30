@@ -2,7 +2,7 @@
 //!
 //! 映射（`transcendBuffs` / `transcendSkills` / 词条解析）仍由 TS `collectTranscendEffects`
 //! 单一实现；Rust 只把请求携带的可序列化载荷应用到装配结果：
-//! 合成 BUFF 追加、技能等级二次装配（U126b 改由 `E/Q/P技能等级` 属性池驱动）、
+//! 合成 BUFF 追加、技能等级二次装配（由 `E/Q/P技能等级` 属性池驱动）、
 //! 技能替换（角色技能与武器技能共用）。
 //!
 //! 字段语义逐条对齐 TS `applyTranscendSkillReplacement` / `applySkillFieldEdits`。

@@ -576,7 +576,7 @@ describe("技能等级词条展示（标准属性：E/Q/P技能等级）", () =>
             expect(getAffixFinalValueText(affix, roll(item.id, { rollLevel: 1 }))).toBe("+1")
             expect(getAffixFinalValueText(affix, roll(item.id, { rollLevel: 5 }))).toBe("+5")
             expect(getAffixStrengthRangeText(affix, 10)).toBe("[1~2]")
-            // 档位区间塌缩：沿用既有空串口径（U28）
+            // 档位区间塌缩：沿用既有空串口径
             expect(getAffixStrengthRangeText(affix, 50)).toBe("")
         }
     })

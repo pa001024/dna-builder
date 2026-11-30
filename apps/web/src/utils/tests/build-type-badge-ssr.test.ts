@@ -8,7 +8,7 @@ import { renderToString } from "vue/server-renderer"
 import BuildTypeBadge from "@/components/BuildTypeBadge.vue"
 
 /**
- * U140：构筑卡片「普通 / 升华」徽章 SSR 与六语言键。
+ * 构筑卡片「普通 / 升华」徽章 SSR 与六语言键。
  * DOBBuildShow 自身依赖 store / 网络，这里渲染徽章组件，并对卡片接线做源码断言。
  */
 
@@ -87,7 +87,7 @@ describe("U140 DOBBuildShow 接线", () => {
         expect(source).toContain("<BuildTypeBadge")
         expect(source).toContain(':build-type="buildSummary(build.id)?.buildType"')
         expect(source).toContain("buildType: build.info?.buildType")
-        // 保存仍走旧形状 mutation，编辑后的徽章由本地 summary 判定（见 U140-fix5 取舍）
+        // 保存仍走旧形状 mutation，编辑后的徽章由本地 summary 判定（见取舍）
         expect(source).not.toContain("result.info?.buildType")
     })
 

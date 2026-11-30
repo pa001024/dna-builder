@@ -12,7 +12,7 @@ import type { Weapon } from "@/data/data-types"
 import { formatProp } from "@/util"
 
 /**
- * U133：构筑页「角色详情 → 灾厄武器」子区 SSR。
+ * 构筑页「角色详情 → 灾厄武器」子区 SSR。
  * 只展示熔炉内各层级效果（Lv / 技能名 / 描述 / 加成），不展示任何解锁材料。
  */
 

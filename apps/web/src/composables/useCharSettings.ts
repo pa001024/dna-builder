@@ -87,7 +87,7 @@ function readLegacyCustomBuff(): [string, number][] {
 }
 
 /**
- * 角色配置的本地存储编解码：写入走 `serializeCharSettings`（含 U96 升华压缩），
+ * 角色配置的本地存储编解码：写入走 `serializeCharSettings`，
  * 读取先 `normalizeCharSettings` 再落内存；损坏内容回退该角色的默认配置。
  * @param charIdRef 角色 id 引用（读取时解析专武默认值）
  * @param getSignatureWeapon 专武解析回调（可选）
@@ -118,7 +118,7 @@ function createCharSettingsSerializer(charIdRef: Ref<number>, getSignatureWeapon
  */
 export const useCharSettings = (charIdRef: Ref<number>, getSignatureWeapon?: (charId: number) => SignatureWeapon | null) => {
     const charSettingsKey = computed(() => `build.${charIdRef.value}`)
-    // 自定义 serializer 让本地主存档也落 U96 压缩格式；读取端归一化，切换角色 / 刷新都走同一口径
+    // 自定义 serializer 让本地主存档也用压缩格式；读取端归一化，切换角色 / 刷新逻辑一致
     const charSettings = useLocalStorage(charSettingsKey, createDefaultCharSettings(getSignatureWeapon?.(charIdRef.value)), {
         serializer: createCharSettingsSerializer(charIdRef, getSignatureWeapon),
     })

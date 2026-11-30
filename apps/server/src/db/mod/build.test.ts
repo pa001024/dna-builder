@@ -8,7 +8,7 @@ import { computeBuildType } from "../../build-info"
 import * as realSchema from "../schema"
 
 /**
- * U140b：构筑类型落库与过滤。
+ * 构筑类型落库与过滤。
  * build.ts 使用模块级 db，这里在导入前把 `..` 换成内存库（与 api/bugs.test.ts 同一手法）。
  */
 
@@ -30,7 +30,7 @@ const CHAR_ID = 1101
 
 const NORMAL_SETTINGS = "{}"
 const TRANSCEND_SETTINGS = '{"transcend":{"enabled":true}}'
-/** 关闭总开关但保留天赋 / 装备：按 enabled-only 口径仍是普通（U140-fix §156） */
+/** 关闭总开关但保留天赋 / 装备：按 enabled-only 口径仍是普通 */
 const DISABLED_WITH_CONTENT = JSON.stringify({
     transcend: { enabled: false, talentLevels: [[talents[0]?.id ?? 1, 1]], gearVariants: [["A", [[1, {}]]]] },
 })

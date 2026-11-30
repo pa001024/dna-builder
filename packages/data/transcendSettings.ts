@@ -349,16 +349,16 @@ export function isEmptyTranscendSettings(value: TranscendSettings | null | undef
 }
 
 /**
- * 序列化升华配置为紧凑载荷（wire format，U96）：
+ * 序列化升华配置为紧凑载荷（wire format）：
  * - `enabled` 等布尔写 `1|0`；
- * - 天赋等级等于「默认全开」（当前版本可达节点满级，与界面「一键解锁」默认口径一致）时整体省略
+ * - 天赋等级等于「默认全开」（可达节点满级，与界面「一键解锁」默认一致）时整体省略
  *   （字段缺失即默认全开），显式 `[]` 仍表示一个都不开；
  * - 装备 / 词缀 / craft / 孔位 / 变体改位置数组，尾部为 null 的占位省略；
  * - 派生字段（精锻 / 最终精锻 / 词缀来源）与展示快照（`nameSnapshot` / `iconSnapshot`）不落盘；
  * - 有 `gearVariants` 时省略顶层三组（读时由激活变体恢复）。
  * 解码与归一化见 `decodeTranscendSettingsPayload` / `normalizeTranscendSettings`。
  * @param settings 已归一化的升华配置
- * @param datasets 可选的默认全开判定数据源（缺省 / 空表时用静态数据，与归一化口径一致）
+ * @param datasets 可选的默认全开判定数据源（缺省 / 空表时用静态数据，与归一化一致）
  * @returns 可直接 JSON 序列化的紧凑载荷
  */
 export function encodeTranscendSettings(settings: TranscendSettings, datasets?: Pick<TranscendNormalizeDatasets, "talents">): unknown {

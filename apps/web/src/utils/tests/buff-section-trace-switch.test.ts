@@ -9,7 +9,7 @@ import BuffSectionBody, { type BuffSectionSettings, type TraceCardView } from "@
 import { LeveledBuff } from "@/data"
 
 /**
- * U138：溯源开关改用项目标准 daisyUI toggle（`input[type=checkbox].toggle`），
+ * 溯源开关改用项目标准 daisyUI toggle（`input[type=checkbox].toggle`），
  * 保留 `data-trace-switch` 锚点与整行点击；行不再是 `role="switch"`，避免嵌套交互语义。
  * 仓库无 @vue/test-utils / DOM 环境（.vue 在测试里按 SSR 编译，只能渲染不能挂载点击）：
  * SSR 断言实际渲染出的 markup，事件语义以源码锚点 + 绑定数量断言覆盖。

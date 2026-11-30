@@ -56,8 +56,8 @@ vi.mock("@/utils/transcend-gear/stock", async () => {
 })
 
 /**
- * U134：词条适用角色（`charIds`）与构筑位角色不匹配时整行划线。
- * 收益候选已由 U130 门控（不产出候选），本测试只断言展示层与宿主透传。
+ * 词条适用角色（`charIds`）与构筑位角色不匹配时整行划线。
+ * 收益候选已由门控（不产出候选），本测试只断言展示层与宿主透传。
  */
 
 const translation = JSON.parse(

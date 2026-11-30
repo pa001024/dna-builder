@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 
 /**
- * U97 / U97-fix 源码锚点：库存紧凑方形卡网格、与槽位一致的 hover 浮层（孔位 / 编辑 / 删除）、
+ * / 源码锚点：库存紧凑方形卡网格、与槽位一致的 hover 浮层（孔位 / 编辑 / 删除）、
  * 焦点归还、触屏常驻回退、官方图标角标口径。组件渲染依赖 Tauri / store，
  * 这里锁定模板契约（无 @vue/test-utils 环境）。
  */

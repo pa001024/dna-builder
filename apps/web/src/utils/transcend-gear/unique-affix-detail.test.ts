@@ -11,9 +11,9 @@ import { formatModeledAffixValue, getAffixModeledValues } from "@/utils/transcen
 import { type GearAffixLine, getItemAffixLines, getUniqueAffixDetailRows } from "./display"
 
 /**
- * U103：暗金专属词条的属性键值对行。专属行不再内联裸数值，
+ * 暗金专属词条的属性键值对行。专属行不内联裸数值，
  * 非预览时另起一行展示「技能等级规范名 + 等级 / 属性名 + 结算值 / 建模名 + 值」。
- * U123：技能等级名称走数据层规范名 → 官方 TextMap 译名，不再手写「战技 / 终结技 / 被动」。
+ * 技能等级名称走数据层规范名 → 官方 TextMap 译名，不手写「战技 / 终结技 / 被动」。
  */
 
 const translate = (key: string, options?: Record<string, unknown>) => {
@@ -295,7 +295,7 @@ describe("TranscendGearAffixRow：专属行渲染契约（静态断言）", () =
     )
     const template = source.slice(source.indexOf("<template>"))
 
-    it("专属行不再内联 line.valueText，其余行保持 data-affix-value", () => {
+    it("专属行不内联 line.valueText，其余行保持 data-affix-value", () => {
         expect(template).toContain('v-if="!isUnique && line.valueText"')
         expect(template.match(/data-affix-value="/g)).toHaveLength(1)
     })

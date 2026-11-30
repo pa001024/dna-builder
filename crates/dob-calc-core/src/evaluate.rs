@@ -529,6 +529,8 @@ pub fn panels_for(
     request: &BuildRequest,
 ) -> Option<std::collections::HashMap<String, AttrMap>> {
     let mut context = BuildContext::new(tables, request.char_id, &request.settings)?;
+    // 面板请求可能早于求值：先按角色属性刷新来源表，避免 BUFF attr 表达式漏算（与 compute_panels 同口径）
+    context.calculate_weapon_attributes(None);
     Some(context.weapon_panels_for(true, true, true))
 }
 

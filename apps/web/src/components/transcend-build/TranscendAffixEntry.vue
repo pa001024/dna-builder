@@ -70,7 +70,7 @@ const mappingLabel = computed(() => {
 })
 const partialLabel = computed(() => (modeling.value?.partial ? t(getMappingPartialLabelKey()) : ""))
 
-/** 宝石与暗金专属条目由物品数据驱动，界面只读；孔位编辑留 U22b */
+/** 宝石与暗金专属条目由物品数据驱动，界面只读；孔位编辑留 */
 const isReadonly = computed(() => props.readonly === true || capabilities.value.type === "gem" || capabilities.value.type === "unique")
 const canRemove = computed(() => props.removable !== false && !isReadonly.value)
 

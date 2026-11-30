@@ -11,7 +11,7 @@ const { t } = useTranslation()
  * 与游戏截图逐色一致，`line` / `badge` / `total` 均用 `<img>` 原色渲染，禁止再叠 mask / 滤镜染色：
  * `line` 撑满 1.8667em 标记层（居中溢出 1.6em 槽，上游 `SizeBox_Point` 不裁剪）；
  * `total` 为 Tips 顶部总数条单颗星 1.2em（`TRANSCEND_ANCIENT_TOTAL_EM`），由外层统一 aria-label；
- * `badge` 12px 用于装备图标角标（U54 口径，布尔一颗）。
+ * `badge` 12px 用于装备图标角标（口径，布尔一颗）。
  * `suppressTitle` 抑制 `title` 提示（富预览 / 槽位子树），`aria-label` 保留。
  */
 const props = withDefaults(

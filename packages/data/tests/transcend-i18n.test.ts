@@ -20,10 +20,10 @@ const PACK_LOCALE_TO_UI: Record<PackLocale, string> = { tc: "zh-TW", en: "en", j
 /**
  * 全部手写词缀规范名 → 5 门语言的精确译文（回归锁；改数据时必须同步本表）。
  *
- * 2001 / 2009 已迁回引擎键 `下落增伤` / `武器伤害`（上游 S1_C01 / S1_C07 均写 Normal 增伤区、文案无「独立」），
- * 不再占用本地构词；`UI_COINED_ATTR_NAMES` 现只收 U95 元素弱点七键（官方短语「受到X属性伤害提升」），
- * 2008 已从 `火属性增伤` 迁出。2002 的「近战普攻独立增伤」按 `RLBlessing_SimpleDesc_103`
- * 「近战武器普通攻击伤害提高。」与既有「独立增伤」条目组合——远程半边在游戏里不存在，已从数据表删除。
+ * 2001 / 2009 用引擎键 `下落增伤` / `武器伤害`（上游 S1_C01 / S1_C07 均写 Normal 增伤区、文案无「独立」），
+ * 不占用本地构词；`UI_COINED_ATTR_NAMES` 只收元素弱点七键（官方短语「受到X属性伤害提升」），
+ * 2008 不在 `火属性增伤` 中。2002 的「近战普攻独立增伤」按 `RLBlessing_SimpleDesc_103`
+ * 「近战武器普通攻击伤害提高。」与既有「独立增伤」条目组合——远程半边在游戏里不存在，数据表无此项。
  */
 const EXPECTED_ATTR_NAMES: Record<string, Record<PackLocale, string>> = {
     增伤: {
@@ -225,7 +225,7 @@ const UI_COINED_ATTR_NAMES: Record<string, Record<string, string>> = {
         ko: "자신 속성 추가 대미지",
         fr: "Dégâts supplémentaires de son propre élément",
     },
-    // 元素弱点七键（U95）：本地按键名展示，界面文案用官方「受到X属性伤害提升」短语
+    // 元素弱点七键：本地按键名展示，界面文案用官方「受到X属性伤害提升」短语
     火属性弱点: {
         "zh-CN": "受到火属性伤害提升",
         "zh-TW": "受到火屬性傷害提升",
@@ -285,12 +285,12 @@ const UI_COINED_ATTR_NAMES: Record<string, Record<string, string>> = {
 }
 
 /**
- * 追伤七分量键（U70b-fix）。`EXPECTED_ATTR_NAMES` 额外收录 `光属性追伤` / `自属性追伤`：
+ * 追伤七分量键。`EXPECTED_ATTR_NAMES` 额外收录 `光属性追伤` / `自属性追伤`：
  * 两者当前没有手写 buff 引用，但被武器 / MOD / BUFF 数据与覆盖 token 使用，必须独立定值锁。
  */
 const CHASE_ATTR_KEYS = ["火属性追伤", "水属性追伤", "雷属性追伤", "风属性追伤", "光属性追伤", "暗属性追伤", "自属性追伤"] as const
 
-/** 数据包对照表查询：只验证真实解析链路，缺键即失败（U70b 后不再有手写回落） */
+/** 数据包对照表查询：只验证真实解析链路，缺键即失败（无手写回落） */
 function packText(locale: PackLocale, name: string): string | undefined {
     return PACK_TABLES[locale][name]
 }
@@ -351,7 +351,7 @@ function resolveDotKey(root: unknown, key: string): unknown {
 }
 
 describe("升华打造类型官方文案（DB craft 块）", () => {
-    /** 上游 DNASeasonEquip.json 导出的 CN 原文（U34：TextMap 标题 + 机制说明） */
+    /** 上游 DNASeasonEquip.json 导出的 CN 原文（TextMap 标题 + 机制说明） */
     const EXPECTED_CRAFTS: Record<number, { title: string; desc: string }> = {
         1: { title: "精锻", desc: "精锻会提升物品的词缀数值" },
         2: { title: "精锻", desc: "最终精锻：随机强化一个已有词缀" },
@@ -386,7 +386,7 @@ describe("升华打造类型官方文案（DB craft 块）", () => {
         expect(PACK_TABLES.en["拆取"]).toBe("Remove")
         expect(PACK_TABLES.fr["精锻"]).toBe("Perfectionnement")
         // 上游 CN 同为「镶嵌」，FR 面板标题 Sertissage / 页签 Sertir 两值；对照表以 CN 为键，
-        // 后写入的 craft 6（SocketTabInlay）胜出 —— 记录实际解析值，差异见 U34 报告未决项
+        // 后写入的 craft 6（SocketTabInlay）胜出
         expect(PACK_TABLES.fr["镶嵌"]).toBe("Sertir")
         expect(PACK_TABLES.jp["淬炼"]).toBe("焼き入れ")
         expect(PACK_TABLES.kr["附魔"]).toBe("마법 부여")
@@ -397,7 +397,7 @@ describe("升华打造类型官方文案（DB craft 块）", () => {
 })
 
 describe("专属词缀 <H> 高亮标签（U37 导出器修复回归）", () => {
-    /** U37 修复后恢复标签的 14 条 DescValues 专属词缀 */
+    /** 恢复标签的 14 条 DescValues 专属词缀 */
     const TAGGED_AFFIX_IDS = [
         110201, 150203, 150401, 180101, 180102, 210101, 240102, 240103, 310201, 310202, 320301, 320302, 420101, 2030301,
     ] as const

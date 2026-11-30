@@ -1009,7 +1009,7 @@ impl<'a> BuildContext<'a> {
         };
         // 抗性区含属性穿透（与技能伤害结算一致）。
         let penetration = 1.0 + attrs.get("属性穿透").copied().unwrap_or(0.0);
-        // 自身属性分量吃角色元素弱点 + 全属性弱点（U95）；其余属性分量只吃全属性弱点
+        // 自身属性分量吃角色元素弱点 + 全属性弱点；其余属性分量只吃全属性弱点
         let own_element_weakness_key = format!("{}属性弱点", self.char.element);
         let own_weakness = attrs
             .get(own_element_weakness_key.as_str())

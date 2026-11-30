@@ -4,7 +4,7 @@ import { queryModule } from "@/utils/db-search"
 import { getGlobalSearchService } from "@/utils/global-search"
 
 /**
- * U35-fix：effect-only 专属词条的检索回归。
+ * effect-only 专属词条的检索回归。
  *
  * 这两层都只把 desc 当展示标题，手写建模名（如 2008 的「火属性弱点」）不在任何可见字段里，
  * 必须显式进检索词，否则按建模名搜索会召回不到。

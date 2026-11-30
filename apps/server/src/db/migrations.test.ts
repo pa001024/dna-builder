@@ -4,7 +4,7 @@ import { resolve } from "node:path"
 
 /**
  * 迁移交付守卫：journal 里每一条登记都必须有对应 SQL 与 snapshot。
- * 防止只提交 journal + 部分迁移，导致 migrate 断链（U140 复审 P1）。
+ * 防止只提交 journal + 部分迁移，导致 migrate 断链。
  */
 const DRIZZLE_DIR = resolve(import.meta.dir, "../../drizzle")
 

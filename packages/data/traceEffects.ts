@@ -10,7 +10,7 @@ import type { TranscendTeamSideContext } from "./transcend"
 import type { TranscendSlotGroup } from "./transcendSettings"
 
 /**
- * 角色溯源（U147）：`角色 × 根源` 的结构化效果表 + 收集引擎。
+ * 角色溯源：`角色 × 根源` 的结构化效果表 + 收集引擎。
  * 效果数据在 `d/trace.data.ts`（仅收手写 BUFF 无法表达的精确条目），本文件只含引擎与设置归一化。
  *
  * 口径：
@@ -26,10 +26,10 @@ import type { TranscendSlotGroup } from "./transcendSettings"
  * - 有 `mx` 的效果按每侧 `traceStacks`（`[根源, 等级, 覆盖率?]`）缩放：缺省等级 = mx、覆盖率 1；
  *   技能等级三键不受缩放（半个技能等级不存在）。
  * - 技能等级是固定模式：有第 3 根源 → 战技 +2 / 被动 +1，有第 5 根源 → 终结技 +2 / 被动 +1，
- *   全角色一致（U147），直接产出 `E技能等级` / `Q技能等级` / `P技能等级` 属性键，不解析原文。
+ *   全角色一致，直接产出 `E技能等级` / `Q技能等级` / `P技能等级` 属性键，不解析原文。
  * - 溯源效果以派生 BUFF（`pt = Trace`）注入构筑，不写回 `settings.buffs`，避免双计；
  *   选择器中的同名手写条目按固定键隐藏，本侧副本由构筑工厂跳过注入。
- * - 同一来源侧 + 同一根源的效果合并为一条派生 BUFF，名称为 `<角色名><N>溯`（U116）。
+ * - 同一来源侧 + 同一根源的效果合并为一条派生 BUFF，名称为 `<角色名><N>溯`。
  * - 规则（`TraceBuffRule`）在归属根源开启且受益侧持有目标 BUFF 时覆盖其字段，不产生增量 BUFF。
  */
 
@@ -340,7 +340,7 @@ function getDerivedTraceTable(): { effects: Map<number, TraceEffect[]> } {
                 ...(mx !== undefined ? { mx } : {}),
             })
         }
-        // 技能等级固定模式（U147）：不读原文、全角色一致；精确表同根源有建模时跳过
+        // 技能等级固定模式：不读原文、全角色一致；精确表同根源有建模时跳过
         const patterns: [number, Record<string, number>][] = [
             [3, { E技能等级: 2, P技能等级: 1 }],
             [5, { Q技能等级: 2, P技能等级: 1 }],

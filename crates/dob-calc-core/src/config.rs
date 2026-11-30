@@ -86,7 +86,7 @@ fn parse_trace_stacks(value: Option<&Value>) -> TraceStacks {
 ///
 /// **纯 JSON 原始解析**：本结构拿不到 `BuildTables`，因此 TS `normalizeAssistSideSettings`
 /// 中依赖角色表的两项归一化——`baseName` 回退首个技能、`enabled` 的角色存在性——由
-/// peer 构建期统一完成（U89d2：`BuildContext::build_peer_attributes` / `peer_base_name`）。
+/// peer 构建期统一完成（`BuildContext::build_peer_attributes` / `peer_base_name`）。
 /// 本层只保证类型 / 数值钳制与交换格式一致。
 ///
 /// 角色 id / 武器 id 不在本结构内：`team1` / `team1Weapon`（或 2）仍是唯一真源。
@@ -161,7 +161,7 @@ impl AssistSettings {
     /// 解析 `assist1` / `assist2`；缺失或非对象返回 `None`（未配置协战 loadout）。
     ///
     /// 纯原始解析：`team` 只用于推断缺失的启用位（`Some(id > 0)`）；角色是否存在、
-    /// `baseName` 是否属于该角色技能表由 peer 构建期校验（U89d2）。
+    /// `baseName` 是否属于该角色技能表由 peer 构建期校验。
     pub fn from_json(value: Option<&Value>, team: Option<i64>) -> Option<Self> {
         let object = value?.as_object()?;
         let mut settings = Self::default();
@@ -494,8 +494,8 @@ pub struct TranscendEffectSet {
 impl TranscendEffectSet {
     /// 解析效果集；缺省字段按空处理。
     ///
-    /// 旧载荷的 `skillLevelBonus` 在解析期转为一条带 `E/Q/P技能等级` attr 的合成 BUFF
-    /// 进入标准属性管线（U126b 删除专用通道），不静默丢弃；全零视同未携带。
+    /// 兼容旧载荷：`skillLevelBonus` 在解析期转为一条带 `E/Q/P技能等级` attr 的合成 BUFF，
+    /// 进入标准属性管线，不静默丢弃；全零视同未携带。
     pub fn from_json(value: Option<&Value>) -> Self {
         let Some(object) = value.and_then(Value::as_object) else {
             return Self::default();
@@ -582,10 +582,10 @@ pub struct TranscendPayload {
     pub main: TranscendEffectSet,
     pub assist1: Option<TranscendEffectSet>,
     pub assist2: Option<TranscendEffectSet>,
-    /// 载荷不含装备来源 BUFF（U145）：Rust 需从完整 settings 派生。
+    /// 载荷不含装备来源 BUFF：Rust 需从完整 settings 派生。
     /// 缺省 `false` 兼容旧载荷（旧载荷已由 TS 合成 carried，不再派生以免双计）。
     pub excludes_carried: bool,
-    /// 载荷不含溯源 BUFF / 规则覆盖（U145）：Rust 需从完整 settings 派生。
+    /// 载荷不含溯源 BUFF / 规则覆盖：Rust 需从完整 settings 派生。
     pub excludes_trace: bool,
 }
 

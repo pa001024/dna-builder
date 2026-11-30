@@ -221,7 +221,7 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
         settings.charSkillLevel = levels
         settings.meleeWeapon = 10302
         settings.targetFunction = "伤害"
-        // 关闭溯源：本组用例只验证技能等级词条口径（U114 起非菲娜 3/5 根源也会提供等级增量）
+        // 关闭溯源：本组用例只验证技能等级词条口径（非菲娜 3/5 根源也会提供等级增量）
         settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         return settings
     }

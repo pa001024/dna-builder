@@ -3,7 +3,7 @@ import { charData, charMap } from "@/data"
 import { buildTeamCharOptions } from "@/utils/transcend-build"
 
 /**
- * U82 回归：协战候选必须以角色条目数组构造。
+ * 回归：协战候选必须以角色条目数组构造。
  * `charMap` 同时按名称与 id 建键，遍历其 values() 会让每个角色出现两次。
  */
 describe("buildTeamCharOptions", () => {

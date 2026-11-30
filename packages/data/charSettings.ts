@@ -965,7 +965,7 @@ export function normalizeCharSettings(settings?: CharSettingsInput | null): Char
 
 /**
  * 紧凑输出：主控空的关闭根源 / 层数设置不写入（加载方恢复为全部激活 / 满层）。
- * 协战侧保持完整字段形状（U88a 存档契约），只在主控省这两项。
+ * 协战侧保持完整字段形状，只在主控省这两项。
  * @param output 序列化输出（原地修改）
  */
 function stripEmptyTraceFields(output: Record<string, unknown>): void {
@@ -976,7 +976,7 @@ function stripEmptyTraceFields(output: Record<string, unknown>): void {
 /**
  * 将角色配置标准化后序列化，确保覆盖率和自定义 BUFF 数值使用稳定格式。
  * 未配置的 actions（未启用且各列表均为空，含缺失/null）会被直接省略，以简化配置文件大小；
- * 未使用升华（关闭且无天赋、无装备）时省略 `transcend`，使用时输出 U96 压缩载荷。
+ * 未使用升华（关闭且无天赋、无装备）时省略 `transcend`，使用时输出压缩载荷。
  * @param settings 待序列化的角色配置（actions 支持为空）
  * @returns JSON 文本
  */
@@ -991,9 +991,9 @@ export function serializeCharSettings(settings: CharSettingsInput | null | undef
 }
 
 /**
- * 序列化用于分享 / 上传的角色配置：结构与 `serializeCharSettings` 相同（含 U96 压缩），
+ * 序列化用于分享 / 上传的角色配置：结构与 `serializeCharSettings` 相同，
  * 但升华装备只保留当前激活变体（不重复写顶层三组），使启用升华后的分享载荷保持紧凑；
- * 未使用升华时与 `serializeCharSettings` 同口径省略 `transcend` 键（载入方据此保留本地升华）。
+ * 未使用升华时同样省略 `transcend` 键（载入方据此保留本地升华）。
  * 本地存档 / 缓存键请继续使用 `serializeCharSettings`（保留全部变体）。
  * @param settings 待序列化的角色配置（actions 支持为空）
  * @returns JSON 文本

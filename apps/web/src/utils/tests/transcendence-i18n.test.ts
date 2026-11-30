@@ -6,7 +6,7 @@ import { translationsEn, translationsFr, translationsJa, translationsKo, transla
 import { getCraftGateTextKey } from "@/utils/transcend-gear/craft"
 
 /**
- * U35-fix 的 i18n 键断言：新增的淬炼 / 附魔来源键六语言齐全，
+ * 的 i18n 键断言：新增的淬炼 / 附魔来源键六语言齐全，
  * 死键已删，EN 专属术语不与暗金物品类型撞词，FR 效果标签带尾空格。
  */
 
@@ -125,7 +125,7 @@ describe("craft UI 键", () => {
         const craftKeys = Object.keys(section as Bundle)
             .filter(key => key.startsWith("craft_"))
             .sort()
-        // U63b：5 tab / 附魔两段式 / §80 精锻与淬炼交互的关键键必须存在
+        // 5 tab / 附魔两段式 / §80 精锻与淬炼交互的关键键必须存在
         for (const key of [
             "craft_tab_sell",
             "craft_tab_punch",

@@ -38,7 +38,7 @@ import {
 import { IncomeTestWorker, installIncomeTestHarness, stubGainContext, uninstallIncomeTestHarness } from "./income-test-harness"
 
 /**
- * U120 / §141：Shift 详情态下普通词条的单独收益。
+ * / §141：Shift 详情态下普通词条的单独收益。
  * 基准 = 预览物品（全部词条），候选 = 去掉该条后的同一物品；收益 = (全量 - 去掉) / 去掉。
  */
 
@@ -362,7 +362,7 @@ describe("requestAffixIncomes：worker 协议（纯数据载荷）", () => {
         })
 
         expect(result.incomes[candidate.key]).toBe(0)
-        // U137-fix：suppress 自动收敛到 owner 侧 + 当前装备位
+        // suppress 自动收敛到 owner 侧 + 当前装备位
         expect(IncomeTestWorker.posts[0].candidates[0].suppress).toEqual({
             affixId: 2001,
             attrs: ["下落增伤"],
@@ -597,7 +597,7 @@ describe("预览宿主接线", () => {
 })
 
 /**
- * U130-fix / U146：真实 `createTranscendGainContext` → worker 求值端到端。
+ * / 真实 `createTranscendGainContext` → worker 求值端到端。
  * 旧用例全部是桩上下文，无法发现生产闭包吞掉 `{ suppress }` 的 P0；
  * 现断言全部走真实求值管线（vitest 环境 wasm 不可用 → TS 回退）。
  */

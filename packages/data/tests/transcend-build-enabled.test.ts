@@ -6,7 +6,7 @@ import {
     type TranscendSettings,
 } from "../transcendSettings"
 
-/** 构筑类型判定的唯一口径（U140-fix / FEEDBACK §156）：只看 transcend.enabled。 */
+/** 构筑类型判定的唯一口径（/ FEEDBACK §156）：只看 transcend.enabled。 */
 describe("isTranscendBuildEnabled", () => {
     const base = createDefaultTranscendSettings()
 

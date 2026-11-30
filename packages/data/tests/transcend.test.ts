@@ -249,7 +249,7 @@ describe("R7 算例：天赋取值", () => {
     })
 })
 
-/** 58 个规范属性名（U14 上游导出口径；U70 追伤拆为六元素分量；与生成数据集合必须相等） */
+/** 58 个规范属性名（上游导出口径；追伤拆为六元素分量；与生成数据集合必须相等） */
 const CANONICAL_ATTR_NAMES = [
     "充盈威力",
     "光属性攻击",
@@ -322,7 +322,7 @@ const ELEMENT_PAIRS: Array<[string, string]> = [
 ]
 
 /**
- * U14 前旧快照的 raw 引擎名（只看 attr 本身），必须全部仍可映射。
+ * 旧快照的 raw 引擎名（只看 attr 本身），必须全部仍可映射。
  * 期望只写关键字段，其余字段由 `toMatchObject` 放宽。
  */
 const LEGACY_ATTR_CASES: Array<[string, Partial<TranscendAttrMapping>]> = [

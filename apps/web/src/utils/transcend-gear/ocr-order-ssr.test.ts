@@ -9,7 +9,7 @@ import TranscendGearCreate from "@/components/transcend-build/TranscendGearCreat
 import { type GearOcrLine, parseGearOcrLines } from "./ocr-import"
 
 /**
- * U131：OCR 识别顺序直达做装表单预览。识别行序（防御 / 火属性增伤 / 昂扬 / 技能威力）
+ * OCR 识别顺序直达做装表单预览。识别行序（防御 / 火属性增伤 / 昂扬 / 技能威力）
  * 在 `item.affixes`、编辑器词条行与右侧预览卡中保持一致，不得按 affixId 重排。
  */
 

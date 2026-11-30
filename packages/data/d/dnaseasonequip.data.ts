@@ -93,7 +93,7 @@ export interface DnaSeasonAffixLevel {
 export interface DnaSeasonAffixAttr {
     attr: string
     addType: "Rate" | "Value"
-    /** 上游 U14b：元素限定属性（元素增伤 / 元素追伤）的机读元素枚举（Fire/Water/…）。 */
+    /** 上游元素限定属性（元素增伤 / 元素追伤）的机读元素枚举（Fire/Water/…）。 */
     element?: string
     isPercent?: boolean
     type?: string

@@ -493,7 +493,7 @@ describe("DOT计算", () => {
         })
 
         it("元素键与 MOD属性加权不影响 DOT（只吃增伤池）", () => {
-            // U62：元素限定键只进独立元素桶，不得回流通用桶或 DOT 池
+            // 元素限定键只进独立元素桶，不得回流通用桶或 DOT 池
             const elementMod = new LeveledMod({
                 id: 990001,
                 名称: "U62测试",

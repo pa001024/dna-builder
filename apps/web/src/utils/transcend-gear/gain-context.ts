@@ -35,7 +35,7 @@ import { getItemSocketLines } from "./display"
 import type { GearGainContext } from "./income"
 
 /**
- * U91b 宿主桥接：原构筑页把升华配置并入完整构筑后，
+ * 宿主桥接：原构筑页把升华配置并入完整构筑后，
  * 装备相对收益的基准 / 候选快照都按宿主设置（MOD / BUFF / 时间轴 / 队伍）构造；
  * 同时提供载入分享时的合并规则（旧分享没有升华字段时保留本地配置）。
  */
@@ -102,7 +102,7 @@ function timelineKeyOf(timeline?: CharBuildTimeline): string {
  * 创建宿主收益上下文：缓存键 = 合计口径版本 + 完整角色配置 + 三侧角色 id + 数据包 + 背包特效等级 + 时间线。
  * `CharSettings` 不存主控 id、背包与时间线又与设置分离，任一变化都必须让槽位 / 候选收益失效；
  * `team-total:v1` 前缀隔离旧的单侧口径结果（同会话 HMR / 长缓存不跨语义复用）。
- * 上下文只携带纯数据：归一化 / 装配 / 求值全部在收益 worker 内完成（U146）。
+ * 上下文只携带纯数据：归一化 / 装配 / 求值全部在收益 worker 内完成。
  * @param source 宿主快照来源
  * @returns 收益上下文（含缓存键与宿主纯数据）
  */

@@ -10,7 +10,7 @@ import TranscendGearSquareCard from "@/components/transcend-build/TranscendGearS
 import { type TranscendGearAffixRoll, type TranscendGearCraftState, type TranscendGearItemConfig, uniqueEquips } from "@/data"
 
 /**
- * U106：卡片数值行 SSR。`T/A/+F` 缩写只用于方形卡（槽位卡 / 方形卡，见渲染测试），
+ * 卡片数值行 SSR。`T/A/+F` 缩写只用于方形卡（槽位卡 / 方形卡，见渲染测试），
  * 详情卡保持原文字格式；内部预览（装备改造 / 精锻弹窗）与悬浮预览都用
  * `TranscendGearItemCard bare preview`，输出应一致（无 CopyID / 专属键值行 / 档位）。
  */

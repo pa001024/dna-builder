@@ -25,7 +25,7 @@ export interface WasmTranscendBuff {
 export interface WasmTranscendEffectSet {
     /**
      * 合成 BUFF（含三键 `E/Q/P技能等级`）：Rust 汇总属性池后按标准属性二次装配技能等级。
-     * 不再有独立技能等级字段（U126b）。
+     * 无独立技能等级字段。
      */
     buffs: WasmTranscendBuff[]
     /** 技能替换（源技能 id → 载荷）：角色技能与武器技能共用 */
@@ -37,9 +37,9 @@ export interface WasmTranscendPayload {
     main: WasmTranscendEffectSet
     assist1?: WasmTranscendEffectSet
     assist2?: WasmTranscendEffectSet
-    /** 载荷不含装备来源 BUFF：Rust 从完整 settings 派生（U145）；旧载荷缺省视为已含 */
+    /** 载荷不含装备来源 BUFF：Rust 从完整 settings 派生；旧载荷缺省视为已含 */
     excludesCarried: true
-    /** 载荷不含溯源 BUFF / 规则覆盖：Rust 从完整 settings 派生（U145）；旧载荷缺省视为已含 */
+    /** 载荷不含溯源 BUFF / 规则覆盖：Rust 从完整 settings 派生；旧载荷缺省视为已含 */
     excludesTrace: true
 }
 
@@ -107,7 +107,7 @@ interface WasmSidePlan {
 
 /**
  * 把效果集转换为可序列化载荷：升华 BUFF + 规则覆盖合成 BUFF。
- * 技能等级三键随 BUFF 原样下发（U126b 起由 Rust 标准属性管线二次装配等级）。
+ * 技能等级三键随 BUFF 原样下发（由 Rust 标准属性管线二次装配等级）。
  */
 function toWasmEffectSet(plan: WasmSidePlan): WasmTranscendEffectSet {
     const buffs: WasmTranscendBuff[] = []

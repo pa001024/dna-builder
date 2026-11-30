@@ -5,7 +5,7 @@ import { computeGearIncomes, evaluatePlanTs, evaluatePlanWasm, type GearIncomeCo
 import { createIncomeTeamSettings, normalItem, setGear, uniqueItemOf } from "./income-test-harness"
 
 /**
- * U146 wasm 引擎 parity：fetch-stub 直接喂仓库内的 `dob_calc_core.wasm` 字节，
+ * wasm 引擎 parity：fetch-stub 直接喂仓库内的 `dob_calc_core.wasm` 字节，
  * `runWasmIncome` 在 vitest 进程内实例化真实 wasm 会话；
  * 收益基准 / 候选差分必须与 TS 回退路径（`evaluatePlanTs`）逐值一致。
  * 会话是模块级缓存：本文件全程保持 fetch 桩，不与其他文件混用。

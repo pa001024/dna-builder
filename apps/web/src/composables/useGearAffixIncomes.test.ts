@@ -6,7 +6,7 @@ import { IncomeTestWorker, installIncomeTestHarness, uninstallIncomeTestHarness 
 import { useGearAffixIncomes } from "./useGearAffixIncomes"
 
 /**
- * U120 / §141：预览卡逐词条收益的取数编排——按住 Shift 才请求、松开清空显示、
+ * / §141：预览卡逐词条收益的取数编排——按住 Shift 才请求、松开清空显示、
  * 同一上下文 + 物品跨实例复用缓存，无上下文不请求。
  */
 

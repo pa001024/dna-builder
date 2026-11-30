@@ -129,7 +129,7 @@ describe("char-assist", () => {
 
     it("协战技能取前三个并按 charSkillLevel 等级化", () => {
         const settings = createSettings({ assist1: createAssist() })
-        // 关闭溯源：本用例只验证 charSkillLevel 等级化（U114 起非菲娜 3/5 根源也会提供等级增量）
+        // 关闭溯源：本用例只验证 charSkillLevel 等级化（非菲娜 3/5 根源也会提供等级增量）
         settings.assist1.traceOffRoots = closeAllTraceRoots(ASSIST_CHAR)
         const skills = getAssistCharSkills(settings, "assist1")
         expect(skills.map(skill => skill.名称)).toEqual(["快速出击", "涡旋电场", "战术节能"])

@@ -34,7 +34,7 @@ function base36Pad(num: number): string {
     return base36.padStart(4, "0")
 }
 
-/** 六元素弱点键（U95）：与敌人抗性同区加算，正值 = 受到该元素伤害提高，负值 = 受到该元素伤害降低 */
+/** 六元素弱点键：与敌人抗性同区加算，正值 = 受到该元素伤害提高，负值 = 受到该元素伤害降低 */
 export const ELEMENT_WEAKNESS_KEYS = ["火", "水", "雷", "风", "光", "暗"].map(element => `${element}属性弱点`) as [
     "火属性弱点",
     "水属性弱点",
@@ -44,7 +44,7 @@ export const ELEMENT_WEAKNESS_KEYS = ["火", "水", "雷", "风", "光", "暗"].
     "暗属性弱点",
 ]
 
-/** 全属性弱点键（U95）：只作用于六元素分量，不含物理 */
+/** 全属性弱点键：只作用于六元素分量，不含物理 */
 export const ALL_ELEMENT_WEAKNESS_KEY = "全属性弱点"
 
 export interface CharAttr {
@@ -63,21 +63,21 @@ export interface CharAttr {
     背水: number
     增伤: number
     元素增伤: number
-    /** 元素专属伤害率（U14b）：只对匹配元素的角色计入 元素增伤 */
+    /** 元素专属伤害率：只对匹配元素的角色计入元素增伤 */
     火属性增伤?: number
     水属性增伤?: number
     雷属性增伤?: number
     风属性增伤?: number
     光属性增伤?: number
     暗属性增伤?: number
-    /** 元素弱点（U95）：正值 = 受到该元素伤害提高（弱点），负值 = 降低（抗性）；与敌人抗性同区加算 */
+    /** 元素弱点：正值 = 受到该元素伤害提高（弱点），负值 = 降低（抗性）；与敌人抗性同区加算 */
     火属性弱点?: number
     水属性弱点?: number
     雷属性弱点?: number
     风属性弱点?: number
     光属性弱点?: number
     暗属性弱点?: number
-    /** 全属性弱点（U95）：对六元素分量生效，不含物理 */
+    /** 全属性弱点：对六元素分量生效，不含物理 */
     全属性弱点?: number
     物理增伤: number
     属性攻击: number
@@ -1704,7 +1704,7 @@ export class CharBuild {
         let windDamageIncrease = bonuses[characterBonusIndex.风属性增伤]
         let lightDamageIncrease = bonuses[characterBonusIndex.光属性增伤]
         let darkDamageIncrease = bonuses[characterBonusIndex.暗属性增伤]
-        // 元素弱点（U95）：与敌人抗性同区加算，六元素 + 全属性各自独立成键
+        // 元素弱点：与敌人抗性同区加算，六元素 + 全属性各自独立成键
         const weaknessKeys = [...ELEMENT_WEAKNESS_KEYS, ALL_ELEMENT_WEAKNESS_KEY] as const
         const weaknessValues = Object.fromEntries(weaknessKeys.map(key => [key, bonuses[characterBonusIndex[key]]])) as Record<
             (typeof weaknessKeys)[number],
@@ -1888,7 +1888,7 @@ export class CharBuild {
             魔灵CD缩减: Math.max(0, Math.min(1, petCdReduce)),
             // 神智回复总量（每 3 秒）：自然回复 + BUFF / MOD 持续性额外回复
             神智回复: sanityRegenBonus + 2 + Math.floor(sanity / 200),
-            // 技能等级加成（U99b）：属性值 = 加成池（实例加成 + BUFF / MOD 同名键），不是最终等级
+            // 技能等级加成：属性值 = 加成池（实例加成 + BUFF / MOD 同名键），不是最终等级
             E技能等级: bonuses[characterBonusIndex.E技能等级],
             Q技能等级: bonuses[characterBonusIndex.Q技能等级],
             P技能等级: bonuses[characterBonusIndex.P技能等级],
@@ -3051,7 +3051,7 @@ export class CharBuild {
      * - 敌人 0 抗始终不做处理（视为 0 抗）。
      * 生效的转换按比例混合：转换比例 c 的部分按翻转后的抗性结算，其余部分按原抗性结算。
      * @param attrs 属性（含可选的 转属克/转属逆）
-     * @param weakness 该元素的弱点值（U95：与抗性同区加算，正值提高受到伤害）
+     * @param weakness 该元素的弱点值（与抗性同区加算，正值提高受到伤害）
      * @returns 混合后的抗性因子（恒 >= 0）
      */
     private getResistanceFactor(attrs: CharAttr, weakness = 0): number {
@@ -3159,7 +3159,7 @@ export class CharBuild {
         // 转物理（转切割/转贯穿/转震荡/转灾厄）与转属克/转属逆共享同一转换比例池（原两条路径一致）：
         // 合计超过 100% 等比重压缩，不足时剩余按原始分量结算
         const enemyResistance = this.enemyResistance
-        // 元素弱点（U95）：`<元素>属性弱点` + `全属性弱点`，与敌人抗性同区加算，只按角色元素结算；
+        // 元素弱点：`<元素>属性弱点` + `全属性弱点`，与敌人抗性同区加算，只按角色元素结算；
         // 物理分量（resistanceFactor: 1）不吃弱点。正负 / 转换判定仍只看基础 enemyResistance
         const resistanceFactorOf = (r: number) => Math.max(0, 1 - r + elementWeakness)
         const flippedResistance = enemyResistance > 0 ? -4 : 0.5
@@ -3576,7 +3576,7 @@ export class CharBuild {
         const sources = this.getDotNamespaceSources(namespace, freqs)
         // 抗性区含属性穿透：与技能伤害结算一致（转属克/转属逆 经 getResistanceFactor 改变敌人抗性因子，属性穿透整体相乘）
         const penetration = 1 + (attrs.属性穿透 || 0)
-        // 自身属性分量吃角色元素弱点 + 全属性弱点（U95，与抗性同区加算）；其余属性分量只吃全属性弱点
+        // 自身属性分量吃角色元素弱点 + 全属性弱点（与抗性同区加算）；其余属性分量只吃全属性弱点
         const ownWeakness = ((attrs[`${this.char.属性}属性弱点` as keyof CharAttr] as number | undefined) || 0) + (attrs.全属性弱点 || 0)
         const ownZone = Math.max(0, this.getResistanceFactor(attrs, ownWeakness) * penetration)
         const otherZone = this.getOtherDotResistanceFactor(attrs, freqs) * penetration
@@ -3607,12 +3607,11 @@ export class CharBuild {
     /**
      * 计算随机伤害 (immutable)
      *
-     * 已知缺口（U128 复审 P2）：防御乘区仍按全局属性结算（`calculateDefenseMultiplier(attrs, ...)`），
+     * 防御乘区按全局属性结算（`calculateDefenseMultiplier(attrs, ...)`），
      * 字段级条件防御属性（如 2007 `技能无视防御`、420101 `无视防御`）不进入随机伤害 / 护盾模拟。
      * 复用字段级 `getDef` 所需上下文：`fieldName` 取 `target`（`baseName::target` 的目标函数 token，
      * 缺省 "伤害"）或由 `calculateByBasename` 回传实际结算字段；`skillContext` 可用
-     * `this.resolveSkillContext(baseName)` 从 E/Q/P 别名或技能名解析。当前 `getDef` 仍是
-     * `evaluateAstWithContext` 的内部闭包，抽取会改动求值上下文，故本单只登记缺口、不改数值。
+     * `this.resolveSkillContext(baseName)` 从 E/Q/P 别名或技能名解析。
      */
     public calculateRandomDamage(baseWithTarget: string, enemy?: DynamicMonster) {
         const [baseName, target] = baseWithTarget.split("::")

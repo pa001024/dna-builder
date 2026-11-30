@@ -252,7 +252,7 @@ export const SUPPLEMENTAL_TEXT_MAP_IDS: Record<string, string> = {
     武器精通: "Attr_ExcelWeaponTag_Name",
     // 升华赛季专属伤害率分区（词条 1030）：规范名与官方文案不同形，按 AttrConfig 的 Name 取权威译名
     赛季增伤: "Attr_DamageRate_NoTag_S0DamageRate_Name",
-    // 元素专属伤害率（U14b）：按元素分量导出独立键，官方名为「<元素>属性伤害提升」
+    // 元素专属伤害率：按元素分量导出独立键，官方名为「<元素>属性伤害提升」
     火属性增伤: "Attr_FireDamageRate_Name",
     水属性增伤: "Attr_WaterDamageRate_Name",
     雷属性增伤: "Attr_ThunderDamageRate_Name",
@@ -360,7 +360,7 @@ const TEXT_MAP_LOCALE_FIELDS: Record<TranslationLocale, string> = {
  *
  * `Event.json` / `CharAccessory.json` 在部分语言下把这些字段的值直接写成了 TextMap key
  * （如 `Event_Title_10302404`），位置配对会把对照表里原本正常的译文覆盖成 key 本身。
- * 这里按 U18 之前的对照表逐键恢复，**不做**通用的「目标值像 key 就跳过」规则——
+ * 这里按对照表逐键恢复，**不做**通用的「目标值像 key 就跳过」规则——
  * AGENTS 禁止未批准的静默 fallback，上游补上真译名后应逐条删除本表。
  *
  * 最后两条不是 key 泄漏，而是本轮上游数据自身的小改动，为保持「重生成 diff 仅新增」一并冻结：
@@ -453,7 +453,7 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "召喚物範圍轉化",
         固定攻击: "固定攻擊",
         固定生命: "固定生命",
-        // 升华词条规范名 → 官方武器面板名（U14 起上游直接输出规范名，名字本身不在 TextMap）
+        // 升华词条规范名 → 官方武器面板名（上游直接输出规范名，名字本身不在 TextMap）
         普通近战攻击: "普通近戰武器攻擊力",
         普通近战暴击: "普通近戰武器暴擊率",
         普通近战暴伤: "普通近戰武器暴擊傷害",
@@ -606,7 +606,7 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "召喚ユニット範囲変換",
         固定攻击: "固定攻撃力",
         固定生命: "固定HP",
-        // 升华词条规范名 → 官方武器面板名（U14 起上游直接输出规范名）
+        // 升华词条规范名 → 官方武器面板名（上游直接输出规范名）
         普通近战攻击: "通常近接武器攻撃力",
         普通近战暴击: "通常近接武器クリティカル率",
         普通近战暴伤: "通常近接武器クリティカルダメージ",
@@ -681,7 +681,7 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "소환물 범위 전환",
         固定攻击: "고정 공격",
         固定生命: "고정 HP",
-        // 升华词条规范名 → 官方武器面板名（U14 起上游直接输出规范名）
+        // 升华词条规范名 → 官方武器面板名（上游直接输出规范名）
         普通近战攻击: "일반 근접 무기 공격력",
         普通近战暴击: "일반 근접 무기 크리티컬 확률",
         普通近战暴伤: "일반 근접 무기 크리티컬 대미지",
@@ -757,7 +757,7 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "Conversion de portée des invocations",
         固定攻击: "ATQ fixe",
         固定生命: "PV fixes",
-        // 升华词条规范名 → 官方武器面板名（U14 起上游直接输出规范名）
+        // 升华词条规范名 → 官方武器面板名（上游直接输出规范名）
         普通近战攻击: "ATQ des armes de mêlée standards",
         普通近战暴击: "Taux CRIT des armes de mêlée standards",
         普通近战暴伤: "Dégâts CRIT des armes de mêlée standards",
@@ -2219,7 +2219,7 @@ async function buildTranslationTables(): Promise<Record<TranslationLocale, Recor
             table.set(key, value)
         }
 
-        // 上游把这些字段写成了裸 TextMap key：逐键恢复 U18 之前的译文（见表注释）
+        // 上游把这些字段写成了裸 TextMap key：逐键恢复译文（见表注释）
         for (const [key, values] of Object.entries(EXPLICIT_TRANSLATION_OVERRIDES)) {
             const text = values[locale]
             if (text) table.set(key, text)

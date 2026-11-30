@@ -8,7 +8,7 @@ const { t } = useTranslation()
 /**
  * 词缀类型徽章：普通 / 专属 / 宝石 / 未知。
  * 颜色只做辅助，文案始终可见；`count` 用于槽位摘要之类的聚合场景。
- * U49 起宝石词缀行不再渲染文字徽章（语义由 `data-affix-type` + `aria-label` 承载），不得加回。
+ * 宝石词缀行不渲染文字徽章（语义由 `data-affix-type` + `aria-label` 承载）。
  */
 
 const props = withDefaults(

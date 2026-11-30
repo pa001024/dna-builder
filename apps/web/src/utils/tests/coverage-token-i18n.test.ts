@@ -7,8 +7,8 @@ import { UNIQUE_AFFIX_MAP } from "@/data/transcendBuffs"
 import { getCoverageTokenKey, resolveCoverageTokenLabel } from "@/utils/transcendence-gear"
 
 /**
- * U70b-fix：覆盖 token 的本地化链路（界面文案键命中 → `$t`；未登记 → `gt` 走数据包对照表），
- * 以及 U72 欠账界面键的六语言存在性。
+ * 覆盖 token 的本地化链路（界面文案键命中 → `$t`；未登记 → `gt` 走数据包对照表），
+ * 以及欠账界面键的六语言存在性。
  */
 
 const I18N_DIR = fileURLToPath(new URL("../../../public/i18n", import.meta.url))
@@ -155,7 +155,7 @@ describe("追伤覆盖 token 本地化（U70b-fix）", () => {
 })
 
 /**
- * U83c-fix：官方译名与同概念文案统一。
+ * 官方译名与同概念文案统一。
  *
  * `雾海安魂` 取 `SKILL_150202_NAME`、`螺旋飞跃后 20s` 取 `Guide_UI_SpiralLeap_Mobile`（`bun i18n ref`），
  * 避免日/韩/英/法中文直出或自造译名。
@@ -236,10 +236,10 @@ describe("官方译名与同概念统一（U83c-fix）", () => {
     })
 })
 
-describe("U93a 精确缺口 token 与展示键", () => {
-    /** U93a-fix 新增的精确缺口 token（U122 起 180101 改为 tag「战技」字段限定，不再有「Skill1 限定」缺口） */
+describe("精确缺口 token 与展示键", () => {
+    /** 精确缺口 token（180101 为 tag「战技」字段限定，无「Skill1 限定」缺口） */
     const TOKENS = ["随机属性仅暗", "武器命中覆盖率", "召唤物攻击频率覆盖率", "12000% 水属性伤害", "700% 追加伤害"] as const
-    /** U93a 新增的触发文案键 */
+    /** 触发文案键 */
     const TRIGGER_KEYS = [
         "trigger_ultimate",
         "trigger_spiral_leap",

@@ -163,7 +163,7 @@ describe("追伤生产数据契约（U70-fix）", () => {
         expect(readValue("达芙涅Q", "风属性追伤")).toBe(0.21)
         expect(readValue("奥特赛德6溯", "风属性追伤")).toBe(0.2)
         expect(readValue("莉兹贝尔6溯", "光属性追伤")).toBe(0.3)
-        // 技能等级追伤改为技能字段表达式（U99c），不再手写等级数组
+        // 技能等级追伤用技能字段表达式，不手写等级数组
         expect(readValue("菲娜Q", "雷属性追伤")).toBe("下午茶开始了::追加伤害倍率")
         expect(readValue("主角-暗Q", "暗属性追伤")).toBe("雾海祷音::[[呼唤]]追加伤害倍率")
         expect(readValue("菲娜被动(自身)", "光属性追伤")).toBe(

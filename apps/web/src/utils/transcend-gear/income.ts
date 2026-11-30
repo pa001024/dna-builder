@@ -29,7 +29,7 @@ export interface GearIncomeInput {
 }
 
 /**
- * 升华装备收益 worker 客户端（U146）：主线程只做纯数据改写（`withGearItem` 装备组替换），
+ * 升华装备收益 worker 客户端：主线程只做纯数据改写（`withGearItem` 装备组替换），
  * 归一化 / 载荷 / 装配 / 求值全部下沉 worker（wasm 引擎批量，模块不可用时 TS 回退）。
  * 失败 / 超时明确 reject，候选失败逐项返回。
  */
@@ -276,7 +276,7 @@ function withoutAffixIndices(item: TranscendGearItemConfig, indices: ReadonlySet
     return { ...item, affixes, craft: nextCraft }
 }
 
-/** 去掉单个下标（既有 U120 口径） */
+/** 去掉单个下标 */
 function withoutAffixIndex(item: TranscendGearItemConfig, index: number): TranscendGearItemConfig {
     return withoutAffixIndices(item, new Set([index]))
 }

@@ -8,7 +8,7 @@ import { affixes } from "../d/dnaseasonequip.data"
 import { TRANSCEND_BUFFS } from "../transcendBuffs"
 
 /**
- * 词条语义约束（U43）：手写建模、上游词缀、自定义 BUFF 调色板都不得出现游戏里不存在的组合。
+ * 词条语义约束：手写建模、上游词缀、自定义 BUFF 调色板都不得出现游戏里不存在的组合。
  *
  * 官方口径（RESEARCH-AFFIX-SEM.md）：下落/普攻/滑行是近战武器技能字段的 tag，远程字段只有
  * `远程/武器`、`爆炸`、`Ray`、`Shotgun*`；多重/装填/弹匣/弹药是远程武器专属。
@@ -43,9 +43,9 @@ describe("词条语义约束（U43）", () => {
     const affixNames = [...new Set(affixes.flatMap(affix => (affix.addAttrs ?? []).map(attr => attr.attr)))]
 
     it("调色板可解析且精确锁定 178 项", () => {
-        // 203 - 36（18 远程攻击细分 + 12 近战弹药 + 6 远程蓄力死路径）；U44 起含 赛季增伤，U14b 起含六元素增伤；
-        // U72 起追伤聚合「追加伤害」改为只读、可写项换成七分量（-1 + 7）；
-        // U101c 删除「异常数量」可写项（-1）
+        // 203 - 36（18 远程攻击细分 + 12 近战弹药 + 6 远程蓄力死路径）；含赛季增伤，含六元素增伤；
+        // 追伤聚合「追加伤害」只读，可写项为七分量（-1 + 7）；
+        // 「异常数量」不可写（-1）
         expect(palette).toHaveLength(178)
         expect(palette).toContain("近战下落增伤")
         expect(palette).toContain("远程多重")

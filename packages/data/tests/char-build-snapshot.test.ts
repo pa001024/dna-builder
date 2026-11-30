@@ -136,7 +136,7 @@ describe("worker 快照的升华配置往返（U91a）", () => {
         settings.baseName = charSkillName(charId, 1)
         settings.charSkillLevel = [10, 10, 10]
         settings.meleeWeapon = 10302
-        // 关闭溯源：本用例只验证技能等级加成随快照往返（U114 起非菲娜 3/5 根源也会提供等级增量）
+        // 关闭溯源：本用例只验证技能等级加成随快照往返（非菲娜 3/5 根源也会提供等级增量）
         settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         settings.transcend = {
             ...settings.transcend,

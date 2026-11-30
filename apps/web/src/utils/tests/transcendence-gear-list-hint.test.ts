@@ -11,7 +11,7 @@ import DBTranscendenceGearInlayView from "@/views/DBTranscendenceGearInlayView.v
 import DBTranscendenceGearUniqueView from "@/views/DBTranscendenceGearUniqueView.vue"
 
 /**
- * U139：三个列表视图的「推算值 / 精确数值」徽章旁直接展示「属性名（含 scope） + 数值」，
+ * 三个列表视图的「推算值 / 精确数值」徽章旁直接展示「属性名（含 scope） + 数值」，
  * 列表行由 VirtualList 渲染，测试用桩件展开全部条目后断言实际挂载结果与源码接线。
  * Inlay 当前数据无建模分支例句（5 个建模镶嵌词条均带 addAttrs），该视图只锁定 hint 走数据属性分支。
  */

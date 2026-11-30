@@ -369,7 +369,7 @@ impl<'a> BuildContext<'a> {
             .get(&lookup_id)
             .or_else(|| tables.chars.get(&char_id))?;
         // 装配起点只用基础等级：`E/Q/P技能等级` 属性池在 BUFF / MOD 汇总后二次装配
-        // （U126b）。不改 `settings.char_skill_level`（自动配装会把 settings 序列化回填，
+        // 不改 `settings.char_skill_level`（自动配装会把 settings 序列化回填，
         // 改写会重复叠加）。
         let transcend_effects = settings
             .transcend_effects
@@ -529,7 +529,7 @@ impl<'a> BuildContext<'a> {
 
         // BUFF：配置里的 BUFF + 自定义 BUFF（未知手动 BUFF 静默丢弃、旧存档兼容；MOD / 武器 / 怪物仍整份失败）
         // 装备来源：载荷声明 `excludesCarried` 时从完整 settings 派生；旧载荷已含 carried，跳过避免双计。
-        // 溯源仅在未带 `transcendEffects` 载荷时派生，载荷路径已由 TS 合成（U145）。
+        // 溯源仅在未带 `transcendEffects` 载荷时派生，载荷路径已由 TS 合成。
         let derive_carried = settings
             .transcend_effects
             .as_ref()
@@ -570,7 +570,7 @@ impl<'a> BuildContext<'a> {
         );
         // BUFF 生效标记：MOD 数据先装配，`禁用` 互斥可一次性定下初始状态
         context.refresh_buff_activation();
-        // 技能等级属性化（U126b）：BUFF / MOD / 自定义 BUFF 的 `E/Q/P技能等级`
+        // 技能等级属性化：BUFF / MOD / 自定义 BUFF 的 `E/Q/P技能等级`
         // 汇总后二次装配角色技能与同律武器（此前先用基础等级装配）
         context.refresh_skill_levels();
         // 怪物（TS 严格口径：未知怪物整份失败，见 spec §6.4(1)）
@@ -1018,7 +1018,7 @@ impl<'a> BuildContext<'a> {
         bonus
     }
 
-    /// 按 `E/Q/P技能等级` 属性池二次装配技能等级（U126b）。
+    /// 按 `E/Q/P技能等级` 属性池二次装配技能等级。
     ///
     /// 最终等级 = `clamp(round(base + Σ三键), 1..30)`（与 TS `resolveEffectiveSkillLevels`
     /// 同口径）；等级变化时用 `char_cached` 重建角色技能、重放技能替换、重建同律武器。
