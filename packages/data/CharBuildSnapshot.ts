@@ -8,7 +8,7 @@ import type { Monster } from "./leveled/LeveledMonster"
 import { LeveledMonster } from "./leveled/LeveledMonster"
 import { LeveledWeapon } from "./leveled/LeveledWeapon"
 import { normalizeSkillLevelBonus, SKILL_LEVEL_ATTR_KEYS } from "./skillLevels"
-import { normalizeTraceStacks, resolveHighestActiveRoot, resolveTraceOffRoots } from "./traceEffects"
+import { normalizeTraceStacks, resolveTraceOffRoots } from "./traceEffects"
 import { normalizeTranscendSettings } from "./transcendSettings"
 import type { TranscendSkillReplacement } from "./transcendSkills"
 
@@ -131,10 +131,8 @@ export function createWorkerSnapshot(charBuild: CharBuild): CharBuildWorkerSnaps
         forgeEffective: weapon.forgeEffective,
     })
 
-    // 关闭的根源随快照带到 worker；旧配置缺字段时按溯级迁移，溯级同步为最高激活根源
-    const traceOffRoots = charBuild.settings
-        ? resolveTraceOffRoots(charBuild.settings.traceOffRoots, charBuild.settings.traceLevel, charBuild.char.id)
-        : undefined
+    // 关闭的根源随快照带到 worker（undefined = 全部激活）
+    const traceOffRoots = charBuild.settings ? resolveTraceOffRoots(charBuild.settings.traceOffRoots, charBuild.char.id) : undefined
 
     const snapshot: CharBuildWorkerSnapshot = {
         char: {
@@ -184,9 +182,7 @@ export function createWorkerSnapshot(charBuild: CharBuild): CharBuildWorkerSnaps
             ? {
                   ...charBuild.settings,
                   charSkillLevel: normalizeCharSkillLevels(charBuild.settings.charSkillLevel),
-                  // 溯级同步为最高激活根源；具体角色上限由 `collectTraceEffects` 在装配时钳制
-                  traceLevel: resolveHighestActiveRoot(traceOffRoots ?? [], charBuild.char.id),
-                  // 关闭的根源随快照带到 worker；旧配置缺字段时按溯级迁移
+                  // 关闭的根源随快照带到 worker
                   traceOffRoots,
                   // 溯源层数 / 覆盖率随快照带到 worker：按主控角色上限归一化，收集期再按 mx 钳制
                   traceStacks: normalizeTraceStacks(charBuild.settings.traceStacks, charBuild.char.id),

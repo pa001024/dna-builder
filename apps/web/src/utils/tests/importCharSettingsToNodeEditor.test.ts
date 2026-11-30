@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest"
-import { createDefaultAssistSideSettings, createDefaultCharSettings } from "@/data/charSettings"
+import { createDefaultAssistSideSettings, createDefaultCharSettings, isEmptyAssistSettings } from "@/data/charSettings"
 import { NodeType } from "@/store/nodeEditorTypes"
-import { createImportedGraphSpec, isEmptyAssistForMigration } from "@/utils/importCharSettingsToNodeEditor"
+import { createImportedGraphSpec } from "@/utils/importCharSettingsToNodeEditor"
 
 describe("导入规格协战关联自动添加", () => {
     it("空 loadout 判定", () => {
-        expect(isEmptyAssistForMigration(createDefaultAssistSideSettings())).toBe(true)
-        expect(isEmptyAssistForMigration({ ...createDefaultAssistSideSettings(), auraMod: 31524 })).toBe(false)
-        expect(isEmptyAssistForMigration({ ...createDefaultAssistSideSettings(), buffs: [["某BUFF", 2] as [string, number]] })).toBe(false)
-        expect(isEmptyAssistForMigration({ ...createDefaultAssistSideSettings(), targetFunction: "1" })).toBe(false)
-        expect(isEmptyAssistForMigration({ ...createDefaultAssistSideSettings(), customVariables: [["a", "1"]] })).toBe(false)
-        expect(isEmptyAssistForMigration({ ...createDefaultAssistSideSettings(), modVariants: [{ 中枢: 0 } as never] })).toBe(false)
+        expect(isEmptyAssistSettings(createDefaultAssistSideSettings())).toBe(true)
+        expect(isEmptyAssistSettings({ ...createDefaultAssistSideSettings(), auraMod: 31524 })).toBe(false)
+        expect(isEmptyAssistSettings({ ...createDefaultAssistSideSettings(), buffs: [["某BUFF", 2] as [string, number]] })).toBe(false)
+        expect(isEmptyAssistSettings({ ...createDefaultAssistSideSettings(), targetFunction: "1" })).toBe(false)
+        expect(isEmptyAssistSettings({ ...createDefaultAssistSideSettings(), customVariables: [["a", "1"]] })).toBe(false)
+        expect(isEmptyAssistSettings({ ...createDefaultAssistSideSettings(), modVariants: [{ 中枢: 0 } as never] })).toBe(false)
     })
 
     it("空协战 + 分享关联 → 自动创建在线构筑节点并连入对应端口", () => {

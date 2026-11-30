@@ -34,6 +34,7 @@ import {
     saveCustomFont,
 } from "@/utils/font-storage"
 import { heartbeatFastStarted, retryAfterHeartbeatReady } from "@/utils/heartbeat"
+import { DEFAULT_NUMBER_FORMAT, NUMBER_FORMAT_STORAGE_KEY } from "@/utils/number-format"
 import { createDefaultScreenBarConfig, parseScreenBarConfig, SCREEN_BAR_STORAGE_KEY, type ScreenBarConfig } from "@/utils/screen-bar"
 import {
     createDefaultSkillCdOverlaySettings,
@@ -111,6 +112,8 @@ export const useSettingStore = defineStore("setting", {
             winMaterial: useLocalStorage("setting_win_material", "Unset"),
             windowTrasnparent: useLocalStorage("setting_window_trasnparent", false),
             lang: useLocalStorage("setting_lang", navigator.language),
+            // 大数字格式风格：auto 跟随语言（沿用历史 W/E、M/B 写法），kmb 为 K/M/B/T，wan 为万/亿/万亿，commas 为千分位
+            numberFormat: useLocalStorage(NUMBER_FORMAT_STORAGE_KEY, DEFAULT_NUMBER_FORMAT),
             // AI大模型设置
             aiBaseUrl: useLocalStorage("ai_base_url", "", { writeDefaults: false }),
             aiApiKey: useLocalStorage("ai_api_key", "", { writeDefaults: false }),

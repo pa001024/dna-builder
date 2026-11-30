@@ -112,11 +112,6 @@ async function layoutImportedNodes(store: NodeEditorStore) {
     }
 }
 
-/** 判断协战 loadout 是否为空：规则收进数据层 `isEmptyAssistSettings`，此处为既有调用保留别名 */
-export function isEmptyAssistForMigration(assist: AssistCharSettings): boolean {
-    return isEmptyAssistSettings(assist)
-}
-
 /**
  * 从 CharSettings 导入数据到节点编辑器。
  * 每一种输入都落到独立节点，并通过带类型的端口直连核心节点；核心只产出构筑，不在核心上求值。
@@ -256,10 +251,10 @@ export function createImportedGraphSpec(charName: string, settings: CharSettings
     // 关联的在线协战构筑：静态 loadout 为空但留了分享关联时，自动创建在线构筑节点并连入对应协战端口；
     // 有静态内容时以静态为准（不断开用户数据），节点挂载后按需拉取配置。
     const assistLinks: { side: "assist1" | "assist2"; buildId: string }[] = []
-    if (typeof settings.team1Build === "string" && settings.team1Build !== "-" && isEmptyAssistForMigration(settings.assist1)) {
+    if (typeof settings.team1Build === "string" && settings.team1Build !== "-" && isEmptyAssistSettings(settings.assist1)) {
         assistLinks.push({ side: "assist1", buildId: settings.team1Build })
     }
-    if (typeof settings.team2Build === "string" && settings.team2Build !== "-" && isEmptyAssistForMigration(settings.assist2)) {
+    if (typeof settings.team2Build === "string" && settings.team2Build !== "-" && isEmptyAssistSettings(settings.assist2)) {
         assistLinks.push({ side: "assist2", buildId: settings.team2Build })
     }
     assistLinks.forEach(({ side, buildId }) => {

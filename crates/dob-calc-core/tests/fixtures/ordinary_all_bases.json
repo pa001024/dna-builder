@@ -23,7 +23,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -59,7 +58,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -90,7 +88,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -266,7 +263,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -315,7 +311,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -346,7 +341,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -522,7 +516,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -558,7 +551,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -589,7 +581,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -765,7 +756,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -814,7 +804,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -845,7 +834,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",

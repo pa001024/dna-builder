@@ -88,8 +88,7 @@ fn trace_buffs_apply_without_payload() {
     off.trace_off_roots = Some(vec![1, 2, 3, 4, 5, 6, 7]);
     let baseline = attrs_of(&tables, "贝蕾妮卡", &off);
 
-    let mut full = bare_settings();
-    full.trace_level = Some(6.0);
+    let full = bare_settings();
     let attrs = attrs_of(&tables, "贝蕾妮卡", &full);
     // 1 溯 技能效益 0.08 × 3 层；2 溯 增伤 0.3
     assert!(

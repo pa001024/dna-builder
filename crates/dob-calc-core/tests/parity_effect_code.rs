@@ -30,16 +30,22 @@ fn full_tables() -> Option<BuildTables> {
 }
 
 /// 读取夹具配置并去掉全部 code BUFF，构造只含静态 BUFF 的请求。
+/// 读取夹具配置并去掉全部 code BUFF，构造只含静态 BUFF 的请求。
+/// U147：`{charName}2溯` 是固定键溯源 buff，持有角色在队时由溯源区自动注入，
+/// 仅删除手动条目不够，必须同时关闭 2 根源才能清空动态 BUFF。
 /// @returns 去 code BUFF 后的构筑请求
 fn request_without_code_buffs() -> BuildRequest {
     let fixture = load_fixture("dobapp_lieseBathfire1");
-    let mut settings = fixture["request"]["settings"].clone();
-    let buffs = settings["buffs"]
-        .as_array_mut()
-        .expect("夹具 buffs 应为数组");
-    let before = buffs.len();
+    let mut settings = fixture["request"]["originalSettings"].clone();
+    if !settings.is_object() {
+        settings = fixture["request"]["settings"].clone();
+    }
+    let object = settings.as_object_mut().expect("settings 对象");
+    object.remove("transcendEffects");
+    object.remove("transcendSide");
+    let buffs = object["buffs"].as_array_mut().expect("夹具 buffs 应为数组");
     buffs.retain(|entry| entry[0].as_str() != Some(CODE_BUFF_NAME));
-    assert_eq!(buffs.len() + 1, before, "夹具应各含一条 {CODE_BUFF_NAME}");
+    object.insert("traceOffRoots".to_string(), serde_json::json!([2]));
     BuildRequest::from_json(&serde_json::json!({
         "charId": fixture["request"]["charId"],
         "settings": settings,
@@ -93,7 +99,7 @@ fn bare_identifier_falls_back_to_base_name_weapon_panel() {
     assert_close(value(0), 1.44, "攻速");
     assert_close(value(1), 1.25, "暴击");
     // `伤害` 为角色链路的求索伤害（不含近战武器攻击/双爆）；`DPS` 宏取 `or(攻速,技能速度)` → 攻速。
-    // 2026-11-28 条件型 BUFF / 装备自动提供重构后按当前 TS 重采。
-    assert_close(value(2), 268899383.03770983, "伤害");
-    assert_close(value(3), 387215111.57430214, "DPS");
+    // 2026-11-30 U147 溯源固定键后按当前 TS 重采（关闭 2 根源后无动态 BUFF）。
+    assert_close(value(2), 246218255.5546976, "伤害");
+    assert_close(value(3), 354554287.9987645, "DPS");
 }

@@ -215,9 +215,6 @@ pub struct BuildContext<'a> {
     restricted_skill_names: std::sync::OnceLock<HashSet<String>>,
     /// 当前上下文是否为协战 peer：团队命名空间统一按不可解析处理（自身角色名除外）。
     pub restricted_namespaces: bool,
-    /// 装配期缺失资源信息（下线 MOD/BUFF，TS 严格口径整份失败用）。
-    /// `BuildContext::new` 在装配后检查：非空即返回 `None`。
-    pub missing_resource: Option<String>,
     /// 求值记忆：状态版本号 + 属性 / 武器面板结果缓存（见 [`EvalMemo`]）。
     pub(crate) memo: EvalMemo,
     /// DOT 频率分解缓存（版本键；同一状态下的多次 `DOT伤害` 查询共享一次计算）。
@@ -424,7 +421,6 @@ impl<'a> BuildContext<'a> {
             peer_skill_index: std::sync::OnceLock::new(),
             restricted_skill_names: std::sync::OnceLock::new(),
             restricted_namespaces: false,
-            missing_resource: None,
             memo: EvalMemo::default(),
             dot_cache: None,
             mod_maps_cache: None,
@@ -526,7 +522,7 @@ impl<'a> BuildContext<'a> {
         context.ranged_weapon.set_forge_effective(ranged_mastered);
         context.sync_inherited_skill_weapon();
 
-        // BUFF：配置里的 BUFF + 自定义 BUFF（下线 BUFF 整份失败，spec §6.4(2)）
+        // BUFF：配置里的 BUFF + 自定义 BUFF（未知手动 BUFF 静默丢弃、旧存档兼容；MOD / 武器 / 怪物仍整份失败）
         // 装备来源：载荷声明 `excludesCarried` 时从完整 settings 派生；旧载荷已含 carried，跳过避免双计。
         // 溯源仅在未带 `transcendEffects` 载荷时派生，载荷路径已由 TS 合成（U145）。
         let derive_carried = settings
@@ -558,9 +554,6 @@ impl<'a> BuildContext<'a> {
             crate::trace_effects::TraceCollect::default()
         };
         context.build_buffs(&carried_buffs, &trace_effects.overrides, &trace_effects.buffs);
-        if context.missing_resource.is_some() {
-            return None;
-        }
         // BUFF 生效标记：MOD 数据先装配，`禁用` 互斥可一次性定下初始状态
         context.refresh_buff_activation();
         // 技能等级属性化（U126b）：BUFF / MOD / 自定义 BUFF 的 `E/Q/P技能等级`
@@ -1084,10 +1077,8 @@ impl<'a> BuildContext<'a> {
     ///
     /// 上游口径：有 `code` **且**没有普通属性的 BUFF 只进 `dynamicBuffs`；
     /// 有 `code` 但同时有普通属性的复合 BUFF 两边都进（普通属性先汇总，code 后施加）。
-    /// TS 严格口径（spec §6.4(2)）：配置点名的 BUFF 查不到即整份失败
-    /// （记入 `missing_resource`，由 [`BuildContext::new`] 转为 `None`）；
-    /// 唯二例外是**玩法潜质**（无对应 BUFF 的 trait，如拾取范围）与
-    /// **无 BUFF 的魔灵**（未实装被动/主动），这两类不产生属性，跳过。
+    /// TS 工厂口径：配置点名的手动 BUFF 查不到时静默丢弃（旧存档引用已删行的兼容）。
+    /// 魔灵潜质 / 魔灵本体按存在性跳过（玩法潜质与未实装被动不产生属性）。
     fn build_buffs(
         &mut self,
         carried: &[crate::models::LeveledBuff],
@@ -1102,6 +1093,16 @@ impl<'a> BuildContext<'a> {
             .as_ref()
             .is_some_and(|payload| !payload.excludes_carried && !payload.excludes_trace);
         let mut buffs: Vec<LeveledBuff> = Vec::new();
+        // 过滤开关与队内角色 id 与条目无关：循环外算一次（autobuild 每个候选都会重建上下文）
+        let filter_manual_buffs = !legacy_payload && !self.settings.bypass_buff_filters;
+        let team_char_ids = [
+            Some(self.char.id),
+            crate::models::normalize_team_char_id(self.settings.team1),
+            crate::models::normalize_team_char_id(self.settings.team2),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>();
         for (name, level, coverage) in &self.settings.buffs {
             let coverage_value = *coverage;
             let level_value = *level;
@@ -1118,17 +1119,19 @@ impl<'a> BuildContext<'a> {
                 custom
             } else {
                 let Some(raw) = self.tables.buffs.get(name).cloned() else {
-                    // TS 严格口径：下线 BUFF 直接报错（spec §6.4(2)）
-                    self.missing_resource = Some(format!("未知 BUFF：{name}"));
-                    return;
-                };
-                // 武器 / 魔之楔自动提供的同名条目、本侧已被溯源接管的旧 `*溯` 条目：不再手动注入（TS 工厂同口径）
-                let auto_provided = raw.obj("条件").value("武器").is_some()
-                    || !raw.obj("条件").nums("魔之楔").is_empty();
-                let own_legacy_trace = self.tables.legacy_trace_buff_names.contains(name)
-                    && raw.id("id") == Some(self.char.id);
-                if !legacy_payload && !self.settings.bypass_buff_filters && (auto_provided || own_legacy_trace) {
+                    // TS 工厂口径：已删行的旧引用静默丢弃（旧存档兼容）
                     continue;
+                };
+                if filter_manual_buffs {
+                    // 武器 / 魔之楔自动提供的同名条目、在队角色已被溯源接管的旧 `*溯` 条目：不再手动注入（TS 工厂同口径）
+                    let auto_provided =
+                        raw.obj("条件").value("武器").is_some() || !raw.obj("条件").nums("魔之楔").is_empty();
+                    let own_legacy_trace = raw.id("id").is_some_and(|owner_id| {
+                        crate::trace_effects::is_team_legacy_trace_buff(self.tables, owner_id, name, &team_char_ids)
+                    });
+                    if auto_provided || own_legacy_trace {
+                        continue;
+                    }
                 }
                 let buff_name = name.clone();
                 // 溯源规则命中同名手动 BUFF：先用覆盖后的记录构造，跳过模板缓存
@@ -2307,7 +2310,6 @@ fn derive_peer_settings(
     peer.target_function = assist.target_function.clone();
     peer.custom_variables = assist.custom_variables.clone();
     peer.dot_settings = assist.dot_settings.clone();
-    peer.trace_level = assist.trace_level;
     peer.trace_off_roots = assist.trace_off_roots.clone();
     peer.trace_stacks = assist.trace_stacks.clone();
     peer.aura_mod = assist.aura_mod;

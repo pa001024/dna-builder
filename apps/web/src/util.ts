@@ -2,6 +2,7 @@ import * as clipboard from "@tauri-apps/plugin-clipboard-manager"
 import i18next from "i18next"
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import type { LeveledSkillField } from "@/data"
+import { formatBigNumberWithStyle, resolveNumberFormatStyle } from "@/utils/number-format"
 import { env } from "./env"
 
 export function useState<T, N extends keyof T>(obj: T, key: N) {
@@ -29,16 +30,10 @@ export function format1000(n: number, di = 0) {
     return `${n.toLocaleString("en-US", { minimumFractionDigits: di, maximumFractionDigits: di })}`
 }
 
-// 返回10K,10M,10B格式的大数字
+// 大数字格式化：风格由设置项 setting.numberFormat 决定（auto 跟随语言，与历史行为一致）。
+// 在组件渲染/计算属性内调用时依赖收集到 store 状态，切换设置会自动刷新。
 export function formatBigNumber(n: number, d = 3) {
-    if (i18next.language.startsWith("zh")) {
-        if (n >= 1e8) return `${+(n / 1e8).toFixed(d)}E`
-        if (n >= 1e5) return `${+(n / 1e4).toFixed(3)}W`
-    } else {
-        if (n >= 1e9) return `${+(n / 1e9).toFixed(d)}B`
-        if (n >= 1e6) return `${+(n / 1e6).toFixed(3)}M`
-    }
-    return `${+n.toFixed(2)}`
+    return formatBigNumberWithStyle(n, resolveNumberFormatStyle(), d)
 }
 
 /**

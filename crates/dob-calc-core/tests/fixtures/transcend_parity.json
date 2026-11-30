@@ -1,8 +1,8 @@
 {
     "meta": {
         "sourceFile": "packages/data/tests/transcend-injection.test.ts",
-        "caseName": "U91e 升华载荷 parity（天赋 + 主控装备 + 协战装备 + 技能等级 + 技能替换）",
-        "tsBaseline": "1.5.6",
+        "caseName": "U91e 升华载荷 parity（天赋 + 主控装备 + 协战装备 + 技能等级 + 技能替换）；U147 生产形态载荷重生成",
+        "tsBaseline": "1.5.7",
         "kind": "transcend"
     },
     "request": {
@@ -20,6 +20,8 @@
             "mainTargetEnabled": true,
             "customVariables": [],
             "charSkillLevel": [10, 10, 10],
+            "traceOffRoots": [],
+            "traceStacks": [],
             "extraMastery": "",
             "meleeWeapon": 10302,
             "meleeWeaponLevel": 80,
@@ -53,6 +55,7 @@
             "assist1": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
                 "baseName": "提挈浮沉",
                 "extraMastery": "",
                 "weaponLevel": 80,
@@ -82,6 +85,7 @@
             "assist2": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
                 "baseName": "抽茧成梦",
                 "extraMastery": "",
                 "weaponLevel": 80,
@@ -126,7 +130,7 @@
                         "masterworkLevel": 0,
                         "ancient": false,
                         "finalMasterwork": false,
-                        "slotId": 1,
+                        "slotId": 3,
                         "affixId": 1038
                     },
                     {
@@ -152,7 +156,7 @@
                         "masterworkLevel": 0,
                         "ancient": true,
                         "finalMasterwork": true,
-                        "slotId": 10,
+                        "slotId": 11,
                         "affixId": 1512
                     }
                 ],
@@ -210,7 +214,8 @@
                                 "source": {
                                     "kind": "gear",
                                     "id": 101,
-                                    "slotId": 3
+                                    "slotId": 3,
+                                    "affixSourceClass": "other"
                                 },
                                 "名称": "升华装备·手套·攻击",
                                 "描述": "",
@@ -222,24 +227,50 @@
                         },
                         {
                             "data": {
-                                "名称": "升华·高温清扫",
-                                "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
-                                "id": 310201,
+                                "id": 1038,
                                 "source": {
                                     "kind": "gear",
-                                    "id": 310201,
-                                    "slotId": 1
+                                    "id": 1038,
+                                    "slotId": 3,
+                                    "affixSourceClass": "other"
+                                },
+                                "名称": "升华装备·手套·E技能等级",
+                                "描述": "战技技能等级",
+                                "attr": {
+                                    "E技能等级": 1
                                 }
                             },
                             "level": 1
                         },
                         {
                             "data": {
-                                "名称": "技能等级加成",
-                                "描述": "",
+                                "id": 310201,
+                                "source": {
+                                    "kind": "gear",
+                                    "id": 310201,
+                                    "slotId": 1,
+                                    "affixSourceClass": "other"
+                                },
+                                "名称": "升华装备·头盔·Q技能等级",
+                                "描述": "<H>希尔妲</>终结技等级+10，[高温清扫]不再命令[清扫机]在自身周围持续旋转并发射[高温祛污焰束]，转而使[清扫机]自动射击间隔变为0.2，伤害倍率为903.6%。",
                                 "attr": {
-                                    "E技能等级": 1,
                                     "Q技能等级": 10
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "名称": "升华·高温清扫",
+                                "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
+                                "条件勾选": "0.2 秒自动射击（替换后技能）",
+                                "id": 310201,
+                                "source": {
+                                    "kind": "gear",
+                                    "id": 310201,
+                                    "slotId": 1,
+                                    "affixSourceClass": "other",
+                                    "effectIndex": 0
                                 }
                             },
                             "level": 1
@@ -258,6 +289,8 @@
                         }
                     }
                 },
+                "excludesCarried": true,
+                "excludesTrace": true,
                 "assist1": {
                     "buffs": [
                         {
@@ -266,7 +299,8 @@
                                 "source": {
                                     "kind": "gear",
                                     "id": 1506,
-                                    "slotId": 9
+                                    "slotId": 9,
+                                    "affixSourceClass": "other"
                                 },
                                 "名称": "升华装备·护符·技能威力",
                                 "描述": "",
@@ -278,8 +312,15 @@
                         },
                         {
                             "data": {
-                                "名称": "技能等级加成",
-                                "描述": "",
+                                "id": 1512,
+                                "source": {
+                                    "kind": "gear",
+                                    "id": 1512,
+                                    "slotId": 11,
+                                    "affixSourceClass": "other"
+                                },
+                                "名称": "升华装备·典籍·P技能等级",
+                                "描述": "被动技能等级",
                                 "attr": {
                                     "P技能等级": 8
                                 }
@@ -297,7 +338,8 @@
                                 "source": {
                                     "kind": "gear",
                                     "id": 1506,
-                                    "slotId": 13
+                                    "slotId": 13,
+                                    "affixSourceClass": "other"
                                 },
                                 "名称": "升华装备·护符·技能威力",
                                 "描述": "",
@@ -315,7 +357,7 @@
         }
     },
     "expected": {
-        "calculate": 12214.215936,
+        "calculate": 40834.84161518977,
         "attributes": {
             "攻击": 1937.58,
             "生命": 4520,
@@ -328,7 +370,7 @@
             "技能范围": 1,
             "昂扬": 0,
             "背水": 0,
-            "增伤": 0,
+            "增伤": 0.8999999999999999,
             "元素增伤": 0,
             "火属性增伤": 0,
             "水属性增伤": 0,
@@ -350,10 +392,10 @@
             "技能追伤": 0,
             "独立增伤": 0,
             "技能独立增伤": 0,
-            "属性穿透": 0,
+            "属性穿透": 0.6,
             "赛季增伤": 0,
             "无视防御": 0,
-            "技能无视防御": 0,
+            "技能无视防御": 0.3,
             "技能速度": 1,
             "失衡易伤": 0,
             "歧视": 0,
@@ -384,9 +426,9 @@
             "魔灵CD": 0,
             "魔灵CD缩减": 0,
             "神智回复": 3,
-            "E技能等级": 1,
-            "Q技能等级": 10,
-            "P技能等级": 0
+            "E技能等级": 3,
+            "Q技能等级": 12,
+            "P技能等级": 2
         }
     },
     "skillLevel": {
@@ -405,6 +447,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [1, 2, 3, 4, 5, 6, 7],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -438,6 +482,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -467,6 +512,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -511,7 +557,7 @@
                             "masterworkLevel": 0,
                             "ancient": false,
                             "finalMasterwork": false,
-                            "slotId": 1,
+                            "slotId": 3,
                             "affixId": 1038
                         }
                     ],
@@ -529,7 +575,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -587,7 +633,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 101,
-                                        "slotId": 3
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·手套·攻击",
                                     "描述": "",
@@ -599,8 +646,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1038,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1038,
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·手套·E技能等级",
+                                    "描述": "战技技能等级",
                                     "attr": {
                                         "E技能等级": 1
                                     }
@@ -610,6 +664,8 @@
                         ],
                         "skillReplacements": {}
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -618,7 +674,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -630,8 +687,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -649,7 +713,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -667,7 +732,7 @@
             }
         },
         "expected": {
-            "calculate": 12666.366,
+            "calculate": 13929.763120204603,
             "attributes": {
                 "攻击": 1937.58,
                 "生命": 4520,
@@ -705,7 +770,7 @@
                 "属性穿透": 0,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -758,6 +823,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [1, 2, 3, 4, 5, 6, 7],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -791,6 +858,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -820,6 +888,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -874,7 +943,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -932,7 +1001,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 101,
-                                        "slotId": 3
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·手套·攻击",
                                     "描述": "",
@@ -945,6 +1015,8 @@
                         ],
                         "skillReplacements": {}
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -953,7 +1025,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -965,8 +1038,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -984,7 +1064,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -1002,7 +1083,7 @@
             }
         },
         "expected": {
-            "calculate": 11787.696,
+            "calculate": 12963.450843989769,
             "attributes": {
                 "攻击": 1937.58,
                 "生命": 4520,
@@ -1040,7 +1121,7 @@
                 "属性穿透": 0,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -1079,28 +1160,30 @@
     },
     "assist1": {
         "request": {
-            "charId": 2401,
+            "charId": 3102,
             "settings": {
                 "charLevel": 80,
-                "baseName": "提挈浮沉",
+                "baseName": "高温清扫",
                 "hpPercent": 1,
                 "resonanceGain": 3,
                 "enemyId": 130,
                 "enemyLevel": 80,
                 "enemyResistance": 0,
                 "isRouge": false,
-                "targetFunction": "",
+                "targetFunction": "伤害",
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
                 "meleeWeaponRefine": 5,
-                "rangedWeapon": 0,
+                "rangedWeapon": 20601,
                 "rangedWeaponLevel": 80,
                 "rangedWeaponRefine": 5,
-                "auraMod": 0,
+                "auraMod": 31524,
                 "imbalance": false,
                 "charMods": [null, null, null, null, null, null, null, null],
                 "meleeMods": [null, null, null, null, null, null, null, null],
@@ -1111,21 +1194,22 @@
                 "buffs": [],
                 "customBuff": [],
                 "petId": 0,
-                "petLevel": 0,
+                "petLevel": 3,
                 "petCoverage": 1,
                 "petAutoCoverage": true,
-                "traits": [],
-                "team1": "-",
-                "team1Weapon": "-",
+                "traits": [null, null, null, null],
+                "team1": 2401,
+                "team1Weapon": 10302,
                 "team1Build": "-",
                 "team1BuildVariant": "A",
-                "team2": "-",
-                "team2Weapon": "-",
+                "team2": 5301,
+                "team2Weapon": 10302,
                 "team2Build": "-",
                 "team2BuildVariant": "A",
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -1155,6 +1239,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -1199,7 +1284,7 @@
                             "masterworkLevel": 0,
                             "ancient": false,
                             "finalMasterwork": false,
-                            "slotId": 1,
+                            "slotId": 3,
                             "affixId": 1038
                         },
                         {
@@ -1225,7 +1310,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -1283,7 +1368,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 101,
-                                        "slotId": 3
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·手套·攻击",
                                     "描述": "",
@@ -1295,24 +1381,50 @@
                             },
                             {
                                 "data": {
-                                    "名称": "升华·高温清扫",
-                                    "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
-                                    "id": 310201,
+                                    "id": 1038,
                                     "source": {
                                         "kind": "gear",
-                                        "id": 310201,
-                                        "slotId": 1
+                                        "id": 1038,
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·手套·E技能等级",
+                                    "描述": "战技技能等级",
+                                    "attr": {
+                                        "E技能等级": 1
                                     }
                                 },
                                 "level": 1
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 310201,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 310201,
+                                        "slotId": 1,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·头盔·Q技能等级",
+                                    "描述": "<H>希尔妲</>终结技等级+10，[高温清扫]不再命令[清扫机]在自身周围持续旋转并发射[高温祛污焰束]，转而使[清扫机]自动射击间隔变为0.2，伤害倍率为903.6%。",
                                     "attr": {
-                                        "E技能等级": 1,
                                         "Q技能等级": 10
+                                    }
+                                },
+                                "level": 1
+                            },
+                            {
+                                "data": {
+                                    "名称": "升华·高温清扫",
+                                    "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
+                                    "条件勾选": "0.2 秒自动射击（替换后技能）",
+                                    "id": 310201,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 310201,
+                                        "slotId": 1,
+                                        "affixSourceClass": "other",
+                                        "effectIndex": 0
                                     }
                                 },
                                 "level": 1
@@ -1331,6 +1443,8 @@
                             }
                         }
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -1339,7 +1453,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -1351,8 +1466,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -1370,7 +1492,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -1388,7 +1511,7 @@
             }
         },
         "expected": {
-            "calculate": 8246.170326976744,
+            "calculate": 10401.107869565218,
             "attributes": {
                 "攻击": 1154.8,
                 "生命": 5272,
@@ -1426,7 +1549,7 @@
                 "属性穿透": 0,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -1457,36 +1580,38 @@
                 "魔灵CD": 0,
                 "魔灵CD缩减": 0,
                 "神智回复": 2,
-                "E技能等级": 0,
-                "Q技能等级": 0,
-                "P技能等级": 8
+                "E技能等级": 2,
+                "Q技能等级": 2,
+                "P技能等级": 10
             }
         }
     },
     "assist2": {
         "request": {
-            "charId": 5301,
+            "charId": 3102,
             "settings": {
                 "charLevel": 80,
-                "baseName": "抽茧成梦",
+                "baseName": "高温清扫",
                 "hpPercent": 1,
                 "resonanceGain": 3,
                 "enemyId": 130,
                 "enemyLevel": 80,
                 "enemyResistance": 0,
                 "isRouge": false,
-                "targetFunction": "",
+                "targetFunction": "伤害",
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
                 "meleeWeaponRefine": 5,
-                "rangedWeapon": 0,
+                "rangedWeapon": 20601,
                 "rangedWeaponLevel": 80,
                 "rangedWeaponRefine": 5,
-                "auraMod": 0,
+                "auraMod": 31524,
                 "imbalance": false,
                 "charMods": [null, null, null, null, null, null, null, null],
                 "meleeMods": [null, null, null, null, null, null, null, null],
@@ -1497,21 +1622,22 @@
                 "buffs": [],
                 "customBuff": [],
                 "petId": 0,
-                "petLevel": 0,
+                "petLevel": 3,
                 "petCoverage": 1,
                 "petAutoCoverage": true,
-                "traits": [],
-                "team1": "-",
-                "team1Weapon": "-",
+                "traits": [null, null, null, null],
+                "team1": 2401,
+                "team1Weapon": 10302,
                 "team1Build": "-",
                 "team1BuildVariant": "A",
-                "team2": "-",
-                "team2Weapon": "-",
+                "team2": 5301,
+                "team2Weapon": 10302,
                 "team2Build": "-",
                 "team2BuildVariant": "A",
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -1541,6 +1667,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -1585,7 +1712,7 @@
                             "masterworkLevel": 0,
                             "ancient": false,
                             "finalMasterwork": false,
-                            "slotId": 1,
+                            "slotId": 3,
                             "affixId": 1038
                         },
                         {
@@ -1611,7 +1738,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -1669,7 +1796,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 101,
-                                        "slotId": 3
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·手套·攻击",
                                     "描述": "",
@@ -1681,24 +1809,50 @@
                             },
                             {
                                 "data": {
-                                    "名称": "升华·高温清扫",
-                                    "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
-                                    "id": 310201,
+                                    "id": 1038,
                                     "source": {
                                         "kind": "gear",
-                                        "id": 310201,
-                                        "slotId": 1
+                                        "id": 1038,
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·手套·E技能等级",
+                                    "描述": "战技技能等级",
+                                    "attr": {
+                                        "E技能等级": 1
                                     }
                                 },
                                 "level": 1
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 310201,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 310201,
+                                        "slotId": 1,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·头盔·Q技能等级",
+                                    "描述": "<H>希尔妲</>终结技等级+10，[高温清扫]不再命令[清扫机]在自身周围持续旋转并发射[高温祛污焰束]，转而使[清扫机]自动射击间隔变为0.2，伤害倍率为903.6%。",
                                     "attr": {
-                                        "E技能等级": 1,
                                         "Q技能等级": 10
+                                    }
+                                },
+                                "level": 1
+                            },
+                            {
+                                "data": {
+                                    "名称": "升华·高温清扫",
+                                    "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
+                                    "条件勾选": "0.2 秒自动射击（替换后技能）",
+                                    "id": 310201,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 310201,
+                                        "slotId": 1,
+                                        "affixSourceClass": "other",
+                                        "effectIndex": 0
                                     }
                                 },
                                 "level": 1
@@ -1717,6 +1871,8 @@
                             }
                         }
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -1725,7 +1881,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -1737,8 +1894,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -1756,7 +1920,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -1774,7 +1939,7 @@
             }
         },
         "expected": {
-            "calculate": 3070.334943627907,
+            "calculate": 3876.4499126547316,
             "attributes": {
                 "攻击": 1405.84,
                 "生命": 3516,
@@ -1812,7 +1977,7 @@
                 "属性穿透": 0,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -1843,9 +2008,9 @@
                 "魔灵CD": 0,
                 "魔灵CD缩减": 0,
                 "神智回复": 2,
-                "E技能等级": 0,
-                "Q技能等级": 0,
-                "P技能等级": 0
+                "E技能等级": 2,
+                "Q技能等级": 2,
+                "P技能等级": 2
             }
         }
     },
@@ -1865,6 +2030,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -1898,6 +2065,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -1927,6 +2095,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -1971,7 +2140,7 @@
                             "masterworkLevel": 0,
                             "ancient": false,
                             "finalMasterwork": false,
-                            "slotId": 1,
+                            "slotId": 3,
                             "affixId": 1038
                         },
                         {
@@ -1997,7 +2166,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -2033,7 +2202,7 @@
             }
         },
         "expected": {
-            "calculate": 113859.00055813954,
+            "calculate": 125215.78066496164,
             "attributes": {
                 "攻击": 1525.1,
                 "生命": 4520,
@@ -2071,7 +2240,7 @@
                 "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -2124,6 +2293,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -2157,6 +2328,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -2186,6 +2358,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -2230,7 +2403,7 @@
                             "masterworkLevel": 0,
                             "ancient": false,
                             "finalMasterwork": false,
-                            "slotId": 1,
+                            "slotId": 3,
                             "affixId": 1038
                         },
                         {
@@ -2256,7 +2429,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -2314,7 +2487,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 101,
-                                        "slotId": 3
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·手套·攻击",
                                     "描述": "",
@@ -2326,24 +2500,50 @@
                             },
                             {
                                 "data": {
-                                    "名称": "升华·高温清扫",
-                                    "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
-                                    "id": 310201,
+                                    "id": 1038,
                                     "source": {
                                         "kind": "gear",
-                                        "id": 310201,
-                                        "slotId": 1
+                                        "id": 1038,
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·手套·E技能等级",
+                                    "描述": "战技技能等级",
+                                    "attr": {
+                                        "E技能等级": 1
                                     }
                                 },
                                 "level": 1
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 310201,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 310201,
+                                        "slotId": 1,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·头盔·Q技能等级",
+                                    "描述": "<H>希尔妲</>终结技等级+10，[高温清扫]不再命令[清扫机]在自身周围持续旋转并发射[高温祛污焰束]，转而使[清扫机]自动射击间隔变为0.2，伤害倍率为903.6%。",
                                     "attr": {
-                                        "E技能等级": 1,
                                         "Q技能等级": 10
+                                    }
+                                },
+                                "level": 1
+                            },
+                            {
+                                "data": {
+                                    "名称": "升华·高温清扫",
+                                    "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
+                                    "条件勾选": "0.2 秒自动射击（替换后技能）",
+                                    "id": 310201,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 310201,
+                                        "slotId": 1,
+                                        "affixSourceClass": "other",
+                                        "effectIndex": 0
                                     }
                                 },
                                 "level": 1
@@ -2362,6 +2562,8 @@
                             }
                         }
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -2370,7 +2572,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -2382,8 +2585,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -2401,7 +2611,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -2419,7 +2630,7 @@
             }
         },
         "buffName": "升华天赋·攻击",
-        "base": 12214.215936,
+        "base": 40834.84161518977,
         "expectedIncome": 0.05537853162736717
     },
     "rangedSkill": {
@@ -2438,6 +2649,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -2471,6 +2684,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -2500,6 +2714,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -2554,7 +2769,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -2610,14 +2825,18 @@
                                 "data": {
                                     "名称": "升华·切割齿轮",
                                     "描述": "[切割齿轮]子弹攻击倍率提升 120%，多重射击转为延长主弹片持续时间。",
+                                    "技能": "子弹伤害",
+                                    "tag": ["Shotgun20406"],
                                     "attr": {
-                                        "武器伤害": 1.2
+                                        "技能倍率乘数": 1.2
                                     },
                                     "id": 2040601,
                                     "source": {
                                         "kind": "gear",
                                         "id": 2040601,
-                                        "slotId": 6
+                                        "slotId": 6,
+                                        "affixSourceClass": "other",
+                                        "effectIndex": 0
                                     }
                                 },
                                 "level": 1
@@ -2631,6 +2850,8 @@
                             }
                         }
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -2639,7 +2860,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -2651,8 +2873,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -2670,7 +2899,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -2688,7 +2918,7 @@
             }
         },
         "expected": {
-            "calculate": 456.860665011628,
+            "calculate": 655.3587470511628,
             "attributes": {
                 "攻击": 1626.77,
                 "生命": 4520,
@@ -2701,7 +2931,7 @@
                 "技能范围": 1,
                 "昂扬": 0,
                 "背水": 0,
-                "增伤": 0,
+                "增伤": 0.8999999999999999,
                 "元素增伤": 0,
                 "火属性增伤": 0,
                 "水属性增伤": 0,
@@ -2718,15 +2948,15 @@
                 "全属性弱点": 0,
                 "物理增伤": 0,
                 "属性攻击": 0,
-                "武器伤害": 1.2,
+                "武器伤害": 0,
                 "技能伤害": 0,
                 "技能追伤": 0,
                 "独立增伤": 0,
                 "技能独立增伤": 0,
-                "属性穿透": 0,
+                "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -2757,9 +2987,9 @@
                 "魔灵CD": 0,
                 "魔灵CD缩减": 0,
                 "神智回复": 3,
-                "E技能等级": 0,
-                "Q技能等级": 0,
-                "P技能等级": 0
+                "E技能等级": 2,
+                "Q技能等级": 2,
+                "P技能等级": 2
             }
         }
     },
@@ -2779,6 +3009,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -2812,6 +3044,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -2841,6 +3074,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -2885,7 +3119,7 @@
                             "masterworkLevel": 0,
                             "ancient": false,
                             "finalMasterwork": false,
-                            "slotId": 1,
+                            "slotId": 3,
                             "affixId": 1038
                         },
                         {
@@ -2911,7 +3145,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -2969,7 +3203,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 101,
-                                        "slotId": 3
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·手套·攻击",
                                     "描述": "",
@@ -2981,24 +3216,50 @@
                             },
                             {
                                 "data": {
-                                    "名称": "升华·高温清扫",
-                                    "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
-                                    "id": 310201,
+                                    "id": 1038,
                                     "source": {
                                         "kind": "gear",
-                                        "id": 310201,
-                                        "slotId": 1
+                                        "id": 1038,
+                                        "slotId": 3,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·手套·E技能等级",
+                                    "描述": "战技技能等级",
+                                    "attr": {
+                                        "E技能等级": 1
                                     }
                                 },
                                 "level": 1
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 310201,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 310201,
+                                        "slotId": 1,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·头盔·Q技能等级",
+                                    "描述": "<H>希尔妲</>终结技等级+10，[高温清扫]不再命令[清扫机]在自身周围持续旋转并发射[高温祛污焰束]，转而使[清扫机]自动射击间隔变为0.2，伤害倍率为903.6%。",
                                     "attr": {
-                                        "E技能等级": 1,
                                         "Q技能等级": 10
+                                    }
+                                },
+                                "level": 1
+                            },
+                            {
+                                "data": {
+                                    "名称": "升华·高温清扫",
+                                    "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
+                                    "条件勾选": "0.2 秒自动射击（替换后技能）",
+                                    "id": 310201,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 310201,
+                                        "slotId": 1,
+                                        "affixSourceClass": "other",
+                                        "effectIndex": 0
                                     }
                                 },
                                 "level": 1
@@ -3017,6 +3278,8 @@
                             }
                         }
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -3025,7 +3288,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -3037,8 +3301,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -3056,7 +3327,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -3087,7 +3359,7 @@
                 "技能范围": 1,
                 "昂扬": 0,
                 "背水": 0,
-                "增伤": 0,
+                "增伤": 0.8999999999999999,
                 "元素增伤": 0,
                 "火属性增伤": 0,
                 "水属性增伤": 0,
@@ -3109,10 +3381,10 @@
                 "技能追伤": 0,
                 "独立增伤": 0,
                 "技能独立增伤": 0,
-                "属性穿透": 0,
+                "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -3143,11 +3415,12 @@
                 "魔灵CD": 0,
                 "魔灵CD缩减": 0,
                 "神智回复": 3,
-                "E技能等级": 1,
-                "Q技能等级": 10,
-                "P技能等级": 0
+                "E技能等级": 3,
+                "Q技能等级": 12,
+                "P技能等级": 2
             }
-        }
+        },
+        "peerLevelExpr": 24
     },
     "weakness": {
         "request": {
@@ -3165,6 +3438,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -3198,6 +3473,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -3227,6 +3503,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -3281,7 +3558,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -3337,7 +3614,10 @@
                                 "data": {
                                     "名称": "升华·火属性弱点",
                                     "描述": "技能伤害命中时概率为目标附加火属性弱点（与敌人抗性同区加算），按高频技能满覆盖的上界计入。",
-                                    "限定": "火",
+                                    "条件勾选": "目标已挂火属性弱点（8 秒）",
+                                    "条件": {
+                                        "属性": "火"
+                                    },
                                     "attr": {
                                         "火属性弱点": 0.54
                                     },
@@ -3345,7 +3625,9 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 2008,
-                                        "slotId": 8
+                                        "slotId": 8,
+                                        "affixSourceClass": "other",
+                                        "effectIndex": 0
                                     }
                                 },
                                 "level": 1
@@ -3353,6 +3635,8 @@
                         ],
                         "skillReplacements": {}
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -3361,7 +3645,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -3373,8 +3658,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -3392,7 +3684,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -3410,7 +3703,7 @@
             }
         },
         "expected": {
-            "calculate": 10292.687285581396,
+            "calculate": 39540.78586238363,
             "attributes": {
                 "攻击": 1626.77,
                 "生命": 4520,
@@ -3423,7 +3716,7 @@
                 "技能范围": 1,
                 "昂扬": 0,
                 "背水": 0,
-                "增伤": 0,
+                "增伤": 0.8999999999999999,
                 "元素增伤": 0,
                 "火属性增伤": 0,
                 "水属性增伤": 0,
@@ -3445,10 +3738,10 @@
                 "技能追伤": 0,
                 "独立增伤": 0,
                 "技能独立增伤": 0,
-                "属性穿透": 0,
+                "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -3479,9 +3772,9 @@
                 "魔灵CD": 0,
                 "魔灵CD缩减": 0,
                 "神智回复": 3,
-                "E技能等级": 0,
-                "Q技能等级": 0,
-                "P技能等级": 0
+                "E技能等级": 2,
+                "Q技能等级": 2,
+                "P技能等级": 2
             }
         }
     },
@@ -3501,6 +3794,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -3534,6 +3829,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -3563,6 +3859,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -3608,7 +3905,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -3663,6 +3960,8 @@
                         ],
                         "skillReplacements": {}
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -3671,7 +3970,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -3683,8 +3983,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -3702,7 +4009,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -3720,7 +4028,7 @@
             }
         },
         "expected": {
-            "calculate": 4948.40734883721,
+            "calculate": 19009.993203069054,
             "attributes": {
                 "攻击": 1626.77,
                 "生命": 4520,
@@ -3733,7 +4041,7 @@
                 "技能范围": 1,
                 "昂扬": 0,
                 "背水": 0,
-                "增伤": 0,
+                "增伤": 0.8999999999999999,
                 "元素增伤": 0,
                 "火属性增伤": 0,
                 "水属性增伤": 0,
@@ -3755,10 +4063,10 @@
                 "技能追伤": 0,
                 "独立增伤": 0,
                 "技能独立增伤": 0,
-                "属性穿透": 0,
+                "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -3789,9 +4097,9 @@
                 "魔灵CD": 0,
                 "魔灵CD缩减": 0,
                 "神智回复": 3,
-                "E技能等级": 0,
-                "Q技能等级": 0,
-                "P技能等级": 0
+                "E技能等级": 2,
+                "Q技能等级": 2,
+                "P技能等级": 2
             }
         }
     },
@@ -3811,6 +4119,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -3844,6 +4154,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -3873,6 +4184,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -3927,7 +4239,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -3983,7 +4295,10 @@
                                 "data": {
                                     "名称": "升华·火属性弱点",
                                     "描述": "技能伤害命中时概率为目标附加火属性弱点（与敌人抗性同区加算），按高频技能满覆盖的上界计入。",
-                                    "限定": "火",
+                                    "条件勾选": "目标已挂火属性弱点（8 秒）",
+                                    "条件": {
+                                        "属性": "火"
+                                    },
                                     "attr": {
                                         "火属性弱点": 0.54
                                     },
@@ -3991,7 +4306,9 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 2008,
-                                        "slotId": 8
+                                        "slotId": 8,
+                                        "affixSourceClass": "other",
+                                        "effectIndex": 0
                                     }
                                 },
                                 "level": 1
@@ -3999,6 +4316,8 @@
                         ],
                         "skillReplacements": {}
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -4007,7 +4326,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -4019,8 +4339,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -4038,7 +4365,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -4056,7 +4384,7 @@
             }
         },
         "expected": {
-            "calculate": 54828.353425116286,
+            "calculate": 210630.7246900051,
             "attributes": {
                 "攻击": 1626.77,
                 "生命": 4520,
@@ -4069,7 +4397,7 @@
                 "技能范围": 1,
                 "昂扬": 0,
                 "背水": 0,
-                "增伤": 0,
+                "增伤": 0.8999999999999999,
                 "元素增伤": 0,
                 "火属性增伤": 0,
                 "水属性增伤": 0,
@@ -4091,10 +4419,10 @@
                 "技能追伤": 0,
                 "独立增伤": 0,
                 "技能独立增伤": 0,
-                "属性穿透": 0,
+                "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -4125,9 +4453,9 @@
                 "魔灵CD": 0,
                 "魔灵CD缩减": 0,
                 "神智回复": 3,
-                "E技能等级": 0,
-                "Q技能等级": 0,
-                "P技能等级": 0
+                "E技能等级": 2,
+                "Q技能等级": 2,
+                "P技能等级": 2
             }
         }
     },
@@ -4147,6 +4475,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -4180,6 +4510,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -4209,6 +4540,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -4254,7 +4586,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -4309,6 +4641,8 @@
                         ],
                         "skillReplacements": {}
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -4317,7 +4651,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -4329,8 +4664,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -4348,7 +4690,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -4366,7 +4709,7 @@
             }
         },
         "expected": {
-            "calculate": 49484.073488372094,
+            "calculate": 190099.93203069054,
             "attributes": {
                 "攻击": 1626.77,
                 "生命": 4520,
@@ -4379,7 +4722,7 @@
                 "技能范围": 1,
                 "昂扬": 0,
                 "背水": 0,
-                "增伤": 0,
+                "增伤": 0.8999999999999999,
                 "元素增伤": 0,
                 "火属性增伤": 0,
                 "水属性增伤": 0,
@@ -4401,10 +4744,10 @@
                 "技能追伤": 0,
                 "独立增伤": 0,
                 "技能独立增伤": 0,
-                "属性穿透": 0,
+                "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -4435,9 +4778,9 @@
                 "魔灵CD": 0,
                 "魔灵CD缩减": 0,
                 "神智回复": 3,
-                "E技能等级": 0,
-                "Q技能等级": 0,
-                "P技能等级": 0
+                "E技能等级": 2,
+                "Q技能等级": 2,
+                "P技能等级": 2
             }
         }
     },
@@ -4457,6 +4800,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -4490,6 +4835,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -4519,6 +4865,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -4573,7 +4920,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -4629,7 +4976,10 @@
                                 "data": {
                                     "名称": "升华·火属性弱点",
                                     "描述": "技能伤害命中时概率为目标附加火属性弱点（与敌人抗性同区加算），按高频技能满覆盖的上界计入。",
-                                    "限定": "火",
+                                    "条件勾选": "目标已挂火属性弱点（8 秒）",
+                                    "条件": {
+                                        "属性": "火"
+                                    },
                                     "attr": {
                                         "火属性弱点": 0.54
                                     },
@@ -4637,7 +4987,9 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 2008,
-                                        "slotId": 8
+                                        "slotId": 8,
+                                        "affixSourceClass": "other",
+                                        "effectIndex": 0
                                     }
                                 },
                                 "level": 1
@@ -4645,6 +4997,8 @@
                         ],
                         "skillReplacements": {}
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -4653,7 +5007,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -4665,8 +5020,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -4684,7 +5046,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -4702,7 +5065,7 @@
             }
         },
         "expected": {
-            "calculate": 9248.728320000002,
+            "calculate": 28116.134092800006,
             "attributes": {
                 "攻击": 1626.77,
                 "生命": 4520,
@@ -4715,7 +5078,7 @@
                 "技能范围": 1,
                 "昂扬": 0,
                 "背水": 0,
-                "增伤": 0,
+                "增伤": 0.8999999999999999,
                 "元素增伤": 0,
                 "火属性增伤": 0,
                 "水属性增伤": 0,
@@ -4737,10 +5100,10 @@
                 "技能追伤": 0,
                 "独立增伤": 0,
                 "技能独立增伤": 0,
-                "属性穿透": 0,
+                "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -4771,9 +5134,9 @@
                 "魔灵CD": 0,
                 "魔灵CD缩减": 0,
                 "神智回复": 3,
-                "E技能等级": 0,
-                "Q技能等级": 0,
-                "P技能等级": 0
+                "E技能等级": 2,
+                "Q技能等级": 2,
+                "P技能等级": 2
             }
         }
     },
@@ -4793,6 +5156,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -4826,6 +5191,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -4855,6 +5221,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -4900,7 +5267,7 @@
                             "masterworkLevel": 0,
                             "ancient": true,
                             "finalMasterwork": true,
-                            "slotId": 10,
+                            "slotId": 11,
                             "affixId": 1512
                         }
                     ],
@@ -4955,6 +5322,8 @@
                         ],
                         "skillReplacements": {}
                     },
+                    "excludesCarried": true,
+                    "excludesTrace": true,
                     "assist1": {
                         "buffs": [
                             {
@@ -4963,7 +5332,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 9
+                                        "slotId": 9,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -4975,8 +5345,15 @@
                             },
                             {
                                 "data": {
-                                    "名称": "技能等级加成",
-                                    "描述": "",
+                                    "id": 1512,
+                                    "source": {
+                                        "kind": "gear",
+                                        "id": 1512,
+                                        "slotId": 11,
+                                        "affixSourceClass": "other"
+                                    },
+                                    "名称": "升华装备·典籍·P技能等级",
+                                    "描述": "被动技能等级",
                                     "attr": {
                                         "P技能等级": 8
                                     }
@@ -4994,7 +5371,8 @@
                                     "source": {
                                         "kind": "gear",
                                         "id": 1506,
-                                        "slotId": 13
+                                        "slotId": 13,
+                                        "affixSourceClass": "other"
                                     },
                                     "名称": "升华装备·护符·技能威力",
                                     "描述": "",
@@ -5012,7 +5390,7 @@
             }
         },
         "expected": {
-            "calculate": 4446.504000000001,
+            "calculate": 13517.372160000003,
             "attributes": {
                 "攻击": 1626.77,
                 "生命": 4520,
@@ -5025,7 +5403,7 @@
                 "技能范围": 1,
                 "昂扬": 0,
                 "背水": 0,
-                "增伤": 0,
+                "增伤": 0.8999999999999999,
                 "元素增伤": 0,
                 "火属性增伤": 0,
                 "水属性增伤": 0,
@@ -5047,10 +5425,10 @@
                 "技能追伤": 0,
                 "独立增伤": 0,
                 "技能独立增伤": 0,
-                "属性穿透": 0,
+                "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -5081,9 +5459,9 @@
                 "魔灵CD": 0,
                 "魔灵CD缩减": 0,
                 "神智回复": 3,
-                "E技能等级": 0,
-                "Q技能等级": 0,
-                "P技能等级": 0
+                "E技能等级": 2,
+                "Q技能等级": 2,
+                "P技能等级": 2
             }
         }
     },
@@ -5103,6 +5481,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -5136,6 +5516,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -5165,6 +5546,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -5265,7 +5647,7 @@
                 "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -5318,6 +5700,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -5351,6 +5735,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -5380,6 +5765,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -5480,7 +5866,7 @@
                 "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -5533,6 +5919,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -5566,6 +5954,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -5595,6 +5984,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -5695,7 +6085,7 @@
                 "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -5748,6 +6138,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -5781,6 +6173,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -5810,6 +6203,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -5910,7 +6304,7 @@
                 "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -5963,6 +6357,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -5996,6 +6392,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -6025,6 +6422,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -6087,7 +6485,7 @@
             }
         },
         "expected": {
-            "calculate": 56929.50027906977,
+            "calculate": 62607.89033248082,
             "attributes": {
                 "攻击": 1525.1,
                 "生命": 4520,
@@ -6125,7 +6523,7 @@
                 "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -6178,6 +6576,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -6211,6 +6611,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -6240,6 +6641,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -6302,7 +6704,7 @@
             }
         },
         "expected": {
-            "calculate": 56929.50027906977,
+            "calculate": 62607.89033248082,
             "attributes": {
                 "攻击": 1525.1,
                 "生命": 4520,
@@ -6340,7 +6742,7 @@
                 "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -6393,6 +6795,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -6426,6 +6830,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -6455,6 +6860,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -6555,7 +6961,7 @@
                 "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -6608,6 +7014,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -6641,6 +7049,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -6670,6 +7079,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -6770,7 +7180,7 @@
                 "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -6823,6 +7233,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -6856,6 +7268,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -6885,6 +7298,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -6985,7 +7399,7 @@
                 "属性穿透": 0.6,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -7038,6 +7452,8 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
+                "traceOffRoots": [1, 2, 3, 4, 5, 6, 7],
+                "traceStacks": [],
                 "extraMastery": "",
                 "meleeWeapon": 10302,
                 "meleeWeaponLevel": 80,
@@ -7071,6 +7487,7 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -7100,6 +7517,7 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
+                    "traceOffRoots": [],
                     "baseName": "抽茧成梦",
                     "extraMastery": "",
                     "weaponLevel": 80,
@@ -7165,7 +7583,6 @@
                             {
                                 "data": {
                                     "名称": "负技能等级",
-                                    "描述": "",
                                     "attr": {
                                         "Q技能等级": -20
                                     }
@@ -7176,13 +7593,15 @@
                         "skillReplacements": {}
                     },
                     "assist1": null,
-                    "assist2": null
+                    "assist2": null,
+                    "excludesCarried": true,
+                    "excludesTrace": true
                 },
                 "transcendSide": "main"
             }
         },
         "expected": {
-            "calculate": 10884.957906976744,
+            "calculate": 11970.669820971867,
             "attributes": {
                 "攻击": 1525.1,
                 "生命": 4520,
@@ -7220,7 +7639,7 @@
                 "属性穿透": 0,
                 "赛季增伤": 0,
                 "无视防御": 0,
-                "技能无视防御": 0,
+                "技能无视防御": 0.3,
                 "技能速度": 1,
                 "失衡易伤": 0,
                 "歧视": 0,
@@ -7258,9 +7677,17 @@
         }
     },
     "payloadSummary": {
-        "mainBuffs": ["升华天赋·攻击", "升华装备·手套·攻击", "升华·高温清扫"],
-        "assist1Buffs": ["升华装备·护符·技能威力"],
+        "mainBuffs": ["升华天赋·攻击", "升华装备·手套·攻击", "升华装备·手套·E技能等级", "升华装备·头盔·Q技能等级", "升华·高温清扫"],
+        "assist1Buffs": ["升华装备·护符·技能威力", "升华装备·典籍·P技能等级"],
         "assist2Buffs": ["升华装备·护符·技能威力"],
+        "mainSkillLevelAttrs": [
+            {
+                "E技能等级": 1
+            },
+            {
+                "Q技能等级": 10
+            }
+        ],
         "mainReplacements": ["310201"]
     }
 }

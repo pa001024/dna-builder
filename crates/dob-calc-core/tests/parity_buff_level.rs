@@ -59,7 +59,6 @@ fn level_source_resolves_cross_side_skill_and_assist_own_buff() {
         "assist1": {
             "charLevel": 80,
             "charSkillLevel": [10, 10, 10],
-            "traceLevel": 0,
             "traceOffRoots": [1, 2, 3, 4, 5, 6, 7],
             "customBuff": [["Q技能等级", 10]],
             "buffs": [["自定义BUFF", 1], ["菲娜被动(自身)", 1]]

@@ -5,7 +5,7 @@ import { petEntrys } from "./d/pet.data"
 import type { Mod, Weapon } from "./data-types"
 import { buffData, charData, modData, monsterData, weaponData } from "./index"
 import { type CharBuildInvSnapshot, getBuffLvFromSnapshot, getWBuffLvFromSnapshot } from "./leveled/LeveledHelpers"
-import { buildLegacyTraceBuffNames, buildTraceEffectTable } from "./traceEffects"
+import { buildTraceEffectTable } from "./traceEffects"
 import { charElementOfCharId, type TranscendGearSuppress } from "./transcend"
 import { withWasmTranscendPayload } from "./transcend-wasm"
 
@@ -136,8 +136,6 @@ function buildModulesJson(): string {
         petTraits: petEntrys,
         // 静态溯源表：Rust 直接按 settings 求值（不解析中文原文、不依赖 TS 预组装）
         traceEffects: buildTraceEffectTable(),
-        // 已由结构化溯源接管的旧 `*溯` 条目：Rust 跳过同名手动 BUFF
-        legacyTraceBuffNames: buildLegacyTraceBuffNames(),
     })
 }
 

@@ -23,6 +23,7 @@ import {
     useSettingStore,
 } from "@/store/setting"
 import { useUIStore } from "@/store/ui"
+import { formatBigNumber } from "@/util"
 import { DEFAULT_AI_CONTEXT_WINDOW, DEFAULT_AI_MAX_TOKENS, formatTokenCount } from "@/utils/ai-config"
 import { buildCdnUrl, resolveCdnUrls } from "@/utils/cdn"
 import {
@@ -43,6 +44,7 @@ import {
     type SidebarEntry,
 } from "@/utils/entry-util"
 import { cssQuoteFamily, customFontCssFamily } from "@/utils/font-storage"
+import { NUMBER_FORMAT_STYLE_LABELS, NUMBER_FORMAT_STYLES } from "@/utils/number-format"
 import { resetAppStorage } from "@/utils/reset-app-storage"
 
 /** 底部常驻路径集合：账号与设置已有底部按钮，可选列表中直接隐藏 */
@@ -349,6 +351,9 @@ const memCleanSummary = computed(() => {
 function onMemCleanToggle(event: Event) {
     setting.setMemCleanEnabled((event.target as HTMLInputElement).checked)
 }
+
+/** 大数字格式设置的实时预览：依赖收集经 formatBigNumber 落到 setting.numberFormat，切换选项即刷新 */
+const numberFormatPreview = computed(() => formatBigNumber(123456789))
 
 /** 把字节数格式化为易读的内存占用文本（自动选 MB/GB）。 */
 function formatMemUsage(bytes: number): string {
@@ -1585,6 +1590,21 @@ onUnmounted(() => {
                                     >
                                 </div>
                             </div>
+                        </div>
+                        <div
+                            class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
+                        >
+                            <span class="label-text">
+                                {{ t("setting.numberFormat") }}
+                                <div class="text-xs text-base-content/50">{{ t("setting.numberFormatTip") }} · {{ numberFormatPreview }}</div>
+                            </span>
+                            <Select
+                                v-model="setting.numberFormat"
+                                class="w-44 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                :placeholder="t('setting.numberFormat')"
+                            >
+                                <SelectItem v-for="style in NUMBER_FORMAT_STYLES" :key="style" :value="style">{{ t(NUMBER_FORMAT_STYLE_LABELS[style]) }}</SelectItem>
+                            </Select>
                         </div>
                         <div
                             v-if="env.isApp"

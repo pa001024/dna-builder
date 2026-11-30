@@ -3,7 +3,6 @@ import { createAssistBuildFromSettings, createBuffFromSettings, createCharBuildF
 import { type CharBuildWorkerSnapshot, createBuildFromSnapshot, createWorkerSnapshot } from "../CharBuildSnapshot"
 import { createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import { charMap } from "../d"
-import { resolveTraceOffRoots } from "../traceEffects"
 
 const MAIN_CHAR = "黎瑟"
 const ASSIST_CHAR = "扶疏"
@@ -138,7 +137,7 @@ describe("worker 快照的升华配置往返（U91a）", () => {
         settings.charSkillLevel = [10, 10, 10]
         settings.meleeWeapon = 10302
         // 关闭溯源：本用例只验证技能等级加成随快照往返（U114 起非菲娜 3/5 根源也会提供等级增量）
-        settings.traceOffRoots = resolveTraceOffRoots(undefined, 0, charId)
+        settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         settings.transcend = {
             ...settings.transcend,
             enabled: true,
@@ -170,7 +169,7 @@ describe("worker 快照的升华配置往返（U91a）", () => {
         settings.baseName = charSkillName(charId, 1)
         settings.charSkillLevel = [10, 10, 10]
         settings.meleeWeapon = 10302
-        settings.traceOffRoots = resolveTraceOffRoots(undefined, 0, charId)
+        settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         settings.transcend = {
             ...settings.transcend,
             enabled: true,
@@ -199,7 +198,7 @@ describe("worker 快照的升华配置往返（U91a）", () => {
         settings.baseName = charSkillName(charId, 1)
         settings.charSkillLevel = [10, 10, 10]
         settings.meleeWeapon = 10302
-        settings.traceOffRoots = resolveTraceOffRoots(undefined, 0, charId)
+        settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         const build = createCharBuildFromSettings(charId, settings)!
         expect(build.skillLevel).toEqual([10, 10, 10])
         // 原地加三键 BUFF：不调用 calculate / getSkillLevel，快照仍应写有效值
@@ -228,13 +227,12 @@ describe("worker 快照的溯源关闭列表（U113）", () => {
         })
     }
 
-    it("快照携带 traceOffRoots 且 traceLevel 同步为最高激活根源，重建数值一致", () => {
+    it("快照携带 traceOffRoots，重建数值一致", () => {
         const settings = feinaSettings([2])
         const build = createCharBuildFromSettings(FEINA_ID, settings)
         const snapshot = createWorkerSnapshot(build)
 
         expect(snapshot.settings?.traceOffRoots).toEqual([2])
-        expect(snapshot.settings?.traceLevel).toBe(6)
 
         const restored = createBuildFromSnapshot(snapshot)
         expect(restored.calculate()).toBeCloseTo(build.calculate(), 6)

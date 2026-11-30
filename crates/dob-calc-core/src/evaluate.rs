@@ -545,20 +545,12 @@ fn fnv1a(mut hash: u64, bytes: &[u8]) -> u64 {
 /// 协战 loadout 指纹：逐字段混入；`None` 与 `Some(默认)` 用首字节区分。
 ///
 /// 字符串与集合都带长度前缀，避免相邻字段的字节拼接产生歧义。
-/// 溯源设置（溯级 / 关闭根源 / 层数覆盖率）混入指纹：三者都改变装配结果。
+/// 溯源设置（关闭根源 / 层数覆盖率）混入指纹：两者都改变装配结果。
 fn mix_trace_settings(
     mix: &mut impl FnMut(&[u8]),
-    trace_level: Option<f64>,
     trace_off_roots: Option<&[i64]>,
     trace_stacks: &[[f64; 3]],
 ) {
-    match trace_level {
-        Some(value) => {
-            mix(&[1]);
-            mix(&value.to_bits().to_le_bytes());
-        }
-        None => mix(&[0]),
-    }
     match trace_off_roots {
         Some(roots) => {
             mix(&[1]);
@@ -687,7 +679,7 @@ fn fingerprint_assist(hash: &mut u64, assist: &Option<AssistSettings>) {
         text!(key.as_str());
         num!(*value);
     }
-    mix_trace_settings(&mut |bytes: &[u8]| *hash = fnv1a(*hash, bytes), assist.trace_level, assist.trace_off_roots.as_deref(), &assist.trace_stacks);
+    mix_trace_settings(&mut |bytes: &[u8]| *hash = fnv1a(*hash, bytes), assist.trace_off_roots.as_deref(), &assist.trace_stacks);
 }
 
 /// 升华效果集内容指纹：BUFF 按载荷顺序、技能替换按 `BTreeMap` 键序，字节确定。
@@ -936,7 +928,6 @@ pub fn fingerprint_settings(
     mix!(&[u8::from(settings.dot_settings.force_own_additional_damage)]);
     mix_trace_settings(
         &mut |bytes: &[u8]| hash = fnv1a(hash, bytes),
-        settings.trace_level,
         settings.trace_off_roots.as_deref(),
         &settings.trace_stacks,
     );

@@ -2576,7 +2576,7 @@ describe("CharBuild类测试", () => {
                 skillWeaponMods: Array(4).fill(null) as ([number, number] | null)[],
                 buffs: [
                     ["菲娜Q", 12],
-                    ["菲娜被动+1溯", 1],
+                    ["菲娜被动(团队)", 1],
                     ["全盛·振奋", 10],
                     ["激扬寒波", 10],
                     ["菲娜6溯", 5],
@@ -2882,7 +2882,7 @@ describe("CharBuild类测试", () => {
                 skillWeaponMods: [null, null, null, null],
                 buffs: [
                     ["菲娜Q", 12],
-                    ["菲娜被动+1溯", 1],
+                    ["菲娜被动(团队)", 1],
                     ["全盛·振奋", 10],
                     ["激扬寒波", 10],
                     ["菲娜6溯", 5],

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest"
 import { buffMap, type CharSettings, charMap, createDefaultCharSettings, LeveledBuff, normalizeCharSettings } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
-import { applyTraceBuffOverrides, collectTraceEffects, FEINA_PASSIVE_SELF_BUFF, FEINA_PASSIVE_TEAM_BUFF } from "@/data/traceEffects"
+import { applyTraceBuffOverrides, collectTraceEffects } from "@/data/traceEffects"
 import { resolveSelectedDisplayBuff } from "@/utils/buff-editor"
 
 const FEINA_ID = 1801
 
 /** 菲娜主控配置：满溯源 + Q / 团队被动 / 自身被动 */
+const FEINA_PASSIVE_TEAM_BUFF = "菲娜被动(团队)"
+const FEINA_PASSIVE_SELF_BUFF = "菲娜被动(自身)"
+
 function feinaSettings(patch: Partial<CharSettings> = {}): CharSettings {
     const feina = charMap.get(FEINA_ID)!
     return normalizeCharSettings({

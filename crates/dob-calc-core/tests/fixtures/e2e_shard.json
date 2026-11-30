@@ -47,7 +47,6 @@
                 ["[喘息]等效神智回复", "20/[喘息]期望周期"]
             ],
             "charSkillLevel": [10, 10, 10],
-            "traceLevel": 7,
             "traceOffRoots": [],
             "traceStacks": [],
             "extraMastery": "单手剑",
@@ -72,7 +71,6 @@
                 ["自定义BUFF", 1],
                 ["扶疏助战", 1],
                 ["扶疏Q", 120],
-                ["扶疏1溯", 1],
                 ["扶疏被动", 12],
                 ["扶疏被动(4溯)", 12]
             ],
@@ -93,7 +91,6 @@
             "assist1": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "“在一个暖和的午后”",
                 "extraMastery": "",
@@ -124,7 +121,6 @@
             "assist2": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "提挈浮沉",
                 "extraMastery": "",
@@ -259,7 +255,6 @@
                 ["[喘息]等效神智回复", "20/[喘息]期望周期"]
             ],
             "charSkillLevel": [10, 10, 10],
-            "traceLevel": 7,
             "traceOffRoots": [],
             "traceStacks": [],
             "extraMastery": "单手剑",
@@ -283,6 +278,7 @@
                 ["连击蓄力攻击加成", 5],
                 ["羽翼·鼓舞·专注(光)", 10],
                 ["菲娜助战", 1],
+                ["菲娜被动(团队)", 1],
                 ["织梦的白羽(队友)", 5],
                 ["色散成霓", 10],
                 ["全盛·振奋", 10],
@@ -297,8 +293,7 @@
                 ["激扬寒波", 10],
                 ["扶疏被动(4溯)", 12],
                 ["权火将熄5熔", 1],
-                ["莉兹贝尔7溯", 5],
-                ["菲娜被动+1溯", 1]
+                ["莉兹贝尔7溯", 5]
             ],
             "customBuff": [["近战触发", 2.32], ["近战范围", 4.8]],
             "petId": 4261,
@@ -317,7 +312,6 @@
             "assist1": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "“在一个暖和的午后”",
                 "extraMastery": "",
@@ -348,7 +342,6 @@
             "assist2": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "提挈浮沉",
                 "extraMastery": "",
@@ -408,121 +401,6 @@
                 "b": [],
                 "hp": [],
                 "bgs": []
-            },
-            "transcendEffects": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "transcendSide": "main"
-        },
-        "characterPayloads": {
-            "1101": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "1504": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "2101": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "3101": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "4101": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "5101": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
             }
         }
     },
@@ -1795,6 +1673,21 @@
                 {
                     "data": {
                         "id": 1801,
+                        "名称": "菲娜被动(团队)",
+                        "条件": {
+                            "角色": 1801,
+                            "队友": "all"
+                        },
+                        "描述": "为自身和队友附加伤害提高效果（[梦笔生花] 30 层 ×1%，2 溯源 45 层 ×1%）。",
+                        "attr": {
+                            "增伤": 0.45
+                        }
+                    },
+                    "level": 1
+                },
+                {
+                    "data": {
+                        "id": 1801,
                         "名称": "菲娜Q",
                         "条件": {
                             "角色": 1801,
@@ -1858,21 +1751,6 @@
                 {
                     "data": {
                         "id": 2401,
-                        "名称": "扶疏1溯",
-                        "条件": {
-                            "角色": 2401,
-                            "队友": "all"
-                        },
-                        "描述": "带有[九针治未]的目标，造成技能伤害时无视目标30.0%防御。",
-                        "attr": {
-                            "技能无视防御": 0.3
-                        }
-                    },
-                    "level": 1
-                },
-                {
-                    "data": {
-                        "id": 2401,
                         "名称": "扶疏被动",
                         "条件": {
                             "角色": 2401,
@@ -1904,21 +1782,6 @@
                         }
                     },
                     "level": 12
-                },
-                {
-                    "data": {
-                        "id": 1801,
-                        "名称": "菲娜被动(团队)",
-                        "条件": {
-                            "角色": 1801,
-                            "队友": "all"
-                        },
-                        "描述": "为自身和队友附加伤害提高效果（[梦笔生花] 30 层 ×1%，2 溯源 45 层 ×1%）。",
-                        "attr": {
-                            "增伤": 0.45
-                        }
-                    },
-                    "level": 1
                 },
                 {
                     "data": {
@@ -2055,6 +1918,44 @@
                 {
                     "data": {
                         "id": 1501,
+                        "名称": "莉兹贝尔3溯",
+                        "描述": "[以坚忍之名]等级+2，[哼！！]等级+1。",
+                        "attr": {
+                            "E技能等级": 2,
+                            "P技能等级": 1
+                        },
+                        "source": {
+                            "kind": "trace",
+                            "id": 1501,
+                            "grade": 3,
+                            "ownerSide": "main",
+                            "stackKey": "trace:main:1501:3"
+                        }
+                    },
+                    "level": 1
+                },
+                {
+                    "data": {
+                        "id": 1501,
+                        "名称": "莉兹贝尔5溯",
+                        "描述": "[我不忍啦！]等级+2，[哼！！]等级+1。",
+                        "attr": {
+                            "Q技能等级": 2,
+                            "P技能等级": 1
+                        },
+                        "source": {
+                            "kind": "trace",
+                            "id": 1501,
+                            "grade": 5,
+                            "ownerSide": "main",
+                            "stackKey": "trace:main:1501:5"
+                        }
+                    },
+                    "level": 1
+                },
+                {
+                    "data": {
+                        "id": 1501,
                         "名称": "莉兹贝尔6溯",
                         "描述": "释放[我不忍啦！]和[萨麦尔]蓄力攻击后，自身获得30%光属性追加伤害，持续15秒。",
                         "attr": {
@@ -2109,19 +2010,18 @@
                 },
                 {
                     "data": {
-                        "id": 1501,
-                        "名称": "溯源技能等级",
-                        "描述": "",
+                        "id": 2401,
+                        "名称": "扶疏1溯",
+                        "描述": "带有[九针治未]的目标，造成技能伤害时无视目标30%防御。",
                         "attr": {
-                            "E技能等级": 2,
-                            "Q技能等级": 2,
-                            "P技能等级": 2
+                            "技能无视防御": 0.3
                         },
                         "source": {
                             "kind": "trace",
-                            "id": 1501,
-                            "ownerSide": "main",
-                            "stackKey": "trace:main:1501:skillLevel"
+                            "id": 2401,
+                            "grade": 1,
+                            "ownerSide": "assist2",
+                            "stackKey": "trace:assist2:2401:1"
                         }
                     },
                     "level": 1
@@ -2729,7 +2629,6 @@
                     ["[喘息]等效神智回复", "20/[喘息]期望周期"]
                 ],
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 7,
                 "traceOffRoots": [],
                 "traceStacks": [],
                 "extraMastery": "单手剑",
@@ -2753,6 +2652,7 @@
                     ["连击蓄力攻击加成", 5],
                     ["羽翼·鼓舞·专注(光)", 10],
                     ["菲娜助战", 1],
+                    ["菲娜被动(团队)", 1],
                     ["织梦的白羽(队友)", 5],
                     ["色散成霓", 10],
                     ["全盛·振奋", 10],
@@ -2767,8 +2667,7 @@
                     ["激扬寒波", 10],
                     ["扶疏被动(4溯)", 12],
                     ["权火将熄5熔", 1],
-                    ["莉兹贝尔7溯", 5],
-                    ["菲娜被动(团队)", 1]
+                    ["莉兹贝尔7溯", 5]
                 ],
                 "customBuff": [["近战触发", 2.32], ["近战范围", 4.8]],
                 "petId": 4261,
@@ -2787,7 +2686,6 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 6,
                     "traceOffRoots": [],
                     "baseName": "“在一个暖和的午后”",
                     "extraMastery": "",
@@ -2818,7 +2716,6 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 6,
                     "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",

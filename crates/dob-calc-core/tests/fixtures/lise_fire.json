@@ -55,7 +55,6 @@
                 ["[灾厄值]每秒阈值", "ceil(100*2.21/1.61)"]
             ],
             "charSkillLevel": [10, 10, 10],
-            "traceLevel": 7,
             "traceOffRoots": [],
             "traceStacks": [],
             "extraMastery": "",
@@ -83,17 +82,13 @@
             ],
             "buffs": [
                 ["黎瑟·浴火Q", 30],
-                ["黎瑟·浴火2溯", 1],
                 ["扶疏助战", 1],
                 ["扶疏Q", 120],
-                ["扶疏1溯", 1],
                 ["扶疏被动", 12],
                 ["扶疏被动(4溯)", 12],
                 ["煜明助战", 1],
                 ["煜明被动", 12],
-                ["煜明1溯", 1],
                 ["黎瑟·浴火E", 1],
-                ["煜明7溯", 2],
                 ["自定义BUFF", 1],
                 ["黎瑟·浴火被动", 6],
                 ["黎瑟·浴火被动2", 1]
@@ -115,7 +110,6 @@
             "assist1": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "提挈浮沉",
                 "extraMastery": "",
@@ -146,7 +140,6 @@
             "assist2": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 7,
                 "traceOffRoots": [],
                 "baseName": "玉山崩",
                 "extraMastery": "",
@@ -210,6 +203,6 @@
         }
     },
     "expected": {
-        "calculate": 7167420612.990445
+        "calculate": 7690945274.738301
     }
 }

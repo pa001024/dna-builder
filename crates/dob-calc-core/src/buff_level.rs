@@ -10,7 +10,7 @@ use crate::models::{normalize_team_char_id, to_expr_identifier};
 use crate::record::Record;
 use crate::tables::BuildTables;
 
-const SKILL_LEVEL_KEYS: [&str; 3] = ["E技能等级", "Q技能等级", "P技能等级"];
+pub(crate) const SKILL_LEVEL_KEYS: [&str; 3] = ["E技能等级", "Q技能等级", "P技能等级"];
 
 /// 等级来源 → 三键下标。
 fn level_source_index(source: &str) -> Option<usize> {

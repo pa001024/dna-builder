@@ -1,8 +1,11 @@
 //! U91e 升华效果 parity：请求携带 TS 生成的逐侧载荷，Rust 装配后与 TS 逐值对比。
 //!
 //! 夹具 `transcend_parity.json` 由 TS 侧生成（`.tmp/gen-transcend-parity.ts`）：
-//! `settings.transcendEffects` 是 `collectTranscendEffects` 的真实输出，
-//! `expected.calculate` / `expected.attributes` 是 `createCharBuildFromSettings(...)` 的实跑值。
+//! `settings.transcendEffects` 是 `buildWasmTranscendPayload` 的生产形态输出
+//! （U147：`excludesCarried`/`excludesTrace` 双标，装备来源 / 溯源由 Rust 从完整 settings 原生派生，
+//! 载荷只承载升华效果与规则覆盖合成 BUFF），`expected.calculate` / `expected.attributes`
+//! 是 TS `createCharBuildFromSettings(...)` / `createAssistBuildFromSettings(..., { mainCharId })` 的实跑值。
+//! 协战用例经 `assemble_assist_side` 装配（与 `dobcc_income` target 条目同口径）。
 //! 覆盖主控（天赋 + 装备 + 技能等级 + 技能替换）、协战两侧、关闭基线与协战命名空间探针。
 
 mod common;
@@ -21,6 +24,36 @@ use dob_calc_core::tables::BuildTables;
 use serde_json::{Value, json};
 
 use crate::common::{assert_attrs_close, assert_close, load_fixture};
+
+/// 协战用例断言：按生产口径（`dobcc_income` target 条目）经 `assemble_assist_side`
+/// 装配 peer 后与夹具期望对比（目标值 + 全属性表 + 技能等级加成属性）。
+/// 请求配置是完整团队 settings（生产形态），`transcendSide` 标记该侧。
+fn assert_assist_case(tables: &BuildTables, label: &str, section: &Value) -> f64 {
+    use dob_calc_core::context::{AssistSide, assemble_assist_side};
+    let request = request_of(section);
+    let side = match request.settings.transcend_side {
+        TranscendSide::Assist1 => AssistSide::Assist1,
+        TranscendSide::Assist2 => AssistSide::Assist2,
+        TranscendSide::Main => panic!("{label} 不是协战用例"),
+    };
+    let settings = request.settings.clone();
+    // 目标值与属性分两次装配（peer 求值消耗上下文，与 `finish_calculate_peer_try` 口径一致）
+    let peer = assemble_assist_side(tables, &settings, side, request.char_id)
+        .unwrap_or_else(|| panic!("{label} 协战侧应可装配"));
+    let value = dob_calc_core::timeline::finish_calculate_peer_try(*peer, None)
+        .unwrap_or_else(|error| panic!("{label} peer 求值失败：{error}"));
+    let expected = &section["expected"];
+    assert_close(
+        value,
+        expected["calculate"].as_f64().unwrap_or(f64::NAN),
+        &format!("{label} target_value"),
+    );
+    let mut peer = assemble_assist_side(tables, &settings, side, request.char_id)
+        .unwrap_or_else(|| panic!("{label} 协战侧应可装配"));
+    let attrs = peer.calculate_attributes(false, false).to_btree();
+    assert_attrs_close(&attrs, &expected["attributes"], label);
+    value
+}
 
 /// 全量建表（`modules.json` 缺失时返回 `None`，调用方跳过真实求值）。
 fn full_tables() -> Option<BuildTables> {
@@ -105,38 +138,19 @@ fn transcend_parity_all_sides_and_disabled_baseline() {
     let fixture = load_fixture("transcend_parity");
     let main = assert_case(&tables, "main", &fixture);
     assert_case(&tables, "skillLevel", &fixture["skillLevel"]);
-    assert_case(&tables, "assist1", &fixture["assist1"]);
-    assert_case(&tables, "assist2", &fixture["assist2"]);
+    assert_assist_case(&tables, "assist1", &fixture["assist1"]);
+    assert_assist_case(&tables, "assist2", &fixture["assist2"]);
     assert_case(&tables, "peerProbe", &fixture["peerProbe"]);
-    // U99b：协战 E/Q/P 加成属性可被主控表达式读取，各侧取自己的载荷增量（与最终等级区分）
+    // U99b：协战 E/Q/P 加成属性可被主控表达式读取，各侧取自己的增量（与最终等级区分）。
+    // U147：增量含溯源三键（双端原生派生），锚点取夹具记录的 TS 实跑值而非载荷合计。
     let mut peer_levels_request = request_of(&fixture["peerProbe"]);
     peer_levels_request.settings.target_function =
         "角色::Q技能等级+协战1::P技能等级+协战2::P技能等级".to_string();
-    let (main_q, a1_p, a2_p) = {
-        let payload = peer_levels_request
-            .settings
-            .transcend_effects
-            .as_ref()
-            .expect("载荷");
-        (
-            skill_level_attr_sum(&payload.main, 1),
-            payload
-                .assist1
-                .as_ref()
-                .map(|effects| skill_level_attr_sum(effects, 2))
-                .unwrap_or(0.0),
-            payload
-                .assist2
-                .as_ref()
-                .map(|effects| skill_level_attr_sum(effects, 2))
-                .unwrap_or(0.0),
-        )
-    };
     let peer_levels = evaluate_build(&tables, &peer_levels_request);
     assert!(peer_levels.error.is_none(), "协战等级加成属性表达式求值失败");
     assert_close(
         peer_levels.target_value,
-        main_q + a1_p + a2_p,
+        fixture["peerProbe"]["peerLevelExpr"].as_f64().unwrap_or(f64::NAN),
         "协战等级加成属性表达式",
     );
     // 远程武器技能替换（保留源字段 + 身份替换）
@@ -270,17 +284,19 @@ fn transcend_skill_level_bonus_is_attribute_not_final_level() {
         return;
     };
     let fixture = load_fixture("transcend_parity");
-    // 协战一：1506（技能威力）+ 1512 满词条（被动技能等级 +8）
+    // 协战一：1506（技能威力）+ 1512 满词条（被动技能等级 +8）；自身溯源各键再 +2
+    use dob_calc_core::context::{AssistSide, assemble_assist_side};
     let request = request_of(&fixture["assist1"]);
-    let mut context = BuildContext::new(&tables, request.char_id, &request.settings).expect("协战装配");
-    assert_eq!(context.skill_level_bonus(), [0.0, 0.0, 8.0]);
-    // 技能装配仍用最终等级：基础 10 + 8 = 18
-    assert_eq!(context.char_skill_levels, [10.0, 10.0, 18.0]);
-    assert_eq!(context.char.skills[2].level, 18.0, "被动技能应按最终等级装配");
+    let mut context = assemble_assist_side(&tables, &request.settings, AssistSide::Assist1, request.char_id)
+        .expect("协战装配");
+    assert_eq!(context.skill_level_bonus(), [2.0, 2.0, 10.0]);
+    // 技能装配仍用最终等级：基础 10 + 加成
+    assert_eq!(context.char_skill_levels, [12.0, 12.0, 20.0]);
+    assert_eq!(context.char.skills[2].level, 20.0, "被动技能应按最终等级装配");
     let attrs = context.calculate_attributes(false, false).to_btree();
     assert_close(
         attrs.get("P技能等级").copied().unwrap_or(f64::NAN),
-        8.0,
+        10.0,
         "assist1 P技能等级 属性 = 加成",
     );
 }

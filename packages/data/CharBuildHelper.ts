@@ -30,7 +30,7 @@ import { type AssistSide, createTeamResolver, type TeamRole } from "./teamResolv
 import {
     applyTraceBuffOverrides,
     collectTraceEffects,
-    isOwnLegacyTraceBuff,
+    isTeamLegacyTraceBuff,
     resolveTraceSkillLevelBonus,
     type TraceBuffOverride,
     type TraceSettingsSource,
@@ -55,11 +55,9 @@ import type { TranscendSlotGroup } from "./transcendSettings"
  * @returns 构筑实例
  */
 /** 创建构筑的入参：技能等级兼容老格式单个数字（视为三项相同），运行期统一归一化；升华配置可缺失 / 局部 */
-export type CharBuildSettingsInput = Omit<CharSettings, "charSkillLevel" | "transcend" | "traceLevel" | "traceOffRoots" | "traceStacks"> & {
+export type CharBuildSettingsInput = Omit<CharSettings, "charSkillLevel" | "transcend" | "traceOffRoots" | "traceStacks"> & {
     charSkillLevel?: CharSettings["charSkillLevel"] | number | readonly number[]
-    /** 溯级：缺省按该角色最大溯级（与存档归一化口径一致）；只用于迁移为关闭根源 */
-    traceLevel?: number
-    /** 关闭的根源：缺省全部激活（旧溯级缺省按满溯迁移） */
+    /** 关闭的根源：缺省全部激活 */
     traceOffRoots?: number[]
     /** 溯源层数 / 覆盖率：缺省全部按 mx 满层、覆盖率 1 */
     traceStacks?: CharSettings["traceStacks"]
@@ -184,32 +182,6 @@ function collectSettingsBuffSkillLevelAttrs(
 }
 
 /**
- * 某侧升华技能等级增量（溯源规则判定 `skillLevel` 条件时按需调用）：
- * 本次构筑位取已收集的效果集，其余已配置侧按装备解析（协战不吃天赋，与 `collectTranscendEffects` 同口径）。
- * @param settings 角色配置
- * @param ownerSide 本次构筑位
- * @param own 该构筑位已收集的升华效果
- * @param teamSides 三侧团队上下文
- * @param side 待取值的构筑位
- * @returns 技能等级增量
- */
-function resolveSideTranscendSkillLevelBonus(
-    settings: (Pick<CharBuildSettingsInput, "transcend"> & Partial<TraceSettingsSource>) | null | undefined,
-    ownerSide: TranscendSlotGroup,
-    own: TranscendEffects,
-    teamSides: readonly TranscendTeamSideContext[] | undefined,
-    side: TranscendSlotGroup
-): CharSkillLevels {
-    if (side === ownerSide) return collectEffectsSkillLevelAttrs(own)
-    const context = teamSides?.find(item => item.side === side)
-    if (context?.charId === undefined) return [0, 0, 0]
-    return resolveTranscendSkillLevelAttrs(settings?.transcend as CharSettings["transcend"] | null | undefined, side, {
-        charId: context.charId,
-        charElement: context.charElement,
-    })
-}
-
-/**
  * 解析某一构筑位的升华 + 溯源效果：主控 = 天赋 + 主控装备，协战只吃自己组装备（不吃天赋）。
  * 溯源效果按每侧关闭根源 / 激活集合生成（缺省全部激活），队友限定效果跨侧注入。
  * 工厂、页面主控与节点编辑器共用同一口径，避免 `collectTranscendEffects` 的调用参数散落。
@@ -243,8 +215,6 @@ export function resolveTranscendEffectsForSettings(
     const trace = collectTraceEffects(settings as TraceSettingsSource | null | undefined, side, {
         charId: options.charId,
         teamSides: options.teamSides,
-        transcendSkillLevelBonus: targetSide =>
-            resolveSideTranscendSkillLevelBonus(settings, side, transcend, options.teamSides, targetSide),
     })
     return mergeTraceEffects(transcend, trace, createCarriedBuffs(options.carriedSides, side, options.charElement))
 }
@@ -300,12 +270,14 @@ export function createCharBuildFromSettings(
             collectSettingsBuffSkillLevelAttrs(charSettings.buffs, charSettings.customBuff)
         )
     )
+    // 队内角色 id（含本侧与三侧上下文）：固定键 `*溯` 双计防护的持有者判定
+    const traceOwnerIds = [charId, ...resolvedTeamSides.map(context => context.charId)]
     // 手动 BUFF 先按配置构造，再应用溯源规则的同名覆盖（名称 / 身份 / 等级不变，只改字段）
     const manualBuffs = applyTraceBuffOverrides(
         charSettings.buffs
-            // 已迁入结构化溯源、且属于本侧角色的旧 `*溯` 条目不再注入（溯源区自动生成，避免双计）；
-            // 其他角色的旧条目保留手选能力（历史构筑允许跨角色借用溯源数值）
-            .filter(([name]) => !isOwnLegacyTraceBuff(name, charId))
+            // 固定键 `*溯` 条目的持有角色在队时不再手动注入（该侧的溯源区自动生成，避免双计）；
+            // 持有者不在队时保留跨角色借用能力
+            .filter(([name]) => !isTeamLegacyTraceBuff(name, traceOwnerIds))
             // 武器 / 魔之楔来源的条目由装备自动派生，旧存档里的同名手动条目不再注入（避免双计）
             .filter(([name]) => {
                 const data = buffMap.get(name)
@@ -518,7 +490,7 @@ function matchCharacterSkillIndex(charId: number | undefined, namespace: string)
 export function resolveSideEffectiveSkillLevels(
     settings: Pick<
         CharBuildSettingsInput,
-        "charSkillLevel" | "transcend" | "assist1" | "assist2" | "traceLevel" | "traceOffRoots" | "buffs" | "customBuff" | "team1" | "team2"
+        "charSkillLevel" | "transcend" | "assist1" | "assist2" | "traceOffRoots" | "buffs" | "customBuff" | "team1" | "team2"
     >,
     side: TeamRole,
     charId: number | undefined

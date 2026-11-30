@@ -33,7 +33,7 @@ const SKILL_LEVEL_BUFFS: Record<string, "E" | "Q" | "P"> = {
 function createSettings(patch: Partial<CharSettings> = {}): CharSettings {
     return normalizeCharSettings({
         ...createDefaultCharSettings(),
-        traceLevel: 0,
+        traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
         meleeWeapon: 10399,
         rangedWeapon: 20510,
         ...patch,
@@ -104,7 +104,7 @@ describe("等级来源联动（主控 / 协战）", () => {
             buffs: [["菲娜Q", 12]],
             team1: 1801,
             team1Weapon: 20509,
-            assist1: { ...createDefaultAssistSideSettings(), traceLevel: 0, charSkillLevel: [10, 10, 10] },
+            assist1: { ...createDefaultAssistSideSettings(), traceOffRoots: [1, 2, 3, 4, 5, 6, 7], charSkillLevel: [10, 10, 10] },
         })
         const q10 = createCharBuildFromSettings(1501, settings)
         expect(q10.calculateWeaponAttributes(q10.meleeWeapon).weapon!.水属性追伤).toBeCloseTo(0.15, 9)
@@ -180,7 +180,7 @@ describe("wasm 请求副本", () => {
             team1Weapon: 20509,
             assist1: {
                 ...createDefaultAssistSideSettings(),
-                traceLevel: 0,
+                traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
                 charSkillLevel: [10, 10, 10],
                 customBuff: [["Q技能等级", 10]],
                 buffs: [

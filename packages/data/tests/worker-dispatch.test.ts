@@ -191,7 +191,8 @@ describe("引擎选择只看数据与环境（表达式内容不参与）", () =
         const targetValues = await sendRequest({ id: 5, kind: "targetValues", builds: [{ key: "b1", build }] })
         expect(wasm.income).toHaveBeenCalledTimes(2)
         expect(targetValues.engine).toBe("wasm")
-        expect(targetValues.values?.b1).toBe(1)
+        // 队伍合计口径：主控 + 启用协战各求一条 target（mock 每侧 1）→ 合计 2
+        expect(targetValues.values?.b1).toBe(2)
     })
 
     it("autobuild 缺 charId / settings → TS，wasm 零调用", async () => {
@@ -366,6 +367,7 @@ describe("升华启用：五条路径照常走 wasm", () => {
 
         const targetValues = await sendRequest({ id: 35, kind: "targetValues", builds: [{ key: "t", build }] })
         expect(targetValues.engine).toBe("wasm")
-        expect(targetValues.values?.t).toBe(1)
+        // 队伍合计口径：主控 + 启用协战各求一条 target（mock 每侧 1）→ 合计 2
+        expect(targetValues.values?.t).toBe(2)
     })
 })

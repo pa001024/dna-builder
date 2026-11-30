@@ -423,6 +423,12 @@ export const DATA_MODULES: DataModuleEntry[] = [
     },
     { id: "title", label: "称号", file: "packages/data/d/title.data.ts", load: () => import("dna-builder-data/d/title.data") },
     {
+        id: "trace",
+        label: "溯源",
+        file: "packages/data/d/trace.data.ts",
+        load: () => import("dna-builder-data/d/trace.data"),
+    },
+    {
         id: "titleframe",
         label: "称号框",
         file: "packages/data/d/titleframe.data.ts",

@@ -5,7 +5,6 @@ import { createDefaultCharSettings, normalizeCharSettings } from "../charSetting
 import { buffMap, charMap } from "../d"
 import { LeveledBuff } from "../leveled"
 import { createTeamResolver } from "../teamResolver"
-import { resolveTraceOffRoots } from "../traceEffects"
 import { liseFireBuildCharId, liseFireBuildSettings } from "./fixtures/liseFireBuild"
 import { shardBuild1CharId, shardBuild1Settings } from "./fixtures/shardBuild1"
 
@@ -546,8 +545,8 @@ describe("U99b E/Q/P 技能等级加成属性", () => {
 
     /** 关闭两侧溯源：本组用例只验证技能等级词条口径（U114 起非菲娜 3/5 根源也会提供等级增量） */
     const withoutTrace = (settings: ReturnType<typeof createTeamSettings>) => {
-        settings.traceOffRoots = resolveTraceOffRoots(undefined, 0, MAIN_ID)
-        settings.assist1 = { ...settings.assist1, traceOffRoots: resolveTraceOffRoots(undefined, 0, ASSIST_ID) }
+        settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
+        settings.assist1 = { ...settings.assist1, traceOffRoots: [1, 2, 3, 4, 5, 6, 7] }
         return settings
     }
 
@@ -633,8 +632,8 @@ describe("旧 fixture 回归", () => {
         // 扶疏Q 为来源面板光环：fixture 已补全扶疏自身威力 MOD（威力 3.58 / Q12 比例 0.34），
         // 3.58×0.34=1.2172 触及 1.2 上限，替代旧静态 +1.2 模型
         expect(lise.calculateAttributes().技能威力).toBeCloseTo(8.77376, 6)
-        // U99c：扶疏被动 / 煜明被动 改为技能字段表达式，按来源侧有效等级取值
-        // U114：3/5 根源原文解析出 E/Q/P +2；基础等级上限修正为 10（旧 fixture 的 12 = 10 基础 + 2 溯源）
-        expect(lise.calculate()).toBeCloseTo(7167420612.990445, 3)
+        // 固定键复用后溯源全量 canonical 注入（煜明2/4/6溯、黎瑟·浴火4/6溯等原文效果按 buff 表直接生效），
+        // 属刻意的语义变更：目标值按新口径重录
+        expect(lise.calculate()).toBeCloseTo(7690945274.738301, 3)
     })
 })

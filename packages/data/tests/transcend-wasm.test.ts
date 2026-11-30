@@ -42,7 +42,7 @@ function createTeamSettings(): CharSettings {
     settings.baseName = charSkillName(MAIN_ID, 1)
     settings.charSkillLevel = [10, 10, 10]
     // 本文件只验证升华载荷口径：关闭溯源，避免默认满溯的派生 BUFF 混淆计数
-    settings.traceLevel = 0
+    settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
     settings.meleeWeapon = 10302
     settings.rangedWeapon = 20601
     settings.team1 = ASSIST_ID
@@ -51,7 +51,7 @@ function createTeamSettings(): CharSettings {
         ...settings.assist1,
         charLevel: 80,
         charSkillLevel: [10, 10, 10],
-        traceLevel: 0,
+        traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
         baseName: charSkillName(ASSIST_ID),
     }
     settings.targetFunction = "伤害"

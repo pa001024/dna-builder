@@ -4,7 +4,7 @@ import "@/data/CharBuildHelper"
 import {
     type CharSettings,
     normalizeCharSettings,
-    normalizeTeamCharId,
+    participatingTargetSides,
     type TranscendGearGroup,
     type TranscendGearSuppress,
     type TranscendSlotGroup,
@@ -87,13 +87,7 @@ function withGearGroup(settings: CharSettings, side: TranscendSlotGroup, gear: T
  * @returns 参与侧与口径标记
  */
 export function resolveIncomeSides(normalized: CharSettings, ownerSide: TranscendSlotGroup, charId: number): GearIncomePlanSides {
-    const sides: TranscendSlotGroup[] = []
-    if (charId > 0 && normalized.mainTargetEnabled) sides.push("main")
-    for (const side of ["assist1", "assist2"] as const) {
-        const teamCharId = normalizeTeamCharId(side === "assist1" ? normalized.team1 : normalized.team2) ?? 0
-        if (teamCharId <= 0 || !normalized[side]?.enabled) continue
-        sides.push(side)
-    }
+    const sides = participatingTargetSides(normalized, charId)
     if (!sides.length) return { sides: [ownerSide], target: "owner" }
     return { sides, target: "team" }
 }

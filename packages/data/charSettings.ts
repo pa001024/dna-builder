@@ -1,15 +1,8 @@
 import type { DotFrequencySettings } from "./CharBuild"
 import { charMap, petMap, weaponNameMap } from "./d"
 import { PET_BREAKTHROUGH_MAX_LEVEL } from "./leveled/LeveledPet"
-import { normalizeTraitSlots, resolvePetBuffName, TRAIT_MAX_LEVEL, type TraitSlot } from "./petTrait"
-import {
-    migrateLegacyTraceBuffs,
-    normalizeTraceStacks,
-    resolveHighestActiveRoot,
-    resolveTraceOffRoots,
-    type TraceStack,
-    warnUnmappedLegacyTraceBuffs,
-} from "./traceEffects"
+import { normalizeTraitSlots, type TraitSlot } from "./petTrait"
+import { normalizeTraceStacks, resolveTraceOffRoots, type TraceStack } from "./traceEffects"
 import {
     createDefaultTranscendSettings,
     encodeTranscendSettings,
@@ -49,7 +42,7 @@ export const CHAR_SKILL_LEVEL_MAX = 30
 export const CHAR_SKILL_LEVEL_DEFAULT = 10
 
 /**
- * 溯级上限（角色数据决定实际最大值，6/7）。
+ * 根源序号上限（角色数据决定实际最大值，6/7）。
  * 定义在设置模块而非 `traceEffects`：`defaultCharSettings` 在模块顶层求值，若从
  * `traceEffects` 取值，worker 等从 `buffFilter → traceEffects` 进入的模块图会在循环依赖里
  * 读到未初始化的绑定（TDZ）；`traceEffects` 原样再导出，既有调用方无需改 import。
@@ -322,8 +315,6 @@ export interface AssistCharSettings {
     charLevel: number
     /** 技能等级 `[E, Q, 被动]` */
     charSkillLevel: CharSkillLevels
-    /** 溯源等级 0..该角色最大溯级（6/7）：缺省取最大，1..N 溯全部生效 */
-    traceLevel: number
     /** 关闭的根源序号（1..该角色最大根源）；缺省 = 全部激活 */
     traceOffRoots?: number[]
     /** 溯源层数 / 覆盖率设置 `[根源, 等级, 覆盖率?]`；缺省 = 全部按 `mx` 满层、覆盖率 1 */
@@ -369,8 +360,7 @@ export function createDefaultAssistSideSettings(): AssistCharSettings {
     return {
         charLevel: 80,
         charSkillLevel: [CHAR_SKILL_LEVEL_DEFAULT, CHAR_SKILL_LEVEL_DEFAULT, CHAR_SKILL_LEVEL_DEFAULT],
-        traceLevel: TRACE_LEVEL_MAX,
-        // 缺省 undefined：全部激活，由旧溯级迁移（新 UI 翻转后写数组）
+        // 缺省 undefined：全部激活
         traceOffRoots: undefined,
         baseName: "",
         extraMastery: "",
@@ -395,6 +385,29 @@ export function createDefaultAssistSideSettings(): AssistCharSettings {
 }
 
 /**
+ * 判断协战 loadout 是否为空：无 MOD / BUFF / 目标函数 / 自定义变量 / 特效配置时视为无实质内容。
+ * 等级 / 技能名 / 启用位等默认值不算内容；简洁模式弹窗与节点编辑器导入据此决定
+ * 是否回退到关联的在线构筑（本地有实质内容时以本地为准，在线构筑只是备用）。
+ * @param assist 协战配置
+ * @returns 为空时返回 true
+ */
+export function isEmptyAssistSettings(assist: AssistCharSettings): boolean {
+    return (
+        assist.auraMod === 0 &&
+        assist.buffs.length === 0 &&
+        assist.customBuff.length === 0 &&
+        assist.targetFunction === "" &&
+        assist.customVariables.length === 0 &&
+        assist.modVariants.length === 0 &&
+        Object.keys(assist.effectConfig).length === 0 &&
+        assist.charMods.every(slot => slot === null) &&
+        assist.meleeMods.every(slot => slot === null) &&
+        assist.rangedMods.every(slot => slot === null) &&
+        assist.skillWeaponMods.every(slot => slot === null)
+    )
+}
+
+/**
  * 创建一份新的角色配置默认值，避免数组和对象在多个角色之间共享引用。
  * 传入角色专武时，默认武器直接装备该专武（无专武则回退通用默认武器）。
  * @param signatureWeapon 角色专武（可选）
@@ -416,9 +429,7 @@ export function createDefaultCharSettings(signatureWeapon?: SignatureWeapon | nu
         customVariables: [] as [string, string][],
         /** 技能等级 `[E, Q, 被动]`：老存档的单个数字载入时展开为三项相同 */
         charSkillLevel: [10, 10, 10] as CharSkillLevels,
-        /** 溯源等级 0..7：缺省取最大（该角色无溯源时不生效）；旧档只用于迁移 */
-        traceLevel: TRACE_LEVEL_MAX,
-        /** 关闭的根源序号（1..该角色最大根源）；缺省（undefined）= 全部激活，由旧溯级迁移 */
+        /** 关闭的根源序号（1..该角色最大根源）；缺省（undefined）= 全部激活 */
         traceOffRoots: undefined as number[] | undefined,
         /** 溯源层数 / 覆盖率设置 `[根源, 等级, 覆盖率?]`：缺省空数组 = 全部按 mx 满层、覆盖率 1 */
         traceStacks: [] as TraceStack[],
@@ -659,11 +670,12 @@ export function normalizeModVariantLetter(value: unknown): ModVariantLetter {
 
 /**
  * 解析一份外部构筑（如协战关联的分享构筑）实际可用的变体：找不到所选变体时降级为配置 A。
- * @param settings 外部构筑的角色配置
+ * 协战 loadout 与顶层配置共用变体形状（ModVariantCarrier），两侧都走同一降级规则。
+ * @param settings 外部构筑的角色 / 协战配置
  * @param letter 期望使用的变体字母
  * @returns 实际生效的变体字母
  */
-export function resolveModVariantLetter(settings: CharSettings, letter: ModVariantLetter | string | undefined): ModVariantLetter {
+export function resolveModVariantLetter(settings: ModVariantCarrier, letter: ModVariantLetter | string | undefined): ModVariantLetter {
     const index = getModVariantIndex(letter)
     return index < getModVariantCount(settings) ? getModVariantLetter(index) : "A"
 }
@@ -774,16 +786,14 @@ export function normalizeAssistSideSettings(value: unknown, teamId: number | "-"
     const char = typeof teamId === "number" && Number.isFinite(teamId) ? charMap.get(Math.round(teamId)) : undefined
     const skillNames = (char?.技能 ?? []).map(skill => skill.名称).filter((name): name is string => typeof name === "string")
     const baseName = (typeof raw.baseName === "string" ? raw.baseName : "").trim()
-    // 关闭的根源：字段缺失时按旧溯级迁移（traceLevel+1..max）；溯级同步为最高激活根源
-    const traceOffRoots = resolveTraceOffRoots(raw.traceOffRoots, raw.traceLevel ?? defaults.traceLevel, char?.id)
+    // 关闭的根源：缺省（undefined）全部激活，只按角色上限归一化过滤
+    const traceOffRoots = resolveTraceOffRoots(raw.traceOffRoots, char?.id)
     // 层数 / 覆盖率缺省为空（全部按 mx 满层）：空设置不写键，保持协战 loadout 的紧凑形状
     const traceStacks = normalizeTraceStacks(raw.traceStacks, char?.id)
 
     const normalized: AssistCharSettings = {
         charLevel: clampInteger(raw.charLevel, 1, 80, defaults.charLevel),
         charSkillLevel: normalizeCharSkillLevels(raw.charSkillLevel ?? defaults.charSkillLevel),
-        // 溯级缺省取该协战角色最大溯级（旧档缺字段 → max），显式 0 表示关闭
-        traceLevel: resolveHighestActiveRoot(traceOffRoots, char?.id),
         traceOffRoots,
         ...(traceStacks.length ? { traceStacks } : {}),
         // 未配置角色时技能名无意义；角色技能表里找不到时回退首个技能，保证计算不会落在未知技能上
@@ -887,9 +897,6 @@ export function normalizeCharSettings(settings?: CharSettingsInput | null): Char
     // 早期版本曾把「潜质条目 id」直接存成数字，形状不对的槽位一律丢弃（存档脏数据不能让页面初始化抛错）。
     normalized.traits = normalizeTraitSlots(normalized.traits)
 
-    // 旧存档迁移：把 BUFF 列表里勾选的魔灵内容搬进魔灵/潜质字段（潜质 → 潜质槽，魔灵被动/主动 → 魔灵选择）
-    migrateLegacyPetBuffs(normalized)
-
     // 归一化魔灵：数据更新后已不存在的魔灵 id 回退为未选择，突破等级与主动技覆盖率钳制到合法区间
     if (!Number.isFinite(normalized.petId) || !petMap.has(normalized.petId)) {
         normalized.petId = 0
@@ -942,20 +949,10 @@ export function normalizeCharSettings(settings?: CharSettingsInput | null): Char
     // 归一化技能等级：兼容老格式单个数字（如 12 → [12, 12, 12]）
     normalized.charSkillLevel = normalizeCharSkillLevels(settings.charSkillLevel)
 
-    // 溯源等级：缺省取最大（具体角色的上限在计算期按角色数据钳制），显式 0 表示关闭
-    normalized.traceOffRoots = resolveTraceOffRoots(settings.traceOffRoots, settings.traceLevel, undefined)
-    // 旧溯级与关闭列表保持同一口径：全开时 traceLevel 恒为上限，序列化省略空列表后可安全迁移
-    normalized.traceLevel = resolveHighestActiveRoot(normalized.traceOffRoots, undefined)
+    // 溯源根源开关：缺省（undefined）全部激活，主控归一化期不知道角色 id，先按通用上限钳制
+    normalized.traceOffRoots = resolveTraceOffRoots(settings.traceOffRoots, undefined)
     // 溯源层数 / 覆盖率：主控归一化期不知道角色 id，先按通用上限钳制，收集期再按角色 mx 钳制
     normalized.traceStacks = normalizeTraceStacks(settings.traceStacks, undefined)
-
-    // 旧 `*溯` 手写 BUFF 迁移：能映射的写入溯级并从 BUFF 列表移除，避免与新溯源区双计。
-    // 显式携带关闭列表（含空数组）一律尊重；迁移激活只对字段缺失的旧档生效
-    migrateLegacyTraceSettings(normalized, {
-        main: Array.isArray(settings.traceOffRoots),
-        assist1: Array.isArray(settings.assist1?.traceOffRoots),
-        assist2: Array.isArray(settings.assist2?.traceOffRoots),
-    })
 
     // 归一化 MOD 变体：补齐槽位结构，并把激活变体索引钳制到已有范围内
     normalized.modVariants = normalizeModVariants(settings.modVariants)
@@ -964,118 +961,6 @@ export function normalizeCharSettings(settings?: CharSettingsInput | null): Char
         : 0
 
     return normalized
-}
-
-/**
- * 旧存档迁移：把 BUFF 列表里勾选的魔灵内容搬进魔灵/潜质字段。
- *
- * 历史版本把魔灵潜质与魔灵被动/主动技当成普通 BUFF 勾选（BUFF 列表现已不再展示它们），
- * 因此载入时按名称识别并迁移，避免同一效果既留在 BUFF 列表、又出现在新面板里被重复计算：
- * - `魔灵潜质:<潜质名>` → 潜质槽 `[基础潜质 id, 等级]`（等级沿用勾选的 BUFF 等级）；
- * - 魔灵名 → 该魔灵的被动物；`魔灵名(主动)` → 该魔灵的主动技，并沿用勾选的覆盖率；
- * - 迁移后从 BUFF 列表移除；无法识别归属的魔灵相关 BUFF 一并移除（否则会变成隐藏但仍在生效的幽灵 BUFF）。
- * @param settings 已补齐字段的角色配置（原地修改）
- */
-function migrateLegacyPetBuffs(settings: CharSettings): void {
-    const buffs = settings.buffs
-    if (!buffs.length) return
-
-    const traits = normalizeTraitSlots(settings.traits)
-    const usedBids = new Set(traits.filter((slot): slot is [number, number] => slot !== null).map(slot => slot[0]))
-    // 新字段已有魔灵选择时不再被旧 BUFF 覆盖（只搬还没搬过的内容）
-    const hadPet = Boolean(settings.petId)
-    let petId = settings.petId
-    let petCoverage = settings.petCoverage
-    let petLevel = settings.petLevel
-    let petLevelTaken = hadPet
-    const remaining: typeof buffs = []
-    let migrated = false
-
-    for (const buff of buffs) {
-        const [name, level, coverage] = buff
-        const origin = resolvePetBuffName(name)
-        if (!origin) {
-            remaining.push(buff)
-            continue
-        }
-        migrated = true
-        if (origin.kind === "trait") {
-            const { trait } = origin
-            // 同一潜质只占一槽；等级取档位对应的等级（BUFF 等级与潜质等级一一对应）
-            const level0 = Math.max(1, Math.min(TRAIT_MAX_LEVEL, Math.round(level)))
-            if (!usedBids.has(trait.bid)) {
-                const slotIndex = traits.indexOf(null)
-                if (slotIndex !== -1) {
-                    traits[slotIndex] = [trait.bid, level0]
-                    usedBids.add(trait.bid)
-                }
-            }
-            continue
-        }
-        if (!petId) petId = origin.petId
-        // 主动技的覆盖率与突破等级只在「本次迁移才选上魔灵」时沿用旧 BUFF 的值
-        if (!hadPet && origin.active && typeof coverage === "number") petCoverage = coverage
-        if (!petLevelTaken && Number.isFinite(level)) {
-            petLevel = Math.max(0, Math.min(PET_BREAKTHROUGH_MAX_LEVEL, Math.round(level)))
-            petLevelTaken = true
-        }
-    }
-
-    if (!migrated) return
-    settings.buffs = remaining
-    settings.traits = traits
-    settings.petId = petId
-    settings.petLevel = petLevel
-    settings.petCoverage = petCoverage
-}
-
-/**
- * 旧 `*溯` 迁移出的根源必须立即生效：从关闭列表中移除 1..grade（字段缺失时先按旧档口径补齐）。
- * @param target 该侧设置
- * @param grade 迁移出的最高根源
- */
-function activateMigratedTraceRoots(target: { traceOffRoots?: number[] }, grade: number): void {
-    if (grade <= 0) return
-    target.traceOffRoots = (target.traceOffRoots ?? []).filter(root => !(root >= 1 && root <= grade))
-}
-
-/**
- * 旧存档迁移：把已迁入结构化溯源表的 `*溯` 手写 BUFF 转成溯级，并从 BUFF 列表移除，
- * 避免同一效果既由溯源区自动注入、又留在手动列表里被双计。
- * - `菲娜4溯` / `菲娜6溯` → 主控或对应协战侧溯级；
- * - `菲娜被动+1溯`（及已删除的 `*旧` 载体）→ 1、2 根源 + `菲娜被动(团队)`
- *   （P 等级由有效等级解析；45% / 24% 由溯源规则与 1 溯源效果提供）；
- * - 无法映射的旧条目保留手选并提示一次，不静默丢弃构筑能力。
- * - 迁移激活只用于旧档：输入显式携带 `traceOffRoots` 时一律尊重用户关闭的根源。
- * - 迁移结束后按关闭列表重新同步溯级，保证旧字段与生效集合一致。
- * @param settings 已补齐字段的角色配置（原地修改）
- * @param explicitOffRoots 各侧输入是否显式携带 `traceOffRoots`（含空数组）
- *
- * 节点图组装同样复用本函数：显式标志由各输入节点数据是否携带数组决定，
- * 连入构筑转换出的协战对象恒为数组（已在上游归一化），天然视为显式。
- */
-export function migrateLegacyTraceSettings(
-    settings: CharSettings,
-    explicitOffRoots: { main: boolean; assist1: boolean; assist2: boolean }
-): void {
-    const unmapped: string[] = []
-    const main = migrateLegacyTraceBuffs(settings.buffs)
-    settings.buffs = main.buffs
-    if (!explicitOffRoots.main) activateMigratedTraceRoots(settings, main.grade)
-    settings.traceLevel = resolveHighestActiveRoot(settings.traceOffRoots ?? [], undefined)
-    unmapped.push(...main.unmapped)
-    for (const key of ["assist1", "assist2"] as const) {
-        const assist = settings[key]
-        if (!assist) continue
-        const teamId = key === "assist1" ? settings.team1 : settings.team2
-        const charId = typeof teamId === "number" ? teamId : undefined
-        const side = migrateLegacyTraceBuffs(assist.buffs, charId)
-        assist.buffs = side.buffs
-        if (!explicitOffRoots[key]) activateMigratedTraceRoots(assist, side.grade)
-        assist.traceLevel = resolveHighestActiveRoot(assist.traceOffRoots ?? [], charId)
-        unmapped.push(...side.unmapped)
-    }
-    if (unmapped.length) warnUnmappedLegacyTraceBuffs([...new Set(unmapped)])
 }
 
 /**

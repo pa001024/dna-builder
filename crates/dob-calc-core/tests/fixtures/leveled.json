@@ -20,7 +20,6 @@
             "mainTargetEnabled": true,
             "customVariables": [],
             "charSkillLevel": [10, 10, 10],
-            "traceLevel": 7,
             "traceStacks": [],
             "extraMastery": "",
             "meleeWeapon": 10206,
@@ -55,7 +54,6 @@
             "assist1": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 7,
                 "baseName": "",
                 "extraMastery": "",
                 "weaponLevel": 80,
@@ -85,7 +83,6 @@
             "assist2": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 7,
                 "baseName": "",
                 "extraMastery": "",
                 "weaponLevel": 80,

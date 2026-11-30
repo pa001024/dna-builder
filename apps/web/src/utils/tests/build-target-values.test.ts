@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it, vi } from "vitest"
-import { charMap, createDefaultCharSettings, type CharSettings, normalizeCharSettings } from "@/data"
+import { type CharSettings, charMap, createDefaultCharSettings, normalizeCharSettings } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { computeCharTeamSnapshot } from "@/utils/char-team"

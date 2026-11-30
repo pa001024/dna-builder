@@ -56,8 +56,6 @@ pub struct BuildTables {
     pub carried_buffs: Vec<Record>,
     /// 静态溯源表：charId → 效果列表（TS 数据层导出）。
     pub trace_effects: HashMap<i64, Vec<crate::trace_effects::TraceEffect>>,
-    /// 已由结构化溯源接管的旧 `*溯` BUFF 名称（本侧手动条目跳过注入，避免双计）。
-    pub legacy_trace_buff_names: std::collections::HashSet<String>,
     /// 怪物：id → 记录。
     pub monsters: HashMap<i64, Record>,
     /// 魔灵：id → 记录（`pet.data`，被动物与主动技的 BUFF 名称由这里拼）。
@@ -149,7 +147,6 @@ impl TableBuilder {
 
         tables = Self::with_pets(tables, &modules.pet_data, &modules.pet_traits);
         tables.trace_effects = crate::trace_effects::parse_trace_table(Some(&modules.trace_effects));
-        tables.legacy_trace_buff_names = modules.legacy_trace_buff_names.iter().cloned().collect();
         Ok(tables)
     }
 

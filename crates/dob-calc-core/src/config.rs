@@ -43,16 +43,8 @@ pub struct DotSettings {
     pub force_own_additional_damage: bool,
 }
 
-/// 溯源溯级 / 关闭根源 / 层数设置（缺省 = 满溯、全部激活、按 `mx` 满层）。
-///
-/// `trace_level` 为 `None` 表示未写旧字段（按该角色最大溯级）；
-/// `trace_off_roots` 为 `None` 表示未写新字段（由 `trace_level` 迁移）。
+/// 关闭根源 / 层数设置（缺省 = 全部激活、按 `mx` 满层）。
 pub type TraceStacks = Vec<[f64; 3]>;
-
-/// 解析 `traceLevel`：非法值保持 `None`（= 满溯）。
-fn parse_trace_level(value: Option<&Value>) -> Option<f64> {
-    value.and_then(Value::as_f64).filter(|number| number.is_finite())
-}
 
 /// 解析 `traceOffRoots`：数组存在即为新字段（空数组 = 全部激活）。
 fn parse_trace_off_roots(value: Option<&Value>) -> Option<Vec<i64>> {
@@ -113,8 +105,6 @@ pub struct AssistSettings {
     pub target_function: String,
     pub custom_variables: Vec<(String, String)>,
     pub dot_settings: DotSettings,
-    /// 旧溯级（缺省 = 该角色最大溯级）；仅用于迁移为 `trace_off_roots`。
-    pub trace_level: Option<f64>,
     /// 关闭的根源序号（缺省 = 全部激活）。
     pub trace_off_roots: Option<Vec<i64>>,
     /// 层数 / 覆盖率设置 `[根源, 等级, 覆盖率]`；缺省 = 按 `mx` 满层、覆盖率 1。
@@ -147,7 +137,6 @@ impl Default for AssistSettings {
             target_function: String::new(),
             custom_variables: Vec::new(),
             dot_settings: DotSettings::default(),
-            trace_level: None,
             trace_off_roots: None,
             trace_stacks: Vec::new(),
             enabled: true,
@@ -225,7 +214,6 @@ impl AssistSettings {
             object.get("dotSettings"),
             &settings.dot_settings,
         );
-        settings.trace_level = parse_trace_level(object.get("traceLevel"));
         settings.trace_off_roots = parse_trace_off_roots(object.get("traceOffRoots"));
         settings.trace_stacks = parse_trace_stacks(object.get("traceStacks"));
 
@@ -343,9 +331,6 @@ impl AssistSettings {
         });
         // 溯源设置：缺省不写键，与 TS `stripEmptyTraceFields` 的紧凑形状一致
         let object = value.as_object_mut().expect("JSON 对象字面量");
-        if let Some(level) = self.trace_level {
-            object.insert("traceLevel".to_string(), serde_json::json!(level));
-        }
         if let Some(roots) = &self.trace_off_roots {
             if !roots.is_empty() {
                 object.insert("traceOffRoots".to_string(), serde_json::json!(roots));
@@ -688,8 +673,6 @@ pub struct CharSettings {
     /// 特效等级配置（`m:<id>` / `w:<id>` → 等级）。
     pub effect_config: Vec<(String, f64)>,
     pub dot_settings: DotSettings,
-    /// 主控旧溯级（缺省 = 该角色最大溯级）；仅用于迁移为 `trace_off_roots`。
-    pub trace_level: Option<f64>,
     /// 主控关闭的根源序号（缺省 = 全部激活）。
     pub trace_off_roots: Option<Vec<i64>>,
     /// 主控层数 / 覆盖率设置 `[根源, 等级, 覆盖率]`。
@@ -752,7 +735,6 @@ impl Default for CharSettings {
             use_global: false,
             effect_config: Vec::new(),
             dot_settings: DotSettings::default(),
-            trace_level: None,
             trace_off_roots: None,
             trace_stacks: Vec::new(),
             transcend_effects: None,
@@ -952,7 +934,6 @@ impl CharSettings {
                     .unwrap_or(false),
             };
         }
-        settings.trace_level = parse_trace_level(object.get("traceLevel"));
         settings.trace_off_roots = parse_trace_off_roots(object.get("traceOffRoots"));
         settings.trace_stacks = parse_trace_stacks(object.get("traceStacks"));
 
@@ -1072,9 +1053,6 @@ impl CharSettings {
         });
         // 溯源设置：缺省不写键，保持旧输出形状
         let object = value.as_object_mut().expect("JSON 对象字面量");
-        if let Some(level) = self.trace_level {
-            object.insert("traceLevel".to_string(), serde_json::json!(level));
-        }
         if let Some(offsets) = &self.trace_off_roots {
             object.insert("traceOffRoots".to_string(), serde_json::json!(offsets));
         }

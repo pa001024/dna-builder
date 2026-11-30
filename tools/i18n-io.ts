@@ -12,7 +12,7 @@
 
 import { randomBytes } from "node:crypto"
 import type { FileHandle } from "node:fs/promises"
-import { mkdir, open, readFile, rename, rm, stat, unlink, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, open, readFile, rename, rm, stat, unlink, writeFile } from "node:fs/promises"
 import { basename, dirname, join } from "node:path"
 
 /** 锁文件内容：供等待方诊断与陈旧回收判定 */
@@ -334,6 +334,7 @@ export async function withFileLock<T>(
 
 /** rename 覆盖；Windows 上目标被短暂占用时报 EPERM/EACCES/EBUSY，小步重试 */
 async function renameWithRetry(from: string, to: string): Promise<void> {
+    let lastError: unknown = null
     for (let attempt = 0; attempt < FS_RETRY_COUNT; attempt++) {
         try {
             await rename(from, to)
@@ -341,9 +342,19 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
         } catch (error) {
             const code = (error as NodeJS.ErrnoException).code
             const retryable = code === "EPERM" || code === "EACCES" || code === "EBUSY"
-            if (!retryable || attempt === FS_RETRY_COUNT - 1) throw error
+            if (!retryable) throw error
+            lastError = error
             await sleep(FS_RETRY_MS)
         }
+    }
+    // 目标被常驻进程以「读共享」方式持有（如运行中的 dev server）时，Windows 上 rename
+    // 覆盖会被持续拒绝（EPERM），即使重试也不会成功；此时退化为 copyFile 原地覆盖 +
+    // 删除临时文件——写入方仍只写一次完整内容，丢失的只是 rename 的严格原子性。
+    try {
+        await copyFile(from, to)
+        await unlink(from)
+    } catch {
+        throw lastError
     }
 }
 

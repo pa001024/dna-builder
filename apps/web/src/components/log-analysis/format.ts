@@ -1,14 +1,15 @@
 import type { MobKind } from "@/utils/log-analysis/types"
+import { formatBigNumberWithStyle, resolveNumberFormatStyle } from "@/utils/number-format"
 
 /** 判断是否为有限数字，用于统一空值展示。 */
 export function isFiniteNumber(value: unknown): value is number {
     return typeof value === "number" && Number.isFinite(value)
 }
 
-/** 整数千分位格式化；空值/NaN/Infinity 显示 —。 */
+/** 整数按设置项的大数字风格格式化（千分位 / KMB / 万亿 / 跟随语言）；空值/NaN/Infinity 显示 —。 */
 export function fmtInt(value: number | null | undefined): string {
     if (!isFiniteNumber(value)) return "—"
-    return Math.round(value).toLocaleString("en-US")
+    return formatBigNumberWithStyle(Math.round(value), resolveNumberFormatStyle())
 }
 
 /** 指定位数的小数格式化；空值/NaN/Infinity 显示 —。 */

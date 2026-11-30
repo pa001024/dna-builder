@@ -17,7 +17,6 @@ import {
     getPetTraitByLevel,
     getPetTraits,
     isPetRelatedBuffName,
-    resolvePetBuffName,
     resolvePetCoverage,
     TRAIT_MAX_LEVEL,
     TRAIT_SLOT_COUNT,
@@ -27,20 +26,12 @@ import { calculateTeamTotal } from "./teamBuild"
 import {
     applyTraceBuffOverrides,
     collectTraceEffects,
-    isOwnLegacyTraceBuff,
+    isTeamLegacyTraceBuff,
     normalizeTraceStacks,
-    resolveHighestActiveRoot,
     resolveTraceOffRoots,
-    TRACE_LEVEL_MAX,
     type TraceStack,
 } from "./traceEffects"
-import {
-    buildTranscendTeamSides,
-    collectTranscendEffects,
-    resolveTranscendSkillLevelAttrs,
-    TRANSCEND_BUFF_SOURCE,
-    type TranscendModelingNote,
-} from "./transcend"
+import { buildTranscendTeamSides, collectTranscendEffects, TRANSCEND_BUFF_SOURCE, type TranscendModelingNote } from "./transcend"
 import { isEquippedGear, type TranscendGearGroup, toStoredGearItem } from "./transcendGear"
 import {
     createDefaultTranscendSettings,
@@ -72,8 +63,6 @@ export interface TranscendSideLoadout {
     charId: number
     charLevel: number
     charSkillLevel: CharSkillLevels
-    /** 溯源等级 0..该角色最大溯级（缺省取最大）；旧档只用于迁移 */
-    traceLevel: number
     /** 关闭的根源序号（1..该角色最大根源）；缺省 = 全部激活 */
     traceOffRoots?: number[]
     /** 溯源层数 / 覆盖率设置 `[根源, 等级, 覆盖率?]`；缺省 = 全部按 `mx` 满层、覆盖率 1 */
@@ -170,7 +159,6 @@ function createAssistLoadout(): TranscendSideLoadout {
         charId: 0,
         charLevel: CHAR_LEVEL_MAX,
         charSkillLevel: [10, 10, 10],
-        traceLevel: TRACE_LEVEL_MAX,
         traceStacks: [],
         meleeWeapon: 0,
         meleeWeaponLevel: WEAPON_LEVEL_MAX,
@@ -222,7 +210,6 @@ export function createDefaultTranscendBuildSettings(charId: number, signatureWea
             charId: resolveMainCharId(charId),
             charLevel: CHAR_LEVEL_MAX,
             charSkillLevel: [10, 10, 10],
-            traceLevel: TRACE_LEVEL_MAX,
             traceStacks: [],
             meleeWeapon: signatureWeapon?.type === "近战" ? signatureWeapon.id : DEFAULT_MELEE_WEAPON,
             meleeWeaponLevel: WEAPON_LEVEL_MAX,
@@ -497,62 +484,6 @@ function normalizeJointTraits(value: unknown): TraitSlot[] {
     return Array.from({ length: TRAIT_SLOT_COUNT }, (_, index) => picked[index] ?? null)
 }
 
-/**
- * 旧存档迁移：把 BUFF 列表里勾选的魔灵内容搬进 joint 字段（与原构筑页 `migrateLegacyPetBuffs` 同口径）。
- * 历史版本把潜质 / 魔灵被动 / 主动技当普通 BUFF 勾选，不迁移会让同一效果既留在 BUFF 列表
- * 又由 joint 字段注入而重复计算；迁移后一律从 BUFF 列表移除。
- * @param settings 归一化后的构筑设置（原地修改）
- */
-function migrateLegacyPetBuffs(settings: TranscendBuildSettings): void {
-    const list = settings.buffs
-    if (!list.length) return
-    // 安全模式 / 数据包缺失时魔灵与潜质表为空：无法判定归属，保留原 BUFF 等下次载入再迁移
-    if (!hasTraitCatalog() && petMap.size === 0) return
-    const traits = [...settings.traits]
-    const usedBids = new Set(traits.filter((slot): slot is [number, number] => slot !== null).map(slot => slot[0]))
-    const hadPet = settings.petId > 0
-    let petLevelTaken = hadPet
-    const remaining: typeof list = []
-    let migrated = false
-    for (const item of list) {
-        const [name, level, coverage] = item
-        const origin = resolvePetBuffName(name)
-        if (!origin) {
-            if (!isPetRelatedBuffName(name)) {
-                remaining.push(item)
-                continue
-            }
-            // 无法识别归属的魔灵相关 BUFF 一并移除，避免变成隐藏但仍在生效的幽灵 BUFF
-            migrated = true
-            continue
-        }
-        migrated = true
-        if (origin.kind === "trait") {
-            const { trait } = origin
-            const traitLevel = Math.max(1, Math.min(TRAIT_MAX_LEVEL, Math.round(level)))
-            if (!usedBids.has(trait.bid) && getPetTraitByLevel(trait.bid, traitLevel)) {
-                const slotIndex = traits.indexOf(null)
-                if (slotIndex !== -1) {
-                    traits[slotIndex] = [trait.bid, traitLevel]
-                    usedBids.add(trait.bid)
-                }
-            }
-            continue
-        }
-        if (!settings.petId) settings.petId = origin.petId
-        if (!hadPet && origin.active && typeof coverage === "number") {
-            settings.petCoverage = Math.max(0, Math.min(1, +coverage.toFixed(6)))
-        }
-        if (!petLevelTaken && Number.isFinite(level)) {
-            settings.petLevel = Math.max(0, Math.min(PET_BREAKTHROUGH_MAX_LEVEL, Math.round(level)))
-            petLevelTaken = true
-        }
-    }
-    if (!migrated) return
-    settings.buffs = remaining
-    settings.traits = traits
-}
-
 /** 单个构筑位的 BUFF 过滤上下文 */
 interface SideBuffContexts {
     /** 本位角色 / 武器 + （仅主控）其他构筑位的「(队友)」武器 */
@@ -613,12 +544,13 @@ function resolveManualBuff(name: string, contexts: SideBuffContexts): Buff | nul
  * 自定义 BUFF 按 `settings.customBuff` 现场构造，与原构筑页同一口径，只注入主控。
  * @param settings 构筑设置
  * @param side 构筑位
- * @param charId 该侧角色 id（属于本侧角色的旧 `*溯` 条目已由溯源区接管）
  * @returns 等级化 BUFF 列表
  */
-function resolveSideManualBuffs(settings: TranscendBuildSettings, side: TranscendSlotGroup, charId: number): LeveledBuff[] {
+function resolveSideManualBuffs(settings: TranscendBuildSettings, side: TranscendSlotGroup): LeveledBuff[] {
     const list = normalizeBuffList(settings.buffs)
     if (!list.length) return []
+    // 队内三侧角色 id：固定键 `*溯` 双计防护的持有者判定
+    const teamCharIds = [settings.main?.charId, settings.assist1?.charId, settings.assist2?.charId]
     const contexts = createSideBuffContexts(settings, side)
     const customBuff = normalizeCustomBuff(settings.customBuff)
     const result: LeveledBuff[] = []
@@ -627,8 +559,8 @@ function resolveSideManualBuffs(settings: TranscendBuildSettings, side: Transcen
             if (side === "main") result.push(createCustomBuff(customBuff, level, coverage ?? 1))
             continue
         }
-        // 已由溯源区接管且属于本侧角色的旧 `*溯` 条目不再注入（避免与溯源区双计）
-        if (isOwnLegacyTraceBuff(name, charId)) continue
+        // 固定键 `*溯` 条目的持有角色在队时不再手动注入（该侧溯源区自动生成，避免双计）
+        if (isTeamLegacyTraceBuff(name, teamCharIds)) continue
         const buff = resolveManualBuff(name, contexts)
         if (!buff) continue
         const leveled = new LeveledBuff(buff, level)
@@ -688,13 +620,12 @@ function normalizeSideLoadout(
 ): TranscendSideLoadout {
     const raw = input && typeof input === "object" && !Array.isArray(input) ? (input as Partial<TranscendSideLoadout>) : {}
     const charId = normalizeRefId(raw.charId, base.charId, id => charMap.has(id), charMap.size === 0, preserve, 0)
-    // 旧溯级与关闭列表保持同一口径：溯级取最高激活根源（序列化省略空列表后可安全迁移）
-    const traceOffRoots = resolveTraceOffRoots(raw.traceOffRoots, raw.traceLevel ?? base.traceLevel, charId)
+    // 关闭的根源列表按角色上限归一化（逐根源开关，无累积口径）
+    const traceOffRoots = resolveTraceOffRoots(raw.traceOffRoots, charId)
     return {
         charId,
         charLevel: clampInt(raw.charLevel, 1, CHAR_LEVEL_MAX, base.charLevel),
         charSkillLevel: normalizeCharSkillLevels(raw.charSkillLevel ?? base.charSkillLevel),
-        traceLevel: resolveHighestActiveRoot(traceOffRoots, charId),
         traceOffRoots,
         traceStacks: normalizeTraceStacks(raw.traceStacks, charId),
         meleeWeapon: normalizeRefId(raw.meleeWeapon, base.meleeWeapon, id => weaponMap.has(id), weaponMap.size === 0, preserve, 0),
@@ -766,8 +697,6 @@ export function normalizeTranscendBuildSettings(
         resonanceGain: clampNumber(raw.resonanceGain, 0, Number.MAX_SAFE_INTEGER, DEFAULT_RESONANCE_GAIN),
         imbalance: raw.imbalance === true,
     }
-    // 旧存档里勾选的魔灵 / 潜质 BUFF 搬进 joint 字段后从 BUFF 列表移除，避免与注入项重复
-    migrateLegacyPetBuffs(normalized)
     return normalized
 }
 
@@ -908,12 +837,11 @@ function sanitizeSideLoadout(input: unknown, legacy: TranscendSideExpressions = 
     if (!input || typeof input !== "object" || Array.isArray(input)) return null
     const raw = input as Partial<TranscendSideLoadout>
     const charId = toId(raw.charId)
-    const traceOffRoots = resolveTraceOffRoots(raw.traceOffRoots, raw.traceLevel, charId)
+    const traceOffRoots = resolveTraceOffRoots(raw.traceOffRoots, charId)
     return {
         charId,
         charLevel: clampInt(raw.charLevel, 1, CHAR_LEVEL_MAX, CHAR_LEVEL_MAX),
         charSkillLevel: normalizeCharSkillLevels(raw.charSkillLevel),
-        traceLevel: resolveHighestActiveRoot(traceOffRoots, charId),
         traceOffRoots,
         traceStacks: normalizeTraceStacks(raw.traceStacks, charId),
         meleeWeapon: toId(raw.meleeWeapon),
@@ -1006,24 +934,14 @@ export function createTranscendBuild(
     })
     // 溯源按每侧激活集合（关闭列表）自动生成；该模型没有 per-side BUFF 列表，requiresBuff 统一读全局手选列表
     const sharedBuffNames = (Array.isArray(settings.buffs) ? settings.buffs : []).map(entry => entry[0])
-    // 规则判定 `skillLevel` 条件时按需取三侧升华技能等级增量：按各侧装备三键 attrs 预解析（与引擎同值）
-    const transcendSkillLevelBonus = (target: TranscendSlotGroup): CharSkillLevels => {
-        const context = teamSides.find(item => item.side === target)
-        if (context?.charId === undefined) return [0, 0, 0]
-        return resolveTranscendSkillLevelAttrs(settings.transcend, target, {
-            charId: context.charId,
-            charElement: context.charElement,
-        })
-    }
     const trace = collectTraceEffects(settings, side, {
         charId: loadout.charId,
         teamSides,
         buffNames: { main: sharedBuffNames, assist1: sharedBuffNames, assist2: sharedBuffNames },
-        transcendSkillLevelBonus,
     })
     // 手动 BUFF 按该构筑位的角色 / 武器上下文过滤；魔灵 / 潜质 / 自定义 BUFF 只挂主控；
     // 溯源规则的字段覆盖作用于同名手动 BUFF（名称 / 身份不变）
-    const manualBuffs = applyTraceBuffOverrides(resolveSideManualBuffs(settings, side, loadout.charId), trace.buffOverrides)
+    const manualBuffs = applyTraceBuffOverrides(resolveSideManualBuffs(settings, side), trace.buffOverrides)
     const joint = side === "main" ? resolveJointInjection(settings) : null
     const build = new CharBuild({
         char,

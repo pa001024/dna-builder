@@ -12,7 +12,7 @@ import {
     normalizeCharSettings,
     weaponMap,
 } from "@/data"
-import { resolveTraceOffRoots } from "@/data/traceEffects"
+import { getMaxTraceLevel, resolveTraceOffRoots } from "@/data/traceEffects"
 import {
     convertTopSettingsToAssist,
     createAssistPanelBuild,
@@ -29,6 +29,14 @@ const OTHER_CHAR = 1503 // 刻舟
 const MELEE_WEAPON = 10101 // 辉珀刃 [近战]
 const RANGED_WEAPON = 20102 // 剥离 [远程]
 const AURA_MOD = 31524 // 警惕（中枢）
+
+/** 关闭该角色全部根源的显式列表（旧「溯源等级 0」语义的现行等价写法：逐个根源关闭） */
+function closeAllTraceRoots(charId: number): number[] {
+    return resolveTraceOffRoots(
+        Array.from({ length: getMaxTraceLevel(charId) }, (_, index) => index + 1),
+        charId
+    )
+}
 
 function createSettings(patch: CharSettingsInput = {}): CharSettings {
     return normalizeCharSettings({
@@ -122,7 +130,7 @@ describe("char-assist", () => {
     it("协战技能取前三个并按 charSkillLevel 等级化", () => {
         const settings = createSettings({ assist1: createAssist() })
         // 关闭溯源：本用例只验证 charSkillLevel 等级化（U114 起非菲娜 3/5 根源也会提供等级增量）
-        settings.assist1.traceOffRoots = resolveTraceOffRoots(undefined, 0, ASSIST_CHAR)
+        settings.assist1.traceOffRoots = closeAllTraceRoots(ASSIST_CHAR)
         const skills = getAssistCharSkills(settings, "assist1")
         expect(skills.map(skill => skill.名称)).toEqual(["快速出击", "涡旋电场", "战术节能"])
         expect(skills.map(skill => skill.等级)).toEqual([7, 8, 9])
@@ -133,7 +141,7 @@ describe("char-assist", () => {
         const settings = createSettings({
             assist1: createAssist({ buffs: [["自定义BUFF", 1]], customBuff: [["E技能等级", 4]] }),
         })
-        settings.assist1.traceOffRoots = resolveTraceOffRoots(undefined, 0, ASSIST_CHAR)
+        settings.assist1.traceOffRoots = closeAllTraceRoots(ASSIST_CHAR)
         expect(getAssistCharSkills(settings, "assist1").map(skill => skill.等级)).toEqual([11, 8, 9])
     })
 
@@ -181,7 +189,7 @@ describe("char-assist", () => {
         it("mapAssistPatch / getAssistCharSkills 对部分字段不崩溃，钳制回退用归一化默认值", () => {
             const settings = createPartialSettings({ charLevel: 55 })
             // 关闭溯源：本用例只验证钳制回退的默认等级
-            settings.assist1.traceOffRoots = resolveTraceOffRoots(undefined, 0, ASSIST_CHAR)
+            settings.assist1.traceOffRoots = closeAllTraceRoots(ASSIST_CHAR)
             expect(mapAssistPatch(settings, "assist1", { charLevel: Number.NaN }).assist.charLevel).toBe(55)
             expect(mapAssistPatch(settings, "assist1", { meleeWeaponLevel: Number.NaN }).assist.weaponLevel).toBe(80)
             // 运行时脏值（旧存档 / 外部写入）：单数字应按三项展开
@@ -342,6 +350,54 @@ describe("char-assist", () => {
             expect(convertTopSettingsToAssist(top, ASSIST_CHAR, MELEE_WEAPON, true).assist.enabled).toBe(true)
             expect(convertTopSettingsToAssist(top, ASSIST_CHAR, MELEE_WEAPON).assist.enabled).toBe(true)
             expect(convertTopSettingsToAssist(top, "-", MELEE_WEAPON).assist.enabled).toBe(false)
+        })
+    })
+
+    describe("resolveAssistBuildSource（简洁模式弹窗双路径）", () => {
+        it("本地有实质内容时优先本地，即使已关联在线构筑", () => {
+            const settings = createSettings({
+                assist1: createAssist({ auraMod: AURA_MOD }),
+                team1Build: "linked-online",
+                team1BuildVariant: "B",
+            })
+            const source = resolveAssistBuildSource(settings, "assist1")
+            expect(source?.kind).toBe("local")
+            if (source?.kind !== "local") return
+            expect(source.local.charId).toBe(ASSIST_CHAR)
+            expect(source.local.weaponId).toBe(MELEE_WEAPON)
+            expect(source.local.assist.auraMod).toBe(AURA_MOD)
+        })
+
+        it("空 loadout 时回退到在线构筑 id（带归一化后的变体）", () => {
+            const settings = createSettings({ team1Build: "linked-online", team1BuildVariant: " c " as never })
+            expect(resolveAssistBuildSource(settings, "assist1")).toEqual({ kind: "online", buildId: "linked-online", variant: "C" })
+        })
+
+        it("空 loadout 且未关联（含 '-' 占位）时无来源", () => {
+            expect(resolveAssistBuildSource(createSettings(), "assist1")).toBeNull()
+            expect(resolveAssistBuildSource(createSettings({ team1Build: "-" }), "assist1")).toBeNull()
+        })
+
+        it("未配置角色时即使 assistN 有内容也无来源", () => {
+            const settings = createSettings({ team1: "-", team1Weapon: "-", assist1: createAssist({ auraMod: AURA_MOD }), team1Build: "x" })
+            expect(resolveAssistBuildSource(settings, "assist1")).toBeNull()
+        })
+
+        it("两个协战位互相独立", () => {
+            const settings = createSettings({
+                assist1: createAssist({ buffs: [["狂热", 3]] }),
+                team2: OTHER_CHAR,
+                team2Build: "linked-2",
+            })
+            expect(resolveAssistBuildSource(settings, "assist1")?.kind).toBe("local")
+            expect(resolveAssistBuildSource(settings, "assist2")).toEqual({ kind: "online", buildId: "linked-2", variant: "A" })
+        })
+
+        it("脏的 assistN 不崩溃：部分字段按归一化判断", () => {
+            const settings = { ...createSettings(), assist1: { auraMod: AURA_MOD } } as CharSettings
+            expect(resolveAssistBuildSource(settings, "assist1")?.kind).toBe("local")
+            const empty = { ...createSettings({ team1Build: "x" }), assist1: { charLevel: 55 } } as CharSettings
+            expect(resolveAssistBuildSource(empty, "assist1")?.kind).toBe("online")
         })
     })
 })

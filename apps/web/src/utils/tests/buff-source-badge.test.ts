@@ -67,7 +67,9 @@ describe("来源 badge：非本构筑位来源命名", () => {
     })
 
     it("本角色自己的 BUFF 不展示 badge", () => {
+        // 开 4 根源：canonical 菲娜4溯 由溯源区注入（手动同名条目在队时按双计防护跳过）
         const settings = baseSettings("菲娜")
+        settings.traceOffRoots = [1, 2, 3, 5, 6, 7]
         settings.buffs = [["菲娜4溯", 1]]
         const build = createCharBuildFromSettings(charId("菲娜"), normalizeCharSettings(settings))!
         const buff = build.buffs.find(item => item.名称 === "菲娜4溯")!

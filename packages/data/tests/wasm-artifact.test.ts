@@ -94,7 +94,7 @@ function baseSettings(charId: number, target: string): CharSettings {
     const settings = createDefaultCharSettings()
     settings.baseName = skillName(charId, 1)
     settings.charSkillLevel = [10, 10, 10]
-    settings.traceLevel = 0
+    settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
     settings.meleeWeapon = 10302
     settings.rangedWeapon = 20601
     settings.auraMod = 0
@@ -202,7 +202,7 @@ describe("wasm 产物（U128 防御乘区条件属性）", () => {
             const settings = normalizeCharSettings({
                 ...createDefaultCharSettings(),
                 baseName: item.baseName,
-                traceLevel: 0,
+                traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
                 transcend: {
                     ...createDefaultCharSettings().transcend,
                     enabled: true,

@@ -1,4 +1,5 @@
 import {
+    applyInventoryEffectLevels,
     type PanelKind,
     runWasmAutobuild,
     runWasmEvaluate,
@@ -8,15 +9,17 @@ import {
     type WasmIncomeItem,
 } from "./CalcWasm"
 import { type CharBuild, type ModTypeKey, ModTypeMap } from "./CharBuild"
-import { createCharBuildFromSettings } from "./CharBuildHelper"
+import { createAssistBuildFromSettings, createCharBuildFromSettings } from "./CharBuildHelper"
 import { type CharBuildWorkerSnapshot, createBuildFromSnapshot, createWorkerSnapshot } from "./CharBuildSnapshot"
 import type { CharSettings } from "./charSettings"
-import { normalizeTeamCharId } from "./charSettings"
+import { normalizeCharSettings, normalizeTeamCharId } from "./charSettings"
 import type { Buff, Mod, Weapon } from "./data-types"
 import { LeveledBuff } from "./leveled/LeveledBuff"
 import { LeveledMod, LeveledModWithCount } from "./leveled/LeveledMod"
 import { LeveledWeapon } from "./leveled/LeveledWeapon"
+import { participatingTargetSides } from "./teamTarget"
 import { setTraceRootActive } from "./traceEffects"
+import type { TranscendSlotGroup } from "./transcendSettings"
 
 // 兼容旧引用：快照类型统一由 CharBuildSnapshot 提供
 export type { CharBuildWorkerSnapshot } from "./CharBuildSnapshot"
@@ -786,48 +789,110 @@ async function handleIncomeWasm(request: CalcIncomeRequest & { charId: number; s
     }
 }
 
+/**
+ * TS 口径的队伍目标值合计（wasm 模块不可用的环境回退）：
+ * 与目标函数卡同口径逐侧装配（主控工厂 / 协战 peer 工厂），任一侧表达式非法、
+ * 装配失败或结果非有限时整条目失败，避免把「缺一段」的伤害当成合计。
+ * @param charId 主控角色 id
+ * @param settings 归一化后的完整角色配置
+ * @param sides 参与合计的侧列表
+ * @returns 合计值；不可求值时为 undefined
+ */
+function evaluateTeamTotalTs(charId: number, settings: CharSettings, sides: TranscendSlotGroup[]): number | undefined {
+    let total = 0
+    for (const side of sides) {
+        try {
+            const build =
+                side === "main"
+                    ? createCharBuildFromSettings(charId, settings)
+                    : createAssistBuildFromSettings(settings, side, undefined, { mainCharId: charId })
+            if (!build) return undefined
+            const targetFunction = side === "main" ? settings.targetFunction : settings[side].targetFunction
+            if (build.validateAST(targetFunction)) return undefined
+            const value = build.calculate()
+            if (!Number.isFinite(value)) return undefined
+            total += value
+        } catch {
+            return undefined
+        }
+    }
+    return total
+}
+
+/**
+ * 目标值条目的求值准备：归一化一次（参与侧判定与 wasm / TS 装配共用同一份输入），
+ * useGlobal 侧按缺背包快照物化为 0 级（与快照装配口径一致），再叠加主控快照的实际特效等级。
+ * @param item 目标值条目
+ * @param charId 主控角色 id
+ * @param settings 原始配置（可含脏数据）
+ * @returns 归一化配置与参与侧列表
+ */
+function prepareTargetEntry(item: TargetValueItem, charId: number, settings: CharSettings) {
+    const materialized = settingsWithBuildEffectLevels(applyInventoryEffectLevels(normalizeCharSettings(settings), charId), item.build)
+    return { settings: materialized, sides: participatingTargetSides(materialized, charId) }
+}
+
+/** 已完成求值准备的队内目标值条目（归一化配置 + 参与侧，wasm 与 TS 回退共用） */
+interface PreparedTargetEntry {
+    item: TargetValueItem
+    charId: number
+    settings: CharSettings
+    sides: TranscendSlotGroup[]
+}
+
 async function handleTargetValues(request: CalcTargetValuesRequest) {
     const values: Record<string, number> = {}
     const failed: string[] = []
-    const wasmItems: { item: TargetValueItem; charId: number; settings: CharSettings }[] = []
-    const tsItems: TargetValueItem[] = []
+    const preparedItems: PreparedTargetEntry[] = []
+    const snapshotItems: TargetValueItem[] = []
     for (const item of request.builds) {
         const source = targetWasmSource(item)
         if (!source) {
-            tsItems.push(item)
+            snapshotItems.push(item)
             continue
         }
-        // 配置里的特效等级可能按全局背包取，快照里的实际等级才是这份构筑的生效值
-        wasmItems.push({ item, charId: source.charId, settings: settingsWithBuildEffectLevels(source.settings, item.build) })
+        const prepared = prepareTargetEntry(item, source.charId, source.settings)
+        preparedItems.push({ item, charId: source.charId, settings: prepared.settings, sides: prepared.sides })
     }
     let elapsedMs: number | undefined
     let wasmUsed = false
-    if (wasmItems.length > 0) {
+    let fallbackToTs = false
+    if (preparedItems.length > 0) {
         try {
-            const first = wasmItems[0]
+            const first = preparedItems[0]
+            // 目标值是「队伍合计」：按目标函数卡口径把每个参与侧展开为一条 target 条目求和，
+            // 任一参与侧装配 / 求值失败时整条目失败（与卡上「合计不可用」同义）
+            const items: WasmIncomeItem[] = []
+            for (const entry of preparedItems) {
+                for (const side of entry.sides) {
+                    items.push({ key: `${entry.item.key}:${side}`, kind: "target", charId: entry.charId, settings: entry.settings, side })
+                }
+            }
             const call = await runWasmIncome({
                 charId: first.charId,
                 settings: first.settings,
-                items: wasmItems.map(entry => ({
-                    key: entry.item.key,
-                    kind: "target",
-                    charId: entry.charId,
-                    settings: entry.settings,
-                })),
+                items,
             })
             elapsedMs = call.elapsedMs
             wasmUsed = true
-            // 逐 key 装配 / 求值错误：不进 values，直接标记失败（与 TS 路径的 catch 分支同归宿）
             const errors = call.value.errors ?? {}
-            for (const [key, value] of Object.entries(call.value.values)) {
-                if (errors[key]) failed.push(key)
-                else values[key] = value
+            for (const entry of preparedItems) {
+                if (!entry.sides.length) {
+                    failed.push(entry.item.key)
+                    continue
+                }
+                if (entry.sides.some(side => errors[`${entry.item.key}:${side}`])) {
+                    failed.push(entry.item.key)
+                    continue
+                }
+                const total = entry.sides.reduce((sum, side) => sum + (call.value.values[`${entry.item.key}:${side}`] ?? 0), 0)
+                if (Number.isFinite(total)) values[entry.item.key] = total
+                else failed.push(entry.item.key)
             }
         } catch (error) {
             // 模块不可用（环境）才整批转 TS；执行错误原样上报，不得用 TS 结果顶替
-            if (isWasmUnavailable(error)) {
-                tsItems.push(...wasmItems.map(entry => entry.item))
-            } else {
+            if (isWasmUnavailable(error)) fallbackToTs = true
+            else {
                 const reason = error instanceof Error ? error.message : String(error)
                 postResult({ id: request.id, error: reason, wasmError: reason, engine: "wasm" })
                 return
@@ -835,7 +900,21 @@ async function handleTargetValues(request: CalcTargetValuesRequest) {
         }
     }
     const tsStartedAt = performance.now()
-    for (const item of tsItems) {
+    // 回退时直接复用已准备好的配置与参与侧，避免重复归一化
+    for (const entry of fallbackToTs ? preparedItems : []) {
+        try {
+            const value = entry.sides.length ? evaluateTeamTotalTs(entry.charId, entry.settings, entry.sides) : undefined
+            if (value !== undefined && Number.isFinite(value)) {
+                values[entry.item.key] = value
+            } else {
+                failed.push(entry.item.key)
+            }
+        } catch (error) {
+            failed.push(`${entry.item.key}:${error instanceof Error ? error.message : String(error)}`)
+        }
+    }
+    // 快照缺失原始配置时退化为快照主控自算（无配置可重建，仅兜底）
+    for (const item of snapshotItems) {
         try {
             const value = createBuildFromSnapshot(item.build).calculate()
             if (Number.isFinite(value)) {
@@ -859,7 +938,7 @@ async function handleTargetValues(request: CalcTargetValuesRequest) {
             values,
             ...(failed.length > 0 ? { failed } : {}),
             // 混合批次（部分条目门控回退 TS）不能报 wasm，否则按 engine 归集的统计会把 TS 条目算成 wasm
-            engine: wasmUsed && tsItems.length === 0 ? "wasm" : "ts",
+            engine: wasmUsed && snapshotItems.length === 0 ? "wasm" : "ts",
         },
         elapsedMs === undefined ? undefined : elapsedMs + (performance.now() - tsStartedAt)
     )

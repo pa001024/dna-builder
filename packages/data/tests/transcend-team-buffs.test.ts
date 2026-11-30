@@ -564,9 +564,9 @@ describe("U93b-fix 队友限定范式分支（synthetic 词条）", () => {
     it("createTranscendBuild：三侧按净化后 loadout 派生（数字字符串 charId 仍作来源）", () => {
         const settings = createDefaultTranscendBuildSettings(MAIN_ID)
         // 只验证升华队友词条：关闭三侧溯源，避免派生 BUFF 混入 ownerSide 断言
-        settings.main.traceLevel = 0
-        settings.assist1.traceLevel = 0
-        settings.assist2.traceLevel = 0
+        settings.main.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
+        settings.assist1.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
+        settings.assist2.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         settings.main.charId = MAIN_ID
         settings.assist1 = {
             ...settings.assist1,

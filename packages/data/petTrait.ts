@@ -446,27 +446,6 @@ export function getPetBuffData(petId: number): { passive: Buff | null; active: B
     }
 }
 
-/** 魔灵相关 BUFF 的归属：潜质档位，或某个魔灵的被动物/主动技 */
-export type PetBuffOrigin = { kind: "trait"; trait: PetTrait } | { kind: "pet"; petId: number; active: boolean }
-
-/**
- * 识别「魔灵相关 BUFF」的归属，用于把旧存档里以 BUFF 形式勾选的魔灵内容迁移到魔灵/潜质字段。
- * @param name BUFF 名称
- * @returns 归属信息；非魔灵相关 BUFF 返回 null
- */
-export function resolvePetBuffName(name: string): PetBuffOrigin | null {
-    if (name.startsWith(TRAIT_BUFF_NAME_PREFIX)) {
-        const traitName = name.slice(TRAIT_BUFF_NAME_PREFIX.length)
-        const trait = getTraitCatalog().traits.find(item => item.name === traitName)
-        return trait ? { kind: "trait", trait } : null
-    }
-    for (const pet of petMap.values()) {
-        if (pet.名称 === name) return { kind: "pet", petId: pet.id, active: false }
-        if (`${pet.名称}${PET_ACTIVE_BUFF_SUFFIX}` === name) return { kind: "pet", petId: pet.id, active: true }
-    }
-    return null
-}
-
 /**
  * 组装所选魔灵在构筑中生效的 BUFF：被动物 + 主动技（按覆盖率缩放），等级取生效技能等级。
  * 数据源中未登记对应 BUFF 的魔灵（如闪亮系列）自然不产生任何属性，只提供面板展示。

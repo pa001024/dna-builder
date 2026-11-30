@@ -15,32 +15,41 @@ interface WasmIncomeCall {
     }[]
 }
 
-const state = vi.hoisted(() => ({ calls: [] as WasmIncomeCall[] }))
+const state = vi.hoisted(() => ({ calls: [] as WasmIncomeCall[], throwWasm: false }))
 
 // wasm 不可用时的用例在别处覆盖；这里只验证 worker 把候选项翻译成哪类 wasm 条目
-vi.mock("../CalcWasm", () => ({
-    runWasmIncome: vi.fn(async (input: WasmIncomeCall) => {
-        state.calls.push(input)
-        return {
-            value: {
-                base: 100,
-                values: Object.fromEntries(input.items.map(item => [item.key, 0.5])),
-            },
-            elapsedMs: 1,
-        }
-    }),
-    runWasmEvaluate: vi.fn(),
-    runWasmPanels: vi.fn(),
-    runWasmAutobuild: vi.fn(),
-    takeWasmSessionSetupMs: () => undefined,
-}))
+vi.mock("../CalcWasm", async importOriginal => {
+    const actual = await importOriginal<typeof import("../CalcWasm")>()
+    return {
+        runWasmIncome: vi.fn(async (input: WasmIncomeCall) => {
+            if (state.throwWasm) throw new actual.WasmUnavailableError()
+            state.calls.push(input)
+            return {
+                value: {
+                    base: 100,
+                    values: Object.fromEntries(input.items.map(item => [item.key, 0.5])),
+                },
+                elapsedMs: 1,
+            }
+        }),
+        runWasmEvaluate: vi.fn(),
+        runWasmPanels: vi.fn(),
+        runWasmAutobuild: vi.fn(),
+        takeWasmSessionSetupMs: () => undefined,
+        // 夹具均为本地特效（非 useGlobal）：真实函数本就不改写配置，直通即可
+        applyInventoryEffectLevels: (settings: unknown) => settings,
+        WasmUnavailableError: actual.WasmUnavailableError,
+    }
+})
 
-import { createCharBuildFromSettings } from "../CharBuildHelper"
+import { createAssistBuildFromSettings, createCharBuildFromSettings } from "../CharBuildHelper"
 import { createBuildFromSnapshot, createWorkerSnapshot } from "../CharBuildSnapshot"
 import { type CharSettings, createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import { charMap, modEffectMap } from "../d"
 import { buffData } from "../index"
-import { FEINA_PASSIVE_TEAM_BUFF } from "../traceEffects"
+
+const FEINA_PASSIVE_TEAM_BUFF = "菲娜被动(团队)"
+
 import { liseFireBuildCharId, liseFireBuildSettings } from "./fixtures/liseFireBuild"
 
 const selfStub = {
@@ -318,11 +327,36 @@ describe("Calc.worker 收益请求", () => {
 describe("Calc.worker 目标值请求", () => {
     const snapshot = () => createWorkerSnapshot(createCharBuildFromSettings(liseFireBuildCharId, liseFireBuildSettings))
 
-    it("条目只带构筑快照时仍走 wasm（用快照里的原始配置）", async () => {
+    it("条目按参与侧展开（主控 + 启用协战），合计为各侧之和", async () => {
         const response = await requestTargetValues([{ key: "b1", build: snapshot() }])
         expect(response.engine).toBe("wasm")
-        expect(response.values).toEqual({ b1: 0.5 })
-        expect(state.calls[0].items).toEqual([{ key: "b1", kind: "target", charId: liseFireBuildCharId, settings: expect.any(Object) }])
+        // 夹具带两条启用协战：三侧各一条 target，每条 mock 0.5 → 合计 1.5
+        expect(response.values).toEqual({ b1: 1.5 })
+        expect(state.calls[0].items).toEqual([
+            { key: "b1:main", kind: "target", charId: liseFireBuildCharId, settings: expect.any(Object), side: "main" },
+            { key: "b1:assist1", kind: "target", charId: liseFireBuildCharId, settings: expect.any(Object), side: "assist1" },
+            { key: "b1:assist2", kind: "target", charId: liseFireBuildCharId, settings: expect.any(Object), side: "assist2" },
+        ])
+    })
+
+    it("禁用的侧不参与合计：禁用协战只展开主控与另一协战", async () => {
+        const settings = { ...liseFireBuildSettings, assist1: { ...liseFireBuildSettings.assist1, enabled: false } }
+        const response = await requestTargetValues([{ key: "b1", build: { ...snapshot(), settings } }])
+        expect(state.calls[0].items.map(item => item.key)).toEqual(["b1:main", "b1:assist2"])
+        expect(response.values).toEqual({ b1: 1 })
+    })
+
+    it("全部侧禁用时合计不可用：条目标记失败且不进 values", async () => {
+        const settings = {
+            ...liseFireBuildSettings,
+            mainTargetEnabled: false,
+            assist1: { ...liseFireBuildSettings.assist1, enabled: false },
+            assist2: { ...liseFireBuildSettings.assist2, enabled: false },
+        }
+        const response = await requestTargetValues([{ key: "b1", build: { ...snapshot(), settings } }])
+        expect(state.calls[0]?.items ?? []).toEqual([])
+        expect(response.values.b1).toBeUndefined()
+        expect((response as { failed?: string[] }).failed).toContain("b1")
     })
 
     it("快照缺少原始配置时回退 TS 快照口径", async () => {
@@ -332,5 +366,23 @@ describe("Calc.worker 目标值请求", () => {
         expect(response.engine).toBe("ts")
         expect(state.calls).toHaveLength(0)
         expect(response.values.b1).toBeCloseTo(createBuildFromSnapshot(build).calculate(), 6)
+    })
+
+    it("wasm 不可用时回退 TS 队伍合计：主控 + 启用协战逐侧求和", async () => {
+        state.throwWasm = true
+        try {
+            const response = await requestTargetValues([{ key: "b1", build: snapshot() }])
+            expect(response.engine).toBe("ts")
+            const main = createCharBuildFromSettings(liseFireBuildCharId, liseFireBuildSettings).calculate()
+            const assist1 = createAssistBuildFromSettings(liseFireBuildSettings, "assist1", undefined, {
+                mainCharId: liseFireBuildCharId,
+            })!.calculate()
+            const assist2 = createAssistBuildFromSettings(liseFireBuildSettings, "assist2", undefined, {
+                mainCharId: liseFireBuildCharId,
+            })!.calculate()
+            expect(response.values.b1).toBeCloseTo(main + assist1 + assist2, 6)
+        } finally {
+            state.throwWasm = false
+        }
     })
 })

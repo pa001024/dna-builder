@@ -172,47 +172,6 @@ describe("useCharSettings helpers", () => {
         expect(garbage.petCoverage).toBe(1)
     })
 
-    it("旧存档迁移：BUFF 里的潜质搬进潜质槽，魔灵被动/主动搬进魔灵字段", () => {
-        const settings = normalizeCharSettings({
-            buffs: [
-                ["魔灵潜质:凶猛", 3],
-                ["魔灵潜质:敏锐", 2],
-                ["黑曜艾尔芙", 3],
-                ["黑曜艾尔芙(主动)", 3, 0.6],
-                ["菲娜Q", 12],
-            ] as never,
-        })
-
-        // 非魔灵 BUFF 原样保留，魔灵相关 BUFF 全部搬走
-        expect(settings.buffs).toEqual([["菲娜Q", 12]])
-        expect(settings.traits).toEqual([[1010, 3], [1014, 2], null, null])
-        expect(settings.petId).toBe(4211)
-        expect(settings.petLevel).toBe(3)
-        // 主动技覆盖率沿用勾选值
-        expect(settings.petCoverage).toBe(0.6)
-    })
-
-    it("旧存档迁移：已有选择不被覆盖，同一潜质只占一槽", () => {
-        const settings = normalizeCharSettings({
-            petId: 4211,
-            petLevel: 3,
-            petCoverage: 1,
-            traits: [[1010, 3], null, null, null] as never,
-            buffs: [
-                ["魔灵潜质:凶猛", 2],
-                ["魔灵潜质:甲胄", 3],
-                ["碧玺艾尔芙(主动)", 4, 0.25],
-            ] as never,
-        })
-
-        // 凶猛已在槽位中 → 丢弃该 BUFF；甲胄补入下一个空槽
-        expect(settings.traits).toEqual([[1010, 3], [1011, 3], null, null])
-        expect(settings.petId).toBe(4211)
-        expect(settings.petLevel).toBe(3)
-        expect(settings.petCoverage).toBe(1)
-        expect(settings.buffs).toEqual([])
-    })
-
     it("序列化魔灵与潜质时只保留 id / 等级 / 覆盖率", () => {
         const settings = normalizeCharSettings({
             petId: 4211,

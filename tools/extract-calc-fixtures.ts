@@ -53,13 +53,8 @@ import {
 } from "../packages/data/petTrait"
 import { liseFireBuild, liseFireBuildCharId } from "../packages/data/tests/fixtures/liseFireBuild"
 import { createShardBuild1, shardBuild1, shardBuild1CharId } from "../packages/data/tests/fixtures/shardBuild1"
-import { buildLegacyTraceBuffNames, buildTraceEffectTable } from "../packages/data/traceEffects"
-import {
-    buildWasmTranscendPayload,
-    type WasmTranscendEffectSet,
-    type WasmTranscendPayload,
-    withWasmTranscendPayload,
-} from "../packages/data/transcend-wasm"
+import { buildTraceEffectTable } from "../packages/data/traceEffects"
+import { withWasmTranscendPayload } from "../packages/data/transcend-wasm"
 import { AST_VECTORS, createAstBuild } from "./ast-vectors"
 
 const TS_BASELINE: string = packageJson.version
@@ -77,7 +72,6 @@ type FixtureDoc = {
         charId: number
         settings: Record<string, unknown>
         originalSettings?: Record<string, unknown>
-        characterPayloads?: unknown
     }
     expected?: Record<string, unknown>
     cases?: FixtureCase[]
@@ -107,9 +101,8 @@ function fullSettings(settings: CharSettings): Record<string, unknown> {
 }
 
 /**
- * 含协战的请求配置：附加 TS 解析后的三侧升华 / 溯源载荷（生产 wasm 请求同形）。
- * Rust 不读原始溯源配置，peer 的技能等级增量只能从载荷取得；缺载荷会让
- * `形与神俱::[九针治未]技能威力提高` 之类的跨侧技能字段按基础等级求值，与 TS 分叉。
+ * 含协战的请求配置：附加 TS 解析后的三侧升华载荷（生产 wasm 请求同形；
+ * 载荷声明 excludesCarried/excludesTrace，装备来源与溯源由 Rust 从完整配置原生派生）。
  * @param charId 主控角色 id
  * @param settings 归一化后的完整配置
  * @returns 可直接写入夹具 request 的设置
@@ -118,74 +111,7 @@ function wasmSettings(charId: number, settings: CharSettings): Record<string, un
     return fullSettings(withWasmTranscendPayload(charId, settings))
 }
 
-/**
- * 单角色请求的升华载荷：以该角色 id 重新解析主控侧溯源 / 升华效果，
- * 供 Rust 测试在替换 charId 的合成用例中取得与 TS 相同的溯源 BUFF 与技能等级。
- * 手动 BUFF 列表已覆盖的同名条目剔除（Rust 直接读取手动条目，重复下发会双计）。
- * @param charId 主控角色 id
- * @param settings 归一化后的完整配置
- * @returns 三侧载荷；无效果时为 undefined
- */
-function characterPayload(charId: number, settings: CharSettings): WasmTranscendPayload | undefined {
-    const payload = buildWasmTranscendPayload(charId, settings)
-    if (!payload) return undefined
-    const filterSide = (set: WasmTranscendEffectSet | undefined, manual: readonly (readonly [string, number, number?])[] | undefined) => {
-        if (!set) return undefined
-        const names = new Set((manual ?? []).map(entry => entry[0]))
-        return { ...set, buffs: set.buffs.filter(buff => !names.has(buff.data.名称)) }
-    }
-    return {
-        // 保留 `excludesCarried` / `excludesTrace` 标记：缺失时 Rust 按旧载荷口径跳过
-        // 手动过滤 / 溯源 / 装备来源派生，双端结算整体分叉
-        ...payload,
-        main: filterSide(payload.main, settings.buffs)!,
-        assist1: filterSide(payload.assist1, settings.assist1?.buffs),
-        assist2: filterSide(payload.assist2, settings.assist2?.buffs),
-    }
-}
-
-/** 合成用例会替换 charId 的角色集合（元素六人 + 夹具角色）。 */
-const CHARACTER_PAYLOAD_IDS = [3101, 2101, 4101, 5101, 1504, 1101]
-
-/**
- * 合成用例的原始设置（`request.originalSettings`）：保留手动 BUFF 原样，供测试自行替换
- * customBuff / 目标函数。只补一份**协战侧**升华载荷：Rust 不读原始溯源配置，
- * peer 的技能等级增量 / 条件增益只能从载荷取得；主控侧载荷清空，避免与手动 `*溯` 条目双计。
- * @param charId 主控角色 id
- * @param settings 归一化后的完整配置
- * @returns 夹具 `originalSettings` 对象
- */
-function originalSettings(charId: number, settings: CharSettings): Record<string, unknown> {
-    const next = fullSettings(settings)
-    // 归一化把旧档合并条目 `菲娜被动+1溯` 拆成 `菲娜被动(团队)` + 溯源规则；
-    // Rust 不执行溯源规则，这里换回合并条目（45% 增伤 + 24% 穿透），保持双端同值。
-    const buffs = next.buffs as [string, number, number?][] | undefined
-    if (Array.isArray(buffs)) {
-        next.buffs = buffs.map(entry => (entry[0] === "菲娜被动(团队)" ? (["菲娜被动+1溯", 1] as [string, number]) : entry))
-    }
-    const payload = characterPayload(charId, settings)
-    if (!payload) return next
-    next.transcendEffects = payload
-    next.transcendSide = "main"
-    return next
-}
-
-/**
- * 合成用例可替换角色的载荷表：key 为目标 charId。
- * @param settings 归一化后的完整配置
- * @returns charId → 三侧载荷
- */
-function characterPayloads(settings: CharSettings): Record<string, WasmTranscendPayload> {
-    const table: Record<string, WasmTranscendPayload> = {}
-    for (const charId of CHARACTER_PAYLOAD_IDS) {
-        const payload = characterPayload(charId, settings)
-        if (payload) table[String(charId)] = payload
-    }
-    return table
-}
-
 // ── P0-1: dot 零数据闭环 ──────────────────────────────────────────────
-
 function mkDotWeapon(name: string, trigger: number): LeveledWeapon {
     const data = {
         id: 99999,
@@ -653,8 +579,7 @@ function extractShardE2E(): void {
         request: {
             charId: shardBuild1CharId,
             settings: wasmSettings(shardBuild1CharId, settings),
-            originalSettings: originalSettings(shardBuild1CharId, settings),
-            characterPayloads: characterPayloads(settings),
+            originalSettings: fullSettings(settings),
         },
         expected: {
             snapshot: toJson(createWorkerSnapshot(build)),
@@ -768,8 +693,7 @@ function extractDobApp(): void {
             request: {
                 charId: raw.charId,
                 settings: wasmSettings(raw.charId, settings),
-                originalSettings: originalSettings(raw.charId, settings),
-                characterPayloads: characterPayloads(settings),
+                originalSettings: fullSettings(settings),
             },
             expected: {
                 dobTotal: raw.expected.total,
@@ -862,7 +786,12 @@ function extractOrdinaryPrefix(): void {
         ]
         const cases = variants.map(([name, customBuff]) => {
             const settings = ordinarySettings(spec.baseName, spec.meleeWeapon, spec.rangedWeapon, customBuff)
-            const panels = createCharBuildFromSettings(charId, settings).getAllWeaponSkillsAttrs()
+            const build = createCharBuildFromSettings(charId, settings)
+            // 先走一遍属性汇总解析 attr 表达式（如 煜明4溯 的追伤表达式）：
+            // nochar 面板口径不重算角色属性，冷启动直接取面板会把未解析的表达式记成 0，
+            // 与伤害结算时（表达式已解析）的实际面板构成漂移
+            build.calculateAttributes(true)
+            const panels = build.getAllWeaponSkillsAttrs()
             return {
                 name,
                 request: { charId, settings: wasmSettings(charId, settings) },
@@ -904,7 +833,9 @@ const ORDINARY_MELEE_BASES = [
 /** 普通面板用例的公共期望：三槽静态面板。 */
 function ordinaryPanels(charId: number, baseName: string, meleeWeapon: number, rangedWeapon: number, customBuff: [string, number][]) {
     const settings = ordinarySettings(baseName, meleeWeapon, rangedWeapon, customBuff)
-    const panels = createCharBuildFromSettings(charId, settings).getAllWeaponSkillsAttrs()
+    const build = createCharBuildFromSettings(charId, settings)
+    build.calculateAttributes(true)
+    const panels = build.getAllWeaponSkillsAttrs()
     return {
         request: { charId, settings: wasmSettings(charId, settings) },
         expected: {
@@ -1026,6 +957,7 @@ function extractOrdinaryInheritCode(): void {
     const cases = variants.map(([name, customBuff]) => {
         const settings = ordinarySettings(spec.baseName, spec.meleeWeapon, spec.rangedWeapon, customBuff, [["琳恩裂伤特性", 1]])
         const build = createCharBuildFromSettings(charId, settings)
+        build.calculateAttributes(true)
         const panels = build.getAllWeaponSkillsAttrs()
         return {
             name,
@@ -1064,7 +996,6 @@ function extractModules(): void {
         "pet.data": [...petMap.values()],
         petTraits: petEntrys,
         traceEffects: buildTraceEffectTable(),
-        legacyTraceBuffNames: buildLegacyTraceBuffNames(),
     }
     writeFileSync(join(FIXTURE_DIR, "modules.json"), JSON.stringify(modules))
     console.log("wrote modules.json")

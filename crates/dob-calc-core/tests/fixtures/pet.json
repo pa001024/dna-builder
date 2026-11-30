@@ -20,7 +20,6 @@
             "mainTargetEnabled": true,
             "customVariables": [],
             "charSkillLevel": [10, 10, 10],
-            "traceLevel": 7,
             "traceOffRoots": [],
             "traceStacks": [],
             "extraMastery": "",
@@ -56,7 +55,6 @@
             "assist1": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 7,
                 "traceOffRoots": [],
                 "baseName": "",
                 "extraMastery": "",
@@ -87,7 +85,6 @@
             "assist2": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 7,
                 "traceOffRoots": [],
                 "baseName": "",
                 "extraMastery": "",
@@ -709,18 +706,37 @@
                 {
                     "data": {
                         "id": 4101,
-                        "名称": "溯源技能等级",
-                        "描述": "",
+                        "名称": "黎瑟3溯",
+                        "描述": "[快速出击]等级+2，[战术节能]等级+1。",
                         "attr": {
                             "E技能等级": 2,
-                            "Q技能等级": 2,
-                            "P技能等级": 2
+                            "P技能等级": 1
                         },
                         "source": {
                             "kind": "trace",
                             "id": 4101,
+                            "grade": 3,
                             "ownerSide": "main",
-                            "stackKey": "trace:main:4101:skillLevel"
+                            "stackKey": "trace:main:4101:3"
+                        }
+                    },
+                    "level": 1
+                },
+                {
+                    "data": {
+                        "id": 4101,
+                        "名称": "黎瑟5溯",
+                        "描述": "[涡旋电场]等级+2，[战术节能]等级+1。",
+                        "attr": {
+                            "Q技能等级": 2,
+                            "P技能等级": 1
+                        },
+                        "source": {
+                            "kind": "trace",
+                            "id": 4101,
+                            "grade": 5,
+                            "ownerSide": "main",
+                            "stackKey": "trace:main:4101:5"
                         }
                     },
                     "level": 1
@@ -1041,7 +1057,6 @@
                 "mainTargetEnabled": true,
                 "customVariables": [],
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "traceStacks": [],
                 "extraMastery": "",
@@ -1077,7 +1092,6 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "baseName": "",
                     "extraMastery": "",
@@ -1108,7 +1122,6 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "baseName": "",
                     "extraMastery": "",

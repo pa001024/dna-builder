@@ -23,7 +23,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -59,7 +58,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -90,7 +88,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -895,6 +892,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -906,6 +922,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -927,25 +962,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -1332,7 +1348,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -1368,7 +1383,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -1399,7 +1413,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -1481,7 +1494,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -1517,7 +1529,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -1548,7 +1559,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -2363,6 +2373,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -2374,6 +2403,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -2395,25 +2443,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -2800,7 +2829,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -2836,7 +2864,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -2867,7 +2894,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -2949,7 +2975,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -2985,7 +3010,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -3016,7 +3040,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -3831,6 +3854,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -3842,6 +3884,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -3863,25 +3924,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -4268,7 +4310,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -4304,7 +4345,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -4335,7 +4375,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -4417,7 +4456,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -4453,7 +4491,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -4484,7 +4521,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -5289,6 +5325,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -5300,6 +5355,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -5321,25 +5395,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -5726,7 +5781,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -5762,7 +5816,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -5793,7 +5846,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -5875,7 +5927,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -5911,7 +5962,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -5942,7 +5992,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -6757,6 +6806,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -6768,6 +6836,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -6789,25 +6876,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -7194,7 +7262,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -7230,7 +7297,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -7261,7 +7327,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -7343,7 +7408,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -7379,7 +7443,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -7410,7 +7473,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -8225,6 +8287,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -8236,6 +8317,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -8257,25 +8357,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -8662,7 +8743,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -8698,7 +8778,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -8729,7 +8808,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -8811,7 +8889,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -8847,7 +8924,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -8878,7 +8954,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -9683,6 +9758,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -9694,6 +9788,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -9715,25 +9828,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -10120,7 +10214,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -10156,7 +10249,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -10187,7 +10279,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -10269,7 +10360,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -10305,7 +10395,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -10336,7 +10425,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -11151,6 +11239,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -11162,6 +11269,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -11183,25 +11309,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -11588,7 +11695,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -11624,7 +11730,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -11655,7 +11760,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -11737,7 +11841,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -11773,7 +11876,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -11804,7 +11906,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -12619,6 +12720,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -12630,6 +12750,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -12651,25 +12790,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -13056,7 +13176,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -13092,7 +13211,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -13123,7 +13241,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -13205,7 +13322,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -13241,7 +13357,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -13272,7 +13387,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -14077,6 +14191,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -14088,6 +14221,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -14109,25 +14261,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -14514,7 +14647,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -14550,7 +14682,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -14581,7 +14712,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -14663,7 +14793,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -14699,7 +14828,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -14730,7 +14858,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -15545,6 +15672,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -15556,6 +15702,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -15577,25 +15742,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -15982,7 +16128,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -16018,7 +16163,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -16049,7 +16193,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -16131,7 +16274,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -16167,7 +16309,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -16198,7 +16339,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -17013,6 +17153,25 @@
                         {
                             "data": {
                                 "id": 1101,
+                                "名称": "贝蕾妮卡3溯",
+                                "描述": "[残光]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
                                 "名称": "贝蕾妮卡4溯",
                                 "描述": "根据自身连击等级提高攻击，每级提高20%。",
                                 "attr": {
@@ -17024,6 +17183,25 @@
                                     "grade": 4,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 1101,
+                                "名称": "贝蕾妮卡5溯",
+                                "描述": "[冥焰]等级+2，[回转]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 1101,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:1101:5"
                                 }
                             },
                             "level": 1
@@ -17045,25 +17223,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:1101:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 1101,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 1101,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:1101:skillLevel"
                                 }
                             },
                             "level": 1
@@ -17450,7 +17609,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -17486,7 +17644,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -17517,7 +17674,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -17599,7 +17755,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -17635,7 +17790,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -17666,7 +17820,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -17730,7 +17883,7 @@
                 }
             },
             "expected": {
-                "value": 18701.79524898838,
+                "value": 24818.030367217532,
                 "snapshot": {
                     "char": {
                         "data": {
@@ -18265,6 +18418,62 @@
                         {
                             "data": {
                                 "id": 4201,
+                                "名称": "煜明3溯",
+                                "描述": "[玉山崩]等级+2，[拂玄穹]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 4201,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:4201:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 4201,
+                                "名称": "煜明4溯",
+                                "描述": "自身获得近战下落攻击雷属性追加伤害，数值为自身技能威力的12%，上限36%。",
+                                "attr": {
+                                    "雷属性追伤": "min(技能威力*0.12,0.36)"
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 4201,
+                                    "grade": 4,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:4201:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 4201,
+                                "名称": "煜明5溯",
+                                "描述": "[濯暗鳞]等级+2，[拂玄穹]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 4201,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:4201:5"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 4201,
                                 "名称": "煜明6溯",
                                 "描述": "[玄蛟附身]状态中，全属性穿透提高25%。累计触发6次[酣战]伤害效果后，对所有带有[酣战]的目标额外造成1次原本倍率130%的[酣战]伤害，效果每6秒最多触发1次。",
                                 "attr": {
@@ -18287,7 +18496,8 @@
                                 "描述": "释放[星河寥落]时基于队内雷属性角色数量，为自身和队友附加相等层数的[玄蛟庇佑]，持续10秒，最多叠加3层，每次附加时重置层数。\n每层[玄蛟庇佑]使昂扬提高30%，造成雷属性伤害提高12.5%；\n2层或以上时，全属性穿透提高20%；\n3层时，[煜明]以外的友方角色受到的生命值伤害时，玄蛟能吸收该次伤害。",
                                 "attr": {
                                     "昂扬": 0.8999999999999999,
-                                    "雷属性增伤": 0.375
+                                    "雷属性增伤": 0.375,
+                                    "属性穿透": 0.2
                                 },
                                 "source": {
                                     "kind": "trace",
@@ -18295,25 +18505,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:4201:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 4201,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 4201,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:4201:skillLevel"
                                 }
                             },
                             "level": 1
@@ -18696,7 +18887,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -18732,7 +18922,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -18763,7 +18952,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -18845,7 +19033,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -18881,7 +19068,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -18912,7 +19098,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -18976,7 +19161,7 @@
                 }
             },
             "expected": {
-                "value": 18701.79524898838,
+                "value": 24818.030367217532,
                 "snapshot": {
                     "char": {
                         "data": {
@@ -19521,6 +19706,62 @@
                         {
                             "data": {
                                 "id": 4201,
+                                "名称": "煜明3溯",
+                                "描述": "[玉山崩]等级+2，[拂玄穹]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 4201,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:4201:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 4201,
+                                "名称": "煜明4溯",
+                                "描述": "自身获得近战下落攻击雷属性追加伤害，数值为自身技能威力的12%，上限36%。",
+                                "attr": {
+                                    "雷属性追伤": "min(技能威力*0.12,0.36)"
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 4201,
+                                    "grade": 4,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:4201:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 4201,
+                                "名称": "煜明5溯",
+                                "描述": "[濯暗鳞]等级+2，[拂玄穹]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 4201,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:4201:5"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 4201,
                                 "名称": "煜明6溯",
                                 "描述": "[玄蛟附身]状态中，全属性穿透提高25%。累计触发6次[酣战]伤害效果后，对所有带有[酣战]的目标额外造成1次原本倍率130%的[酣战]伤害，效果每6秒最多触发1次。",
                                 "attr": {
@@ -19543,7 +19784,8 @@
                                 "描述": "释放[星河寥落]时基于队内雷属性角色数量，为自身和队友附加相等层数的[玄蛟庇佑]，持续10秒，最多叠加3层，每次附加时重置层数。\n每层[玄蛟庇佑]使昂扬提高30%，造成雷属性伤害提高12.5%；\n2层或以上时，全属性穿透提高20%；\n3层时，[煜明]以外的友方角色受到的生命值伤害时，玄蛟能吸收该次伤害。",
                                 "attr": {
                                     "昂扬": 0.8999999999999999,
-                                    "雷属性增伤": 0.375
+                                    "雷属性增伤": 0.375,
+                                    "属性穿透": 0.2
                                 },
                                 "source": {
                                     "kind": "trace",
@@ -19551,25 +19793,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:4201:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 4201,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 4201,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:4201:skillLevel"
                                 }
                             },
                             "level": 1
@@ -19952,7 +20175,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -19988,7 +20210,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -20019,7 +20240,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -20101,7 +20321,6 @@
                     "mainTargetEnabled": true,
                     "customVariables": [],
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 7,
                     "traceOffRoots": [],
                     "traceStacks": [],
                     "extraMastery": "",
@@ -20137,7 +20356,6 @@
                     "assist1": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -20168,7 +20386,6 @@
                     "assist2": {
                         "charLevel": 80,
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "baseName": "",
                         "extraMastery": "",
@@ -20232,7 +20449,7 @@
                 }
             },
             "expected": {
-                "value": 20061.92581255117,
+                "value": 26622.978030287897,
                 "snapshot": {
                     "char": {
                         "data": {
@@ -20777,6 +20994,62 @@
                         {
                             "data": {
                                 "id": 4201,
+                                "名称": "煜明3溯",
+                                "描述": "[玉山崩]等级+2，[拂玄穹]等级+1。",
+                                "attr": {
+                                    "E技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 4201,
+                                    "grade": 3,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:4201:3"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 4201,
+                                "名称": "煜明4溯",
+                                "描述": "自身获得近战下落攻击雷属性追加伤害，数值为自身技能威力的12%，上限36%。",
+                                "attr": {
+                                    "雷属性追伤": "min(技能威力*0.12,0.36)"
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 4201,
+                                    "grade": 4,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:4201:4"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 4201,
+                                "名称": "煜明5溯",
+                                "描述": "[濯暗鳞]等级+2，[拂玄穹]等级+1。",
+                                "attr": {
+                                    "Q技能等级": 2,
+                                    "P技能等级": 1
+                                },
+                                "source": {
+                                    "kind": "trace",
+                                    "id": 4201,
+                                    "grade": 5,
+                                    "ownerSide": "main",
+                                    "stackKey": "trace:main:4201:5"
+                                }
+                            },
+                            "level": 1
+                        },
+                        {
+                            "data": {
+                                "id": 4201,
                                 "名称": "煜明6溯",
                                 "描述": "[玄蛟附身]状态中，全属性穿透提高25%。累计触发6次[酣战]伤害效果后，对所有带有[酣战]的目标额外造成1次原本倍率130%的[酣战]伤害，效果每6秒最多触发1次。",
                                 "attr": {
@@ -20799,7 +21072,8 @@
                                 "描述": "释放[星河寥落]时基于队内雷属性角色数量，为自身和队友附加相等层数的[玄蛟庇佑]，持续10秒，最多叠加3层，每次附加时重置层数。\n每层[玄蛟庇佑]使昂扬提高30%，造成雷属性伤害提高12.5%；\n2层或以上时，全属性穿透提高20%；\n3层时，[煜明]以外的友方角色受到的生命值伤害时，玄蛟能吸收该次伤害。",
                                 "attr": {
                                     "昂扬": 0.8999999999999999,
-                                    "雷属性增伤": 0.375
+                                    "雷属性增伤": 0.375,
+                                    "属性穿透": 0.2
                                 },
                                 "source": {
                                     "kind": "trace",
@@ -20807,25 +21081,6 @@
                                     "grade": 7,
                                     "ownerSide": "main",
                                     "stackKey": "trace:main:4201:7"
-                                }
-                            },
-                            "level": 1
-                        },
-                        {
-                            "data": {
-                                "id": 4201,
-                                "名称": "溯源技能等级",
-                                "描述": "",
-                                "attr": {
-                                    "E技能等级": 2,
-                                    "Q技能等级": 2,
-                                    "P技能等级": 2
-                                },
-                                "source": {
-                                    "kind": "trace",
-                                    "id": 4201,
-                                    "ownerSide": "main",
-                                    "stackKey": "trace:main:4201:skillLevel"
                                 }
                             },
                             "level": 1
@@ -21208,7 +21463,6 @@
                         "mainTargetEnabled": true,
                         "customVariables": [],
                         "charSkillLevel": [10, 10, 10],
-                        "traceLevel": 7,
                         "traceOffRoots": [],
                         "traceStacks": [],
                         "extraMastery": "",
@@ -21244,7 +21498,6 @@
                         "assist1": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",
@@ -21275,7 +21528,6 @@
                         "assist2": {
                             "charLevel": 80,
                             "charSkillLevel": [10, 10, 10],
-                            "traceLevel": 7,
                             "traceOffRoots": [],
                             "baseName": "",
                             "extraMastery": "",

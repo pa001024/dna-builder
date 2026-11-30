@@ -4,7 +4,7 @@ import type { CharSettings, CharSkillLevels } from "./charSettings"
 import { normalizeTeamCharId } from "./charSettings"
 import { buffMap, charMap } from "./d"
 import type { Buff } from "./data-types"
-import { collectTraceEffects, isOwnLegacyTraceBuff } from "./traceEffects"
+import { collectTraceEffects, isTeamLegacyTraceBuff } from "./traceEffects"
 import { buildTranscendTeamSides, collectTranscendEffects, type TranscendGearSuppress, type TranscendTeamSideContext } from "./transcend"
 import type { TranscendSlotGroup } from "./transcendSettings"
 import type { TranscendSkillReplacement } from "./transcendSkills"
@@ -166,6 +166,8 @@ function buildWasmSidePlan(
         }),
         buffOverrides: collectTraceEffects(settings, side, { charId, teamSides }).buffOverrides,
     }
+    // 队内角色 id（含本侧）：固定键 `*溯` 双计防护的持有者判定
+    const teamCharIds = [charId, normalizeTeamCharId(settings.team1), normalizeTeamCharId(settings.team2)]
     const ownerBuffs = ownerBuffsOf(settings, side)
     const buffs: CharSettings["buffs"] = []
     const overrides: WasmTranscendBuff[] = []
@@ -194,8 +196,8 @@ function buildWasmSidePlan(
     let changed = false
     for (const entry of ownerBuffs) {
         const [name, storedLevel, coverage] = entry
-        // 本侧角色已由溯源区接管的旧 `*溯` 条目：TS 工厂不注入，wasm 请求副本同样剔除（其他角色条目保留）
-        if (isOwnLegacyTraceBuff(name, charId)) {
+        // 固定键 `*溯` 条目的持有角色在队时：TS 工厂不注入，wasm 请求副本同样剔除（持有者不在队时保留跨角色借用）
+        if (isTeamLegacyTraceBuff(name, teamCharIds)) {
             changed = true
             continue
         }

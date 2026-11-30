@@ -53,6 +53,11 @@
 //!
 //! 2026-11-28（条件型 BUFF / 装备自动提供重构）：夹具与 `modules.json` 全量重生成，
 //! `lise_fire` 按补全扶疏威力 MOD 后的构筑重建（71.67 亿）；全部锚点按新口径重采。
+//!
+//! 2026-11-30（U147 溯源固定键）：夹具 request 回到裸设置（无 `transcendEffects` /
+//! `transcendSide` 预制载荷），TS 与 Rust 双端从同一份配置原生派生溯源 / 升华 / 装备来源。
+//! `dobapp_vy` 逐位不变；其余 4 例 `target_value` 随溯源口径变化（均已与当前 TS 逐位核对一致）；
+//! attributes 哈希更新（溯源 BUFF 键改由派生区注入），weapon 面板逐位不变。
 
 mod common;
 
@@ -92,14 +97,14 @@ fn tables() -> BuildTables {
 const CASES: &[(&str, u64, u64, u64)] = &[
     (
         "dobapp_shardBuild1",
-        0x41e3601f0caee8fa,
-        0x99c4f25daadb3249,
+        0x41e042baf5a685e7,
+        0xbf6a47d8b57cd90d,
         0x4ac1b907b0f459eb,
     ),
     (
         "lise_fire",
-        0x41fab3628c4fd8dd,
-        0x53923245b94d6074,
+        0x41fca6a82fabd015,
+        0xd0aee63d445c3402,
         0xafd70e4afecca1e2,
     ),
     (
@@ -110,14 +115,14 @@ const CASES: &[(&str, u64, u64, u64)] = &[
     ),
     (
         "dobapp_lieseBathfire1",
-        0x41ed09c37b63f36b,
-        0xc1424ecf4c7c3bdb,
+        0x41ea94c02d0439a9,
+        0x8b3ffcc320367ae3,
         0x097bb89e31f9fcc2,
     ),
     (
         "dobapp_OkdnBN3OlC",
-        0x41c749b792ddc669,
-        0xb2025571d4871550,
+        0x41c3a8787453b050,
+        0x36fc28e7faba2974,
         0x9e3779b97f4a7c15,
     ),
 ];

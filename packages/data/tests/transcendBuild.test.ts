@@ -613,9 +613,9 @@ describe("单段构建", () => {
 
     /** 关闭溯源：这些用例验证升华口径本身，避免默认满溯的派生 BUFF 干扰断言 */
     const withoutTrace = (settings: TranscendBuildSettings) => {
-        settings.main.traceLevel = 0
-        settings.assist1.traceLevel = 0
-        settings.assist2.traceLevel = 0
+        settings.main.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
+        settings.assist1.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
+        settings.assist2.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         return settings
     }
 
@@ -857,7 +857,7 @@ describe("单段构建", () => {
         expect(mainNames).toContain("魔灵潜质:凶猛")
         expect(mainNames).toContain("自定义BUFF")
         expect(main.build.customBuff.map(buff => buff.名称)).toEqual(["自定义BUFF"])
-        // 主控与潜质各自只注入一次（迁移后 BUFF 列表不再保留潜质条目）
+        // 主控与潜质各自只注入一次（潜质由 joint 字段注入，不经 BUFF 列表）
         expect(mainNames.filter(name => name === "魔灵潜质:凶猛")).toHaveLength(1)
 
         const assist = createTranscendBuild(settings, "assist1")!
@@ -1539,12 +1539,11 @@ describe("手动 BUFF", () => {
         // 未归一化时魔灵相关 BUFF 由 joint 字段接管，不按普通 BUFF 注入
         expect(names).not.toContain(petName)
 
-        // 归一化会把旧 BUFF 列表里的潜质搬进 traits，注入结果只有一条
-        const normalized = normalizeTranscendBuildSettings(settings)
-        expect(normalized.buffs.some(([name]) => name === petName)).toBe(false)
-        expect(normalized.traits).toContainEqual([1010, 1])
-        const migrated = createTranscendBuild(normalized, "main")!
-        expect(migrated.build.buffs.filter(buff => buff.名称 === petName)).toHaveLength(1)
+        // 无历史迁移：魔灵相关手动条目保持 inert（注入仍被跳过，防与新面板双计）；
+        // 潜质由 joint 字段注入时生效且只有一条
+        const normalized = normalizeTranscendBuildSettings({ ...settings, traits: [[1010, 1], null, null, null] })
+        const injected = createTranscendBuild(normalized, "main")!
+        expect(injected.build.buffs.filter(buff => buff.名称 === petName)).toHaveLength(1)
     })
 
     it("角色来源 BUFF 只进对应构筑位；主控额外接收队友来源，协战不重复叠加", () => {
@@ -1640,23 +1639,6 @@ describe("joint 字段（魔灵 / 潜质 / 自定义 BUFF）", () => {
             traits: [null, null, null, null],
             customBuff: [],
         })
-    })
-
-    it("旧存档迁移：BUFF 列表里的潜质 / 魔灵搬进 joint 字段并从列表移除", () => {
-        const settings = normalizeTranscendBuildSettings({
-            main: { charId: 1101 },
-            buffs: [
-                ["魔灵潜质:凶猛", 2],
-                ["闪亮雨衣水滴", 3],
-                ["闪亮雨衣水滴(主动)", 3, 0.5],
-                ["助战50攻", 1],
-            ],
-        })
-        expect(settings.traits).toContainEqual([1010, 2])
-        expect(settings.petId).toBe(4023)
-        expect(settings.petLevel).toBe(3)
-        expect(settings.petCoverage).toBe(0.5)
-        expect(settings.buffs).toEqual([["助战50攻", 1]])
     })
 
     it("序列化 / 分享往返保留 joint 字段", () => {
@@ -1972,18 +1954,16 @@ describe("分享 JSON", () => {
     })
 })
 
-describe("溯源关闭列表（U113）", () => {
+describe("溯源关闭列表", () => {
     const FEINA_ID = 1801
 
-    it("归一化：旧字段迁移为关闭列表并同步溯级", () => {
+    it("归一化：关闭列表按角色上限归一化（逐根源开关，无累积口径）", () => {
         const settings = normalizeTranscendBuildSettings({
-            main: { charId: FEINA_ID, traceLevel: 4 },
+            main: { charId: FEINA_ID, traceOffRoots: [3, 1, 9] },
             assist1: { charId: FEINA_ID, traceOffRoots: [1] },
         })
-        expect(settings.main.traceOffRoots).toEqual([5, 6])
-        expect(settings.main.traceLevel).toBe(4)
+        expect(settings.main.traceOffRoots).toEqual([1, 3])
         expect(settings.assist1.traceOffRoots).toEqual([1])
-        expect(settings.assist1.traceLevel).toBe(6)
     })
 
     it("紧凑序列化往返携带关闭列表", () => {

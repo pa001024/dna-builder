@@ -76,8 +76,6 @@ interface DialogView {
     skillName: string
     /** 技能等级 */
     skillLevel: number
-    /** 展示数据来源：本地 loadout / 在线分享构筑 */
-    source: "local" | "online"
     /** 实际展示的 MOD 配置变体（A/B/C） */
     variant: ModVariantLetter
     /** 期望的配置变体在目标构筑里不存在，已降级为配置 A（仅在线路径可能出现） */
@@ -182,10 +180,9 @@ interface TeamBuildViewSource extends ModVariantCarrier {
  * @param settings 已标准化的配置（顶层构筑或协战 loadout 转换结果）
  * @param title 展示标题（本地路径为「本地构筑」文案，在线路径为服务器构筑标题）
  * @param requestedVariant 期望使用的配置变体（A/B/C）
- * @param source 数据来源：本地 loadout / 在线分享构筑
  * @returns 弹窗展示数据
  */
-function createView(charId: number, settings: TeamBuildViewSource, title: string, requestedVariant: ModVariantLetter, source: "local" | "online"): DialogView {
+function createView(charId: number, settings: TeamBuildViewSource, title: string, requestedVariant: ModVariantLetter): DialogView {
     const char = charMap.get(charId)
     // 目标构筑没有所选变体（旧构筑、或作者只传了配置 A）时降级为配置 A
     const variant = resolveModVariantLetter(settings, requestedVariant)
@@ -262,7 +259,6 @@ function createView(charId: number, settings: TeamBuildViewSource, title: string
         element: char?.属性 ? t(`${char.属性}属性`) : "",
         skillName: settings.baseName,
         skillLevel: resolveCharSkillLevel(settings.charSkillLevel, skillIndex === -1 ? 2 : skillIndex),
-        source,
         variant,
         variantFallenBack: variant !== requestedVariant,
         groups,
@@ -312,7 +308,7 @@ async function load() {
     if (local) {
         const source = toLocalViewSource(local)
         const variant = resolveModVariantLetter(source, getModVariantLetter(source.modVariantIndex))
-        view.value = createView(local.charId, source, t("char-build.team_build_source_local"), variant, "local")
+        view.value = createView(local.charId, source, t("char-build.team_build_source_local"), variant)
         return
     }
 
@@ -326,7 +322,7 @@ async function load() {
             throw new Error(t("char-build.team_build_empty"))
         }
         const settings = normalizeCharSettings(JSON.parse(build.charSettings) as Partial<CharSettings>)
-        view.value = createView(build.charId, settings, build.title, props.variant ?? "A", "online")
+        view.value = createView(build.charId, settings, build.title, props.variant ?? "A")
     } catch (err) {
         error.value = err instanceof Error ? err.message : String(err)
         console.error("加载协战构筑失败", err)
@@ -408,8 +404,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                             <span v-if="view?.charLevel">Lv.{{ view.charLevel }}</span>
                             <span v-if="view?.element">{{ view.element }}</span>
                             <span v-if="view?.skillName">{{ t(view.skillName) }} Lv.{{ view.skillLevel }}</span>
-                            <!-- 数据来源标识：本地 loadout 时标出，避免误以为在看在线分享构筑 -->
-                            <span v-if="view?.source === 'local'" class="tb-source">{{ t("char-build.team_build_source_local") }}</span>
                             <!-- 当前展示的 MOD 配置（A/B/C）：在线路径选了目标构筑没有的配置会降级为 A -->
                             <span
                                 v-if="view"
@@ -611,13 +605,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
     flex-wrap: wrap;
     gap: 8px;
     font-size: 11px;
-    color: var(--tb-text-dim);
-}
-
-/* 数据来源标识：本地 loadout 与在线构筑视觉区分（本地为中性色，不抢变体字母的焦点） */
-.tb-source {
-    padding: 0 4px;
-    border: 1px solid var(--tb-line-strong);
     color: var(--tb-text-dim);
 }
 

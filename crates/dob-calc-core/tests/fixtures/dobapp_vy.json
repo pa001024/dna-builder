@@ -56,7 +56,6 @@
                 ["灾厄伤害占比", "[送行挽歌]DPS/总和DPS"]
             ],
             "charSkillLevel": [10, 10, 10],
-            "traceLevel": 7,
             "traceOffRoots": [],
             "traceStacks": [],
             "extraMastery": "",
@@ -74,15 +73,7 @@
             "skillWeaponMods": [null, null, null, null],
             "modVariantIndex": 0,
             "modVariants": [],
-            "buffs": [
-                ["自定义BUFF", 1],
-                ["扶疏助战", 1],
-                ["扶疏Q", 120],
-                ["扶疏1溯", 1],
-                ["扶疏被动", 12],
-                ["主角-水Q", 12],
-                ["主角-水被动", 12]
-            ],
+            "buffs": [["自定义BUFF", 1], ["扶疏助战", 1], ["扶疏Q", 120], ["扶疏被动", 12], ["主角-水Q", 12], ["主角-水被动", 12]],
             "customBuff": [["固定攻击", 275]],
             "petId": 4221,
             "petLevel": 3,
@@ -100,7 +91,6 @@
             "assist1": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "提挈浮沉",
                 "extraMastery": "",
@@ -131,7 +121,6 @@
             "assist2": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "斩首行动",
                 "extraMastery": "",
@@ -244,7 +233,6 @@
                 ["灾厄伤害占比", "[送行挽歌]DPS/总和DPS"]
             ],
             "charSkillLevel": [10, 10, 10],
-            "traceLevel": 7,
             "traceOffRoots": [],
             "traceStacks": [],
             "extraMastery": "",
@@ -296,7 +284,6 @@
             "assist1": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "提挈浮沉",
                 "extraMastery": "",
@@ -327,7 +314,6 @@
             "assist2": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "斩首行动",
                 "extraMastery": "",
@@ -390,8 +376,7 @@
                 "hp": [],
                 "bgs": []
             }
-        },
-        "characterPayloads": {}
+        }
     },
     "expected": {
         "dobTotal": 1767082952.0447142,
@@ -1552,21 +1537,6 @@
                 {
                     "data": {
                         "id": 2401,
-                        "名称": "扶疏1溯",
-                        "条件": {
-                            "角色": 2401,
-                            "队友": "all"
-                        },
-                        "描述": "带有[九针治未]的目标，造成技能伤害时无视目标30.0%防御。",
-                        "attr": {
-                            "技能无视防御": 0.3
-                        }
-                    },
-                    "level": 1
-                },
-                {
-                    "data": {
-                        "id": 2401,
                         "名称": "扶疏被动",
                         "条件": {
                             "角色": 2401,
@@ -1749,6 +1719,25 @@
                 {
                     "data": {
                         "id": 2102,
+                        "名称": "伊薇3溯",
+                        "描述": "[乐园构想]等级+2，[你好，世界]等级+1。",
+                        "attr": {
+                            "E技能等级": 2,
+                            "P技能等级": 1
+                        },
+                        "source": {
+                            "kind": "trace",
+                            "id": 2102,
+                            "grade": 3,
+                            "ownerSide": "main",
+                            "stackKey": "trace:main:2102:3"
+                        }
+                    },
+                    "level": 1
+                },
+                {
+                    "data": {
+                        "id": 2102,
                         "名称": "伊薇4溯",
                         "描述": "自身召唤物攻击速度超过100%的部分，按100%比例转化为造成的技能伤害倍率提高效果。\n拾取范围增加25，[召唤物·审判]存在期间，自身召唤物攻击速度提高30%。",
                         "attr": {
@@ -1760,6 +1749,25 @@
                             "grade": 4,
                             "ownerSide": "main",
                             "stackKey": "trace:main:2102:4"
+                        }
+                    },
+                    "level": 1
+                },
+                {
+                    "data": {
+                        "id": 2102,
+                        "名称": "伊薇5溯",
+                        "描述": "[庆典开始喽]等级+2，[你好，世界]等级+1。",
+                        "attr": {
+                            "Q技能等级": 2,
+                            "P技能等级": 1
+                        },
+                        "source": {
+                            "kind": "trace",
+                            "id": 2102,
+                            "grade": 5,
+                            "ownerSide": "main",
+                            "stackKey": "trace:main:2102:5"
                         }
                     },
                     "level": 1
@@ -1784,19 +1792,18 @@
                 },
                 {
                     "data": {
-                        "id": 2102,
-                        "名称": "溯源技能等级",
-                        "描述": "",
+                        "id": 2401,
+                        "名称": "扶疏1溯",
+                        "描述": "带有[九针治未]的目标，造成技能伤害时无视目标30%防御。",
                         "attr": {
-                            "E技能等级": 2,
-                            "Q技能等级": 2,
-                            "P技能等级": 2
+                            "技能无视防御": 0.3
                         },
                         "source": {
                             "kind": "trace",
-                            "id": 2102,
-                            "ownerSide": "main",
-                            "stackKey": "trace:main:2102:skillLevel"
+                            "id": 2401,
+                            "grade": 1,
+                            "ownerSide": "assist1",
+                            "stackKey": "trace:assist1:2401:1"
                         }
                     },
                     "level": 1
@@ -2430,7 +2437,6 @@
                     ["灾厄伤害占比", "[送行挽歌]DPS/总和DPS"]
                 ],
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "traceStacks": [],
                 "extraMastery": "",
@@ -2482,7 +2488,6 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 6,
                     "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
@@ -2513,7 +2518,6 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 6,
                     "traceOffRoots": [],
                     "baseName": "斩首行动",
                     "extraMastery": "",

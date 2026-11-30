@@ -13,7 +13,7 @@ function makeSettings(mainName: string, assistName: string, patch: (settings: Ch
     const settings = createDefaultCharSettings()
     settings.baseName = charMap.get(charId(mainName))?.技能?.[1]?.名称 ?? ""
     settings.charSkillLevel = [10, 10, 10]
-    settings.traceLevel = 0
+    settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
     settings.meleeWeapon = 0
     settings.rangedWeapon = 0
     settings.auraMod = 0

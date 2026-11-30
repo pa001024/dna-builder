@@ -22,7 +22,6 @@ import {
     SKILL_LEVEL_ATTR_KEYS,
     SKILL_TYPE_LEVEL_NAMES,
 } from "../skillLevels"
-import { resolveTraceOffRoots } from "../traceEffects"
 import {
     addTranscendSkillLevels,
     collectTranscendEffects,
@@ -223,7 +222,7 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
         settings.meleeWeapon = 10302
         settings.targetFunction = "伤害"
         // 关闭溯源：本组用例只验证技能等级词条口径（U114 起非菲娜 3/5 根源也会提供等级增量）
-        settings.traceOffRoots = resolveTraceOffRoots(undefined, 0, char.id)
+        settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         return settings
     }
 
@@ -386,7 +385,7 @@ describe("属性化边界与预解析（U126a-fix）", () => {
         settings.rangedWeapon = 20601
         settings.auraMod = 0
         settings.targetFunction = "伤害"
-        settings.traceOffRoots = resolveTraceOffRoots(undefined, 0, char.id)
+        settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         return settings
     }
 
@@ -445,7 +444,7 @@ describe("属性化边界与预解析（U126a-fix）", () => {
         settings.meleeWeapon = 10302
         settings.rangedWeapon = 20601
         settings.auraMod = 0
-        settings.traceOffRoots = resolveTraceOffRoots(undefined, 0, 1102)
+        settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
         const build = createCharBuildFromSettings(1102, settings)!
         expect(build.skillWeapon?.技能等级).toBe(10)
         build.buffs.push(createBuffFromSettings("自定义BUFF", 1, [["E技能等级", 1]])!)
@@ -467,7 +466,7 @@ describe("属性化边界与预解析（U126a-fix）", () => {
             charSkillLevel: [10, 10, 10],
             buffs: [["自定义BUFF", 1]],
             customBuff: [["E技能等级", 2]],
-            traceLevel: 0,
+            traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
         }
         expect(resolveSideEffectiveSkillLevels(settings, "assist1", 1504)).toEqual([12, 10, 10])
     })

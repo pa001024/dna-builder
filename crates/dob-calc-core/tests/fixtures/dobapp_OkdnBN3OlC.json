@@ -24,7 +24,6 @@
                 ["[取消剑]DPS", "(歼星模式::[剑如虹]伤害*9+歼星模式::[星如雨]伤害*13+蓄势待发::满层[蓄势]伤害*1.4)/循环时间+[dot]DPS"]
             ],
             "charSkillLevel": [10, 10, 10],
-            "traceLevel": 7,
             "traceOffRoots": [],
             "traceStacks": [],
             "extraMastery": "",
@@ -46,10 +45,10 @@
                 ["苏乙Q", 10],
                 ["扶疏助战", 1],
                 ["扶疏Q", 120],
-                ["扶疏1溯", 1],
                 ["扶疏被动", 12],
                 ["扶疏被动(4溯)", 12],
                 ["菲娜助战", 1],
+                ["菲娜被动+1溯", 1],
                 ["菲娜Q", 1]
             ],
             "customBuff": [],
@@ -69,7 +68,6 @@
             "assist1": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "“在一个暖和的午后”",
                 "extraMastery": "",
@@ -100,7 +98,6 @@
             "assist2": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "提挈浮沉",
                 "extraMastery": "",
@@ -162,40 +159,7 @@
                 "b": [],
                 "hp": [],
                 "bgs": []
-            },
-            "transcendEffects": {
-                "main": {
-                    "buffs": [
-                        {
-                            "data": {
-                                "id": 1801,
-                                "名称": "菲娜被动(团队)",
-                                "条件": {
-                                    "角色": 1801,
-                                    "队友": "all"
-                                },
-                                "描述": "为自身和队友附加伤害提高效果（[梦笔生花] 30 层 ×1%，2 溯源 45 层 ×1%）。",
-                                "attr": {
-                                    "增伤": 0.45
-                                }
-                            },
-                            "level": 1
-                        }
-                    ],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "transcendSide": "main"
+            }
         },
         "originalSettings": {
             "charLevel": 80,
@@ -214,7 +178,6 @@
                 ["[取消剑]DPS", "(歼星模式::[剑如虹]伤害*9+歼星模式::[星如雨]伤害*13+蓄势待发::满层[蓄势]伤害*1.4)/循环时间+[dot]DPS"]
             ],
             "charSkillLevel": [10, 10, 10],
-            "traceLevel": 7,
             "traceOffRoots": [],
             "traceStacks": [],
             "extraMastery": "",
@@ -244,10 +207,10 @@
                 ["扶疏被动(4溯)", 12],
                 ["泽世的慈雨(队友)", 5],
                 ["菲娜助战", 1],
+                ["菲娜被动+1溯", 1],
                 ["菲娜Q", 1],
                 ["织梦的白羽(队友)", 5],
-                ["羽翼·鼓舞·昂扬(水)", 10],
-                ["菲娜被动+1溯", 1]
+                ["羽翼·鼓舞·昂扬(水)", 10]
             ],
             "customBuff": [],
             "petId": 4261,
@@ -266,7 +229,6 @@
             "assist1": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "“在一个暖和的午后”",
                 "extraMastery": "",
@@ -297,7 +259,6 @@
             "assist2": {
                 "charLevel": 80,
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "baseName": "提挈浮沉",
                 "extraMastery": "",
@@ -359,127 +320,12 @@
                 "b": [],
                 "hp": [],
                 "bgs": []
-            },
-            "transcendEffects": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "transcendSide": "main"
-        },
-        "characterPayloads": {
-            "1101": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "1504": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "2101": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "3101": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "4101": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
-            },
-            "5101": {
-                "main": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "excludesCarried": true,
-                "excludesTrace": true,
-                "assist1": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                },
-                "assist2": {
-                    "buffs": [],
-                    "skillReplacements": {}
-                }
             }
         }
     },
     "expected": {
         "dobTotal": 1123660945.245696,
-        "calculate": 781414181.7326175,
+        "calculate": 659615976.6538181,
         "attributes": {
             "攻击": 7520.66,
             "生命": 4967,
@@ -492,7 +338,7 @@
             "技能范围": 2.8,
             "昂扬": 3.2057599999999997,
             "背水": 0,
-            "增伤": 0.45,
+            "增伤": 0,
             "元素增伤": 0,
             "火属性增伤": 0,
             "水属性增伤": 0,
@@ -1643,21 +1489,6 @@
                 {
                     "data": {
                         "id": 2401,
-                        "名称": "扶疏1溯",
-                        "条件": {
-                            "角色": 2401,
-                            "队友": "all"
-                        },
-                        "描述": "带有[九针治未]的目标，造成技能伤害时无视目标30.0%防御。",
-                        "attr": {
-                            "技能无视防御": 0.3
-                        }
-                    },
-                    "level": 1
-                },
-                {
-                    "data": {
-                        "id": 2401,
                         "名称": "扶疏被动",
                         "条件": {
                             "角色": 2401,
@@ -1724,21 +1555,6 @@
                         }
                     },
                     "level": 12
-                },
-                {
-                    "data": {
-                        "id": 1801,
-                        "名称": "菲娜被动(团队)",
-                        "条件": {
-                            "角色": 1801,
-                            "队友": "all"
-                        },
-                        "描述": "为自身和队友附加伤害提高效果（[梦笔生花] 30 层 ×1%，2 溯源 45 层 ×1%）。",
-                        "attr": {
-                            "增伤": 0.45
-                        }
-                    },
-                    "level": 1
                 },
                 {
                     "data": {
@@ -1872,6 +1688,44 @@
                 {
                     "data": {
                         "id": 1504,
+                        "名称": "苏乙3溯",
+                        "描述": "[逐日]等级+2，[蓄势待发]等级+1。",
+                        "attr": {
+                            "E技能等级": 2,
+                            "P技能等级": 1
+                        },
+                        "source": {
+                            "kind": "trace",
+                            "id": 1504,
+                            "grade": 3,
+                            "ownerSide": "main",
+                            "stackKey": "trace:main:1504:3"
+                        }
+                    },
+                    "level": 1
+                },
+                {
+                    "data": {
+                        "id": 1504,
+                        "名称": "苏乙5溯",
+                        "描述": "[歼星模式]等级+2，[蓄势待发]等级+1。",
+                        "attr": {
+                            "Q技能等级": 2,
+                            "P技能等级": 1
+                        },
+                        "source": {
+                            "kind": "trace",
+                            "id": 1504,
+                            "grade": 5,
+                            "ownerSide": "main",
+                            "stackKey": "trace:main:1504:5"
+                        }
+                    },
+                    "level": 1
+                },
+                {
+                    "data": {
+                        "id": 1504,
                         "名称": "苏乙6溯",
                         "描述": "每层[遨游]额外提供4.5%全属性穿透提高。[风师机傀]飞出时额外生成2架，每架的伤害倍率为原本的20%。",
                         "attr": {
@@ -1907,19 +1761,18 @@
                 },
                 {
                     "data": {
-                        "id": 1504,
-                        "名称": "溯源技能等级",
-                        "描述": "",
+                        "id": 2401,
+                        "名称": "扶疏1溯",
+                        "描述": "带有[九针治未]的目标，造成技能伤害时无视目标30%防御。",
                         "attr": {
-                            "E技能等级": 2,
-                            "Q技能等级": 2,
-                            "P技能等级": 2
+                            "技能无视防御": 0.3
                         },
                         "source": {
                             "kind": "trace",
-                            "id": 1504,
-                            "ownerSide": "main",
-                            "stackKey": "trace:main:1504:skillLevel"
+                            "id": 2401,
+                            "grade": 1,
+                            "ownerSide": "assist2",
+                            "stackKey": "trace:assist2:2401:1"
                         }
                     },
                     "level": 1
@@ -2511,7 +2364,6 @@
                     ["[取消剑]DPS", "(歼星模式::[剑如虹]伤害*9+歼星模式::[星如雨]伤害*13+蓄势待发::满层[蓄势]伤害*1.4)/循环时间+[dot]DPS"]
                 ],
                 "charSkillLevel": [10, 10, 10],
-                "traceLevel": 6,
                 "traceOffRoots": [],
                 "traceStacks": [],
                 "extraMastery": "",
@@ -2541,10 +2393,10 @@
                     ["扶疏被动(4溯)", 12],
                     ["泽世的慈雨(队友)", 5],
                     ["菲娜助战", 1],
+                    ["菲娜被动+1溯", 1],
                     ["菲娜Q", 1],
                     ["织梦的白羽(队友)", 5],
-                    ["羽翼·鼓舞·昂扬(水)", 10],
-                    ["菲娜被动(团队)", 1]
+                    ["羽翼·鼓舞·昂扬(水)", 10]
                 ],
                 "customBuff": [],
                 "petId": 4261,
@@ -2563,7 +2415,6 @@
                 "assist1": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 6,
                     "traceOffRoots": [],
                     "baseName": "“在一个暖和的午后”",
                     "extraMastery": "",
@@ -2594,7 +2445,6 @@
                 "assist2": {
                     "charLevel": 80,
                     "charSkillLevel": [10, 10, 10],
-                    "traceLevel": 6,
                     "traceOffRoots": [],
                     "baseName": "提挈浮沉",
                     "extraMastery": "",
