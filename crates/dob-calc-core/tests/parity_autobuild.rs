@@ -84,8 +84,8 @@ fn autobuild_matches_ts_baseline() {
     let target = evaluated.target_value;
     assert_eq!(
         target.to_bits(),
-        9034861100.501917f64.to_bits(),
-        "autobuild 目标值与 TS 基线逐位一致（2026-11-30 U147 溯源固定键原生派生后重采，原 8418530987.349954）"
+        11530284310.56658f64.to_bits(),
+        "autobuild 目标值与 TS 基线逐位一致（2026-12-01 属性增伤/物理子类增伤独立乘区后重采，原 9034861100.501917）"
     );
     assert_eq!(
         sorted_ids(&result.settings.char_mods),

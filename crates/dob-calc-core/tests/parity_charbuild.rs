@@ -304,14 +304,14 @@ fn assert_parity(actual: f64, expected: f64, label: &str) {
     );
 }
 
-/// U61：六元素独立增伤键 `*属性增伤`（TS↔wasm 逐元素 parity）。
-///
-/// 口径：元素池 = 通用 `元素增伤` + 角色属性对应的 `<元素>属性增伤`，其余元素键不生效；
-/// 旧 `元素增伤` 路径保留；DOT 不吃元素池（与 TS `calculateDotDamage` 一致）。
-/// 黄金锚点为 TS 实跑（2026-11-23 U112 后重跑 `.tmp/u61-anchors.ts`；settings 同
-/// `dobapp_OkdnBN3OlC`，仅替换 charId / customBuff / targetFunction）。`[远程]` 为武器池
-/// （元素/物理分量分离；追伤整段进 Σ 因子、不再按元素拆分），`伤害` 为技能池（纯元素基座），
-/// 两条结算路径各覆盖一遍。
+/// U61：六元素专属伤害率 `*属性增伤` 与物理子类增伤（切割/贯穿/震荡/灾厄）——
+/// 区内累加的独立乘区（与赛季增伤同口径），只作用于对应结算分量，不与增伤池加算。
+/// 通用键 `元素增伤` / `物理增伤` 已移除：customBuff 里是静默 no-op（未知键不进任何聚合桶），
+/// AST 注入在 TS 侧会抛「找不到临时属性」（不在 parity 范围）。
+/// 黄金锚点为 TS 实跑（`.tmp/u61-anchors.ts` 独立乘区版；settings 同
+/// `dobapp_OkdnBN3OlC`，远程武器 20603 = 切割，仅替换 charId / customBuff / targetFunction）。
+/// `[远程]` 为武器池（元素/物理分量分离；追伤整段进 Σ 因子、不再按元素拆分），
+/// `伤害` 为技能池（纯元素基座），两条结算路径各覆盖一遍。
 #[test]
 fn element_damage_zone() {
     // (元素, 代表角色)：modules.json 中六元素各一
@@ -333,22 +333,25 @@ fn element_damage_zone() {
         314_639.815_142_458_71,
     ];
     const TS_REMOTE_HIT: [f64; 6] = [
-        262_033.557_003_987_02,
-        573_741.891_870_529_04,
-        250_804.563_050_777_71,
-        178_899.219_967_631_42,
-        579_565.364_315_598_3,
-        380_746.097_202_731_88,
+        267_568.736_635_833_7,
+        633_322.834_919_023_8,
+        256_099.121_383_626_97,
+        182_627.879_944_026_85,
+        591_893.441_929_658_5,
+        407_188.610_026_841_2,
     ];
-    // TS 锚点：1504/光
-    const TS_REMOTE_LEGACY: f64 = 579_565.364_315_598_3;
-    const TS_REMOTE_STACK: f64 = 661_752.548_409_333_1;
-    const TS_REMOTE_MULTI: f64 = 579_565.364_315_598_3;
+    // TS 锚点：1504/光（物理子类 / 转换 / 多来源）
+    const TS_REMOTE_BASE_LIGHT: f64 = 456_284.588_174_995_73;
+    const TS_REMOTE_MULTI: f64 = 591_893.441_929_658_5;
+    const TS_REMOTE_CUT_HIT: f64 = 457_561.110_872_831_84;
+    const TS_REMOTE_CONVERT_BASE: f64 = 684_426.882_262_493_8;
+    const TS_REMOTE_CONVERT_HIT: f64 = 889_754.946_941_241_9;
     // TS 锚点：技能池 `伤害`
     const TS_DAMAGE_BASE: f64 = 148_729_230.962_435_04;
-    const TS_DAMAGE_HIT: f64 = 167_054_666.024_341_76;
-    const TS_DAMAGE_STACK: f64 = 179_271_622.732_279_6;
-    // TS 锚点：AST 字段临时属性 + DOT
+    const TS_DAMAGE_HIT: f64 = 193_348_000.251_165_6;
+    const TS_DAMAGE_CONVERT_BASE: f64 = 29_745_846.192_487_01;
+    const TS_DAMAGE_CONVERT_HIT: f64 = 38_669_600.050_233_12;
+    // TS 锚点：DOT
     const TS_DOT_BASE: f64 = 13_182_819.221_771_717;
 
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
@@ -398,11 +401,10 @@ fn element_damage_zone() {
             0.3,
             &format!("{element} 专属桶汇总"),
         );
-        // 独立桶不并入通用桶（与 TS 属性输出同口径；合池只发生在伤害结算）
-        assert_parity(
-            hit.attributes.get("元素增伤").copied().unwrap_or(0.0),
-            0.0,
-            &format!("{element} 专属键不进通用桶"),
+        // 通用键已移除：属性输出里不存在 `元素增伤`
+        assert!(
+            hit.attributes.get("元素增伤").is_none(),
+            "{element} 通用键 元素增伤 不得出现在属性表"
         );
 
         // 相邻元素键：U112 追伤不再按元素拆分，错配键对目标值无影响（与基线逐位一致）
@@ -414,7 +416,7 @@ fn element_damage_zone() {
             TS_REMOTE_BASE[index],
             &format!("{element} 角色吃 {other} 键：追伤不拆元素，目标不变"),
         );
-        // 不匹配键仍汇总进属性表（只是不进元素池）
+        // 不匹配键仍汇总进属性表（只是不进结算乘区）
         assert_parity(
             miss.attributes
                 .get(element_key(&other))
@@ -425,81 +427,149 @@ fn element_damage_zone() {
         );
     }
 
-    // 2) 旧路径保留：仅 `元素增伤` 与专属键同池等价（0.3 同值同结果）
-    let legacy = evaluate(1504, serde_json::json!([["元素增伤", 0.3]]), "[远程]", 0);
-    assert_parity(legacy.target_value, TS_REMOTE_LEGACY, "旧元素增伤路径");
+    // 2) 已移除通用键的 no-op 语义：customBuff 未知键不进任何聚合桶，目标值逐位回落基线
+    let legacy_element = evaluate(1504, serde_json::json!([["元素增伤", 0.3]]), "[远程]", 0);
     assert_parity(
-        legacy.attributes.get("元素增伤").copied().unwrap_or(0.0),
-        0.3,
-        "通用桶汇总",
+        legacy_element.target_value,
+        TS_REMOTE_BASE_LIGHT,
+        "已移除 元素增伤 no-op",
     );
-
-    // 3) 叠加：通用 + 专属同池加算（0.2+0.3）
-    let stack = evaluate(
-        1504,
-        serde_json::json!([["元素增伤", 0.2], ["光属性增伤", 0.3]]),
-        "[远程]",
-        0,
+    assert_eq!(
+        legacy_element.target_value.to_bits(),
+        TS_REMOTE_BASE_LIGHT.to_bits(),
+        "元素增伤 必须逐位无效果"
     );
-    assert_parity(stack.target_value, TS_REMOTE_STACK, "通用+专属叠加");
     assert!(
-        stack.target_value > legacy.target_value,
-        "叠加必高于单键 0.3（{} vs {}）",
-        stack.target_value,
-        legacy.target_value
+        legacy_element.attributes.get("元素增伤").is_none(),
+        "元素增伤 不得出现在属性表"
+    );
+    let legacy_physical = evaluate(1504, serde_json::json!([["物理增伤", 0.3]]), "[远程]", 0);
+    assert_parity(
+        legacy_physical.target_value,
+        TS_REMOTE_BASE_LIGHT,
+        "已移除 物理增伤 no-op",
+    );
+    assert_eq!(
+        legacy_physical.target_value.to_bits(),
+        TS_REMOTE_BASE_LIGHT.to_bits(),
+        "物理增伤 必须逐位无效果"
     );
 
-    // 4) 多来源先累加：两个 自定义BUFF 各 0.15 → 0.3（与单来源 0.3 同位）
+    // 3) 区内累加：两个 自定义BUFF 各 0.15 → 0.3（与单来源 0.3 同位）
     let multi = evaluate(1504, serde_json::json!([["光属性增伤", 0.15]]), "[远程]", 1);
-    assert_parity(multi.target_value, TS_REMOTE_MULTI, "多来源累加");
+    assert_parity(multi.target_value, TS_REMOTE_MULTI, "多来源区内累加");
+    assert_eq!(
+        multi.target_value.to_bits(),
+        TS_REMOTE_HIT[4].to_bits(),
+        "区内累加 0.15×2 必须与单来源 0.3 逐位一致"
+    );
     assert_parity(
         multi.attributes.get("光属性增伤").copied().unwrap_or(0.0),
         0.3,
         "多来源专属桶累加",
     );
 
-    // 5) 技能池（纯元素基座）同口径
+    // 4) 物理子类：切割武器（20603）未转换物理分量吃 切割增伤，不吃其它子类
+    let cut_hit = evaluate(1504, serde_json::json!([["切割增伤", 0.3]]), "[远程]", 0);
+    assert_parity(cut_hit.target_value, TS_REMOTE_CUT_HIT, "切割增伤命中");
+    let pierce_miss = evaluate(1504, serde_json::json!([["贯穿增伤", 0.3]]), "[远程]", 0);
+    assert_eq!(
+        pierce_miss.target_value.to_bits(),
+        TS_REMOTE_BASE_LIGHT.to_bits(),
+        "贯穿增伤对切割武器逐位无效果"
+    );
+
+    // 5) 转换分量吃目标子类：全额转贯穿后贯穿增伤生效，切割增伤与光属性增伤均不再生效
+    let conv_base = evaluate(1504, serde_json::json!([["转贯穿", 1]]), "[远程]", 0);
+    assert_parity(conv_base.target_value, TS_REMOTE_CONVERT_BASE, "转贯穿基线");
+    let conv_hit = evaluate(
+        1504,
+        serde_json::json!([["转贯穿", 1], ["贯穿增伤", 0.3]]),
+        "[远程]",
+        0,
+    );
+    assert_parity(conv_hit.target_value, TS_REMOTE_CONVERT_HIT, "转贯穿后贯穿增伤生效");
+    let conv_cut = evaluate(
+        1504,
+        serde_json::json!([["转贯穿", 1], ["切割增伤", 0.3]]),
+        "[远程]",
+        0,
+    );
+    assert_eq!(
+        conv_cut.target_value.to_bits(),
+        conv_base.target_value.to_bits(),
+        "转贯穿后切割增伤逐位无效果"
+    );
+    let conv_elem = evaluate(
+        1504,
+        serde_json::json!([["转贯穿", 1], ["光属性增伤", 0.3]]),
+        "[远程]",
+        0,
+    );
+    assert_eq!(
+        conv_elem.target_value.to_bits(),
+        conv_base.target_value.to_bits(),
+        "全额转换后元素乘区逐位无效果"
+    );
+
+    // 6) 技能池（纯元素基座）：属性增伤独立乘区 ×1.3 全额生效；错配键 / 物理子类键 no-op
     let damage_base = evaluate(1504, serde_json::json!([]), "伤害", 0);
     assert_parity(damage_base.target_value, TS_DAMAGE_BASE, "技能池基线");
     let damage_hit = evaluate(1504, serde_json::json!([["光属性增伤", 0.3]]), "伤害", 0);
     assert_parity(damage_hit.target_value, TS_DAMAGE_HIT, "技能池匹配元素");
-    let damage_miss = evaluate(1504, serde_json::json!([["火属性增伤", 0.3]]), "伤害", 0);
-    assert_parity(
-        damage_miss.target_value,
-        TS_DAMAGE_BASE,
-        "技能池不匹配不生效",
+    assert_close(
+        damage_hit.target_value / damage_base.target_value,
+        1.3,
+        "技能池纯元素：属性增伤独立乘区 ×1.3",
     );
-    let damage_stack = evaluate(
+    let damage_miss = evaluate(1504, serde_json::json!([["火属性增伤", 0.3]]), "伤害", 0);
+    assert_eq!(
+        damage_miss.target_value.to_bits(),
+        damage_base.target_value.to_bits(),
+        "技能池错配键逐位无效果"
+    );
+    let damage_phys = evaluate(1504, serde_json::json!([["切割增伤", 0.3]]), "伤害", 0);
+    assert_eq!(
+        damage_phys.target_value.to_bits(),
+        damage_base.target_value.to_bits(),
+        "技能池纯元素：物理子类键逐位无效果"
+    );
+
+    // 7) 技能池全额转震荡：震荡增伤生效，光属性增伤不再生效
+    let dmg_conv_base = evaluate(1504, serde_json::json!([["转震荡", 1]]), "伤害", 0);
+    assert_parity(dmg_conv_base.target_value, TS_DAMAGE_CONVERT_BASE, "技能转震荡基线");
+    let dmg_conv_hit = evaluate(
         1504,
-        serde_json::json!([["元素增伤", 0.2], ["光属性增伤", 0.3]]),
+        serde_json::json!([["转震荡", 1], ["震荡增伤", 0.3]]),
         "伤害",
         0,
     );
-    assert_parity(
-        damage_stack.target_value,
-        TS_DAMAGE_STACK,
-        "技能池通用+专属叠加",
+    assert_parity(dmg_conv_hit.target_value, TS_DAMAGE_CONVERT_HIT, "技能转震荡后震荡增伤生效");
+    let dmg_conv_elem = evaluate(
+        1504,
+        serde_json::json!([["转震荡", 1], ["光属性增伤", 0.3]]),
+        "伤害",
+        0,
+    );
+    assert_eq!(
+        dmg_conv_elem.target_value.to_bits(),
+        dmg_conv_base.target_value.to_bits(),
+        "技能全额转换后元素乘区逐位无效果"
     );
 
-    // 6) AST 字段临时属性：元素键经属性合并进入元素池
+    // 8) AST 字段临时属性（合法键）
     let ast_hit = evaluate(1504, serde_json::json!([]), "[远程]{光属性增伤:0.3}", 0);
     assert_parity(ast_hit.target_value, TS_REMOTE_MULTI, "AST 专属键生效");
-    // U112：追伤不按元素拆分，错配键对目标值无影响（= 对应基线）
     let ast_miss = evaluate(1504, serde_json::json!([]), "[远程]{火属性增伤:0.3}", 0);
     assert_parity(
         ast_miss.target_value,
         TS_REMOTE_BASE[4],
         "AST 错配键不影响目标",
     );
-    let ast_stack = evaluate(
-        1504,
-        serde_json::json!([]),
-        "[远程]{元素增伤:0.2,光属性增伤:0.3}",
-        0,
-    );
-    assert_parity(ast_stack.target_value, TS_REMOTE_STACK, "AST 通用+专属叠加");
+    let ast_cut = evaluate(1504, serde_json::json!([]), "[远程]{切割增伤:0.3}", 0);
+    assert_parity(ast_cut.target_value, TS_REMOTE_CUT_HIT, "AST 切割增伤生效");
 
-    // 7) DOT 不吃元素池：与基线逐位一致（TS 同口径）
+    // 9) DOT 不吃乘区键：与基线逐位一致（TS 同口径）
     let dot = r#"{"skill":0,"melee":1,"ranged":0,"skillweapon":0}"#;
     let dot_base = evaluate_build(
         &tables(),
@@ -523,12 +593,27 @@ fn element_damage_zone() {
             Some(dot),
         ),
     );
+    let dot_cut = evaluate_build(
+        &tables(),
+        &custom_request(
+            &fixture,
+            serde_json::json!(1504),
+            serde_json::json!([["切割增伤", 0.3]]),
+            "melee::DOT伤害",
+            0,
+            Some(dot),
+        ),
+    );
     assert_parity(dot_base.target_value, TS_DOT_BASE, "DOT 基线");
-    assert_parity(dot_elem.target_value, TS_DOT_BASE, "DOT 不吃元素增伤");
     assert_eq!(
         dot_elem.target_value.to_bits(),
         dot_base.target_value.to_bits(),
         "DOT 元素键必须逐位不影响"
+    );
+    assert_eq!(
+        dot_cut.target_value.to_bits(),
+        dot_base.target_value.to_bits(),
+        "DOT 物理子类键必须逐位不影响"
     );
 }
 
@@ -561,14 +646,18 @@ fn u62_mod_record(id: i64, bonus: serde_json::Value) -> serde_json::Value {
 }
 
 /// U62 合成 MOD 的 id 表：一条 MOD 一种 `加成`（避免每个场景重建整份表）。
-const U62_MOD_IDS: [(i64, &str); 7] = [
+/// 与 `tools/smoke-dob-calc-core.ts` 的 U62_MODS / `.tmp/u62-anchors.ts` 同一张表。
+const U62_MOD_IDS: [(i64, &str); 10] = [
     (990001, "empty"),
     (990002, "thunder"),
     (990003, "fire"),
-    (990004, "element+thunder"),
-    (990005, "element"),
+    (990004, "thunder+"),
+    (990005, "water"),
     (990006, "light"),
-    (990007, "element+light"),
+    (990007, "thunder+light"),
+    (990008, "cut"),
+    (990009, "pierce"),
+    (990010, "thunder+cut"),
 ];
 
 fn u62_mod_id(key: &str) -> i64 {
@@ -584,10 +673,13 @@ fn u62_bonus(key: &str) -> serde_json::Value {
         "empty" => serde_json::json!({}),
         "thunder" => serde_json::json!({ "雷属性增伤": [0.3] }),
         "fire" => serde_json::json!({ "火属性增伤": [0.3] }),
-        "element+thunder" => serde_json::json!({ "元素增伤": [0.2], "雷属性增伤": [0.3] }),
-        "element" => serde_json::json!({ "元素增伤": [0.2] }),
+        "thunder+" => serde_json::json!({ "雷属性增伤": [0.5] }),
+        "water" => serde_json::json!({ "水属性增伤": [0.2] }),
         "light" => serde_json::json!({ "光属性增伤": [0.3] }),
-        "element+light" => serde_json::json!({ "元素增伤": [0.2], "光属性增伤": [0.3] }),
+        "thunder+light" => serde_json::json!({ "雷属性增伤": [0.2], "光属性增伤": [0.3] }),
+        "cut" => serde_json::json!({ "切割增伤": [0.3] }),
+        "pierce" => serde_json::json!({ "贯穿增伤": [0.3] }),
+        "thunder+cut" => serde_json::json!({ "雷属性增伤": [0.2], "切割增伤": [0.3] }),
         _ => panic!("未知 U62 MOD {key}"),
     }
 }
@@ -660,27 +752,25 @@ fn u62_request(
     .expect("request")
 }
 
-/// U62：元素限定键不得并入通用 `元素增伤`（MOD属性加权只落同名键）。
+/// U62：元素限定键与物理子类键只落同名桶（MOD属性加权只落同名键；同名区内累加、异名跨区乘算）。
 ///
-/// 黄金锚点为 TS 实跑（`.tmp/u62-anchors.ts`；U112 后重跑），settings 同 `dobapp_OkdnBN3OlC`，
-/// 仅替换 charId / customBuff / targetFunction / charMods。A 组 = 黎瑟 4101 / 雷 /
-/// 武器池 `[远程]`，`雷MOD属性 0.5`（U112：`菲娜Q` 追伤只进 Σ 因子，错配元素键不影响目标）；
-/// B 组 = 苏乙 1504 / 光 / 技能池 `伤害`，`光MOD属性 0.5`。
+/// 黄金锚点为 TS 实跑（`.tmp/u62-anchors.ts` 独立乘区版），settings 同 `dobapp_OkdnBN3OlC`，
+/// 远程武器 20603 = 切割，仅替换 charId / customBuff / targetFunction / charMods。
+/// A 组 = 黎瑟 4101 / 雷 / 武器池 `[远程]`，`雷MOD属性 0.5`（U112：`菲娜Q` 追伤只进 Σ 因子，
+/// 错配元素键不影响目标）；B 组 = 苏乙 1504 / 光 / 技能池 `伤害`（纯元素基座），`光MOD属性 0.5`。
 #[test]
 fn element_damage_mod_weight() {
-    // A 组 TS 锚点（`[远程]`；U112 追伤分池；2026-11-28 扶疏Q 光环化后重采）
+    // A 组 TS 锚点（`[远程]`；独立乘区版）
     const TS_REMOTE_BASE: f64 = 54_501.855_371_758_553;
-    const TS_REMOTE_HIT: f64 = 75_957.048_915_578_765;
-    const TS_REMOTE_MISS: f64 = 54_501.855_371_758_553;
-    const TS_REMOTE_STACK: f64 = 90_260.511_278_125_588;
-    const TS_REMOTE_LEGACY_MOD: f64 = 68_805.317_734_305_369;
-    const TS_REMOTE_BUFF_STACK: f64 = 78_340.959_309_336_569;
+    const TS_REMOTE_HIT: f64 = 78_102.568_269_960_786;
+    const TS_REMOTE_STACK: f64 = 93_836.376_868_762_294;
+    const TS_REMOTE_CUT_HIT: f64 = 55_426.977_390_847_678;
+    const TS_REMOTE_MULTI_ZONE: f64 = 71_160.785_989_649_172;
+    const TS_REMOTE_BUFF_STACK: f64 = 65_607.809_117_018_958;
     const TS_DOT_BASE: f64 = 3_377_934.243_654_297_2;
     // B 组 TS 锚点（`伤害` 技能池）
     const TS_DAMAGE_BASE: f64 = 11_230_770.426_864_643;
-    const TS_DAMAGE_HIT: f64 = 13_705_738.339_626_027;
-    const TS_DAMAGE_STACK: f64 = 15_355_716.948_133_62;
-    const TS_DAMAGE_LEGACY_MOD: f64 = 12_880_749.035_372_233;
+    const TS_DAMAGE_HIT: f64 = 16_527_201.760_174_01;
 
     let tables = u62_tables();
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
@@ -696,27 +786,16 @@ fn element_damage_mod_weight() {
         result
     };
 
-    // ---- A 组：黎瑟 4101 / 雷，MOD属性 0.5，MOD 提供元素限定增伤 ----
+    // ---- A 组：黎瑟 4101 / 雷，MOD属性 0.5，MOD 提供元素限定 / 物理子类增伤 ----
     let mod_attr = serde_json::json!([["雷MOD属性", 0.5]]);
     let base = evaluate(4101, "empty", mod_attr.clone(), "[远程]", None);
     assert_parity(base.target_value, TS_REMOTE_BASE, "A 基线");
 
     let hit = evaluate(4101, "thunder", mod_attr.clone(), "[远程]", None);
     assert_parity(hit.target_value, TS_REMOTE_HIT, "A 匹配雷属性增伤");
-    // 硬断言：元素限定键对通用桶贡献为 0（不是注释）
-    assert_eq!(
-        hit.attributes.get("元素增伤").copied().unwrap_or(0.0),
-        0.0,
-        "雷属性增伤不得计入通用元素增伤桶"
-    );
-    assert_eq!(
-        hit.attributes
-            .get("元素增伤")
-            .copied()
-            .unwrap_or(1.0)
-            .to_bits(),
-        0.0f64.to_bits(),
-        "通用元素增伤桶必须逐位为 0"
+    assert!(
+        hit.attributes.get("元素增伤").is_none(),
+        "通用键 元素增伤 不得出现在属性表"
     );
     // 加权下沉到同名键：0.3 + 0.5 × 0.3
     assert_parity(
@@ -724,20 +803,13 @@ fn element_damage_mod_weight() {
         0.3 + 0.5 * 0.3,
         "雷属性增伤桶含 MOD属性加权",
     );
-    assert!(hit.attributes.get("雷属性增伤").copied().unwrap_or(0.0) > 0.0);
 
-    // 同一构筑换成相邻元素键：U112 追伤整段只进 Σ 因子、不按元素拆分，目标值应逐位等于基线
+    // 同一构筑换成相邻元素键：追伤整段只进 Σ 因子、不按元素拆分，目标值应逐位等于基线
     let miss = evaluate(4101, "fire", mod_attr.clone(), "[远程]", None);
-    assert_parity(miss.target_value, TS_REMOTE_MISS, "A 相邻元素键不影响目标");
     assert_eq!(
         miss.target_value.to_bits(),
         base.target_value.to_bits(),
         "A 不匹配元素键必须逐位等于基线"
-    );
-    assert_eq!(
-        miss.attributes.get("元素增伤").copied().unwrap_or(0.0),
-        0.0,
-        "A 不匹配键同样不得污染通用桶"
     );
     assert_parity(
         miss.attributes.get("火属性增伤").copied().unwrap_or(0.0),
@@ -745,51 +817,56 @@ fn element_damage_mod_weight() {
         "A 不匹配键照常汇总（含加权）",
     );
 
-    // 叠加：MOD 元素增伤 0.2 + 雷属性增伤 0.3（加权后 0.3 + 0.45）
-    let stack = evaluate(4101, "element+thunder", mod_attr.clone(), "[远程]", None);
-    assert_parity(stack.target_value, TS_REMOTE_STACK, "A 叠加");
-    assert_parity(
-        stack.attributes.get("元素增伤").copied().unwrap_or(0.0),
-        0.2 + 0.5 * 0.2,
-        "A 叠加时通用桶只含自身",
-    );
+    // 同键区内累加：MOD 雷属性增伤 0.5（含加权 0.75），乘区 ×1.75
+    let stack = evaluate(4101, "thunder+", mod_attr.clone(), "[远程]", None);
+    assert_parity(stack.target_value, TS_REMOTE_STACK, "A 同键区内累加");
     assert_parity(
         stack.attributes.get("雷属性增伤").copied().unwrap_or(0.0),
+        0.5 + 0.5 * 0.5,
+        "A 同键区内累加",
+    );
+
+    // 物理子类：切割增伤命中（切割武器未转换物理分量）
+    let cut_hit = evaluate(4101, "cut", mod_attr.clone(), "[远程]", None);
+    assert_parity(cut_hit.target_value, TS_REMOTE_CUT_HIT, "A 切割增伤命中");
+    assert_parity(
+        cut_hit.attributes.get("切割增伤").copied().unwrap_or(0.0),
         0.3 + 0.5 * 0.3,
-        "A 叠加时元素桶独立",
+        "A 切割增伤桶含 MOD属性加权",
     );
 
-    // 旧路径保留：MOD 仅 `元素增伤` 时仍按 MOD属性加权（不被移除）
-    let legacy_mod = evaluate(4101, "element", mod_attr.clone(), "[远程]", None);
-    assert_parity(
-        legacy_mod.target_value,
-        TS_REMOTE_LEGACY_MOD,
-        "A 仅元素增伤的旧路径",
-    );
-    assert_parity(
-        legacy_mod
-            .attributes
-            .get("元素增伤")
-            .copied()
-            .unwrap_or(0.0),
-        0.2 + 0.5 * 0.2,
-        "A 旧路径 MOD 加权保留",
-    );
+    // 贯穿增伤对切割武器逐位无效果（但照常汇总进桶）
+    let pierce_miss = evaluate(4101, "pierce", mod_attr.clone(), "[远程]", None);
     assert_eq!(
-        legacy_mod
-            .attributes
-            .get("雷属性增伤")
-            .copied()
-            .unwrap_or(0.0),
-        0.0,
-        "A 旧路径不得写入元素键"
+        pierce_miss.target_value.to_bits(),
+        base.target_value.to_bits(),
+        "A 贯穿增伤对切割武器逐位无效果"
+    );
+    assert_parity(
+        pierce_miss.attributes.get("贯穿增伤").copied().unwrap_or(0.0),
+        0.3 + 0.5 * 0.3,
+        "A 贯穿增伤照常汇总（含加权）",
     );
 
-    // BUFF 来源的元素键不参与 MOD属性加权（加权只作用于 MOD 词条）
+    // 跨区乘算：雷属性增伤（元素区）× 切割增伤（物理区）作用于不同分量，目标值高于任一单键
+    let multi_zone = evaluate(4101, "thunder+cut", mod_attr.clone(), "[远程]", None);
+    assert_parity(multi_zone.target_value, TS_REMOTE_MULTI_ZONE, "A 跨区乘算");
+    assert_parity(
+        multi_zone.attributes.get("雷属性增伤").copied().unwrap_or(0.0),
+        0.2 + 0.5 * 0.2,
+        "A 跨区元素桶加权",
+    );
+    assert_parity(
+        multi_zone.attributes.get("切割增伤").copied().unwrap_or(0.0),
+        0.3 + 0.5 * 0.3,
+        "A 跨区物理桶加权",
+    );
+
+    // BUFF 来源的乘区键不参与 MOD属性加权（加权只作用于 MOD 词条）
     let buff_stack = evaluate(
         4101,
         "empty",
-        serde_json::json!([["雷MOD属性", 0.5], ["元素增伤", 0.2], ["雷属性增伤", 0.3]]),
+        serde_json::json!([["雷MOD属性", 0.5], ["雷属性增伤", 0.2], ["切割增伤", 0.3]]),
         "[远程]",
         None,
     );
@@ -797,23 +874,23 @@ fn element_damage_mod_weight() {
     assert_parity(
         buff_stack
             .attributes
-            .get("元素增伤")
+            .get("雷属性增伤")
             .copied()
             .unwrap_or(0.0),
         0.2,
-        "A BUFF 通用桶不加权",
+        "A BUFF 元素键不加权",
     );
     assert_parity(
         buff_stack
             .attributes
-            .get("雷属性增伤")
+            .get("切割增伤")
             .copied()
             .unwrap_or(0.0),
         0.3,
-        "A BUFF 元素键不参与 MOD 加权",
+        "A BUFF 物理键不加权",
     );
 
-    // DOT 只吃增伤池：元素键与通用元素增伤均不参与（逐位）
+    // DOT 只吃增伤池：元素键与物理子类键均不参与（逐位）
     let dot_base = evaluate(4101, "empty", mod_attr.clone(), "melee::DOT伤害", Some(dot));
     let dot_hit = evaluate(
         4101,
@@ -822,13 +899,7 @@ fn element_damage_mod_weight() {
         "melee::DOT伤害",
         Some(dot),
     );
-    let dot_stack = evaluate(
-        4101,
-        "element+thunder",
-        mod_attr,
-        "melee::DOT伤害",
-        Some(dot),
-    );
+    let dot_cut = evaluate(4101, "cut", mod_attr, "melee::DOT伤害", Some(dot));
     assert_parity(dot_base.target_value, TS_DOT_BASE, "A DOT 基线");
     assert_eq!(
         dot_hit.target_value.to_bits(),
@@ -836,27 +907,18 @@ fn element_damage_mod_weight() {
         "A DOT 不吃元素键"
     );
     assert_eq!(
-        dot_stack.target_value.to_bits(),
+        dot_cut.target_value.to_bits(),
         dot_base.target_value.to_bits(),
-        "A DOT 不吃通用元素增伤"
+        "A DOT 不吃物理子类键"
     );
 
-    // ---- B 组：苏乙 1504 / 光，MOD属性 0.572（0.5 自定义 + 0.072 夹具来源），技能池 ----
+    // ---- B 组：苏乙 1504 / 光，MOD属性 0.572（0.5 自定义 + 0.072 夹具来源），技能池（纯元素） ----
     let mod_attr = serde_json::json!([["光MOD属性", 0.5]]);
     let damage_base = evaluate(1504, "empty", mod_attr.clone(), "伤害", None);
     assert_parity(damage_base.target_value, TS_DAMAGE_BASE, "B 技能池基线");
 
     let damage_hit = evaluate(1504, "light", mod_attr.clone(), "伤害", None);
     assert_parity(damage_hit.target_value, TS_DAMAGE_HIT, "B 匹配光属性增伤");
-    assert_eq!(
-        damage_hit
-            .attributes
-            .get("元素增伤")
-            .copied()
-            .unwrap_or(0.0),
-        0.0,
-        "B 光属性增伤不得计入通用元素增伤桶"
-    );
     assert_parity(
         damage_hit
             .attributes
@@ -867,17 +929,8 @@ fn element_damage_mod_weight() {
         "B 光属性增伤桶含 MOD属性加权",
     );
 
-    // 任务书要求的硬场景：光角色 + MOD 只提供 `雷属性增伤`
+    // 任务书要求的硬场景：光角色 + MOD 只提供 `雷属性增伤`（照常加权汇总，但结算不生效）
     let damage_miss = evaluate(1504, "thunder", mod_attr.clone(), "伤害", None);
-    assert_eq!(
-        damage_miss
-            .attributes
-            .get("元素增伤")
-            .copied()
-            .unwrap_or(-1.0),
-        0.0,
-        "B 雷属性增伤对通用桶贡献必须为 0"
-    );
     assert!(
         damage_miss
             .attributes
@@ -892,28 +945,29 @@ fn element_damage_mod_weight() {
         damage_base.target_value.to_bits(),
         "B 不匹配元素键必须逐位等于基线"
     );
-    assert_parity(
-        damage_miss.target_value,
-        TS_DAMAGE_BASE,
-        "B 不匹配 = TS 基线",
-    );
 
-    let damage_stack = evaluate(1504, "element+light", mod_attr.clone(), "伤害", None);
-    assert_parity(damage_stack.target_value, TS_DAMAGE_STACK, "B 叠加");
+    // 雷+光组合 MOD：雷无效，光照常；目标值 = 单光 0.3 锚点
+    let damage_stack = evaluate(1504, "thunder+light", mod_attr.clone(), "伤害", None);
+    assert_eq!(
+        damage_stack.target_value.to_bits(),
+        damage_hit.target_value.to_bits(),
+        "B 雷无效键不影响光键结算"
+    );
     assert_parity(
         damage_stack
             .attributes
-            .get("元素增伤")
+            .get("雷属性增伤")
             .copied()
             .unwrap_or(0.0),
         0.2 + 0.572 * 0.2,
-        "B 叠加时通用桶只含自身",
+        "B 雷键照常加权汇总",
     );
 
-    let damage_legacy = evaluate(1504, "element", mod_attr, "伤害", None);
-    assert_parity(
-        damage_legacy.target_value,
-        TS_DAMAGE_LEGACY_MOD,
-        "B 仅元素增伤的旧路径",
+    // 物理子类键对纯元素技能池逐位无效果
+    let damage_phys = evaluate(1504, "cut", mod_attr, "伤害", None);
+    assert_eq!(
+        damage_phys.target_value.to_bits(),
+        damage_base.target_value.to_bits(),
+        "B 纯元素池：物理子类键逐位无效果"
     );
 }

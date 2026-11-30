@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
         "caseName": "煜明 普通前缀 / 同律面板",
-        "tsBaseline": "1.5.7",
+        "tsBaseline": "1.5.9",
         "kind": "panels"
     },
     "cases": [

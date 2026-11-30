@@ -62,8 +62,7 @@ export interface CharAttr {
     昂扬: number
     背水: number
     增伤: number
-    元素增伤: number
-    /** 元素专属伤害率：只对匹配元素的角色计入元素增伤 */
+    /** 元素专属伤害率（`<Element>DamageRate`）：只取角色元素对应的那一项，区内自身累加、独立乘区作用于元素结算分量 */
     火属性增伤?: number
     水属性增伤?: number
     雷属性增伤?: number
@@ -79,7 +78,11 @@ export interface CharAttr {
     暗属性弱点?: number
     /** 全属性弱点：对六元素分量生效，不含物理 */
     全属性弱点?: number
-    物理增伤: number
+    /** 物理子类专属伤害率：区内自身累加、独立乘区，只作用于对应类型的物理结算分量 */
+    切割增伤?: number
+    贯穿增伤?: number
+    震荡增伤?: number
+    灾厄增伤?: number
     属性攻击: number
     武器伤害: number
     技能伤害: number
@@ -342,7 +345,6 @@ const characterBonusAttributes = [
     "昂扬",
     "背水",
     "增伤",
-    "元素增伤",
     "火属性增伤",
     "水属性增伤",
     "雷属性增伤",
@@ -356,7 +358,10 @@ const characterBonusAttributes = [
     "光属性弱点",
     "暗属性弱点",
     "全属性弱点",
-    "物理增伤",
+    "切割增伤",
+    "贯穿增伤",
+    "震荡增伤",
+    "灾厄增伤",
     "武器伤害",
     "技能伤害",
     "技能追伤",
@@ -1696,8 +1701,7 @@ export class CharBuild {
         let boost = bonuses[characterBonusIndex.昂扬]
         let desperate = bonuses[characterBonusIndex.背水]
         let damageIncrease = bonuses[characterBonusIndex.增伤]
-        let elementDamageIncrease = bonuses[characterBonusIndex.元素增伤]
-        // 元素专属伤害率：六元素各自独立成桶，MOD属性加权只落在同名键上（不得并入通用 `元素增伤`）
+        // 元素专属伤害率：六元素各自独立成桶，MOD属性加权只落在同名键上
         let fireDamageIncrease = bonuses[characterBonusIndex.火属性增伤]
         let waterDamageIncrease = bonuses[characterBonusIndex.水属性增伤]
         let thunderDamageIncrease = bonuses[characterBonusIndex.雷属性增伤]
@@ -1710,8 +1714,12 @@ export class CharBuild {
             (typeof weaknessKeys)[number],
             number
         >
+        // 物理子类专属伤害率：四类型各自独立成桶（区内累加、独立乘区，结算时按分量物理类型取用）
+        let cutDamageIncrease = bonuses[characterBonusIndex.切割增伤]
+        let pierceDamageIncrease = bonuses[characterBonusIndex.贯穿增伤]
+        let shockDamageIncrease = bonuses[characterBonusIndex.震荡增伤]
+        let calamityDamageIncrease = bonuses[characterBonusIndex.灾厄增伤]
         // 追伤不属于角色属性：武器追伤只在武器面板，技能追伤是角色侧独立乘区
-        let physicalDamageIncrease = bonuses[characterBonusIndex.物理增伤]
         let weaponDamage = bonuses[characterBonusIndex.武器伤害]
         let skillDamage = bonuses[characterBonusIndex.技能伤害]
         // 技能追伤（0 起始）：技能伤害的独立乘区，效果与武器的追加伤害类似
@@ -1779,14 +1787,16 @@ export class CharBuild {
             boost += modAttributeBonus * this.getModsBonus(modsBySeries, "昂扬")
             desperate += modAttributeBonus * this.getModsBonus(modsBySeries, "背水")
             damageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "增伤")
-            elementDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "元素增伤")
             fireDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "火属性增伤")
             waterDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "水属性增伤")
             thunderDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "雷属性增伤")
             windDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "风属性增伤")
             lightDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "光属性增伤")
             darkDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "暗属性增伤")
-            physicalDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "物理增伤")
+            cutDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "切割增伤")
+            pierceDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "贯穿增伤")
+            shockDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "震荡增伤")
+            calamityDamageIncrease += modAttributeBonus * this.getModsBonus(modsBySeries, "灾厄增伤")
             weaponDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "武器伤害")
             skillDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "技能伤害")
             skillAdditionalDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "技能追伤")
@@ -1834,7 +1844,6 @@ export class CharBuild {
             昂扬: boost,
             背水: desperate,
             增伤: damageIncrease,
-            元素增伤: elementDamageIncrease,
             火属性增伤: fireDamageIncrease,
             水属性增伤: waterDamageIncrease,
             雷属性增伤: thunderDamageIncrease,
@@ -1842,7 +1851,10 @@ export class CharBuild {
             光属性增伤: lightDamageIncrease,
             暗属性增伤: darkDamageIncrease,
             ...weaknessValues,
-            物理增伤: physicalDamageIncrease,
+            切割增伤: cutDamageIncrease,
+            贯穿增伤: pierceDamageIncrease,
+            震荡增伤: shockDamageIncrease,
+            灾厄增伤: calamityDamageIncrease,
             属性攻击: elemDamageBonus,
             武器伤害: weaponDamage,
             技能伤害: skillDamage,
@@ -3074,7 +3086,7 @@ export class CharBuild {
      * - 乘区与分量按字段 tag 结算：tag 含「技能」用技能伤害池 + 技能追伤 + 纯元素分量，
      * - tag 含「武器」用武器伤害池（角色增伤 + 武器增伤 + 武器伤害）+ 武器攻分量；
      * - 追伤分池：武器池取武器面板 `1 + Σ 七分量`，技能池只取角色侧 `1 + 技能追伤`，两者完全不交叉；
-     *   不吃抗性 / 弱点 / 元素增伤、不参与转属拆分；对 DOT 的唯一特殊作用是频率（见 `calculateDotFrequencies`）；
+     *   不吃抗性 / 弱点 / 属性增伤、不参与转属拆分；对 DOT 的唯一特殊作用是频率（见 `calculateDotFrequencies`）；
      * - 无 tag 时按归属回退（有武器→武器池，无武器→技能池）。
      */
     public calculateDamage(
@@ -3126,13 +3138,15 @@ export class CharBuild {
             (isSkillPool
                 ? 1 + attrs.增伤 + attrs.技能伤害 + (isSummon ? attrs.召唤物伤害 : 0) + factionBonus
                 : 1 + attrs.增伤 + (panel?.增伤 ?? 0) + attrs.武器伤害 + factionBonus) + attackTypeDamageBonus
-        // 元素增伤 / 弱点：泛化 `元素增伤` + 角色元素的 `<元素>属性增伤`；弱点与敌人抗性同区加算。
+        // 元素专属伤害率（`<元素>属性增伤`，上游 `<Element>DamageRate`）：只取角色元素那一项，
+        // 区内自身累加后作为独立乘区（与赛季增伤同口径），只作用于元素结算分量；弱点与敌人抗性同区加算。
         // 基础分量只按角色元素结算
         const charElement = this.char.属性
-        const elementDamageIncrease =
-            (attrs.元素增伤 || 0) + ((attrs[`${charElement}属性增伤` as keyof CharAttr] as number | undefined) || 0)
+        const elementDamageIncreaseMultiplier = 1 + ((attrs[`${charElement}属性增伤` as keyof CharAttr] as number | undefined) || 0)
         const elementWeakness = ((attrs[`${charElement}属性弱点` as keyof CharAttr] as number | undefined) || 0) + (attrs.全属性弱点 || 0)
-        const physicalDamageIncrease = attrs.物理增伤 || 0
+        // 物理子类专属伤害率（`<物理子类>增伤`）：区内自身累加、独立乘区，只作用于对应类型的物理结算分量
+        const physicalDamageIncreaseMultiplier = (type?: string) =>
+            1 + ((attrs[`${type}增伤` as keyof CharAttr] as number | undefined) || 0)
         // 独立增伤：技能池吃角色侧 × 技能独立增伤；武器池为角色侧 × 武器侧（除惩罚因子，如箭雨降伤只作用于武器自身攻击）
         const independentDamageIncrease =
             (isSkillPool
@@ -3140,7 +3154,7 @@ export class CharBuild {
                 : ((1 + attrs.独立增伤) * (1 + (panel?.独立增伤 ?? 0))) / (1 + weaponIndependentPenalty)) *
             (1 + attackTypeIndependentBonus)
         // 追伤分池（§135）：武器池吃面板 Σ 七分量，技能池只吃 `技能追伤`；
-        // 只随 Σ 本身增减，不吃抗性 / 弱点 / 元素增伤、不参与转属拆分
+        // 只随 Σ 本身增减，不吃抗性 / 弱点 / 属性增伤、不参与转属拆分
         const additionalDamage = isSkillPool ? Math.max(0, 1 + (attrs.技能追伤 || 0)) : Math.max(0, 1 + (panel?.追加伤害 ?? 0))
         // 召唤物独立增伤：字段 tag 含召唤物时生效
         const summonIndependentDamageMultiplier = isSummon ? 1 + attrs.召唤物独立增伤 : 1
@@ -3152,9 +3166,11 @@ export class CharBuild {
             resistancePenetration *
             seasonDamageMultiplier
         const commonMore = hpMore * otherMore
-        // per-part 有效增伤：元素分量取角色元素增伤池，物理分量取物理池，均与增伤基座同池加算
-        const partDamageIncrease = (p: { settlesElement: boolean }) =>
-            p.settlesElement ? damageIncreaseBase + elementDamageIncrease : damageIncreaseBase + physicalDamageIncrease
+        // per-part 有效增伤：元素分量乘属性增伤乘区、物理分量乘对应物理子类增伤乘区，均为独立乘区（不含在增伤池内）
+        const partDamageIncrease = (p: { settlesElement: boolean; physicalType?: string }) =>
+            p.settlesElement
+                ? damageIncreaseBase * elementDamageIncreaseMultiplier
+                : damageIncreaseBase * physicalDamageIncreaseMultiplier(p.physicalType)
 
         // 转物理（转切割/转贯穿/转震荡/转灾厄）与转属克/转属逆共享同一转换比例池（原两条路径一致）：
         // 合计超过 100% 等比重压缩，不足时剩余按原始分量结算
@@ -3212,7 +3228,14 @@ export class CharBuild {
         // inherit + atk=all 的同律武器保持纯元素结算。
         const inheritAllSkillWeapon = weapon instanceof LeveledSkillWeapon && !!weapon.inherit && weapon.atk === "all"
         const calamityPhysical = damageType === "灾厄" && !inheritAllSkillWeapon
-        type DamagePart = { ratio: number; resistanceFactor: number; triggerAdd: number; settlesElement: boolean }
+        type DamagePart = {
+            ratio: number
+            resistanceFactor: number
+            triggerAdd: number
+            settlesElement: boolean
+            /** 物理子类（仅物理分量）：未转换为原始伤害类型，转换后为对应转物理子类；乘对应类型增伤乘区 */
+            physicalType?: string
+        }
         const parts: DamagePart[] = []
         const useWeaponSplit = !isSkillPool && hasWeapon
         if (useWeaponSplit) {
@@ -3244,6 +3267,7 @@ export class CharBuild {
                         resistanceFactor: 1,
                         triggerAdd: getTriggerMultiplier(damageType!),
                         settlesElement: false,
+                        physicalType: damageType,
                     })
                 if (unconverted > 0)
                     parts.push({ ratio: elementalPart * unconverted, resistanceFactor: 1, triggerAdd: 0, settlesElement: true })
@@ -3262,24 +3286,49 @@ export class CharBuild {
                 if (ratio <= 0) continue
                 // 转切割/转贯穿/转震荡/转灾厄：物理 + 元素一并转为对应物理子类，按物理类型触发规则结算
                 const triggerAdd = getTriggerMultiplier(key.slice(1))
+                const convertType = key.slice(1)
                 if (inheritAllSkillWeapon) {
-                    parts.push({ ratio: elementalPart * ratio, resistanceFactor: 1, triggerAdd, settlesElement: false })
+                    parts.push({
+                        ratio: elementalPart * ratio,
+                        resistanceFactor: 1,
+                        triggerAdd,
+                        settlesElement: false,
+                        physicalType: convertType,
+                    })
                 } else {
                     if (physicalBase > 0)
-                        parts.push({ ratio: physicalBase * ratio, resistanceFactor: 1, triggerAdd, settlesElement: false })
-                    parts.push({ ratio: elementalPart * ratio, resistanceFactor: 1, triggerAdd, settlesElement: false })
+                        parts.push({
+                            ratio: physicalBase * ratio,
+                            resistanceFactor: 1,
+                            triggerAdd,
+                            settlesElement: false,
+                            physicalType: convertType,
+                        })
+                    parts.push({
+                        ratio: elementalPart * ratio,
+                        resistanceFactor: 1,
+                        triggerAdd,
+                        settlesElement: false,
+                        physicalType: convertType,
+                    })
                 }
             }
         } else {
-            // 技能分量：纯元素基座（技能伤害默认按纯元素结算，元素分量吃元素增伤）；
-            // 经转物理转换出的分量按对应物理子类结算（吃物理增伤，不受敌人元素抗性影响）。
+            // 技能分量：纯元素基座（技能伤害默认按纯元素结算，元素分量乘属性增伤乘区）；
+            // 经转物理转换出的分量按对应物理子类结算（乘对应类型增伤乘区，不受敌人元素抗性影响）。
             // 触发（归属）：有武器面板时按武器规则结算触发 bonus（如灾厄伤害抗性存在时触发），
             // 覆盖率直接作为触发率进入期望（bonus 模型）；无武器归属（角色技能）不结算触发。
             const skillTriggerAdd = hasWeapon ? getTriggerMultiplier(damageType ?? "") : 0
             if (calamityPhysical) {
                 // 灾厄转化：纯物理基座，不吃抗性（原武器路径口径）；转属克/转属逆部分按翻转抗性计入元素
                 if (unconverted > 0)
-                    parts.push({ ratio: unconverted, resistanceFactor: 1, triggerAdd: skillTriggerAdd, settlesElement: false })
+                    parts.push({
+                        ratio: unconverted,
+                        resistanceFactor: 1,
+                        triggerAdd: skillTriggerAdd,
+                        settlesElement: false,
+                        physicalType: damageType,
+                    })
                 if (activeElementKey) {
                     const ratio = rawElementConvert * convertScale
                     if (ratio > 0) parts.push({ ratio, resistanceFactor: flippedFactor, triggerAdd: 0, settlesElement: true })
@@ -3307,6 +3356,7 @@ export class CharBuild {
                     resistanceFactor: 1,
                     triggerAdd,
                     settlesElement: false,
+                    physicalType: key.slice(1),
                 })
             }
         }

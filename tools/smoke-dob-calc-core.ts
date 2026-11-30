@@ -79,10 +79,13 @@ const U62_MODS: [number, Record<string, number[]>][] = [
     [990001, {}],
     [990002, { 雷属性增伤: [0.3] }],
     [990003, { 火属性增伤: [0.3] }],
-    [990004, { 元素增伤: [0.2], 雷属性增伤: [0.3] }],
-    [990005, { 元素增伤: [0.2] }],
+    [990004, { 雷属性增伤: [0.5] }],
+    [990005, { 水属性增伤: [0.2] }],
     [990006, { 光属性增伤: [0.3] }],
-    [990007, { 元素增伤: [0.2], 光属性增伤: [0.3] }],
+    [990007, { 雷属性增伤: [0.2], 光属性增伤: [0.3] }],
+    [990008, { 切割增伤: [0.3] }],
+    [990009, { 贯穿增伤: [0.3] }],
+    [990010, { 雷属性增伤: [0.2], 切割增伤: [0.3] }],
 ]
 
 let modulesBytes: Uint8Array = await readFile(resolve(modulesPath))
@@ -336,22 +339,25 @@ if (!elementMode && !teamMode && !incomeMode) {
         ["光", 1504],
         ["暗", 1101],
     ]
-    // TS 实跑值（smoke-elements-ts 逐位核对）。
+    // TS 实跑值（smoke-elements-ts 逐位核对；`.tmp/u61-anchors.ts` 属性增伤/物理子类增伤独立乘区版）。
     const TS_REMOTE_BASE = [
         206681.76068552068, 488626.25894410803, 197858.97972228477, 141612.62020367716, 456284.58817499573, 314639.8151424587,
     ]
     const TS_REMOTE_HIT = [
-        262033.55700398702, 573741.891870529, 250804.5630507777, 178899.21996763142, 579565.3643155983, 380746.0972027319,
+        267568.7366358337, 633322.8349190238, 256099.12138362697, 182627.87994402685, 591893.4419296585, 407188.6100268412,
     ]
-    // 相邻元素键（追伤整段只进 Σ 因子，错配键不影响目标 → 等于基线）
+    // 相邻元素键：错配键不影响目标 → 等于基线（追伤整段只进 Σ 因子）
     const TS_REMOTE_MISS = TS_REMOTE_BASE
-    const TS_REMOTE_LEGACY = 579565.3643155983
-    const TS_REMOTE_STACK = 661752.5484093331
-    const TS_REMOTE_MULTI = 579565.3643155983
-    const TS_REMOTE_AST_MISS = 456284.58817499573
+    // 光 1504 的物理子类 / 转换 / 多来源锚点（远程武器 20603 = 切割）
+    const TS_REMOTE_BASE_LIGHT = 456284.58817499573
+    const TS_REMOTE_MULTI = 591893.4419296585
+    const TS_REMOTE_CUT_HIT = 457561.11087283184
+    const TS_REMOTE_CONVERT_BASE = 684426.8822624938
+    const TS_REMOTE_CONVERT_HIT = 889754.9469412419
     const TS_DAMAGE_BASE = 148729230.96243504
-    const TS_DAMAGE_HIT = 167054666.02434176
-    const TS_DAMAGE_STACK = 179271622.7322796
+    const TS_DAMAGE_HIT = 193348000.2511656
+    const TS_DAMAGE_CONVERT_BASE = 29745846.19248701
+    const TS_DAMAGE_CONVERT_HIT = 38669600.05023312
     const TS_DOT_BASE = 13182819.221771717
 
     function request(
@@ -407,53 +413,109 @@ if (!elementMode && !teamMode && !incomeMode) {
         )
     }
     scenarios.push(
-        { label: "旧路径 元素增伤0.3", request: request(1504, [["元素增伤", 0.3]], "[远程]"), expected: TS_REMOTE_LEGACY },
+        // 已移除的通用键：customBuff 里是静默 no-op（未知键不进任何聚合桶），目标值逐位回落基线
         {
-            label: "叠加 元素增伤0.2+光属性增伤0.3",
+            label: "已移除 元素增伤0.3(no-op)",
+            request: request(1504, [["元素增伤", 0.3]], "[远程]"),
+            expected: TS_REMOTE_BASE_LIGHT,
+            absent: ["元素增伤"],
+        },
+        {
+            label: "已移除 物理增伤0.3(no-op)",
+            request: request(1504, [["物理增伤", 0.3]], "[远程]"),
+            expected: TS_REMOTE_BASE_LIGHT,
+            absent: ["物理增伤"],
+        },
+        // 区内累加：两个 自定义BUFF 各 0.15 → 0.3（与单来源 0.3 同位）
+        { label: "多来源 光属性增伤0.15×2", request: request(1504, [["光属性增伤", 0.15]], "[远程]", 1), expected: TS_REMOTE_MULTI },
+        // 物理子类：切割武器吃 切割增伤，不吃其它子类
+        { label: "切割武器 +切割增伤0.3", request: request(1504, [["切割增伤", 0.3]], "[远程]"), expected: TS_REMOTE_CUT_HIT },
+        { label: "切割武器 +贯穿增伤0.3(无效)", request: request(1504, [["贯穿增伤", 0.3]], "[远程]"), expected: TS_REMOTE_BASE_LIGHT },
+        // 转换分量吃目标子类：全额转贯穿后贯穿增伤生效，切割增伤与光属性增伤均不再生效
+        { label: "转贯穿1 基线", request: request(1504, [["转贯穿", 1]], "[远程]"), expected: TS_REMOTE_CONVERT_BASE },
+        {
+            label: "转贯穿1 +贯穿增伤0.3",
             request: request(
                 1504,
                 [
-                    ["元素增伤", 0.2],
+                    ["转贯穿", 1],
+                    ["贯穿增伤", 0.3],
+                ],
+                "[远程]"
+            ),
+            expected: TS_REMOTE_CONVERT_HIT,
+        },
+        {
+            label: "转贯穿1 +切割增伤0.3(无效)",
+            request: request(
+                1504,
+                [
+                    ["转贯穿", 1],
+                    ["切割增伤", 0.3],
+                ],
+                "[远程]"
+            ),
+            expected: TS_REMOTE_CONVERT_BASE,
+        },
+        {
+            label: "转贯穿1 +光属性增伤0.3(无效)",
+            request: request(
+                1504,
+                [
+                    ["转贯穿", 1],
                     ["光属性增伤", 0.3],
                 ],
                 "[远程]"
             ),
-            expected: TS_REMOTE_STACK,
+            expected: TS_REMOTE_CONVERT_BASE,
         },
-        { label: "多来源 光属性增伤0.15×2", request: request(1504, [["光属性增伤", 0.15]], "[远程]", 1), expected: TS_REMOTE_MULTI },
+        // 技能池（纯元素基座）：属性增伤 ×1.3 全额生效，错配键 / 物理子类键 no-op
         { label: "技能池 基线", request: request(1504, [], "伤害"), expected: TS_DAMAGE_BASE },
         { label: "技能池 +光属性增伤0.3", request: request(1504, [["光属性增伤", 0.3]], "伤害"), expected: TS_DAMAGE_HIT },
         { label: "技能池 +火属性增伤0.3(不匹配)", request: request(1504, [["火属性增伤", 0.3]], "伤害"), expected: TS_DAMAGE_BASE },
+        { label: "技能池 +切割增伤0.3(纯元素池 no-op)", request: request(1504, [["切割增伤", 0.3]], "伤害"), expected: TS_DAMAGE_BASE },
+        // 技能池全额转震荡：震荡增伤生效，光属性增伤不再生效
+        { label: "技能转震荡1 基线", request: request(1504, [["转震荡", 1]], "伤害"), expected: TS_DAMAGE_CONVERT_BASE },
         {
-            label: "技能池 叠加",
+            label: "技能转震荡1 +震荡增伤0.3",
             request: request(
                 1504,
                 [
-                    ["元素增伤", 0.2],
+                    ["转震荡", 1],
+                    ["震荡增伤", 0.3],
+                ],
+                "伤害"
+            ),
+            expected: TS_DAMAGE_CONVERT_HIT,
+        },
+        {
+            label: "技能转震荡1 +光属性增伤0.3(无效)",
+            request: request(
+                1504,
+                [
+                    ["转震荡", 1],
                     ["光属性增伤", 0.3],
                 ],
                 "伤害"
             ),
-            expected: TS_DAMAGE_STACK,
+            expected: TS_DAMAGE_CONVERT_BASE,
         },
-        // 追伤只进 Σ 因子，元素键不作用于追伤；错配键 = 基线
+        // AST 字段临时属性（合法键；已移除的通用键注入在 TS 侧会抛错，不在 parity 范围）
         { label: "AST [远程]{光属性增伤:0.3}", request: request(1504, [], "[远程]{光属性增伤:0.3}"), expected: TS_REMOTE_MULTI },
         {
             label: "AST [远程]{火属性增伤:0.3}(相邻元素)",
             request: request(1504, [], "[远程]{火属性增伤:0.3}"),
-            expected: TS_REMOTE_AST_MISS,
+            expected: TS_REMOTE_BASE_LIGHT,
         },
-        {
-            label: "AST [远程]{元素增伤:0.2,光属性增伤:0.3}",
-            request: request(1504, [], "[远程]{元素增伤:0.2,光属性增伤:0.3}"),
-            expected: TS_REMOTE_STACK,
-        },
+        { label: "AST [远程]{切割增伤:0.3}", request: request(1504, [], "[远程]{切割增伤:0.3}"), expected: TS_REMOTE_CUT_HIT },
+        // DOT：元素键与物理子类键都不得生效
         { label: "DOT 基线", request: request(1504, [], "melee::DOT伤害", 0, DOT), expected: TS_DOT_BASE },
-        { label: "DOT +光属性增伤0.3", request: request(1504, [["光属性增伤", 0.3]], "melee::DOT伤害", 0, DOT), expected: TS_DOT_BASE }
+        { label: "DOT +光属性增伤0.3", request: request(1504, [["光属性增伤", 0.3]], "melee::DOT伤害", 0, DOT), expected: TS_DOT_BASE },
+        { label: "DOT +切割增伤0.3", request: request(1504, [["切割增伤", 0.3]], "melee::DOT伤害", 0, DOT), expected: TS_DOT_BASE }
     )
 
-    // 元素限定键不得并入通用 `元素增伤`（MOD属性加权只落同名键）。
-    // 目标值无法区分新旧口径（池总和相同），因此这些场景同时断言 attributes。
+    // 元素限定键与物理子类键只落同名桶（MOD属性加权只落同名键；同名区内累加、异名跨区乘算）。
+    // 目标值无法区分同名键的归属口径，因此这些场景同时断言 attributes。
     const U62_MOD_ATTR_A: [string, number][] = [["雷MOD属性", 0.5]]
     const U62_MOD_ATTR_B: [string, number][] = [["光MOD属性", 0.5]]
     scenarios.push(
@@ -465,10 +527,10 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-A MOD雷属性增伤0.3",
             request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990002),
-            expected: 75957.048915578765,
+            expected: 78102.568269960786,
             attrs: [
-                ["元素增伤", 0],
                 ["雷属性增伤", 0.44999999999999996],
+                ["火属性增伤", 0],
             ],
         },
         {
@@ -476,46 +538,64 @@ if (!elementMode && !teamMode && !incomeMode) {
             request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990003),
             expected: 54501.855371758553,
             attrs: [
-                ["元素增伤", 0],
                 ["火属性增伤", 0.44999999999999996],
-            ],
-        },
-        {
-            label: "U62-A 叠加 MOD元素0.2+雷0.3",
-            request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990004),
-            expected: 90260.511278125588,
-            attrs: [
-                ["元素增伤", 0.30000000000000004],
-                ["雷属性增伤", 0.44999999999999996],
-            ],
-        },
-        {
-            label: "U62-A MOD仅元素增伤0.2(旧路径)",
-            request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990005),
-            expected: 68805.317734305369,
-            attrs: [
-                ["元素增伤", 0.30000000000000004],
                 ["雷属性增伤", 0],
             ],
         },
         {
-            label: "U62-A BUFF元素0.2+雷0.3(不加权)",
+            label: "U62-A MOD雷属性增伤0.5(同键区内累加)",
+            request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990004),
+            expected: 93836.376868762294,
+            attrs: [["雷属性增伤", 0.75]],
+        },
+        {
+            label: "U62-A MOD水属性增伤0.2(不匹配)",
+            request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990005),
+            expected: 54501.855371758553,
+            attrs: [["水属性增伤", 0.3]],
+        },
+        {
+            label: "U62-A MOD切割增伤0.3",
+            request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990008),
+            expected: 55426.977390847678,
+            attrs: [
+                ["切割增伤", 0.44999999999999996],
+                ["贯穿增伤", 0],
+            ],
+        },
+        {
+            label: "U62-A MOD贯穿增伤0.3(切割武器无效)",
+            request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990009),
+            expected: 54501.855371758553,
+            attrs: [["贯穿增伤", 0.44999999999999996]],
+        },
+        {
+            label: "U62-A MOD雷0.2+切割0.3(跨区乘算)",
+            request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990010),
+            expected: 71160.785989649172,
+            attrs: [
+                ["雷属性增伤", 0.30000000000000004],
+                ["切割增伤", 0.44999999999999996],
+            ],
+        },
+        {
+            label: "U62-A BUFF雷0.2+切割0.3(不加权)",
             request: request(
                 4101,
                 [
                     ["雷MOD属性", 0.5],
-                    ["元素增伤", 0.2],
-                    ["雷属性增伤", 0.3],
+                    ["雷属性增伤", 0.2],
+                    ["切割增伤", 0.3],
                 ],
                 "[远程]",
                 0,
                 undefined,
                 990001
             ),
-            expected: 78340.959309336569,
+            expected: 65607.809117018958,
             attrs: [
-                ["元素增伤", 0.2],
-                ["雷属性增伤", 0.3],
+                ["雷属性增伤", 0.2],
+                ["切割增伤", 0.3],
             ],
         },
         {
@@ -528,42 +608,38 @@ if (!elementMode && !teamMode && !incomeMode) {
             request: request(4101, U62_MOD_ATTR_A, "melee::DOT伤害", 0, DOT, 990002),
             expected: 3377934.2436542972,
         },
+        {
+            label: "U62-A DOT +MOD切割",
+            request: request(4101, U62_MOD_ATTR_A, "melee::DOT伤害", 0, DOT, 990008),
+            expected: 3377934.2436542972,
+        },
         { label: "U62-B 基线(MOD空)", request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990001), expected: 11230770.426864643 },
         {
             label: "U62-B MOD光属性增伤0.3",
             request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990006),
-            expected: 13705738.339626027,
-            attrs: [
-                ["元素增伤", 0],
-                ["光属性增伤", 0.47159999999999996],
-            ],
+            expected: 16527201.76017401,
+            attrs: [["光属性增伤", 0.47159999999999996]],
         },
         {
             label: "U62-B MOD雷属性增伤0.3(不匹配)",
             request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990002),
             expected: 11230770.426864643,
-            attrs: [
-                ["元素增伤", 0],
-                ["雷属性增伤", 0.47159999999999996],
-            ],
+            attrs: [["雷属性增伤", 0.47159999999999996]],
         },
         {
-            label: "U62-B 叠加 MOD元素0.2+光0.3",
+            label: "U62-B MOD雷0.2+光0.3(雷无效)",
             request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990007),
-            expected: 15355716.94813362,
+            expected: 16527201.76017401,
             attrs: [
-                ["元素增伤", 0.3144],
+                ["雷属性增伤", 0.3144],
                 ["光属性增伤", 0.47159999999999996],
             ],
         },
         {
-            label: "U62-B MOD仅元素增伤0.2(旧路径)",
-            request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990005),
-            expected: 12880749.035372233,
-            attrs: [
-                ["元素增伤", 0.3144],
-                ["雷属性增伤", 0],
-            ],
+            label: "U62-B MOD切割增伤0.3(纯元素池 no-op)",
+            request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990008),
+            expected: 11230770.426864643,
+            attrs: [["切割增伤", 0.47159999999999996]],
         }
     )
 

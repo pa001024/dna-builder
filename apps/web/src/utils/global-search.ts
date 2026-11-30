@@ -937,7 +937,7 @@ export class GlobalSearchService {
                     .map(part => translateGameText(t, part))
                     .join(" · ")
                 const summary = cleanGameMarkup(effect ? `${t("common.effect_label")}${effect}` : parts)
-                // 效果词条的标题是 desc，手写建模名（如「元素增伤」）不在可见字段里，
+                // 效果词条的标题是 desc，手写建模名（如「雷属性增伤」）不在可见字段里，
                 // 必须单独进检索词；原文与译文都收，任意语言提问都能召回。
                 const modeled = getAffixSummary(affix)
 

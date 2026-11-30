@@ -387,16 +387,7 @@ const LEGACY_ATTR_CASES: Array<[string, Partial<TranscendAttrMapping>]> = [
     ),
     ...ELEMENT_PAIRS.map(
         ([english, element]) =>
-            [
-                `${english}DamageRate`,
-                {
-                    key: "元素增伤",
-                    status: "handwritten",
-                    partial: true,
-                    element,
-                    note: `${element}属性伤害率按元素增伤计入`,
-                },
-            ] as [string, Partial<TranscendAttrMapping>]
+            [`${english}DamageRate`, { key: `${element}属性增伤`, status: "exact", element }] as [string, Partial<TranscendAttrMapping>]
     ),
     ...ELEMENT_PAIRS.map(
         ([english, element]) =>
@@ -450,17 +441,19 @@ describe("规范属性名（U14 上游导出）", () => {
         }
     })
 
-    it("元素增伤按 element 字段恢复元素限定（六种元素）", () => {
+    it("元素增伤按 element 字段迁回 <元素>属性增伤（六种元素）", () => {
         for (const [english, element] of ELEMENTS) {
             expect(mapTranscendAttr("元素增伤", { element: english })).toEqual({
-                key: "元素增伤",
-                status: "handwritten",
-                partial: true,
+                key: `${element}属性增伤`,
+                status: "exact",
                 element,
-                note: `${element}属性伤害率按元素增伤计入`,
             })
             // 旧数据：元素写在 raw attr 里
-            expect(mapTranscendAttr(`${english}DamageRate`).element).toBe(element)
+            expect(mapTranscendAttr(`${english}DamageRate`)).toEqual({
+                key: `${element}属性增伤`,
+                status: "exact",
+                element,
+            })
         }
     })
 
@@ -584,7 +577,7 @@ describe("规范属性名（U14 上游导出）", () => {
             const meta = elementLimited.has(name) ? { element: "Fire" } : undefined
             const mapping = mapTranscendAttr(name, meta)
             expect(mapping.key, name).not.toBe("")
-            expect(mapping.status, name).toBe(elementLimited.has(name) || displayOnly.has(name) ? "handwritten" : "exact")
+            expect(mapping.status, name).toBe(displayOnly.has(name) ? "handwritten" : "exact")
         }
         const fromData = new Set(
             [...affixes.flatMap(affix => affix.addAttrs ?? []), ...talents.flatMap(talent => talent.effects)].map(attr => attr.attr)
@@ -672,7 +665,7 @@ describe("规范属性名（U14 上游导出）", () => {
         }
     })
 
-    it("元素专属伤害率按 exact 计入，不产生建模备注；旧 元素增伤 仍为 partial", () => {
+    it("元素专属伤害率按 exact 计入，不产生建模备注；旧 元素增伤 同样迁回独立元素键", () => {
         const cases: Array<[number, string]> = [
             [100210, "风"],
             [100230, "火"],
@@ -690,12 +683,11 @@ describe("规范属性名（U14 上游导出）", () => {
         const gearResult = resolveGearEffects([gear({ slotId: 1, affixId: 1032, rollLevel: 1 })], "main", { charElement: "水" })
         expect(gearResult.attrs.水属性增伤).toBeCloseTo(0.05, 9)
         expect(gearResult.modelingNotes).toEqual([])
-        // 旧折叠属性（元素增伤 + element）仍为 partial + note
-        expect(mapTranscendAttr("元素增伤", { element: "水" })).toMatchObject({
-            key: "元素增伤",
-            status: "handwritten",
-            partial: true,
-            note: "水属性伤害率按元素增伤计入",
+        // 旧折叠属性（元素增伤 + element）与独立元素键同口径，精确迁回
+        expect(mapTranscendAttr("元素增伤", { element: "水" })).toEqual({
+            key: "水属性增伤",
+            status: "exact",
+            element: "水",
         })
         // 非 partial 的手写天赋只标 handwritten，不伪造 partial
         expect(resolveTalentEffects([[100010, 30]]).modelingNotes).toEqual([])
@@ -785,18 +777,18 @@ describe("规范属性名（U14 上游导出）", () => {
             expect(mapTranscendAttr("属性穿透", { rateZone: "Almighty" })).toEqual({ key: "属性穿透", status: "exact" })
             expect(warn).not.toHaveBeenCalled()
             // 元素限定：分区声明被忽略，元素与手写状态保持
-            expect(mapTranscendAttr("元素增伤", { rateZone: "S0DamageRate", element: "火" })).toMatchObject({
-                key: "元素增伤",
-                status: "handwritten",
-                partial: true,
+            expect(mapTranscendAttr("元素增伤", { rateZone: "S0DamageRate", element: "火" })).toEqual({
+                key: "火属性增伤",
+                status: "exact",
                 element: "火",
             })
             expect(String(warn.mock.calls[0][0])).toContain("不能覆盖")
             // 减伤：保持取反语义，不得改写成赛季乘区
             expect(mapTranscendAttr("减伤", { rateZone: "S0DamageRate" })).toEqual({ key: "减伤", status: "exact", negate: true })
             // 旧 raw 元素伤害率同样不被覆盖
-            expect(mapTranscendAttr("FireDamageRate", { rateZone: "S0DamageRate" })).toMatchObject({
-                key: "元素增伤",
+            expect(mapTranscendAttr("FireDamageRate", { rateZone: "S0DamageRate" })).toEqual({
+                key: "火属性增伤",
+                status: "exact",
                 element: "火",
             })
         } finally {
@@ -949,7 +941,7 @@ describe("属性映射", () => {
         expect(mapTranscendAttr("DamageRate_Skill_Normal").key).toBe("技能伤害")
         expect(mapTranscendAttr("ATK")).toEqual({ key: "攻击", status: "exact" })
         expect(mapTranscendAttr("ATK_Fire")).toEqual({ key: "火属性攻击", status: "exact", element: "火" })
-        expect(mapTranscendAttr("FireDamageRate").status).toBe("handwritten")
+        expect(mapTranscendAttr("FireDamageRate")).toEqual({ key: "火属性增伤", status: "exact", element: "火" })
         // 旧形状：元素写在 attr 后缀里；裸 BonusDamage 没有元素信息 → 自属性追伤
         expect(mapTranscendAttr("BonusDamage_Fire")).toEqual({ key: "火属性追伤", status: "exact", element: "火" })
         expect(mapTranscendAttr("BonusDamage")).toMatchObject({ key: "自属性追伤", status: "handwritten" })

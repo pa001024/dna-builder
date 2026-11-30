@@ -110,8 +110,8 @@ describe("deriveTranscendDisplayValues 手写建模数值推导", () => {
     it("字符串表达式原样保留", () => {
         const expression = "0.02373*max(0,技能耐久-1)"
 
-        withSyntheticBuff("测试·expr", { 名称: "测试·expr", attr: { 元素增伤: expression } }, () => {
-            expect(deriveTranscendDisplayValues(["测试·expr"])).toEqual([{ name: "元素增伤", value: expression }])
+        withSyntheticBuff("测试·expr", { 名称: "测试·expr", attr: { 火属性增伤: expression } }, () => {
+            expect(deriveTranscendDisplayValues(["测试·expr"])).toEqual([{ name: "火属性增伤", value: expression }])
         })
     })
 

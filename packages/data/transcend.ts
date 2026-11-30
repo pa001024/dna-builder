@@ -695,9 +695,10 @@ function mapTranscendAttrByName(attr: string, meta?: TranscendAttrMeta): Transce
         return { key: "减伤", status: "exact", negate: true }
     }
     if (attr === "元素增伤") {
+        // 旧数据折叠形态：`<Element>DamageRate` 的字面值 + element 元数据，迁回 `<元素>属性增伤`（与独立元素键同口径）
         const element = elementFromMeta(meta)
         if (!element) return { key: "", status: "handwritten", note: "元素增伤的元素无法识别" }
-        return { key: "元素增伤", status: "handwritten", partial: true, element, note: `${element}属性伤害率按元素增伤计入` }
+        return { key: `${element}属性增伤`, status: "exact", element }
     }
     if (attr === "追加伤害") {
         // 旧分享 / 旧包：元素只存在元数据里，按元素迁回分量键；无元素时按自属性追伤兜底并告警
@@ -752,10 +753,10 @@ function mapTranscendAttrByName(attr: string, meta?: TranscendAttrMeta): Transce
         const element = lookup(ELEMENT_NAMES, attr.slice(0, -"DamagedRate".length))
         if (element) return { key: `${element}属性弱点`, status: "exact", element }
     }
-    // 旧数据：`<Element>DamageRate` 折叠为 元素增伤 + element；新数据已按独立元素键导出
+    // 旧快照：raw `<Element>DamageRate` 与新数据独立元素键同口径，直接落到 `<元素>属性增伤`
     if (attr.endsWith("DamageRate")) {
         const element = lookup(ELEMENT_NAMES, attr.slice(0, -"DamageRate".length))
-        if (element) return { key: "元素增伤", status: "handwritten", partial: true, element, note: `${element}属性伤害率按元素增伤计入` }
+        if (element) return { key: `${element}属性增伤`, status: "exact", element }
     }
     // 元素追伤：`BonusDamage_<Element>` → 分量键；裸 `BonusDamage` 没有元素信息 → 自属性追伤
     if (attr === "BonusDamage" || attr.startsWith("BonusDamage_")) {

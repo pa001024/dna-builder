@@ -1588,12 +1588,14 @@ describe("evaluateAST函数测试", () => {
             expect(ladyBuild(0.5).evaluateAST(exprA, attrs)).toBeCloseTo(ladyBuild(0.5).evaluateAST(exprB, attrs), 5)
         })
 
-        it("技能伤害转物理后吃 物理增伤、不吃 元素增伤（夫人 E::伤害）", () => {
+        it("技能伤害转物理后吃目标子类增伤、不吃属性增伤（夫人 E::伤害）", () => {
             const attrs = ladyBuild(0).calculateAttributes()
             const base = ladyBuild(0).evaluateAST("E::伤害", attrs)
-            // 100% 转震荡：分量按物理结算 → 元素增伤 不放大、物理增伤 全额放大
-            expect(ladyBuild(0.5).evaluateAST("E::伤害{转震荡:1,元素增伤:0.5}", attrs)).toBeCloseTo(base, 6)
-            expect(ladyBuild(0.5).evaluateAST("E::伤害{转震荡:1,物理增伤:0.5}", attrs)).toBeCloseTo(base * 1.5, 6)
+            // 夫人为光：100% 转震荡后分量按物理结算 → 光属性增伤 不放大、震荡增伤 全额放大
+            expect(ladyBuild(0.5).evaluateAST("E::伤害{转震荡:1,光属性增伤:0.5}", attrs)).toBeCloseTo(base, 6)
+            expect(ladyBuild(0.5).evaluateAST("E::伤害{转震荡:1,震荡增伤:0.5}", attrs)).toBeCloseTo(base * 1.5, 6)
+            // 子类互不交叉：切割增伤 对震荡分量无效
+            expect(ladyBuild(0.5).evaluateAST("E::伤害{转震荡:1,切割增伤:0.5}", attrs)).toBeCloseTo(base, 6)
         })
     })
 

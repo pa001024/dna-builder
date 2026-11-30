@@ -409,7 +409,6 @@ export function getAffixModeledBadge(affixId: number): TranscendAffixModeledBadg
  */
 const COVERAGE_TOKEN_KEYS: Record<string, string> = {
     下落攻击增伤: "db-transcendence.gear.coverage.plunge_dmg",
-    元素增伤: "db-transcendence.gear.coverage.element_dmg",
     火属性增伤: "db-transcendence.gear.coverage.fire_dmg",
     火属性弱点: "db-transcendence.gear.coverage.fire_weakness",
     增伤: "db-transcendence.gear.coverage.dmg_boost",

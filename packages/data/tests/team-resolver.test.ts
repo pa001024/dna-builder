@@ -633,7 +633,8 @@ describe("旧 fixture 回归", () => {
         // 3.58×0.34=1.2172 触及 1.2 上限，替代旧静态 +1.2 模型
         expect(lise.calculateAttributes().技能威力).toBeCloseTo(8.77376, 6)
         // 固定键复用后溯源全量 canonical 注入（煜明2/4/6溯、黎瑟·浴火4/6溯等原文效果按 buff 表直接生效），
-        // 属刻意的语义变更：目标值按新口径重录
-        expect(lise.calculate()).toBeCloseTo(7690945274.738301, 3)
+        // 属刻意的语义变更：目标值按新口径重录；
+        // 属性增伤/物理子类增伤改为区内累加的独立乘区（不与增伤池加算）后再度重录
+        expect(lise.calculate()).toBeCloseTo(9795584597.001923, 3)
     })
 })

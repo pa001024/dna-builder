@@ -125,9 +125,9 @@ const RESISTANCE_FIELDS: DamageFieldDoc[] = [
 const CONVERT_FIELDS: DamageFieldDoc[] = [
     { key: "convertRestraint", label: "转属克", note: "敌人正抗时生效：该比例伤害转为克制元素并按翻转抗性 -4 结算" },
     { key: "convertReverse", label: "转属逆", note: "敌人负抗时生效：该比例伤害转为逆属元素并按翻转抗性 0.5 结算" },
-    { key: "convertCut", label: "转切割", note: "把物理 + 元素按比例转为切割分量，按物理增伤与切割触发规则结算" },
-    { key: "convertPierce", label: "转贯穿", note: "把物理 + 元素按比例转为贯穿分量，按物理增伤与贯穿触发规则结算" },
-    { key: "convertShock", label: "转震荡", note: "把物理 + 元素按比例转为震荡分量，按物理增伤与震荡触发规则结算" },
+    { key: "convertCut", label: "转切割", note: "把物理 + 元素按比例转为切割分量，按切割增伤乘区与切割触发规则结算" },
+    { key: "convertPierce", label: "转贯穿", note: "把物理 + 元素按比例转为贯穿分量，按贯穿增伤乘区与贯穿触发规则结算" },
+    { key: "convertShock", label: "转震荡", note: "把物理 + 元素按比例转为震荡分量，按震荡增伤乘区与震荡触发规则结算" },
     { key: "convertCalamity", label: "转灾厄", note: "把物理 + 元素按比例转为灾厄分量；敌方存在抗性时才结算灾厄触发" },
 ]
 
@@ -152,7 +152,7 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
         label: "武器伤害",
         summary:
             "以角色攻击与武器攻击之和为基数，先按抗性/弱点、属性与物理转换拆出伤害分量，再按暴击/触发档位折算，" +
-            "乘血量、元素/物理增伤、独立增伤、追加伤害、穿透与赛季乘区，最后过防御乘区。" +
+            "乘血量、属性增伤乘区与物理子类增伤乘区、独立增伤、追加伤害、穿透与赛季乘区，最后过防御乘区。" +
             "物理分量按触发规则单独结算，元素分量不吃触发；属克/属逆与转物理共享转换比例池。" +
             "核心结果取「最终期望伤害」，乘上技能倍率系数与防御乘区得到防御后最终伤害。",
         resultStepId: "expectedDamage",
@@ -183,8 +183,15 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
                     { key: "weaponDamageBonus", label: "武器伤害", note: "与增伤同池加算" },
                     { key: "factionBonus", label: "阵营增伤(歧视/敌方阵营)", note: "与增伤同池加算" },
                     { key: "attackTypeDamageBonus", label: "攻击类型增伤", note: "普攻/蓄力/下落/滑行，与增伤同池加算" },
-                    { key: "elementDamageIncrease", label: "元素增伤", note: "只对元素结算分量加算，与增伤同池" },
-                    { key: "physicalDamageIncrease", label: "物理增伤", note: "只对物理结算分量加算，与增伤同池" },
+                    {
+                        key: "elementDamageIncrease",
+                        label: "属性增伤",
+                        note: "角色元素的 `<元素>属性增伤`，区内累加后作为独立乘区，只作用于元素结算分量",
+                    },
+                    { key: "cutDamageIncrease", label: "切割增伤", note: "区内累加后作为独立乘区，只作用于切割分量" },
+                    { key: "pierceDamageIncrease", label: "贯穿增伤", note: "区内累加后作为独立乘区，只作用于贯穿分量" },
+                    { key: "shockDamageIncrease", label: "震荡增伤", note: "区内累加后作为独立乘区，只作用于震荡分量" },
+                    { key: "calamityDamageIncrease", label: "灾厄增伤", note: "区内累加后作为独立乘区，只作用于灾厄分量" },
                     { key: "seasonBonus", label: "赛季增伤", note: "赛季专属伤害率分区，独立乘区" },
                     { key: "independentBonus", label: "独立增伤", note: "与增伤不同池，独立相乘" },
                     { key: "weaponIndependentBonus", label: "武器独立增伤" },
@@ -478,14 +485,39 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             },
             {
                 id: "elementDamageIncrease",
-                title: "元素增伤乘区",
-                formula: "元素增伤乘区 = 增伤池 + 元素增伤（只作用于元素结算分量）",
+                title: "属性增伤乘区",
+                formula: "属性增伤乘区 = 增伤池 * (1 + 属性增伤)（区内累加后作为独立乘区，只作用于元素结算分量）",
                 group: "增伤",
             },
             {
-                id: "physicalDamageIncrease",
-                title: "物理增伤乘区",
-                formula: "物理增伤乘区 = 增伤池 + 物理增伤（只作用于物理结算分量）",
+                id: "cutDamageIncreaseZone",
+                title: "切割增伤乘区",
+                formula: "切割增伤乘区 = 增伤池 * (1 + 切割增伤)（区内累加后作为独立乘区，只作用于切割分量）",
+                group: "增伤",
+            },
+            {
+                id: "pierceDamageIncreaseZone",
+                title: "贯穿增伤乘区",
+                formula: "贯穿增伤乘区 = 增伤池 * (1 + 贯穿增伤)（区内累加后作为独立乘区，只作用于贯穿分量）",
+                group: "增伤",
+            },
+            {
+                id: "shockDamageIncreaseZone",
+                title: "震荡增伤乘区",
+                formula: "震荡增伤乘区 = 增伤池 * (1 + 震荡增伤)（区内累加后作为独立乘区，只作用于震荡分量）",
+                group: "增伤",
+            },
+            {
+                id: "calamityDamageIncreaseZone",
+                title: "灾厄增伤乘区",
+                formula: "灾厄增伤乘区 = 增伤池 * (1 + 灾厄增伤)（区内累加后作为独立乘区，只作用于灾厄分量）",
+                group: "增伤",
+            },
+            {
+                id: "basePhysicalZone",
+                title: "未转换物理增伤乘区",
+                formula:
+                    "未转换物理增伤乘区 = 按武器伤害类型取对应物理子类增伤乘区（切割伤害取切割增伤乘区，贯穿取贯穿，震荡取震荡，灾厄取灾厄）",
                 group: "增伤",
             },
             {
@@ -561,35 +593,24 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
                 group: "转换",
             },
             {
-                id: "physicalTriggerRatio",
-                title: "物理分量触发满倍率",
-                formula:
-                    "物理分量触发满倍率 = 未转换物理分量 * 触发倍率 + 转切割分量 * 转切割触发倍率 + 转贯穿分量 * 转贯穿触发倍率 + 转震荡分量 * 转震荡触发倍率 + 转灾厄分量 * 转灾厄触发倍率",
-                group: "转换",
-            },
-            {
-                id: "physicalExpectedTriggerRatio",
-                title: "物理分量触发期望",
-                formula:
-                    "物理分量触发期望 = 未转换物理分量 * 触发期望倍率 + 转切割分量 * 转切割触发期望 + 转贯穿分量 * 转贯穿触发期望 + 转震荡分量 * 转震荡触发期望 + 转灾厄分量 * 转灾厄触发期望",
-                group: "转换",
-            },
-            {
                 id: "noTriggerWeightedRatio",
                 title: "未触发加权分量",
-                formula: "未触发加权分量 = 元素结算分量合计 * 元素增伤乘区 + 物理结算分量合计 * 物理增伤乘区",
+                formula:
+                    "未触发加权分量 = 元素结算分量合计 * 属性增伤乘区 + 未转换物理分量 * 未转换物理增伤乘区 + 转切割分量 * 切割增伤乘区 + 转贯穿分量 * 贯穿增伤乘区 + 转震荡分量 * 震荡增伤乘区 + 转灾厄分量 * 灾厄增伤乘区",
                 group: "转换",
             },
             {
                 id: "fullTriggerWeightedRatio",
                 title: "满触发加权分量",
-                formula: "满触发加权分量 = 元素结算分量合计 * 元素增伤乘区 + 物理分量触发满倍率 * 物理增伤乘区",
+                formula:
+                    "满触发加权分量 = 元素结算分量合计 * 属性增伤乘区 + 未转换物理分量 * 触发倍率 * 未转换物理增伤乘区 + 转切割分量 * 转切割触发倍率 * 切割增伤乘区 + 转贯穿分量 * 转贯穿触发倍率 * 贯穿增伤乘区 + 转震荡分量 * 转震荡触发倍率 * 震荡增伤乘区 + 转灾厄分量 * 转灾厄触发倍率 * 灾厄增伤乘区",
                 group: "转换",
             },
             {
                 id: "expectedTriggerWeightedRatio",
                 title: "触发期望加权分量",
-                formula: "触发期望加权分量 = 元素结算分量合计 * 元素增伤乘区 + 物理分量触发期望 * 物理增伤乘区",
+                formula:
+                    "触发期望加权分量 = 元素结算分量合计 * 属性增伤乘区 + 未转换物理分量 * 触发期望倍率 * 未转换物理增伤乘区 + 转切割分量 * 转切割触发期望 * 切割增伤乘区 + 转贯穿分量 * 转贯穿触发期望 * 贯穿增伤乘区 + 转震荡分量 * 转震荡触发期望 * 震荡增伤乘区 + 转灾厄分量 * 转灾厄触发期望 * 灾厄增伤乘区",
                 group: "转换",
             },
             {
@@ -743,7 +764,7 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
         label: "技能伤害",
         summary:
             "以角色攻击为基数（不含武器攻击），乘技能倍率得到技能倍率伤害；抗性/弱点与转属克/逆、转物理先拆分量，" +
-            "元素分量吃元素增伤、物理分量吃物理增伤，再乘独立增伤、技能追伤、召唤物独立增伤、失衡、穿透与赛季乘区，" +
+            "元素分量乘属性增伤乘区、物理子类分量乘对应增伤乘区，再乘独立增伤、技能追伤、召唤物独立增伤、失衡、穿透与赛季乘区，" +
             "最后过防御乘区。角色技能无武器归属，不结算暴击与触发档位。",
         resultStepId: "expectedDamage",
         groups: [
@@ -763,8 +784,15 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
                     { key: "skillDamageBonus", label: "技能伤害", note: "与增伤同池加算" },
                     { key: "factionBonus", label: "阵营增伤(歧视/敌方阵营)", note: "与增伤同池加算" },
                     { key: "attackTypeDamageBonus", label: "攻击类型增伤", note: "与增伤同池加算" },
-                    { key: "elementDamageIncrease", label: "元素增伤", note: "只对元素结算分量加算" },
-                    { key: "physicalDamageIncrease", label: "物理增伤", note: "只对物理结算分量加算" },
+                    {
+                        key: "elementDamageIncrease",
+                        label: "属性增伤",
+                        note: "角色元素的 `<元素>属性增伤`，区内累加后作为独立乘区，只作用于元素结算分量",
+                    },
+                    { key: "cutDamageIncrease", label: "切割增伤", note: "区内累加后作为独立乘区，只作用于切割分量" },
+                    { key: "pierceDamageIncrease", label: "贯穿增伤", note: "区内累加后作为独立乘区，只作用于贯穿分量" },
+                    { key: "shockDamageIncrease", label: "震荡增伤", note: "区内累加后作为独立乘区，只作用于震荡分量" },
+                    { key: "calamityDamageIncrease", label: "灾厄增伤", note: "区内累加后作为独立乘区，只作用于灾厄分量" },
                     { key: "seasonBonus", label: "赛季增伤", note: "独立乘区" },
                     { key: "independentBonus", label: "独立增伤", note: "与增伤不同池，独立相乘" },
                     { key: "skillIndependentBonus", label: "技能独立增伤", note: "只作用于技能伤害池" },
@@ -885,14 +913,32 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             },
             {
                 id: "elementDamageIncrease",
-                title: "元素增伤乘区",
-                formula: "元素增伤乘区 = 增伤池 + 元素增伤（只作用于元素结算分量）",
+                title: "属性增伤乘区",
+                formula: "属性增伤乘区 = 增伤池 * (1 + 属性增伤)（区内累加后作为独立乘区，只作用于元素结算分量）",
                 group: "增伤",
             },
             {
-                id: "physicalDamageIncrease",
-                title: "物理增伤乘区",
-                formula: "物理增伤乘区 = 增伤池 + 物理增伤（只作用于物理结算分量）",
+                id: "cutDamageIncreaseZone",
+                title: "切割增伤乘区",
+                formula: "切割增伤乘区 = 增伤池 * (1 + 切割增伤)（区内累加后作为独立乘区，只作用于切割分量）",
+                group: "增伤",
+            },
+            {
+                id: "pierceDamageIncreaseZone",
+                title: "贯穿增伤乘区",
+                formula: "贯穿增伤乘区 = 增伤池 * (1 + 贯穿增伤)（区内累加后作为独立乘区，只作用于贯穿分量）",
+                group: "增伤",
+            },
+            {
+                id: "shockDamageIncreaseZone",
+                title: "震荡增伤乘区",
+                formula: "震荡增伤乘区 = 增伤池 * (1 + 震荡增伤)（区内累加后作为独立乘区，只作用于震荡分量）",
+                group: "增伤",
+            },
+            {
+                id: "calamityDamageIncreaseZone",
+                title: "灾厄增伤乘区",
+                formula: "灾厄增伤乘区 = 增伤池 * (1 + 灾厄增伤)（区内累加后作为独立乘区，只作用于灾厄分量）",
                 group: "增伤",
             },
             {
@@ -964,7 +1010,8 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             {
                 id: "weightedDamageRatio",
                 title: "加权伤害系数",
-                formula: "加权伤害系数 = 元素结算分量合计 * 元素增伤乘区 + 物理结算分量合计 * 物理增伤乘区",
+                formula:
+                    "加权伤害系数 = 元素结算分量合计 * 属性增伤乘区 + 转切割分量 * 切割增伤乘区 + 转贯穿分量 * 贯穿增伤乘区 + 转震荡分量 * 震荡增伤乘区 + 转灾厄分量 * 灾厄增伤乘区",
                 group: "转换",
             },
             {
@@ -1285,7 +1332,7 @@ export const DAMAGE_TERMS: DamageTermDoc[] = [
         term: "增伤池",
         aliases: ["增伤", "同池加算"],
         description:
-            "「增伤」「武器伤害」「技能伤害」「阵营增伤」「攻击类型增伤」在同一个乘区内相加，因此这几项彼此之间是加算而非相乘，堆同一种收益递减；元素增伤与物理增伤也叠在这个基座上，但只作用于对应的伤害分量。",
+            "「增伤」「武器伤害」「技能伤害」「阵营增伤」「攻击类型增伤」在同一个乘区内相加，因此这几项彼此之间是加算而非相乘，堆同一种收益递减；元素专属的 `<元素>属性增伤` 与物理子类增伤（切割/贯穿/震荡/灾厄）都不进增伤池，各自区内累加后作为独立乘区。",
     },
     {
         term: "追加伤害",
@@ -1361,13 +1408,30 @@ export const DAMAGE_TERMS: DamageTermDoc[] = [
         term: "转物理",
         aliases: ["转切割", "转贯穿", "转震荡", "转灾厄"],
         description:
-            "把物理与元素分量按比例转成对应物理子类，按物理增伤与对应类型的触发规则结算；转灾厄需要敌方存在抗性才结算触发。转换比例与转属克/转属逆共享比例池。",
+            "把物理与元素分量按比例转成对应物理子类，按对应子类的增伤乘区与触发规则结算；转灾厄需要敌方存在抗性才结算触发。转换比例与转属克/转属逆共享比例池。",
     },
     {
-        term: "元素增伤与物理增伤",
-        aliases: ["元素增伤", "物理增伤", "分池增伤"],
+        term: "属性增伤",
+        aliases: ["元素增伤", "火属性增伤", "水属性增伤", "雷属性增伤", "风属性增伤", "光属性增伤", "暗属性增伤", "元素专属伤害率"],
         description:
-            "在增伤池基座上额外加算的分池增伤：元素分量只吃元素增伤（含角色元素的属性增伤），物理分量只吃物理增伤。两者不交叉，也不会加算到另一种分量上。",
+            "元素专属伤害率（上游 `<Element>DamageRate`）：只取角色元素对应的那一项，区内自身累加后作为独立乘区（与赛季增伤同口径），只作用于元素结算分量，不与增伤池加算。",
+    },
+    {
+        term: "物理子类增伤",
+        aliases: [
+            "物理增伤",
+            "物理增伤乘区",
+            "切割增伤",
+            "贯穿增伤",
+            "震荡增伤",
+            "灾厄增伤",
+            "切割增伤乘区",
+            "贯穿增伤乘区",
+            "震荡增伤乘区",
+            "灾厄增伤乘区",
+        ],
+        description:
+            "切割/贯穿/震荡/灾厄四个物理子类各有独立增伤乘区：同一子类来源区内累加，按 增伤池 * (1 + 子类增伤) 只作用于该子类的物理结算分量，不与增伤池加算、子类之间互不相乘。未转换的物理分量按武器伤害类型取对应子类乘区。",
     },
     {
         term: "赛季增伤",

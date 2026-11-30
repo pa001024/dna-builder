@@ -497,8 +497,6 @@ export class LeveledMod implements Mod {
             昂扬: 0,
             背水: 0,
             增伤: 0,
-            元素增伤: 0,
-            物理增伤: 0,
             属性攻击: 0,
             武器伤害: 0,
             技能伤害: 0,

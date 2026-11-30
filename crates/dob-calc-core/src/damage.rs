@@ -313,9 +313,10 @@ impl<'a> BuildContext<'a> {
                 + char_attrs.get("武器伤害").copied().unwrap_or(0.0)
                 + faction_bonus
         }) + attack_type_damage_bonus;
-        // 元素增伤 / 弱点：泛化键 + 角色元素的 `<元素>属性增伤 / 弱点`，弱点与抗性同区加算
+        // 元素专属伤害率（`<元素>属性增伤`，上游 `<Element>DamageRate`）：只取角色元素那一项，
+        // 区内自身累加后作为独立乘区（与赛季增伤同口径），只作用于元素结算分量；弱点与抗性同区加算
         let char_element = self.char.element.as_str();
-        let element_increase = char_attrs.get("元素增伤").copied().unwrap_or(0.0)
+        let element_increase_multiplier = 1.0
             + char_attrs
                 .get(format!("{}属性增伤", char_element).as_str())
                 .copied()
@@ -325,7 +326,13 @@ impl<'a> BuildContext<'a> {
             .copied()
             .unwrap_or(0.0)
             + char_attrs.get("全属性弱点").copied().unwrap_or(0.0);
-        let physical_increase = char_attrs.get("物理增伤").copied().unwrap_or(0.0);
+        // 物理子类专属伤害率（`<物理子类>增伤`）：区内自身累加、独立乘区，只作用于对应类型的物理结算分量
+        let physical_increase_multiplier = |physical_type: &str| {
+            1.0 + char_attrs
+                .get(format!("{}增伤", physical_type).as_str())
+                .copied()
+                .unwrap_or(0.0)
+        };
         // 独立增伤：技能池吃角色侧 × 技能独立增伤；武器池为角色侧 × 武器侧
         //（除惩罚因子，如箭雨降伤只作用于武器自身攻击）
         let independent = (if is_skill_pool {
@@ -361,12 +368,13 @@ impl<'a> BuildContext<'a> {
             * resistance_penetration
             * season_damage_multiplier;
         let common_more = hp_more * other_more;
-        // per-part 有效增伤：元素分量取元素增伤池，物理分量取物理池，均与增伤基座同池加算
-        let part_increase = |settles_element: bool| {
+        // per-part 有效增伤：元素分量乘属性增伤乘区、物理分量乘对应物理子类增伤乘区，
+        // 均为独立乘区（不含在增伤池内）
+        let part_increase = |settles_element: bool, physical_type: &str| {
             if settles_element {
-                damage_increase_base + element_increase
+                damage_increase_base * element_increase_multiplier
             } else {
-                damage_increase_base + physical_increase
+                damage_increase_base * physical_increase_multiplier(physical_type)
             }
         };
 
@@ -536,7 +544,7 @@ impl<'a> BuildContext<'a> {
                         1.0,
                         0.0,
                         true,
-                        part_increase(true)
+                        part_increase(true, "")
                     ));
                 }
             } else {
@@ -548,7 +556,7 @@ impl<'a> BuildContext<'a> {
                         1.0,
                         trigger_multiplier(damage_type.as_ref()),
                         false,
-                        part_increase(false)
+                        part_increase(false, damage_type.as_ref())
                     ));
                 }
                 if unconverted > 0.0 {
@@ -557,7 +565,7 @@ impl<'a> BuildContext<'a> {
                         1.0,
                         0.0,
                         true,
-                        part_increase(true)
+                        part_increase(true, "")
                     ));
                 }
             }
@@ -572,10 +580,10 @@ impl<'a> BuildContext<'a> {
                             flipped_factor,
                             0.0,
                             true,
-                            part_increase(true)
+                            part_increase(true, "")
                         ));
                     }
-                    push_part!((elemental_part * ratio, 1.0, 0.0, true, part_increase(true)));
+                    push_part!((elemental_part * ratio, 1.0, 0.0, true, part_increase(true, "")));
                 }
             }
             for key in PHYSICAL_CONVERT_KEYWORDS {
@@ -586,13 +594,14 @@ impl<'a> BuildContext<'a> {
                 // 转切割/转贯穿/转震荡/转灾厄：物理 + 元素一并转为对应物理子类，
                 // 按物理类型触发规则结算
                 let trigger_add = trigger_multiplier(&key[3..]);
+                let convert_type = &key[3..];
                 if inherit_all_skill_weapon {
                     push_part!((
                         elemental_part * ratio,
                         1.0,
                         trigger_add,
                         false,
-                        part_increase(false)
+                        part_increase(false, convert_type)
                     ));
                 } else {
                     if physical_base > 0.0 {
@@ -601,7 +610,7 @@ impl<'a> BuildContext<'a> {
                             1.0,
                             trigger_add,
                             false,
-                            part_increase(false)
+                            part_increase(false, convert_type)
                         ));
                     }
                     push_part!((
@@ -609,12 +618,12 @@ impl<'a> BuildContext<'a> {
                         1.0,
                         trigger_add,
                         false,
-                        part_increase(false)
+                        part_increase(false, convert_type)
                     ));
                 }
             }
         } else {
-            // 技能分量：纯元素基座（技能伤害默认按纯元素结算，元素分量吃元素增伤）；
+            // 技能分量：纯元素基座（技能伤害默认按纯元素结算，元素分量乘属性增伤乘区）；
             // 经转物理转换出的分量按对应物理子类结算（吃物理增伤，不受敌人元素抗性影响）。
             // 触发（归属）：有武器面板时按武器规则结算触发 bonus
             //（如灾厄伤害抗性存在时全额触发），rate = 1 全额结算后再由
@@ -633,14 +642,14 @@ impl<'a> BuildContext<'a> {
                         1.0,
                         skill_trigger_add,
                         false,
-                        part_increase(false)
+                        part_increase(false, damage_type.as_ref())
                     ));
                 }
                 if let Some(key) = active_element_key {
                     let ratio =
                         char_attrs.get(key).copied().unwrap_or(0.0).max(0.0) * convert_scale;
                     if ratio > 0.0 {
-                        push_part!((ratio, flipped_factor, 0.0, true, part_increase(true)));
+                        push_part!((ratio, flipped_factor, 0.0, true, part_increase(true, "")));
                     }
                 }
             } else {
@@ -650,7 +659,7 @@ impl<'a> BuildContext<'a> {
                         resistance_factor_of(enemy_resistance),
                         skill_trigger_add,
                         true,
-                        part_increase(true)
+                        part_increase(true, "")
                     ));
                 }
                 if let Some(key) = active_element_key {
@@ -662,7 +671,7 @@ impl<'a> BuildContext<'a> {
                             flipped_factor,
                             skill_trigger_add,
                             true,
-                            part_increase(true)
+                            part_increase(true, "")
                         ));
                     }
                 }
@@ -681,7 +690,7 @@ impl<'a> BuildContext<'a> {
                 } else {
                     0.0
                 };
-                push_part!((ratio, 1.0, trigger_add, false, part_increase(false)));
+                push_part!((ratio, 1.0, trigger_add, false, part_increase(false, &key[3..])));
             }
         }
 
@@ -1034,7 +1043,7 @@ impl<'a> BuildContext<'a> {
             + faction_key
                 .map(|key| attrs.get(key).copied().unwrap_or(0.0))
                 .unwrap_or(0.0);
-        // DOT 只吃增伤池：`元素增伤` 与六元素 `*属性增伤` 均不参与（与上游 `calculateDotDamage` 一致）
+        // DOT 只吃增伤池：六元素 `*属性增伤` 不参与（与上游 `calculateDotDamage` 一致）
         let base_increase = 1.0 + attrs.get("增伤").copied().unwrap_or(0.0) + char_faction_bonus;
         let mut total = 0.0;
         for source in selected {

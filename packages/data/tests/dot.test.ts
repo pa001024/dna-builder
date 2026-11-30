@@ -492,8 +492,8 @@ describe("DOT计算", () => {
             expect(lowHp.calculateDotDamage()).toBeCloseTo(base * (1 + 4 * 0.5 * (1 - 0.5) * (1.5 - 0.5)), 6)
         })
 
-        it("元素键与 MOD属性加权不影响 DOT（只吃增伤池）", () => {
-            // 元素限定键只进独立元素桶，不得回流通用桶或 DOT 池
+        it("元素键/物理子类键与 MOD属性加权不影响 DOT（只吃增伤池）", () => {
+            // 元素限定键与物理子类键只进独立乘区桶，不得回流 DOT 池
             const elementMod = new LeveledMod({
                 id: 990001,
                 名称: "U62测试",
@@ -501,7 +501,7 @@ describe("DOT计算", () => {
                 品质: "金",
                 耐受: 0,
                 类型: "角色",
-                加成: { 元素增伤: [0.2], 雷属性增伤: [0.3] },
+                加成: { 切割增伤: [0.2], 雷属性增伤: [0.3] },
             } satisfies Mod)
             const mk = (overrides: Partial<CharBuildOptions>) =>
                 createDotBuild({ charMods: [new LeveledMod(51317)], dotSettings: { skill: 2.5, melee: 0, ranged: 0 }, ...overrides })
@@ -510,7 +510,7 @@ describe("DOT计算", () => {
                 charMods: [new LeveledMod(51317), elementMod],
                 buffs: [createBuffFromSettings("自定义BUFF", 1, [["雷MOD属性", 0.5]])],
             })
-            expect(withElement.calculateAttributes().元素增伤).toBeCloseTo(0.3, 12)
+            expect(withElement.calculateAttributes().切割增伤).toBeCloseTo(0.3, 12)
             expect(withElement.calculateAttributes().雷属性增伤).toBeCloseTo(0.45, 12)
             // DOT 逐位不变
             expect(withElement.calculateDotDamage()).toBe(base.calculateDotDamage())

@@ -259,8 +259,7 @@ impl<'a> BuildContext<'a> {
         let mut boost = self.total_bonus("昂扬", "角色", true);
         let mut desperate = self.total_bonus("背水", "角色", true);
         let mut damage_increase = self.total_bonus("增伤", "角色", true);
-        let mut element_damage_increase = self.total_bonus("元素增伤", "角色", true);
-        // 六元素独立桶（上游 `characterBonusAttributes` 同序；伤害结算时按角色元素并入元素增伤池）
+        // 六元素独立桶（上游 `characterBonusAttributes` 同序；伤害结算时按角色元素取对应项作为独立乘区）
         let mut fire_damage_increase = self.total_bonus("火属性增伤", "角色", true);
         let mut water_damage_increase = self.total_bonus("水属性增伤", "角色", true);
         let mut thunder_damage_increase = self.total_bonus("雷属性增伤", "角色", true);
@@ -276,8 +275,12 @@ impl<'a> BuildContext<'a> {
         let light_weakness = self.total_bonus("光属性弱点", "角色", true);
         let dark_weakness = self.total_bonus("暗属性弱点", "角色", true);
         let all_weakness = self.total_bonus("全属性弱点", "角色", true);
+        // 物理子类专属伤害率：四类型各自独立成桶（区内累加、独立乘区，结算时按分量物理类型取用）
+        let mut cut_damage_increase = self.total_bonus("切割增伤", "角色", true);
+        let mut pierce_damage_increase = self.total_bonus("贯穿增伤", "角色", true);
+        let mut shock_damage_increase = self.total_bonus("震荡增伤", "角色", true);
+        let mut calamity_damage_increase = self.total_bonus("灾厄增伤", "角色", true);
         // 追伤不属于角色属性：武器追伤只在武器面板（`weapon_panel`），技能追伤是角色侧独立乘区
-        let mut physical_damage_increase = self.total_bonus("物理增伤", "角色", true);
         let mut weapon_damage = self.total_bonus("武器伤害", "角色", true);
         let mut skill_damage = self.total_bonus("技能伤害", "角色", true);
         // 技能追伤（0 起始）：技能伤害的独立乘区，效果与武器的追加伤害类似
@@ -361,16 +364,17 @@ impl<'a> BuildContext<'a> {
             boost += mod_attribute_bonus * weighted("昂扬");
             desperate += mod_attribute_bonus * weighted("背水");
             damage_increase += mod_attribute_bonus * weighted("增伤");
-            // 上游同口径：MOD 属性加权只作用于同名键——通用 `元素增伤` 只吃 `元素增伤`，
-            // 元素限定键只吃各自键；元素键不得并入通用桶
-            element_damage_increase += mod_attribute_bonus * weighted("元素增伤");
+            // 上游同口径：MOD 属性加权只作用于同名键——元素限定键只吃各自键
             fire_damage_increase += mod_attribute_bonus * weighted("火属性增伤");
             water_damage_increase += mod_attribute_bonus * weighted("水属性增伤");
             thunder_damage_increase += mod_attribute_bonus * weighted("雷属性增伤");
             wind_damage_increase += mod_attribute_bonus * weighted("风属性增伤");
             light_damage_increase += mod_attribute_bonus * weighted("光属性增伤");
             dark_damage_increase += mod_attribute_bonus * weighted("暗属性增伤");
-            physical_damage_increase += mod_attribute_bonus * weighted("物理增伤");
+            cut_damage_increase += mod_attribute_bonus * weighted("切割增伤");
+            pierce_damage_increase += mod_attribute_bonus * weighted("贯穿增伤");
+            shock_damage_increase += mod_attribute_bonus * weighted("震荡增伤");
+            calamity_damage_increase += mod_attribute_bonus * weighted("灾厄增伤");
             weapon_damage += mod_attribute_bonus * weighted("武器伤害");
             skill_damage += mod_attribute_bonus * weighted("技能伤害");
             skill_additional_damage += mod_attribute_bonus * weighted("技能追伤");
@@ -427,7 +431,6 @@ impl<'a> BuildContext<'a> {
         attrs.insert("昂扬", boost);
         attrs.insert("背水", desperate);
         attrs.insert("增伤", damage_increase);
-        attrs.insert("元素增伤", element_damage_increase);
         attrs.insert("火属性增伤", fire_damage_increase);
         attrs.insert("水属性增伤", water_damage_increase);
         attrs.insert("雷属性增伤", thunder_damage_increase);
@@ -442,7 +445,10 @@ impl<'a> BuildContext<'a> {
         attrs.insert("光属性弱点", light_weakness);
         attrs.insert("暗属性弱点", dark_weakness);
         attrs.insert("全属性弱点", all_weakness);
-        attrs.insert("物理增伤", physical_damage_increase);
+        attrs.insert("切割增伤", cut_damage_increase);
+        attrs.insert("贯穿增伤", pierce_damage_increase);
+        attrs.insert("震荡增伤", shock_damage_increase);
+        attrs.insert("灾厄增伤", calamity_damage_increase);
         attrs.insert("属性攻击", elem_damage_bonus);
         attrs.insert("武器伤害", weapon_damage);
         attrs.insert("技能伤害", skill_damage);

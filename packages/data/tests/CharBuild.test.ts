@@ -3161,9 +3161,10 @@ describe("CharBuild类测试", () => {
         })
     })
 
-    // 元素增伤/物理增伤：与 增伤 同池加算，只作用于对应分量（元素/物理），不影响另一分量。
-    // 技能伤害视为纯元素，故 元素增伤 生效、物理增伤 不生效。
-    describe("元素增伤/物理增伤（分量级加算增伤）", () => {
+    // <元素>属性增伤 / 物理子类增伤（切割/贯穿/震荡/灾厄）：区内累加的独立乘区，
+    // 只作用于对应结算分量（元素分量 / 对应物理子类分量），不进增伤池、不与 增伤 加算。
+    // 技能伤害视为纯元素，故 <元素>属性增伤 生效、物理子类增伤不生效。
+    describe("属性增伤/物理子类增伤（区内累加的独立乘区）", () => {
         // 护盾木桩 + 切割近战：物理与元素分量均 > 0，便于验证分量选择性
         function buildField(enemyResistance = 0.5) {
             return new CharBuild({
@@ -3186,63 +3187,98 @@ describe("CharBuild类测试", () => {
             expect(cb.evaluateAST("[近战].元素")).toBeGreaterThan(0)
         })
 
-        it("元素增伤 只放大元素分量，物理分量不变", () => {
+        it("已移除的通用键 元素增伤/物理增伤 注入时报错", () => {
             const cb = buildField()
+            expect(() => cb.evaluateAST("[近战]{元素增伤:0.5}")).toThrow("找不到临时属性")
+            expect(() => cb.evaluateAST("[近战]{物理增伤:0.5}")).toThrow("找不到临时属性")
+        })
+
+        it("属性增伤 只放大元素分量且为独立乘区（不进增伤池）", () => {
+            const cb = buildField()
+            expect(cb.char.属性).toBe("雷")
             const phys0 = cb.evaluateAST("[近战].物理")
             const elem0 = cb.evaluateAST("[近战].元素")
-            const phys = cb.evaluateAST("[近战]{元素增伤:0.5}.物理")
-            const elem = cb.evaluateAST("[近战]{元素增伤:0.5}.元素")
-            // 物理分量不受 元素增伤 影响
+            const phys = cb.evaluateAST("[近战]{雷属性增伤:0.5}.物理")
+            const elem = cb.evaluateAST("[近战]{雷属性增伤:0.5}.元素")
+            // 物理分量不受 属性增伤 影响
             expect(phys / phys0).toBeCloseTo(1, 6)
-            // 元素分量被放大
-            expect(elem).toBeGreaterThan(elem0)
+            // 独立乘区：元素分量精确 ×1.5（而非像 增伤 那样被增伤池稀释）
+            expect(elem / elem0).toBeCloseTo(1.5, 6)
         })
 
-        it("物理增伤 只放大物理分量，元素分量不变", () => {
+        it("物理子类增伤 只放大对应物理分量，元素分量不变", () => {
             const cb = buildField()
             const phys0 = cb.evaluateAST("[近战].物理")
             const elem0 = cb.evaluateAST("[近战].元素")
-            const phys = cb.evaluateAST("[近战]{物理增伤:0.5}.物理")
-            const elem = cb.evaluateAST("[近战]{物理增伤:0.5}.元素")
-            // 元素分量不受 物理增伤 影响
+            // 无转换时物理分量全部为未转换的切割分量：吃 切割增伤，不吃其它子类
+            const physHit = cb.evaluateAST("[近战]{切割增伤:0.5}.物理")
+            const physMiss = cb.evaluateAST("[近战]{贯穿增伤:0.5}.物理")
+            const elem = cb.evaluateAST("[近战]{切割增伤:0.5}.元素")
+            expect(physHit / phys0).toBeCloseTo(1.5, 6)
+            expect(physMiss / phys0).toBeCloseTo(1, 6)
             expect(elem / elem0).toBeCloseTo(1, 6)
-            // 物理分量被放大
-            expect(phys).toBeGreaterThan(phys0)
         })
 
-        it("元素增伤 与 增伤 加算（非独立乘区）", () => {
+        it("属性增伤 与 增伤 乘算（独立乘区，非同池加算）", () => {
             const cb = buildField()
             const elem0 = cb.evaluateAST("[近战].元素")
-            const elem1 = cb.evaluateAST("[近战]{元素增伤:0.5}.元素")
+            const elem1 = cb.evaluateAST("[近战]{雷属性增伤:0.5}.元素")
             const elem2 = cb.evaluateAST("[近战]{增伤:0.5}.元素")
-            const elem12 = cb.evaluateAST("[近战]{增伤:0.5,元素增伤:0.5}.元素")
-            // 加算：+0.5 元素增伤 的增益等于 +0.5 增伤（同一加法池）
-            expect(elem1 / elem0).toBeCloseTo(elem2 / elem0, 5)
-            // 叠加后非独立乘区：(base+0.5+0.5)/(base+0) 而非 (base+0.5)*1.5/base
-            const ratio = elem12 / elem0
-            const independent = (elem2 / elem0) * (elem1 / elem0)
-            expect(ratio).toBeLessThan(independent)
+            const elem12 = cb.evaluateAST("[近战]{增伤:0.5,雷属性增伤:0.5}.元素")
+            // 独立乘区：+0.5 雷属性增伤 的增益恒为 ×1.5
+            expect(elem1 / elem0).toBeCloseTo(1.5, 6)
+            // 叠乘：恰好等于两者比值之积
+            expect(elem12 / elem0).toBeCloseTo((elem1 / elem0) * (elem2 / elem0), 5)
+            // 若与增伤池同池加算，{增伤:0.4,雷属性增伤:0.5} 应等于 {增伤:0.9}；
+            // 独立乘区下前者 = (1+0.4)*1.5 = 2.1 > 1.9 = 后者
+            const additive = cb.evaluateAST("[近战]{增伤:0.9}.元素")
+            const multiplicative = cb.evaluateAST("[近战]{增伤:0.4,雷属性增伤:0.5}.元素")
+            expect(multiplicative / elem0).toBeCloseTo(2.1, 5)
+            expect(additive / elem0).toBeCloseTo(1.9, 5)
+            expect(multiplicative).toBeGreaterThan(additive)
+        })
+
+        it("物理子类增伤 与 增伤 乘算、区内累加", () => {
+            const cb = buildField()
+            const phys0 = cb.evaluateAST("[近战].物理")
+            const single = cb.evaluateAST("[近战]{切割增伤:0.5}.物理")
+            const double = cb.evaluateAST("[近战]{切割增伤:1.0}.物理")
+            // 区内累加：0.5 → ×1.5，1.0 → ×2.0
+            expect(single / phys0).toBeCloseTo(1.5, 6)
+            expect(double / phys0).toBeCloseTo(2.0, 6)
+            // 与 增伤 乘算而非加算
+            const pool = cb.evaluateAST("[近战]{增伤:0.5}.物理")
+            const both = cb.evaluateAST("[近战]{增伤:0.5,切割增伤:0.5}.物理")
+            expect(both / phys0).toBeCloseTo((pool / phys0) * 1.5, 5)
         })
 
         it("合计 = 物理 + 元素（分量增伤后结构性成立）", () => {
             const cb = buildField()
-            const expr = "[近战]{元素增伤:0.5,物理增伤:0.3}"
+            const expr = "[近战]{雷属性增伤:0.5,切割增伤:0.3}"
             const phys = cb.evaluateAST(`${expr}.物理`)
             const elem = cb.evaluateAST(`${expr}.元素`)
             const total = cb.evaluateAST(expr)
             expect(phys + elem).toBeCloseTo(total, 1)
         })
 
-        it("技能伤害（纯元素）吃 元素增伤，不吃 物理增伤", () => {
+        it("转换分量吃目标子类增伤：转贯穿后物理分量吃 贯穿增伤 不吃 切割增伤", () => {
+            const cb = buildField()
+            const physBase = cb.evaluateAST("[近战]{转贯穿:1}.物理")
+            const convertedHit = cb.evaluateAST("[近战]{转贯穿:1,贯穿增伤:0.5}.物理")
+            const convertedMiss = cb.evaluateAST("[近战]{转贯穿:1,切割增伤:0.5}.物理")
+            // 全额转贯穿后：贯穿增伤 ×1.5 作用于全部转换分量，切割增伤不再生效
+            expect(convertedHit / physBase).toBeCloseTo(1.5, 6)
+            expect(convertedMiss / physBase).toBeCloseTo(1, 6)
+        })
+
+        it("近战整体（物理+元素）吃两区，但物理子类增伤不改变元素分量", () => {
             const cb = buildField()
             const base = cb.evaluateAST("[近战]")
-            const elemBuffed = cb.evaluateAST("[近战]{元素增伤:0.5}")
-            const physBuffed = cb.evaluateAST("[近战]{物理增伤:0.5}")
-            // [近战] 整体 = 物理+元素：元素增伤提升合计，物理增伤也提升合计（因含物理分量）
+            const elemBuffed = cb.evaluateAST("[近战]{雷属性增伤:0.5}")
+            const physBuffed = cb.evaluateAST("[近战]{切割增伤:0.5}")
             expect(elemBuffed).toBeGreaterThan(base)
             expect(physBuffed).toBeGreaterThan(base)
-            // 但物理增伤不改变元素分量本身
-            expect(cb.evaluateAST("[近战]{物理增伤:0.5}.元素") / cb.evaluateAST("[近战].元素")).toBeCloseTo(1, 6)
+            expect(cb.evaluateAST("[近战]{切割增伤:0.5}.元素") / cb.evaluateAST("[近战].元素")).toBeCloseTo(1, 6)
         })
 
         it("元素专属伤害率：只吃匹配元素的那一项", () => {
@@ -3253,7 +3289,7 @@ describe("CharBuild类测试", () => {
             const miss = cb.evaluateAST("[近战]{火属性增伤:0.5}.元素")
             expect(hit).toBeGreaterThan(elem0)
             expect(miss / elem0).toBeCloseTo(1, 6)
-            // 聚合视角：匹配元素进入独立桶，伤害结算时并入元素增伤池
+            // 聚合视角：六元素各自独立成桶
             const attrs = new CharBuild({
                 char: new LeveledChar("黎瑟"),
                 hpPercent: 0.5,
@@ -3267,12 +3303,11 @@ describe("CharBuild类测试", () => {
                 targetFunction: "[近战]",
                 buffs: [new LeveledBuff({ 名称: "雷伤", 描述: "", attr: { 雷属性增伤: 0.5 } })],
             }).calculateAttributes()
-            expect(attrs.元素增伤).toBeCloseTo(0, 9)
             expect(attrs.雷属性增伤).toBeCloseTo(0.5, 9)
             expect(attrs.火属性增伤).toBeCloseTo(0, 9)
         })
 
-        it("元素限定键不计入通用元素增伤桶（MOD属性加权只落同名键）", () => {
+        it("元素限定键只落同名桶（MOD属性加权只落同名键）", () => {
             const mod = (加成: Record<string, number[]>) =>
                 new LeveledMod({ id: 990001, 名称: "U62测试", 系列: "狮鹫", 品质: "金", 耐受: 0, 类型: "角色", 加成 } satisfies Mod)
             // MOD属性来源：狮鹫机制对元素系列 MOD 词条加权 50%
@@ -3295,25 +3330,57 @@ describe("CharBuild类测试", () => {
             const base = mk({})
             const hit = mk({ 雷属性增伤: [0.3] })
             const miss = mk({ 火属性增伤: [0.3] })
-            // 硬断言：MOD 提供的雷属性增伤对通用桶贡献为 0，只进同名元素桶（含加权 0.45）
-            expect(hit.calculateAttributes().元素增伤).toBe(0)
+            // 硬断言：MOD 提供的雷属性增伤只进同名元素桶（含加权 0.45）
             expect(hit.calculateAttributes().雷属性增伤).toBeCloseTo(0.45, 12)
             expect(hit.calculateAttributes().火属性增伤).toBe(0)
             // 匹配元素生效；同一构筑换成不匹配元素键 → 逐位等于基线
             const elem0 = base.evaluateAST("[近战].元素")
             expect(hit.evaluateAST("[近战].元素")).toBeGreaterThan(elem0)
             expect(miss.evaluateAST("[近战].元素")).toBe(elem0)
-            expect(miss.calculateAttributes().元素增伤).toBe(0)
             expect(miss.calculateAttributes().火属性增伤).toBeCloseTo(0.45, 12)
-            // 叠加：通用桶只含自身（0.2 加权后 0.3），元素桶独立（0.45）
-            const stack = mk({ 元素增伤: [0.2], 雷属性增伤: [0.3] })
-            expect(stack.calculateAttributes().元素增伤).toBeCloseTo(0.3, 12)
-            expect(stack.calculateAttributes().雷属性增伤).toBeCloseTo(0.45, 12)
-            expect(stack.evaluateAST("[近战].元素")).toBeGreaterThan(hit.evaluateAST("[近战].元素"))
-            // 旧路径：仅元素增伤时仍按 MOD属性加权，且不写入元素键
-            const legacy = mk({ 元素增伤: [0.2] })
-            expect(legacy.calculateAttributes().元素增伤).toBeCloseTo(0.3, 12)
-            expect(legacy.calculateAttributes().雷属性增伤).toBe(0)
+            // 叠加：同键区内累加（0.3+0.2 原始合计 0.5，加权后再加 0.25 → 0.75）
+            const stackBase = mk({ 雷属性增伤: [0.3] })
+            const stacked = new CharBuild({
+                char: new LeveledChar("黎瑟"),
+                hpPercent: 0.5,
+                resonanceGain: 2,
+                melee: new LeveledWeapon(10302),
+                ranged: new LeveledWeapon(20601),
+                baseName: "快速出击",
+                enemyId: 0,
+                enemyLevel: 80,
+                enemyResistance: 0.5,
+                targetFunction: "[近战]",
+                charMods: [mod({ 雷属性增伤: [0.3] }), mod({ 雷属性增伤: [0.2] })],
+                buffs: [modAttrBuff],
+            })
+            expect(stacked.calculateAttributes().雷属性增伤).toBeCloseTo(0.75, 12)
+            expect(stacked.evaluateAST("[近战].元素")).toBeGreaterThan(stackBase.evaluateAST("[近战].元素"))
+        })
+
+        it("物理子类键只落同名桶（MOD属性加权只落同名键）", () => {
+            const mod = (加成: Record<string, number[]>) =>
+                new LeveledMod({ id: 990001, 名称: "U62测试", 系列: "狮鹫", 品质: "金", 耐受: 0, 类型: "角色", 加成 } satisfies Mod)
+            const modAttrBuff = new LeveledBuff({ 名称: "MOD属性", 描述: "", attr: { 雷MOD属性: 0.5 } })
+            const cb = new CharBuild({
+                char: new LeveledChar("黎瑟"),
+                hpPercent: 0.5,
+                resonanceGain: 2,
+                melee: new LeveledWeapon(10302),
+                ranged: new LeveledWeapon(20601),
+                baseName: "快速出击",
+                enemyId: 0,
+                enemyLevel: 80,
+                enemyResistance: 0.5,
+                targetFunction: "[近战]",
+                charMods: [mod({ 切割增伤: [0.3] })],
+                buffs: [modAttrBuff],
+            })
+            const attrs = cb.calculateAttributes()
+            expect(attrs.切割增伤).toBeCloseTo(0.45, 12)
+            expect(attrs.贯穿增伤).toBe(0)
+            expect(attrs.震荡增伤).toBe(0)
+            expect(attrs.灾厄增伤).toBe(0)
         })
     })
 })

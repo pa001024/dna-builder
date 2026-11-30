@@ -58,6 +58,12 @@
 //! `transcendSide` 预制载荷），TS 与 Rust 双端从同一份配置原生派生溯源 / 升华 / 装备来源。
 //! `dobapp_vy` 逐位不变；其余 4 例 `target_value` 随溯源口径变化（均已与当前 TS 逐位核对一致）；
 //! attributes 哈希更新（溯源 BUFF 键改由派生区注入），weapon 面板逐位不变。
+//!
+//! 2026-12-01（属性增伤/物理子类增伤独立乘区）：`<元素>属性增伤` 与物理子类增伤
+//!（切割/贯穿/震荡/灾厄）改为区内累加的独立乘区，不再并入增伤池加算；通用键
+//! `元素增伤` / `物理增伤` 从属性输出移除，新增四个物理子类键（缺省 0）。
+//! `lise_fire` / `dobapp_vy` 的 `target_value` 随乘区口径变化（均已与当前 TS 逐位核对一致）；
+//! 全部 attributes 哈希更新，weapon 面板逐位不变。
 
 mod common;
 
@@ -98,31 +104,31 @@ const CASES: &[(&str, u64, u64, u64)] = &[
     (
         "dobapp_shardBuild1",
         0x41e042baf5a685e7,
-        0xbf6a47d8b57cd90d,
+        0x9567d91cd0214f40,
         0x4ac1b907b0f459eb,
     ),
     (
         "lise_fire",
-        0x41fca6a82fabd015,
-        0xd0aee63d445c3402,
+        0x42023ee612a803f0,
+        0xb0696c0acd264fe7,
         0xafd70e4afecca1e2,
     ),
     (
         "dobapp_vy",
-        0x41b6df01948c8971,
-        0xd1cab75c48f7f46e,
+        0x41bb30ce6b0aabcf,
+        0x66fe92d1980516ef,
         0x9e3779b97f4a7c15,
     ),
     (
         "dobapp_lieseBathfire1",
         0x41ea94c02d0439a9,
-        0x8b3ffcc320367ae3,
+        0x9bf95127828958f2,
         0x097bb89e31f9fcc2,
     ),
     (
         "dobapp_OkdnBN3OlC",
         0x41c3a8787453b050,
-        0x36fc28e7faba2974,
+        0x300330d92d3127d5,
         0x9e3779b97f4a7c15,
     ),
 ];

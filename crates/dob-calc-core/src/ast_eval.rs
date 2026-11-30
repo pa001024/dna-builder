@@ -806,7 +806,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         }
         // 字段临时属性：已在武器面板承载的不重复加到角色属性。
         // 上游逐属性判定（`getSummonAttrs`）：仅当字段有武器基座、且该属性本身存在于
-        // 对应武器面板时才跳过；其余（如 `{元素增伤:0.5}` / `{光属性增伤:0.3}`）仍并入角色属性。
+        // 对应武器面板时才跳过；其余（如 `{雷属性增伤:0.5}` / `{光属性增伤:0.3}`）仍并入角色属性。
         let weapon_field_base = weapon_damage_field_base(field_name.unwrap_or(""));
         for (attribute, value) in temporary {
             let on_weapon_panel = weapon_field_base

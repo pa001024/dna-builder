@@ -438,10 +438,11 @@ fn map_attr(attr: &str, meta: Option<&Map<String, Value>>) -> Mapping {
         };
     }
     if attr == "元素增伤" {
+        // 旧数据折叠形态：`<Element>DamageRate` 的字面值 + element 元数据，迁回 `<元素>属性增伤`
         let Some(element) = element_from_meta(meta) else {
             return Mapping::unmapped();
         };
-        return Mapping::with_element("元素增伤", Some(element));
+        return Mapping::with_element(&format!("{element}属性增伤"), Some(element));
     }
     if attr == "追加伤害" {
         let Some(element) = element_from_meta(meta) else {
@@ -494,7 +495,7 @@ fn map_attr(attr: &str, meta: Option<&Map<String, Value>>) -> Mapping {
         return Mapping::with_element(&format!("{element}属性弱点"), Some(element.to_string()));
     }
     if let Some(element) = attr.strip_suffix("DamageRate").and_then(element_of_en) {
-        return Mapping::with_element("元素增伤", Some(element.to_string()));
+        return Mapping::with_element(&format!("{element}属性增伤"), Some(element.to_string()));
     }
     if attr == "BonusDamage" || attr.starts_with("BonusDamage_") {
         let suffix = attr.strip_prefix("BonusDamage_").unwrap_or("");

@@ -942,7 +942,7 @@ const MODULE_ADAPTERS: DBModuleAdapter[] = [
                     item.mappingStatus ? facetLabel(item.mappingStatus, lang ?? "zh") : undefined,
                 ]),
                 path: `/db/transcendence/gear/affix?id=${item.id}`,
-                // 效果词条标题是 desc，手写建模名（如「元素增伤」）只在摘要里，追加进检索词保证按建模名可召回
+                // 效果词条标题是 desc，手写建模名（如「雷属性增伤」）只在摘要里，追加进检索词保证按建模名可召回
                 searchText: joinParts([
                     item.desc,
                     item.poolName,
