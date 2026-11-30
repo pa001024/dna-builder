@@ -645,7 +645,7 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
             </template>
             <template #detail>
                 <ScrollArea v-if="selectedEliteMonster" class="min-h-0 min-w-0 flex-1">
-                    <DBMonsterDetailItem :key="selectedEliteMonster.id" :monster="selectedEliteMonster" />
+                    <DBMonsterDetailItem :key="selectedEliteMonster.id" :monster="selectedEliteMonster" default-slumber />
                 </ScrollArea>
                 <div v-else class="flex flex-1 items-center justify-center p-6 text-sm text-base-content/60">
                     {{ t("common.no_data") }}

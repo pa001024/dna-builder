@@ -17,6 +17,8 @@ import { getMonsterTagGroupsByMonster } from "@/utils/monster-tag-utils"
 const props = defineProps<{
     monster: Monster
     defaultLevel?: number
+    /** 赛季玩法（步入梦乡）上下文：默认开启梦乡变体属性展示（与迷津互斥） */
+    defaultSlumber?: boolean
 }>()
 
 const { gt } = useGameText()
@@ -24,14 +26,30 @@ const { t } = useTranslation()
 
 const currentLevel = useSearchParam("level", props.defaultLevel || 180)
 const showRougeStats = useSearchParam("rouge", false)
+const showSlumberStats = useSearchParam("slumber", props.defaultSlumber ?? false)
 const useEightHpMultiplier = useSearchParam("hp8", false)
 const levelTrendChartRef = ref<HTMLElement | null>(null)
 let levelTrendChartInstance: echarts.ECharts | null = null
 const monsterHpMultiplier = computed(() => (useEightHpMultiplier.value ? 8 : 1))
 
+/** 怪物存在季节变体属性差异时才提供梦乡开关 */
+const hasSeasonVariant = computed(() => !!props.monster?.s)
+
+// 迷津与梦乡是两套互斥的游戏模式口径：一边开启时关掉另一边。
+// URL 深链同时携带两者时以迷津为准（去掉 slumber 参数）。
+if (showRougeStats.value && showSlumberStats.value) {
+    showSlumberStats.value = false
+}
+watch(showSlumberStats, on => {
+    if (on) showRougeStats.value = false
+})
+watch(showRougeStats, on => {
+    if (on) showSlumberStats.value = false
+})
+
 const leveledMonster = computed(() => {
     if (!props.monster) return null
-    return new LeveledMonster(props.monster, currentLevel.value, showRougeStats.value, monsterHpMultiplier.value)
+    return new LeveledMonster(props.monster, currentLevel.value, showRougeStats.value, monsterHpMultiplier.value, showSlumberStats.value)
 })
 
 const dungeons = computed(() => {
@@ -198,7 +216,7 @@ const levelTrendData = computed(() => {
     const levelDamageReductionRateList: number[] = []
 
     for (let level = 1; level <= MaxMonsterLevelLimit; level++) {
-        const leveled = new LeveledMonster(props.monster, level, showRougeStats.value, monsterHpMultiplier.value)
+        const leveled = new LeveledMonster(props.monster, level, showRougeStats.value, monsterHpMultiplier.value, showSlumberStats.value)
         const currentHP = leveled.hp
         const currentShield = leveled.es || 0
         const currentDefenseDamageReductionRate = leveled.def / (300 + leveled.def)
@@ -476,11 +494,15 @@ function getFactionName(faction: number | undefined): string {
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')">
                 <template #trailing>
-                    <!-- 统计口径开关（肉鸽徽记 / 八倍生命），绑定保持不变 -->
+                    <!-- 统计口径开关（迷津 / 梦乡互斥，八倍生命独立） -->
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/60">
                         <label class="flex items-center gap-1">
                             <input v-model="showRougeStats" type="checkbox" class="toggle toggle-sm toggle-primary" />
                             <span>{{ t("迷津") }}</span>
+                        </label>
+                        <label v-if="hasSeasonVariant" class="flex items-center gap-1">
+                            <input v-model="showSlumberStats" type="checkbox" class="toggle toggle-sm toggle-primary" />
+                            <span>{{ t("步入梦乡") }}</span>
                         </label>
                         <label class="flex items-center gap-1">
                             <input v-model="useEightHpMultiplier" type="checkbox" class="checkbox checkbox-xs checkbox-primary" />

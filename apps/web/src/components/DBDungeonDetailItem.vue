@@ -8,6 +8,7 @@ import {
     defenceData,
     ironSurvivalData,
     ironSurvivalDungeonData,
+    isSeasonVariantDungeon,
     LeveledChar,
     LeveledMonsterHelper,
     MonsterLevelUpperLimit,
@@ -144,6 +145,12 @@ const isEndlessDungeon = computed(() => {
 function getDungeonMonsterHpMultiplier(): number {
     return props.dungeon.id in ironSurvivalDungeonData ? IRON_SURVIVAL_MONSTER_HP_MULTIPLIER : 1
 }
+
+/**
+ * 赛季玩法「步入梦乡」副本（委托 / 梦魇迷境 / 螺旋迷境）的怪物使用季节变体战斗属性。
+ * 判定按数据层共享口径（isSeasonVariantDungeon），与副本来源（赛季页传入 / 直链 / 奖励反查）无关。
+ */
+const useSeasonVariantStats = computed(() => isSeasonVariantDungeon(props.dungeon))
 
 /**
  * 是否为铁血副本（深境探险），使用等级区间滑块。
@@ -947,7 +954,7 @@ watch(
                     <DBMonsterCompactCard
                         v-for="monsterId in dungeon.m"
                         :key="monsterId"
-                        :monster="LeveledMonsterHelper.fromId(monsterId, monsterTabLevel, false, getDungeonMonsterHpMultiplier())"
+                        :monster="LeveledMonsterHelper.fromId(monsterId, monsterTabLevel, false, getDungeonMonsterHpMultiplier(), useSeasonVariantStats)"
                     />
                 </div>
             </section>
@@ -965,7 +972,7 @@ watch(
                     <DBMonsterCompactCard
                         v-for="monsterId in dungeon.sm"
                         :key="monsterId"
-                        :monster="LeveledMonsterHelper.fromId(monsterId, monsterTabLevel, false, getDungeonMonsterHpMultiplier())"
+                        :monster="LeveledMonsterHelper.fromId(monsterId, monsterTabLevel, false, getDungeonMonsterHpMultiplier(), useSeasonVariantStats)"
                     />
                 </div>
             </section>
@@ -1083,7 +1090,8 @@ watch(
                                                             spawnMonster.id,
                                                             getSpawnMonsterLevel(spawnMonster),
                                                             false,
-                                                            getDungeonMonsterHpMultiplier()
+                                                            getDungeonMonsterHpMultiplier(),
+                                                            useSeasonVariantStats
                                                         )
                                                     "
                                                 />
@@ -1225,7 +1233,8 @@ watch(
                                                                         groupMonster.id,
                                                                         getSpawnLevelBase(),
                                                                         false,
-                                                                        getDungeonMonsterHpMultiplier()
+                                                                        getDungeonMonsterHpMultiplier(),
+                                                                        useSeasonVariantStats
                                                                     )
                                                                 "
                                                             />
@@ -1267,7 +1276,8 @@ watch(
                                                             spawnTagMonster.id,
                                                             getSpawnTagMonsterLevel(spawnTagMonster),
                                                             false,
-                                                            getDungeonMonsterHpMultiplier()
+                                                            getDungeonMonsterHpMultiplier(),
+                                                            useSeasonVariantStats
                                                         )
                                                     "
                                                 />
@@ -1692,7 +1702,7 @@ watch(
                         <DBMonsterCompactCard
                             v-for="unitId in activeRiftMonsterUnits"
                             :key="unitId"
-                            :monster="LeveledMonsterHelper.fromId(unitId, riftFloor.monsterLevel, false, getDungeonMonsterHpMultiplier())"
+                            :monster="LeveledMonsterHelper.fromId(unitId, riftFloor.monsterLevel, false, getDungeonMonsterHpMultiplier(), useSeasonVariantStats)"
                         />
                     </div>
                     <p v-else class="mt-2 text-sm text-base-content/70">{{ t("db-dungeon-detail.no_monster_data") }}</p>
@@ -1715,7 +1725,7 @@ watch(
                         <DBMonsterCompactCard
                             v-for="unitId in riftElitePreviewUnits"
                             :key="unitId"
-                            :monster="LeveledMonsterHelper.fromId(unitId, riftFloor.monsterLevel, false, getDungeonMonsterHpMultiplier())"
+                            :monster="LeveledMonsterHelper.fromId(unitId, riftFloor.monsterLevel, false, getDungeonMonsterHpMultiplier(), useSeasonVariantStats)"
                         />
                     </div>
                     <p v-else class="mt-2 text-[0.6875rem] text-base-content/35">{{ t("common.no_data") }}</p>

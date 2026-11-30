@@ -62,8 +62,10 @@ function serializeSearchParamValue<T>(value: T): string | undefined {
         return value
     }
 
+    // 布尔值必须对称序列化：此函数只在「值 ≠ 默认值」时调用，false 返回 undefined 会让
+    // 默认值为 true 的参数被删键后重新解析回 true，永远无法关闭。
     if (typeof value === "boolean") {
-        return value ? "1" : undefined
+        return value ? "1" : "0"
     }
 
     if (typeof value === "number" || typeof value === "bigint") {

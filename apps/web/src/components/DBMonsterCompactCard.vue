@@ -69,7 +69,7 @@ const displayMonster = computed(() => {
             return props.monster
         }
 
-        return LeveledMonsterHelper.fromId(props.monster.id, props.level, props.monster.isRouge, props.monster.hpMultiplier)
+        return LeveledMonsterHelper.fromId(props.monster.id, props.level, props.monster.isRouge, props.monster.hpMultiplier, props.monster.useSeasonVariant)
     }
 
     return new LeveledMonster(props.monster, props.level)
@@ -180,6 +180,9 @@ const monsterDetailRoute = computed<RouteLocationRaw>(() => {
         }
         if (monster.isRouge) {
             query.rouge = "true"
+        }
+        if (monster.useSeasonVariant) {
+            query.slumber = "true"
         }
         if (monster.hpMultiplier === 8) {
             query.hp8 = "true"

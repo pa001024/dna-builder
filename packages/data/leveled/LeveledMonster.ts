@@ -10,6 +10,8 @@ export interface Monster {
     hp: number
     es?: number
     tn?: number
+    /** 季节变体（步入梦乡）属性差异覆盖，见 monster.data.ts 的 MonsterSeasonStats */
+    s?: Partial<Pick<Monster, "atk" | "def" | "es" | "hp" | "tn">>
     icon?: string
     tags?: string[]
 }
@@ -53,22 +55,24 @@ export class LeveledMonster implements DynamicMonster {
         id: number | Monster,
         等级 = 180,
         public isRouge = false,
-        public hpMultiplier = 1
+        public hpMultiplier = 1,
+        public useSeasonVariant = false
     ) {
         const mData = typeof id === "number" ? leveledMonsterResolver?.(id) : id
         if (!mData) {
             throw new Error(typeof id === "number" ? `怪物 "${id}" 未在静态表中找到` : "怪物数据不能为空")
         }
-        this._baseData = mData
+        // 季节变体：s 为与基础属性的差异覆盖表，合并后作为等级化基准（es 缺省语义与基础数据一致）
+        this._baseData = useSeasonVariant && mData.s ? { ...mData, ...mData.s } : mData
         this.id = mData.id
         this.n = mData.n
         this.f = mData.f || 0
-        this.atk = mData.atk
-        this.def = mData.def
-        this.hp = Math.round(mData.hp * this.hpMultiplier)
+        this.atk = this._baseData.atk
+        this.def = this._baseData.def
+        this.hp = Math.round(this._baseData.hp * this.hpMultiplier)
         if (mData.t !== undefined) this.t = mData.t
-        if (mData.es !== undefined) this.es = Math.round(mData.es * this.hpMultiplier)
-        if (mData.tn !== undefined) this.tn = mData.tn
+        if (this._baseData.es !== undefined) this.es = Math.round(this._baseData.es * this.hpMultiplier)
+        if (this._baseData.tn !== undefined) this.tn = this._baseData.tn
 
         this.currentHP = this.hp
         this.currentShield = this.es || 0
@@ -99,7 +103,7 @@ export class LeveledMonster implements DynamicMonster {
     }
 
     public clone() {
-        const monster = new LeveledMonster(this._baseData, this._等级, this.isRouge, this.hpMultiplier)
+        const monster = new LeveledMonster(this._baseData, this._等级, this.isRouge, this.hpMultiplier, this.useSeasonVariant)
         monster.currentHP = this.currentHP
         monster.currentShield = this.currentShield
         monster.currentTN = this.currentTN

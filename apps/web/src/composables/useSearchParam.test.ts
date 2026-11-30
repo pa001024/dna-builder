@@ -98,4 +98,35 @@ describe("useSearchParam", () => {
 
         expect(replaceMock).not.toHaveBeenCalled()
     })
+
+    it("布尔参数开启后写回 1，关闭时删键回落默认值 false", async () => {
+        const flag = useSearchParam("rouge", false)
+
+        flag.value = true
+        await flushPendingReplace()
+        expect(replaceMock).toHaveBeenCalledWith({ query: { rouge: "1" } })
+
+        mockRoute.query = { rouge: "1" }
+        flag.value = false
+        await flushPendingReplace()
+        expect(replaceMock).toHaveBeenLastCalledWith({ query: {} })
+
+        // 模拟真实路由应用了 replace 后的 query
+        mockRoute.query = {}
+        expect(useSearchParam("rouge", false).value).toBe(false)
+    })
+
+    it("默认值为 true 的布尔参数关闭后应写回 0 而不是删键", async () => {
+        mockRoute.query = {}
+        const flag = useSearchParam("slumber", true)
+        expect(flag.value).toBe(true)
+
+        flag.value = false
+        await flushPendingReplace()
+        expect(replaceMock).toHaveBeenCalledWith({ query: { slumber: "0" } })
+
+        // 写回后重新解析应读到 false（修复前删键会回落默认值 true，永远无法关闭）
+        mockRoute.query = { slumber: "0" }
+        expect(useSearchParam("slumber", true).value).toBe(false)
+    })
 })

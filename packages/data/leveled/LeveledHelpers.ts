@@ -176,12 +176,12 @@ export class LeveledWeaponHelper {
  * 提供从怪物静态表构造等级化怪物的入口。
  */
 export class LeveledMonsterHelper {
-    static fromId(id: number, level = 180, isRouge = false, hpMultiplier = 1) {
+    static fromId(id: number, level = 180, isRouge = false, hpMultiplier = 1, useSeasonVariant = false) {
         const monsterData = monsterMap.get(id) || monsterMap.get(130)
         if (!monsterData) {
             throw new Error(`怪物 "${id}" 未在静态表中找到`)
         }
-        return new LeveledMonster(monsterData, level, isRouge, hpMultiplier)
+        return new LeveledMonster(monsterData, level, isRouge, hpMultiplier, useSeasonVariant)
     }
 }
 
