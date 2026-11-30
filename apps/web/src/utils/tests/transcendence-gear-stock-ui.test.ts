@@ -329,16 +329,16 @@ describe("U106：T/A/F 数值行与孔位右下标", () => {
         /** 多行属性写法归一为单行，仍逐项校验宿主传给 ItemCard 的完整 props */
         const compact = (source: string) => source.replace(/\s+/g, " ")
         expect(compact(templateOf(componentSource("TranscendGearCreate.vue")))).toContain(
-            '<TranscendGearItemCard :item="previewItem" :slot-id="slotId" :char-id="rowCharId" bare preview :affix-income-source="affixIncomeSource" />'
+            '<TranscendGearItemCard :item="previewItem" :slot-id="slotId" :char-id="rowCharId" bare preview :affix-income-source="affixIncomeSource" :dynamic-values="dynamicValues" />'
         )
         expect(compact(templateOf(componentSource("TranscendGearCraftDialog.vue")))).toContain(
-            '<TranscendGearItemCard :item="props.item" :slot-id="props.slot.slotId" :char-id="props.charId" bare preview :affix-income-source="affixIncomeSource" />'
+            '<TranscendGearItemCard :item="props.item" :slot-id="props.slot.slotId" :char-id="props.charId" bare preview :affix-income-source="affixIncomeSource" :dynamic-values="dynamicValues" />'
         )
         expect(compact(slotTemplate)).toContain(
-            '<TranscendGearItemCard :item="item" :slot-id="slot.slotId" :char-id="charId ?? 0" bare preview :affix-income-source="affixIncomeSource" />'
+            '<TranscendGearItemCard :item="item" :slot-id="slot.slotId" :char-id="charId ?? 0" bare preview :affix-income-source="affixIncomeSource" :dynamic-values="dynamicValues" />'
         )
         expect(compact(squareTemplate)).toContain(
-            '<TranscendGearItemCard :item="item" :slot-id="slotId" :char-id="charId" bare preview :show-copy-id="context === \'stock\'" :affix-income-source="affixIncomeSource" />'
+            '<TranscendGearItemCard :item="item" :slot-id="slotId" :char-id="charId" bare preview :show-copy-id="context === \'stock\'" :affix-income-source="affixIncomeSource" :dynamic-values="dynamicValues" />'
         )
     })
 })

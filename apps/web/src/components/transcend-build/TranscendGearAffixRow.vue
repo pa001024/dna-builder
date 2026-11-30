@@ -51,8 +51,10 @@ const props = withDefaults(
         slotId?: number
         /** 构筑位角色 id（0 / 未传表示无角色上下文）：词条 `charIds` 不命中时整行划线 */
         charId?: number
+        /** 动态建模行的构筑求值结果（属性名 → 数值）：命中时明细行显示求值结果 + 表达式副行 */
+        dynamicValues?: Record<string, number> | null
     }>(),
-    { dense: false, showRoll: true, preview: false, showUniqueDetails: false, income: undefined, slotId: 0, charId: 0 }
+    { dense: false, showRoll: true, preview: false, showUniqueDetails: false, income: undefined, slotId: 0, charId: 0, dynamicValues: null }
 )
 
 const { t } = useTranslation()
@@ -82,7 +84,7 @@ const titleClass = computed(() => (isDisabled.value ? "text-affix-warning" : isU
 const detailRows = computed<GearAffixDetailRow[]>(() => {
     if (!isUnique.value || !props.line.affix) return []
     if (props.preview && !props.showUniqueDetails) return []
-    return getUniqueAffixDetailRows(props.line.affix, props.line.roll, props.slotId, t, gt)
+    return getUniqueAffixDetailRows(props.line.affix, props.line.roll, props.slotId, t, gt, props.dynamicValues ?? undefined)
 })
 /** 专属行明细（行 + 该行单独收益文本；无法隔离的组件为空串） */
 const detailRowViews = computed(() =>
@@ -141,9 +143,12 @@ const textStyle = computed(() => ({
             <template v-if="!line.affix && !preview">{{ " " }}<CopyID :id="line.roll.affixId" compact /></template>
             <div v-if="detailRows.length" class="mt-0.5 flex flex-col gap-y-0.5 text-[0.625rem] leading-tight" data-affix-detail-row>
                 <div v-for="view in detailRowViews" :key="view.row.key" class="flex items-baseline gap-1 whitespace-nowrap" :data-affix-detail-key="view.row.key">
-                    <span class="text-base-content/45" :data-affix-detail-name="view.row.name">{{ view.row.name }}</span>
-                    <span v-if="view.row.value" class="font-orbitron font-semibold" :class="isGoldValue ? 'text-affix-highlight' : 'text-base-content'" :data-affix-detail-value="view.row.value">{{ view.row.value }}</span>
-                    <span v-if="view.incomeText" class="tabular-nums text-base-content/50" data-affix-detail-income :data-affix-detail-income-value="view.incomeText">{{ view.incomeText }}</span>
+                    <span class="shrink-0 text-base-content/45" :data-affix-detail-name="view.row.name">{{ view.row.name }}</span>
+                    <span class="flex min-w-0 flex-1 flex-col items-end text-right">
+                        <span v-if="view.row.value" class="font-orbitron font-semibold whitespace-nowrap" :class="isGoldValue ? 'text-affix-highlight' : 'text-base-content'" :data-affix-detail-value="view.row.value">{{ view.row.value }}</span>
+                        <span v-if="view.row.expression" class="whitespace-normal break-all text-[0.5625rem] leading-snug text-base-content/40" :data-affix-detail-expression="view.row.expression">{{ view.row.expression }}</span>
+                    </span>
+                    <span v-if="view.incomeText" class="shrink-0 tabular-nums text-base-content/50" data-affix-detail-income :data-affix-detail-income-value="view.incomeText">{{ view.incomeText }}</span>
                 </div>
             </div>
         </div>

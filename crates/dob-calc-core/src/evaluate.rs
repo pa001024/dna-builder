@@ -213,7 +213,12 @@ pub fn evaluate_panels(
     tables: &BuildTables,
     request: &PanelsRequest,
 ) -> Option<HashMap<String, AttrMap>> {
-    let mut context = BuildContext::new(tables, request.char_id, &request.settings)?;
+    let settings =
+        crate::transcend_resolve::prepare_settings(tables, request.char_id, &request.settings);
+    if settings.missing_transcend_payload() {
+        return None;
+    }
+    let mut context = BuildContext::new(tables, request.char_id, &settings)?;
     Some(compute_panels(&mut context, &request.panels))
 }
 
@@ -380,13 +385,16 @@ fn evaluate_on_context(
 
 /// 求值一份构筑（内部实现：装配失败时按缺失资源返回对应 CalcError 文案）。
 fn evaluate_build_inner(tables: &BuildTables, request: &BuildRequest) -> BuildResult {
-    if request.settings.missing_transcend_payload() {
+    // 原始 `transcend` 配置由 Rust 从数据表派生载荷（web 请求自带载荷时原样使用）。
+    let settings =
+        crate::transcend_resolve::prepare_settings(tables, request.char_id, &request.settings);
+    if settings.missing_transcend_payload() {
         return BuildResult {
             error: Some("缺少升华载荷：wasm 尚未支持直接解析 transcend 配置".to_string()),
             ..Default::default()
         };
     }
-    let mut context = match BuildContext::new(tables, request.char_id, &request.settings) {
+    let mut context = match BuildContext::new(tables, request.char_id, &settings) {
         Some(context) => context,
         None => {
             return BuildResult {
@@ -397,7 +405,7 @@ fn evaluate_build_inner(tables: &BuildTables, request: &BuildRequest) -> BuildRe
     };
     evaluate_on_context(
         &mut context,
-        &request.settings.target_function,
+        &settings.target_function,
         request.panels.as_ref(),
     )
 }
@@ -434,7 +442,9 @@ pub fn evaluate_expressions(
     request: &BuildRequest,
     expressions: &[String],
 ) -> Vec<ExpressionResult> {
-    if request.settings.missing_transcend_payload() {
+    let settings =
+        crate::transcend_resolve::prepare_settings(tables, request.char_id, &request.settings);
+    if settings.missing_transcend_payload() {
         return expressions
             .iter()
             .map(|_| ExpressionResult {
@@ -443,7 +453,7 @@ pub fn evaluate_expressions(
             })
             .collect();
     }
-    let Some(mut context) = BuildContext::new(tables, request.char_id, &request.settings) else {
+    let Some(mut context) = BuildContext::new(tables, request.char_id, &settings) else {
         return expressions
             .iter()
             .map(|_| ExpressionResult {
@@ -497,7 +507,12 @@ pub fn skill_fields_for(
     request: &BuildRequest,
     skill: &str,
 ) -> Option<Vec<SkillFieldView>> {
-    let mut context = BuildContext::new(tables, request.char_id, &request.settings)?;
+    let settings =
+        crate::transcend_resolve::prepare_settings(tables, request.char_id, &request.settings);
+    if settings.missing_transcend_payload() {
+        return None;
+    }
+    let mut context = BuildContext::new(tables, request.char_id, &settings)?;
     let safe = context
         .all_skills()
         .find(|s| s.name == skill || s.safe_name == skill)?
@@ -528,7 +543,12 @@ pub fn panels_for(
     tables: &BuildTables,
     request: &BuildRequest,
 ) -> Option<std::collections::HashMap<String, AttrMap>> {
-    let mut context = BuildContext::new(tables, request.char_id, &request.settings)?;
+    let settings =
+        crate::transcend_resolve::prepare_settings(tables, request.char_id, &request.settings);
+    if settings.missing_transcend_payload() {
+        return None;
+    }
+    let mut context = BuildContext::new(tables, request.char_id, &settings)?;
     // 面板请求可能早于求值：先按角色属性刷新来源表，避免 BUFF attr 表达式漏算（与 compute_panels 同口径）
     context.calculate_weapon_attributes(None);
     Some(context.weapon_panels_for(true, true, true))
@@ -978,6 +998,23 @@ impl CalcSession {
     pub fn evaluate(&mut self, request: &BuildRequest) -> BuildResult {
         if request.timeline.is_some() {
             return evaluate_build(&self.tables, request);
+        }
+        // 缺载荷时先派生，保证指纹覆盖装备内容，避免不同升华配置共用缓存。
+        let prepared = crate::transcend_resolve::prepare_settings(
+            &self.tables,
+            request.char_id,
+            &request.settings,
+        );
+        let request = BuildRequest {
+            settings: prepared,
+            ..request.clone()
+        };
+        let request = &request;
+        if request.settings.missing_transcend_payload() {
+            return BuildResult {
+                error: Some("缺少升华载荷：wasm 尚未支持直接解析 transcend 配置".to_string()),
+                ..Default::default()
+            };
         }
         let eval_fp = fingerprint_settings(&request.settings, false, request.panels.as_ref());
         // 全命中：连求值器都不建。

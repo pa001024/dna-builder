@@ -28,6 +28,7 @@ import {
     quantizeAffixRangeValues,
 } from "@/utils/transcendence-gear"
 import { getBaseNameById, getCurrentSeasonId, getGearIconSrc, getUniqueEquipById } from "./catalog"
+import { formatModeledEvaluatedValue } from "./dynamic-values"
 
 /** 字段级倍率的建模行名称：不落面板属性，即使词条带固定属性也单独成行 */
 export const FIELD_RATE_VALUE_NAMES: ReadonlySet<string> = new Set(["技能倍率加数"])
@@ -192,6 +193,8 @@ export interface GearAffixDetailRow {
     name: string
     /** 结算值文本（技能等级为 `+N`） */
     value: string
+    /** 动态表达式原文（求值结果展示在 value 时的灰色副行；与 BUFF 的 attr 副行同口径） */
+    expression?: string
 }
 
 /**
@@ -200,11 +203,14 @@ export interface GearAffixDetailRow {
  * 技能等级已归一化为 `E/Q/P技能等级`，不再按技能类型单开行。
  * 仅服务被 `uniqueEquips` 引用的 Plan 4 专属词条：宝石等非专属 Plan 4 词条直接返回空数组。
  * `slotId` 仅为解析器入参前向兼容，数据层 `resolveAffixValue` 当前不读取，默认 0 不产生数值偏差。
+ * 动态建模行（string 表达式）在宿主提供构筑求值结果 `dynamicValues` 时按 BUFF 口径展示：
+ * 数值为按当前构筑求值的结果，表达式原文折叠为灰色副行；无上下文时保持表达式原文。
  * @param affix 词缀（专属行）
  * @param roll 词缀 roll（太古 / 精锻 / 最终精锻已含在结算值内）
  * @param slotId 装备位（前向兼容，不参与当前结算）
  * @param translate 界面文案翻译函数（建模行名称，支持插值参数）
  * @param gameText 游戏原文翻译函数（属性名 / 建模行名）
+ * @param dynamicValues 属性名 → 求值结果（`collectGearDynamicValues` 产出）；缺省 / 未命中保持原文
  * @returns 明细行；非专属或无展示内容时为空数组
  */
 export function getUniqueAffixDetailRows(
@@ -212,13 +218,30 @@ export function getUniqueAffixDetailRows(
     roll: TranscendGearAffixRoll,
     slotId: number,
     translate: (key: string, options?: Record<string, unknown>) => string,
-    gameText: (text: string) => string
+    gameText: (text: string) => string,
+    dynamicValues?: Record<string, number>
 ): GearAffixDetailRow[] {
     if (affix.plan !== 4 || !getAffixUniqueEquips(affix.id).length) return []
     const attrs = getAffixAttrs(affix)
     const modeled = getAffixModeledValues(affix.id)
     if (!attrs.length && !modeled.length) return []
     const resolved = resolveAffixValue(affix, { slotId, ...roll })
+    /** 建模行展示值：动态表达式命中求值表时输出求值结果 + 表达式副行 */
+    const modeledRow = (item: (typeof modeled)[number], index: number): GearAffixDetailRow => {
+        const name = getModeledValueName(item, translate, gameText)
+        if (typeof item.value === "string") {
+            const evaluated = dynamicValues?.[item.name]
+            if (typeof evaluated === "number" && Number.isFinite(evaluated)) {
+                return {
+                    key: `modeled:${index}:${item.name}`,
+                    name,
+                    value: formatModeledEvaluatedValue(evaluated, item.unit ?? "percent"),
+                    expression: item.value,
+                }
+            }
+        }
+        return { key: `modeled:${index}:${item.name}`, name, value: formatModeledAffixValue(item) }
+    }
     if (attrs.length) {
         const rows: GearAffixDetailRow[] = attrs.map((attr, index) => ({
             key: `attr:${index}:${attr.attr}`,
@@ -229,19 +252,11 @@ export function getUniqueAffixDetailRows(
         // 其余建模属性仍遵循「固定属性优先，技能等级存在时不重复展示」的既有口径。
         for (const [index, item] of modeled.entries()) {
             if (!FIELD_RATE_VALUE_NAMES.has(item.name)) continue
-            rows.push({
-                key: `modeled:${index}:${item.name}`,
-                name: getModeledValueName(item, translate, gameText),
-                value: formatModeledAffixValue(item),
-            })
+            rows.push(modeledRow(item, index))
         }
         return rows
     }
-    return modeled.map((item, index) => ({
-        key: `modeled:${index}:${item.name}`,
-        name: getModeledValueName(item, translate, gameText),
-        value: formatModeledAffixValue(item),
-    }))
+    return modeled.map((item, index) => modeledRow(item, index))
 }
 
 /**

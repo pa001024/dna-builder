@@ -362,6 +362,17 @@ impl<'a> BuildContext<'a> {
         buff_levels: Option<Vec<f64>>,
     ) -> Option<Self> {
         crate::prof!("context::new");
+        // 兜底：直接装配（收益 / 自动配装 / 技能字段）也可能携带原始升华配置。
+        let mut owned_settings;
+        let settings =
+            match crate::transcend_resolve::with_derived_payload(tables, char_id, settings) {
+                Some(payload) => {
+                    owned_settings = settings.clone();
+                    owned_settings.transcend_effects = Some(payload);
+                    &owned_settings
+                }
+                None => settings,
+            };
         // 角色：上游 `LeveledCharHelper.fromId` 支持「id > 9999 时右移两位」（皎皎角用的 6 位 id）
         let lookup_id = crate::models::normalize_team_char_id(Some(char_id)).unwrap_or(char_id);
         let char_raw = tables

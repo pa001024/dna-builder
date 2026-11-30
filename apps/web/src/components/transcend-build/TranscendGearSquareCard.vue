@@ -5,6 +5,7 @@ import { useGameText } from "@/composables/useGameText"
 import type { TranscendGearItemConfig } from "@/data"
 import { getGearDisplayName, getGearIconSrc, getGearShowRarityId, getShowRarityColorClass } from "@/utils/transcend-gear/catalog"
 import { getGearCraftSummary, getItemAffixCounts, getItemAffixLines, getItemSocketLines, isAncientGearIconLine } from "@/utils/transcend-gear/display"
+import type { GearDynamicValues } from "@/utils/transcend-gear/dynamic-values"
 import { formatRelativeGain } from "@/utils/transcend-gear/gain"
 import type { GearAffixIncomeSource } from "@/utils/transcend-gear/income"
 import { getGearSocketState } from "@/utils/transcend-gear/sockets"
@@ -39,12 +40,14 @@ const props = withDefaults(
         affixIncomeSource?: GearAffixIncomeSource | null
         /** 构筑位角色 id（词条角色门控划线；0 / 未传表示无角色上下文） */
         charId?: number
+        /** 动态词缀构筑求值表（缺省时动态明细行保持表达式原文） */
+        dynamicValues?: GearDynamicValues | null
         /** 可点击装备（选择器候选）：role=button + Enter / Space */
         clickable?: boolean
         /** 卡锚点上下文 */
         context?: "picker" | "stock" | "current"
     }>(),
-    { slotId: 0, count: 1, equipped: false, incomeFailed: false, clickable: false, context: "stock", charId: 0 }
+    { slotId: 0, count: 1, equipped: false, incomeFailed: false, clickable: false, context: "stock", charId: 0, dynamicValues: null }
 )
 
 const emit = defineEmits<{
@@ -117,6 +120,7 @@ defineExpose({ close: () => tooltipRef.value?.close() })
                     preview
                     :show-copy-id="context === 'stock'"
                     :affix-income-source="affixIncomeSource"
+                    :dynamic-values="dynamicValues"
                 />
             </div>
         </template>

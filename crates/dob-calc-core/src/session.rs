@@ -39,6 +39,12 @@ pub struct ModulesJson {
     pub pet_traits: Vec<Value>,
     /// 静态溯源表 `{ charId: [effect] }`（TS 数据层导出；Rust 只做选择与求值）。
     pub trace_effects: Value,
+    /// 升华装备数据模块 `dnaseasonequip.data`（affixes / slots / inlays / uniqueEquips）。
+    pub transcend_equip: Value,
+    /// 升华进度数据模块 `dnaseasonprogress.data`（talents / stages）。
+    pub transcend_progress: Value,
+    /// 升华手写词条数据模块 `transcendbuff.data`（TRANSCEND_BUFFS / UNIQUE_AFFIX_MAP）。
+    pub transcend_buff: Value,
 }
 
 impl ModulesJson {
@@ -71,6 +77,21 @@ impl ModulesJson {
                 .cloned()
                 .unwrap_or_else(|| get("petEntrys")),
             trace_effects: obj.get("traceEffects").cloned().unwrap_or(Value::Null),
+            transcend_equip: obj
+                .get("dnaseasonequip.data")
+                .or_else(|| modules.get("dnaseasonequip.data"))
+                .cloned()
+                .unwrap_or(Value::Null),
+            transcend_progress: obj
+                .get("dnaseasonprogress.data")
+                .or_else(|| modules.get("dnaseasonprogress.data"))
+                .cloned()
+                .unwrap_or(Value::Null),
+            transcend_buff: obj
+                .get("transcendbuff.data")
+                .or_else(|| modules.get("transcendbuff.data"))
+                .cloned()
+                .unwrap_or(Value::Null),
         })
     }
 }

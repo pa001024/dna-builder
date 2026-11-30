@@ -5,6 +5,7 @@ import { useGameText } from "@/composables/useGameText"
 import { applyFinalMasterwork, getGearCraftState, setGearMasterworkLevel, type TranscendGearItemConfig } from "@/data"
 import type { TranscendGearSlot } from "@/utils/transcend-build"
 import { type CraftRng, clampCraftRestore } from "@/utils/transcend-gear/craft"
+import type { GearDynamicValues } from "@/utils/transcend-gear/dynamic-values"
 import type { GearAffixIncomeSource } from "@/utils/transcend-gear/income"
 import TranscendGearCraftPanel from "./TranscendGearCraftPanel.vue"
 import TranscendGearItemCard from "./TranscendGearItemCard.vue"
@@ -25,8 +26,10 @@ const props = withDefaults(
         rng?: CraftRng
         /** 逐词条收益上下文（具备完整构筑时传入；缺省不显示单条收益） */
         affixIncomeSource?: GearAffixIncomeSource | null
+        /** 动态词缀构筑求值表（缺省时动态明细行保持表达式原文） */
+        dynamicValues?: GearDynamicValues | null
     }>(),
-    { charId: 0, rng: undefined, affixIncomeSource: null }
+    { charId: 0, rng: undefined, affixIncomeSource: null, dynamicValues: null }
 )
 
 const emit = defineEmits<{
@@ -148,6 +151,7 @@ watch(
                                     bare
                                     preview
                                     :affix-income-source="affixIncomeSource"
+                                    :dynamic-values="dynamicValues"
                                 />
                                 <p class="text-[0.625rem] leading-relaxed text-base-content/35">{{ t("transcend-build.craft_sim_note") }}</p>
                             </div>

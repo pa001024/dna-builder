@@ -18,6 +18,7 @@ import { useUIStore } from "@/store/ui"
 import { copyText, pasteText } from "@/util"
 import { dataPackHydrationKey, isDataAvailable } from "@/utils/data-pack/data-pack-bridge"
 import { getSideGearSlots, type TranscendGearSlot } from "@/utils/transcend-build"
+import type { GearDynamicValues } from "@/utils/transcend-gear/dynamic-values"
 import { createRelativeGainCache, gearItemKey, relativeGain } from "@/utils/transcend-gear/gain"
 import { type GearAffixIncomeSource, type GearGainContext, requestGearIncomes, withGearItem } from "@/utils/transcend-gear/income"
 import { getEquippedItem, getLegacySlotEntries, getSideGearGroup, setSlotItem } from "@/utils/transcend-gear/settings"
@@ -36,6 +37,8 @@ const props = defineProps<{
     settings: TranscendBuildSettings
     /** 宿主完整构筑快照来源：原构筑页接入后按合并构筑（含 MOD / BUFF / 时间轴）求相对收益 */
     gainContext?: GearGainContext | null
+    /** 动态词缀构筑求值表（宿主按三侧构筑收集；缺省时动态明细行保持表达式原文） */
+    dynamicValues?: GearDynamicValues | null
 }>()
 
 const emit = defineEmits<{
@@ -493,6 +496,7 @@ function closeInventory(): void {
                         :gain="slotGains[`${mainGroup.side}:${slot.slotId}`]"
                         :affix-income-source="affixIncomeSourceOf(mainGroup.side)"
                         :char-id="settings[mainGroup.side].charId"
+                        :dynamic-values="dynamicValues"
                         @pick="openPicker(mainGroup.side, slot)"
                         @add-to-stock="addToStock(mainGroup.side, slot)"
                         @unequip="commit(mainGroup.side, setSlotItem(groupOf(mainGroup.side), slot.slotId, null))"
@@ -527,6 +531,7 @@ function closeInventory(): void {
                             :gain="slotGains[`${group.side}:${slot.slotId}`]"
                             :affix-income-source="affixIncomeSourceOf(group.side)"
                             :char-id="settings[group.side].charId"
+                            :dynamic-values="dynamicValues"
                             @pick="openPicker(group.side, slot)"
                             @add-to-stock="addToStock(group.side, slot)"
                             @unequip="commit(group.side, setSlotItem(groupOf(group.side), slot.slotId, null))"
@@ -545,6 +550,7 @@ function closeInventory(): void {
             :item="pickerItem"
             :settings="settings"
             :gain-context="gainContext"
+            :dynamic-values="dynamicValues"
             :data-ready="dataReady"
             @update:open="value => (value ? (pickerOpen = true) : closePicker())"
             @equip="equipItem"
@@ -558,6 +564,7 @@ function closeInventory(): void {
             :item="craftItem"
             :char-id="craftCharId"
             :affix-income-source="affixIncomeSourceOf(craftSide)"
+            :dynamic-values="dynamicValues"
             @update:open="value => (value ? (craftOpen = true) : closeCraft())"
             @update-item="updateCraftItem"
         />

@@ -350,6 +350,15 @@ fn panels_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
             Ok(request) => request,
             Err(error) => return error_envelope(error),
         };
+        let settings = crate::transcend_resolve::prepare_settings(
+            &payload,
+            request.char_id,
+            &request.settings,
+        );
+        let request = PanelsRequest {
+            settings,
+            ..request
+        };
         if request.settings.missing_transcend_payload() {
             return error_envelope("缺少升华载荷：wasm 尚未支持直接解析 transcend 配置");
         }

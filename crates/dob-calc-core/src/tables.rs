@@ -56,6 +56,9 @@ pub struct BuildTables {
     pub carried_buffs: Vec<Record>,
     /// 静态溯源表：charId → 效果列表（TS 数据层导出）。
     pub trace_effects: HashMap<i64, Vec<crate::trace_effects::TraceEffect>>,
+    /// 升华原始配置解析所需的数据表（`dnaseasonequip` / `dnaseasonprogress` / `transcendbuff`）；
+    /// 仅 SDK 会话注入，web 请求走 `transcendEffects` 载荷时可缺省。
+    pub transcend: Option<crate::transcend_resolve::TranscendData>,
     /// 怪物：id → 记录。
     pub monsters: HashMap<i64, Record>,
     /// 魔灵：id → 记录（`pet.data`，被动物与主动技的 BUFF 名称由这里拼）。
@@ -148,6 +151,11 @@ impl TableBuilder {
         tables = Self::with_pets(tables, &modules.pet_data, &modules.pet_traits);
         tables.trace_effects =
             crate::trace_effects::parse_trace_table(Some(&modules.trace_effects));
+        tables.transcend = crate::transcend_resolve::TranscendData::parse(
+            Some(&modules.transcend_equip),
+            Some(&modules.transcend_progress),
+            Some(&modules.transcend_buff),
+        );
         Ok(tables)
     }
 

@@ -35,6 +35,13 @@ assert!(result.error.is_none());
 
 `modules_json` 为游戏数据包的模块段：直接给 `{ "char.data": [...], "mod.data": [...], ... }`，或包一层 `{ "modules": { ... }, "petTraits": [...] }` 都接受。`raw_request` 形如 `{ "charId": 100101, "settings": { ... }, "seed": 0 }`，`settings` 的字段语义与上游 `CharSettings` 一致。
 
+带升华装备的 `settings` 可以只给线上存储形态的裸 `transcend`（紧凑数组 / v1 平铺条目）：
+额外提供 `dnaseasonequip.data`（`affixes` / `slots` / `inlays` / `uniqueEquips`）、
+`dnaseasonprogress.data`（`talents` / `stages`）、`transcendbuff.data`（`TRANSCEND_BUFFS` /
+`UNIQUE_AFFIX_MAP`）三个模块后，核心会原生派生 `transcendEffects` 载荷（词条数值、宝石、
+天赋、技能替换、队友 BUFF 作用域），与 TS `collectTranscendEffects` 同口径；
+缺少模块时求值直接报错，不会静默少算。已有载荷的请求（Web 主路径）不依赖这三个模块。
+
 ## C ABI / wasm
 
 ```toml

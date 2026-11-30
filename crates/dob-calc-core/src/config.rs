@@ -977,7 +977,10 @@ impl CharSettings {
         let Some(raw) = self.transcend_raw.as_ref() else {
             return false;
         };
-        if !raw.get("enabled").and_then(Value::as_bool).unwrap_or(false) {
+        if !raw
+            .get("enabled")
+            .is_some_and(|value| value.as_bool().unwrap_or(false) || value.as_f64() == Some(1.0))
+        {
             return false;
         }
         let non_empty = |key: &str| {

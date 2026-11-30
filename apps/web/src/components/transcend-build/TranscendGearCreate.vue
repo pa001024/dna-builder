@@ -42,6 +42,7 @@ import {
     getItemAffixLines,
     getItemSocketLines,
 } from "@/utils/transcend-gear/display"
+import { type GearDynamicValues, gearDynamicValuesKey } from "@/utils/transcend-gear/dynamic-values"
 import { formatRelativeGain } from "@/utils/transcend-gear/gain"
 import {
     applyStrengthToAffixes,
@@ -97,6 +98,8 @@ const props = withDefaults(
         rng?: () => number
         /** 逐词条收益上下文（具备完整构筑时传入；缺省不显示单条收益） */
         affixIncomeSource?: GearAffixIncomeSource | null
+        /** 动态词缀构筑求值表（缺省时动态明细行保持表达式原文） */
+        dynamicValues?: GearDynamicValues | null
     }>(),
     {
         slotId: 0,
@@ -108,6 +111,7 @@ const props = withDefaults(
         allowOutOfPoolAffixes: false,
         rng: undefined,
         affixIncomeSource: null,
+        dynamicValues: null,
     }
 )
 
@@ -471,6 +475,13 @@ const uniqueEditorLine = computed<GearAffixLine | null>(() => {
     return editorLine(roll, "unique")
 })
 
+/** 专属编辑行的动态建模求值结果：按装备位 + 专属词条 id 取宿主求值表 */
+const uniqueEditorDynamicValues = computed(() => {
+    const affixId = uniqueEditorLine.value?.roll.affixId
+    if (!props.dynamicValues || affixId === undefined) return undefined
+    return props.dynamicValues[gearDynamicValuesKey(props.slotId, affixId)]
+})
+
 /** 词缀摘要：专属 desc-only 只显示「效果:<描述>」，其余摘要分段 / 描述回退（剥样式标签）。
  * @param affix 词缀
  * @returns 展示文本
@@ -828,7 +839,7 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                         </div>
                         <p v-else class="text-[0.6875rem] text-base-content/40">{{ t("transcend-build.gear_no_unique_for_slot") }}</p>
                         <div v-if="uniqueAffix" class="space-y-1 rounded-xs border border-warning/30 bg-warning/5 p-2.5" data-create-unique-affix>
-                            <TranscendGearAffixRow v-if="uniqueEditorLine" :line="uniqueEditorLine" :slot-id="slotId" :char-id="rowCharId" :show-roll="false" class="min-w-0" />
+                            <TranscendGearAffixRow v-if="uniqueEditorLine" :line="uniqueEditorLine" :slot-id="slotId" :char-id="rowCharId" :show-roll="false" :dynamic-values="uniqueEditorDynamicValues" class="min-w-0" />
                         </div>
                         <p v-else-if="!uniqueId" class="text-[0.625rem] text-warning/80">{{ t("transcend-build.gear_unique_required") }}</p>
                     </template>
@@ -952,7 +963,7 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                         data-create-random-affix
                         :data-random-affix-id="roll.affixId"
                     >
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
                             <span
                                 v-if="roll.source !== 'enchant'"
                                 class="flex size-5 shrink-0 items-center justify-center text-[0.6875rem]"
@@ -962,7 +973,7 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                             </span>
                             <SearchSelect
                                 v-if="roll.source !== 'enchant'"
-                                class="min-w-0 flex-1"
+                                class="min-w-0"
                                 :model-value="roll.affixId"
                                 :options="affixOptionsFor(roll)"
                                 :label="t('transcend-build.gear_affix_pick')"
@@ -972,9 +983,10 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                                 @update:model-value="value => replaceRandomAffix(roll, value)"
                             />
                             <TranscendGearAffixRow v-else :line="editorLine(roll, roll.source ?? 'random')" :char-id="rowCharId" :show-roll="false" class="min-w-0 flex-1" />
-                        </div>
-                        <template v-if="roll.source !== 'enchant' && getAffixById(roll.affixId)">
-                            <label class="flex items-center gap-2 text-[0.625rem] text-base-content/45">
+                            <label
+                                v-if="roll.source !== 'enchant' && getAffixById(roll.affixId)"
+                                class="flex min-w-52 flex-1 items-center gap-2 text-[0.625rem] text-base-content/45"
+                            >
                                 <span class="shrink-0">{{ t("transcend-build.gear_roll") }} {{ rollRange(roll).min }}–{{ rollRange(roll).max }}</span>
                                 <input
                                     :value="roll.rollLevel"
@@ -988,6 +1000,8 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                                 />
                                 <b class="w-8 shrink-0 text-right font-orbitron text-[0.6875rem] text-primary">{{ roll.rollLevel }}</b>
                             </label>
+                        </div>
+                        <template v-if="roll.source !== 'enchant' && getAffixById(roll.affixId)">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.625rem]">
                                 <label v-if="canAffixBeAncient(getAffixById(roll.affixId))" class="inline-flex items-center gap-1 text-[0.6875rem] text-base-content/65">
                                     <input
@@ -1131,7 +1145,7 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
             </div>
             <ScrollArea class="min-h-0 flex-1">
                 <div class="space-y-2 pr-1">
-                    <TranscendGearItemCard :item="previewItem" :slot-id="slotId" :char-id="rowCharId" bare preview :affix-income-source="affixIncomeSource" />
+                    <TranscendGearItemCard :item="previewItem" :slot-id="slotId" :char-id="rowCharId" bare preview :affix-income-source="affixIncomeSource" :dynamic-values="dynamicValues" />
                     <p v-if="strength <= 0" class="text-[0.625rem] text-warning/80">{{ t("transcend-build.gear_strength_required") }}</p>
                     <p v-if="rarityId <= 0" class="text-[0.625rem] text-warning/80">{{ t("transcend-build.gear_rarity_required") }}</p>
                     <p v-if="disabled" class="text-[0.625rem] text-warning/80">{{ t("transcend-build.gear_data_missing") }}</p>

@@ -47,6 +47,11 @@ onMounted(() => {
 </template>
 
 <style lang="css">
+/* 根节点只给 max-h 时 h-full 退化为 auto，把 max-height 继承到 viewport 才能正常滚动 */
+[data-reka-scroll-area-viewport] {
+    max-height: inherit;
+}
+
 [data-reka-scroll-area-viewport] > div {
     min-height: 100%;
 }

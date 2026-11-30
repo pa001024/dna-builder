@@ -6,6 +6,7 @@ import { type TranscendGearEntry, type TranscendGearItemConfig } from "@/data"
 import type { TranscendGearSlot } from "@/utils/transcend-build"
 import { getGearDisplayName, getGearIconSrc, getGearShowRarityId, getShowRarityColorClass } from "@/utils/transcend-gear/catalog"
 import { getGearCraftSummary, getItemAffixCounts, getItemAffixLines, getItemSocketLines, isAncientGearIconLine } from "@/utils/transcend-gear/display"
+import type { GearDynamicValues } from "@/utils/transcend-gear/dynamic-values"
 import { formatRelativeGain } from "@/utils/transcend-gear/gain"
 import type { GearAffixIncomeSource } from "@/utils/transcend-gear/income"
 import { getGearSocketState } from "@/utils/transcend-gear/sockets"
@@ -37,6 +38,8 @@ const props = defineProps<{
     affixIncomeSource?: GearAffixIncomeSource | null
     /** 该槽所属构筑位的角色（词条角色门控划线；0 / 未传表示无角色上下文） */
     charId?: number
+    /** 动态词缀构筑求值表（缺省时动态明细行保持表达式原文） */
+    dynamicValues?: GearDynamicValues | null
 }>()
 
 const emit = defineEmits<{
@@ -160,7 +163,7 @@ const wedgeClass = computed(() => {
     <FullTooltip ref="tooltipRef" side="top" :disabled="!item">
         <template #tooltip>
             <div v-if="item" class="-mx-3 -my-2 w-78.5 max-h-[70vh] overflow-y-auto overscroll-contain" data-gear-tooltip>
-                <TranscendGearItemCard :item="item" :slot-id="slot.slotId" :char-id="charId ?? 0" bare preview :affix-income-source="affixIncomeSource" />
+                <TranscendGearItemCard :item="item" :slot-id="slot.slotId" :char-id="charId ?? 0" bare preview :affix-income-source="affixIncomeSource" :dynamic-values="dynamicValues" />
             </div>
         </template>
         <div

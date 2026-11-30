@@ -52,6 +52,7 @@ import {
     dedupeBuffs,
     formatModName,
     getTeamTargetLabel,
+    getTranscendSideGearGroup,
     LeveledBuff,
     LeveledChar,
     LeveledCharHelper,
@@ -131,6 +132,7 @@ import { inlineActionsToTimeline } from "@/utils/inlineActionsToTimeline"
 import { isModAllowedInSlot, type ModLimitContext } from "@/utils/mod-equip"
 import { SKILL_LEVEL_UI_MAX } from "@/utils/skill-level-ui"
 import { getTranscendSideLabelKey, getUnlockAllTalentLevels, toggleAllTalentLevels } from "@/utils/transcend-build"
+import { collectGearDynamicValues, gearGroupHasDynamicAffixes, mergeGearDynamicValues } from "@/utils/transcend-gear/dynamic-values"
 import {
     collectDerivedBuffEntries,
     createDerivedBuffSourceResolver,
@@ -2404,6 +2406,23 @@ const transcendGainContext = computed(() =>
         dataPackKey: dataPackHydrationKey.value,
     })
 )
+
+/**
+ * 装备动态词缀的构筑求值表：主控构筑常驻收集（内含主控装备与队友作用域词条的受益侧副本）；
+ * 协战侧仅在该侧装备含动态词条时构造面板构筑收集。
+ * 合并按「协战在前、主控在后」：同 key（队友作用域词条）取主控受益侧口径，与 BUFF 区展示一致。
+ */
+const gearDynamicValues = computed(() => {
+    const tables = []
+    const transcend = charSettings.value.transcend
+    for (const side of ["assist1", "assist2"] as const) {
+        if (!gearGroupHasDynamicAffixes(getTranscendSideGearGroup(transcend, side))) continue
+        // 协战位未配角色 / 构造失败返回 null，收集层按空表处理（该侧词条保持表达式原文）
+        tables.push(collectGearDynamicValues(createAssistPanelBuild(charSettings.value, side, selectedCharId.value)))
+    }
+    tables.push(collectGearDynamicValues(charBuild.value))
+    return mergeGearDynamicValues(...tables)
+})
 //#endregion
 
 /**
@@ -3042,13 +3061,14 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         <button
                             data-agent="toggle-transcend"
                             data-agent-allow
-                            class="btn btn-xs btn-square shrink-0"
+                            class="btn btn-xs not-xl:btn-square shrink-0"
                             :class="transcendEnabled ? 'border-primary/50 bg-primary/15 text-primary' : 'btn-ghost'"
                             :title="t('transcend-build.enabled')"
                             :aria-pressed="transcendEnabled"
                             @click="toggleTranscend"
                         >
                             <Icon icon="ri:sparkling-line" class="size-3.5" />
+                            <span class="hidden xl:inline">{{ t("transcend-build.enabled") }}</span>
                         </button>
                         <button
                             class="btn btn-xs btn-square btn-ghost shrink-0"
@@ -3705,6 +3725,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 <TranscendGearSection
                                     :settings="transcendEditorSettings"
                                     :gain-context="transcendGainContext"
+                                    :dynamic-values="gearDynamicValues"
                                     @update-gear="onTranscendUpdateGear"
                                     @replace-gear="onTranscendReplaceGear"
                                     @select-gear-variant="onTranscendSelectGearVariant"

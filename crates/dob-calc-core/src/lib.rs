@@ -38,6 +38,7 @@ pub(crate) mod templates;
 pub mod timeline;
 pub mod trace_effects;
 pub mod transcend;
+pub mod transcend_resolve;
 
 pub use ast_eval::Evaluator;
 pub use attrmap::AttrMap;

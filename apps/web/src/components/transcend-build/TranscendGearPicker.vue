@@ -9,6 +9,7 @@ import { matchPinyin } from "@/utils/pinyin-utils"
 import type { TranscendGearSlot } from "@/utils/transcend-build"
 import { getGearDisplayName } from "@/utils/transcend-gear/catalog"
 import { getItemSearchTokens } from "@/utils/transcend-gear/display"
+import type { GearDynamicValues } from "@/utils/transcend-gear/dynamic-values"
 import { createRelativeGainCache, gearItemKey, relativeGain } from "@/utils/transcend-gear/gain"
 import { normalizeGearForEquipFallback } from "@/utils/transcend-gear/generation"
 import { isSameGearItem } from "@/utils/transcend-gear/hash"
@@ -34,6 +35,8 @@ const props = defineProps<{
     settings: TranscendBuildSettings
     /** 宿主完整构筑快照来源（原构筑页接入后按合并构筑求相对收益） */
     gainContext?: GearGainContext | null
+    /** 动态词缀构筑求值表（缺省时动态明细行保持表达式原文） */
+    dynamicValues?: GearDynamicValues | null
     /** 数据包是否可用（缺包时禁用新建，库存仍按快照展示） */
     dataReady: boolean
 }>()
@@ -437,6 +440,7 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                                             context="current"
                                             :char-id="charId"
                                             :affix-income-source="affixIncomeSource"
+                                            :dynamic-values="dynamicValues"
                                         />
                                     </div>
                                     <div class="flex min-w-0 flex-1 flex-wrap items-start gap-2">
@@ -485,6 +489,7 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                                         :income-failed="Boolean(incomeError) || Boolean(incomeFailures[incomeKey(row)])"
                                         :char-id="charId"
                                         :affix-income-source="affixIncomeSource"
+                                        :dynamic-values="dynamicValues"
                                         clickable
                                         context="picker"
                                         @activate="equip(row)"
@@ -513,6 +518,7 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                         :slot-id="slot.slotId"
                         :char-id="charId"
                         :affix-income-source="affixIncomeSource"
+                        :dynamic-values="dynamicValues"
                         mode="create"
                         @submit="onCreate"
                     />

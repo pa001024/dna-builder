@@ -18,6 +18,7 @@ import {
     isAncientGearIconLine,
     isUniqueGearLine,
 } from "@/utils/transcend-gear/display"
+import { type GearDynamicValues, gearDynamicValuesKey } from "@/utils/transcend-gear/dynamic-values"
 import {
     type GearAffixIncomeSource,
     getAffixLineIncomeKey,
@@ -56,6 +57,8 @@ const props = withDefaults(
         affixIncomeSource?: GearAffixIncomeSource | null
         /** 构筑位角色 id（0 / 未传表示无角色上下文）：词条角色门控划线 */
         charId?: number
+        /** 动态词缀求值表（宿主注入；缺省时动态明细行保持表达式原文） */
+        dynamicValues?: GearDynamicValues | null
     }>(),
     {
         slotId: 0,
@@ -67,6 +70,7 @@ const props = withDefaults(
         showRoll: true,
         affixIncomeSource: null,
         charId: 0,
+        dynamicValues: null,
     }
 )
 
@@ -148,6 +152,16 @@ function lineDetailIncomes(line: GearAffixLine): Record<string, number | null> |
 }
 
 /**
+ * 专属行动态建模的构筑求值结果：按装备位 + 词条 id 取宿主求值表。
+ * @param line 词条行
+ * @returns 属性名 → 求值结果；非专属 / 无上下文 / 未命中时 undefined
+ */
+function lineDynamicValues(line: GearAffixLine): Record<string, number> | undefined {
+    if (!isUniqueGearLine(line) || !props.dynamicValues) return undefined
+    return props.dynamicValues[gearDynamicValuesKey(props.slotId, line.roll.affixId)]
+}
+
+/**
  * 宝石效果文本。
  * @param line 宝石行
  * @returns 展示文本
@@ -221,6 +235,7 @@ function socketTitle(line: (typeof socketLines.value)[number]): string {
                 :income-key="getAffixLineIncomeKey(line)"
                 :income="lineIncome(line)"
                 :detail-incomes="lineDetailIncomes(line)"
+                :dynamic-values="lineDynamicValues(line)"
             />
 
             <div v-if="showSockets && grooveRows.length" class="space-y-1 border-t border-base-content/10 pt-1.5">

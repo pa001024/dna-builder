@@ -288,6 +288,43 @@ describe("TranscendGearAffixRow：专属行行为级断言（SSR 挂载）", () 
     })
 })
 
+describe("getUniqueAffixDetailRows：动态建模行的构筑求值（BUFF 口径）", () => {
+    it("命中求值表：value 输出求值结果，expression 保留表达式原文", () => {
+        const rows = getUniqueAffixDetailRows(affixById(2005), roll(2005, { rollLevel: 1 }), 5, translate, gameText, {
+            技能范围: -0.30000000000000004,
+            独立增伤: 0.014574000000000002,
+        })
+
+        expect(rows).toHaveLength(2)
+        const rangeRow = rows.find(row => row.name === "技能范围")!
+        expect(rangeRow.value).toBe("-30%")
+        expect(rangeRow.expression).toBe("min(0,1-原技能范围)")
+        const damageRow = rows.find(row => row.name === "独立增伤")!
+        expect(damageRow.value).toBe("+1.457%")
+        expect(damageRow.expression).toBe("0.04858*max(0,原技能范围!-1)")
+    })
+
+    it("缺省 / 未命中求值表：保持表达式原文且无 expression 副行（DB / 分享页无构筑上下文）", () => {
+        const noContext = getUniqueAffixDetailRows(affixById(2005), roll(2005, { rollLevel: 1 }), 5, translate, gameText)
+        expect(noContext[0].expression).toBeUndefined()
+        expect(noContext[0].value).toContain("原技能范围")
+
+        const miss = getUniqueAffixDetailRows(affixById(2005), roll(2005, { rollLevel: 1 }), 5, translate, gameText, { 技能范围: -0.3 })
+        const damageRow = miss.find(row => row.name === "独立增伤")!
+        expect(damageRow.expression).toBeUndefined()
+        expect(damageRow.value).toContain("原技能范围")
+    })
+
+    it("AffixRow 模板存在表达式副行锚点（灰色小字，与 BUFF 表达式副行同口径）", () => {
+        const source = readFileSync(
+            fileURLToPath(new URL("../../components/transcend-build/TranscendGearAffixRow.vue", import.meta.url)),
+            "utf8"
+        )
+        expect(source).toContain("data-affix-detail-expression")
+        expect(source).toContain('v-if="view.row.expression"')
+    })
+})
+
 describe("TranscendGearAffixRow：专属行渲染契约（静态断言）", () => {
     const source = readFileSync(
         fileURLToPath(new URL("../../components/transcend-build/TranscendGearAffixRow.vue", import.meta.url)),
@@ -319,7 +356,9 @@ describe("TranscendGearAffixRow：专属行渲染契约（静态断言）", () =
     it("预览模式默认不产出属性行；宿主按住 Shift 透传 showUniqueDetails 时展开", () => {
         expect(source).toContain("if (!isUnique.value || !props.line.affix) return []")
         expect(source).toContain("if (props.preview && !props.showUniqueDetails) return []")
-        expect(source).toContain("getUniqueAffixDetailRows(props.line.affix, props.line.roll, props.slotId, t, gt)")
+        expect(source).toContain(
+            "getUniqueAffixDetailRows(props.line.affix, props.line.roll, props.slotId, t, gt, props.dynamicValues ?? undefined)"
+        )
     })
 
     it("ItemCard 订阅 Shift 状态并透传 show-unique-details（全部预览宿主的统一入口）", () => {
