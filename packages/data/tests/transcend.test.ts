@@ -117,10 +117,41 @@ describe("升华槽位口径", () => {
         expect(isAffixCompatibleWithSlot(1031, 9)).toBe(false)
     })
 
-    it("不能装备到槽型的词条被丢弃并给出警告", () => {
+    it("词缀兼容性并入随机词缀池：随机池与淬炼池不对称时取并集", () => {
+        // 回归：昂扬 1017 随机池含头盔 / 护胸（randomSlotTypes [1,2,4,5]），淬炼池 201 只覆盖手套 / 靴子 / 耳环 / 项链；
+        // 曾按淬炼池单口径推导，昂扬装在护胸（槽型 2）上被误判不兼容而从属性中丢弃
+        expect(affixes.find(item => item.id === 1017)?.randomSlotTypes).toEqual([1, 2, 4, 5])
+        expect(getAffixSlotTypes(1017)).toEqual([1, 2, 3, 4, 5, 6])
+        expect(isAffixCompatibleWithSlot(1017, 1)).toBe(true)
+        expect(isAffixCompatibleWithSlot(1017, 2)).toBe(true)
+        // 随机池不覆盖的槽型仍不兼容：昂扬不能上戒指 / 护符
+        expect(isAffixCompatibleWithSlot(1017, 7)).toBe(false)
+        expect(isAffixCompatibleWithSlot(1017, 9)).toBe(false)
+        // 反向不对称同样并集：防御池词条淬炼池覆盖头 / 胸 / 戒指，随机池还覆盖手 / 靴 / 耳环
+        expect(affixes.find(item => item.id === 1002)?.randomSlotTypes).toEqual([1, 2, 3, 4, 5])
+        expect(getAffixSlotTypes(1002)).toEqual([1, 2, 3, 4, 5, 7])
+        // 显式 slotTypes 与 randomSlotTypes 逐条一致（1030/1031 本地建模行），显式优先行为不变
+        expect(getAffixSlotTypes(1030)).toEqual([4, 6, 7])
+        expect(isAffixCompatibleWithSlot(1030, 3)).toBe(false)
+    })
+
+    it("昂扬词条装在护胸上计入属性（随机池兼容性回归）", () => {
+        const result = resolveGearEffects(
+            [gear({ slotId: 2, affixId: 1017, rollLevel: 300, masterworkLevel: 10, finalMasterwork: true })],
+            "main"
+        )
+        expect(result.warnings).toEqual([])
+        expect(result.attrs.昂扬).toBeCloseTo(0.4831170457, 9)
+        expect(result.buffs.map(item => item.buff.名称)).toEqual(["升华装备·护胸·昂扬"])
+    })
+
+    it("槽型不兼容的词条不过滤：槽位准入只在 UI 层，计算层照单全收", () => {
+        // 101 是手套槽型基础词条，装在头盔（装备位 1）属于 UI 层不允许的输入；
+        // 计算层不再按槽型过滤（准入口径是本地实测建模，上游变动会造成合法装备被误杀）
         const result = resolveGearEffects([gear({ slotId: 1, affixId: 101 })], "main")
-        expect(result.entries).toHaveLength(0)
-        expect(result.warnings.join()).toContain("不能装备在装备位 1")
+        expect(result.entries).toHaveLength(1)
+        expect(result.warnings).toEqual([])
+        expect(result.attrs.攻击).toBeGreaterThan(0)
     })
 })
 
@@ -1107,14 +1138,15 @@ describe("技能替换（U83b）", () => {
         expect(weapon.skillReplacements[2040601].字段改写).toBeUndefined()
     })
 
-    it("未装备 / 角色不符 / 槽位不符时既不收集也不计", () => {
+    it("未装备 / 角色不符时不收集技能替换；槽位不符仍照单计入（槽型准入只在 UI 层）", () => {
         expect(resolveGearEffects([], "main").skillReplacements).toEqual({})
         const wrongChar = resolveGearEffects([gear({ slotId: 1, affixId: 310201 })], "main", { charId: 1801 })
         expect(wrongChar.skillReplacements).toEqual({})
         expect(wrongChar.warnings.join()).toContain("仅适用于角色")
+        // 计算层不按槽型过滤：跨槽词条的技能替换照常生效
         const wrongSlot = resolveGearEffects([gear({ slotId: 3, affixId: 310201 })], "main", { charId: 3102 })
-        expect(wrongSlot.skillReplacements).toEqual({})
-        expect(wrongSlot.warnings.join()).toContain("不能装备在装备位 3")
+        expect(wrongSlot.skillReplacements[310201]).toBeTruthy()
+        expect(wrongSlot.warnings).toEqual([])
     })
 
     it("同 source 由后遍历的装备位覆盖并告警", () => {
@@ -1693,9 +1725,10 @@ describe("结果透出", () => {
     it("collectTranscendEffects 透出 warnings 与 modelingNotes", () => {
         const settings = createDefaultTranscendSettings()
         settings.enabled = true
-        settings.mainGear = [gear({ slotId: 1, affixId: 101 })]
+        // 词条不存在是数据层真实缺陷（始终告警）；槽型不兼容不再告警（准入只在 UI 层）
+        settings.mainGear = [gear({ slotId: 1, affixId: 999999 })]
         const effects = collectTranscendEffects(settings, "main")
-        expect(effects.warnings.join()).toContain("不能装备在装备位 1")
+        expect(effects.warnings.join()).toContain("词条 999999 不存在")
         expect(effects.modelingNotes).toEqual([])
     })
 })

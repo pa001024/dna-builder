@@ -6687,7 +6687,6 @@
         "warn_missing_mapping": "专属词缀 {{id}} 暂未纳入计算，未计入",
         "warn_no_attrs": "词缀 {{id}} 没有可计算的属性",
         "warn_slot_group": "装备位 {{slot}} 不属于 {{side}} 分组，已忽略",
-        "warn_slot_incompatible": "词缀 {{id}} 不能装备在装备位 {{slot}}（部位 {{slotType}}），已忽略",
         "warn_talent_negate": "天赋「{{name}}」({{id}}) 的减伤数值为正（{{value}}），保留原符号",
         "warnings": "计算告警",
         "weapon_empty": "未装备",

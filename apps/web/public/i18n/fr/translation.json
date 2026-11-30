@@ -6683,7 +6683,6 @@
         "warn_missing_mapping": "L'affixe unique {{id}} n'est pas encore pris en charge dans le calcul",
         "warn_no_attrs": "L'affixe {{id}} n'a aucun attribut calculable",
         "warn_slot_group": "L'emplacement {{slot}} n'appartient pas au groupe {{side}} ; ignoré",
-        "warn_slot_incompatible": "L'affixe {{id}} ne peut pas être équipé dans l'emplacement {{slot}} (emplacement {{slotType}}) ; ignoré",
         "warn_talent_negate": "Le talent « {{name}} » ({{id}}) a une réduction de dégâts positive ({{value}}) ; le signe est conservé",
         "warnings": "Avertissements",
         "weapon_empty": "Non équipé",

@@ -6637,7 +6637,6 @@
         "warn_missing_mapping": "専用詞綴 {{id}} は計算対象外のため未計上です",
         "warn_no_attrs": "追加効果 {{id}} に計算可能な属性がありません",
         "warn_slot_group": "装備枠 {{slot}} は {{side}} グループに属さないため無視しました",
-        "warn_slot_incompatible": "追加効果 {{id}} は装備枠 {{slot}}（部位 {{slotType}}）に装備できないため無視しました",
         "warn_talent_negate": "天賦「{{name}}」({{id}}) の軽減値が正（{{value}}）です。符号はそのまま使用します",
         "warnings": "計算警告",
         "weapon_empty": "未装備",

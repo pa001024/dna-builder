@@ -801,9 +801,10 @@ describe("单段构建", () => {
     it("warnings / modelingNotes 透出给 UI", () => {
         const settings = createDefaultTranscendBuildSettings(1101)
         settings.transcend.enabled = true
-        settings.transcend.mainGear = [gear({ slotId: 1, affixId: 101 }), gear({ slotId: 4, affixId: 2001 })]
+        // 词条不存在是数据层真实缺陷（始终告警）；槽型不兼容不再告警（准入只在 UI 层）
+        settings.transcend.mainGear = [gear({ slotId: 1, affixId: 999999 }), gear({ slotId: 4, affixId: 2001 })]
         const result = createTranscendBuild(settings, "main")!
-        expect(result.warnings.join()).toContain("不能装备在装备位 1")
+        expect(result.warnings.join()).toContain("词条 999999 不存在")
         expect(result.modelingNotes.some(note => note.id === 2001)).toBe(true)
     })
 

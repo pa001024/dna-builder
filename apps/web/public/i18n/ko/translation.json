@@ -6638,7 +6638,6 @@
         "warn_missing_mapping": "전용 옵션 {{id}}은(는) 계산 대상이 아니어서 반영되지 않았습니다",
         "warn_no_attrs": "옵션 {{id}}에 계산 가능한 속성이 없습니다",
         "warn_slot_group": "장비 슬롯 {{slot}}은(는) {{side}} 그룹이 아니므로 무시했습니다",
-        "warn_slot_incompatible": "옵션 {{id}}은(는) 장비 슬롯 {{slot}}(부위 {{slotType}})에 장착할 수 없어 무시했습니다",
         "warn_talent_negate": "천부 \"{{name}}\"({{id}})의 피해 감소 값이 양수({{value}})입니다. 부호를 그대로 사용합니다",
         "warnings": "계산 경고",
         "weapon_empty": "미장착",

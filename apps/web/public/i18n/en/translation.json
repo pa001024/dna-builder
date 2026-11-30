@@ -6665,7 +6665,6 @@
         "warn_missing_mapping": "Unique affix {{id}} is not supported in the calculation yet",
         "warn_no_attrs": "Affix {{id}} has no calculable attributes",
         "warn_slot_group": "Gear slot {{slot}} does not belong to side {{side}}; ignored",
-        "warn_slot_incompatible": "Affix {{id}} cannot be equipped in slot {{slot}} (slot {{slotType}}); ignored",
         "warn_talent_negate": "Talent \"{{name}}\" ({{id}}) has a positive damage-reduction value ({{value}}); sign kept as-is",
         "warnings": "Warnings",
         "weapon_empty": "Not equipped",

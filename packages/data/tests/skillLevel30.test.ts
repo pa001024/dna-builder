@@ -156,13 +156,14 @@ describe("技能等级词条叠加", () => {
         expect(fieldValue(18)).toBe(99.96)
     })
 
-    it("1512 只进典籍槽（槽型 10）：其它协战装备位的 1512 被丢弃", () => {
+    it("1512 跨槽不过滤：计算层照单全收（槽型准入只在 UI 层），多槽同类词条逐条累加", () => {
         const result = resolveGearEffects(
             [maxSkillLevelAffix(9), maxSkillLevelAffix(10), maxSkillLevelAffix(11), maxSkillLevelAffix(12)],
             "assist1"
         )
-        expect(skillAttrsOf(result)).toEqual([0, 0, 8])
-        expect(result.warnings.join()).toContain("不能装备在装备位 9")
+        // 四个装备位各一条 +8：全部计入并逐条 round 后累加
+        expect(skillAttrsOf(result)).toEqual([0, 0, 32])
+        expect(result.warnings).toEqual([])
     })
 
     it("同一词条 skillTypes + skillIds 命中同槽只计一次；每条词条先 round 再求和", () => {

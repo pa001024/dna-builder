@@ -6636,7 +6636,6 @@
         "warn_missing_mapping": "專屬詞綴 {{id}} 暫未納入計算，未計入",
         "warn_no_attrs": "詞綴 {{id}} 沒有可計算的屬性",
         "warn_slot_group": "裝備位 {{slot}} 不屬於 {{side}} 分組，已忽略",
-        "warn_slot_incompatible": "詞綴 {{id}} 不能裝備在裝備位 {{slot}}（部位 {{slotType}}），已忽略",
         "warn_talent_negate": "天賦「{{name}}」({{id}}) 的減傷數值為正（{{value}}），保留原符號",
         "warnings": "計算警告",
         "weapon_empty": "未裝備",

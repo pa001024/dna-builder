@@ -317,10 +317,10 @@ describe("U93b 队友限定升华 BUFF（2015 跨侧注入）", () => {
         expect(names(assist2)).toEqual([BUFF_NAME])
     })
 
-    it("主控 8 号位不可装 2015（槽型 7 vs 8）：主控作为来源在本地模型不可达", () => {
+    it("主控 8 号位的 2015 照常计入：槽型准入只在 UI 层，计算层不过滤", () => {
         const result = resolveGearEffects([gear(8)], "main", { charId: MAIN_ID })
-        expect(result.entries).toEqual([])
-        expect(result.warnings.join()).toContain("不能装备")
+        expect(result.entries).toHaveLength(1)
+        expect(result.warnings).toEqual([])
     })
 
     it("buildTranscendTeamSides 接受数字字符串 charId（与构筑工厂 toId 同口径）", () => {
@@ -617,9 +617,9 @@ describe("U2014 净化涤荡护符：条件 other 跨侧注入", () => {
         expect(main.buffs[0].source?.ownerSide).toBe("assist1")
     })
 
-    it("主控 8 号位不可装 2014（槽型 7 vs 8）", () => {
+    it("主控 8 号位的 2014 照常计入：槽型准入只在 UI 层，计算层不过滤", () => {
         const result = resolveGearEffects([gear(8, 2014)], "main", { charId: MAIN_ID })
-        expect(result.entries).toEqual([])
-        expect(result.warnings.join()).toContain("不能装备")
+        expect(result.entries).toHaveLength(1)
+        expect(result.warnings).toEqual([])
     })
 })

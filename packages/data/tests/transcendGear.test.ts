@@ -634,11 +634,11 @@ describe("v1 → v2 迁移", () => {
         }
     })
 
-    it("跨槽遗留词条进入 resolveGearEffects 被忽略并告警（不保证计入计算）", () => {
+    it("跨槽遗留词条进入 resolveGearEffects 照常计入（槽型准入只在 UI 层，计算层不过滤）", () => {
         const migrated = migrateV1GearToV2(gearSettings({ mainGear: [entry(1, 2001)] }))
         const resolved = resolveGearEffects(flattenEquippedGear(migrated.mainGear).entries, "main")
-        expect(resolved.entries).toEqual([])
-        expect(resolved.warnings.some(warning => warning.includes("2001") && warning.includes("不能装备在装备位 1"))).toBe(true)
+        expect(resolved.entries.some(entry => entry.affixId === 2001)).toBe(true)
+        expect(resolved.warnings.filter(warning => warning.includes("不能装备在装备位"))).toEqual([])
     })
 
     it("v2 遗留唯一装 id：保留条目与快照并标记 legacy，不抛错", () => {

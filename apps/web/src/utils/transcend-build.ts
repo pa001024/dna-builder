@@ -946,11 +946,6 @@ const WARNING_PATTERNS: { pattern: RegExp; key: string; params: (match: RegExpMa
     },
     { pattern: /^词条 (\d+) 不存在，已忽略$/, key: "transcend-build.warn_affix_missing", params: match => ({ id: match[1] }) },
     {
-        pattern: /^词条 (\d+) 不能装备在装备位 (\d+)（槽型 (\d+)），已忽略$/,
-        key: "transcend-build.warn_slot_incompatible",
-        params: match => ({ id: match[1], slot: match[2], slotType: match[3] }),
-    },
-    {
         pattern: /^词条 (\d+) 仅适用于角色 (.+)，当前角色 (\d+) 已忽略$/,
         key: "transcend-build.warn_char_only",
         params: match => ({ id: match[1], chars: match[2], charId: match[3] }),

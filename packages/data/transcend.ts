@@ -564,7 +564,8 @@ let affixSlotTypeCache: { source: unknown; map: Map<number, number[]>; explicit:
 
 /**
  * 读取词条可出现的槽型：显式 `slotTypes`（导入期本地建模，技能等级 / 无池随机词条按已知部位映射）优先；
- * 其余按 Plan 1 槽位基础词条、Plan 2/3 淬炼池、Plan 4 唯一装与镶嵌引用推导。
+ * 其余按 Plan 1 槽位基础词条、随机词缀池（实测 `randomSlotTypes`）、Plan 2/3 淬炼池、Plan 4 唯一装与镶嵌引用取并集。
+ * 随机池与淬炼池互不对称（同一词条可随机出的槽位不一定能淬炼出，反之亦然），只认其一都会误杀合法装备。
  * @param affixId 词条 id
  * @returns 升序槽型列表；无推导依据时为空数组
  */
@@ -594,6 +595,13 @@ export function getAffixSlotTypes(affixId: number): number[] {
         }
         for (const slot of slots) {
             if (slot.baseAffixId) add(slot.baseAffixId, slot.id)
+        }
+        // 随机词缀池与淬炼池是两套独立口径（实测 `randomSlotTypes` 与 `temperAffixPoolIds` 逐条比对互不对称）：
+        // 词条能进随机池的槽位必须并入兼容性推导，否则只随机、不进淬炼池的词条（如 昂扬 1017 随机池含头/胸）
+        // 会被误判为与该槽位不兼容而从计算中丢弃
+        for (const affix of affixes) {
+            if (!affix.randomSlotTypes?.length) continue
+            for (const slotType of affix.randomSlotTypes) add(affix.id, slotType)
         }
         for (const affix of affixes) {
             if (!affix.pool) continue
@@ -1090,11 +1098,10 @@ export function resolveGearEffects(
             result.warnings.push(`词条 ${affixId} 不存在，已忽略`)
             continue
         }
+        // 槽型兼容性只由 UI 层准入（做装 / 词条列表），计算层一律照单全收：
+        // 准入口径（随机池 / 淬炼池 / 唯一装目录）是本地实测建模，上游随时可能调整，
+        // 在计算层二次过滤会把合法装备的词条静默丢弃（如 昂扬 1017 随机池含头 / 胸但不在淬炼池）
         const slotType = getTranscendSlotType(slotId)
-        if (!isAffixCompatibleWithSlot(affixId, slotId)) {
-            result.warnings.push(`词条 ${affixId} 不能装备在装备位 ${slotId}（槽型 ${slotType}），已忽略`)
-            continue
-        }
         // 角色专属词条按上游精确 charIds 过滤；未提供 charId 时不做角色过滤（纯数据场景）
         if (affix.charIds?.length && options.charId !== undefined && !affix.charIds.includes(options.charId)) {
             result.warnings.push(`词条 ${affixId} 仅适用于角色 ${affix.charIds.join("、")}，当前角色 ${options.charId} 已忽略`)
