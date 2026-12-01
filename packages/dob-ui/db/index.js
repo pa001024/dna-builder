@@ -1,6 +1,12 @@
 import { nestCssLayers } from "../functions/nestCssLayers.js"
+import themesObject from "../theme/object.js"
 import components from "./components.js"
+import { stripShapeTokens } from "./themes.js"
 import tokens from "./tokens.js"
+
+// 内置主题的形状令牌在模块加载期一次性剥离（理由与时序见 db/themes.js），
+// 保证主题块不再声明 --radius-* / --depth / --noise，db 令牌成为唯一形状来源。
+stripShapeTokens(themesObject)
 
 /**
  * 注册 db-style 覆写层。

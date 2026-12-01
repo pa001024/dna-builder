@@ -57,7 +57,12 @@ export interface GearGainContext {
     charId: number
     /** 宿主完整角色配置（未归一化；worker 侧归一化一次后复用于基准与全部候选） */
     settings: CharSettings
-    /** 背包快照（全局特效等级） */
+    /**
+     * 背包快照（全局特效等级）：必须是只含 `buffLv` / `wLv` 的纯数据。
+     * 不能传 pinia store 实例——生产构建里 store 的 `_p` 可枚举，序列化进 worker 载荷时会
+     * 沿 pinia → Vue app → 根实例走进 vnode 循环引用，JSON.stringify 直接抛循环结构错误
+     * （dev 下 `_p` 不可枚举恰好不炸，是经典的只在 release 复现的坑）。
+     */
     inv?: CharBuildInvSnapshot
     /** 主控时间线：只参与缓存键（收益求值暂不使用，与快照口径一致——已知限制） */
     timeline?: unknown

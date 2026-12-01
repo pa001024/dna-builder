@@ -101,6 +101,22 @@ function timelineKeyOf(timeline?: CharBuildTimeline): string {
 }
 
 /**
+ * 把背包输入收敛为纯数据快照：调用方常直接传 pinia store 实例（键名与快照形状重合，TS 结构类型不拦），
+ * store 实例在生产构建下不可序列化——`_p` 可枚举，内部经 pinia → Vue app → 根组件实例形成 vnode 循环，
+ * JSON.stringify 抛循环结构错误（dev 下 `_p` 不可枚举恰好不炸，只在 release 复现）。
+ * 这里只复制 `buffLv` / `wLv` 两张表并去响应式化，保证上下文与 worker 载荷永远是纯数据。
+ * @param inv 背包快照或 store 实例
+ * @returns 纯数据快照；无背包输入时为 undefined
+ */
+function invSnapshotOf(inv: CharBuildInvSnapshot | undefined): CharBuildInvSnapshot | undefined {
+    if (!inv) return undefined
+    const snapshot: CharBuildInvSnapshot = {}
+    if (inv.buffLv && typeof inv.buffLv === "object") snapshot.buffLv = { ...inv.buffLv }
+    if (inv.wLv && typeof inv.wLv === "object") snapshot.wLv = { ...inv.wLv }
+    return snapshot
+}
+
+/**
  * 创建宿主收益上下文：缓存键 = 合计口径版本 + 完整角色配置 + 三侧角色 id + 数据包 + 背包特效等级 + 时间线。
  * `CharSettings` 不存主控 id、背包与时间线又与设置分离，任一变化都必须让槽位 / 候选收益失效；
  * `team-total:v1` 前缀隔离旧的单侧口径结果（同会话 HMR / 长缓存不跨语义复用）。
@@ -123,7 +139,7 @@ export function createTranscendGainContext(source: TranscendGainContextSource): 
         charId: source.charId,
         // 去响应式化一次：上下文随 settings 变化重建，worker 拿到的始终是创建时的快照
         settings: JSON.parse(JSON.stringify(source.settings)),
-        inv: source.inv,
+        inv: invSnapshotOf(source.inv),
         timeline: source.timeline,
     }
 }

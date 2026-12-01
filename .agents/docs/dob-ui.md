@@ -30,10 +30,16 @@ Tailwind 对 `@plugin "包名"` 会缓存 ESM 模块直到进程重启，相对�
 | 层 | 文件 | 说明 |
 | --- | --- | --- |
 | 上游组件 | `components/`、`base/`、`utilities/`、`functions/`、`theme/`、`imports.js`、`index.js` | 从 daisyUI 5.7.50 原样复制，**不要改**，方便与上游 diff 同步；这些路径已在 biome 里排除，避免格式化污染 upstream diff |
-| db 覆写 | `db/tokens.js`、`db/components.js` | 唯一的风格差异来源 |
+| db 覆写 | `db/tokens.js`、`db/components.js`、`db/themes.js` | 唯一的风格差异来源 |
 
 - 直角与平面化靠 `db/tokens.js` 的 `--radius-* = 0.125rem`、`--depth = 0`、`--noise = 0`
   （选择器 `:root, [data-theme]`：应用把主题挂在 `body[data-theme]` 上，只写 `:root` 会被覆盖）。
+- **内置主题不携带形状令牌**：`db/themes.js` 在模块加载期把 `--radius-*` / `--depth` / `--noise`
+  从 `theme/object.js` 剥离。原因是 lightningcss 压缩（vite 生产带 targets）会把主题块的逗号选择器
+  合并成 `:is()`，`:is()` 特异度取参数最大值，`:has()` 分支 (0,4,1) 把 `[data-theme]` 命中元素的
+  特异度从 (0,1,0) 抬高——同层后写入的 db 令牌规则在 release 被反超（dev 不压缩、逗号原样保留，一切正常）。
+  同特异度规则被 `:is()` 合并时级联结论会翻转，「后写入取胜」对含 `:has()` 的选择器对不可依赖。
+  自定义主题（`dob-ui/theme` 插件）仍可在形状上个性化：它注册在后，release 也一样压过 db 令牌。
 - 组件差异统一进 `@layer dob`。它在所有 `daisyui.l1.*` 子层之后首次声明，层序最高，
   不依赖规则写入顺序，也不会被上游变体反超；代价是覆盖了上游交互态，
   因此被覆写的组件必须同时显式写 `:hover / :active / :disabled`。

@@ -107,4 +107,26 @@ if (missing.length) {
     console.error(`dob-ui 冒烟检查失败，缺少：\n${missing.map(m => `  - ${m}`).join("\n")}`)
     process.exit(1)
 }
+
+// 形状令牌剥离回归：内置主题块不得再声明形状令牌。
+// lightningcss 压缩会把主题块的逗号选择器合并成 :is()，特异度被 :has() 分支抬高到 (0,4,1)，
+// 同层后写入的 db 令牌规则在 release 反被打败——只能靠「主题块结构上不存在形状声明」根除。
+// db 令牌与 ez 自定义主题只声明 0.125rem / 0；下面这些值是内置主题独有的，
+// 任一出现即说明剥离（db/themes.js）没有生效。
+const forbiddenShapeDeclarations = [
+    "--radius-selector: 1rem",
+    "--radius-selector: 0.5rem",
+    "--radius-field: 0.5rem",
+    "--radius-field: 1rem",
+    "--radius-field: 0rem",
+    "--radius-box: 1rem",
+    "--radius-box: 0.5rem",
+    "--depth: 1",
+    "--noise: 1",
+]
+const leaked = forbiddenShapeDeclarations.filter(needle => out.includes(needle))
+if (leaked.length) {
+    console.error(`dob-ui 冒烟检查失败：内置主题的形状令牌泄漏进产物：\n${leaked.map(m => `  - ${m}`).join("\n")}`)
+    process.exit(1)
+}
 console.log(`dob-ui 冒烟检查通过（${out.length} 字节）`)

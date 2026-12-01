@@ -292,6 +292,26 @@ describe("宿主收益上下文（U91b）", () => {
         expect(context.settings.targetFunction).toBe("伤害")
     })
 
+    it("背包输入被收敛为纯数据快照：store 实例的循环内部状态不进上下文（release 循环引用回归）", () => {
+        const settings = enableTranscend(createTeamSettings())
+        // 模拟 pinia store 实例：键名与快照重合，但内部状态存在引用环（生产构建 `_p` 可枚举时的真实形态）
+        const circular: Record<string, unknown> = {}
+        circular.self = circular
+        const inv = { buffLv: { 1: 2 }, wLv: { 10: 5 }, _p: circular, $id: "inv" } as unknown as Parameters<
+            typeof createTranscendGainContext
+        >[0]["inv"]
+        const context = createTranscendGainContext({ settings, charId: MAIN_ID, inv })
+
+        // 只保留 buffLv / wLv 两表：store 内部键与循环引用不进入上下文
+        expect(context.inv).toEqual({ buffLv: { 1: 2 }, wLv: { 10: 5 } })
+        expect(JSON.parse(JSON.stringify(context.inv))).toEqual(context.inv)
+        expect(() => JSON.stringify(context.inv)).not.toThrow()
+
+        // 快照与原表脱钩：改原输入不影响已创建的上下文
+        inv!.buffLv![1] = 9
+        expect(context.inv?.buffLv?.[1]).toBe(2)
+    })
+
     it("目标表达式非法也能创建上下文（校验延迟到 worker 求值，失败逐项透出）", () => {
         const settings = enableTranscend(createTeamSettings())
         settings.targetFunction = "1 +"
