@@ -63,6 +63,10 @@ function dedupeKey(event: AfkEvent): string {
             return `chat|${event.team}|${event.world}|${event.party}`
         case "language":
             return `language|${event.lang}`
+        case "account":
+            return `account|${event.uid}`
+        case "charlist":
+            return `charlist|${event.ids.join(",")}`
         default:
             return `control|${event.action}`
     }
@@ -91,6 +95,10 @@ export function formatAfkEvent(event: AfkEvent): string {
             return t("afk-support.chat", { team: event.team, world: event.world, party: event.party })
         case "language":
             return t("afk-support.language", { lang: event.lang })
+        case "account":
+            return t("afk-support.account", { uid: event.uid })
+        case "charlist":
+            return t("afk-support.charlist", { count: event.ids.length })
         default:
             return t("afk-support.control", { action: event.action })
     }

@@ -517,8 +517,10 @@
         "week_5": "五"
     },
     "afk-support": {
+        "account": "账号 UID {{uid}}",
         "app_only": "仅桌面端可用",
         "character": "角色 {{name}} 状态 {{state}}",
+        "charlist": "角色列表更新（{{count}} 个）",
         "chat": "聊天未读 队伍 {{team}} / 协会 {{world}} / 私聊 {{party}}",
         "clear": "清空列表",
         "control": "界面指令 {{action}}",

@@ -479,8 +479,10 @@
         "week_5": "금"
     },
     "afk-support": {
+        "account": "계정 UID {{uid}}",
         "app_only": "데스크톱 앱 전용",
         "character": "캐릭터 {{name}} 상태 {{state}}",
+        "charlist": "캐릭터 목록 갱신({{count}}개)",
         "chat": "미확인 팀 {{team}} / 협회 {{world}} / 귓속말 {{party}}",
         "clear": "목록 비우기",
         "control": "UI 명령 {{action}}",

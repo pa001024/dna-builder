@@ -481,8 +481,10 @@
         "week_5": "Fri"
     },
     "afk-support": {
+        "account": "Account UID {{uid}}",
         "app_only": "Desktop app only",
         "character": "Character {{name}} is {{state}}",
+        "charlist": "Character list updated ({{count}})",
         "chat": "Unread — team {{team}} / guild {{world}} / DM {{party}}",
         "clear": "Clear list",
         "control": "UI command {{action}}",

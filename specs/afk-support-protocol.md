@@ -9,47 +9,47 @@
 > `apps/web/src/store/afkSupport.ts`（事件消费与 UI 状态）、
 > `apps/web/src/components/AfkSupportSetting.vue`（设置页开关与事件列表）。
 >
-> 结论均来自对官方程序的静态逆向（IL 反编译）与官方日志中的真实报文；
+> 结论均来自对官方程序的静态逆向（IL 反编译）、游戏二进制字符串分析与管道上的真实报文抓取；
 > 每个断言都标注了**来源**，`[推断]` 表示未直接观测。
+>
+> **版本沿革**：2026-12-01 客户端更新把管道名从 `TBH_RewardPipe` 改为 `AFKSupport_RewardPipe`，
+> 并新增 `account` / `charlist` / `charpanel` 三种消息与 `death` 角色状态；传输层与帧格式未变。
 
 ---
 
 ## 1. 一句话结论
 
-游戏是**命名管道客户端**，官方工具是**服务端**；单向、UTF-8、**一行一条 JSON**、无握手无 ACK。
+游戏是**命名管道客户端**，官方工具是**服务端**；单向、UTF-8、**一行一条 JSON**（行尾 `\n`）、无握手无 ACK。
 因此**任何人都可以顶替官方工具当服务端**——代价是与官方工具互斥（同一个管道名同一时刻只应有一个服务端在用）。
 
 ```
-EM-Win64-Shipping.exe  ──(写, 一行一个 JSON)──►  \\.\pipe\TBH_RewardPipe  ◄──(读)  AFKSupport.exe / DNA Builder
+EM-Win64-Shipping.exe  ──(写, 一行一个 JSON)──►  \\.\pipe\AFKSupport_RewardPipe  ◄──(读)  AFKSupport.exe / DNA Builder
 ```
 
 ## 2. 分析对象
 
 | 项 | 值 |
 |---|---|
-| 工具 | `E:\game\Duet Night Abyss\DNA Game\EM\Binaries\Win64\AFKSupport\AFKSupport.exe`（170,901,152 B） |
-| 托管程序集 | bundle 内 `AFKSupport.dll`，17,383,936 B，SHA-256 `c1def04cbb1f6ae688668728a832c9d8b58173934a8bfb783147edb541e40f82` |
+| 工具 | `E:\game\Duet Night Abyss\DNA Game\EM\Binaries\Win64\AFKSupport\AFKSupport.exe`（170,917,536 B） |
+| 托管程序集 | bundle 内 `AFKSupport.dll`，17,400,320 B，SHA-256 `c9dd4692d946d0e8b6826dc10df140df735b1151228785012d361df5c24d013c` |
 | 运行时 | .NET 8.0（`net8.0` + `Microsoft.WindowsDesktop.App 8.0.20`，WPF），单文件自包含发布 |
 | 程序集版本 | `AFKSupport/1.0.0`（`AFKSupport.deps.json`） |
 | 命名空间 | `TBH_TaskbarRewardWidget`（进程内类名，与游戏内 "TBH" 代号一致） |
-| 签名 | DigiCert G4 Code Signing，时间戳 `2026-10-02T12:10:40Z` |
-| 日志 | `%LOCALAPPDATA%\AFKSupport\tbh_widget.log`（UTF-8，BOM，`yyyy-MM-dd HH:mm:ss.fff`） |
+| 签名 | DigiCert G4 Code Signing |
+| 日志 | `%LOCALAPPDATA%\AFKSupport\widget.log`（新版；旧版文件名 `tbh_widget.log`） |
 | 配置 | `%LOCALAPPDATA%\AFKSupport\settings.json`、`<安装目录>\Res\config\app.json` + `rewards.json`、`Res\Runtime\{display,manifest}.json`、`Res\lang.json` |
+| 游戏侧 | `EM-Win64-Shipping.exe` 内嵌 UTF-16 字符串 `AFKSupport_RewardPipe`（写死管道名，旧版不在二进制中出现同名旧串） |
+
+旧版（2026-10 抓取时）：`AFKSupport.exe` 170,901,152 B，dll SHA-256 `c1def04c…f82`，管道名 `TBH_RewardPipe`，日志 `tbh_widget.log`。
 
 ### 2.1 解包方法（可复现）
 
-`AFKSupport.exe` 是 .NET 8 **单文件 bundle**（原生 apphost + 内嵌托管程序集，未压缩）。文件尾部 16 字节
-是 bundle marker，其后的头部结构为：
-
-```
-int32 major(=6) int32 minor(=0) int32 fileCount(=443) <7bit-len> bundleId
-repeat fileCount: int64 offset int64 size int64 compressedSize uint8 type <7bit-len> path
-```
-
-按此表切割即可得到全部内嵌文件（`type`：1=Assembly，2=Native，3=DepsJson，4=RuntimeConfigJson；
-本次 `compressedSize` 全为 0，即不压缩）。`ilspycmd` 可直接反编译取出的 `AFKSupport.dll`。
-游戏侧 `EM-Win64-Shipping.exe` 里没有管道名字符串，只有 UE 对象名 `AFKSupportScene`，
-说明管道名字只存在于官方工具侧（`app.json` 的 `pipeName`），游戏侧写死在代码/蓝图中。
+`AFKSupport.exe` 是 .NET 单文件 bundle（原生 apphost + 内嵌托管程序集，未压缩）。文件尾部是
+Authenticode 签名，bundle 文件表在签名之前：每项为
+`int64 offset int64 size int64 compressedSize uint8 type <7bit-len> path`（`type`：1=Assembly，
+2=Native，3=DepsJson，4=RuntimeConfigJson）。锚定表尾的 `AFKSupport.dll` 路径串向前解析即可切出
+全部 443 个内嵌文件（`compressedSize` 全为 0）。`ilspycmd` 可直接反编译取出的 `AFKSupport.dll`。
+提取脚本样本：`.tmp/afk-extract/extract_v2.py`（随用随弃，不入库）。
 
 ## 3. 传输层
 
@@ -57,8 +57,8 @@ repeat fileCount: int64 offset int64 size int64 compressedSize uint8 type <7bit-
 
 | 项 | 值 | 来源 |
 |---|---|---|
-| 管道名 | `TBH_RewardPipe` | `Res/config/app.json` → `"pipeName"`；`AppConfig.PipeName` 默认值同为 `TBH_RewardPipe` |
-| 完整路径 | `\\.\pipe\TBH_RewardPipe` | 同上 |
+| 管道名 | `AFKSupport_RewardPipe`（旧版 `TBH_RewardPipe`） | `Res/config/app.json` → `"pipeName"`；`AppConfig.PipeName` 默认值同；游戏二进制 UTF-16 硬编码 |
+| 完整路径 | `\\.\pipe\AFKSupport_RewardPipe` | 同上 |
 | 服务端访问 | `PIPE_ACCESS_INBOUND`（`PipeDirection.In`） | `PipeServer.RunAsync` 反编译 |
 | 客户端访问 | 只需写权限 | 由 inbound 决定 |
 | 传输模式 | `PipeTransmissionMode.Byte`（字节流，非消息模式） | 同上 |
@@ -66,7 +66,7 @@ repeat fileCount: int64 offset int64 size int64 compressedSize uint8 type <7bit-
 | 异步 | `PipeOptions.Asynchronous` | 同上 |
 | 服务端缓冲 | 由运行时默认值决定（官方未指定） | `[推断]` |
 
-服务端创建代码（反编译原文，`TBH_TaskbarRewardWidget.PipeServer`）：
+服务端创建代码（反编译原文语义，`TBH_TaskbarRewardWidget.PipeServer`）：
 
 ```csharp
 NamedPipeServerStream pipe = new NamedPipeServerStream(_pipeName, PipeDirection.In, 1,
@@ -87,43 +87,65 @@ while (!reader.EndOfStream && !ct.IsCancellationRequested) {
 
 ### 3.3 帧格式
 
-- **一行一条 JSON**（`StreamReader.ReadLine()` 语义）：分隔符为 `\r\n`（也接受 `\n`、`\r`）。
-  `[未验证]` 游戏实际使用哪种换行——抓包未拿到原始字节；接收端必须三种都接受。
-- **无长度前缀**，无帧头，无结束标记；管道是字节流，单次 `Read` 的边界与消息边界无关。
+- **一行一条 JSON**：行尾是 `\n`（LF）。`[已验证]` 2026-12-01 23:43 在新管道上抓到的每一帧 hex 均以 `0A` 结尾。
+  接收端仍应三种分隔符都接受（`\r\n` / `\n` / `\r`，与 `StreamReader.ReadLine` 语义一致）。
+- **无长度前缀**，无帧头，无结束标记；管道是字节流，单次 `Read` 的边界与消息边界无关
+  （实测连接瞬间的回放 burst 中一帧一次 `Read`，但这是巧合不是协议）。
 - **编码 UTF-8**，不带 BOM（`detectEncodingFromByteOrderMarks: false`），中文以 UTF-8 三字节出现。
 - 空行/纯空白行被丢弃（`string.IsNullOrWhiteSpace`）。
-- 单行大小：实测最大 86 字节（`character` 帧）；官方 `StreamReader` 缓冲 1024 字节，但那是内部缓冲，
-  不构成协议上限。`[推断]` 游戏不会发超过数千字节的单行。
+- 单行大小：实测 40~90 字节（`character`/`dungeon`/`chat` 帧）。`[推断]` 游戏不会发超过数千字节的单行。
 - JSON 是**单层扁平对象**，`System.Text.Json` 解析，字段名区分大小写。
 
-### 3.4 生命周期（服务端）
+### 3.4 游戏侧客户端行为（2026-12-01 版，字符串证据）
 
-1. `MainWindow` 构造函数里 `new PipeServer(appConfig.PipeName, HandlePipeMessage)` 并 `Start()`；
-   `Start()` 先 `Stop()` 再起后台 `Task`，随即打印
-   `PipeServer.RunAsync() started.` / `NamedPipeServerStream created, name=… . Waiting for connection...`。
-2. 连接建立后打印 `Client connected to pipe.`，进入逐行读循环；每行先 `Read line: <原文>`，
-   再 `HandlePipeMessage called: <原文>`（日志里两行成对出现，共 119 组）。
-3. 客户端断开 → `reader.EndOfStream` → 关闭本次实例 → `while` 回到 `CreateNamedPipe` **重新建实例**，
-   失败时 `Task.Delay(1000)` 后重试。因此服务端天然支持重连。
-4. 进程退出：`PipeServer.Dispose()` → `Stop()`（取消 token）→ `RunAsync() exiting.`。
+游戏二进制里 `AFKSupport_RewardPipe` 附近的日志字符串揭示了完整的 worker 模型：
 
-### 3.5 单实例与权限
+| 字符串 | 含义 |
+|---|---|
+| `Creating pipe worker for pipe: %s` / `Pipe worker thread started for pipe: %s` | 游戏为管道创建独立 worker 线程 |
+| `Trying to connect pipe` / `CreateFile failed, err=%d, will retry.` / `CreateFile succeeded, pipe handle acquired.` | 连接失败会**重试**（实测：服务端建实例后 30 秒内游戏连上） |
+| `Connected to taskbar widget pipe.` / `Disconnecting pipe.` | 连接生命周期日志 |
+| `EnqueueMessage: queue size=%d, msg=%s` | **消息先进队列**，管道不可用时攒着 |
+| `Failed to connect to taskbar widget pipe after %d attempts. Worker will idle until next message.` | 重试若干次后 worker 休眠，**等下一条消息再醒** |
+| `Pipe not available, retry in 0.1s...` | 发送路径的短重试 |
+| `Failed to write to taskbar widget pipe, message requeued, reconnecting.` | 写失败：消息回队列 + 重连 |
+| `EnqueueShutdownMessage: shutdown payload registered.` / `ShutdownWidget: shutdown message not confirmed within 0.3s, proceeding anyway.` | 退出时尽力发一条 `shutdown`，不等确认 |
+| `LaunchWidget called: enabled=1, editor=%d, path=%s, pipe=%s` / `Launched taskbar widget: %s` | **游戏会自己启动 `AFKSupport.exe`** |
+| `Taskbar widget launch skipped: not a supported platform (Windows PC, non-cloud-game only).` | 仅 Windows PC 非云游戏平台 |
+| `Taskbar widget launch skipped because bEnableTaskbarRewardWidget is false.` | 存在开关 `bEnableTaskbarRewardWidget`（cvar 或配置） |
+| `Taskbar widget is already running, launch skipped.` | 已在跑则不重复启动 |
+| `Shipping widget exe not found (%s), falling back to dev path: %s` → `AFKSupport/AFKSupport.exe` | 启动路径 = `<游戏目录>\AFKSupport\AFKSupport.exe` |
 
-- 官方工具用命名互斥体 `TBH_TaskbarRewardWidget_SingleInstance` 保证只跑一个实例；
-  第二个实例会去激活已有窗口后 `Shutdown()`。
-- 该互斥体**只保护官方工具自身**，不保护管道。管道本身也没有 ACL，默认继承创建者 DACL
-  （同用户可读写）。
-- **冲突语义**：管道名 + `maxNumberOfServerInstances = 1` 意味着同一时刻只应有一个「活跃服务端」。
-  若官方工具与 DNA Builder 同时运行，两边的服务端实例会同时存在，游戏的下一次 `CreateFile`
-  连到哪个实例**不确定**，事件流会被随机瓜分；且先连上的那一方拿满整条流。→ 见 §6 切换方式。
+**推论**：进入挂机场景时游戏拉起官方浮窗并建 worker 连接管道。官方浮窗若因管道被占而收不到事件，
+用户看到的就是「官方浮窗在跑但没数据」——与 DNA Builder 抢管道的表现一致（见 §6.2）。
+`bEnableTaskbarRewardWidget` 若可由玩家配置关闭，则理论上可以让游戏完全不拉官方浮窗。`[未验证]`
+
+### 3.5 服务端生命周期（官方工具）
+
+1. `MainWindow` 构造：`new PipeServer(appConfig.PipeName, HandlePipeMessage, TimeSpan.FromSeconds(appConfig.Pipe.DisconnectCloseSeconds))`
+   并 `Start()`；`disconnectCloseSeconds` 默认 3（新版 `app.json` 的 `pipe.disconnectCloseSeconds`）。
+2. 连接建立后逐行读，每行先 `Read line: <原文>`，再 `HandlePipeMessage called: <原文>`。
+3. 客户端断开 → 重建实例继续等连接；同时启动**自动关闭倒计时**（默认 3 s）：倒计时内无人重连且
+   曾收到过至少一条消息，则 `OnPipeClientTimedOut: game is gone, closing widget.`，浮窗自行退出。
+   重连则取消倒计时（`client reconnected, disconnect countdown cancelled.`）。
+   → 说明**游戏在挂机结束/退出时会主动断开管道**，官方浮窗靠这个判断游戏离场。
+4. 进程退出：`PipeServer.Dispose()` → `Stop()`。
+
+### 3.6 单实例与权限
+
+- 官方工具用命名互斥体 `TBH_TaskbarRewardWidget_SingleInstance` 保证只跑一个实例（类名沿用旧代号）。
+- 该互斥体**只保护官方工具自身**，不保护管道。管道本身也没有 ACL，默认继承创建者 DACL（同用户可读写）。
+- **冲突语义**：管道名 + 服务端 `maxNumberOfServerInstances = 1` 意味着同一时刻只应有一个「活跃服务端」。
+  若官方工具与 DNA Builder 同时运行，事件流归属不确定 → 见 §6 切换方式。
 
 ## 4. 消息 Schema
 
-分发逻辑（`MainWindow.HandlePipeMessage`，反编译原文语义）：
+分发逻辑（`MainWindow.HandlePipeMessage`，2026-12-01 版反编译）：
 
 - `type` 缺省（或不是字符串）= `"reward"`。
 - `switch (type)` 精确匹配（区分大小写）：`shutdown`、`language`、`hittest`、`history`、
-  `craftpanel`、`scroll`、`settings`、`tab`、`zoom`、`character`、`monster`。
+  `craftpanel`、**`charpanel`**（新）、`scroll`、`settings`、`tab`、`zoom`、
+  **`charlist`**（新）、**`account`**（新）、`character`、`monster`。
 - 之后再用 `OrdinalIgnoreCase` 依次比较 `craft` → `dungeon` → `chat`。
 - **兜底是 reward**：只要对象里有 `name`（字符串）就当成奖励；没有 `name` 则记日志丢弃
   （`HandlePipeMessage: reward message missing 'name' field.`）。
@@ -141,12 +163,12 @@ while (!reader.EndOfStream && !ct.IsCancellationRequested) {
 | `craft` | `name` | string | ✅ | — | 铸造产物名；缺失则整条丢弃 |
 | | `rarity` | number(int32) | ❌ | 1 | 品质 |
 | | `count` | number(int32) | ❌ | 1 | 数量 |
-| `dungeon` | `id` | number 或 string | ❌ | `""` | 副本/委托 ID（实测 `"616006"` 字符串、`616006` 数字皆有） |
-| | `status` | string | ✅ | `""` | `enter` / `complete`（大小写不敏感）；其它值整条丢弃 |
-| | `name` | string | ❌ | `""` | 副本/委托名（`避险`、`扼守/无尽`） |
+| `dungeon` | `id` | number 或 string | ❌ | `""` | 副本/委托 ID（实测 `"616006"` / `"24103"` 字符串、`616006` 数字皆有） |
+| | `status` | string | ✅ | `""` | `enter` / `complete`（大小写不敏感）；其它值在 `AddDungeonStatus` 里跳过 |
+| | `name` | string | ❌ | `""` | 副本/委托名（`避险`、`驱离/更多升华装备`、`螺旋迷境`） |
 | `character` | `id` | number(int32) | ✅ | — | 角色 ID（`4103`）；缺失或非数字整条丢弃 |
 | | `skin` | number(int32) | ❌ | null | 皮肤 ID |
-| | `state` | string | ❌ | `"idle"` | `idle` / `combat`（其它值按原样透传） |
+| | `state` | string | ❌ | `"idle"` | `idle` / `combat` / **`death`**（新；其它值按原样透传） |
 | | `name` | string | ❌ | `""` | 角色显示名（`黎瑟·浴火`） |
 | | `scene` | string | ❌ | null | 背景场景 ID（`BG01`..`BG07`） |
 | `monster` | `id` | number(int32) | ✅ | — | >0 强制指定刷怪，≤0 恢复随机 |
@@ -155,6 +177,8 @@ while (!reader.EndOfStream && !ct.IsCancellationRequested) {
 | | `party` | number(int32) | ❌ | 0 | 私聊未读数 |
 | | `count` | number(int32) | ❌ | — | 兼容字段，等价于 `party`（覆盖写入） |
 | `language` | `lang` | string | ❌ | `""` | 游戏语言（`zh` / `zht` / …），首次生效后忽略后续 |
+| **`account`**（新） | `uid` | number(int32) | ❌ | 0 | 当前登录账号 UID；≤0 被官方忽略。游戏侧日志 `SendAccount called: uid=%d` |
+| **`charlist`**（新） | `characters` | array | ❌ | `[]` | 账号已拥有角色列表；逐元素取 `id`(int32)，非数字元素静默忽略。游戏侧日志 `SendTaskbarCharacterList called: count=%d` |
 
 ### 4.2 控制类消息（官方工具 UI 指令，DNA Builder 只透传不执行）
 
@@ -163,6 +187,7 @@ while (!reader.EndOfStream && !ct.IsCancellationRequested) {
 | `shutdown` | — | 关闭工具 |
 | `history` | — | 切换历史面板 |
 | `craftpanel` | — | 切换铸造面板 |
+| **`charpanel`**（新） | — | 切换角色选择面板 |
 | `settings` | — | 切换设置面板 |
 | `tab` | `index` (int) | 选中设置页签 |
 | `scroll` | `value` (double) | 历史列表滚动偏移 |
@@ -176,100 +201,54 @@ while (!reader.EndOfStream && !ct.IsCancellationRequested) {
 
 - `reward` → `AddReward(name, rarity, count, itemId)`：进历史列表 + 漂浮提示（品质配色）。
 - `craft` → `AddCraftReward(...)`：`CraftingCompleteNotify` 关闭时只打日志不显示。
-- `dungeon` → `AddDungeonStatus(id, status, name)`：`enter`/`complete` 都进历史；`complete` 在
-  `DungeonCompleteNotify` 关闭时跳过。文本模板 `Main.DungeonEnter(NoLevel)` / `Main.DungeonComplete(NoLevel)`。
-- `character` / `monster` → 驱动任务栏浮窗的像素战斗动画。
+- `dungeon` → `AddDungeonStatus(id, status, name)`：status 不是 enter/complete 直接跳过；
+  `enter`/`complete` 都进历史。文本模板 `Main.DungeonEnter(NoLevel)` / `Main.DungeonComplete(NoLevel)`。
+- `character` / `monster` → 驱动任务栏浮窗的像素战斗动画；`death` 状态有独立 sprite sheet。
+  新版支持 `AutoSyncCharacter` 关闭时用手动选择角色（`ManualCharId`）覆盖游戏推送。
+- `charlist` → 更新已拥有角色集合，校验手动角色选择（不属于该账号则清除）。
+- `account` → 切换账号档案（`%LOCALAPPDATA%\AFKSupport` 下按 uid 分设置），清空会话状态
+  （未读数/历史/铸造列表）。
 - `chat` → 未读数角标。
 
-**没有去重**：官方工具对重复帧来者不拒（实测 `{"type":"dungeon","id":"616006","status":"complete","name":"避险"}`
-在一秒内出现 40+ 次，全部入列）。DNA Builder 侧必须自己按内容+时间窗去重（见 §5.6）。
+**没有去重**：官方工具对重复帧来者不拒（实测同一副本 complete 一秒内出现几十次，全部入列）。
+DNA Builder 侧必须自己按内容+时间窗去重。
 
 ## 5. 真实样本
 
-以下 4 条是 `tbh_widget.log`（2026-10-22 08:01:37 会话）里 `Read line:` 记录的**原文**，
-即官方工具 `ReadLine()` 的返回值（已剥掉行尾分隔符），UTF-8 解码后的字符串。
+### 5.1 2026-12-01 抓取（新管道 `AFKSupport_RewardPipe`）
 
-### 5.1 reward
+抓取方法：自建 .NET 管道服务端（与官方同参数：byte + inbound + maxInstances=1）监听新管道名，
+**游戏在 30 秒内主动连上**，随即回放积压事件（连接后 17 ms 内 40+ 帧）。每帧 hex 均以 `0A` 结尾：
+
+```
+{"type":"character","id":4103,"state":"combat","name":"黎瑟·浴火","scene":"BG06"}\n
+{"type":"chat","team":0,"world":0,"party":1}\n
+{"type":"character","id":4103,"state":"idle","name":"黎瑟·浴火","scene":"BG06"}\n
+{"type":"dungeon","id":"24103","status":"enter","name":"驱离/更多升华装备"}\n
+{"type":"character","id":2102,"state":"idle","name":"伊薇","scene":"BG06"}\n
+{"type":"dungeon","id":"24104","status":"complete","name":"避险/更多精锻材料"}\n
+{"type":"dungeon","id":"24001","status":"enter","name":"螺旋迷境"}\n
+{"type":"dungeon","id":"24002","status":"complete","name":"螺旋迷境"}\n
+{"type":"character","id":3202,"state":"combat","name":"卡米拉","scene":"BG06"}\n
+```
+
+观察：
+- 新协议帧格式与旧版逐字段一致（`character`/`dungeon`/`chat` schema 未变）。
+- **积压回放依旧**：连接瞬间把挂机历史一次性推完。
+- 新版 dungeon 名带斜杠后缀（`驱离/更多升华装备`），是副本名的本地化格式变化，非协议变化。
+- 本次抓取未出现 `account` / `charlist` / `charpanel` / `craft` / `monster` / 控制类帧——
+  它们的存在性由官方反编译分支与游戏侧发送日志字符串（`SendAccount called: uid=%d` 等）共同证明。`[未实测]`
+
+### 5.2 2026-10-22 抓取（旧管道 `TBH_RewardPipe`，schema 未变的类型仍有效）
 
 ```
 {"type":"reward","id":51007,"name":"坚守","rarity":5,"count":1}
-```
-
-UTF-8 十六进制（65 字节，行尾分隔符未包含）：
-
-```
-7b 22 74 79 70 65 22 3a 22 72 65 77 61 72 64 22 2c 22 69 64 22 3a 35 31 30 30 37
-2c 22 6e 61 6d 65 22 3a 22 e5 9d 9a e5 ae 88 22 2c 22 72 61 72 69 74 79 22 3a 35
-2c 22 63 6f 75 6e 74 22 3a 31 7d
-```
-
-| 字段 | 值 |
-|---|---|
-| `type` | `reward` |
-| `id` | `51007` |
-| `name` | `坚守`（`e5 9d 9a` = 坚，`e5 ae 88` = 守） |
-| `rarity` | `5` |
-| `count` | `1` |
-
-### 5.2 dungeon
-
-```
 {"type":"dungeon","id":"616006","status":"complete","name":"避险"}
-```
-
-```
-7b 22 74 79 70 65 22 3a 22 64 75 6e 67 65 6f 6e 22 2c 22 69 64 22 3a 22 36 31 36
-30 30 36 22 2c 22 73 74 61 74 75 73 22 3a 22 63 6f 6d 70 6c 65 74 65 22 2c 22 6e
-61 6d 65 22 3a 22 e9 81 bf e9 99 a9 22 7d
-```
-
-`id` 是**字符串**（带引号）；同一次会话里也出现过 `{"type":"dungeon","id":"64102","status":"enter","name":"扼守/无尽"}`。
-
-### 5.3 character
-
-```
 {"type":"character","id":4103,"state":"combat","name":"黎瑟·浴火","scene":"BG06"}
-```
-
-```
-7b 22 74 79 70 65 22 3a 22 63 68 61 72 61 63 74 65 72 22 2c 22 69 64 22 3a 34 31
-30 33 2c 22 73 74 61 74 65 22 3a 22 63 6f 6d 62 61 74 22 2c 22 6e 61 6d 65 22 3a
-22 e9 bb 8e e7 91 9f c2 b7 e6 b5 b4 e7 81 ab 22 2c 22 73 63 65 6e 65 22 3a 22 42
-47 30 36 22 7d
-```
-
-`黎瑟·浴火` 中的 `·` 是 U+00B7（`c2 b7`）。同会话另有 `"state":"idle"` 帧。
-
-### 5.4 language
-
-```
 {"type":"language","lang":"zh"}
 ```
 
-```
-7b 22 74 79 70 65 22 3a 22 6c 61 6e 67 75 61 67 65 22 2c 22 6c 61 6e 67 22 3a 22
-7a 68 22 7d
-```
-
-### 5.5 流量模型（同一次抓取，119 帧）
-
-| 观察 | 值 |
-|---|---|
-| 连接时刻 | `08:01:37.091`（服务端建实例后 55 ms） |
-| 第一秒内帧数 | 100（**积压回放**：本次会话开始时把历史事件一次性全推一遍） |
-| 之后 | 事件驱动：`08:19:39` 一帧 `dungeon enter` + 一帧 `character combat`，随后几十分钟里零星 `reward` |
-| 帧类型分布 | reward 57 / dungeon 45 / character 16 / language 1 |
-| 重复率 | 119 帧里只有 32 条不同内容（重复帧必须由接收端去重） |
-| 会话时长 | 08:01:37 → 09:46:23（工具退出），游戏侧全程未主动断开 |
-
-**重要**：历史/积压回放意味着**接收端不能把"收到一帧"当成"刚刚发生"**——必须带 `receivedAt`
-时间戳入库，并对 `dungeon.complete` 这类语义做时间窗去重。
-
-### 5.6 未观测到的消息
-
-- `craft` / `monster` / `chat` / 控制类消息本次抓取中**未出现**（日志里只有 reward/dungeon/character/language），
-  但它们的处理分支、字段名校验与错误日志在 DLL 里全部存在（见 §4），属**协议内**消息。
-- `[未验证]` 游戏实际使用的行尾（`\r\n` vs `\n`）。
+流量模型：连接后第一秒 100 帧积压回放，之后事件驱动；119 帧里只有 32 条不同内容（重复帧必须由接收端去重）。
 
 ## 6. DNA Builder 接收端
 
@@ -280,13 +259,15 @@ Rust 侧用 `tokio::net::windows::named_pipe::ServerOptions` 建实例，逐行�
 
 ### 6.2 与官方工具的互斥
 
-- **不要同时开**。两边都当服务端时，游戏的下一次连接会被随机一边接走；更常见的结果是官方工具启动后
-  游戏仍连着 DNA Builder，官方浮窗永远收不到事件（或反之）。
+- **不要同时开**。两边都当服务端时，游戏 worker 的每一次连接会被其中一边接走，另一边一直空等；
+  更麻烦的是**游戏自己会启动官方 `AFKSupport.exe`**（见 §3.4），所以「用户不主动开官方浮窗」并不等于它不跑。
 - 官方工具那边没有错误提示（`CreateNamedPipe` 同名多实例仍可能成功，随后一直 `Waiting for connection`）。
+- 新版额外变量：官方浮窗在游戏断开管道 3 秒后会**自行退出**（`disconnectCloseSeconds`）——
+  如果它从未连上（管道被我们占着），退出逻辑不触发，因为要求「曾收到过至少一条消息」。
 - 切换方式（都是用户操作，程序不代劳）：
   1. 退出 DNA Builder 的接收功能（设置页开关 → `afk_bridge_stop`，会释放管道实例）；
-  2. 再启动官方 `AFKSupport.exe`；
-  3. 反之若要切回 DNA Builder：先关官方工具（它会 `PipeServer.Stop()` 释放实例），再开 DNA Builder 开关。
+  2. 再启动官方 `AFKSupport.exe`（或在游戏里重进挂机场景让它拉起）；
+  3. 反之若要切回 DNA Builder：先关官方工具，再开 DNA Builder 开关。
 - 开关**默认关闭**，避免用户装了 DNA Builder 就无感抢走官方浮窗的管道。
 
 ### 6.3 实现要点
@@ -296,8 +277,8 @@ Rust 侧用 `tokio::net::windows::named_pipe::ServerOptions` 建实例，逐行�
 | 重连 | 单实例循环：`connect` → 读循环 → 断开后重建实例（同官方 `RunAsync`），重试间隔 1 s |
 | 任务派生 | `afk_bridge_start` 是同步命令，必须用 `tauri::async_runtime::spawn`；在同步上下文里直接 `tokio::spawn` 会因「no reactor running」panic |
 | 互斥检测 | 建实例时带 `FILE_FLAG_FIRST_PIPE_INSTANCE`：官方工具已经占着管道名时 `create` 直接失败，设置页显示错误并每秒重试，而不是两个服务端同时静默监听 |
-| 编码 | 按 UTF-8 严格解码；非法序列用 `from_utf8_lossy` 兜底并计一次 `decode_error` |
-| 分帧 | 自写行切分，接受 `\r\n` / `\n` / `\r`；不依赖单次 `read` 边界 |
+| 编码 | 按 UTF-8 严格解码；非法序列用 `from_utf8_lossy` 兜底并计一次丢弃 |
+| 分帧 | 自写行切分，接受 `\r\n` / `\n` / `\r`（实测游戏发 `\n`）；不依赖单次 `read` 边界 |
 | 背压/半包 | 累积缓冲 + 上限（1 MiB）保护，超限丢半包并重同步 |
 | 解析 | `serde_json` → 归一化 `AfkEvent`（`kind` + 强类型字段 + `raw`），与 §4 的默认值/校验逐条对齐 |
 | 前端 | `app.emit("afk-support://event", payload)`；状态变更 `app.emit("afk-support://status", …)` |
@@ -308,15 +289,16 @@ Rust 侧用 `tokio::net::windows::named_pipe::ServerOptions` 建实例，逐行�
 
 | 项 | 状态 |
 |---|---|
-| 管道名会不会被配置改写 | 会（`app.json.pipeName`）；接收端把它当常量 `TBH_RewardPipe`，不读官方配置文件 |
-| 游戏是否只在特定状态连接 | `[未验证]` 观察到「工具建实例后 55 ms 游戏即连上」，说明游戏侧在重试；但 09:46 工具退出后，
-  新服务端（10:06 建立）在 20+ 分钟内未被连接 → 重连未必是持续重试，可能只在进入挂机场景时发起 |
-| 行尾 | `[未验证]`，接收端三种都接受 |
+| 管道名会不会被配置改写 | 会（`app.json.pipeName`）；接收端把它当常量 `AFKSupport_RewardPipe`，不读官方配置文件。游戏侧写死在二进制里 |
+| 游戏何时发起连接 | `[部分验证]` worker 在消息驱动下重试：服务端建实例后 30 s 内连上（2026-12-01 实测）；空闲时 `worker will idle until next message`，进入挂机场景产生消息即触发 |
+| 行尾 | `[已验证]` `\n`（LF），接收端三种都接受 |
 | 单行编码 | UTF-8 无 BOM（官方 `StreamReader` 参数确定；实测中文三字节一致） |
-| 是否有多客户端并发 | 否，官方只接受 1 个；游戏侧只有一个客户端 |
+| 是否有多客户端并发 | 否，官方只接受 1 个；游戏侧只有一个 worker |
 | 协议版本号 | 不存在 |
 | 消息签名/加密 | 不存在 |
-| 会话期间工具崩溃 | 游戏侧把积压事件留到下次连接再补发（由 100 帧 burst 推断） |
+| `bEnableTaskbarRewardWidget` 能否关闭游戏侧自动拉起 | `[未验证]` 若可配置（cvar/ini），是避免与官方浮窗互斥的正解 |
+| `account`/`charlist`/`charpanel` 实际帧 | `[未实测]` schema 按官方解析逻辑对齐，等真机抓到后补样本 |
+| 会话期间工具崩溃 | 游戏侧把积压事件留到下次连接再补发（积压回放 burst 证明） |
 
 ## 8. 验证记录
 
@@ -324,33 +306,22 @@ Rust 侧用 `tokio::net::windows::named_pipe::ServerOptions` 建实例，逐行�
 
 | 项 | 手段 | 结果 |
 |---|---|---|
-| 服务端可建同名管道 | `CreateNamedPipeW(\\.\pipe\TBH_RewardPipe, DUPLEX, BYTE, 不限实例)` | 成功；`\\.\pipe\` 枚举里出现 `TBH_RewardPipe`，`GetNamedPipeInfo` 返回 `flags=0x1`（服务端实例）、`maxInstances=255`、缓冲各 64 KiB |
-| 真实帧解码 | 用 §5 的 4 类真实帧跑 `parse_event` | 6 个协议单测全绿（`cargo test` 在独立 crate 里跑通，见下） |
-| 分帧健壮性 | 把真实帧按 3 字节切片喂 `LineSplitter`（含 `\r\n` 被切断） | 还原出 3 条完整帧，逐条解析成功 |
-| 管道端到端 | 真实命名管道（与生产同参数：byte + inbound + maxInstances=1）+ 仅写客户端，写入 2 帧 | 服务端逐条收到并解码成 `reward` / `dungeon` 事件 |
+| 游戏持续重试连接 | 自建服务端监听 `AFKSupport_RewardPipe`（游戏运行中，挂机进行中） | 建实例 30 s 内游戏连上并回放积压（2026-12-01 23:43） |
+| 行尾 | 上述抓取逐帧 hex | 全部 `0A`（LF） |
+| 新协议 schema 兼容 | 抓取的 character/dungeon/chat 帧逐字段比对旧 schema | 完全一致 |
+| 服务端可建同名管道 | `CreateNamedPipeW` 自建实例 | 成功 |
+| 真实帧解码 | 用真实帧跑 `parse_event` | 协议单测全绿（`REAL_CHAT` / `REAL_DUNGEON_NEW` 等） |
+| 分帧健壮性 | 把真实帧按 3 字节切片喂 `LineSplitter`（含 `\r\n` 被切断） | 还原完整帧，逐条解析成功 |
+| 管道端到端 | 真实命名管道（与生产同参数）+ 仅写客户端，写入多帧 | 服务端逐条收到并解码 |
 
-> 端到端测试用独立管道名 `\\.\pipe\TBH_RewardPipe-DnaBuilderTest`，不占生产管道。
+> 端到端测试用独立管道名 `\\.\pipe\AFKSupport_RewardPipe-DnaBuilderTest`，不占生产管道。
 > 应用 crate 的 `cargo test` 在本机因原生依赖（opencv/DirectML 链）加载报
 > `0xC0000139 STATUS_ENTRYPOINT_NOT_FOUND`（`--list` 阶段即失败，与本改动无关，仓库 CI 也不跑它），
 > 因此上述测试是把 `afk_protocol.rs` 用 `#[path]` 引到独立 crate 后执行的。
 
-### 8.2 未实测（需要用户配合）
+### 8.2 未实测
 
-**没有抓到游戏端到接收端的实时事件。** 原因与证据：
-
-1. 官方工具 09:46:23 退出后释放了管道；10:06 我们建立兼容服务端（`\\.\pipe\TBH_RewardPipe` 已出现在
-   `\\.\pipe\` 枚举里），此后**持续监听 60+ 分钟零连接**。
-2. 反向证据：08:01:36 官方工具建实例，08:01:37.091（55 ms 后）游戏就连上了 —— 说明游戏侧确实有
-   连接逻辑，但**不是持续轮询**，更像是「游戏内挂机场景/Widget 打开时发起一次，失败后不再重试」。
-
-需要用户配合的最小动作（按代价从低到高）：
-
-1. 保持 DNA Builder 的「小小狩月人同步」开关为开（服务端已在等连接），在游戏里**退出再进入一次挂机/
-   AFK 委托场景**，或触发一次委托完成；
-2. 若仍无连接：**重启游戏**（服务端不用动，重启后游戏会重新走连接逻辑）；
-3. 观察设置页卡片的「已接收 / 最近事件」是否出现数据，以及 `tbh_widget.log` 是否同时增长
-   （两者此消彼长——同时开就是抢管道）。
-
-拿到实时连接后要补验的就两项：真实行尾（`\r\n` vs `\n`）与「进入场景是否立刻发起连接」。
-接收端对前者三种都兼容，因此不影响可用性。
-
+1. `account` / `charlist` / `charpanel` / `craft` / `monster` / 控制类的真实帧——
+   存在性有反编译与游戏字符串双重证据，字段 schema 按官方解析端对齐。
+2. `bEnableTaskbarRewardWidget` 的配置入口与效果。
+3. 游戏主动断开管道的时机（挂机结束？退出游戏？）——官方浮窗的 3 s 自动关闭逻辑暗示存在主动断开。

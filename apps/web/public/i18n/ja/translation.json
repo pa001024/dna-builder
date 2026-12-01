@@ -478,8 +478,10 @@
         "week_5": "金"
     },
     "afk-support": {
+        "account": "アカウント UID {{uid}}",
         "app_only": "デスクトップ版のみ",
         "character": "キャラ {{name}} 状態 {{state}}",
+        "charlist": "キャラクターリスト更新（{{count}} 件）",
         "chat": "未読 チーム {{team}} / 協会 {{world}} / 個人 {{party}}",
         "clear": "リストを消去",
         "control": "UI コマンド {{action}}",

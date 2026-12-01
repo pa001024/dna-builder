@@ -478,8 +478,10 @@
         "week_5": "五"
     },
     "afk-support": {
+        "account": "帳號 UID {{uid}}",
         "app_only": "僅桌面端可用",
         "character": "角色 {{name}} 狀態 {{state}}",
+        "charlist": "角色清單更新（{{count}} 個）",
         "chat": "聊天未讀 隊伍 {{team}} / 協會 {{world}} / 私聊 {{party}}",
         "clear": "清空列表",
         "control": "介面指令 {{action}}",

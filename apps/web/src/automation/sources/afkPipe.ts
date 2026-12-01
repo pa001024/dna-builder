@@ -28,6 +28,10 @@ export function afkToAutomationEvent(event: AfkEvent): AutomationEvent | null {
             return { ...head, kind: "chat", data: { team: event.team, world: event.world, party: event.party } }
         case "language":
             return { ...head, kind: "language", data: { lang: event.lang } }
+        case "account":
+            return { ...head, kind: "account", data: { uid: event.uid } }
+        case "charlist":
+            return { ...head, kind: "charlist", data: { ids: event.ids } }
         case "control":
             return { ...head, kind: "control", data: { action: event.action } }
         default:

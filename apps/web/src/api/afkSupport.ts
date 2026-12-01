@@ -5,8 +5,8 @@ import { listen } from "@tauri-apps/api/event"
 export const AFK_EVENT_NAME = "afk-support://event"
 /** 连接状态通道名，与 Rust 侧常量保持一致。 */
 export const AFK_STATUS_NAME = "afk-support://status"
-/** 官方工具与游戏之间的管道名（仅用于展示与排查）。 */
-export const AFK_PIPE_NAME = "\\\\.\\pipe\\TBH_RewardPipe"
+/** 官方工具与游戏之间的管道名（仅用于展示与排查）。2026-12-01 更新前是 `TBH_RewardPipe`。 */
+export const AFK_PIPE_NAME = "\\\\.\\pipe\\AFKSupport_RewardPipe"
 
 /**
  * 奖励管道接收端运行状态（对应 Rust 侧 `AfkBridgeStatus`）。
@@ -31,7 +31,17 @@ export interface AfkBridgeStatus {
 /**
  * 协议事件类型（对应 Rust 侧 `AfkEventKind` 的 `kind`）。
  */
-export type AfkEventKind = "reward" | "craft" | "dungeon" | "character" | "monster" | "chat" | "language" | "control"
+export type AfkEventKind =
+    | "reward"
+    | "craft"
+    | "dungeon"
+    | "character"
+    | "monster"
+    | "chat"
+    | "language"
+    | "account"
+    | "charlist"
+    | "control"
 
 /** 事件公共字段：所有事件都带接收时刻与原始行。 */
 interface AfkEventBase {
@@ -96,6 +106,18 @@ export interface AfkLanguageEvent extends AfkEventBase {
     lang: string
 }
 
+/** 当前登录账号 UID（2026-12-01 协议新增）。 */
+export interface AfkAccountEvent extends AfkEventBase {
+    kind: "account"
+    uid: number
+}
+
+/** 账号已拥有角色 ID 列表（2026-12-01 协议新增）。 */
+export interface AfkCharlistEvent extends AfkEventBase {
+    kind: "charlist"
+    ids: number[]
+}
+
 /** 官方工具 UI 指令（游戏 → 工具），DNA Builder 只记录不执行。 */
 export interface AfkControlEvent extends AfkEventBase {
     kind: "control"
@@ -115,6 +137,8 @@ export type AfkEvent =
     | AfkMonsterEvent
     | AfkChatEvent
     | AfkLanguageEvent
+    | AfkAccountEvent
+    | AfkCharlistEvent
     | AfkControlEvent
 
 /**

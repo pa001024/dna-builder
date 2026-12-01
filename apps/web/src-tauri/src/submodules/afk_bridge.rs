@@ -1,8 +1,9 @@
 //! 小小狩月人（官方工具 `AFKSupport.exe`）奖励管道接收端：传输与运行状态。
 //!
 //! 协议见 `specs/afk-support-protocol.md`：官方工具与游戏之间用命名管道
-//! `\\.\pipe\TBH_RewardPipe` 通讯，**游戏是客户端、工具是服务端**，单向 UTF-8、
-//! 一行一个 JSON、无握手无 ACK。因此本模块实现的是「服务端」：建实例、等连接、
+//! `\\.\pipe\AFKSupport_RewardPipe` 通讯（2026-12-01 客户端更新前为 `TBH_RewardPipe`），
+//! **游戏是客户端、工具是服务端**，单向 UTF-8、一行一个 JSON、无握手无 ACK。
+//! 因此本模块实现的是「服务端」：建实例、等连接、
 //! 把字节流交给 [`super::afk_protocol`] 切帧解码，再通过 Tauri 事件推给前端。
 //!
 //! 与官方工具的互斥关系：管道名同一时刻只应有一个服务端在用，本模块默认不启动，
@@ -26,7 +27,8 @@ use tokio::io::AsyncReadExt;
 use tokio::net::windows::named_pipe::{PipeMode, ServerOptions};
 
 /// 管道路径。名字来自官方 `Res/config/app.json` 的 `pipeName`，游戏侧写死。
-pub const AFK_PIPE_NAME: &str = r"\\.\pipe\TBH_RewardPipe";
+/// 2026-12-01 更新前是 `\\.\pipe\TBH_RewardPipe`。
+pub const AFK_PIPE_NAME: &str = r"\\.\pipe\AFKSupport_RewardPipe";
 /// 单条事件的前端事件名。
 pub const AFK_EVENT_NAME: &str = "afk-support://event";
 /// 连接状态变化的前端事件名。
@@ -303,13 +305,13 @@ mod tests {
 
     /// 端到端：真实命名管道 + 真实帧字节 → 逐行切分 → 解析成事件。
     ///
-    /// 用独立管道名，避免与正在运行的接收端/官方工具抢 `TBH_RewardPipe`。
+    /// 用独立管道名，避免与正在运行的接收端/官方工具抢 `AFKSupport_RewardPipe`。
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn pipe_roundtrip_delivers_real_frames() {
         use tokio::io::AsyncWriteExt;
         use tokio::net::windows::named_pipe::ClientOptions;
 
-        const TEST_PIPE: &str = r"\\.\pipe\TBH_RewardPipe-DnaBuilderTest";
+        const TEST_PIPE: &str = r"\\.\pipe\AFKSupport_RewardPipe-DnaBuilderTest";
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         tokio::spawn(async move {
             serve_loop(

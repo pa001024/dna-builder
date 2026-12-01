@@ -479,8 +479,10 @@
         "week_5": "ven."
     },
     "afk-support": {
+        "account": "UID du compte {{uid}}",
         "app_only": "Application de bureau uniquement",
         "character": "Personnage {{name}} : {{state}}",
+        "charlist": "Liste de personnages mise à jour ({{count}})",
         "chat": "Non lus — équipe {{team}} / guilde {{world}} / MP {{party}}",
         "clear": "Vider la liste",
         "control": "Commande UI {{action}}",

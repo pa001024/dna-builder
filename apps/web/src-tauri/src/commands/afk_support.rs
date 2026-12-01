@@ -13,7 +13,7 @@ pub fn afk_bridge_start(app: AppHandle) -> Result<AfkBridgeStatus, String> {
     Ok(start_afk_bridge(app))
 }
 
-/// 停止接收端并释放 `\\.\pipe\TBH_RewardPipe` 实例，让官方小小狩月人可以接管。
+/// 停止接收端并释放 `\\.\pipe\AFKSupport_RewardPipe` 实例，让官方小小狩月人可以接管。
 #[tauri::command]
 pub async fn afk_bridge_stop(app: AppHandle) -> Result<AfkBridgeStatus, String> {
     Ok(stop_afk_bridge(&app).await)

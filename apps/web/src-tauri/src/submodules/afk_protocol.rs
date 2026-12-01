@@ -67,9 +67,13 @@ pub enum AfkEventKind {
     Chat { team: i64, world: i64, party: i64 },
     /// 游戏语言
     Language { lang: String },
+    /// 当前登录账号 UID（2026-12-01 协议新增）
+    Account { uid: i64 },
+    /// 账号已拥有角色 ID 列表（2026-12-01 协议新增；官方用于浮窗角色选择校验）
+    Charlist { ids: Vec<i64> },
     /// 官方工具 UI 指令（游戏 → 工具）。DNA Builder 只记录不执行。
     Control {
-        /// `shutdown` / `hittest` / `history` / `craftpanel` / `scroll` /
+        /// `shutdown` / `hittest` / `history` / `craftpanel` / `charpanel` / `scroll` /
         /// `settings` / `tab` / `zoom`
         action: String,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -138,9 +142,10 @@ fn opt_str_field(root: &Value, key: &str) -> Option<String> {
 
 /// 解析一条协议帧（已剥掉行尾分隔符）。
 ///
-/// 分支顺序与官方 `MainWindow.HandlePipeMessage` 完全一致：
-/// `type` 缺省为 `reward` → 精确匹配控制类 → 大小写不敏感匹配 `craft`/`dungeon`/`chat`
-/// → 兜底当 `reward`（无 `name` 则丢弃）。
+/// 分支顺序与官方 `MainWindow.HandlePipeMessage` 完全一致（2026-12-01 版新增
+/// `charpanel`/`charlist`/`account` 三个精确匹配分支）：
+/// `type` 缺省为 `reward` → 精确匹配控制类与角色/账号类 → 大小写不敏感匹配
+/// `craft`/`dungeon`/`chat` → 兜底当 `reward`（无 `name` 则丢弃）。
 ///
 /// @param raw 一行 JSON 文本
 /// @returns 归一化事件，或该帧被丢弃的原因
@@ -192,6 +197,33 @@ pub fn parse_event(raw: &str) -> Result<AfkEventKind, AfkParseError> {
                 value: None,
                 x: None,
                 y: None,
+            });
+        }
+        "charpanel" => {
+            return Ok(AfkEventKind::Control {
+                action: "charpanel".into(),
+                index: None,
+                value: None,
+                x: None,
+                y: None,
+            });
+        }
+        "charlist" => {
+            // 官方逐元素校验：非对象/非数字 id 的元素静默忽略，整条消息不丢弃
+            let mut ids = Vec::new();
+            if let Some(arr) = root.get("characters").and_then(Value::as_array) {
+                for item in arr {
+                    if let Some(id) = item.get("id").and_then(Value::as_i64) {
+                        ids.push(id);
+                    }
+                }
+            }
+            return Ok(AfkEventKind::Charlist { ids });
+        }
+        "account" => {
+            // 官方语义对齐 TryGetInt32：字段缺失或非数字都是 0（widget 侧 uid<=0 忽略）
+            return Ok(AfkEventKind::Account {
+                uid: int_field(&root, "uid", 0),
             });
         }
         "settings" => {
@@ -398,6 +430,12 @@ pub const REAL_DUNGEON: &str =
 #[cfg(test)]
 pub const REAL_CHARACTER: &str =
     r#"{"type":"character","id":4103,"state":"combat","name":"黎瑟·浴火","scene":"BG06"}"#;
+/// 真实帧样本：2026-12-01 23:43 在 `AFKSupport_RewardPipe` 上抓到的原文（行尾确认是 `\n`）。
+#[cfg(test)]
+pub const REAL_CHAT: &str = r#"{"type":"chat","team":0,"world":0,"party":1}"#;
+#[cfg(test)]
+pub const REAL_DUNGEON_NEW: &str =
+    r#"{"type":"dungeon","id":"24103","status":"enter","name":"驱离/更多升华装备"}"#;
 
 #[cfg(test)]
 mod tests {
@@ -436,6 +474,61 @@ mod tests {
         assert_eq!(
             parse_event(r#"{"type":"language","lang":"zh"}"#).unwrap(),
             AfkEventKind::Language { lang: "zh".into() }
+        );
+        assert_eq!(
+            parse_event(REAL_CHAT).unwrap(),
+            AfkEventKind::Chat {
+                team: 0,
+                world: 0,
+                party: 1
+            }
+        );
+        assert_eq!(
+            parse_event(REAL_DUNGEON_NEW).unwrap(),
+            AfkEventKind::Dungeon {
+                id: "24103".into(),
+                status: "enter".into(),
+                name: "驱离/更多升华装备".into()
+            }
+        );
+    }
+
+    /// 2026-12-01 协议新增：account / charlist / charpanel 分支。
+    #[test]
+    fn parses_new_2026_types() {
+        assert_eq!(
+            parse_event(r#"{"type":"account","uid":12345678}"#).unwrap(),
+            AfkEventKind::Account { uid: 12345678 }
+        );
+        // 官方语义：uid 缺失/非数字 = 0，整条不丢弃
+        assert_eq!(
+            parse_event(r#"{"type":"account"}"#).unwrap(),
+            AfkEventKind::Account { uid: 0 }
+        );
+        assert_eq!(
+            parse_event(r#"{"type":"charlist","characters":[{"id":4103},{"id":2102}]}"#).unwrap(),
+            AfkEventKind::Charlist {
+                ids: vec![4103, 2102]
+            }
+        );
+        // 非数字 id 的元素被静默忽略；数组缺失时 ids 为空，整条不丢弃
+        assert_eq!(
+            parse_event(r#"{"type":"charlist","characters":[{"id":4103},{"id":"x"},{}]}"#).unwrap(),
+            AfkEventKind::Charlist { ids: vec![4103] }
+        );
+        assert_eq!(
+            parse_event(r#"{"type":"charlist"}"#).unwrap(),
+            AfkEventKind::Charlist { ids: vec![] }
+        );
+        assert_eq!(
+            parse_event(r#"{"type":"charpanel"}"#).unwrap(),
+            AfkEventKind::Control {
+                action: "charpanel".into(),
+                index: None,
+                value: None,
+                x: None,
+                y: None
+            }
         );
     }
 
