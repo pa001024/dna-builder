@@ -635,7 +635,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "·获取升华装备强度上限 <Highlight>15</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 130,
         unlockCondition: 29002,
-        unlockText: "通关任意螺旋迷镜30层",
+        unlockText: "通关任意螺旋迷境30层",
     },
     {
         id: 4,
@@ -645,7 +645,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "·获取升华装备强度上限 <Highlight>25</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 145,
         unlockCondition: 29003,
-        unlockText: "通关任意螺旋迷镜45层",
+        unlockText: "通关任意螺旋迷境45层",
     },
     {
         id: 5,
@@ -655,7 +655,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "·获取升华装备强度上限 <Highlight>35</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 165,
         unlockCondition: 29004,
-        unlockText: "通关任意螺旋迷镜60层",
+        unlockText: "通关任意螺旋迷境60层",
     },
     {
         id: 6,
@@ -665,7 +665,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "·获取升华装备强度上限 <Highlight>45</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 180,
         unlockCondition: 29005,
-        unlockText: "通关任意螺旋迷镜80层",
+        unlockText: "通关任意螺旋迷境80层",
     },
     {
         id: 7,
@@ -675,7 +675,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "·获取升华装备强度上限 <Highlight>50</>\n·升华经验获取量 <Highlight>+40%</>\n·迷境古币获取量 <Highlight>+30%</>\n·升华材料、精锻材料及流光之楔获取量 <Highlight>+20%</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 200,
         unlockCondition: 29006,
-        unlockText: "通关任意螺旋迷镜100层",
+        unlockText: "通关任意螺旋迷境100层",
         dropBonus: [
             {
                 id: 2,
@@ -699,7 +699,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "富有挑战的难度，推荐对升华装备进行<Qua0>「精锻」</>\n推荐开始升级升华天赋中的<Qua0>高级节点</>\n·获取升华装备强度上限 <Highlight>50</>\n·升华经验获取量 <Highlight>+80%</>\n·迷境古币获取量 <Highlight>+60%</>\n·升华材料、精锻材料及流光之楔获取量 <Highlight>+40%</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 208,
         unlockCondition: 29007,
-        unlockText: "通关任意螺旋迷镜104层",
+        unlockText: "通关任意螺旋迷境104层",
         dropBonus: [
             {
                 id: 2,
@@ -723,7 +723,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "富有挑战的难度，推荐对升华装备进行<Qua0>「精锻」</>\n推荐开始升级升华天赋中的<Qua0>高级节点</>\n·获取升华装备强度上限 <Highlight>50</>\n·升华经验获取量 <Highlight>+120%</>\n·迷境古币获取量 <Highlight>+90%</>\n·升华材料、精锻材料及流光之楔获取量 <Highlight>+60%</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 216,
         unlockCondition: 29008,
-        unlockText: "通关任意螺旋迷镜108层",
+        unlockText: "通关任意螺旋迷境108层",
         dropBonus: [
             {
                 id: 2,
@@ -747,7 +747,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "富有挑战的难度，推荐对升华装备进行<Qua0>「精锻」</>\n推荐开始升级升华天赋中的<Qua0>高级节点</>\n·获取升华装备强度上限 <Highlight>50</>\n·升华经验获取量 <Highlight>+160%</>\n·迷境古币获取量 <Highlight>+120%</>\n·升华材料、精锻材料及流光之楔获取量 <Highlight>+80%</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 224,
         unlockCondition: 29009,
-        unlockText: "通关任意螺旋迷镜112层",
+        unlockText: "通关任意螺旋迷境112层",
         dropBonus: [
             {
                 id: 2,
@@ -771,7 +771,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "富有挑战的难度，推荐对升华装备进行<Qua0>「精锻」</>\n推荐开始升级升华天赋中的<Qua0>高级节点</>\n·获取升华装备强度上限 <Highlight>50</>\n·升华经验获取量 <Highlight>+200%</>\n·迷境古币获取量 <Highlight>+150%</>\n·升华材料、精锻材料及流光之楔获取量 <Highlight>+100%</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 232,
         unlockCondition: 29010,
-        unlockText: "通关任意螺旋迷镜116层",
+        unlockText: "通关任意螺旋迷境116层",
         dropBonus: [
             {
                 id: 2,
@@ -795,7 +795,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "极其富有挑战的难度，推荐对升华装备进行<Qua0>「淬炼」「精锻」</>和<Qua0>「镶嵌」</>\n推荐进一步升级升华天赋中的<Qua0>高级节点</>\n·获取升华装备强度上限 <Highlight>50</>\n·升华经验获取量 <Highlight>+240%</>\n·迷境古币获取量 <Highlight>+180%</>\n·升华材料、精锻材料及流光之楔获取量 <Highlight>+120%</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 240,
         unlockCondition: 29011,
-        unlockText: "通关任意螺旋迷镜120层",
+        unlockText: "通关任意螺旋迷境120层",
         dropBonus: [
             {
                 id: 2,
@@ -819,7 +819,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "极其富有挑战的难度，推荐对升华装备进行<Qua0>「淬炼」「精锻」</>和<Qua0>「镶嵌」</>\n推荐进一步升级升华天赋中的<Qua0>高级节点</>\n·获取升华装备强度上限 <Highlight>50</>\n·升华经验获取量 <Highlight>+280%</>\n·迷境古币获取量 <Highlight>+210%</>\n·升华材料、精锻材料及流光之楔获取量 <Highlight>+140%</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 256,
         unlockCondition: 29012,
-        unlockText: "通关任意螺旋迷镜124层",
+        unlockText: "通关任意螺旋迷境124层",
         dropBonus: [
             {
                 id: 2,
@@ -843,7 +843,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "极其富有挑战的难度，推荐对升华装备进行<Qua0>「淬炼」「精锻」</>和<Qua0>「镶嵌」</>\n推荐进一步升级升华天赋中的<Qua0>高级节点</>\n·获取升华装备强度上限 <Highlight>50</>\n·升华经验获取量 <Highlight>+320%</>\n·迷境古币获取量 <Highlight>+240%</>\n·升华材料、精锻材料及流光之楔获取量 <Highlight>+160%</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 272,
         unlockCondition: 29013,
-        unlockText: "通关任意螺旋迷镜128层",
+        unlockText: "通关任意螺旋迷境128层",
         dropBonus: [
             {
                 id: 2,
@@ -867,7 +867,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "几乎无法挑战的难度，推荐对升华装备进行<Qua0>「淬炼」「精锻」</>和<Qua0>「镶嵌」</>\n推荐进一步升级升华天赋中的<Qua0>高级节点</>\n推荐拥有数件<Qua0>升华词缀装备</>后尝试\n·获取升华装备强度上限 <Highlight>50</>\n·升华经验获取量 <Highlight>+360%</>\n·迷境古币获取量 <Highlight>+270%</>\n·升华材料、精锻材料及流光之楔获取量 <Highlight>+180%</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 288,
         unlockCondition: 29014,
-        unlockText: "通关任意螺旋迷镜132层",
+        unlockText: "通关任意螺旋迷境132层",
         dropBonus: [
             {
                 id: 2,
@@ -891,7 +891,7 @@ const rawTiers: DnaSeasonTier[] = [
         tips: "完全无法挑战的难度，推荐对升华装备进行<Qua0>「淬炼」、最终「精锻」</>和<Qua0>「镶嵌」</>\n推荐完整升级升华天赋中的<Qua0>高级节点</>\n推荐拥有数件<Qua0>升华词缀装备</>后尝试\n·获取升华装备强度上限 <Highlight>50</>\n·升华经验获取量 <Highlight>+400%</>\n·迷境古币获取量 <Highlight>+300%</>\n·升华材料、精锻材料及流光之楔获取量 <Highlight>+200%</>\n·<Qua2>高品质装备</>掉落几率提升",
         monsterLevel: 304,
         unlockCondition: 29015,
-        unlockText: "通关任意螺旋迷镜136层",
+        unlockText: "通关任意螺旋迷境136层",
         dropBonus: [
             {
                 id: 2,

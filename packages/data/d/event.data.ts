@@ -1650,7 +1650,7 @@ export const eventData: EventItem[] = [
         name: "沉浸式戏剧·联袂演绎",
         desc: "我们将决定剧中故事的走向，沉浸于我们的剧目，共同迎接故事的完美终局。",
         startTime: 1793930400,
-        endTime: 1796288400,
+        endTime: 1796029200,
         asyncCombat: {
             dungeons: [40601, 40602, 40603, 40604],
         },
