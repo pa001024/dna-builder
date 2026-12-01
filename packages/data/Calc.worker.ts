@@ -60,13 +60,15 @@ export type IncomeEquippedModItem = {
     index: number
 }
 
-/** 已装备 BUFF（含魔灵与魔灵潜质：按移除该 BUFF 后重算的方式求边际收益） */
+/** 已装备 BUFF（含魔灵与魔灵潜质 / 装备派生：按移除该 BUFF 后重算的方式求边际收益） */
 export type IncomeEquippedBuffItem = {
     key: string
     data: Buff
     level: number
     /** 覆盖率（0-1，默认1表示100%） */
     coverage?: number
+    /** 结构化来源身份：提供时按「名称 + 来源」精确移除（派生 BUFF 同名多来源互不牵连）；缺省按名移除 */
+    source?: Buff["source"]
 }
 
 export type TargetValueItem = {
@@ -659,7 +661,7 @@ function calcIncomesTs(request: CalcIncomeRequest): Record<string, number> {
         if (buff.coverage !== undefined) {
             leveled.coverage = buff.coverage
         }
-        incomes[buff.key] = build.calcEquippedBuffIncome(leveled, baseValue)
+        incomes[buff.key] = build.calcEquippedBuffIncome(leveled, baseValue, buff.source)
     })
     return incomes
 }
@@ -762,7 +764,7 @@ async function handleIncomeWasm(request: CalcIncomeRequest & { charId: number; s
             items.push({ key: mod.key, kind: "mod_remove", slot: mod.type, index: mod.index })
         })
         request.equippedBuffs?.forEach(buff => {
-            items.push({ key: buff.key, kind: "buff_remove", name: buff.data.名称 })
+            items.push({ key: buff.key, kind: "buff_remove", name: buff.data.名称, ...(buff.source ? { source: buff.source } : {}) })
         })
         const call = await runWasmIncome({
             charId: request.charId,

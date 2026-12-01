@@ -531,6 +531,7 @@ fn transcend_income_and_panels_parity() {
         &request.settings,
         buff_name,
         None,
+        None,
         Some(base),
     );
     assert_close(

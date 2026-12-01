@@ -2,7 +2,7 @@ import type { ModTypeKey } from "./CharBuild"
 import { type CharSettings, getModVariantAura, getModVariantSlots } from "./charSettings"
 import { modEffectMap, petMap, weaponEffectMap } from "./d"
 import { petEntrys } from "./d/pet.data"
-import type { Mod, Weapon } from "./data-types"
+import type { Buff, Mod, Weapon } from "./data-types"
 import { buffData, charData, modData, monsterData, weaponData } from "./index"
 import { type CharBuildInvSnapshot, getBuffLvFromSnapshot, getWBuffLvFromSnapshot } from "./leveled/LeveledHelpers"
 import { buildTraceEffectTable } from "./traceEffects"
@@ -332,7 +332,7 @@ export async function runWasmPanels(input: WasmPanelsInput): Promise<WasmCallRes
 
 export type WasmIncomeItem =
     | { key: string; kind: "buff_add"; name: string; level: number; coverage?: number }
-    | { key: string; kind: "buff_remove"; name: string }
+    | { key: string; kind: "buff_remove"; name: string; source?: Buff["source"] }
     | { key: string; kind: "effect_set"; owner: string; id: number; level: number }
     | { key: string; kind: "mod_add"; id: number; level: number; buffLevel?: number }
     | { key: string; kind: "mod_replace"; slot: string; index: number; id: number; level: number; buffLevel?: number }

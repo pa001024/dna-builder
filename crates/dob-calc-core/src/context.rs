@@ -173,10 +173,11 @@ pub struct BuildContext<'a> {
     pub buff_active: Vec<bool>,
     /// 动态槽位：`buffs` 的下标（装配序），取代整表深拷贝。
     pub dynamic_buffs: Vec<usize>,
-    /// 装配期按名剔除的 BUFF（收益计算的移除口径；对应上游 clone 后按名过滤合并 BUFF 表）。
-    /// 只覆盖 settings.buffs 装配不到的两处来源：潜质（settings.traits）与魔灵（settings.pet_id）；
-    /// 常规 BUFF 仍走调用方的 settings 克隆剔除（时间轴重加语义与上游一致）。其余路径恒为空。
-    pub excluded_buffs: Vec<String>,
+    /// 装配期剔除的 BUFF（收益计算的移除口径；对应上游 clone 后过滤合并 BUFF 表）。
+    /// 只覆盖 settings.buffs 装配不到的来源：潜质（settings.traits）、魔灵（settings.pet_id）、
+    /// 装备派生 / 溯源 / 升华合成 BUFF；常规 BUFF 仍走调用方的 settings 克隆剔除。
+    /// 带结构化来源的条目按「名称 + 来源身份」精确匹配，其余按名整体剔除。其余路径恒为空。
+    pub excluded_buffs: Vec<crate::buff_exclusion::BuffExclusion>,
     pub enemy: LeveledMonster,
     /// 全部 MOD（四槽 + 中枢），顺序与上游 `mods` 一致。
     pub mods: Vec<usize>,
@@ -340,13 +341,13 @@ impl<'a> BuildContext<'a> {
 
     /// 带 BUFF 排除集的装配：收益计算的移除口径用（对应上游 clone 后按名过滤合并 BUFF 表）。
     ///
-    /// 排除集只作用于 settings.buffs 装配不到的潜质 / 魔灵两处来源
+    /// 排除集只作用于 settings.buffs 装配不到的来源（潜质 / 魔灵 / 派生 / 合成 BUFF）
     /// （常规 BUFF 由调用方在 settings 克隆上剔除）；其余调用方走 `new`（空集逐位一致）。
     pub fn new_excluding(
         tables: &'a BuildTables,
         char_id: i64,
         settings: &CharSettings,
-        excluded: &[String],
+        excluded: &[crate::buff_exclusion::BuffExclusion],
     ) -> Option<Self> {
         Self::assemble(tables, char_id, settings, excluded, None, None, None)
     }
@@ -356,7 +357,7 @@ impl<'a> BuildContext<'a> {
         tables: &'a BuildTables,
         char_id: i64,
         settings: &CharSettings,
-        excluded: &[String],
+        excluded: &[crate::buff_exclusion::BuffExclusion],
         carried: Option<Vec<crate::models::LeveledBuff>>,
         trace: Option<crate::trace_effects::TraceCollect>,
         buff_levels: Option<Vec<f64>>,
@@ -1091,9 +1092,13 @@ impl<'a> BuildContext<'a> {
         skill_weapon.damage_type = source.damage_type.clone();
     }
 
-    /// 该 BUFF 名是否在装配排除集中（收益移除口径用；对应上游按名过滤）。
-    fn is_buff_excluded(&self, name: &str) -> bool {
-        self.excluded_buffs.iter().any(|excluded| excluded == name)
+    /// 该 BUFF 实例是否在装配排除集中（收益移除口径用）。
+    /// 排除条目不带来源时按名匹配（潜质 / 魔灵 / 旧的按名口径）；
+    /// 带来源时还要求实例原始记录的 `source` 逐字段同值（派生 BUFF 同名多来源互不牵连）。
+    fn is_buff_excluded(&self, name: &str, raw: &crate::record::Record) -> bool {
+        self.excluded_buffs
+            .iter()
+            .any(|excluded| excluded.matches(name, raw))
     }
 
     /// 当前构筑位对应的升华效果集；`peer_settings` 会把 `transcend_side` 切到协战侧。
@@ -1214,14 +1219,14 @@ impl<'a> BuildContext<'a> {
                 continue;
             };
             let buff_name = format!("魔灵潜质:{}", trait_record.str_ref("name").unwrap_or(""));
-            // 收益移除口径：潜质 BUFF 排除（上游 `魔灵潜质:激进` 这类移除此前恒为 0）。
-            if self.is_buff_excluded(&buff_name) {
-                continue;
-            }
             let trait_level = *level;
             let Some(raw) = self.tables.buffs.get(&buff_name).cloned() else {
                 continue;
             };
+            // 收益移除口径：潜质 BUFF 排除（上游 `魔灵潜质:激进` 这类移除此前恒为 0）。
+            if self.is_buff_excluded(&buff_name, &raw) {
+                continue;
+            }
             buffs.push(self.tables.templates.buff_cached(
                 &buff_name,
                 Some(trait_level),
@@ -1236,8 +1241,12 @@ impl<'a> BuildContext<'a> {
         if let Some(pet) = self.tables.pets.get(&self.settings.pet_id) {
             let pet_name = pet.text("名称");
             // 收益移除口径：魔灵被动排除（上游按名过滤只摘该 BUFF，主动保留）。
-            if !self.is_buff_excluded(&pet_name) {
-                if let Some(raw) = self.tables.buffs.get(&pet_name).cloned() {
+            let passive_raw = self.tables.buffs.get(&pet_name).cloned();
+            if !passive_raw
+                .as_ref()
+                .is_some_and(|raw| self.is_buff_excluded(&pet_name, raw))
+            {
+                if let Some(raw) = passive_raw {
                     let passive_name = pet_name.clone();
                     buffs.push(self.tables.templates.buff_cached(
                         &passive_name,
@@ -1250,9 +1259,13 @@ impl<'a> BuildContext<'a> {
             }
             let active_name = format!("{}(主动)", pet_name);
             // 收益移除口径：魔灵主动排除（被动保留）。
-            if !self.is_buff_excluded(&active_name) {
+            let active_raw = self.tables.buffs.get(&active_name).cloned();
+            if !active_raw
+                .as_ref()
+                .is_some_and(|raw| self.is_buff_excluded(&active_name, raw))
+            {
                 let active_coverage = self.resolve_pet_coverage(pet, pet_level);
-                if let Some(raw) = self.tables.buffs.get(&active_name).cloned() {
+                if let Some(raw) = active_raw {
                     buffs.push(self.tables.templates.buff_cached(
                         &active_name,
                         Some(pet_level),
@@ -1272,13 +1285,13 @@ impl<'a> BuildContext<'a> {
 
         // 装备来源 BUFF：与 TS 同序（手动 BUFF → 潜质 → 魔灵 → 装备来源 → 溯源 / 升华）
         for buff in carried {
-            if self.is_buff_excluded(&buff.name) {
+            if self.is_buff_excluded(&buff.name, &buff.raw) {
                 continue;
             }
             buffs.push(buff.clone());
         }
         for buff in trace_buffs {
-            if self.is_buff_excluded(&buff.name) {
+            if self.is_buff_excluded(&buff.name, &buff.raw) {
                 continue;
             }
             buffs.push(buff.clone());

@@ -422,6 +422,8 @@ export class LeveledBuff implements Buff {
         }
         if (this.pid) buff.pid = this.pid
         if (this.pt) buff.pt = this.pt
+        // 结构化来源必须随克隆保留：收益按「名称 + 来源身份」精确移除时依赖它
+        if (this.source) buff.source = { ...this.source }
         return buff
     }
 

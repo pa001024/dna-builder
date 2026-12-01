@@ -55,6 +55,7 @@ fn equipped_trait_removal_income_matches_ts() {
             &request.settings,
             name,
             None,
+            None,
             Some(base),
         );
         assert!(income > 0.0, "{name} 移除收益应为正，实得 {income}");
@@ -81,6 +82,7 @@ fn equipped_pet_removal_income_matches_ts() {
             &request.settings,
             name,
             None,
+            None,
             Some(base),
         );
         assert!(income > 0.0, "{name} 移除收益应为正，实得 {income}");
@@ -102,6 +104,7 @@ fn equipped_regular_buff_removal_unchanged() {
         request.char_id,
         &request.settings,
         "黎瑟·浴火被动2",
+        None,
         None,
         Some(base),
     );

@@ -17,6 +17,7 @@ mod ast_parser;
 mod attributes;
 pub mod attrmap;
 pub mod autobuild;
+pub mod buff_exclusion;
 pub mod buff_level;
 pub mod capi;
 pub mod carried;

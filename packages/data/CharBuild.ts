@@ -2,9 +2,10 @@ import { groupBy } from "lodash-es"
 import { type ASTNode, parseAST } from "./ast"
 import { ATTR_LIMITS, CAPPED_SKILL_ATTRS } from "./attr-limits"
 import { OWNER_NAMESPACE } from "./buffNamespaces"
+import { isSameBuffSource } from "./buffSource"
 import type { CharBuildSettingsInput } from "./CharBuildHelper"
 import { type CharSkillLevels, normalizeCharSkillLevels, resolveCharSkillLevel } from "./charSettings"
-import type { AbstractMod, Buff, DmgType, HpType, Skill, WeaponSkill } from "./data-types"
+import type { AbstractMod, Buff, BuffSource, DmgType, HpType, Skill, WeaponSkill } from "./data-types"
 import {
     ADDITIONAL_DAMAGE_KEYS,
     additionalDamageDotElementCount,
@@ -5288,14 +5289,19 @@ export class CharBuild {
 
     /**
      * 精确计算已装备BUFF的边际收益。
+     * `source` 提供时按「名称 + 结构化来源身份」精确移除：同名不同来源的派生 BUFF
+     * （多个天赋节点 / 装备位同名合成条目）互不牵连；缺省维持旧的按名整体移除口径。
      * @param buff 目标BUFF
+     * @param baseValue 基准伤害（缺省现算）
+     * @param source 结构化来源身份；缺省按名移除全部副本
      * @returns 移除该BUFF后的边际收益
      */
-    public calcEquippedBuffIncome(buff: LeveledBuff, baseValue?: number) {
+    public calcEquippedBuffIncome(buff: LeveledBuff, baseValue?: number, source?: BuffSource) {
         const base = baseValue ?? this.calculate()
+        const matches = (item: LeveledBuff) => item.名称 === buff.名称 && (!source || isSameBuffSource(item.source, source))
         const copyBuild = this.clone()
-        copyBuild.buffs = copyBuild.buffs.filter(item => item.名称 !== buff.名称)
-        copyBuild.dynamicBuffs = copyBuild.dynamicBuffs.filter(item => item.名称 !== buff.名称)
+        copyBuild.buffs = copyBuild.buffs.filter(item => !matches(item))
+        copyBuild.dynamicBuffs = copyBuild.dynamicBuffs.filter(item => !matches(item))
         const withoutValue = copyBuild.calculate()
         if (Math.abs(withoutValue) < Number.EPSILON) return 0
         return base / withoutValue - 1

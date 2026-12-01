@@ -3,6 +3,7 @@ import { cloneDeep } from "lodash-es"
 import {
     type AssistSide,
     type BuffSource,
+    buffMap,
     type CarriedBuffSide,
     type CharBuildInvSnapshot,
     type CharBuildTimeline,
@@ -26,6 +27,7 @@ import {
     type TranscendTeamSideContext,
     talents,
 } from "@/data"
+import { isAutoProvidedBuff } from "@/data/buffFilter"
 import { type ResolvedCharEffects, resolveTranscendEffectsForSettings } from "@/data/CharBuildHelper"
 import { applyTraceBuffOverrides, type TraceSettingsSource } from "@/data/traceEffects"
 import { getAssistFacade } from "@/utils/char-assist"
@@ -208,6 +210,12 @@ export interface DerivedBuffAttribute {
 /** buff 栏只读派生条目：由构筑实例反推，不写 `settings.buffs` */
 export interface DerivedBuffEntry {
     name: string
+    /** 数据层原始名称（`name` 可能被本地化重建）：收益按名称 + 来源精确移除时必须用它 */
+    dataName: string
+    /** 收益（相对提升比例）：由 worker 移除口径异步求出，未算出时为 0 */
+    income?: number
+    /** 结构化来源身份：收益按「名称 + 来源」精确移除时透传给 worker */
+    source?: BuffSource
     /** 来源侧标签 i18n 键（自身装备派生为 `char-build.derived_buffs_gear`） */
     labelKey: string
     sourceSide?: "main" | "assist1" | "assist2"
@@ -328,7 +336,9 @@ function resolveAffixEffect(affixId: number): TranscendAffixEffectMeta | undefin
 }
 
 /**
- * 从构筑 BUFF 中提取只读派生条目：只认 `pt === TRANSCEND_BUFF_SOURCE`，且手动 BUFF 列表里没有同名项。
+ * 从构筑 BUFF 中提取只读派生条目：只认 `pt === TRANSCEND_BUFF_SOURCE`，且实际手动注入的 BUFF 里没有同名项。
+ * 旧存档可能保留武器 / 魔之楔自动提供条目的手动勾选；这些条目装配时不再手动注入，因此不能因同名勾选
+ * 而把装备派生条目也从只读列表中隐藏（否则「无解谜题5熔」等会两边都不显示）。
  * 名称 + 来源侧 + 来源身份（词条 / 装备位 / 孔位 / 天赋节点）相同才聚合为一行并计份数。
  * @param buffs 构筑实例的 BUFF 列表
  * @param manualNames 用户手动选择的 BUFF 名称
@@ -340,7 +350,12 @@ export function collectDerivedBuffEntries(
     manualNames: Iterable<string>,
     options: CollectDerivedBuffOptions = {}
 ): DerivedBuffEntry[] {
-    const manual = new Set(manualNames)
+    const manual = new Set(
+        [...manualNames].filter(name => {
+            const data = buffMap.get(name)
+            return !data || !isAutoProvidedBuff(data)
+        })
+    )
     const grouped = new Map<string, DerivedBuffEntry>()
     for (const buff of buffs) {
         if (buff.pt !== TRANSCEND_BUFF_SOURCE) continue
@@ -357,6 +372,8 @@ export function collectDerivedBuffEntries(
         const affixId = sourceKind === "gear" ? source?.id : undefined
         grouped.set(key, {
             name: options.resolveDisplayName?.(buff) ?? buff.名称,
+            dataName: buff.名称,
+            ...(source ? { source } : {}),
             labelKey: sourceSide
                 ? DERIVED_BUFF_SIDE_LABEL_KEYS[sourceSide]
                 : sourceKind === "talent"

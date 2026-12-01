@@ -229,3 +229,48 @@ fn legacy_payload_skips_carried_derivation() {
         "旧载荷路径不派生 carried：{plain} - 0.2 vs {payload_value}"
     );
 }
+
+/// 收益移除口径：命中结构化来源时按实例剔除，不命中时原样保留。
+/// 「全盛·振奋」由协战 51415 跨侧派生给主控（self 不作用于来源侧自身，主控自装 51415 不派生）。
+#[test]
+fn carried_buff_removal_income_matches_source() {
+    use dob_calc_core::income::{build_value, calc_equipped_buff_income};
+    let tables = tables();
+    let main_id = char_id(&tables, "贝蕾妮卡");
+    let mut settings = team_settings(&tables, true, true);
+    settings.trace_off_roots = Some(vec![1, 2, 3, 4, 5, 6, 7]);
+    // 主控自装的 51415 不派生（self），卸掉避免其它来源混入断言
+    settings.char_mods[0] = None;
+    settings.melee_weapon = 10206;
+    settings.melee_weapon_level = 80.0;
+    settings.melee_weapon_refine = 5.0;
+    settings.ranged_weapon = 20102;
+    settings.ranged_weapon_level = 80.0;
+    settings.ranged_weapon_refine = 5.0;
+    settings.base_name = "射击".to_string();
+    settings.target_function = "伤害".to_string();
+
+    let base = build_value(&tables, main_id, &settings, None);
+    assert!(base > 0.0, "基准伤害应为正");
+
+    let correct = serde_json::json!({ "kind": "mod", "id": 51415, "ownerSide": "assist1" });
+    let income = calc_equipped_buff_income(&tables, main_id, &settings, "全盛·振奋", Some(&correct), None, Some(base));
+    // 唯一副本：与按名整体移除同值（增伤 0.2 独立乘区，必为正）
+    let by_name = calc_equipped_buff_income(&tables, main_id, &settings, "全盛·振奋", None, None, Some(base));
+    assert!(by_name > 0.0, "按名移除收益应为正，实得 {by_name}");
+    assert!(
+        (income - by_name).abs() < 1e-9,
+        "唯一副本时按来源移除应与按名移除同值：{income} vs {by_name}"
+    );
+
+    // 不命中的来源身份（另一侧 / 另一装备）：移除集匹配不到实例，without == base，收益为 0
+    for wrong in [
+        serde_json::json!({ "kind": "mod", "id": 51415, "ownerSide": "assist2" }),
+        serde_json::json!({ "kind": "mod", "id": 51416, "ownerSide": "assist1" }),
+        serde_json::json!({ "kind": "weapon", "id": 51415, "ownerSide": "assist1" }),
+    ] {
+        let missed =
+            calc_equipped_buff_income(&tables, main_id, &settings, "全盛·振奋", Some(&wrong), None, Some(base));
+        assert_eq!(missed, 0.0, "不命中来源 {wrong} 时不应移除任何实例");
+    }
+}

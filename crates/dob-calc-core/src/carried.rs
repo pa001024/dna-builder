@@ -308,7 +308,7 @@ pub fn collect_carried_buffs(
                 source_id,
                 name
             );
-            if !seen.insert(key) {
+            if !seen.insert(key.clone()) {
                 continue;
             }
             if condition.str_ref("叠加") == Some("single") && !single_seen.insert(name.clone()) {
@@ -319,8 +319,19 @@ pub fn collect_carried_buffs(
                 .filter(|value| value.is_finite())
                 .map(|value| value.round().max(1.0))
                 .unwrap_or(1.0);
-            let raw =
+            let mut raw =
                 bind_owner_namespace(tables, buff, source.char_id).unwrap_or_else(|| buff.clone());
+            // 结构化来源写进原始记录（与 TS `createCarriedBuffs` 同口径）：
+            // 收益按「名称 + 来源身份」精确移除时依赖数据自带的 `source`。
+            raw.insert(
+                "source",
+                serde_json::json!({
+                    "kind": kind,
+                    "id": source_id,
+                    "ownerSide": side_key(source.side),
+                    "stackKey": key,
+                }),
+            );
             result.push(LeveledBuff::new(raw, Some(level)));
         }
     }

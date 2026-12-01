@@ -113,9 +113,13 @@ function createCarriedBuffs(
     charElement: string | undefined
 ): LeveledBuff[] {
     return collectCarriedBuffs(sides, side, charElement).map(item => {
-        const leveled = new LeveledBuff(item.buff, item.level)
+        // 结构化来源写进原始记录：克隆 / 快照重建 / wasm 载荷序列化都依赖数据自带的 `source`
+        const data: Buff = {
+            ...item.buff,
+            source: { kind: item.sourceKind, id: item.sourceId, ownerSide: item.ownerSide, stackKey: item.key },
+        }
+        const leveled = new LeveledBuff(data, item.level)
         leveled.pt = TRANSCEND_BUFF_SOURCE
-        leveled.source = { kind: item.sourceKind, id: item.sourceId, ownerSide: item.ownerSide, stackKey: item.key }
         return leveled
     })
 }

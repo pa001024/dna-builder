@@ -159,13 +159,13 @@ pub fn build_value(
 
 /// 带 BUFF 排除集的顶层求值：收益计算的移除口径用（`calc_equipped_buff_income`）。
 ///
-/// 与 `build_value` 唯一差别是装配期按名剔除（潜质 / 魔灵来源）；常规 BUFF
-/// 仍由调用方在 settings 克隆上剔除，两处叠加与上游按名过滤一致。
+/// 与 `build_value` 唯一差别是装配期剔除（潜质 / 魔灵 / 派生 / 合成来源）；常规 BUFF
+/// 仍由调用方在 settings 克隆上剔除，两处叠加与上游过滤口径一致。
 fn build_value_excluding(
     tables: &BuildTables,
     char_id: i64,
     settings: &CharSettings,
-    excluded: &[String],
+    excluded: &[crate::buff_exclusion::BuffExclusion],
     timeline: Option<&RawTimelineData>,
 ) -> f64 {
     super::timeline::calculate_with_settings_excluding(
@@ -232,19 +232,29 @@ pub fn calc_income_buff(
 /// 潜质（`魔灵潜质:<名>`，settings.traits）与魔灵被动/主动（settings.pet_id 派生）在
 /// settings.buffs 里没有对应条目：只 `retain` 会静默无操作、收益恒为 0
 /// （如潜质「激进/振奋」），故额外经装配排除集剔除（`BuildContext::new_excluding`），
-/// 与上游 clone 后按名过滤合并 BUFF 表逐位一致。` |without|<EPS → 0`（`4405`）。
+/// 与上游 clone 后过滤合并 BUFF 表逐位一致。` |without|<EPS → 0`（`4405`）。
+/// `source` 提供时按「名称 + 结构化来源身份」精确移除（派生 BUFF 同名多来源互不牵连，
+/// 对应上游 `calcEquippedBuffIncome` 的 `source` 参数）；此时手动 settings 条目不按名剔除——
+/// 手动条目没有结构化来源，精确口径不应牵连它们。缺省维持按名整体移除。
 pub fn calc_equipped_buff_income(
     tables: &BuildTables,
     char_id: i64,
     settings: &CharSettings,
     buff_name: &str,
+    source: Option<&serde_json::Value>,
     timeline: Option<&RawTimelineData>,
     base: Option<f64>,
 ) -> f64 {
     let base = base.unwrap_or_else(|| build_value(tables, char_id, settings, timeline));
+    let source_identity = crate::buff_exclusion::SourceIdentity::parse(source);
     let mut owned = settings.clone();
-    owned.buffs.retain(|(name, _, _)| name != buff_name);
-    let excluded = [buff_name.to_string()];
+    if source_identity.is_none() {
+        owned.buffs.retain(|(name, _, _)| name != buff_name);
+    }
+    let excluded = [crate::buff_exclusion::BuffExclusion {
+        name: buff_name.to_string(),
+        source: source_identity,
+    }];
     let without = build_value_excluding(tables, char_id, &owned, &excluded, timeline);
     if without.abs() < EPS {
         return 0.0;
@@ -486,6 +496,7 @@ impl<'a> BuildContext<'a> {
             self.char.id,
             &self.settings,
             buff_name,
+            None,
             timeline,
             Some(base),
         )

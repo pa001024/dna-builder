@@ -81,6 +81,8 @@ export interface DerivedBuffView {
     affixSourceClass?: "tempering" | "other"
     /** 调用方解析后的具体来源名（装备名 / 装备·宝石 / 天赋节点名） */
     sourceName?: string
+    /** 收益（相对提升比例，移除口径）：由 worker 异步求出，未算出时为 0 不显示 */
+    income?: number
     /** 加成属性（当前数值） */
     attributes?: { name: string; value: number }[]
     description?: string
@@ -513,6 +515,10 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                             </p>
                             <p v-if="buff.note" class="text-[0.6875rem] text-warning/80">{{ buff.note }}</p>
                         </div>
+                        <div v-if="buff.income" class="flex items-center justify-between gap-2 text-xs" data-derived-buff-tip-income>
+                            <span class="text-base-content/70">{{ t("char-build.income") }}</span>
+                            <span class="font-orbitron font-semibold text-primary tabular-nums">{{ format100r(buff.income) }}</span>
+                        </div>
                         <div v-if="(buff.coverage ?? 1) < 1" class="text-xs text-warning">
                             {{ t("char-build.derived_buffs_coverage", { value: Math.round((buff.coverage ?? 1) * 100) }) }}
                         </div>
@@ -527,22 +533,32 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
                     <span data-derived-buff-source class="min-w-0 shrink truncate text-[0.625rem] text-base-content/50">
                         {{ buff.sourceName || t(buff.labelKey) }}
                     </span>
-                    <span
-                        v-if="buff.sourceName && buff.sourceSide"
-                        data-derived-buff-side
-                        class="ml-auto shrink-0 rounded bg-base-content/10 px-1 text-[0.625rem] text-base-content/60"
-                    >
-                        {{ t(buff.labelKey) }}
-                    </span>
-                    <span
-                        v-if="(buff.coverage ?? 1) < 1"
-                        data-derived-buff-coverage
-                        class="shrink-0 rounded-xs bg-warning/15 px-1 text-[0.625rem] text-warning"
-                    >
-                        {{ t("char-build.derived_buffs_coverage", { value: Math.round((buff.coverage ?? 1) * 100) }) }}
-                    </span>
-                    <span v-if="(buff.stacks ?? 1) > 1" class="shrink-0 rounded-xs bg-base-content/10 px-1 text-[0.625rem]">
-                        ×{{ buff.stacks }}
+                    <span class="ml-auto flex shrink-0 items-center gap-1">
+                        <span
+                            v-if="buff.sourceName && buff.sourceSide"
+                            data-derived-buff-side
+                            class="rounded bg-base-content/10 px-1 text-[0.625rem] text-base-content/60"
+                        >
+                            {{ t(buff.labelKey) }}
+                        </span>
+                        <span
+                            v-if="(buff.coverage ?? 1) < 1"
+                            data-derived-buff-coverage
+                            class="rounded-xs bg-warning/15 px-1 text-[0.625rem] text-warning"
+                        >
+                            {{ t("char-build.derived_buffs_coverage", { value: Math.round((buff.coverage ?? 1) * 100) }) }}
+                        </span>
+                        <span v-if="(buff.stacks ?? 1) > 1" class="rounded-xs bg-base-content/10 px-1 text-[0.625rem]">
+                            ×{{ buff.stacks }}
+                        </span>
+                        <span
+                            v-if="buff.income"
+                            data-derived-buff-income
+                            :title="t('char-build.income')"
+                            class="font-orbitron text-[0.6875rem] font-semibold text-primary tabular-nums"
+                        >
+                            {{ format100r(buff.income) }}
+                        </span>
                     </span>
                 </li>
             </FullTooltip>

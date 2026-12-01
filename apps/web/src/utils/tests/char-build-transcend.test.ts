@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import {
+    type BuffSource,
     buildTranscendTeamSides,
     CharBuildTimeline,
     type CharSettings,
     charMap,
     createDefaultCharSettings,
     createMaxedReachableTalentLevels,
+    isSameBuffSource,
     LeveledBuff,
     normalizeCharSettings,
     serializeCharSettings,
@@ -526,6 +528,29 @@ describe("buff 栏只读派生条目（U93b / U98）", () => {
         expect(collectDerivedBuffEntries([gearBuff], []).map(entry => entry.sourceName)).toEqual([undefined])
     })
 
+    it("旧存档勾选的装备自动提供条目不遮蔽同名派生展示（无解谜题5熔）", () => {
+        const settings = createTeamSettings()
+        settings.meleeWeapon = 10199
+        settings.meleeWeaponRefine = 5
+        settings.buffs = [["无解谜题5熔", 1]]
+
+        const build = createCharBuildFromSettings(MAIN_ID, settings)
+        const derived = build.buffs.find(buff => buff.名称 === "无解谜题5熔" && buff.pt === TRANSCEND_BUFF_SOURCE)
+        expect(derived?.source).toMatchObject({ kind: "weapon", id: 10199, ownerSide: "main" })
+
+        const entries = collectDerivedBuffEntries(
+            build.buffs,
+            settings.buffs.map(buff => buff[0])
+        )
+        expect(entries.filter(entry => entry.name === "无解谜题5熔")).toHaveLength(1)
+        expect(entries.find(entry => entry.name === "无解谜题5熔")).toMatchObject({
+            sourceKind: "weapon",
+            sourceId: 10199,
+            sourceSide: "main",
+            stacks: 1,
+        })
+    })
+
     it("resolveDisplayName 只改展示名，分组与份数仍按数据层名称", () => {
         const [entry] = collectDerivedBuffEntries([derivedBuff(), derivedBuff()], [], {
             resolveDisplayName: buff => `本地化·${buff.名称}`,
@@ -638,6 +663,8 @@ describe("buff 栏只读派生条目（U93b / U98）", () => {
         expect(collectDerivedBuffEntries([buff], [])).toEqual([
             {
                 name: "升华·激昂号令",
+                dataName: "升华·激昂号令",
+                source: buff.source,
                 labelKey: "transcend-build.mode_main",
                 sourceSide: "main",
                 stacks: 1,
@@ -678,11 +705,21 @@ describe("buff 栏只读派生条目（U93b / U98）", () => {
         expect(derived).toContain("data-derived-buff-tip-description")
         expect(derived).toContain("data-derived-buff-coverage")
         expect(derived).toContain("char-build.derived_buffs_coverage")
+        expect(derived).toContain("data-derived-buff-income")
+        expect(derived).toContain("data-derived-buff-tip-income")
+        expect(derived).toContain("format100r(buff.income)")
         expect(derived).toContain("t(buff.labelKey)")
         expect(derived).toContain("slotNameText(buff.sourceSlotId)")
         expect(derived).not.toContain("{ slot: buff.sourceSlotId }")
         expect(derived).not.toContain("toggle")
         expect(derived).not.toContain("set-buff")
+    })
+
+    it("构筑页派生收益经 worker 移除口径下发：数据层名称 + 结构化来源，不用本地化展示名", () => {
+        const source = readFileSync(new URL("../../views/CharBuildView.vue", import.meta.url), "utf8")
+        expect(source).toContain("data: { 名称: item.dataName }")
+        expect(source).toContain("item.source ? { source: item.source }")
+        expect(source).toContain("getDerivedBuffRenderKey(entry)")
     })
 })
 
@@ -780,5 +817,105 @@ describe("U98 派生增益六语言文案", () => {
                 expect((value as string).length, `${locale} ${key}`).toBeGreaterThan(0)
             }
         }
+    })
+})
+
+describe("派生 BUFF 收益（移除口径）", () => {
+    /**
+     * 构造合成派生 BUFF（天赋节点范式）。
+     * @param id 天赋节点 id
+     * @param effectIndex 效果下标
+     * @returns 等级化 BUFF（pt 为派生挂载）
+     */
+    function syntheticTalentBuff(id: number, effectIndex: number): LeveledBuff {
+        const buff = new LeveledBuff({ 名称: "升华天赋·攻击", attr: { 攻击: 0.4 } }, 1)
+        buff.pt = TRANSCEND_BUFF_SOURCE
+        buff.source = { kind: "talent", id, effectIndex }
+        return buff
+    }
+
+    it("isSameBuffSource 只比实例身份字段：stackKey 无关，整数归一化，逐字段相异即不同源", () => {
+        const base: BuffSource = { kind: "weapon", id: 10199, ownerSide: "main" }
+        expect(isSameBuffSource({ ...base, stackKey: "carry:a" }, { ...base, stackKey: "carry:b" })).toBe(true)
+        expect(isSameBuffSource({ ...base, id: 10199.0 }, base)).toBe(true)
+        // 缺省 / null / 空串 / undefined 归一后等价
+        expect(isSameBuffSource(base, { ...base, effectIndex: null as unknown as undefined })).toBe(true)
+        expect(isSameBuffSource({ ...base, id: 10200 }, base)).toBe(false)
+        expect(isSameBuffSource({ ...base, ownerSide: "assist1" as const }, base)).toBe(false)
+        expect(isSameBuffSource({ ...base, kind: "mod" as const }, base)).toBe(false)
+        expect(isSameBuffSource({ ...base, effectIndex: 0 }, base)).toBe(false)
+        expect(isSameBuffSource(undefined, base)).toBe(false)
+        expect(isSameBuffSource(base, undefined)).toBe(false)
+    })
+
+    it("派生条目暴露 dataName 与结构化 source（收益请求按数据层名称 + 来源身份下发）", () => {
+        const buff = syntheticTalentBuff(100001, 2)
+        const [entry] = collectDerivedBuffEntries([buff], [], {
+            resolveDisplayName: () => "本地化展示名",
+        })
+        expect(entry.dataName).toBe("升华天赋·攻击")
+        expect(entry.name).toBe("本地化展示名")
+        expect(entry.source).toEqual({ kind: "talent", id: 100001, effectIndex: 2 })
+    })
+
+    it("同名不同来源只精确移除该来源实例：income(A) = both/onlyB - 1", () => {
+        const settings = createTeamSettings()
+        const nodeA = syntheticTalentBuff(100001, 0)
+        const nodeB = syntheticTalentBuff(100002, 0)
+
+        const buildBoth = createCharBuildFromSettings(MAIN_ID, settings)
+        buildBoth.buffs.push(nodeA, nodeB)
+        const base = buildBoth.calculate()
+
+        const buildOnlyB = createCharBuildFromSettings(MAIN_ID, settings)
+        const nodeB2 = syntheticTalentBuff(100002, 0)
+        buildOnlyB.buffs.push(nodeB2)
+        const withoutA = buildOnlyB.calculate()
+
+        const incomeA = buildBoth.calcEquippedBuffIncome(nodeA, base, nodeA.source)
+        expect(base / withoutA - 1).toBeGreaterThan(0)
+        expect(incomeA).toBeCloseTo(base / withoutA - 1, 8)
+        // 精确移除 ≠ 按名整体移除：同名另一节点的贡献不被牵连
+        const byName = buildBoth.calcEquippedBuffIncome(nodeA, base)
+        expect(byName).toBeGreaterThan(incomeA)
+    })
+
+    it("装备来源派生（协战魔之楔跨侧）：无 source 按名整体移除；唯一副本时两口径同值且为正", () => {
+        // 色散成霓：队友（other）装备魔之楔 51961 时跨侧派生给主控，暴击 +75% 直接抬武器伤害；
+        // 数据口径只对武器伤害生效（描述「受到武器伤害时」），因此目标函数取普攻「射击」而非角色技能
+        const settings = createTeamSettings()
+        settings.baseName = "射击"
+        settings.assist1.charMods[0] = [51961, 10]
+
+        const build = createCharBuildFromSettings(MAIN_ID, settings)
+        const derived = build.buffs.find(buff => buff.名称 === "色散成霓" && buff.pt === TRANSCEND_BUFF_SOURCE)
+        expect(derived?.source).toMatchObject({ kind: "mod", id: 51961, ownerSide: "assist1" })
+
+        const base = build.calculate()
+        const bySource = build.calcEquippedBuffIncome(derived!, base, derived!.source)
+        const byName = build.calcEquippedBuffIncome(derived!, base)
+        // 唯一副本：两种口径同值（同时验证 clone 后 source 仍在，否则 bySource 会移除不掉、收益为 0）
+        expect(bySource).toBeCloseTo(byName, 9)
+        // 无收益前提：该装备派生 BUFF 对伤害有贡献（否则整个测试失去意义）
+        expect(byName).toBeGreaterThan(0)
+    })
+
+    it("按来源移除：不命中身份的来源实例保留（其他侧同名装备 BUFF 不被牵连）", () => {
+        const settings = createTeamSettings()
+        const build = createCharBuildFromSettings(MAIN_ID, settings)
+        const assist1Copy = syntheticTalentBuff(100001, 0)
+        assist1Copy.source = { kind: "gear", id: 2015, ownerSide: "assist1" }
+        const assist2Copy = syntheticTalentBuff(100001, 0)
+        assist2Copy.source = { kind: "gear", id: 2015, ownerSide: "assist2" }
+        build.buffs.push(assist1Copy, assist2Copy)
+        const base = build.calculate()
+
+        const income = build.calcEquippedBuffIncome(assist1Copy, base, assist1Copy.source)
+        // 直接构造只留 assist2 副本的对照：两副本数值相同，income 应与 base/onlyB-1 一致
+        const buildOnlyA2 = createCharBuildFromSettings(MAIN_ID, settings)
+        const keepCopy = syntheticTalentBuff(100001, 0)
+        keepCopy.source = { kind: "gear", id: 2015, ownerSide: "assist2" }
+        buildOnlyA2.buffs.push(keepCopy)
+        expect(income).toBeCloseTo(base / buildOnlyA2.calculate() - 1, 8)
     })
 })

@@ -16,7 +16,7 @@ import CharAssistPanel from "@/components/char-build/CharAssistPanel.vue"
 import CharAssistWeaponPanel from "@/components/char-build/CharAssistWeaponPanel.vue"
 import CharExtraMasteryPanel from "@/components/char-build/CharExtraMasteryPanel.vue"
 import FloatingTargetCard, { type TargetDock } from "@/components/char-build/FloatingTargetCard.vue"
-import { requestBuildTraceIncomes, warmIncomeWorker } from "@/composables/useBuildIncomeWorker"
+import { requestBuildIncomes, requestBuildTraceIncomes, warmIncomeWorker } from "@/composables/useBuildIncomeWorker"
 import { useCharRemote } from "@/composables/useCharRemote"
 import {
     addModVariant,
@@ -81,6 +81,7 @@ import {
     resolveSideEffectiveSkillLevels,
     resolveTranscendEffectsForSettings,
 } from "@/data/CharBuildHelper"
+import { createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { charExtraExcelWeapon } from "@/data/d/charext.data"
 import { MaxMonsterLevelLimit } from "@/data/d/const.data"
 import { getModBuffLvFromSetting, getWBuffLvFromSetting } from "@/data/effectLv"
@@ -138,6 +139,7 @@ import {
     createDerivedBuffSourceResolver,
     createTranscendEditorSettings,
     createTranscendGainContext,
+    getDerivedBuffRenderKey,
     mergeSharedCharSettings,
     resolveMainTranscendInjection,
 } from "@/utils/transcend-gear/gain-context"
@@ -607,7 +609,7 @@ const sourceSideNames = computed<BuffSourceSideNames>(() => {
 })
 
 /** buff 栏只读派生条目（升华装备 / 天赋 / 队友来源）：不写入 settings.buffs，随构筑重建自动增删 */
-const derivedBuffs = computed(() =>
+const derivedBuffItems = computed(() =>
     collectDerivedBuffEntries(
         charBuild.value.buffs,
         charSettings.value.buffs.map(buff => buff[0]),
@@ -617,6 +619,70 @@ const derivedBuffs = computed(() =>
         }
     )
 )
+
+/** 传给 BuffSectionBody 的派生条目（收益为空时按 0 处理，chip 不显示收益角标） */
+const derivedBuffs = computed(() =>
+    derivedBuffItems.value.map(entry => ({
+        ...entry,
+        income: derivedBuffIncomes.value[getDerivedBuffRenderKey(entry)] ?? 0,
+    }))
+)
+
+/** 派生条目收益（key = 渲染 key，名称 + 来源身份）：由 worker 在设置变化后 debounce 计算 */
+const derivedBuffIncomes = ref<Record<string, number>>({})
+
+/** 待求收益的派生条目投影（不含收益，避免收益回写再次触发 watcher） */
+const derivedBuffIncomeItems = computed(() =>
+    derivedBuffItems.value.map(entry => ({
+        key: getDerivedBuffRenderKey(entry),
+        dataName: entry.dataName,
+        source: entry.source,
+    }))
+)
+
+let derivedBuffIncomeTimer: ReturnType<typeof setTimeout> | undefined
+let derivedBuffIncomeRequestId = 0
+
+/**
+ * 设置变化后 debounce 请求派生收益：移除口径（按名称 + 结构化来源精确剔除该来源实例后重算），
+ * 与溯源收益同批模式，全部在 worker 内完成；同名不同来源的合成 BUFF 互不牵连。
+ */
+function scheduleDerivedBuffIncomes(): void {
+    // 条目已变：先清空旧收益，避免 debounce 窗口内显示陈旧数值（worker 回包后覆盖）
+    derivedBuffIncomes.value = {}
+    if (derivedBuffIncomeTimer) clearTimeout(derivedBuffIncomeTimer)
+    derivedBuffIncomeTimer = setTimeout(() => {
+        derivedBuffIncomeTimer = undefined
+        const items = derivedBuffIncomeItems.value
+        if (!items.length || !isCharBuildReady.value) return
+        const id = ++derivedBuffIncomeRequestId
+        requestBuildIncomes(
+            JSON.parse(
+                JSON.stringify({
+                    build: createWorkerSnapshot(charBuild.value),
+                    charId: selectedCharId.value,
+                    settings: charSettings.value,
+                    equippedBuffs: items.map(item => ({
+                        key: item.key,
+                        // wasm 只读名称；TS 回退按名 + 来源匹配移除，最小数据即可（真实数值不参与）
+                        data: { 名称: item.dataName },
+                        level: 1,
+                        ...(item.source ? { source: item.source } : {}),
+                    })),
+                })
+            )
+        )
+            .then(result => {
+                if (id !== derivedBuffIncomeRequestId) return
+                derivedBuffIncomes.value = result
+            })
+            .catch(error => console.error("派生BUFF收益worker计算失败", error))
+    }, 300)
+}
+
+onBeforeUnmount(() => {
+    if (derivedBuffIncomeTimer) clearTimeout(derivedBuffIncomeTimer)
+})
 
 /** 溯源条目视图：每侧每根源一行（含关闭的根源，点击切换；等级 / 覆盖率与 BUFF 行一致） */
 interface TraceCardView {
@@ -1371,6 +1437,8 @@ function getTimelineByName(name: string) {
 
 // 溯源收益 watcher 会读取 charBuild（经 getTimelineByName 依赖 timelines），必须注册在时间线初始化之后，避免 setup 期 TDZ
 watch(() => [charBuild.value, traceIncomeItems.value], scheduleTraceIncomes, { immediate: true })
+// 派生收益 watcher 同理（读取 charBuild）；条目本身不含收益字段，回写 incomes 不会循环触发
+watch(() => [charBuild.value, derivedBuffIncomeItems.value], scheduleDerivedBuffIncomes, { immediate: true })
 
 const pselectedChar = useLocalStorage("selectedChar", "赛琪")
 

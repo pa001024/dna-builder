@@ -542,11 +542,13 @@ fn income_item_value(
         }
         "buff_remove" => {
             let name = text("name");
+            let source = item.get("source");
             Ok(crate::income::calc_equipped_buff_income(
                 payload,
                 base.char_id,
                 &base.settings,
                 name,
+                source,
                 timeline,
                 Some(base_value),
             ))

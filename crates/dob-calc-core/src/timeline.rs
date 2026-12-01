@@ -444,14 +444,14 @@ pub fn calculate_with_settings(
     finish_calculate(context, timeline)
 }
 
-/// 带 BUFF 排除集的顶层求值：收益计算的移除口径用（对应上游 clone 后按名过滤）。
+/// 带 BUFF 排除集的顶层求值：收益计算的移除口径用（对应上游 clone 后过滤）。
 ///
 /// 时间轴内逐事件重建同样携带排除集（见 `calculate_with_timeline`）。
 pub fn calculate_with_settings_excluding(
     tables: &BuildTables,
     char_id: i64,
     settings: &super::config::CharSettings,
-    excluded: &[String],
+    excluded: &[crate::buff_exclusion::BuffExclusion],
     timeline: Option<&RawTimelineData>,
 ) -> f64 {
     let Some(context) = BuildContext::new_excluding(tables, char_id, settings, excluded) else {

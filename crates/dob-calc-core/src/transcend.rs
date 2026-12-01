@@ -27,11 +27,19 @@ pub fn add_skill_levels(base: [f64; 3], bonus: [f64; 3]) -> [f64; 3] {
 /// 按载荷顺序追加合成 BUFF：等级取载荷值（TS 恒为 1），覆盖率非空时缩放属性。
 ///
 /// 合成 BUFF 不在数据表里，装配期不能按名查表；`LeveledBuff::new` 直接吃原始记录。
-/// `excluded` 是收益移除口径（与潜质 / 魔灵同语义：按名整体剔除）。
-pub fn append_buffs(target: &mut Vec<LeveledBuff>, buffs: &[TranscendBuff], excluded: &[String]) {
+/// `excluded` 是收益移除口径：不带来源的条目按名整体剔除（与潜质 / 魔灵同语义），
+/// 带来源的条目还要求实例记录 `source` 逐字段同值（同名不同节点 / 装备位的合成 BUFF 互不牵连）。
+pub fn append_buffs(
+    target: &mut Vec<LeveledBuff>,
+    buffs: &[TranscendBuff],
+    excluded: &[crate::buff_exclusion::BuffExclusion],
+) {
     for buff in buffs {
         let name = buff.data.text("名称");
-        if excluded.iter().any(|item| *item == name) {
+        if excluded
+            .iter()
+            .any(|item| item.matches(&name, &buff.data))
+        {
             continue;
         }
         let mut leveled = LeveledBuff::new(buff.data.clone(), Some(buff.level));
@@ -208,8 +216,83 @@ mod tests {
 
         // 收益移除口径：同名合成 BUFF 按名剔除
         let mut removed = Vec::new();
-        append_buffs(&mut removed, &[buff], &["升华测试".to_string()]);
+        append_buffs(
+            &mut removed,
+            &[buff],
+            &[crate::buff_exclusion::BuffExclusion::by_name("升华测试")],
+        );
         assert!(removed.is_empty());
+    }
+
+    #[test]
+    fn append_buffs_source_exclusion_only_drops_matching_instance() {
+        let make = |id: i64| {
+            TranscendBuff::from_json(&serde_json::json!({
+                "data": {
+                    "名称": "升华天赋·攻击",
+                    "attr": {"攻击": 0.3},
+                    "source": {"kind": "talent", "id": id, "effectIndex": 0}
+                },
+                "level": 1
+            }))
+            .expect("BUFF 载荷")
+        };
+        let node_a = make(100001);
+        let node_b = make(100002);
+        let both = &[node_a.clone(), node_b.clone()];
+
+        // 命中节点 A 的来源过滤：只剔除 A，B 原样保留
+        let mut kept = Vec::new();
+        append_buffs(
+            &mut kept,
+            both,
+            &[crate::buff_exclusion::BuffExclusion {
+                name: "升华天赋·攻击".to_string(),
+                source: crate::buff_exclusion::SourceIdentity::parse(Some(&serde_json::json!({
+                    "kind": "talent", "id": 100001, "effectIndex": 0
+                }))),
+            }],
+        );
+        assert_eq!(kept.len(), 1);
+        assert_eq!(
+            crate::buff_exclusion::SourceIdentity::of_record(&kept[0].raw),
+            crate::buff_exclusion::SourceIdentity::parse(Some(&serde_json::json!({
+                "kind": "talent", "id": 100002, "effectIndex": 0
+            })))
+        );
+
+        // 不命中任何实例的来源过滤（另一节点）：两份都保留
+        let mut all_kept = Vec::new();
+        append_buffs(
+            &mut all_kept,
+            both,
+            &[crate::buff_exclusion::BuffExclusion {
+                name: "升华天赋·攻击".to_string(),
+                source: crate::buff_exclusion::SourceIdentity::parse(Some(&serde_json::json!({
+                    "kind": "talent", "id": 100003, "effectIndex": 0
+                }))),
+            }],
+        );
+        assert_eq!(all_kept.len(), 2);
+
+        // 无 source 的数据记录不被带来源的过滤命中（身份缺失 ≠ 同值）
+        let bare = TranscendBuff::from_json(&serde_json::json!({
+            "data": {"名称": "升华天赋·攻击", "attr": {"攻击": 0.3}},
+            "level": 1
+        }))
+        .expect("BUFF 载荷");
+        let mut bare_kept = Vec::new();
+        append_buffs(
+            &mut bare_kept,
+            &[bare],
+            &[crate::buff_exclusion::BuffExclusion {
+                name: "升华天赋·攻击".to_string(),
+                source: crate::buff_exclusion::SourceIdentity::parse(Some(&serde_json::json!({
+                    "kind": "talent", "id": 100001, "effectIndex": 0
+                }))),
+            }],
+        );
+        assert_eq!(bare_kept.len(), 1);
     }
 
     #[test]
