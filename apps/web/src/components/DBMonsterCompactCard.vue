@@ -264,7 +264,7 @@ function handleClickMonsterCard(): void {
                         {{ getMonsterTypeLabel(displayMonster.t) }}
                     </span>
                     <span
-                        class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 font-mono text-[0.625rem] font-medium tabular-nums text-primary"
+                        class="rounded-xs border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-medium text-primary"
                         >Lv.{{ monsterLevel ?? "--" }}</span
                     >
                     <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] text-base-content/60">{{

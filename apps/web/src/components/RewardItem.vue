@@ -106,6 +106,11 @@ function getRewardDisplayName(item: RewardItemType) {
         const draft = draftMap.get(item.id)
         return draft ? `${t("UI_FORGING_BLUEPRINT")}${t(draft.n)}` : `ID: ${item.id}`
     }
+    if (item.t === "DNASeasonEquipGenerate") {
+        // 上游数据里的 `n` 是合成键（DNASeasonEquipGenerate_200010）不是文案；
+        // 游戏内道具弹窗副标题统一用「随机升华装备」（RESOURCE_FUNCTION_EQUIP_PREVIEW 的原文）
+        return t("随机升华装备")
+    }
     if (item.t === "Resource") {
         return item.n ? t(item.n) : `ID: ${item.id}`
     }
@@ -250,8 +255,8 @@ function shouldRenderRewardNode(item: RewardItemType | null): boolean {
                 <span v-if="reward.totalP">{{ t("reward-item.total_capacity", { count: reward.totalP }) }}</span>
             </span>
         </div>
-        <!-- 递归奖励显示 -->
-        <template v-for="item in getRenderableRewardChildren(reward)" :key="`${item.id}-${item.t}`">
+        <!-- 递归奖励显示：同一资源可作为多条独立掉落出现（如保底 100% + 概率 55%），key 必须带序号 -->
+        <template v-for="(item, itemIndex) in getRenderableRewardChildren(reward)" :key="`${itemIndex}-${item.id}-${item.t}`">
             <template v-if="shouldRenderRewardNode(item)">
                 <div class="flex items-start gap-2 text-xs">
                     <div class="flex-1">

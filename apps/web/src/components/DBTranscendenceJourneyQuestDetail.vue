@@ -2,7 +2,6 @@
 import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
-import { cleanGameMarkup } from "@/utils/transcendence-display"
 import type { JourneyQuestRow } from "@/utils/transcendence-journey"
 import { summarizeTranscendenceRewardFull } from "@/utils/transcendence-reward"
 
@@ -15,8 +14,8 @@ const props = defineProps<{
 
 const { gt } = useGameText()
 
-/** 任务文案（上游已解析为中文，带样式标签） */
-const desc = computed(() => cleanGameMarkup(gt(props.quest.desc)))
+/** 任务文案（保留 <H> 等样式标签，由 RichText 高亮渲染） */
+const desc = computed(() => gt(props.quest.desc))
 
 /** 全部奖励条目：每个 rewardId 摊平一次 */
 const rewards = computed(() =>
@@ -54,7 +53,7 @@ const rewards = computed(() =>
                             :to="`/db/transcendence/journey/quest/${quest.id}`"
                             class="min-w-0 text-base font-semibold leading-tight tracking-tight text-base-content transition-colors duration-150 hover:text-primary"
                         >
-                            {{ desc }}
+                            <RichText :text="desc" />
                         </SRouterLink>
                         <CopyID :id="quest.id" />
                         <span class="rounded-xs border border-primary/40 px-1.5 text-[0.625rem] leading-4 text-primary">{{ t("db-transcendence.journey.phase_n", { n: quest.phase }) }}</span>

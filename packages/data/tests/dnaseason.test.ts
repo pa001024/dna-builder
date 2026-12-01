@@ -19,8 +19,9 @@ import {
     plan4MappingStatus,
     recoverFoldedElement,
 } from "../../../tools/dnaseason/derive"
+import { loadDnaSeasonSource } from "../../../tools/dnaseason/source"
 import { buildSpawnUnits } from "../../../tools/dnaseason/spawn"
-import { charMap, dungeonMap, eventData, hardBossMap, monsterMap, resourceMap, rewardMap } from "../d"
+import { charMap, dungeonMap, eventData, monsterMap, resourceMap, rewardMap } from "../d"
 import achievementData from "../d/achievement.data"
 import charData from "../d/char.data"
 import * as seasonModule from "../d/dnaseason.data"
@@ -32,6 +33,7 @@ import questChainData from "../d/questchain.data"
 import regionData from "../d/region.data"
 import weaponData from "../d/weapon.data"
 import type { SkillField } from "../leveled/LeveledSkill"
+import { getSeasonDungeonRuleId } from "../seasonDungeon"
 import { mapTranscendAttr } from "../transcend"
 import { applyVersionGate, setCurrentVersionLimit } from "../versionGate"
 
@@ -283,12 +285,46 @@ describe("升华数据：引用完整性", () => {
             expect(resourceMap.has(id)).toBe(true)
         }
 
-        const hardBossDiffIds = new Set([...hardBossMap.values()].flatMap(boss => (boss.diff ?? []).map(diff => diff.id)))
+        const commissionTierRuleIds = new Set(seasonModule.commissionTiers.map(group => group.ruleId))
         for (const nest of seasonModule.nestBosses) {
             expect(dungeonMap.has(nest.dungeonId)).toBe(true)
             expect(resourceMap.has(nest.keyId)).toBe(true)
-            expect(hardBossDiffIds.has(nest.seasonDifficulty)).toBe(true)
+            // seasonDifficulty 是 CommissionsTierRule 的奖励规则 id（非首领难度），16 档奖励按它 join
+            expect(commissionTierRuleIds.has(nest.seasonDifficulty)).toBe(true)
         }
+    })
+
+    it("梦魇 6 条规则各带一件暗金掉落预告（RewardView 首项派生），普通委托无预告", () => {
+        // 上游 2026-12-02 勘定：梦魇 RewardView 内 RESOURCE_FUNCTION_UNIEQUIP_PREVIEW 资源跨 16 档恒定
+        const groupByRule = new Map(seasonModule.commissionTiers.map(group => [group.ruleId, group]))
+        const nestRuleIds = new Set(seasonModule.nestBosses.map(boss => boss.seasonDifficulty))
+        const annotated = new Set<number>()
+        for (const ruleId of nestRuleIds) {
+            const uniqueEquipResourceId = groupByRule.get(ruleId)?.uniqueEquipResourceId
+            expect(uniqueEquipResourceId, `规则 ${ruleId} 的暗金预告`).toBeDefined()
+            expect(resourceMap.has(uniqueEquipResourceId!), `资源 ${uniqueEquipResourceId}`).toBe(true)
+            annotated.add(uniqueEquipResourceId!)
+        }
+        // 6 个 Boss 各掉一件不同暗金
+        expect(annotated.size).toBe(6)
+        for (const group of seasonModule.commissionTiers) {
+            if (!nestRuleIds.has(group.ruleId)) {
+                expect(group.uniqueEquipResourceId, `规则 ${group.ruleId}`).toBeUndefined()
+            }
+        }
+    })
+
+    it("getSeasonDungeonRuleId：梦魇取 seasonDifficulty，委托取 ruleId，非赛季副本为 undefined", () => {
+        for (const nest of seasonModule.nestBosses) {
+            expect(getSeasonDungeonRuleId(nest.dungeonId)).toBe(nest.seasonDifficulty)
+        }
+        for (const commission of seasonModule.seasons[0].commissions) {
+            expect(getSeasonDungeonRuleId(commission.dungeonId)).toBe(commission.ruleId)
+        }
+        // 螺旋迷境按楼层取怪、普通副本与不存在 id 都没有规则 id
+        expect(getSeasonDungeonRuleId(24001)).toBeUndefined()
+        expect(getSeasonDungeonRuleId(10101)).toBeUndefined()
+        expect(getSeasonDungeonRuleId(0)).toBeUndefined()
     })
 
     it("奖励引用全部命中 rewardMap", () => {
@@ -1071,6 +1107,8 @@ function minimalSource() {
             globals: {},
         },
         spawnUnits: { 1: [1] },
+        rewardViews: {},
+        uniequipPreviewResourceIds: new Set<number>(),
     }
 }
 
@@ -1489,17 +1527,116 @@ describe("升华派生：最小源端到端（不依赖上游仓库）", () => {
         }
         expect(() => deriveDnaSeasonModules(talentSource as any)).toThrow(/无法恢复元素.*天赋 100210/)
     })
+
+    it("梦魇规则从 RewardView 提取暗金预告资源（跨 16 档恒定），普通委托无预告", () => {
+        const base = minimalSource()
+        const view = (firstId: number) => ({
+            DropType: ["DropType_Fixed", "DropTag_Prob"],
+            Id: [firstId, 7001002],
+            Type: ["Resource", "Resource"],
+        })
+        const commissionTiers = (ruleId: number, viewIdFor: (tier: number) => number) => ({
+            ruleId,
+            tiers: Array.from({ length: 16 }, (_, tierIndex) => ({
+                tierId: tierIndex + 1,
+                dungeonRewardView: viewIdFor(tierIndex + 1),
+            })),
+        })
+        const rewardViews: Record<string, unknown> = {}
+        for (let tier = 1; tier <= 16; tier++) {
+            // 规则 1001（index 0）：16 档首项都是蚀刻轰鸣之戒
+            rewardViews[`${20000000 + tier * 1000}`] = view(7001006)
+            // 规则 1002（index 1）：16 档首项都是蚀刻风暴之戒
+            rewardViews[`${20000000 + tier * 1000 + 1}`] = view(7001005)
+            // 普通委托规则 1（1100x 系列）：首项是升华装备占位资源，无暗金预告
+            rewardViews[`${11000000 + tier * 1000}`] = view(7001002)
+        }
+        const source = {
+            ...base,
+            season: {
+                ...base.season,
+                commissionTiers: [
+                    commissionTiers(1001, tier => 20000000 + tier * 1000),
+                    commissionTiers(1002, tier => 20000000 + tier * 1000 + 1),
+                    commissionTiers(1, tier => 11000000 + tier * 1000),
+                ],
+            },
+            rewardViews,
+            uniequipPreviewResourceIds: new Set([7001006, 7001005]),
+        }
+        const modules = deriveDnaSeasonModules(source as any)
+        const groups = modules.dnaseason.rawCommissionTiers as any[]
+        expect(groups.find(row => row.ruleId === 1001)?.uniqueEquipResourceId).toBe(7001006)
+        expect(groups.find(row => row.ruleId === 1002)?.uniqueEquipResourceId).toBe(7001005)
+        // 普通委托视图的 7001002 不是暗金预览资源，不产生标注
+        expect(groups.find(row => row.ruleId === 1)?.uniqueEquipResourceId).toBeUndefined()
+    })
+
+    it("同一规则出现多个暗金预览资源时告警并放弃标注", () => {
+        const base = minimalSource()
+        const commissionTiers = {
+            ruleId: 1001,
+            tiers: [
+                { tierId: 1, dungeonRewardView: 20001000 },
+                { tierId: 2, dungeonRewardView: 20002000 },
+            ],
+        }
+        const source = {
+            ...base,
+            season: { ...base.season, commissionTiers: [commissionTiers] },
+            rewardViews: {
+                "20001000": { DropType: ["DropType_Fixed"], Id: [7001006], Type: ["Resource"] },
+                "20002000": { DropType: ["DropType_Fixed"], Id: [7001005], Type: ["Resource"] },
+            },
+            uniequipPreviewResourceIds: new Set([7001006, 7001005]),
+        }
+        const modules = deriveDnaSeasonModules(source as any)
+        const group = (modules.dnaseason.rawCommissionTiers as any[])[0]
+        expect(group.uniqueEquipResourceId).toBeUndefined()
+        expect(modules.warnings.some(warning => warning.includes("规则 1001") && warning.includes("多个暗金预览资源"))).toBe(true)
+    })
+
+    it("RewardView 缺失时告警但不产出暗金标注", () => {
+        const base = minimalSource()
+        const commissionTiers = {
+            ruleId: 1001,
+            tiers: [{ tierId: 1, dungeonRewardView: 29999999 }],
+        }
+        const source = {
+            ...base,
+            season: { ...base.season, commissionTiers: [commissionTiers] },
+            rewardViews: {},
+            uniequipPreviewResourceIds: new Set([7001006]),
+        }
+        const modules = deriveDnaSeasonModules(source as any)
+        const group = (modules.dnaseason.rawCommissionTiers as any[])[0]
+        expect(group.uniqueEquipResourceId).toBeUndefined()
+        expect(modules.warnings.some(warning => warning.includes("规则 1001") && warning.includes("RewardView 缺失"))).toBe(true)
+    })
+
+    it("非 Resource 类型的同 id 条目不计入暗金预告", () => {
+        const base = minimalSource()
+        const commissionTiers = {
+            ruleId: 1001,
+            tiers: [{ tierId: 1, dungeonRewardView: 20001000 }],
+        }
+        const source = {
+            ...base,
+            season: { ...base.season, commissionTiers: [commissionTiers] },
+            rewardViews: {
+                "20001000": { DropType: ["DropType_Fixed"], Id: [7001006], Type: ["Drop"] },
+            },
+            uniequipPreviewResourceIds: new Set([7001006]),
+        }
+        const modules = deriveDnaSeasonModules(source as any)
+        expect((modules.dnaseason.rawCommissionTiers as any[])[0].uniqueEquipResourceId).toBeUndefined()
+    })
 })
 
 describe.skipIf(!existsSync(UPSTREAM_CN))("升华数据：落盘值 == 当前上游 derive（漂移检测）", () => {
-    it("4 个数据文件的 raw 字面量与当前上游独立 derive 逐字段一致", () => {
-        const source = {
-            season: readUpstream(true, "DNASeason"),
-            equip: readUpstream(true, "DNASeasonEquip"),
-            progress: readUpstream(true, "DNASeasonProgress"),
-            rift: readUpstream(true, "DNASeasonRift"),
-            spawnUnits: riftModule.spawnUnits,
-        }
+    it("4 个数据文件的 raw 字面量与当前上游独立 derive 逐字段一致", async () => {
+        // 与导入器同源加载（含 RewardView / Resource 暗金预告派生输入），防止 JSON-only 假源掩盖漂移
+        const { source } = await loadDnaSeasonSource()
         const first = deriveDnaSeasonModules(source as any)
         const second = deriveDnaSeasonModules(source as any)
         expect(JSON.stringify(second)).toBe(JSON.stringify(first))

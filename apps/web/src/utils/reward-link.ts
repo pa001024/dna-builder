@@ -126,6 +126,10 @@ export function getRewardDetailLink(type: RewardLinkType | string, id: number | 
     if (type === "Walnut") {
         return walnutMap.get(normalizedId) ? `/db/walnut/${normalizedId}` : ""
     }
+    if (type === "DNASeasonEquipGenerate") {
+        // 赛季随机升华装备没有独立详情页，游戏内借资源 7001002「升华装备」做预览与获取途径载体
+        return "/db/resource/7001002"
+    }
     if (type === "Resource" || type === "Pack") {
         const resource = findResourceById(id)
         return resource ? `/db/resource/${resource.id}` : ""

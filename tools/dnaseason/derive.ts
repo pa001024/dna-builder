@@ -15,6 +15,10 @@ export interface DnaSeasonSource {
     rift: Json
     /** spawnId → UnitId[]，由 `buildSpawnUnits` 生成。 */
     spawnUnits: Record<number, number[]>
+    /** 上游 RewardView.lua 全表（键为 RewardViewId），梦魇暗金掉落预告的唯一来源。 */
+    rewardViews: Json
+    /** FunctionDes = RESOURCE_FUNCTION_UNIEQUIP_PREVIEW 的资源 id 集合（暗金装备预览件）。 */
+    uniequipPreviewResourceIds: Set<number>
 }
 
 export interface DnaSeasonModules {
@@ -25,8 +29,11 @@ export interface DnaSeasonModules {
     warnings: string[]
 }
 
+/** 4 个上游聚合 JSON 的键名（rewardViews / uniequipPreviewResourceIds 是 Lua 直读输入，不在 JSON 校验范围内）。 */
+type DnaSeasonJsonKey = keyof Omit<DnaSeasonSource, "spawnUnits" | "rewardViews" | "uniequipPreviewResourceIds">
+
 /** 4 个上游聚合 JSON 的必需顶层键；缺一个就可能在派生过程中报 TypeError。 */
-const REQUIRED_TOP_LEVEL_KEYS: Record<keyof Omit<DnaSeasonSource, "spawnUnits">, readonly string[]> = {
+const REQUIRED_TOP_LEVEL_KEYS: Record<DnaSeasonJsonKey, readonly string[]> = {
     season: [
         "seasons",
         "tiers",
@@ -148,6 +155,12 @@ function validateSource(source: DnaSeasonSource): void {
     }
     if (!source.spawnUnits || typeof source.spawnUnits !== "object" || Object.keys(source.spawnUnits).length === 0) {
         throw new Error("MonsterSpawn 刷怪组索引为空（至少 1 条），拒绝导入空表（检查上游 Script/Datas/MonsterSpawn.lua）")
+    }
+    if (!source.rewardViews || typeof source.rewardViews !== "object" || Array.isArray(source.rewardViews)) {
+        throw new Error("RewardView 表缺失或形态不符（检查上游 Script/Datas/RewardView.lua）")
+    }
+    if (!(source.uniequipPreviewResourceIds instanceof Set)) {
+        throw new Error("暗金装备预览资源集合缺失（检查上游 Script/Datas/Resource.lua 的读取）")
     }
 }
 
@@ -319,7 +332,56 @@ function pickRecord(input: Json, keys: string[], warnings: string[], label: stri
     return output
 }
 
-function deriveSeasonModule(source: Json, warnings: string[]): Record<string, unknown> {
+/**
+ * 从一条规则的各档 RewardView 提取暗金装备预告资源 id。
+ * 上游口径（2026-12-02 全量 96 视图勘定）：视图内 FunctionDes = RESOURCE_FUNCTION_UNIEQUIP_PREVIEW 的资源
+ * 就是该 Boss 的特定暗金掉落（蚀刻系列戒指 7001003-7001008），同一规则跨 16 档恒定；
+ * 普通委托视图（1100x000）不含此类资源。
+ * 跨档不一致或缺失时告警并放弃该规则的暗金标注，宁可缺标注也不展示错误掉落。
+ * @param viewIds 该规则各档的 DungeonRewardView id 列表
+ * @param rewardViews 上游 RewardView 全表
+ * @param uniequipIds 暗金装备预览资源 id 集合
+ * @param ruleId 规则 id（告警定位用）
+ * @param warnings 告警收集
+ * @returns 暗金资源 id；无预告或数据不一致时为 undefined
+ */
+function deriveRuleUniqueEquipResourceId(
+    viewIds: number[],
+    rewardViews: Json,
+    uniequipIds: Set<number>,
+    ruleId: number,
+    warnings: string[]
+): number | undefined {
+    if (!uniequipIds.size) {
+        return undefined
+    }
+
+    const found = new Set<number>()
+    const missing: number[] = []
+    for (const viewId of viewIds) {
+        const view = rewardViews[viewId]
+        if (!view || typeof view !== "object" || !Array.isArray(view.Id) || !Array.isArray(view.Type)) {
+            missing.push(viewId)
+            continue
+        }
+        view.Id.forEach((id: unknown, index: number) => {
+            if (typeof id === "number" && view.Type[index] === "Resource" && uniequipIds.has(id)) {
+                found.add(id)
+            }
+        })
+    }
+
+    if (missing.length) {
+        warnings.push(`规则 ${ruleId} 的 RewardView 缺失或形态不符（${missing.join("、")}），该档暗金掉落预告无法校验`)
+    }
+    if (found.size > 1) {
+        warnings.push(`规则 ${ruleId} 的 RewardView 出现多个暗金预览资源（${[...found].sort().join("、")}），已放弃暗金标注`)
+        return undefined
+    }
+    return found.size === 1 ? [...found][0] : undefined
+}
+
+function deriveSeasonModule(source: Json, rewardViews: Json, uniequipIds: Set<number>, warnings: string[]): Record<string, unknown> {
     const seasons = source.seasons.map((season: Json) => ({
         ...season,
         questPhases: season.questPhases.map((phase: Json) => ({
@@ -329,9 +391,8 @@ function deriveSeasonModule(source: Json, warnings: string[]): Record<string, un
         commissions: sortByNumber(season.commissions, (commission: Json) => commission.sort),
     }))
 
-    const commissionTiers = sortByNumber(source.commissionTiers, (row: Json) => row.ruleId).map((row: Json) => ({
-        ruleId: row.ruleId,
-        tiers: sortByNumber(row.tiers, (tier: Json) => tier.tierId).map((tier: Json) => {
+    const commissionTiers = sortByNumber(source.commissionTiers, (row: Json) => row.ruleId).map((row: Json) => {
+        const tiers = sortByNumber(row.tiers, (tier: Json) => tier.tierId).map((tier: Json) => {
             const next: Json = { tierId: tier.tierId }
             const dropRewards = sortKeyedRecord(tier.dropRewards)
             if (dropRewards) {
@@ -343,8 +404,20 @@ function deriveSeasonModule(source: Json, warnings: string[]): Record<string, un
             }
             next.dungeonRewardView = tier.dungeonRewardView
             return next
-        }),
-    }))
+        })
+        const group: Json = { ruleId: row.ruleId, tiers }
+        const uniqueEquipResourceId = deriveRuleUniqueEquipResourceId(
+            tiers.map((tier: Json) => tier.dungeonRewardView),
+            rewardViews,
+            uniequipIds,
+            row.ruleId,
+            warnings
+        )
+        if (uniqueEquipResourceId !== undefined) {
+            group.uniqueEquipResourceId = uniqueEquipResourceId
+        }
+        return group
+    })
 
     const globalConstants = pickRecord(
         source.globalConstants,
@@ -944,7 +1017,7 @@ export function deriveDnaSeasonModules(source: DnaSeasonSource): DnaSeasonModule
     validateSource(source)
     assertFoldedElements(source)
     const warnings: string[] = []
-    const season = deriveSeasonModule(source.season, warnings)
+    const season = deriveSeasonModule(source.season, source.rewardViews, source.uniequipPreviewResourceIds, warnings)
     const equip = deriveEquipModule(source.equip, warnings)
     const progress = deriveProgressModule(source.progress, warnings)
     const rift = deriveRiftModule(source.rift, source.spawnUnits, warnings)

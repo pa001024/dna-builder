@@ -27,12 +27,14 @@ export interface JourneyPhaseRow {
     count: number
 }
 
-/** 档位奖励行：难度标签 + 摘要 chip + RewardItem 直出所需的原始奖励组 */
+/** 档位奖励行：难度标签 + 怪物等级 + 摘要 chip + RewardItem 直出所需的原始奖励组 */
 export interface SeasonTierRow extends TranscendenceRewardSummary {
     tierId: number
     /** 难度名文案键与档内罗马序号（16 档与 16 难度阶按 tierId 对齐） */
     nameKey: string
     nameTier: string
+    /** 该档的怪物等级：赛季副本怪物等级只由难度档决定（DNASeasonTier.MonsterLevel） */
+    monsterLevel: number
     rewardId: number
     reward: RewardItem | null
 }
@@ -197,6 +199,7 @@ export function buildSeasonTierRows(group: DnaSeasonCommissionTier | undefined, 
             tierId: tier.tierId,
             nameKey: difficulty ? (SEASON_TIER_NAME_KEYS[difficulty.tierLevel] ?? "") : "",
             nameTier: difficulty?.nameTier ?? "",
+            monsterLevel: difficulty?.monsterLevel ?? 0,
             rewardId: tier.dungeonRewardView,
             reward,
             ...summary,

@@ -11,6 +11,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, wa
  * 传入的 itemHeight 是估算值，首帧后会按实测卡高校正，取较大者作为行高——
  * 因此它应取卡片自然高度的下界，写大了就会成为行高下限，实测值再也回不落。
  * 卡片自然高度随窗口宽度变化（文本换行）时无需改这里：视口宽度一变会自动重量。
+ *
+ * 量取全程在 vbl-measure 类下进行（抑制卡片过渡动画）：卡片普遍带 transition-all，
+ * min-height 变化会走 0.2s 过渡，若重置后立刻读高度，读到的是过渡首帧（≈旧值），
+ * 实测值会被旧高度重新锁死——这是行高「只涨不缩」的根因，切不可绕开该机制量取。
  */
 
 /** 可视窗口上下各多渲染的行数：抵消快速滚动时新行尚未渲染造成的空白。 */
@@ -28,6 +32,13 @@ const ACTIVE_SCROLL_WINDOW_MS = 3000
 
 /** 窗口尺寸变化后重新量取行高的防抖时长（ms）。 */
 const REMEASURE_DEBOUNCE_MS = 120
+
+/**
+ * 量取后抑制类再保留的时长（ms）。
+ * 需跨过最终行高落回后的真实渲染，min-height 才会瞬时跳变而非走 0.2s 过渡；
+ * 用 setTimeout 而非 rAF：页面不可见时 rAF 不触发，抑制类会一直挂着。
+ */
+const MEASURE_SETTLE_MS = 50
 
 const props = withDefaults(
     defineProps<{
@@ -75,6 +86,8 @@ const scrollRow = ref(0)
 const hasScrolled = ref(false)
 /** 实测行高（px），首帧后用于校正传入的估算值。 */
 const measuredHeight = ref(0)
+/** 量取窗口期标记：为 true 时窗口容器挂 vbl-measure 类，抑制卡片过渡动画。 */
+const measuring = ref(false)
 
 let viewportObserver: ResizeObserver | null = null
 let activeScrollTimer: ReturnType<typeof setTimeout> | null = null
@@ -296,22 +309,50 @@ function measureRowHeight(): void {
     if (max > measuredHeight.value) measuredHeight.value = max
 }
 
+/** 重量是否正在进行；进行中到达的新触发只记挂起标记，结束后补跑，避免量取窗口互相穿插。 */
+let remeasureInFlight = false
+let remeasurePending = false
+
 /**
  * 重新量取行高：先清空实测值让卡片回落，再量真实高度。
  *
  * 卡片自然高度会随窗口宽度（文本换行）与列表形态（例如切换卡片样式）变化，必须允许比上次更小；
  * 上面的累积式测量只增不减，因此这里复位后重量，而不是沿用旧值。
+ *
+ * 复位的两拍与最终行高的落回都必须在 vbl-measure 抑制窗口内完成：
+ * 卡片带 transition-all，min-height 的每次变化默认走 0.2s 过渡，量取若落在过渡前段，
+ * 读到的是插值中的旧高度，实测值会被锁死在原位（行高只涨不缩）。
  */
 async function remeasureRowHeight(): Promise<void> {
-    const anchor = pendingAnchor
-    pendingAnchor = null
-    measuredHeight.value = 0
-    await nextTick()
-    measureRowHeight()
-    // 列数变化引起的重量：行高落定后锚点要按新行高再放一次，条目位置才不偏
-    if (anchor && !pendingAnchor && viewport.value) {
-        await nextTick()
-        applyAnchor(viewport.value, anchor)
+    if (remeasureInFlight) {
+        remeasurePending = true
+        return
+    }
+    remeasureInFlight = true
+    try {
+        do {
+            remeasurePending = false
+            const anchor = pendingAnchor
+            pendingAnchor = null
+            measuredHeight.value = 0
+            measuring.value = true
+            await nextTick()
+            measureRowHeight()
+            // 列数变化引起的重量：行高落定后锚点要按新行高再放一次，条目位置才不偏
+            if (anchor && !pendingAnchor && viewport.value) {
+                await nextTick()
+                applyAnchor(viewport.value, anchor)
+            }
+            // 抑制类须跨过最终行高落回后的真实渲染再摘除，跳变才不走过渡；
+            // 等待期间到达的触发在下一轮循环里统一处理。
+            // 摘除前强制一次排版：让「终值 + 抑制类」这一组合必然进入样式重算，
+            // 否则首帧渲染若晚于摘除时机，终值与摘类会合并进同一次重算、过渡重新生效
+            await new Promise(resolve => setTimeout(resolve, MEASURE_SETTLE_MS))
+            if (sizerRef.value) void sizerRef.value.offsetHeight
+            measuring.value = false
+        } while (remeasurePending)
+    } finally {
+        remeasureInFlight = false
     }
 }
 
@@ -357,9 +398,15 @@ function onViewportRef(el: HTMLElement): void {
     })
 }
 
+/** 字体加载完成后重量一次：字体替换改变文本宽度与换行，旧实测值随之失真。 */
+function onFontLoadingDone(): void {
+    scheduleRemeasure()
+}
+
 watch(
     () => props.items,
-    () => void nextTick(measureRowHeight)
+    // 条目内容随筛选变化，旧实测值对新条目集不再有效，复位后重量（防抖合并连续输入）
+    () => scheduleRemeasure()
 )
 
 watch(
@@ -379,11 +426,17 @@ onMounted(() => {
     activeScrollTimer = setTimeout(() => {
         activeScrollSettled = true
     }, ACTIVE_SCROLL_WINDOW_MS)
+    if (typeof document !== "undefined" && document.fonts) {
+        document.fonts.addEventListener("loadingdone", onFontLoadingDone)
+    }
 })
 
 onBeforeUnmount(() => {
     viewportObserver?.disconnect()
     viewport.value?.removeEventListener("scroll", handleScroll)
+    if (typeof document !== "undefined" && document.fonts) {
+        document.fonts.removeEventListener("loadingdone", onFontLoadingDone)
+    }
     if (activeScrollTimer) clearTimeout(activeScrollTimer)
     if (remeasureTimer) clearTimeout(remeasureTimer)
 })
@@ -398,7 +451,7 @@ defineExpose({ scrollToIndex })
             内边距写在这里，且 height 需按 border-box 连同内边距一起算进去。
         -->
         <div ref="sizer" class="relative" :style="{ height: `${contentHeight + padding * 2}px`, padding: `${padding}px` }">
-            <div :class="columns > 1 ? 'grid' : 'flex flex-col'" :style="windowStyle">
+            <div :class="[columns > 1 ? 'grid' : 'flex flex-col', { 'vbl-measure': measuring }]" :style="windowStyle">
                 <template v-for="entry in windowEntries" :key="entry.key">
                     <slot :item="entry.item" :index="entry.index" :animate="entry.animate" :row-height="rowHeight" />
                 </template>
@@ -406,3 +459,15 @@ defineExpose({ scrollToIndex })
         </div>
     </ScrollArea>
 </template>
+
+<style>
+/*
+    行高量取窗口内关闭条目及其后代的全部过渡。
+    卡片是插槽内容（归属使用方作用域），scoped 样式覆盖不到，此处必须用全局类；
+    类名带 vbl- 前缀避免与业务样式冲突。
+*/
+.vbl-measure,
+.vbl-measure * {
+    transition: none !important;
+}
+</style>

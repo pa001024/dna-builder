@@ -84,8 +84,30 @@ function normalizeAffixCharIds(equip: Record<string, any>, warnings: string[]): 
     }
 }
 
+/** 上游暗金装备预览资源的 FunctionDes 文案键：视图内出现这些资源 = 该副本的特定暗金掉落预告 */
+const UNIEQUIP_PREVIEW_FUNCTION_DES = "RESOURCE_FUNCTION_UNIEQUIP_PREVIEW"
+
 /**
- * 读取 4 个 CN 上游 JSON 与 MonsterSpawn 刷怪组。
+ * 从 Resource 表提取暗金装备预览资源 id 集合（FunctionDes = RESOURCE_FUNCTION_UNIEQUIP_PREVIEW）。
+ * 梦魇 RewardView 靠这些资源宣告每个 Boss 的特定暗金掉落，普通委托视图内不会出现。
+ * @param resourceTable 上游 Resource.lua 全表
+ * @returns 预览资源 id 集合
+ */
+function collectUniequipPreviewIds(resourceTable: unknown): Set<number> {
+    const ids = new Set<number>()
+    if (!resourceTable || typeof resourceTable !== "object") {
+        return ids
+    }
+    for (const value of Object.values(resourceTable as Record<string, Record<string, unknown>>)) {
+        if (value?.FunctionDes === UNIEQUIP_PREVIEW_FUNCTION_DES && typeof value.ResourceId === "number") {
+            ids.add(value.ResourceId)
+        }
+    }
+    return ids
+}
+
+/**
+ * 读取 4 个 CN 上游 JSON、MonsterSpawn 刷怪组与 RewardView/Resource（梦魇暗金掉落预告）。
  * @returns 派生输入与读取阶段告警
  */
 export async function loadDnaSeasonSource(): Promise<{ source: DnaSeasonSource; warnings: string[] }> {
@@ -95,8 +117,19 @@ export async function loadDnaSeasonSource(): Promise<{ source: DnaSeasonSource; 
         readJson("DNASeasonProgress"),
         readJson("DNASeasonRift"),
     ])
-    const spawnTable = await readLuaTable("MonsterSpawn")
+    const [spawnTable, rewardViews, resourceTable] = await Promise.all([
+        readLuaTable("MonsterSpawn"),
+        readLuaTable("RewardView"),
+        readLuaTable("Resource"),
+    ])
     const { spawnUnits, warnings } = buildSpawnUnits(spawnTable, collectSpawnIds(rift))
     normalizeAffixCharIds(equip, warnings)
-    return { source: { season, equip, progress, rift, spawnUnits }, warnings }
+    const uniequipPreviewResourceIds = collectUniequipPreviewIds(resourceTable)
+    if (!uniequipPreviewResourceIds.size) {
+        warnings.push("Resource 表内没有 RESOURCE_FUNCTION_UNIEQUIP_PREVIEW 资源，梦魇暗金掉落预告将全部缺失")
+    }
+    return {
+        source: { season, equip, progress, rift, spawnUnits, rewardViews: rewardViews as Record<string, any>, uniequipPreviewResourceIds },
+        warnings,
+    }
 }

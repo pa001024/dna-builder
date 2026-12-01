@@ -2,6 +2,7 @@
 import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import type { FilterSelectOption } from "@/components/FilterSelect.vue"
+import { useGameText } from "@/composables/useGameText"
 import { useInitialScrollToSelectedItem } from "@/composables/useInitialScrollToSelectedItem"
 import { useSearchParam } from "@/composables/useSearchParam"
 import { LeveledChar } from "@/data"
@@ -10,6 +11,7 @@ import { getDungeonName, getDungeonRewardNames, getDungeonType } from "@/utils/d
 import { matchPinyin } from "@/utils/pinyin-utils"
 
 const { t } = useTranslation()
+const { gt } = useGameText()
 
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedDungeonId = useSearchParam<number>("id", 0)
@@ -232,7 +234,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                                                 <CopyID :id="dungeon.id" class="ml-auto shrink-0" />
                                             </div>
                                             <div v-if="dungeon.desc" class="mt-0.5 truncate text-[0.6875rem] text-base-content/45">
-                                                {{ dungeon.desc }}
+                                                <RichText :text="gt(dungeon.desc)" />
                                             </div>
                                             <!-- 元信息行：类型 / 等级 / 怪物统计 -->
                                             <div
@@ -244,7 +246,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                                                 >
                                                     {{ getDungeonType(dungeon.t).label }}
                                                 </span>
-                                                <span class="font-mono tabular-nums">Lv.{{ dungeon.lv }}</span>
+                                                <span>Lv.{{ dungeon.lv }}</span>
                                                 <span>怪物 {{ (dungeon.m || []).length }} 种</span>
                                                 <span v-if="(dungeon.sm || []).length">特殊 {{ (dungeon.sm || []).length }} 个</span>
                                                 <span v-if="dungeon.r?.length" class="truncate"

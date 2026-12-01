@@ -6,19 +6,21 @@ import { useSearchParam } from "@/composables/useSearchParam"
 import type { Dungeon, RewardChild } from "@/data"
 import {
     defenceData,
+    getSeasonDungeonRuleId,
     ironSurvivalData,
     ironSurvivalDungeonData,
     isSeasonVariantDungeon,
     LeveledChar,
     LeveledMonsterHelper,
     MonsterLevelUpperLimit,
+    resourceMap,
     rewardMap,
 } from "@/data"
-import { IronSurvivalMonsterLevelLimit } from "@/data/d/const.data"
+import { IronSurvivalMonsterLevelLimit, MaxMonsterLevelLimit } from "@/data/d/const.data"
+import { commissionTiers } from "@/data/d/dnaseason.data"
 import { getDungeonType } from "@/utils/dungeon-utils"
-import { getRarityGradientClass } from "@/utils/rarity-utils"
 import { getRewardDetails, RewardItem as RewardItemType } from "@/utils/reward-utils"
-import type { JourneyCommissionRow, SeasonTierRow } from "@/utils/transcendence-journey"
+import { buildSeasonTierRows, type JourneyCommissionRow, type SeasonTierRow } from "@/utils/transcendence-journey"
 import type { NestRow } from "@/utils/transcendence-nest"
 import type { RiftFloorRow } from "@/utils/transcendence-rift"
 
@@ -106,12 +108,14 @@ interface CumulativeRewardDisplayItem {
 }
 
 /**
- * 根据副本数据选择默认页签，优先展示信息量最大的怪物页签。
+ * 根据副本数据选择默认页签：有奖励（副本奖励组或赛季难度档奖励）优先奖励页签，
+ * 否则优先展示信息量最大的怪物页签。
  * @param dungeon 副本数据
+ * @param hasSeasonTierReward 是否有赛季难度档奖励
  * @returns 默认页签
  */
-function getDefaultDetailTab(dungeon: Dungeon): DetailTab {
-    if (dungeon.r?.length || dungeon.sr?.length) {
+function getDefaultDetailTab(dungeon: Dungeon, hasSeasonTierReward: boolean): DetailTab {
+    if (dungeon.r?.length || dungeon.sr?.length || hasSeasonTierReward) {
         return "reward"
     }
 
@@ -126,7 +130,84 @@ function getDefaultDetailTab(dungeon: Dungeon): DetailTab {
     return "monster"
 }
 
-const activeTab = useSearchParam<DetailTab>("tab", getDefaultDetailTab(props.dungeon))
+/**
+ * 赛季拓展档位奖励（梦魇 / 委托共用同一份行结构）。
+ * 未传赛季 props 时（如 /db/dungeon/28106 直链）按数据层规则 id 自行解析，
+ * 保证「等级只跟难度档走」的口径在所有入口一致。
+ */
+const seasonTierRows = computed<SeasonTierRow[]>(() => {
+    const propRows = props.nest?.tiers ?? props.commission?.tiers
+    if (propRows?.length) {
+        return propRows
+    }
+
+    const ruleId = getSeasonDungeonRuleId(props.dungeon.id)
+    if (ruleId === undefined) {
+        return []
+    }
+
+    return buildSeasonTierRows(commissionTiers.find(group => group.ruleId === ruleId))
+})
+
+/** 赛季难度档深链参数；0 表示未选择，回落到该副本的第一档 */
+const selectedSeasonTierId = useSearchParam<number>("tier", 0)
+
+/** 赛季副本的当前难度档行：等级/奖励都以它为准（怪物等级只跟难度档走，与副本表 lv 无关） */
+const activeSeasonTier = computed(() => {
+    const rows = seasonTierRows.value
+    if (!rows.length) {
+        return null
+    }
+
+    return rows.find(row => row.tierId === selectedSeasonTierId.value) ?? rows[0]
+})
+
+/** 当前难度档的赛季奖励组（奖励页签主展示项）；非赛季副本为 null */
+const activeSeasonTierReward = computed(() => (activeSeasonTier.value?.reward ? activeSeasonTier.value : null))
+
+/** 当前副本的赛季奖励规则 id（CommissionsTierRule）：赛季页传行时取行，直链按数据层口径自行解析 */
+const seasonRuleId = computed(() => props.nest?.difficulty ?? props.commission?.ruleId ?? getSeasonDungeonRuleId(props.dungeon.id))
+
+/**
+ * 梦魇 Boss 的特定暗金掉落（蚀刻系列戒指，RewardView 的 UNIEQUIP_PREVIEW 预览资源）：
+ * 同一规则跨 16 档恒定，不随页首难度档联动；普通委托规则没有此标注。
+ */
+const seasonUniqueEquip = computed(() => {
+    if (seasonRuleId.value === undefined) {
+        return null
+    }
+    const resourceId = commissionTiers.find(group => group.ruleId === seasonRuleId.value)?.uniqueEquipResourceId
+    if (resourceId === undefined) {
+        return null
+    }
+    const resource = resourceMap.get(resourceId)
+    return resource ? { resourceId, resource } : null
+})
+
+/**
+ * 副本表自带的掉落奖励是否适用：赛季副本（梦魇/委托）的奖励由难度档规则接管，
+ * 副本表从模板继承的通用无尽波奖励（r/sr）并不实际产出，整组屏蔽。
+ */
+const useDungeonTableRewards = computed(() => !activeSeasonTier.value)
+
+/** 奖励页签计数：副本奖励组 + 特殊奖励组 + 赛季难度档奖励（按选中的档位只算一组；赛季副本不计模板奖励） */
+const rewardTabCount = computed(() => {
+    const tableCount = useDungeonTableRewards.value ? (props.dungeon.ac?.length || props.dungeon.r?.length || 0) + (props.dungeon.sr?.length || 0) : 0
+
+    return tableCount + (activeSeasonTierReward.value ? 1 : 0)
+})
+
+/** 赛季副本的奖励是主内容，默认落在奖励页签；非赛季副本行为不变 */
+const activeTab = useSearchParam<DetailTab>("tab", getDefaultDetailTab(props.dungeon, activeSeasonTierReward.value !== null))
+
+const detailTabs = computed(() => [
+    { label: `${t("db-dungeon-detail.tab_reward")} (${rewardTabCount.value})`, value: "reward" },
+    { label: `${t("db-dungeon-detail.tab_monster")} (${(props.dungeon.m?.length || 0) + (props.dungeon.sm?.length || 0)})`, value: "monster" },
+    {
+        label: `${t("db-dungeon-detail.tab_wave")} (${props.dungeon.t === "IronSurvival" ? getDungeonType(props.dungeon.t).label : props.dungeon.spawn?.length || 0})`,
+        value: "wave",
+    },
+])
 
 /**
  * 判断副本是否为无尽任务。
@@ -286,9 +367,13 @@ const displayEndWave = computed(() => {
 })
 
 /**
- * 怪物页签展示等级；无尽副本跟随区间选择，其他副本跟随等级滑块。
+ * 怪物页签展示等级；赛季副本跟随难度档，无尽副本跟随区间选择，其他副本跟随等级滑块。
  */
 const monsterTabLevel = computed(() => {
+    if (activeSeasonTier.value) {
+        return activeSeasonTier.value.monsterLevel
+    }
+
     if (isEndlessDungeon.value) {
         return endlessLevelBase.value
     }
@@ -356,18 +441,23 @@ function formatRewardIndexRanges(indices: number[]): string {
 }
 
 /**
- * 将怪物等级限制在有效范围内。
+ * 将怪物等级限制在有效范围内；赛季副本档位最高 Lv.304，超出常规上限 180，按全局上限钳制。
  * @param level 原始等级
  * @returns 限制后的等级
  */
 function clampMonsterLevel(level: number): number {
-    return Math.max(1, Math.min(maxMonsterLevel.value, level))
+    const upperLimit = activeSeasonTier.value ? MaxMonsterLevelLimit : maxMonsterLevel.value
+    return Math.max(1, Math.min(upperLimit, level))
 }
 
 /**
- * 获取刷怪展示的等级基数；无尽任务使用设定波次计算基数。
+ * 获取刷怪展示的等级基数；赛季副本固定为难度档怪物等级，无尽任务使用设定波次计算基数。
  */
 function getSpawnLevelBase(): number {
+    if (activeSeasonTier.value) {
+        return activeSeasonTier.value.monsterLevel
+    }
+
     return isEndlessDungeon.value ? endlessLevelBase.value : props.dungeon.lv
 }
 
@@ -436,15 +526,18 @@ function getSpawnWaveSummaryText(wave: SpawnWave): string {
     })
 
     if (!groupCount && !commanderPoolCount) {
-        return `${generatorCount} 生成器 / 普怪 ${normalMonsterCount}`
+        return t("db-dungeon-detail.spawn_summary_basic", { generators: generatorCount, normal: normalMonsterCount })
     }
 
-    const parts = [`${generatorCount} 生成器`, `普怪 ${normalMonsterCount}`]
+    const parts = [
+        t("db-dungeon-detail.spawn_generator_unit", { count: generatorCount }),
+        t("db-dungeon-detail.spawn_normal_unit", { count: normalMonsterCount }),
+    ]
     if (groupCount) {
-        parts.push(`组刷怪 ${groupCount}`)
+        parts.push(t("db-dungeon-detail.spawn_group_unit", { count: groupCount }))
     }
     if (commanderPoolCount) {
-        parts.push(`号令者池 ${commanderPoolCount}`)
+        parts.push(t("db-dungeon-detail.spawn_commander_unit", { count: commanderPoolCount }))
     }
     return parts.join(" / ")
 }
@@ -644,9 +737,6 @@ const mergedDungeonRewards = computed(() => {
     return Array.from(groupedRewards.values())
 })
 
-/** 赛季拓展档位奖励（梦魇 / 委托共用同一份行结构） */
-const seasonTierRows = computed<SeasonTierRow[]>(() => props.nest?.tiers ?? props.commission?.tiers ?? [])
-
 /** 螺旋楼层精英池预览上限：完整列表在「精英池」子页 */
 const RIFT_ELITE_PREVIEW_LIMIT = 24
 
@@ -838,37 +928,56 @@ watch(
                             class="rounded-xs px-1.5 py-0.5 text-[0.625rem] tracking-wide"
                             :class="getDungeonType(dungeon.t).color + ' text-white'"
                         >
-                            Lv.{{ dungeon.lv }} {{ dungeon.t }}
+                            {{ activeSeasonTier ? "" : `Lv.${dungeon.lv} ` }}{{ dungeon.t }}
                         </span>
                     </div>
-                    <div class="mt-2 text-sm leading-relaxed text-base-content/70">
-                        {{ gt(dungeon.desc) }}
+                    <div class="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-base-content/70">
+                        <RichText :text="gt(dungeon.desc)" />
                     </div>
                 </div>
             </div>
         </header>
 
+        <!-- 赛季难度档选择：页面级控件（等级与奖励联动都只跟档位走），梦魇/委托共用，深链 ?tier=N -->
+        <section v-if="seasonTierRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+            <SectionHeader no-animate compact kicker="DIFFICULTY" :title="t('db-transcendence.overview.tiers')">
+                <template #trailing>
+                    <span v-if="activeSeasonTier" class="text-[0.6875rem] text-base-content/50">
+                        {{ activeSeasonTier.nameKey ? `${t(activeSeasonTier.nameKey)} ${activeSeasonTier.nameTier}` : `#${activeSeasonTier.tierId}` }}
+                        · Lv.{{ activeSeasonTier.monsterLevel }}
+                    </span>
+                </template>
+            </SectionHeader>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                <button
+                    v-for="tier in seasonTierRows"
+                    :key="tier.tierId"
+                    type="button"
+                    class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border px-2 py-0.5 text-[0.6875rem] tabular-nums transition-colors duration-150 active:scale-[0.97]"
+                    :class="
+                        tier.tierId === activeSeasonTier?.tierId
+                            ? 'border-primary bg-primary/15 font-semibold text-primary'
+                            : 'border-base-content/20 text-base-content/60 hover:border-primary/60 hover:text-primary'
+                    "
+                    @click="selectedSeasonTierId = tier.tierId"
+                >
+                    {{ tier.nameKey ? `${t(tier.nameKey)} ${tier.nameTier}` : `#${tier.tierId}` }}
+                    <span class="ml-1 text-[0.625rem] opacity-80">Lv.{{ tier.monsterLevel }}</span>
+                </button>
+            </div>
+        </section>
+
         <!-- 页签切换：螺旋入口副本本体没有奖励/怪物/波次数据，整块隐藏（其他副本行为不变） -->
         <template v-if="!isRiftDungeon">
-            <AniTabs
-                v-model="activeTab"
-            :tabs="[
-                { label: `奖励 (${(dungeon.ac?.length || dungeon.r?.length || 0) + (dungeon.sr?.length || 0)})`, value: 'reward' },
-                { label: `怪物 (${(dungeon.m?.length || 0) + (dungeon.sm?.length || 0)})`, value: 'monster' },
-                {
-                    label: `波次 (${dungeon.t === 'IronSurvival' ? getDungeonType(dungeon.t).label : dungeon.spawn?.length || 0})`,
-                    value: 'wave',
-                },
-            ]"
-        />
+            <AniTabs v-model="activeTab" :tabs="detailTabs" />
 
-        <!-- 无尽副本区间调整 -->
-        <section v-if="isEndlessDungeon" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+        <!-- 无尽副本区间调整（赛季副本整体隐藏：波次奖励不产出，怪物等级只跟难度档不随波次走） -->
+        <section v-if="isEndlessDungeon && !activeSeasonTier" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ENDLESS" :title="t('db-dungeon-detail.endless_dungeon_settings')" />
             <template v-if="isIronSurvivalDungeon">
                 <div class="mb-1 mt-2 flex items-center justify-between text-sm">
                     <span>{{ t("db-dungeon-detail.monster_level_range") }}</span>
-                    <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">
+                    <span class="text-[0.8125rem] font-semibold text-primary">
                         Lv.{{ selectedIronStartLevel }}
                         ~ Lv.{{ selectedIronEndLevel }}
                         / Lv.{{ maxMonsterLevel }}
@@ -913,14 +1022,16 @@ watch(
                 />
                 <div class="mt-1 text-xs text-base-content/70">
                     {{
-                        t("db-dungeon-detail.range_cover_wave_level", {
-                            start: displayStartWave,
-                            end: displayEndWave,
-                            lvStart: endlessStartLevelBase,
-                            lvEnd: endlessLevelBase,
-                            step: ENDLESS_LEVEL_STEP,
-                            max: maxMonsterLevel,
-                        })
+                        activeSeasonTier
+                            ? t("db-dungeon-detail.range_cover_wave_only", { start: displayStartWave, end: displayEndWave })
+                            : t("db-dungeon-detail.range_cover_wave_level", {
+                                  start: displayStartWave,
+                                  end: displayEndWave,
+                                  lvStart: endlessStartLevelBase,
+                                  lvEnd: endlessLevelBase,
+                                  step: ENDLESS_LEVEL_STEP,
+                                  max: maxMonsterLevel,
+                              })
                     }}
                 </div>
             </template>
@@ -936,19 +1047,26 @@ watch(
                         }}</span>
                     </template>
                 </SectionHeader>
-                <!-- 等级控制 -->
-                <div class="mt-2 flex items-center gap-4 mb-3">
-                    <span class="min-w-12 shrink-0 font-orbitron text-[0.8125rem] font-semibold text-primary">Lv. {{ monsterTabLevel }}</span>
-                    <input
-                        v-if="!isEndlessDungeon"
-                        v-model.number="currentLevel"
-                        type="range"
-                        class="range range-primary range-xs grow"
-                        min="1"
-                        :max="MonsterLevelUpperLimit"
-                        step="1"
-                    />
-                    <span v-else class="text-xs text-base-content/70">{{ t("db-dungeon-detail.endless_level_hint") }}</span>
+                <!-- 等级展示：赛季副本按难度档（页首档位控件，怪物等级只跟档位走），其余副本按滑块/无尽区间 -->
+                <div class="mt-2 mb-3">
+                    <div class="flex items-center gap-4">
+                        <span class="min-w-12 shrink-0 text-[0.8125rem] font-semibold text-primary">Lv. {{ monsterTabLevel }}</span>
+                        <template v-if="activeSeasonTier">
+                            <span class="text-xs text-base-content/70">
+                                {{ activeSeasonTier.nameKey ? `${t(activeSeasonTier.nameKey)} ${activeSeasonTier.nameTier}` : "" }}
+                            </span>
+                        </template>
+                        <input
+                            v-else-if="!isEndlessDungeon"
+                            v-model.number="currentLevel"
+                            type="range"
+                            class="range range-primary range-xs grow"
+                            min="1"
+                            :max="MonsterLevelUpperLimit"
+                            step="1"
+                        />
+                        <span v-else class="text-xs text-base-content/70">{{ t("db-dungeon-detail.endless_level_hint") }}</span>
+                    </div>
                 </div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2">
                     <DBMonsterCompactCard
@@ -1409,11 +1527,35 @@ watch(
                 </div>
             </section>
             <template v-else>
+                <!-- 赛季难度档奖励：只显示页首选中的难度档（梦魇/委托共用），掉落随档位联动 -->
+                <section v-if="activeSeasonTierReward" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+                    <SectionHeader no-animate compact kicker="SEASON REWARD" :title="t('db-transcendence.nest.tiers')" />
+                    <div class="mt-2">
+                        <RewardItem
+                            :reward="activeSeasonTierReward.reward"
+                            :reward-id="activeSeasonTierReward.rewardId"
+                            hide-id
+                            :header="activeSeasonTierReward.nameKey ? `${t(activeSeasonTierReward.nameKey)} ${activeSeasonTierReward.nameTier} · Lv.${activeSeasonTierReward.monsterLevel}` : '—'"
+                        />
+                    </div>
+                </section>
+
+                <!-- 梦魇 Boss 特定暗金掉落：跨 16 档恒定，独立于档位奖励另起一段（游戏内道具弹窗同款结构） -->
+                <section v-if="seasonUniqueEquip" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+                    <SectionHeader no-animate compact kicker="UNIQUE EQUIP" :title="t('暗金升华装备')" />
+                    <div class="mt-2">
+                        <ResourceCostItem :value="[0, seasonUniqueEquip.resourceId, 'Resource']" mini />
+                        <p v-if="seasonUniqueEquip.resource.desc" class="mt-2 text-[0.6875rem] leading-relaxed text-base-content/60">
+                            {{ gt(seasonUniqueEquip.resource.desc) }}
+                        </p>
+                    </div>
+                </section>
+
                 <section
-                    v-if="isEndlessDungeon && dungeon.r?.length"
+                    v-if="isEndlessDungeon && useDungeonTableRewards && dungeon.r?.length"
                     class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                 >
-                    <SectionHeader no-animate compact kicker="CUMULATIVE" :title="`波数累计奖励 (${displayStartWave}~${displayEndWave}波)`">
+                    <SectionHeader no-animate compact kicker="CUMULATIVE" :title="t('db-dungeon-detail.cumulative_wave_reward_title', { start: displayStartWave, end: displayEndWave })">
                         <template #trailing>
                             <label class="label cursor-pointer gap-2 p-0 text-xs">
                                 <span>{{ t("db-dungeon-detail.hello_box") }}</span>
@@ -1435,8 +1577,8 @@ watch(
                     :end-level="selectedIronEndLevel"
                 />
                 <!-- 奖励列表 -->
-                <section v-if="dungeon.r?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                    <SectionHeader no-animate compact kicker="REWARDS" :title="t('奖励列表')" />
+                <section v-if="useDungeonTableRewards && dungeon.r?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+                    <SectionHeader no-animate compact kicker="REWARDS" :title="t('db-dungeon-detail.reward_list')" />
                     <div class="mt-2 space-y-3">
                         <div
                             v-for="item in mergedDungeonRewards"
@@ -1450,7 +1592,7 @@ watch(
                 </section>
 
                 <!-- 特殊奖励 -->
-                <section v-if="dungeon.sr?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+                <section v-if="useDungeonTableRewards && dungeon.sr?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="SPECIAL" :title="t('db-dungeon-detail.special_reward')">
                         <template #trailing>
                             <span class="text-[0.6875rem] tabular-nums text-base-content/40">{{
@@ -1471,11 +1613,48 @@ watch(
                 </section>
 
                 <div
-                    v-if="!dungeon.r?.length && !dungeon.sr?.length"
+                    v-if="rewardTabCount === 0"
                     class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm text-sm text-base-content/70"
                 >
                     {{ t("db-dungeon-detail.no_reward_data") }}
                 </div>
+
+                <!-- 赛季扩展字段：梦魇钥匙 / 委托规则（静态信息，与难度档无关） -->
+                <section v-if="nest || commission" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+                    <SectionHeader
+                        no-animate
+                        compact
+                        kicker="SEASON"
+                        :title="nest ? t('db-transcendence.nest.title') : t('db-transcendence.overview.commissions')"
+                    />
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <template v-if="nest">
+                            <span v-if="nest.type" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/60">{{ nest.type }}</span>
+                            <CopyID :id="nest.difficulty" />
+                            <SRouterLink
+                                v-if="nest.hardBossId"
+                                :to="`/db/hardboss/${nest.hardBossId}`"
+                                class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
+                            >
+                                {{ t("database.hard_boss") }}
+                            </SRouterLink>
+                            <span v-else class="rounded-xs border border-warning/40 px-1.5 py-0.5 text-[0.6875rem] text-warning">
+                                {{ t("db-transcendence.nest.hardboss_unmapped") }}
+                            </span>
+                        </template>
+                        <template v-else-if="commission">
+                            <span v-if="commission.typeKey" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/60">
+                                {{ t(commission.typeKey) }}
+                            </span>
+                            <CopyID :id="commission.ruleId" />
+                        </template>
+                    </div>
+                    <div v-if="nest" class="mt-2 flex flex-wrap items-center gap-2">
+                        <span class="shrink-0 text-[0.6875rem] text-base-content/45">{{ t("db-transcendence.nest.key") }}</span>
+                        <ResourceCostItem :value="[0, nest.key.id, 'Resource']" mini />
+                    </div>
+                    <p v-if="nest && nest.key.desc" class="mt-2 text-[0.6875rem] leading-relaxed text-base-content/45">{{ nest.key.desc }}</p>
+                </section>
             </template>
         </template>
         </template>
@@ -1502,86 +1681,7 @@ watch(
             </div>
         </section>
 
-        <!-- 赛季扩展字段：梦魇 / 委托（未传对应 props 时不渲染，既有调用点零回归） -->
-        <template v-if="nest || commission">
-            <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader
-                    no-animate
-                    compact
-                    kicker="SEASON"
-                    :title="nest ? t('db-transcendence.nest.title') : t('db-transcendence.overview.commissions')"
-                />
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <template v-if="nest">
-                        <span v-if="nest.type" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/60">{{ nest.type }}</span>
-                        <span
-                            v-if="nest.level !== undefined"
-                            class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-orbitron text-[0.6875rem] text-primary"
-                        >
-                            {{ t("db-transcendence.common.lv", { level: nest.level }) }}
-                        </span>
-                        <CopyID :id="nest.difficulty" />
-                        <SRouterLink
-                            v-if="nest.hardBossId"
-                            :to="`/db/hardboss/${nest.hardBossId}`"
-                            class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
-                        >
-                            {{ t("database.hard_boss") }}
-                        </SRouterLink>
-                        <span v-else class="rounded-xs border border-warning/40 px-1.5 py-0.5 text-[0.6875rem] text-warning">
-                            {{ t("db-transcendence.nest.hardboss_unmapped") }}
-                        </span>
-                    </template>
-                    <template v-else-if="commission">
-                        <span v-if="commission.typeKey" class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.6875rem] text-base-content/60">
-                            {{ t(commission.typeKey) }}
-                        </span>
-                        <CopyID :id="commission.ruleId" />
-                    </template>
-                </div>
-                <div v-if="nest" class="mt-2 flex flex-wrap items-center gap-2">
-                    <span class="shrink-0 text-[0.6875rem] text-base-content/45">{{ t("db-transcendence.nest.key") }}</span>
-                    <SRouterLink
-                        :to="`/db/resource/${nest.key.id}`"
-                        class="inline-flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 text-xs text-base-content/75 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
-                    >
-                        <ImageFallback :src="nest.key.iconUrl" :alt="nest.key.name" class="size-7 shrink-0 overflow-hidden rounded-xs">
-                            <span class="size-7 shrink-0 rounded-xs" :class="getRarityGradientClass(nest.key.rarity)" />
-                        </ImageFallback>
-                        <span class="max-w-52 truncate">{{ nest.key.name }}</span>
-                        <CopyID compact :id="nest.key.id" />
-                    </SRouterLink>
-                </div>
-                <p v-if="nest && nest.key.desc" class="mt-2 text-[0.6875rem] leading-relaxed text-base-content/45">{{ nest.key.desc }}</p>
-            </section>
-
-            <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                <SectionHeader
-                    no-animate
-                    compact
-                    kicker="SEASON REWARD"
-                    :title="t('db-transcendence.nest.tiers')"
-                    :count="seasonTierRows.length"
-                />
-                <div v-if="seasonTierRows.length" class="mt-2 space-y-2">
-                    <div
-                        v-for="tier in seasonTierRows"
-                        :key="tier.tierId"
-                        :data-season-tier="tier.tierId"
-                        class="rounded-xs border border-base-content/10 bg-base-content/3 p-2 transition-colors duration-200 hover:border-primary/40 hover:bg-base-content/5"
-                    >
-                        <RewardItem
-                            :reward="tier.reward"
-                            :reward-id="tier.rewardId"
-                            hide-id
-                            :header="tier.nameKey ? `${t(tier.nameKey)} ${tier.nameTier}` : '—'"
-                        />
-                    </div>
-                </div>
-                <p v-else class="text-[0.6875rem] text-base-content/40">{{ t("common.no_data") }}</p>
-                <p v-if="nest" class="mt-2 text-[0.625rem] leading-relaxed text-base-content/35">{{ t("db-transcendence.nest.chest_missing") }}</p>
-            </section>
-        </template>
+        <!-- 赛季扩展字段已并入奖励页签：难度档奖励在页签顶部，梦魇钥匙/委托规则在页签底部 -->
 
         <!-- 螺旋迷境楼层字段：楼层身份 / 副本切换 / 基础信息（未传 riftFloor 时不渲染） -->
         <template v-if="riftFloor">
@@ -1613,7 +1713,7 @@ watch(
                 <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-[0.6875rem] text-base-content/50">{{ t("db-transcendence.rift.monster_level") }}</span>
-                        <span class="font-orbitron text-[0.8125rem] font-semibold tabular-nums text-primary">{{ riftFloor.monsterLevel }}</span>
+                        <span class="text-[0.8125rem] font-semibold text-primary">{{ riftFloor.monsterLevel }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="text-[0.6875rem] text-base-content/50">{{ t("db-transcendence.rift.time_limit") }}</span>

@@ -34,7 +34,6 @@ const searchKeyword = useSearchParam<string>("kw", "")
 const selectedDungeonId = useSearchParam<number>("id", 0)
 
 const keyFilter = ref(0)
-const levelFilter = ref(0)
 
 /** 6 张梦魇卡的动态行数据：左栏摘要与右侧详情共用同一份 */
 const nestRows = computed(() => buildNestRows(gt, t))
@@ -57,27 +56,9 @@ const keyRows = computed(() => {
     return [...grouped.values()]
 })
 
-/** 等级筛选行：难度档对应的推荐等级去重后升序 */
-const levelRows = computed(() => {
-    const grouped = new Map<number, number>()
-
-    for (const row of nestRows.value) {
-        if (row.level !== undefined) {
-            grouped.set(row.level, (grouped.get(row.level) ?? 0) + 1)
-        }
-    }
-
-    return [...grouped.entries()].sort((left, right) => left[0] - right[0]).map(([level, count]) => ({ level, count }))
-})
-
 const keyOptions = computed<FilterSelectOption[]>(() => [
     { value: 0, label: t("common.all") },
     ...keyRows.value.map(row => ({ value: row.id, label: row.name, count: row.count })),
-])
-
-const levelOptions = computed<FilterSelectOption[]>(() => [
-    { value: 0, label: t("common.all") },
-    ...levelRows.value.map(row => ({ value: row.level, label: t("db-transcendence.common.lv", { level: row.level }), count: row.count })),
 ])
 
 const filteredNestRows = computed(() => {
@@ -85,10 +66,6 @@ const filteredNestRows = computed(() => {
 
     return nestRows.value.filter(row => {
         if (keyFilter.value && row.key.id !== keyFilter.value) {
-            return false
-        }
-
-        if (levelFilter.value && row.level !== levelFilter.value) {
             return false
         }
 
@@ -142,13 +119,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
                                 :clear-value="0"
                                 :clear-title="t('common.clear')"
                             />
-                            <FilterSelect
-                                v-model="levelFilter"
-                                :options="levelOptions"
-                                :label="t('common.level')"
-                                :clear-value="0"
-                                :clear-title="t('common.clear')"
-                            />
                         </div>
                     </div>
 
@@ -157,7 +127,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
                     </div>
                     <ScrollArea v-else class="flex-1">
                         <div class="space-y-2 p-3">
-                            <!-- 摘要卡：仅图标 / 名称 / 类型 / 等级 / 钥匙类型 / 梦魇残声徽标，详细内容全部在右侧 -->
+                            <!-- 摘要卡：仅图标 / 名称 / 类型 / 钥匙类型 / 梦魇残声徽标，详细内容全部在右侧 -->
                             <article
                                 v-for="row in filteredNestRows"
                                 :key="row.dungeonId"
@@ -188,9 +158,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
                                     </div>
                                     <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                                         <span v-if="row.type" class="rounded-xs border border-base-content/15 px-1.5 text-[0.625rem] leading-4 text-base-content/55">{{ row.type }}</span>
-                                        <span v-if="row.level !== undefined" class="rounded-xs border border-primary/40 px-1.5 text-[0.625rem] leading-4 text-primary">
-                                            {{ t("db-transcendence.common.lv", { level: row.level }) }}
-                                        </span>
                                         <span class="rounded-xs border border-base-content/15 px-1.5 text-[0.625rem] leading-4 text-base-content/55">{{ row.key.name }}</span>
                                         <SRouterLink
                                             v-if="row.hardBossId"

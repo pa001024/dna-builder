@@ -25,8 +25,8 @@ export interface NestRow {
     dungeonId: number
     name: string
     type: string
+    /** 赛季奖励规则 id（CommissionsTierRule 的 ruleId），决定 16 档奖励配置 */
     difficulty: number
-    level?: number
     hardBossName?: string
     hardBossId?: number
     iconUrl: string
@@ -34,16 +34,8 @@ export interface NestRow {
     tiers: NestTierRow[]
 }
 
-/** HardBoss 按名称匹配：NestBossConfig 没有 HardBoss id，只有 seasonDifficulty（等级档） */
+/** HardBoss 按名称匹配：NestBossConfig 没有 HardBoss id，seasonDifficulty 是奖励规则 id 而非首领难度 */
 const hardBossByName = new Map(hardBossData.map(boss => [boss.name, boss]))
-
-/** seasonDifficulty（1001–1006）→ 推荐等级：取 hardBoss.diff[].lv */
-const difficultyLevels = new Map<number, number>()
-for (const boss of hardBossData) {
-    for (const diff of boss.diff ?? []) {
-        difficultyLevels.set(diff.id, diff.lv)
-    }
-}
 
 /**
  * 副本类型展示名：`NestBoss` 用界面的「梦魇副本」口径，其余赛季副本映射到 TextMap 官方短名。
@@ -81,7 +73,7 @@ function bossNameOf(dungeonName: string | undefined): string {
 }
 
 /**
- * 构建 6 张梦魇卡的动态行数据：副本 / 钥匙 / 等级 / 16 档奖励全部 join 一次。
+ * 构建 6 张梦魇卡的动态行数据：副本 / 钥匙 / 奖励规则 / 16 档奖励全部 join 一次。
  * @param gt 游戏原文翻译
  * @param t 界面文案翻译
  * @returns 梦魇行
@@ -99,7 +91,6 @@ export function buildNestRows(gt: GameText, t: Translate): NestRow[] {
             name: gt(dungeon?.n) || t("db-transcendence.unknown_entity", { id: boss.dungeonId }),
             type: dungeonTypeLabel(dungeon?.t, t),
             difficulty: boss.seasonDifficulty,
-            level: difficultyLevels.get(boss.seasonDifficulty),
             hardBossName: hardBoss?.name,
             hardBossId: hardBoss?.id,
             iconUrl: hardBoss?.icon ? `/imgs/webp/${hardBoss.icon}.webp` : getMonsterIconUrl(fallbackMonsterIcon),

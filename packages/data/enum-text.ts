@@ -8,6 +8,8 @@
 const REWARD_TYPE_TEXT: Record<string, string> = {
     Char: "角色",
     CharAccessory: "角色饰品",
+    // 赛季随机升华装备：游戏内道具弹窗以资源 7001002「升华装备」为类别名（详见 reward-icon 同类型口径）
+    DNASeasonEquipGenerate: "升华装备",
     Drop: "掉落物",
     HeadFrame: "头像框",
     HeadSculpture: "头像",

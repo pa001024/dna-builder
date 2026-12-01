@@ -16,3 +16,27 @@ export function isSeasonVariantDungeon(dungeon: { id: number; t?: string }): boo
     }
     return seasons.some(season => season.commissions.some(commission => commission.dungeonId === dungeon.id))
 }
+
+/**
+ * 取赛季副本的奖励规则 id（CommissionsTierRule 的 ruleId）：
+ * 梦魇迷境用 NestBossConfig.SeasonDifficulty，委托用 DNASeasonCommissions.CommissionsRuleId。
+ * 怪物等级与掉落由「难度档（DNASeasonTier）× 该规则」共同决定，与副本表等级无关。
+ * 与 isSeasonVariantDungeon 同口径：不做模块级缓存，水合后再查即得正确结果。
+ * @param dungeonId 副本 id
+ * @returns 奖励规则 id；非委托/梦魇副本返回 undefined（螺旋迷境按楼层取怪，无规则 id）
+ */
+export function getSeasonDungeonRuleId(dungeonId: number): number | undefined {
+    const nest = nestBosses.find(boss => boss.dungeonId === dungeonId)
+    if (nest) {
+        return nest.seasonDifficulty
+    }
+
+    for (const season of seasons) {
+        const commission = season.commissions.find(item => item.dungeonId === dungeonId)
+        if (commission) {
+            return commission.ruleId
+        }
+    }
+
+    return undefined
+}

@@ -216,6 +216,12 @@ export const SUPPLEMENTAL_TEXT_MAP_IDS: Record<string, string> = {
     // 官方文本表里有独立的同形条目（引导与键位提示用的技能名），按 ID 取权威译名。
     战技: "Guide_HighlightButton_Skill1",
     终结技: "Guide_HighlightButton_Skill2",
+    // 赛季随机升华装备（DNASeasonEquipGenerate 奖励条目）的展示名：上游该类型没有名称表，
+    // 游戏内借资源 7001002 的预览文案做占位（道具弹窗副标题），官方文本表有权威译名，按 ID 取。
+    随机升华装备: "RESOURCE_FUNCTION_EQUIP_PREVIEW",
+    // 梦魇 Boss 特定暗金掉落（蚀刻系列戒指）弹窗的类型副标题：
+    // 与 RewardView 预览资源的 FunctionDes 同源（RESOURCE_FUNCTION_UNIEQUIP_PREVIEW），官方文本表有权威译名。
+    暗金升华装备: "RESOURCE_FUNCTION_UNIEQUIP_PREVIEW",
     // 剧情占位符 {nickname} / {nickname2} 的主角默认名，官方分别给了独立 ID
     维塔: "PlayerDefaultName",
     墨斯: "ExPlayerDefaultName",

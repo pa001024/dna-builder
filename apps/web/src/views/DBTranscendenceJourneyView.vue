@@ -44,7 +44,7 @@ const questCards = computed(() =>
     questRows.value.map(row => {
         const rewardCount = row.rewardIds.reduce((total, rewardId) => total + summarizeTranscendenceRewardFull(rewardId).rows.length, 0)
 
-        return { row, desc: cleanGameMarkup(gt(row.desc)), rewardCount }
+        return { row, desc: cleanGameMarkup(gt(row.desc)), descRich: gt(row.desc), rewardCount }
     })
 )
 
@@ -228,7 +228,7 @@ const buffLevelCount = computed(() => buffGroups.value.reduce((total, group) => 
                                         class="min-w-0 flex-1 cursor-pointer truncate text-left text-xs text-base-content/80 transition-colors duration-150 group-hover:text-primary"
                                         @click.stop="selectedQuestId = card.row.id"
                                     >
-                                        {{ card.desc }}
+                                        <RichText :text="card.descRich" />
                                     </button>
                                     <span class="shrink-0"><CopyID compact :id="card.row.id" /></span>
                                 </div>
@@ -264,11 +264,11 @@ const buffLevelCount = computed(() => buffGroups.value.reduce((total, group) => 
                 <div v-else class="grid gap-2 xl:grid-cols-2">
                     <article v-for="group in buffGroups" :key="group.id" class="rounded-xs border border-base-content/15 bg-base-100/60 p-3 backdrop-blur-sm">
                         <div class="flex items-center gap-2.5">
-                            <ImageFallback :src="`/imgs/webp/${group.icon}.webp`" :alt="gt(group.desc)" class="size-9 shrink-0 overflow-hidden rounded-xs">
+                            <ImageFallback :src="`/imgs/webp/${group.icon}.webp`" :alt="cleanGameMarkup(gt(group.desc))" class="size-9 shrink-0 overflow-hidden rounded-xs">
                                 <Icon icon="ri:magic-line" class="size-9 text-primary/40" />
                             </ImageFallback>
                             <div class="min-w-0 flex-1">
-                                <p class="truncate text-xs font-semibold text-base-content/80">{{ cleanGameMarkup(gt(group.desc)) }}</p>
+                                <p class="truncate text-xs font-semibold text-base-content/80"><RichText :text="gt(group.desc)" /></p>
                                 <span class="mt-0.5 flex"><CopyID compact :id="group.id" /></span>
                             </div>
                             <span class="shrink-0 text-[0.625rem] text-base-content/40">{{ t("db-transcendence.journey.buff_levels", { count: group.levels.length }) }}</span>

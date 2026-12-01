@@ -105,6 +105,11 @@ export interface DnaSeasonCommissionTierItem {
 export interface DnaSeasonCommissionTier {
     ruleId: number
     tiers: DnaSeasonCommissionTierItem[]
+    /**
+     * 梦魇迷境 Boss 的特定暗金掉落（RewardView 里的 RESOURCE_FUNCTION_UNIEQUIP_PREVIEW 预览资源，如蚀刻轰鸣之戒 7001006）；
+     * 同一规则跨 16 档恒定，普通委托规则无此字段。导入期由 RewardView + Resource 派生（tools/dnaseason/derive.ts）。
+     */
+    uniqueEquipResourceId?: number
 }
 
 /** 梦魇迷境 Boss：dungeonId / keyId / seasonDifficulty 均为裸 id，由 DB 运行期 join。 */
@@ -2510,6 +2515,7 @@ const rawCommissionTiers: DnaSeasonCommissionTier[] = [
                 dungeonRewardView: 20016000,
             },
         ],
+        uniqueEquipResourceId: 7001006,
     },
     {
         ruleId: 1002,
@@ -2579,6 +2585,7 @@ const rawCommissionTiers: DnaSeasonCommissionTier[] = [
                 dungeonRewardView: 20016001,
             },
         ],
+        uniqueEquipResourceId: 7001005,
     },
     {
         ruleId: 1003,
@@ -2648,6 +2655,7 @@ const rawCommissionTiers: DnaSeasonCommissionTier[] = [
                 dungeonRewardView: 20016002,
             },
         ],
+        uniqueEquipResourceId: 7001007,
     },
     {
         ruleId: 1004,
@@ -2717,6 +2725,7 @@ const rawCommissionTiers: DnaSeasonCommissionTier[] = [
                 dungeonRewardView: 20016003,
             },
         ],
+        uniqueEquipResourceId: 7001008,
     },
     {
         ruleId: 1005,
@@ -2786,6 +2795,7 @@ const rawCommissionTiers: DnaSeasonCommissionTier[] = [
                 dungeonRewardView: 20016004,
             },
         ],
+        uniqueEquipResourceId: 7001004,
     },
     {
         ruleId: 1006,
@@ -2855,6 +2865,7 @@ const rawCommissionTiers: DnaSeasonCommissionTier[] = [
                 dungeonRewardView: 20016005,
             },
         ],
+        uniqueEquipResourceId: 7001003,
     },
 ]
 

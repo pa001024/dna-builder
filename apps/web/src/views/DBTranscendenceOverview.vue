@@ -8,6 +8,7 @@ import { bagTabs, buffLevels, buffTypes, resources, resourceTabs, seasons, stash
 import { breakdowns, crafts, inlays, rarities } from "@/data/d/dnaseasonequip.data"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
 import { formatTimeRange } from "@/utils/time"
+import { AFFIX_TONE_CLASSES, parseAffixMarkup } from "@/utils/transcend-gear/richtext"
 import { resolveCraftGrowth, resolveCraftSummaryText } from "@/utils/transcendence-craft"
 import { cleanGameMarkup } from "@/utils/transcendence-display"
 import { getCraftLabelKey } from "@/utils/transcendence-gear"
@@ -79,8 +80,8 @@ const eventName = computed(() => {
     return season.value ? t("db-transcendence.common.id_value", { id: season.value.eventId }) : ""
 })
 
-const eventDesc = computed(() => cleanGameMarkup(gt(event.value?.desc)))
-const eventRule = computed(() => cleanGameMarkup(gt(event.value?.rule)))
+const eventDesc = computed(() => gt(event.value?.desc))
+const eventRule = computed(() => gt(event.value?.rule))
 const eventTime = computed(() => formatTimeRange(season.value?.startTime, season.value?.endTime, t("database.until_now"), i18next.language))
 
 /**
@@ -113,15 +114,17 @@ const buffTypeMap = new Map(buffTypes.map(type => [type.id, type]))
 
 /**
  * 难度阶提示拆行：「·」开头为数值条目，其余为推荐语；与掉率加成列重复的百分比条目略去。
- * @param tips 已清洗的提示文本
+ * 重复判定按清洗后的纯文本比对（tips 里百分比数值包在 `<Highlight>` 内），渲染保留语调分段。
+ * @param tips 原始提示文本（含富文本标签）
  * @param percents 本阶掉率加成百分比
  */
 function splitTierTips(tips: string, percents: number[]) {
     return tips
         .split("\n")
         .map(line => line.trim())
-        .filter(line => line && !percents.some(percent => line.includes(`+${percent}%`)))
-        .map(line => ({ text: line, fact: line.startsWith("·") }))
+        .map(line => ({ segments: parseAffixMarkup(line), plain: cleanGameMarkup(line) }))
+        .filter(line => line.plain && !percents.some(percent => line.plain.includes(`+${percent}%`)))
+        .map(line => ({ segments: line.segments, fact: line.plain.startsWith("·") }))
 }
 
 /** 难度阶：解锁条件由条件表达式渲染成本地化文案，名称取官方难度阶文案键 */
@@ -146,7 +149,7 @@ const tierRows = computed(() =>
             unlockText: formatUnlockCondition(tier.unlockCondition),
             bonuses,
             tipLines: splitTierTips(
-                cleanGameMarkup(gt(tier.tips)),
+                gt(tier.tips),
                 bonuses.map(bonus => bonus.percent)
             ),
         }
@@ -348,7 +351,7 @@ const inlayPriceCurrency = computed(() => {
                             </span>
                             <CopyID v-if="season" :id="season.id" />
                         </div>
-                        <p v-if="eventDesc" class="mt-3 whitespace-pre-line text-sm leading-relaxed text-base-content/75">{{ eventDesc }}</p>
+                        <p v-if="eventDesc" class="mt-3 whitespace-pre-line text-sm leading-relaxed text-base-content/75"><RichText :text="eventDesc" /></p>
                     </div>
                     <ImageFallback
                         :src="season ? `/imgs/webp/${season.image}.webp` : ''"
@@ -362,7 +365,7 @@ const inlayPriceCurrency = computed(() => {
                 </div>
                 <div v-if="eventRule" class="mt-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <p class="mb-1 text-[0.6875rem] font-semibold tracking-wide text-base-content/55">{{ t("db-transcendence.overview.rule") }}</p>
-                    <p class="whitespace-pre-line text-xs leading-relaxed text-base-content/65">{{ eventRule }}</p>
+                    <p class="whitespace-pre-line text-xs leading-relaxed text-base-content/65"><RichText :text="eventRule" /></p>
                 </div>
             </section>
 
@@ -402,7 +405,7 @@ const inlayPriceCurrency = computed(() => {
                                 <span class="text-xs font-semibold text-base-content/85">{{ group.name }}</span>
                                 <span class="font-orbitron text-[0.6875rem] text-base-content/40">×{{ group.rows.length }}</span>
                                 <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
-                                <span class="font-orbitron text-[0.6875rem] text-base-content/45">
+                                <span class="text-[0.6875rem] text-base-content/45">
                                     Lv {{ group.minLevel }}<template v-if="group.maxLevel !== group.minLevel"> – {{ group.maxLevel }}</template>
                                 </span>
                             </div>
@@ -419,7 +422,7 @@ const inlayPriceCurrency = computed(() => {
                                     </span>
                                     <span class="inline-flex items-baseline gap-1">
                                         <span class="text-[0.625rem] text-base-content/40 lg:hidden">{{ t("db-transcendence.overview.tier_level") }}</span>
-                                        <b class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ tier.monsterLevel }}</b>
+                                        <b class="text-[0.8125rem] font-semibold text-primary">{{ tier.monsterLevel }}</b>
                                     </span>
                                     <span class="inline-flex min-w-0 items-center gap-1 text-[0.6875rem]" :class="tier.unlockText ? 'text-base-content/60' : 'text-base-content/25'">
                                         <Icon v-if="tier.unlockText" icon="ri:lock-line" class="size-3.5 shrink-0" />
@@ -441,7 +444,10 @@ const inlayPriceCurrency = computed(() => {
                                     <span v-else class="hidden lg:block" />
                                     <div v-if="tier.tipLines.length" class="basis-full space-y-0.5 text-[0.6875rem] leading-relaxed lg:basis-auto">
                                         <p v-for="(line, index) in tier.tipLines" :key="index" :class="line.fact ? 'text-base-content/45' : 'text-base-content/70'">
-                                            {{ line.text }}
+                                            <template v-for="(segment, segmentIndex) in line.segments" :key="segmentIndex"
+                                                ><span v-if="segment.tone === 'default'">{{ segment.text }}</span
+                                                ><span v-else :class="AFFIX_TONE_CLASSES[segment.tone]" :data-affix-tone="segment.tone">{{ segment.text }}</span></template
+                                            >
                                         </p>
                                     </div>
                                 </article>
@@ -701,4 +707,3 @@ const inlayPriceCurrency = computed(() => {
         </div>
     </ScrollSpyLayout>
 </template>
-te>

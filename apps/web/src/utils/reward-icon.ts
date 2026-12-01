@@ -176,6 +176,10 @@ export function getRewardIconUrl(type: string, id: number | string): string {
         }
         return getResourceIconByIdOrName(draft.n)
     }
+    if (type === "DNASeasonEquipGenerate") {
+        // 赛季随机升华装备：上游没有具体条目，游戏内借资源 7001002 的预览做占位（T_Season_General 图）
+        return getResourceIconByIdOrName(7001002)
+    }
     if (type === "Resource" || type === "Pack") {
         return getResourceIconByIdOrName(id)
     }
@@ -212,6 +216,9 @@ export function getRewardIconUrl(type: string, id: number | string): string {
  */
 export function getRewardIconBackground(type: string, id: number | string): string {
     const normalizedId = normalizeIconId(id)
+    if (type === "DNASeasonEquipGenerate") {
+        return getRarityGradientClass(findResourceByIdOrName(7001002)?.rarity || 5)
+    }
     if (type === "Resource" || type === "Pack") {
         return getRarityGradientClass(findResourceByIdOrName(id)?.rarity || 1)
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { commissionTiers } from "@/data/d/dnaseason.data"
+import { commissionTiers, tiers as seasonTiers } from "@/data/d/dnaseason.data"
 import type { RewardItem } from "@/utils/reward-utils"
 import { buildSeasonTierRows, resolveTierReward, SEASON_TIER_NAME_KEYS } from "@/utils/transcendence-journey"
 
@@ -28,6 +28,17 @@ describe("buildSeasonTierRows：16 档难度映射", () => {
             expect(row.nameTier).toBe(EXPECTED_NAME_TIERS[index])
             expect(row.nameKey).not.toBe("")
         })
+    })
+
+    it("monsterLevel 与 seasonTiers 逐档对齐：怪物等级只跟难度档走", () => {
+        const rows = buildSeasonTierRows(COMMISSION_GROUP)
+        rows.forEach(row => {
+            const difficulty = seasonTiers.find(item => item.id === row.tierId)
+            expect(difficulty).toBeDefined()
+            expect(row.monsterLevel).toBe(difficulty?.monsterLevel)
+        })
+        // 全档等级范围 100–304，超出常规怪物上限 180：渲染侧不得按 180 钳制
+        expect(Math.max(...rows.map(row => row.monsterLevel))).toBe(304)
     })
 
     it("档位缺失时返回空数组", () => {
