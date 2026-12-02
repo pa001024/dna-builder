@@ -10,10 +10,9 @@ import {
     ADDITIONAL_DAMAGE_ELEMENT_KEYS,
     ADDITIONAL_DAMAGE_KEYS,
     additionalDamageDotElementCount,
+    finalizeAdditionalDamagePanel,
     foldChaseKeyForChar,
-    foldSelfAdditionalDamage,
     LEGACY_ADDITIONAL_DAMAGE_KEY,
-    recomputeAdditionalDamage,
 } from "./leveled/additionalDamage"
 import { LeveledBuff } from "./leveled/LeveledBuff"
 import type { LeveledChar } from "./leveled/LeveledChar"
@@ -1781,7 +1780,7 @@ export class CharBuild {
         const modAttributeBonus = this.getTotalBonus(`${this.char.属性}MOD属性`)
         if (modAttributeBonus > 0) {
             // 计算狮鹫百首契约者MOD属性加成
-            const modsBySeries = this.charMods.filter((mod): mod is LeveledMod => mod !== null && CharBuild.elmSeries.includes(mod.系列))
+            const modsBySeries = this.getElmSeriesCharMods()
             attackBonus += modAttributeBonus * this.getModsBonus(modsBySeries, "攻击")
             healthBonus += modAttributeBonus * this.getModsBonus(modsBySeries, "生命")
             shieldBonus += modAttributeBonus * this.getModsBonus(modsBySeries, "护盾")
@@ -2198,9 +2197,11 @@ export class CharBuild {
             let ammoBonus = this.getWeaponPanelBonus("弹药", prefix, ordinaryPrefix)
             // 追伤六分量：面板分别汇总（含 MOD属性类加成），聚合仅由分量求和产生；
             // `自属性追伤` 已在来源表按角色自身元素折叠进对应分量，不再单独成键
-            const chaseDamages = ADDITIONAL_DAMAGE_ELEMENT_KEYS.map(key => this.getTotalBonus(key))
+            const chaseDamages = Object.fromEntries(ADDITIONAL_DAMAGE_ELEMENT_KEYS.map(key => [key, this.getTotalBonus(key)])) as Record<
+                (typeof ADDITIONAL_DAMAGE_ELEMENT_KEYS)[number],
+                number
+            >
             const charChaseKey = `${this.char.属性}属性追伤`
-            const charChaseIndex = ADDITIONAL_DAMAGE_ELEMENT_KEYS.indexOf(charChaseKey as (typeof ADDITIONAL_DAMAGE_ELEMENT_KEYS)[number])
             let weaponDamageMul = this.getWeaponPanelBonus("武器倍率", prefix, ordinaryPrefix)
             // 独立增伤各自成乘区：`<prefix>独立增伤`、`普通<prefix>独立增伤` 与裸 `独立增伤` 分别一个因子。
             // 普通前缀不得加性并进前缀因子（(1+a+b) 会把两个独立乘区折叠成一个）。
@@ -2215,13 +2216,11 @@ export class CharBuild {
             const modAttributeBonus = this.getTotalBonus(`${this.char.属性}MOD属性`)
             if (modAttributeBonus > 0) {
                 // 计算狮鹫百首契约者MOD属性加成
-                const modsBySeries = this.charMods.filter(
-                    (mod): mod is LeveledMod => mod !== null && CharBuild.elmSeries.includes(mod.系列)
-                )
-                ADDITIONAL_DAMAGE_ELEMENT_KEYS.forEach((key, index) => {
+                const modsBySeries = this.getElmSeriesCharMods()
+                ADDITIONAL_DAMAGE_ELEMENT_KEYS.forEach(key => {
                     // MOD 原始词条不走来源表：`自属性追伤` 词条按角色元素并入对应分量的加权
-                    const selfWeighted = charChaseIndex === index ? this.getModsBonus(modsBySeries, "自属性追伤") : 0
-                    chaseDamages[index] += modAttributeBonus * (this.getModsBonus(modsBySeries, key) + selfWeighted)
+                    const selfWeighted = key === charChaseKey ? this.getModsBonus(modsBySeries, "自属性追伤") : 0
+                    chaseDamages[key] += modAttributeBonus * (this.getModsBonus(modsBySeries, key) + selfWeighted)
                 })
             }
 
@@ -2279,7 +2278,7 @@ export class CharBuild {
             multiShot = Math.round(multiShot * 100) / 100
             independentDamageIncrease = Math.round(independentDamageIncrease * 1000) / 1000
 
-            const totalAdditionalDamage = chaseDamages.reduce((sum, value) => sum + value, 0)
+            const totalAdditionalDamage = ADDITIONAL_DAMAGE_ELEMENT_KEYS.reduce((sum, key) => sum + chaseDamages[key], 0)
             const weaponAttrs: WeaponAttr = {
                 攻击: attack,
                 暴击: critRate,
@@ -2289,12 +2288,8 @@ export class CharBuild {
                 多重: multiShot,
                 增伤: damageIncrease,
                 独立增伤: independentDamageIncrease,
-                火属性追伤: chaseDamages[0],
-                水属性追伤: chaseDamages[1],
-                雷属性追伤: chaseDamages[2],
-                风属性追伤: chaseDamages[3],
-                光属性追伤: chaseDamages[4],
-                暗属性追伤: chaseDamages[5],
+                // 键序即 ADDITIONAL_DAMAGE_ELEMENT_KEYS 插入序（火水雷风光暗）
+                ...chaseDamages,
                 // 动态 code 的 `weaponAttr.自属性追伤` 读写靠这个 0 值种子承接（避免 undefined 算术产生 NaN）；
                 // 面板输出前由 foldSelfAdditionalDamage 折进角色元素分量并移除该键
                 自属性追伤: 0,
@@ -2339,10 +2334,7 @@ export class CharBuild {
         }
         if (nocode) {
             // 裸面板（不走动态 code）同样在输出前折叠：面板不携带 `自属性追伤`
-            if (attrs.weapon) {
-                foldSelfAdditionalDamage(attrs.weapon, char.属性)
-                recomputeAdditionalDamage(attrs.weapon)
-            }
+            if (attrs.weapon) finalizeAdditionalDamagePanel(attrs.weapon, char.属性)
             return attrs
         }
 
@@ -2364,10 +2356,7 @@ export class CharBuild {
         applyAttributeCaps(attrs)
         // `自属性追伤` 是输入侧别名：动态 code 对面板的写入在输出前折进角色元素分量，
         // 面板不携带该键（角色/武器面板只显示具体元素的追伤）
-        if (attrs.weapon) {
-            foldSelfAdditionalDamage(attrs.weapon, char.属性)
-            recomputeAdditionalDamage(attrs.weapon)
-        }
+        if (attrs.weapon) finalizeAdditionalDamagePanel(attrs.weapon, char.属性)
         return attrs
     }
 
@@ -2384,8 +2373,11 @@ export class CharBuild {
      * @returns 所有武器属性
      */
     getAllWeaponsAttrs(weapon?: LeveledWeapon | LeveledSkillWeapon, weaponAttrs?: WeaponAttr) {
-        const slots = this.getAllWeapons(weapon).map(w =>
-            w
+        // 继承型同律的槽位 3 面板与被继承槽位逐项一致，由后段的槽位别名直接复用，
+        // 跳过一次完整面板计算（该计算结果必定被别名覆盖，纯浪费）
+        const inheritIdx = this.skillWeapon?.inherit ? (this.skillWeapon.inherit === "melee" ? 1 : 2) : -1
+        const slots = this.getAllWeapons(weapon).map((w, index) =>
+            w && !(index === 3 && inheritIdx > 0 && w !== weapon)
                 ? w.名称 === weapon?.名称
                     ? { weapon: weaponAttrs }
                     : this.calculateWeaponAttributes(w, true, true, { panelSource: this.panelSourceOf(w) })
@@ -5938,6 +5930,26 @@ export class CharBuild {
 
     static indepSeries = ["百首", "狮鹫", "中庭蛇"]
     static elmSeries = ["狮鹫", "百首", "契约者", "换生灵"]
+
+    /**
+     * 「属性攻击」结算合并的来源键：泛化 `属性攻击`（旧包/旧档与动态 code 兜底）+
+     * 角色元素的具体口径 `<元素>属性攻击`（新数据）。calculateAttributes 的 elemDamageBonus
+     * 与面板来源展示共用该口径，元素名即角色属性时去重为单键。
+     * @param charElement 角色自身元素
+     * @returns 参与属性攻击汇总的精确键列表
+     */
+    static elementAttackMergedKeys(charElement: string): string[] {
+        return [...new Set(["属性攻击", `${charElement}属性攻击`])]
+    }
+
+    /**
+     * 参与元素 MOD属性加权的角色槽 MOD（狮鹫/百首/契约者/换生灵系列）；
+     * 求值与面板加权来源展示共用。
+     * @returns 元素系列的角色槽 MOD 列表
+     */
+    public getElmSeriesCharMods(): LeveledMod[] {
+        return this.charMods.filter((mod): mod is LeveledMod => mod !== null && CharBuild.elmSeries.includes(mod.系列))
+    }
     static exclusiveSeries = [...CharBuild.indepSeries, "囚狼1", "换生灵", "海妖", "审判者", "巨鲸", "金乌", "焰灵", "黄衣", "夜使"]
 
     static modExclusionGroup(mod: ModEquipCandidate): string[] {

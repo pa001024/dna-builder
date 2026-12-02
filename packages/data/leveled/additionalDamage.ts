@@ -26,6 +26,16 @@ export function additionalDamageElementOf(key: string): string {
 }
 
 /**
+ * 面板输出前的统一收尾：`自属性追伤` 折进角色元素分量后按分量重算只读聚合。
+ * @param record 属性记录（武器面板）
+ * @param charElement 角色自身元素
+ */
+export function finalizeAdditionalDamagePanel(record: object, charElement: string): void {
+    foldSelfAdditionalDamage(record, charElement)
+    recomputeAdditionalDamage(record)
+}
+
+/**
  * 推导 DOT 其余属性元素种数 = `{角色元素} ∪ {六元素追伤非零项}` 去重后 - 1。
  *
  * 自属性追伤并入角色元素桶、不新增元素；`技能追伤` 不计入（技能来源不产生其余属性）。
@@ -51,6 +61,22 @@ export const ADDITIONAL_DAMAGE_KEYS = [...ADDITIONAL_DAMAGE_ELEMENT_KEYS, SELF_A
 
 /** 聚合键：面板上的只读 Σ（Σ 七分量），仅由分量求和重算，不得作为属性输入 */
 export const LEGACY_ADDITIONAL_DAMAGE_KEY = "追加伤害"
+
+/**
+ * 面板属性键 → 求值时实际贡献的原始词条键列表（来源展示 / MOD属性加权展示共用）。
+ *
+ * 折叠的逆映射：`自属性追伤` 词条在来源表按角色元素折叠进对应分量，因此角色元素的分量行
+ * 必须把该别名词条也计入来源明细，否则来源显示不全；聚合行按六元素分量展开
+ *（`自属性追伤` 别名只随角色元素行计一次，不重复计入）。非追伤键原样返回单键列表。
+ * @param key 面板属性键名
+ * @param charElement 角色自身元素
+ * @returns 参与该行汇总的原始词条键列表
+ */
+export function additionalDamageSourceKeys(key: string, charElement: string): string[] {
+    if (key === LEGACY_ADDITIONAL_DAMAGE_KEY) return [...ADDITIONAL_DAMAGE_ELEMENT_KEYS]
+    if (key === `${charElement}${ADDITIONAL_DAMAGE_SUFFIX}`) return [key, SELF_ADDITIONAL_DAMAGE_KEY]
+    return [key]
+}
 
 /** 已告警来源：同一来源只告警一次，避免属性热路径刷屏 */
 const warnedSources = new Set<string>()

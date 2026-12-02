@@ -370,17 +370,9 @@ function collectEffectCodeTargets(charBuild: CharBuild): EffectCodeTarget[] {
  */
 const fullnessWeaponSources = computed(() => props.charBuild.getFullnessWeaponSources().filter(source => Math.abs(source.value) > 1e-10))
 
-const modAttributeBonusSources = computed(() => {
-    const modAttributeBonus = props.charBuild.getTotalBonus(`${props.charBuild.char.属性}MOD属性`)
-
-    if (modAttributeBonus > 0) {
-        const modsBySeries = props.charBuild.charMods.filter(
-            (mod): mod is LeveledMod => mod !== null && CharBuild.elmSeries.includes(mod.系列)
-        )
-        return modsBySeries
-    }
-    return []
-})
+const modAttributeBonusSources = computed(() =>
+    props.charBuild.getTotalBonus(`${props.charBuild.char.属性}MOD属性`) > 0 ? props.charBuild.getElmSeriesCharMods() : []
+)
 
 /**
  * 本角色元素对应的属性攻击具体口径（mod.data/buff.data 已从泛化 `属性攻击` 迁移至此，如雷 → 雷属性攻击）。
@@ -403,26 +395,36 @@ function isElementAttackSource(field: string): boolean {
  * @returns 参与该属性行汇总的来源字段列表
  */
 function attrSourceFields(key: string): string[] {
-    return key === "属性攻击" ? [...new Set(["属性攻击", elementAttackKey.value])] : [key]
+    return key === "属性攻击" ? CharBuild.elementAttackMergedKeys(props.charBuild.char.属性) : [key]
 }
 
 /**
- * 来源记录上各精确键的合计（角色加成 / 武器面板 / MOD 词条 / MOD 效果层共用）。
+ * 各精确键的合计：`lookup` 返回字段读取值（角色加成 / 武器 / MOD / MOD 效果层 / BUFF 共用）。
+ * @param key 展示的属性键名
+ * @param lookup 字段读取函数
+ * @returns 各精确键的合计；所有字段都缺失时返回 undefined（区别于数值 0 的在档来源）
+ */
+function sumSourceValue(key: string, lookup: (field: string) => unknown): number | undefined {
+    let sum = 0
+    let hit = false
+    for (const field of attrSourceFields(key)) {
+        const value = lookup(field)
+        if (typeof value !== "number") continue
+        hit = true
+        sum += value
+    }
+    return hit ? sum : undefined
+}
+
+/**
+ * 来源记录上各精确键的合计。
  * @param record 来源的属性记录（MOD / 武器实例可直接传入）
  * @param key 展示的属性键名
  * @returns 各精确键的合计；所有字段都缺失时返回 undefined（区别于数值 0 的在档来源）
  */
 function recordSourceValue(record: unknown, key: string): number | undefined {
     if (!record || typeof record !== "object") return undefined
-    let sum = 0
-    let hit = false
-    for (const field of attrSourceFields(key)) {
-        const value = (record as Record<string, unknown>)[field]
-        if (typeof value !== "number") continue
-        hit = true
-        sum += value
-    }
-    return hit ? sum : undefined
+    return sumSourceValue(key, field => (record as Record<string, unknown>)[field])
 }
 
 /**
@@ -432,15 +434,7 @@ function recordSourceValue(record: unknown, key: string): number | undefined {
  * @returns 各精确键的合计；所有字段都缺失时返回 undefined
  */
 function buffSourceValue(buff: LeveledBuff, key: string): number | undefined {
-    let sum = 0
-    let hit = false
-    for (const field of attrSourceFields(key)) {
-        const value = buff.getAttrValue(field)
-        if (typeof value !== "number") continue
-        hit = true
-        sum += value
-    }
-    return hit ? sum : undefined
+    return sumSourceValue(key, field => buff.getAttrValue(field))
 }
 
 /**
@@ -450,7 +444,7 @@ function buffSourceValue(buff: LeveledBuff, key: string): number | undefined {
  * @returns 参与加权基数合计的词条字段列表
  */
 function weightedBaseFields(key: string): string[] {
-    if (key === "攻击" || key === "属性攻击") return ["属性攻击", elementAttackKey.value]
+    if (key === "攻击" || key === "属性攻击") return CharBuild.elementAttackMergedKeys(props.charBuild.char.属性)
     return [key]
 }
 

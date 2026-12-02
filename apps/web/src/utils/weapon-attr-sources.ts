@@ -1,21 +1,8 @@
 import { CharBuild, type LeveledWeapon } from "@/data"
-import { ADDITIONAL_DAMAGE_ELEMENT_KEYS, LEGACY_ADDITIONAL_DAMAGE_KEY, SELF_ADDITIONAL_DAMAGE_KEY } from "@/data/leveled/additionalDamage"
+import { ADDITIONAL_DAMAGE_ELEMENT_KEYS, additionalDamageSourceKeys, LEGACY_ADDITIONAL_DAMAGE_KEY } from "@/data/leveled/additionalDamage"
 
 /** 武器作用域下不参与 BUFF 与武器效果汇总的裸属性字段（与 CharBuild.getTotalBonus 的显式排除一致）。 */
 const BARE_SCOPE_EXCLUDED = new Set(["攻击", "增伤"])
-
-/**
- * 追伤折叠口径的来源字段展开：`自属性追伤` 在构筑求值时按角色自身元素并入 `<元素>属性追伤`，
- * 角色元素的分量行必须把来源的这个别名词条也计入明细，否则来源显示不全。
- * @param field 候选字段名
- * @param key 面板属性键名
- * @param charElement 角色自身元素
- * @returns 该候选实际要读取的来源字段列表
- */
-function expandChaseSourceFields(field: string, key: string, charElement: string): string[] {
-    if (field !== key || key !== `${charElement}属性追伤`) return [field]
-    return [field, SELF_ADDITIONAL_DAMAGE_KEY]
-}
 
 /**
  * 读取来源对象上若干字段的合计（追伤折叠别名按同一贡献合并为一行）。
@@ -132,7 +119,8 @@ export function collectWeaponAttrSources(
     // 且 MOD 加成按 `modsAll` 计入（全槽位，不分作用域）。来源收集必须与求值同口径，
     // 否则角色槽 / 任意槽 MOD 的元素追伤词条永远显示不出来。
     if ((ADDITIONAL_DAMAGE_ELEMENT_KEYS as readonly string[]).includes(key)) {
-        const fields = expandChaseSourceFields(key, key, charElement)
+        // `自属性追伤` 别名词条的逆映射展开由数据层统一口径（角色元素行追加别名键）
+        const fields = additionalDamageSourceKeys(key, charElement)
         const sources: WeaponAttrSource[] = []
         const push = (name: string, value: number) => {
             if (value === 0) return
@@ -156,12 +144,7 @@ export function collectWeaponAttrSources(
             push(mod.名称, sumFields(mod.buffProps, fields))
         }
         for (const buff of build.buffs) {
-            let value = 0
-            for (const field of fields) {
-                const fieldValue = buff.getAttrValue(field)
-                if (typeof fieldValue === "number") value += fieldValue
-            }
-            push(buff.名称, value)
+            push(buff.名称, sumFields(buff.values, fields))
         }
         return sources
     }
@@ -177,8 +160,7 @@ export function collectWeaponAttrSources(
     // 角色自带加成：武器作用域下只排除裸「攻击」字段，带前缀的「近战攻击」仍参与
     for (const candidate of candidates) {
         if (candidate.field === "攻击") continue
-        const value = sumFields(build.char.加成, expandChaseSourceFields(candidate.field, key, charElement))
-        push(build.char.名称, value)
+        push(build.char.名称, sumFields(build.char.加成, [candidate.field]))
     }
 
     // 武器自身词条：只读取与候选字段作用域同槽位的武器（跨作用域武器不参与），裸「攻击」由基础攻击承担
@@ -186,16 +168,14 @@ export function collectWeaponAttrSources(
         if (candidate.field === "攻击") continue
         const weapon = scopedWeaponOf(build, candidate.scope)
         if (!weapon || !build.isWeaponForgeEffective(weapon)) continue
-        const value = sumFields(weapon as unknown as Record<string, unknown>, expandChaseSourceFields(candidate.field, key, charElement))
-        push(weapon.名称, value)
+        push(weapon.名称, sumFields(weapon as unknown as Record<string, unknown>, [candidate.field]))
     }
 
     // 武器效果（熔炼 BUFF）：两把武器的效果都对任意武器生效，仅裸「攻击」「增伤」字段除外
     for (const candidate of candidates) {
         if (BARE_SCOPE_EXCLUDED.has(candidate.field)) continue
         for (const weapon of [build.meleeWeapon, build.rangedWeapon]) {
-            const value = sumFields(weapon.buffProps, expandChaseSourceFields(candidate.field, key, charElement))
-            push(weapon.名称, value)
+            push(weapon.名称, sumFields(weapon.buffProps, [candidate.field]))
         }
     }
 
@@ -206,8 +186,7 @@ export function collectWeaponAttrSources(
         const allowCrossScope = CharBuild.attrAllowCharToWeapon.has(candidate.field)
         for (const mod of build.mods) {
             if (mod.attrType !== candidate.scope && !(allowCrossScope && mod.attrType === "角色")) continue
-            const value = sumFields(mod.addAttr, expandChaseSourceFields(candidate.field, key, charElement))
-            push(mod.名称, value)
+            push(mod.名称, sumFields(mod.addAttr, [candidate.field]))
         }
     }
 
@@ -216,22 +195,15 @@ export function collectWeaponAttrSources(
     for (const candidate of candidates) {
         if (BARE_SCOPE_EXCLUDED.has(candidate.field)) continue
         for (const mod of build.mods) {
-            const value = sumFields(mod.buffProps, expandChaseSourceFields(candidate.field, key, charElement))
-            push(mod.名称, value)
+            push(mod.名称, sumFields(mod.buffProps, [candidate.field]))
         }
     }
 
     // BUFF：字段自带作用域前缀时必须与候选字段作用域一致；裸「攻击」「增伤」字段不进入武器面板
     for (const candidate of candidates) {
         if (BARE_SCOPE_EXCLUDED.has(candidate.field)) continue
-        const fields = expandChaseSourceFields(candidate.field, key, charElement)
         for (const buff of build.buffs) {
-            let value = 0
-            for (const field of fields) {
-                const fieldValue = buff.getAttrValue(field)
-                if (typeof fieldValue === "number") value += fieldValue
-            }
-            push(buff.名称, value)
+            push(buff.名称, sumFields(buff.values, [candidate.field]))
         }
     }
 

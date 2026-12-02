@@ -2574,41 +2574,37 @@ impl<'a> BuildContext<'a> {
         crate::prof!("context::build_source_table");
         let char_element = self.char.element.as_str();
         let mut table = BonusSourceTable::default();
+        // 追伤键折叠与聚合惰性跳过的统一入口：非追伤键原样累加
+        fn accumulate<'a>(
+            bucket: &mut AttrMap,
+            key: &'a str,
+            value: f64,
+            char_element: &str,
+        ) {
+            if let Some(key) = chase_source_key(key, char_element) {
+                *bucket.entry(key).or_insert(0.0) += value;
+            }
+        }
         for (key, value) in self.char.bonus.numeric_iter() {
-            let Some(key) = chase_source_key(key, char_element) else {
-                continue;
-            };
-            *table.char.entry(key).or_insert(0.0) += value;
+            accumulate(&mut table.char, key, value, char_element);
         }
         // 武器：只取 `加成` 缩放后的词条（效果层单独进 weaponBuffProps，与上游遍历
         // 武器实例自有数值键的口径一致，不能把效果层算两遍）
         if self.melee_weapon.forge_effective {
             for (key, value) in &self.melee_weapon.props {
-                let Some(key) = chase_source_key(key, char_element) else {
-                    continue;
-                };
-                *table.melee.entry(key).or_insert(0.0) += value;
+                accumulate(&mut table.melee, key, *value, char_element);
             }
         }
         if self.ranged_weapon.forge_effective {
             for (key, value) in &self.ranged_weapon.props {
-                let Some(key) = chase_source_key(key, char_element) else {
-                    continue;
-                };
-                *table.ranged.entry(key).or_insert(0.0) += value;
+                accumulate(&mut table.ranged, key, *value, char_element);
             }
         }
         for (key, value) in &self.melee_weapon.buff_props {
-            let Some(key) = chase_source_key(key, char_element) else {
-                continue;
-            };
-            *table.weapon_buff_props.entry(key).or_insert(0.0) += value;
+            accumulate(&mut table.weapon_buff_props, key, *value, char_element);
         }
         for (key, value) in &self.ranged_weapon.buff_props {
-            let Some(key) = chase_source_key(key, char_element) else {
-                continue;
-            };
-            *table.weapon_buff_props.entry(key).or_insert(0.0) += value;
+            accumulate(&mut table.weapon_buff_props, key, *value, char_element);
         }
         // MOD
         for mod_ in self.iter_mods() {
@@ -2628,10 +2624,7 @@ impl<'a> BuildContext<'a> {
                 continue;
             }
             for (key, value) in &buff.props {
-                let Some(key) = chase_source_key(key, char_element) else {
-                    continue;
-                };
-                *table.buffs.entry(key).or_insert(0.0) += value;
+                accumulate(&mut table.buffs, key, *value, char_element);
             }
         }
         table

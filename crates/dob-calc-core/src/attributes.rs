@@ -808,8 +808,15 @@ impl<'a> BuildContext<'a> {
             .calculate_weapon_attributes_raw(Some(WeaponRef::Ranged), true, true)
             .panel;
         let skill = if self.skill_weapon.is_some() {
-            self.calculate_weapon_attributes_raw(Some(WeaponRef::Skill), true, true)
-                .panel
+            // 继承型同律不持有独立面板：逐槽重算与被继承槽位逐项一致（入口已解析），
+            // 直接复用普通面板跳过一整次面板计算（AttrMap 克隆只是引用计数）
+            match self.inherited_target(WeaponRef::Skill) {
+                WeaponRef::Melee => melee.clone(),
+                WeaponRef::Ranged => ranged.clone(),
+                _ => self
+                    .calculate_weapon_attributes_raw(Some(WeaponRef::Skill), true, true)
+                    .panel,
+            }
         } else {
             None
         };
@@ -1001,8 +1008,7 @@ impl<'a> BuildContext<'a> {
         if nochar {
             // 裸面板（不走动态 code）同样在输出前折叠：面板不携带 `自属性追伤`
             if let Some(panel) = result.panel.as_mut() {
-                crate::additional_damage::fold_self(panel, &self.char.element);
-                crate::additional_damage::recompute(panel);
+                crate::additional_damage::finalize_panel(panel, &self.char.element);
             }
             return result;
         }
@@ -1032,8 +1038,7 @@ impl<'a> BuildContext<'a> {
         if nocode {
             // 裸面板（不走动态 code）同样在输出前折叠：面板不携带 `自属性追伤`
             if let Some(panel) = result.panel.as_mut() {
-                crate::additional_damage::fold_self(panel, &self.char.element);
-                crate::additional_damage::recompute(panel);
+                crate::additional_damage::finalize_panel(panel, &self.char.element);
             }
             return result;
         }
@@ -1057,8 +1062,7 @@ impl<'a> BuildContext<'a> {
         // `自属性追伤` 是输入侧别名：动态 code 对面板的写入在输出前折进角色元素分量，
         // 面板不携带该键（对齐上游 `foldSelfAdditionalDamage` + `recomputeAdditionalDamage`）
         if let Some(panel) = result.panel.as_mut() {
-            crate::additional_damage::fold_self(panel, &self.char.element);
-            crate::additional_damage::recompute(panel);
+            crate::additional_damage::finalize_panel(panel, &self.char.element);
         }
         result
     }
@@ -1135,20 +1139,18 @@ impl<'a> BuildContext<'a> {
             // 继承型同律不持有独立面板，选中武器落在继承关联的任一槽位时，
             // 两个关联槽位的面板键都读取选中面板（动态 code 实际改写的就是这一份普通面板）。
             if let (Some(selected), Some(panel)) = (full.weapon, full.panel) {
+                // 继承关联槽位对：继承型同律与被继承的普通武器槽位共享同一份面板；
+                // 非继承时 `inherited_target` 返回 Skill 自身，关联对退化为仅匹配选中槽位
+                let ordinary = self.inherited_target(WeaponRef::Skill);
+                let has_inherit = ordinary != WeaponRef::Skill;
+                let linked_pair = |r: Option<WeaponRef>| r == Some(ordinary) || r == Some(WeaponRef::Skill);
                 let linked = |key_ref: Option<WeaponRef>| {
                     if key_ref == Some(selected) {
                         return true;
                     }
-                    let has_inherit = self
-                        .skill_weapon
-                        .as_ref()
-                        .map(|weapon| weapon.inherit.is_some())
-                        .unwrap_or(false);
                     if !has_inherit {
                         return false;
                     }
-                    let ordinary = self.inherited_target(WeaponRef::Skill);
-                    let linked_pair = |r: Option<WeaponRef>| r == Some(ordinary) || r == Some(WeaponRef::Skill);
                     linked_pair(key_ref) && linked_pair(Some(selected))
                 };
                 let keys: Vec<String> = map.keys().cloned().collect();

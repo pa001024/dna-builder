@@ -11,7 +11,7 @@
  *   页面是它的逐步拆解视图，两者口径一致。
  */
 
-import { ADDITIONAL_DAMAGE_ELEMENT_KEYS } from "./leveled/additionalDamage"
+import { ADDITIONAL_DAMAGE_ELEMENT_KEYS, additionalDamageElementOf } from "./leveled/additionalDamage"
 
 /** 结算模式标识，与页面 URL 的 `?mode=` 取值一致 */
 export type DamageModeId = "weapon" | "skill" | "dot"
@@ -141,7 +141,7 @@ const IMBALANCE_FIELDS: DamageFieldDoc[] = [
 const ADDITIONAL_DAMAGE_FIELDS: DamageFieldDoc[] = ADDITIONAL_DAMAGE_ELEMENT_KEYS.map(key => ({
     key,
     label: key,
-    note: `额外造成一段可触发额外效果的${key.slice(0, 1)}属性伤害。`,
+    note: `额外造成一段可触发额外效果的${additionalDamageElementOf(key)}属性伤害。`,
 }))
 
 /**

@@ -1,5 +1,10 @@
 import { t } from "i18next"
-import { ADDITIONAL_DAMAGE_KEYS, LEGACY_ADDITIONAL_DAMAGE_KEY, SELF_ADDITIONAL_DAMAGE_KEY } from "@/data/leveled/additionalDamage"
+import {
+    ADDITIONAL_DAMAGE_KEYS,
+    additionalDamageElementOf,
+    LEGACY_ADDITIONAL_DAMAGE_KEY,
+    SELF_ADDITIONAL_DAMAGE_KEY,
+} from "@/data/leveled/additionalDamage"
 
 /** AST 属性修改区的一个可写分组（标题由组件按 key 取 i18n） */
 export interface AstAttributeGroupItems {
@@ -79,7 +84,7 @@ export const AST_READONLY_ATTRIBUTES: readonly { name: string; note: string }[] 
     ...ADDITIONAL_DAMAGE_KEYS.filter(name => name !== SELF_ADDITIONAL_DAMAGE_KEY).map(name => ({
         name,
         get note() {
-            return `额外造成一段可触发额外效果的${name.slice(0, 1)}属性伤害。`
+            return `额外造成一段可触发额外效果的${additionalDamageElementOf(name)}属性伤害。`
         },
     })),
 ]

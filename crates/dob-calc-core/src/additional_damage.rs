@@ -10,17 +10,21 @@
 //! `BonusDamage*` **不**走来源表（TS 只在升华词条解码 `transcend.ts` 处理），
 //! 由 [`decode_transcend_key`] 单独解码。
 
-use super::attrmap::{AttrMap, intern};
+use super::attrmap::AttrMap;
 
-/// 六元素名（顺序与 [`ELEMENT_KEYS`] 一致）。
-const ELEMENTS: [&str; 6] = ["火", "水", "雷", "风", "光", "暗"];
-
-/// 角色元素分量键（驻留，供 AttrMap 键用）；非六元素时返回 `None`。
+/// 角色元素分量键；非六元素时返回 `None`。
+///
+/// 面板求值热路径每表调用：字面量直接驻留，不走 `intern`（无需分配与锁）。
 pub fn char_chase_key(char_element: &str) -> Option<&'static str> {
-    if !ELEMENTS.contains(&char_element) {
-        return None;
+    match char_element {
+        "火" => Some("火属性追伤"),
+        "水" => Some("水属性追伤"),
+        "雷" => Some("雷属性追伤"),
+        "风" => Some("风属性追伤"),
+        "光" => Some("光属性追伤"),
+        "暗" => Some("暗属性追伤"),
+        _ => None,
     }
-    Some(intern(&format!("{char_element}属性追伤")))
 }
 
 /// 构筑求值时的追伤键折叠：`自属性追伤` 按角色自身元素并入 `<元素>属性追伤`；
@@ -48,6 +52,13 @@ pub fn fold_self(record: &mut AttrMap, char_element: &str) {
         record.insert(key, current + self_value);
     }
     record.remove(SELF_KEY);
+}
+
+/// 面板输出前的统一收尾：`自属性追伤` 折进角色元素分量后按分量重算只读聚合
+///（对齐上游 `foldSelfAdditionalDamage` + `recomputeAdditionalDamage` 的成对调用）。
+pub fn finalize_panel(record: &mut AttrMap, char_element: &str) {
+    fold_self(record, char_element);
+    recompute(record);
 }
 
 /// 六元素追伤分量键（顺序与属性增伤一致；聚合求和必须保持该顺序）。

@@ -5,8 +5,8 @@ import BuildAttrPanel from "@/components/char-build/BuildAttrPanel.vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import { useCharSettings } from "@/composables/useCharSettings"
 import { useExprDrag } from "@/composables/useExprDrag"
-import { CharAttr, CharBuild, LeveledMod, LeveledWeapon } from "@/data"
-import { ADDITIONAL_DAMAGE_ELEMENT_KEYS, LEGACY_ADDITIONAL_DAMAGE_KEY, SELF_ADDITIONAL_DAMAGE_KEY } from "@/data/leveled/additionalDamage"
+import { CharAttr, CharBuild, LeveledWeapon } from "@/data"
+import { additionalDamageSourceKeys } from "@/data/leveled/additionalDamage"
 import { format100, format100r, formatWeaponProp } from "@/util"
 import { copyExprField } from "@/utils/expr-field-copy"
 import { collectWeaponAttrSources, type WeaponAttrSource } from "@/utils/weapon-attr-sources"
@@ -208,37 +208,30 @@ const weaponAttrSourceMap = computed<Record<string, WeaponAttrSource[]>>(() => {
     return sourceMap
 })
 
-const modAttributeBonusSources = computed(() => {
-    const modAttributeBonus = props.charBuild.getTotalBonus(`${props.charBuild.char.属性}MOD属性`)
-
-    if (modAttributeBonus > 0) {
-        const modsBySeries = props.charBuild.charMods.filter(
-            (mod): mod is LeveledMod => mod !== null && CharBuild.elmSeries.includes(mod.系列)
-        )
-        return modsBySeries
-    }
-    return []
-})
+const modAttributeBonusSources = computed(() =>
+    props.charBuild.getTotalBonus(`${props.charBuild.char.属性}MOD属性`) > 0 ? props.charBuild.getElmSeriesCharMods() : []
+)
 
 /**
  * 狮鹫百首契约者MOD属性加权的来源词条合计：与 calculateWeaponAttributes 的折叠口径一致，
- * 角色元素的追伤分量行要把 MOD 的 `自属性追伤` 词条也计入（面板求值侧同样折叠）；
- * 聚合「追加伤害」行按六元素分量合计（`自属性追伤` 别名只随角色元素行计一次）。
+ * 词条键展开由数据层 `additionalDamageSourceKeys` 统一口径（含 `自属性追伤` 别名折叠逆映射）。
  * @param key 面板属性键名
  * @returns 加权前的来源词条合计
  */
+/** 各面板属性键的 MOD属性加权来源词条合计：按面板键一次性预计算，避免模板每行重复求值 */
+const weightedModAttrValues = computed<Record<string, number>>(() => {
+    const values: Record<string, number> = {}
+    for (const key of Object.keys(weaponAttrs.value)) {
+        values[key] = additionalDamageSourceKeys(key, props.charBuild.char.属性).reduce(
+            (sum, attrKey) => sum + props.charBuild.getModsBonus(modAttributeBonusSources.value, attrKey),
+            0
+        )
+    }
+    return values
+})
+
 function weightedModAttrValue(key: string): number {
-    const keys =
-        key === LEGACY_ADDITIONAL_DAMAGE_KEY
-            ? [...ADDITIONAL_DAMAGE_ELEMENT_KEYS, SELF_ADDITIONAL_DAMAGE_KEY]
-            : key === `${props.charBuild.char.属性}属性追伤`
-              ? [key, SELF_ADDITIONAL_DAMAGE_KEY]
-              : [key]
-    return modAttributeBonusSources.value.reduce((sum, mod) => {
-        let value = 0
-        for (const attrKey of keys) value += mod.addAttr[attrKey] ?? 0
-        return sum + value
-    }, 0)
+    return weightedModAttrValues.value[key] ?? 0
 }
 
 /**
