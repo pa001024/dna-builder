@@ -2,7 +2,7 @@
 import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
 import { useGameText } from "@/composables/useGameText"
-import { LeveledMonster, monsterData } from "@/data"
+import { LeveledMonster, monsterData, monsterStubData } from "@/data"
 import type { Monster } from "@/data/d/monster.data"
 import { formatBigNumber } from "@/util"
 import { getMonsterType } from "@/utils/monster-utils"
@@ -19,7 +19,7 @@ const emits = defineEmits<{
     select: [id: number]
 }>()
 
-const STUB_IDS = new Set([0, 130, 200, 300, 1200, 3000])
+const STUB_IDS = new Set(monsterStubData.map(stub => stub.id))
 
 type MonsterTab = "all" | "normal" | "elite" | "boss" | "stub"
 

@@ -4,7 +4,7 @@ import { computed, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { type RankingList, type RankingListItem, rankingListQuery, rankingListsQuery } from "@/api/graphql"
 import { normalizeCharSettings } from "@/composables/useCharSettings"
-import { buffData, buffMap, charMap, LeveledChar } from "@/data"
+import { buffData, buffMap, charMap, LeveledChar, monsterStubData } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { useInvStore } from "@/store/inv"
 import { format100 } from "@/util"
@@ -40,7 +40,7 @@ const enemyResistanceOptions = [0, 0.5, -4]
 /** 敌人抗性覆盖：null = 沿用构筑自身的敌人抗性，其余值 = 覆盖到榜单全部构筑的敌人抗性 */
 const resistanceOverride = ref<number | null>(null)
 /** 防御覆盖可用木桩：木桩怪物 id 即其防御值（见 monster.data.ts 中的生命木桩） */
-const enemyDefenseOptions = [130, 200, 300, 1200, 3000]
+const enemyDefenseOptions = monsterStubData.filter(stub => !stub.es).map(stub => stub.id)
 /** 敌人防御覆盖：null = 沿用构筑自身的敌人，其余值 = 把敌人怪物 id 替换为对应防御木桩 */
 const defenseOverride = ref<number | null>(null)
 /** 月阶场地 BUFF 名称前缀：静态表中的名称为「狩月人之阶」「狩月人之阶2」…… */

@@ -34,12 +34,17 @@ export interface DynamicMonster extends Monster {
     currentTN: number
 }
 
-const mock: Monster[] = [
+// 木桩：手写的测试用怪物，id 即防御值。防御档位对齐真实怪物：130 小怪 / 200 进阶 / 300 精英 / 600 梦乡精英变体 / 900 梦魇副本精英（蒙恩系列）与帝皇怒号词条变体 / 1000 版本主线 Boss / 1500 高难档 Boss / 3000 极限桩。
+export const mock: Monster[] = [
     { id: 0, n: "护盾木桩", f: 1, atk: 10, def: 130, es: 1000000000, hp: 1000000000, tn: 150 },
     { id: 130, n: "生命木桩130", f: 1, atk: 10, def: 130, hp: 1000000000, tn: 150 },
     { id: 200, n: "生命木桩200", f: 1, atk: 10, def: 200, hp: 1000000000, tn: 150 },
     { id: 300, n: "生命木桩300", f: 1, atk: 10, def: 300, hp: 1000000000, tn: 150 },
+    { id: 600, n: "生命木桩600", f: 1, atk: 10, def: 600, hp: 1000000000, tn: 150 },
+    { id: 900, n: "生命木桩900", f: 1, atk: 10, def: 900, hp: 1000000000, tn: 150 },
+    { id: 1000, n: "生命木桩1000", f: 1, atk: 10, def: 1000, hp: 1000000000, tn: 150 },
     { id: 1200, n: "生命木桩1200", f: 1, atk: 10, def: 1200, hp: 1000000000, tn: 150 },
+    { id: 1500, n: "生命木桩1500", f: 1, atk: 10, def: 1500, hp: 1000000000, tn: 150 },
     { id: 3000, n: "生命木桩3000", f: 1, atk: 10, def: 3000, hp: 1000000000, tn: 150 },
 ]
 
@@ -6574,6 +6579,18 @@ const monsterData: Monster[] = [
         source: ["dungeon"],
     },
     {
+        id: 8500851,
+        n: "西比尔",
+        t: "Boss",
+        atk: 10,
+        def: 1000,
+        hp: 10867,
+        tn: 8400,
+        icon: "Boss_00_Xibi",
+        tags: ["Mon.Boss", "Mon.Reward.A"],
+        source: ["riftBoss"],
+    },
+    {
         id: 8501001,
         n: "历战者",
         t: "Boss",
@@ -7244,18 +7261,6 @@ const monsterData: Monster[] = [
         icon: "Boss_Linen",
         tags: ["Mon.Boss", "Mon.Reward.A"],
         source: ["dungeon"],
-    },
-    {
-        id: 8512851,
-        n: "“雪国的野兽”",
-        t: "Boss",
-        atk: 24,
-        def: 1000,
-        hp: 10867,
-        tn: 8400,
-        icon: "Boss_Linen",
-        tags: ["Mon.Boss", "Mon.Reward.A"],
-        source: ["riftBoss"],
     },
     {
         id: 8513001,

@@ -36,6 +36,8 @@ export { weaponData }
 import monsterData from "./d/monster.data"
 
 export type { DynamicMonster, Monster } from "./d/monster.data"
+/** 木桩怪物（id 即防御值），见 `d/monster.data.ts` 的 mock */
+export { mock as monsterStubData } from "./d/monster.data"
 export { Faction } from "./game-const"
 export { monsterData }
 
