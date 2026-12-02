@@ -5,7 +5,7 @@ import { computed } from "vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import { useExprDrag } from "@/composables/useExprDrag"
 import { useGameText } from "@/composables/useGameText"
-import { type BuffSource, CharAttr, CharBuild, CommonAttr, LeveledChar, LeveledMod } from "@/data"
+import { type BuffSource, CharAttr, CharBuild, CommonAttr, LeveledBuff, LeveledChar, LeveledMod } from "@/data"
 import { formatSkillLevelBonus, isAttrValueVisible, isSkillLevelAttrKey } from "@/data/skillLevels"
 import { format100r } from "@/util"
 import { type BuffSourceSideNames, resolveBuffSourceBadge } from "@/utils/buff-source-badge"
@@ -396,25 +396,73 @@ function isElementAttackSource(field: string): boolean {
 }
 
 /**
- * 角色属性行的实际加成来源字段名：角色「攻击」属性由本角色元素的属性攻击百分比乘区贡献
- * （角色攻击 = 角色基础攻击 × (1 + 角色攻击加成 + 和鸣增益) × (1 + 属性攻击) + 固定攻击）。
+ * 角色属性行的加成来源字段列表：`属性攻击` 的结算口径是泛化 `属性攻击`（旧包兜底）+ 本角色元素的具体口径
+ * （如 火属性攻击，见 calculateAttributes 的 elemDamageBonus），来源收集必须同时匹配两个精确键，
+ * 只查泛化键会漏掉元素具体口径的全部贡献。
  * @param key 展示的属性键名
- * @returns 对应的加成来源字段名
+ * @returns 参与该属性行汇总的来源字段列表
  */
-function attrSourceKey(key: string): string {
-    return key === "攻击" ? elementAttackKey.value : key
+function attrSourceFields(key: string): string[] {
+    return key === "属性攻击" ? [...new Set(["属性攻击", elementAttackKey.value])] : [key]
 }
 
 /**
- * MOD属性加权基数在 `key` 上的合计：攻击行同时计入泛化与具体口径，其余属性即自身。
+ * 来源记录上各精确键的合计（角色加成 / 武器面板 / MOD 词条 / MOD 效果层共用）。
+ * @param record 来源的属性记录（MOD / 武器实例可直接传入）
+ * @param key 展示的属性键名
+ * @returns 各精确键的合计；所有字段都缺失时返回 undefined（区别于数值 0 的在档来源）
+ */
+function recordSourceValue(record: unknown, key: string): number | undefined {
+    if (!record || typeof record !== "object") return undefined
+    let sum = 0
+    let hit = false
+    for (const field of attrSourceFields(key)) {
+        const value = (record as Record<string, unknown>)[field]
+        if (typeof value !== "number") continue
+        hit = true
+        sum += value
+    }
+    return hit ? sum : undefined
+}
+
+/**
+ * BUFF 来源上各精确键的合计：与 recordSourceValue 同口径，经 getAttrValue 读取。
+ * @param buff BUFF 实例
+ * @param key 展示的属性键名
+ * @returns 各精确键的合计；所有字段都缺失时返回 undefined
+ */
+function buffSourceValue(buff: LeveledBuff, key: string): number | undefined {
+    let sum = 0
+    let hit = false
+    for (const field of attrSourceFields(key)) {
+        const value = buff.getAttrValue(field)
+        if (typeof value !== "number") continue
+        hit = true
+        sum += value
+    }
+    return hit ? sum : undefined
+}
+
+/**
+ * MOD属性加权基数在 `key` 上读取的词条字段：攻击行（属性攻击是其乘区口径）与属性攻击行都同时计入
+ * 泛化 `属性攻击` 与元素具体口径，与 calculateAttributes 的加权求值一致；其余属性即自身。
+ * @param key 展示的属性键名
+ * @returns 参与加权基数合计的词条字段列表
+ */
+function weightedBaseFields(key: string): string[] {
+    if (key === "攻击" || key === "属性攻击") return ["属性攻击", elementAttackKey.value]
+    return [key]
+}
+
+/**
+ * MOD属性加权基数在 `key` 上的合计。
  * @param key 展示的属性键名
  */
 function modAttrWeightedBase(key: string): number {
-    return modAttributeBonusSources.value.reduce((sum, mod) => {
-        sum += mod.addAttr[attrSourceKey(key)] ?? 0
-        if (key === "攻击" && attrSourceKey(key) !== "属性攻击") sum += mod.addAttr["属性攻击"] ?? 0
-        return sum
-    }, 0)
+    return modAttributeBonusSources.value.reduce(
+        (sum, mod) => sum + weightedBaseFields(key).reduce((acc, field) => acc + (mod.getAddAttrValue(field) ?? 0), 0),
+        0
+    )
 }
 
 /**
@@ -422,9 +470,7 @@ function modAttrWeightedBase(key: string): number {
  * @param key 展示的属性键名
  */
 function hasModAttrWeightedBase(key: string): boolean {
-    return modAttributeBonusSources.value.some(
-        mod => mod.addAttr[attrSourceKey(key)] || (key === "攻击" && attrSourceKey(key) !== "属性攻击" && mod.addAttr["属性攻击"])
-    )
+    return modAttributeBonusSources.value.some(mod => weightedBaseFields(key).some(field => mod.getAddAttrValue(field)))
 }
 
 /**
@@ -513,56 +559,56 @@ function formatExtraSource(sourceField: string, value: number): string {
                         </div>
                         {{ formatDynamicSource("神智回复", 2 + Math.floor(Math.round(attributes.神智) / 200)) }}
                     </li>
-                    <li v-if="charBuild.char.加成 && key in charBuild.char.加成" class="flex justify-between gap-8 text-sm text-primary">
+                    <li v-if="recordSourceValue(charBuild.char.加成, key) !== undefined" class="flex justify-between gap-8 text-sm text-primary">
                         <div class="text-base-content/80">{{ t(charBuild.char.名称) }}</div>
-                        {{ formatDynamicSource(key, charBuild.char.加成[key]!) }}
+                        {{ formatDynamicSource(key, recordSourceValue(charBuild.char.加成, key)!) }}
                     </li>
                     <li v-if="['生命', '护盾', '防御', '攻击'].includes(key)" class="flex justify-between gap-8 text-sm text-primary">
                         <div class="text-base-content/80">{{ t("char-build.resonance_gain") }}</div>
                         {{ format100r(resonanceGain) }}
                     </li>
-                    <li v-if="key in (charBuild.meleeWeapon.addAttr || {})" class="flex justify-between gap-8 text-sm text-primary">
+                    <li v-if="recordSourceValue(charBuild.meleeWeapon.addAttr, key) !== undefined" class="flex justify-between gap-8 text-sm text-primary">
                         <div class="text-base-content/80">
                             {{ t(charBuild.meleeWeapon.名称) }}
                         </div>
-                        {{ formatDynamicSource(key, charBuild.meleeWeapon.addAttr[key]!) }}
+                        {{ formatDynamicSource(key, recordSourceValue(charBuild.meleeWeapon.addAttr, key)!) }}
                     </li>
-                    <li v-if="key in (charBuild.rangedWeapon.addAttr || {})" class="flex justify-between gap-8 text-sm text-primary">
+                    <li v-if="recordSourceValue(charBuild.rangedWeapon.addAttr, key) !== undefined" class="flex justify-between gap-8 text-sm text-primary">
                         <div class="text-base-content/80">
                             {{ t(charBuild.rangedWeapon.名称) }}
                         </div>
-                        {{ formatDynamicSource(key, charBuild.rangedWeapon.addAttr[key]!) }}
+                        {{ formatDynamicSource(key, recordSourceValue(charBuild.rangedWeapon.addAttr, key)!) }}
                     </li>
                     <li
-                        v-for="(mod, index) in [charBuild.auraMod].filter((m): m is LeveledMod => m && m[key])"
+                        v-for="(mod, index) in [charBuild.auraMod].filter((m): m is LeveledMod => m != null && !!recordSourceValue(m, key))"
                         :key="index"
                         class="flex justify-between gap-8 text-sm text-primary"
                     >
                         <div class="text-base-content/80">
                             {{ t(mod.名称) }}
                         </div>
-                        {{ formatDynamicSource(key, mod[key]!) }}
+                        {{ formatDynamicSource(key, recordSourceValue(mod, key)!) }}
                     </li>
                     <li
-                        v-for="(mod, index) in charBuild.charMods.filter((m): m is LeveledMod => m && m[key])"
+                        v-for="(mod, index) in charBuild.charMods.filter((m): m is LeveledMod => m != null && !!recordSourceValue(m, key))"
                         :key="index"
                         class="flex justify-between gap-8 text-sm text-primary"
                     >
                         <div class="text-base-content/80">
                             {{ t(mod.名称) }}
                         </div>
-                        {{ formatDynamicSource(key, mod[key]!) }}
+                        {{ formatDynamicSource(key, recordSourceValue(mod, key)!) }}
                     </li>
                     <!-- MOD 效果层属性（特效中以 @ 前缀声明）：与 BUFF 同理仅按属性自身作用域生效，不受 MOD 槽位限制 -->
                     <li
-                        v-for="(mod, index) in charBuild.mods.filter(m => typeof m.buffProps[key] === 'number' && m.buffProps[key])"
+                        v-for="(mod, index) in charBuild.mods.filter(m => !!recordSourceValue(m.buffProps, key))"
                         :key="`buff-props-${index}`"
                         class="flex justify-between gap-8 text-sm text-primary"
                     >
                         <div class="text-base-content/80">
                             {{ t(mod.名称) }}
                         </div>
-                        {{ formatDynamicSource(key, mod.buffProps[key]!) }}
+                        {{ formatDynamicSource(key, recordSourceValue(mod.buffProps, key)!) }}
                     </li>
                     <template v-for="sourceField in extraAttrSourceKeys(key)" :key="sourceField">
                         <li
@@ -591,7 +637,7 @@ function formatExtraSource(sourceField: string, value: number): string {
                         </li>
                     </template>
                     <li
-                        v-for="(buff, index) in charBuild.buffs.filter(b => b.getAttrValue(key))"
+                        v-for="(buff, index) in charBuild.buffs.filter(b => buffSourceValue(b, key))"
                         :key="index"
                         class="flex justify-between gap-8 text-sm text-primary"
                     >
@@ -599,7 +645,7 @@ function formatExtraSource(sourceField: string, value: number): string {
                             <span class="truncate text-base-content/80">{{ buffNameText(buff.名称) }}</span>
                             <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[0.625rem] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
                         </div>
-                        {{ formatDynamicSource(key, buff.getAttrValue(key)!) }}
+                        {{ formatDynamicSource(key, buffSourceValue(buff, key)!) }}
                     </li>
                     <li
                         v-for="(dynamicSource, index) in dynamicAttrSourceMap[key] || []"
