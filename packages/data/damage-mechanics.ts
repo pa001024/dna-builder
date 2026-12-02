@@ -11,7 +11,7 @@
  *   页面是它的逐步拆解视图，两者口径一致。
  */
 
-import { ADDITIONAL_DAMAGE_KEYS, SELF_ADDITIONAL_DAMAGE_KEY } from "./leveled/additionalDamage"
+import { ADDITIONAL_DAMAGE_ELEMENT_KEYS } from "./leveled/additionalDamage"
 
 /** 结算模式标识，与页面 URL 的 `?mode=` 取值一致 */
 export type DamageModeId = "weapon" | "skill" | "dot"
@@ -136,11 +136,13 @@ const IMBALANCE_FIELDS: DamageFieldDoc[] = [
     { key: "imbalanceBonus", label: "失衡易伤", note: "仅在敌人处于失衡状态时生效，与固定值 1.5 加算后作为独立乘区" },
 ]
 
-/** 追伤七分量输入：按游戏内描述写成额外一段可触发额外效果的属性伤害 */
-const ADDITIONAL_DAMAGE_FIELDS: DamageFieldDoc[] = ADDITIONAL_DAMAGE_KEYS.map(key => {
-    const element = key === SELF_ADDITIONAL_DAMAGE_KEY ? "自身" : key.slice(0, 1)
-    return { key, label: key, note: `额外造成一段可触发额外效果的${element}属性伤害。` }
-})
+/** 追伤分量输入：按游戏内描述写成额外一段可触发额外效果的属性伤害。
+ * `自属性追伤` 是输入侧别名，构筑求值时按角色元素折叠进对应分量，面板 / 伤害输入不再单列 */
+const ADDITIONAL_DAMAGE_FIELDS: DamageFieldDoc[] = ADDITIONAL_DAMAGE_ELEMENT_KEYS.map(key => ({
+    key,
+    label: key,
+    note: `额外造成一段可触发额外效果的${key.slice(0, 1)}属性伤害。`,
+}))
 
 /**
  * 三种结算模式的机制定义。

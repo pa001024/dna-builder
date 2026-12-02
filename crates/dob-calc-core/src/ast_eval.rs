@@ -1160,12 +1160,13 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         let Some(prefix) = self.attack_type_prefix(base, field_name) else {
             return (0.0, 0.0);
         };
-        let weapon_prefix: &str = self
-            .context
-            .weapons_by_base()
-            .get(base)
-            .map(|weapon| self.context.weapon_prefix_ref(*weapon))
-            .unwrap_or("");
+        let Some(weapon_ref) = self.context.weapons_by_base().get(base).copied() else {
+            return (0.0, 0.0);
+        };
+        // 继承型同律不持有独立面板：解析为被继承的普通武器后，加成口径与普通武器一致
+        //（`同律*` 前缀加成对继承型同律无影响）；对应上游 `resolveInheritWeapon`。
+        let weapon_ref = self.context.inherited_target(weapon_ref);
+        let weapon_prefix = self.context.weapon_prefix_ref(weapon_ref);
         if weapon_prefix.is_empty() {
             return (0.0, 0.0);
         }
@@ -1239,7 +1240,8 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         } else {
             bonus += buff_bonus;
         }
-        // 普通近战/远程专属细分键（`普通近战普攻增伤` 等）：只进普通面板，同律（含继承）不追加。
+        // 普通近战/远程专属细分键（`普通近战普攻增伤` 等）：只进普通面板；继承型同律在入口已解析为
+        // 被继承武器，前缀天然是近战/远程，与普通面板同口径追加，非继承的同律面板不追加。
         // 独立增伤与既有前缀键各自成因子，不做加性合并。
         if weapon_prefix == "近战" || weapon_prefix == "远程" {
             let ordinary = get(
@@ -1281,17 +1283,6 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 .any(|name| field.tags.iter().any(|tag| tag == name))
             {
                 return Some((*prefix).to_string());
-            }
-        }
-        // 同律武器字段未标注攻击类型时回退到「视为」声明
-        if base.starts_with("同律")
-            && let Some(weapon) = self.context.skill_weapon.as_ref()
-            && let Some(considered) = weapon.considered.as_deref()
-        {
-            for (prefix, names) in MAP {
-                if names.iter().any(|name| considered.contains(name)) {
-                    return Some((*prefix).to_string());
-                }
             }
         }
         None
@@ -1436,8 +1427,12 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         let mut merged = inherited.clone();
         for (name, node) in attributes {
             let increment = self.eval(node, inherited)?;
-            // 字面 `追加伤害` 是只读聚合，表达式输入统一迁移为 `自属性追伤`
-            let name = crate::additional_damage::normalize_source_key(name);
+            // `自属性追伤` 是输入侧别名，按角色自身元素折叠进 `<元素>属性追伤`（面板不携带 `自属性追伤`）；
+            // 聚合 `追加伤害` 只读，写入惰性忽略
+            let name = crate::additional_damage::fold_key(name, &self.context.char.element);
+            if name == crate::additional_damage::LEGACY_KEY {
+                continue;
+            }
             *merged.entry(name.to_string()).or_insert(0.0) += increment;
         }
         Ok(merged)
@@ -1885,7 +1880,9 @@ mod aggregate_tests {
                 &TemporaryAttrs::new(),
             )
             .expect("merge");
-        assert_eq!(merged.get("自属性追伤"), Some(&0.3));
+        assert_eq!(merged.get("自属性追伤"), None);
+        // 聚合 `追加伤害` 只读：临时属性写入惰性忽略，不产生任何分量
+        assert_eq!(merged.get("光属性追伤"), None);
         assert_eq!(merged.get("追加伤害"), None);
     }
 }

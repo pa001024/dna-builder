@@ -36,7 +36,10 @@ describe("追伤七分量输入面（U72 / U101c）", () => {
 
         expect(writable).not.toContain(LEGACY_ADDITIONAL_DAMAGE_KEY)
         for (const key of ADDITIONAL_DAMAGE_KEYS) expect(writable).not.toContain(key)
-        for (const key of ADDITIONAL_DAMAGE_KEYS) expect(AST_READONLY_ATTRIBUTES.map(item => item.name)).toContain(key)
+        // `自属性追伤` 是输入侧别名：求值时折叠进角色元素分量，表达式读取不到该键，只读区不列出
+        for (const key of ADDITIONAL_DAMAGE_KEYS.filter(name => name !== SELF_ADDITIONAL_DAMAGE_KEY))
+            expect(AST_READONLY_ATTRIBUTES.map(item => item.name)).toContain(key)
+        expect(AST_READONLY_ATTRIBUTES.map(item => item.name)).not.toContain(SELF_ADDITIONAL_DAMAGE_KEY)
         expect(AST_READONLY_ATTRIBUTES.map(item => item.name)).toContain(LEGACY_ADDITIONAL_DAMAGE_KEY)
         expect(AST_READONLY_ATTRIBUTES[0].note).toContain("Σ")
     })

@@ -16,7 +16,7 @@ import {
     LeveledCharHelper,
 } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
-import { ADDITIONAL_DAMAGE_KEYS } from "@/data/leveled/additionalDamage"
+import { ADDITIONAL_DAMAGE_ELEMENT_KEYS } from "@/data/leveled/additionalDamage"
 import { useInvStore } from "@/store/inv"
 import { useTimeline } from "@/store/timeline"
 import { useUIStore } from "@/store/ui"
@@ -30,7 +30,7 @@ import {
 import { type FormulaStepDefinition, resolveStepFormula } from "@/utils/damageStepFormula"
 import { inlineActionsToTimeline } from "@/utils/inlineActionsToTimeline"
 
-type CalcMode = "weapon" | "skill" | "dot"
+type CalcMode = "overview" | "weapon" | "skill" | "dot"
 type StepOperator = "+" | "-" | "*" | "/"
 type DamageTypeKey = keyof typeof DmgType
 type HpTypeKey = keyof typeof HpType
@@ -165,7 +165,7 @@ type DotNumberFieldKey =
     | "convertRestraint"
     | "convertReverse"
 
-/** 武器模式输入：追伤七分量由 AdditionalDamageComponents 提供（六元素 + 自属性） */
+/** 武器模式输入：追伤分量由 AdditionalDamageComponents 提供（自属性追伤折叠进角色元素后恒为 0） */
 type WeaponDamageInput = AdditionalDamageComponents & {
     charBaseAttack: number
     charAttackBonus: number
@@ -2637,7 +2637,7 @@ function buildDotStepDefinitions(): DamageStepDefinition<DotDamageInput>[] {
 
 // 计算模式持久化到 URL query（?mode=weapon/dot，缺省为 skill），非法值回退 skill
 const mode = useSearchParam<CalcMode>("mode", "skill", {
-    parse: raw => (raw === "weapon" || raw === "skill" || raw === "dot" ? (raw as CalcMode) : "skill"),
+    parse: raw => (raw === "overview" || raw === "weapon" || raw === "skill" || raw === "dot" ? (raw as CalcMode) : "skill"),
 })
 const usePercentInput = ref(false)
 const weaponInput = reactive<WeaponDamageInput>(createDefaultWeaponInput())
@@ -2735,7 +2735,8 @@ const weaponNumberGroups: NumberFieldGroup<WeaponNumberFieldKey, WeaponToggleFie
             { key: "weaponIndependentBonus", label: "武器独立增伤", step: "0.01" },
             { key: "weaponIndependentPenalty", label: "武器独立增伤惩罚", step: "0.01" },
             { key: "attackTypeIndependentBonus", label: "攻击类型独立增伤", step: "0.01" },
-            ...ADDITIONAL_DAMAGE_KEYS.map(key => ({ key, step: "0.01" })),
+            // 追伤分量输入只有六元素：`自属性追伤` 是输入侧别名，求值时按角色元素折叠进对应分量，不再单列
+            ...ADDITIONAL_DAMAGE_ELEMENT_KEYS.map(key => ({ key, step: "0.01" })),
         ],
         outputs: [
             { label: "增伤池", stepId: "damageIncrease" },
@@ -3073,6 +3074,139 @@ const dotNonPercentFields = new Set<DotNumberFieldKey>([
     "otherFreq",
     "otherElementCount",
 ])
+
+// 乘区机制总览：纯静态说明文字，口径与 CharBuild.calculateDamage / calculateDotDamage 一致。
+// 词条名优先用游戏内官方叫法（如「造成伤害（步入梦乡）」「xx属性伤害提升」「全属性穿透」），无官方词条的机制保留内部键名。
+const zoneOverviewBlocks: { title: string; lines: string[] }[] = [
+    {
+        title: "攻击区",
+        lines: [
+            "角色攻击 = 基础攻击 × (1 + 攻击加成 + 和鸣增益) × (1 + 属性攻击) + 固定攻击，保留 2 位",
+            "属性攻击乘区只含角色元素的「xx属性攻击」（如火属性攻击），游戏内没有泛化的属性攻击词条",
+            "武器攻击 = 武器基础攻击 × (1 + 武器攻击加成) × 精通倍率 × (1 + 物理攻击)，保留 2 位；精通普通武器 1.2、同律武器 1.4",
+            "物理攻击只含武器伤害类型对应的「切割攻击 / 贯穿攻击 / 震荡攻击 / 灾厄攻击」，同样没有泛化词条",
+            "武器池总攻击 = 角色攻击 + 武器攻击；技能池只吃角色攻击；DOT 按来源分别结算",
+        ],
+    },
+    {
+        title: "倍率区",
+        lines: [
+            "技能倍率伤害 = 技能倍率 × 总攻击 + 技能固定值",
+            "技能倍率 = 字段值 × 技能倍率乘数 + 技能倍率加数",
+            "技能威力：技能池直接乘算；武器池仅同律武器且字段影响含「技能威力」时生效",
+        ],
+    },
+    {
+        title: "增伤区(加算池)",
+        lines: [
+            "「增伤」有两类来源：自身增益的「造成的伤害提高」，与挂在怪物身上的 debuff「受到的伤害提高」",
+            "例：主角-暗的被动「挽歌」使敌人受到的暗属性伤害提高 60%，即后者",
+            "两类来源结算时一样，都加算进增伤区；本页作简化处理，不区分来源，合计值直接按普通增伤计入",
+            "武器池：1 + 增伤 + 造成武器伤害 + 阵营增伤 + 攻击类型增伤",
+            "技能池：1 + 增伤 + 造成技能伤害 + 召唤物伤害(仅召唤物字段) + 阵营增伤 + 攻击类型增伤",
+            "攻击类型增伤 = 「普通攻击伤害 / 蓄力攻击伤害 / 下落攻击伤害 / 滑行攻击伤害」，按伤害字段的攻击类型生效",
+            "阵营增伤 = 歧视 + 敌方阵营对应增伤(秽兽/军团/神弃者/神使/华胥)，与增伤同池加算",
+            "池内各项加算：同一乘区堆得越多，边际收益越低(稀释)",
+        ],
+    },
+    {
+        title: "属增/物增区",
+        lines: [
+            "「xx属性伤害提升」（如 火属性伤害提升）区内累加后独立成区，只作用于元素结算分量",
+            "切割/贯穿/震荡/灾厄增伤各自独立成区，只作用于对应物理子类分量",
+            "各结算分量乘对应乘区后加权求和，因此属增/物增不进增伤池",
+            "武器池未转换的物理分量按武器伤害类型吃对应子类乘区",
+        ],
+    },
+    {
+        title: "抗性区",
+        lines: [
+            "元素抗性因子 = max(0, 1 - 敌人抗性 + 弱点合计)，「xx属性弱点」与「全属性弱点」同区加算",
+            "「xx属性弱点」只作用于角色元素分量，「全属性弱点」对六元素生效；物理分量(含灾厄)不吃元素抗性",
+            "转属克/转属逆：正抗时转为克制元素、负抗时转为逆属元素，抗性翻转(正抗→-4，负抗→0.5)",
+            "转切割/贯穿/震荡/灾厄的分量按物理结算，不再吃元素抗性",
+            "转换池合计超过 100% 时按比例压缩",
+        ],
+    },
+    {
+        title: "暴击区",
+        lines: [
+            "最终暴击率 = 基础暴击率 × (1 + 暴击加成)；最终暴击伤害 = 基础暴击伤害 × (1 + 暴伤加成)",
+            "暴击率超 100% 转化为稳定暴击层数：每层多吃一倍暴伤溢出，余量按概率再进一层",
+            "期望倍率 = 1 + 暴击率 × (暴击伤害 - 1)",
+            "只有武器池参与暴击；技能池与 DOT 无暴击",
+        ],
+    },
+    {
+        title: "触发区(额外效果)",
+        lines: [
+            "最终触发概率 = 基础触发概率 × (1 + 触发加成)，最多按 100% 结算，溢出部分转为充盈威力",
+            "触发倍率按敌方生命类型匹配：生命→贯穿 +0.5、护盾→切割 +1、战姿→震荡 +1，再加触发倍率加成",
+            "灾厄不匹配生命类型，只要求敌人抗性不为 0",
+            "期望倍率 = 1 + (触发倍率 - 1) × min(1, 触发概率)",
+        ],
+    },
+    {
+        title: "独立增伤区",
+        lines: [
+            "各来源乘算：(1 + 独立增伤) × (1 + 武器/技能独立增伤) × (1 + 攻击类型独立增伤)",
+            "召唤物字段额外乘 (1 + 召唤物独立增伤)",
+            "武器池的武器独立增伤惩罚(如箭雨)按除法生效",
+            "乘算不稀释，同等数值下收益高于增伤池",
+        ],
+    },
+    {
+        title: "追伤区",
+        lines: [
+            "「xx属性追加伤害」（火/水/雷/风/光/暗）区内加算：追加伤害乘区 = max(0, 1 + Σ 各分量)",
+            "效果为额外造成一段对应属性伤害，该段伤害自身也可触发额外效果",
+            "技能池走独立的技能追伤乘区，与武器追加伤害分量互不交叉",
+        ],
+    },
+    {
+        title: "血量乘区",
+        lines: [
+            "昂扬：1 + 昂扬 × 生命比例(钳 0~1)，满血吃满",
+            "背水：1 + 4 × 背水 × (1 - HP) × (1.5 - HP)，HP 钳 0.25~1，25% 血时吃满",
+            "昂扬与背水独立相乘",
+        ],
+    },
+    {
+        title: "通用乘区",
+        lines: [
+            "失衡：敌人处于失衡状态时 = 失衡易伤 + 1.5，否则为 1",
+            "「全属性穿透」：max(0, 1 + 穿透)，对全部伤害分量整体生效",
+            "「造成伤害（步入梦乡）」：赛季专属独立分区，自身累加后乘算",
+            "以上各乘区相互乘算",
+        ],
+    },
+    {
+        title: "充盈区",
+        lines: [
+            "充盈威力 = 100% 基础 + 角色 MOD 加成 + Σ(武器触发溢出 × 该武器充盈转化)",
+            "触发溢出 = max(0, 最终触发概率 - 1)，即触发概率超 100% 的部分",
+            "充盈威力是 1 起始总倍率，直接作为乘区；字段 tag 含「充盈」时生效，DOT 恒生效",
+        ],
+    },
+    {
+        title: "防御区",
+        lines: [
+            "最终防御 = 怪物防御 × (1 - 无视防御)，技能池再加算技能无视防御",
+            "防御减伤率 = 最终防御 / (300 + 最终防御 - 等级差 × 10)；等级差 = min(20, max(0, min(80, 怪物等级) - 角色等级))",
+            "怪物等级 ≥ 200 追加高等级减伤：1 / (1 + (怪物等级 - 190) × 0.05)",
+            "防御乘区 = (1 - 减伤率) × 高等级减伤，钳 0~1；DOT 不吃防御",
+        ],
+    },
+    {
+        title: "DOT 结算(属性额外效果)",
+        lines: [
+            "单跳基础 = 攻击 × 0.2 × 6 × 4，按来源频率加权：技能来源吃角色攻击，武器来源吃角色攻击 + 来源武器攻击",
+            "自身属性与其余属性分开结算抗性区；其余属性抗性按元素种数做等效平均",
+            "增伤池只含增伤 + 阵营增伤；总乘区 = 充盈 × 增伤 × 血量 × 赛季 × 抗性区",
+            "DOT 不吃暴击、触发与防御",
+        ],
+    },
+]
 
 const resultLabelMap: Record<string, string> = {
     expectedDamage: "期望伤害",
@@ -3790,7 +3924,7 @@ onBeforeUnmount(() => {
                         <h2 class="text-lg font-semibold tracking-tight">{{ t("db-damage.damage_formula") }}</h2>
                         <p class="mt-0.5 text-xs text-base-content/55">{{ t("db-damage.formula_desc") }}</p>
                     </div>
-                    <div class="flex shrink-0 items-center gap-2">
+                    <div v-if="mode !== 'overview'" class="flex shrink-0 items-center gap-2">
                         <button
                             class="inline-flex h-8 cursor-pointer items-center rounded-xs border border-primary bg-primary px-3 text-xs font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 active:scale-[0.97]"
                             @click="importFromCurrentCharBuild"
@@ -3806,7 +3940,18 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
                 <!-- 计算模式切换方章 -->
-                <div class="mt-3 grid grid-cols-3 gap-1.5">
+                <div class="mt-3 grid grid-cols-4 gap-1.5">
+                    <button
+                        class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border px-2 py-1.5 text-xs transition-colors duration-150 active:scale-[0.97]"
+                        :class="
+                            mode === 'overview'
+                                ? 'border-primary bg-primary font-semibold text-primary-content'
+                                : 'border-base-content/20 text-base-content/60 hover:border-primary/60 hover:text-primary'
+                        "
+                        @click="mode = 'overview'"
+                    >
+                        总览
+                    </button>
                     <button
                         class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border px-2 py-1.5 text-xs transition-colors duration-150 active:scale-[0.97]"
                         :class="
@@ -3843,7 +3988,30 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <div class="grid gap-4 lg:grid-cols-2">
+            <div v-if="mode === 'overview'" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+                <SectionHeader no-animate compact kicker="OVERVIEW" title="乘区机制总览" />
+                <p class="-mt-0.5 mb-3 text-[0.6875rem] leading-relaxed text-base-content/45">
+                    最终伤害 ≈ 攻击 × 倍率 × 加权(增伤池·属增/物增·抗性) × 暴击 × 触发 × 独立增伤 × 追伤 × 失衡 × 全属性穿透 × 赛季(步入梦乡) × 血量 ×
+                    充盈 × 防御；DOT 单独结算。各乘区内部加算、乘区之间乘算。
+                </p>
+                <div class="columns-1 gap-3 md:columns-2 xl:columns-3 *:mb-3">
+                    <div
+                        v-for="block in zoneOverviewBlocks"
+                        :key="block.title"
+                        class="break-inside-avoid rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
+                    >
+                        <h4 class="mb-1.5 text-xs font-semibold text-base-content/85">{{ block.title }}</h4>
+                        <ul class="space-y-1">
+                            <li v-for="line in block.lines" :key="line" class="flex gap-1.5 text-[0.6875rem] leading-relaxed text-base-content/60">
+                                <span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary/50"></span>
+                                <span>{{ line }}</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="mode !== 'overview'" class="grid gap-4 lg:grid-cols-2">
                 <div class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="INPUT" :title="t('db-damage.input_params')">
                         <template #trailing>
@@ -4270,7 +4438,7 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <div class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+            <div v-if="mode !== 'overview'" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="STEPS" title="步骤拆解" />
                 <div class="space-y-2">
                     <div

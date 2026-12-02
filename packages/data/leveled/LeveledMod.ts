@@ -1,6 +1,5 @@
 import type { CharAttr } from "../CharBuild"
 import type { Buff, Mod, WeaponSkill } from "../data-types"
-import { normalizeAdditionalDamageKey, warnLegacyAdditionalDamage } from "./additionalDamage"
 import { LeveledBuff } from "./LeveledBuff"
 import { getMinusAttrValue } from "./minusAttr"
 
@@ -314,12 +313,8 @@ export class LeveledMod implements Mod {
             if (maxValue === undefined) continue
             const currentValue = this.calculateBonusValue(prop, maxValue, lv)
             if (currentValue === undefined) continue
-            // 旧包 / 旧分享的词条 `追加伤害` 在装载时归一为 `自属性追伤`，
-            // 使 getModsBonus / getAddAttrValue / MOD属性加权读同一键
-            const key = normalizeAdditionalDamageKey(prop)
-            if (key !== prop) warnLegacyAdditionalDamage(`MOD ${this.id}`)
-            this[key] = (this[key] ?? 0) + currentValue
-            this._attrKeys.add(key)
+            this[prop] = (this[prop] ?? 0) + currentValue
+            this._attrKeys.add(prop)
         }
         // 效果层属性与词条基础属性使用相同的等级倍率。
         // 带 `@` 前缀的属性归属 BUFF 层：物化属性时已剥离前缀，这里经 isBuffLayerProperty 判定后写入 buffProps，
@@ -336,10 +331,8 @@ export class LeveledMod implements Mod {
             } else {
                 const resolved = this.resolveEffectProperty(prop)
                 if (!resolved) return
-                const modProperty = normalizeAdditionalDamageKey(resolved)
-                if (modProperty !== resolved) warnLegacyAdditionalDamage(`MOD ${this.id} 特效`)
-                this[modProperty] = this[modProperty] ? this[modProperty] + currentValue : currentValue
-                this._attrKeys.add(modProperty)
+                this[resolved] = this[resolved] ? this[resolved] + currentValue : currentValue
+                this._attrKeys.add(resolved)
             }
         })
         this.buffProps = buffProps
@@ -560,11 +553,8 @@ export class LeveledMod implements Mod {
         const condition = this.checkCondition(attrs, charMods, conditionValues)
         if (!condition) return false
         let changed = false
-        Object.keys(condition.props).forEach(rawKey => {
-            // 旧包条件属性里的 `追加伤害` 同样归一为 `自属性追伤`
-            const key = normalizeAdditionalDamageKey(rawKey)
-            if (key !== rawKey) warnLegacyAdditionalDamage(`MOD ${this.id} 条件属性`)
-            const propValue = condition.props[rawKey]
+        Object.keys(condition.props).forEach(key => {
+            const propValue = condition.props[key]
             if (condition.isEffective) {
                 if (Array.isArray(propValue)) {
                     const [v1, v2] = propValue

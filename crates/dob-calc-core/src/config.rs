@@ -968,6 +968,15 @@ impl CharSettings {
         settings
     }
 
+    /// 构筑是否启用升华：与 TS `isTranscendBuildEnabled` 同口径，只认 `transcend.enabled`。
+    /// 兼容序列化载荷的 `1/0` 编码与对象形态的 `true/false`。
+    pub fn transcend_enabled(&self) -> bool {
+        self.transcend_raw
+            .as_ref()
+            .and_then(|raw| raw.get("enabled"))
+            .is_some_and(|value| value.as_bool().unwrap_or(false) || value.as_f64() == Some(1.0))
+    }
+
     /// 未携带 `transcendEffects` 但 `transcend` 配置含天赋 / 装备：
     /// 当前 Rust 仍未下沉升华映射，调用方应返回明确错误而不是静默少算（§110）。
     pub fn missing_transcend_payload(&self) -> bool {

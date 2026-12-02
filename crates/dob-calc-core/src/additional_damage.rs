@@ -1,15 +1,54 @@
 //! 追伤七分量：六元素 + 自属性（对齐 TS `packages/data/leveled/additionalDamage.ts`）。
 //!
-//! `追加伤害` 是**只读聚合**（Σ 七分量），仅供展示 / 表达式读取，不得作为属性输入；
+//! `追加伤害` 是**只读聚合**（Σ 七分量），仅供展示 / 表达式读取，不得作为属性输入——
+//! 裸键已不存在于任何数据，写到该键的静态输入与动态写入一律惰性忽略（聚合只由分量求和重算）；
 //! 角色属性不持有追伤（仅 `技能追伤` 独立成技能池乘区），武器伤害池按
 //! `max(0, 1 + Σ 面板七分量)` 整段结算（见 [`crate::damage`]），不吃弱点 / 属性增伤 / 转属；
 //! DOT 元素种数由面板分量集合推导。
-//! 旧数据 / 旧包 / 自定义输入的字面 `追加伤害` 在来源表构建处迁移为 `自属性追伤`；
+//! `自属性追伤` 只是**输入侧别名**：构筑求值时按角色自身元素折叠进 `<元素>属性追伤`
+//!（[`fold_key`] / [`fold_self`]），面板输出不携带该键；
 //! `BonusDamage*` **不**走来源表（TS 只在升华词条解码 `transcend.ts` 处理），
-//! 由 [`decode_transcend_key`] 单独解码。旧动态 code 的聚合写入按
-//! [`AggregateWriteMode`] 在整段 code 执行前后统一迁移（见 [`crate::dynamic`]）。
+//! 由 [`decode_transcend_key`] 单独解码。
 
-use super::attrmap::AttrMap;
+use super::attrmap::{AttrMap, intern};
+
+/// 六元素名（顺序与 [`ELEMENT_KEYS`] 一致）。
+const ELEMENTS: [&str; 6] = ["火", "水", "雷", "风", "光", "暗"];
+
+/// 角色元素分量键（驻留，供 AttrMap 键用）；非六元素时返回 `None`。
+pub fn char_chase_key(char_element: &str) -> Option<&'static str> {
+    if !ELEMENTS.contains(&char_element) {
+        return None;
+    }
+    Some(intern(&format!("{char_element}属性追伤")))
+}
+
+/// 构筑求值时的追伤键折叠：`自属性追伤` 按角色自身元素并入 `<元素>属性追伤`；
+/// 非追伤键原样返回（对齐 TS `foldChaseKeyForChar`）。
+pub fn fold_key<'a>(key: &'a str, char_element: &str) -> &'a str {
+    if key != SELF_KEY {
+        return key;
+    }
+    match char_chase_key(char_element) {
+        Some(folded) => folded,
+        None => key,
+    }
+}
+
+/// 把记录里的 `自属性追伤` 折叠进角色元素分量并移除该键（面板输出用；
+/// 对齐 TS `foldSelfAdditionalDamage`）。非有限值（NaN / ±Infinity）直接丢弃。
+pub fn fold_self(record: &mut AttrMap, char_element: &str) {
+    let Some(key) = char_chase_key(char_element) else {
+        return;
+    };
+    let self_value = record.get(SELF_KEY).copied().unwrap_or(0.0);
+    if self_value.is_finite() && self_value != 0.0 {
+        let current = record.get(key).copied().unwrap_or(0.0);
+        let current = if current.is_finite() { current } else { 0.0 };
+        record.insert(key, current + self_value);
+    }
+    record.remove(SELF_KEY);
+}
 
 /// 六元素追伤分量键（顺序与属性增伤一致；聚合求和必须保持该顺序）。
 pub const ELEMENT_KEYS: [&str; 6] = [
@@ -35,28 +74,8 @@ pub const KEYS: [&str; 7] = [
     "自属性追伤",
 ];
 
-/// 旧聚合键：只读聚合，装载时迁移为 [`SELF_KEY`]。
+/// 聚合键：面板上的只读 Σ（Σ 七分量），只由分量求和重算，不得作为属性输入。
 pub const LEGACY_KEY: &str = "追加伤害";
-
-/// 旧 code 对聚合字段的写入方式。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AggregateWriteMode {
-    /// `*=` / `/=` 及展开写法：七分量同比例缩放。
-    Scale,
-    /// `+=` / `-=` 及展开写法：差值记入 `自属性追伤`。
-    Add,
-    /// 纯 `=`：覆盖为 `自属性追伤`，其余六分量清零。
-    Assign,
-}
-
-/// 来源表 / AST 临时属性 / 自定义 BUFF 的旧键归一化；其余原样返回。
-///
-/// 与 TS `leveled/additionalDamage.ts#normalizeAdditionalDamageKey` 一致：
-/// 这里**只**迁移字面 `追加伤害`；`BonusDamage*` 属升华词条解码，见
-/// [`decode_transcend_key`]，不得在这些路径产生追伤语义。
-pub fn normalize_source_key(key: &str) -> &str {
-    if key == LEGACY_KEY { SELF_KEY } else { key }
-}
 
 /// 升华词条（`transcend.ts#mapTranscendAttr`）的旧追伤键解码。
 ///
@@ -100,32 +119,6 @@ pub fn recompute(record: &mut AttrMap) {
     record.insert(LEGACY_KEY, total);
 }
 
-/// 按写入方式把一次聚合写入迁移到七分量。
-///
-/// `before` 为写入前的聚合值，`after` 为写入后的聚合值；`mode` 由调用方按 code 语法识别。
-pub fn apply_write(record: &mut AttrMap, mode: AggregateWriteMode, before: f64, after: f64) {
-    match mode {
-        AggregateWriteMode::Scale => {
-            let factor = if before != 0.0 { after / before } else { 1.0 };
-            for key in KEYS {
-                let value = record.get(key).copied().unwrap_or(0.0);
-                record.insert(key, value * factor);
-            }
-        }
-        AggregateWriteMode::Assign => {
-            for key in ELEMENT_KEYS {
-                record.insert(key, 0.0);
-            }
-            record.insert(SELF_KEY, after);
-        }
-        AggregateWriteMode::Add => {
-            let self_value = record.get(SELF_KEY).copied().unwrap_or(0.0);
-            record.insert(SELF_KEY, self_value + (after - before));
-        }
-    }
-    recompute(record);
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -142,17 +135,6 @@ mod tests {
             ("暗属性追伤", 0.3),
         ]);
         assert!((sum(&record) - 0.6).abs() < 1e-12);
-    }
-
-    #[test]
-    fn source_normalization_only_moves_legacy_key() {
-        assert_eq!(normalize_source_key("追加伤害"), SELF_KEY);
-        // TS `normalizeAdditionalDamageKey` 只迁移字面 `追加伤害`；BonusDamage* 原样保留
-        assert_eq!(normalize_source_key("BonusDamage"), "BonusDamage");
-        assert_eq!(normalize_source_key("BonusDamage_Fire"), "BonusDamage_Fire");
-        assert_eq!(normalize_source_key("BonusDamage_Foo"), "BonusDamage_Foo");
-        assert_eq!(normalize_source_key("火属性追伤"), "火属性追伤");
-        assert_eq!(normalize_source_key("技能追伤"), "技能追伤");
     }
 
     #[test]
@@ -193,32 +175,5 @@ mod tests {
         assert_eq!(sum(&record), 1.5);
         recompute(&mut record);
         assert_eq!(record.get(LEGACY_KEY), Some(&1.5));
-    }
-
-    #[test]
-    fn scale_keeps_element_ratio() {
-        let mut record = map(&[("火属性追伤", 1.0), ("自属性追伤", 3.0), ("追加伤害", 4.0)]);
-        apply_write(&mut record, AggregateWriteMode::Scale, 4.0, 8.0);
-        assert_eq!(record.get("火属性追伤"), Some(&2.0));
-        assert_eq!(record.get(SELF_KEY), Some(&6.0));
-        assert_eq!(record.get(LEGACY_KEY), Some(&8.0));
-    }
-
-    #[test]
-    fn assign_zeroes_elements() {
-        let mut record = map(&[("火属性追伤", 1.0), ("自属性追伤", 3.0), ("追加伤害", 4.0)]);
-        apply_write(&mut record, AggregateWriteMode::Assign, 4.0, 1.0);
-        assert_eq!(record.get("火属性追伤"), Some(&0.0));
-        assert_eq!(record.get(SELF_KEY), Some(&1.0));
-        assert_eq!(record.get(LEGACY_KEY), Some(&1.0));
-    }
-
-    #[test]
-    fn add_lands_on_self_only() {
-        let mut record = map(&[("火属性追伤", 1.0), ("自属性追伤", 3.0), ("追加伤害", 4.0)]);
-        apply_write(&mut record, AggregateWriteMode::Add, 4.0, 4.5);
-        assert_eq!(record.get("火属性追伤"), Some(&1.0));
-        assert_eq!(record.get(SELF_KEY), Some(&3.5));
-        assert_eq!(record.get(LEGACY_KEY), Some(&4.5));
     }
 }

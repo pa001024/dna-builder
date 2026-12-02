@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/timeline.test.ts",
         "caseName": "多事件累计",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "timeline+triple"
     },
     "request": {
@@ -604,7 +604,6 @@
             "风属性追伤": 0,
             "光属性追伤": 0,
             "暗属性追伤": 0,
-            "自属性追伤": 0,
             "追加伤害": 0,
             "装填": 0,
             "弹匣": 0,

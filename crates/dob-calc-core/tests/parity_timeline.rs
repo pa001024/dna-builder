@@ -73,10 +73,11 @@ fn timeline_attrs(fixture: &serde_json::Value) -> std::collections::BTreeMap<Str
 #[test]
 fn timeline_request_shape() {
     // request 侧 timeline 输入形状锚点（FlowPort 消费，见 spec §4.1）。
+    let baseline = crate::common::data_package_version();
     for index in 0..5 {
         let fixture = load_fixture(&format!("timeline_{index:02}"));
         assert_eq!(fixture["meta"]["kind"].as_str(), Some("timeline+triple"));
-        assert_eq!(fixture["meta"]["tsBaseline"].as_str(), Some("1.5.9"));
+        assert_eq!(fixture["meta"]["tsBaseline"].as_str(), Some(baseline.as_str()));
     }
     // DPS 折算关系：timeline_03（DPS）与 timeline_01（同事件总量）的比值应为 1/2。
     let total = load_fixture("timeline_01")["expected"]["calculate"]

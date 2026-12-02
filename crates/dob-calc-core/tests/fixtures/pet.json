@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/petTrait.test.ts",
         "caseName": "目录/归一/CD/BUFF/覆盖率+构筑三件套",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "pet+triple"
     },
     "request": {

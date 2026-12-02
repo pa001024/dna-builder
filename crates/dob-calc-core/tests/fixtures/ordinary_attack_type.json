@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
         "caseName": "攻击细分普通键（4 类 × 增伤/独立增伤）",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "ast-vector"
     },
     "cases": [
@@ -18337,7 +18337,6 @@
                                     "filter": "疑星落|星河寥落",
                                     "inherit": "melee",
                                     "atk": "all",
-                                    "视为": "下落攻击",
                                     "技能": [
                                         {
                                             "名称": "疑星落",
@@ -19161,7 +19160,7 @@
                 }
             },
             "expected": {
-                "value": 24818.030367217532,
+                "value": 27299.833403939287,
                 "snapshot": {
                     "char": {
                         "data": {
@@ -19615,7 +19614,6 @@
                                     "filter": "疑星落|星河寥落",
                                     "inherit": "melee",
                                     "atk": "all",
-                                    "视为": "下落攻击",
                                     "技能": [
                                         {
                                             "名称": "疑星落",
@@ -20903,7 +20901,6 @@
                                     "filter": "疑星落|星河寥落",
                                     "inherit": "melee",
                                     "atk": "all",
-                                    "视为": "下落攻击",
                                     "技能": [
                                         {
                                             "名称": "疑星落",

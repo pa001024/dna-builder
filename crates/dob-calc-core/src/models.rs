@@ -1396,7 +1396,7 @@ impl LeveledMod {
                     }
                     let index = (effective_level.max(0.0) as usize).min(numbers.len() - 1);
                     if let Some(number) = numbers.get(index).and_then(|value| value.as_f64()) {
-                        props.insert(key, number);
+                        *props.entry(key).or_insert(0.0) += number;
                     }
                     continue;
                 }
@@ -1407,7 +1407,7 @@ impl LeveledMod {
                     .and_then(|position| numbers.get(position))
                     .and_then(|value| value.as_f64())
                 {
-                    props.insert(key, number);
+                    *props.entry(key).or_insert(0.0) += number;
                 }
                 continue;
             }
@@ -1419,10 +1419,7 @@ impl LeveledMod {
                 // 新口径连 0 值也写入（上游 `calculateBonusValue` 原样返回）。
                 continue;
             }
-            props.insert(
-                key.clone(),
-                self.scale_property(&key, max_value, effective_level),
-            );
+            *props.entry(&key).or_insert(0.0) += self.scale_property(&key, max_value, effective_level);
         }
 
         // 条件属性的缩放（`生效` 里除「条件」外的键）
@@ -2204,8 +2201,6 @@ pub struct LeveledSkillWeapon {
     pub inherit: Option<String>,
     /// 攻击来源（`melee` / `ranged` / `all`）。
     pub atk: Option<String>,
-    /// 视为的攻击类型（如「下落攻击」）。
-    pub considered: Option<String>,
     pub skills: Vec<LeveledSkill>,
     pub raw: Record,
 }
@@ -2250,10 +2245,6 @@ impl LeveledSkillWeapon {
             },
             atk: {
                 let text = raw.text("atk");
-                if text.is_empty() { None } else { Some(text) }
-            },
-            considered: {
-                let text = raw.text("视为");
                 if text.is_empty() { None } else { Some(text) }
             },
             skills: raw
@@ -2314,27 +2305,40 @@ pub struct LeveledMonster {
 }
 
 impl LeveledMonster {
-    /// 从记录构建；对应上游 `new LeveledMonster(数据, 等级, isRouge, hpMultiplier)`。
+    /// 从记录构建；对应上游 `new LeveledMonster(数据, 等级, isRouge, hpMultiplier, useSeasonVariant)`。
+    ///
+    /// `use_season_variant` 且记录含 `s` 覆盖表时，`s` 各键以绝对值并入基准记录
+    /// （对应 TS `{ ...mData, ...mData.s }`），随后一切读取都以并入后的记录为准。
     pub fn build(
         raw: Record,
         level: f64,
         is_rouge: bool,
         hp_multiplier: f64,
         mob_level_up: &[[f64; 5]],
+        use_season_variant: bool,
     ) -> Self {
+        let mut raw = raw;
+        if use_season_variant && raw.contains("s") {
+            for (key, value) in raw.obj("s").into_map() {
+                raw.insert(&key, value);
+            }
+        }
+        // 与 TS 构造函数同序：先按血量倍率初始化 hp/es，等级化缩放只在 `set 等级` 改值时触发，
+        // 因此 1 级怪保持基础值（TS 的 setter 同样跳过 level==初始值 的缩放）
+        let hp_multiplier = if hp_multiplier.is_finite() && hp_multiplier != 0.0 {
+            hp_multiplier
+        } else {
+            1.0
+        };
         let mut instance = Self {
             id: raw.id("id").unwrap_or(0),
             level: 1.0,
             faction: raw.num_or("f", 0.0) as i64,
             defense: raw.num_or("def", 0.0),
-            hp: 0.0,
-            shield: raw.num("es"),
+            hp: (raw.num_or("hp", 0.0) * hp_multiplier).round(),
+            shield: raw.num("es").map(|es| (es * hp_multiplier).round()),
             is_rouge,
-            hp_multiplier: if hp_multiplier.is_finite() && hp_multiplier != 0.0 {
-                hp_multiplier
-            } else {
-                1.0
-            },
+            hp_multiplier,
             raw,
         };
         instance.set_level(level, mob_level_up);
@@ -2557,7 +2561,7 @@ mod tests {
     fn monster_level_scales_hp_but_not_defense() {
         let raw = record(json!({"id": 300, "n": "木桩", "atk": 10, "def": 300, "hp": 1000}));
         let mob_level_up = vec![[0.1, 0.4, 0.4, 1.0, 1.0], [0.2, 0.5, 0.5, 1.5, 1.5]];
-        let monster = LeveledMonster::build(raw, 2.0, false, 1.0, &mob_level_up);
+        let monster = LeveledMonster::build(raw, 2.0, false, 1.0, &mob_level_up, false);
         assert_eq!(monster.defense, 300.0);
         assert_eq!(monster.hp, 500.0);
 
@@ -2567,8 +2571,42 @@ mod tests {
             true,
             1.0,
             &mob_level_up,
+            false,
         );
         assert_eq!(rouge.hp, 1500.0);
+    }
+
+    #[test]
+    fn monster_season_variant_overrides_base_stats() {
+        // 季节变体：`s` 各键以绝对值并入基准记录（TS `{ ...mData, ...mData.s }`），
+        // 等级缩放只作用于 hp/es，防御取并入后的绝对值。
+        // 行 1 = 1 级（hp 倍率 0.5，但 1 级按 TS 口径不缩放，保持基础值）；行 2 = 2 级（hp 倍率 2.0）
+        let mob_level_up = vec![[1.0, 0.5, 0.5, 1.0, 1.0], [1.0, 2.0, 2.0, 3.0, 3.0]];
+        let raw = record(json!({
+            "id": 6001011, "n": "凛霜 疾冲秽兽", "atk": 20, "def": 300, "hp": 510, "tn": 600,
+            "s": {"def": 600, "hp": 2616}
+        }));
+        // 1 级：TS 的 `set 等级` 不改值不缩放，hp/es 保持基础值
+        let base = LeveledMonster::build(raw.clone(), 1.0, false, 1.0, &mob_level_up, false);
+        assert_eq!(base.defense, 300.0);
+        assert_eq!(base.hp, 510.0);
+        let season = LeveledMonster::build(raw.clone(), 1.0, false, 1.0, &mob_level_up, true);
+        assert_eq!(season.defense, 600.0);
+        assert_eq!(season.hp, 2616.0);
+
+        // 2 级：hp 按行 2 倍率缩放，基准取并入后的 s.hp
+        let base_lv2 = LeveledMonster::build(raw.clone(), 2.0, false, 1.0, &mob_level_up, false);
+        assert_eq!(base_lv2.hp, 1020.0);
+        let season_lv2 = LeveledMonster::build(raw, 2.0, false, 1.0, &mob_level_up, true);
+        assert_eq!(season_lv2.defense, 600.0);
+        assert_eq!(season_lv2.hp, 5232.0);
+
+        // 无 `s` 覆盖表（木桩）：启用季节变体与基础数据一致
+        let stub = record(json!({"id": 130, "n": "生命木桩130", "atk": 10, "def": 130, "hp": 1000}));
+        let plain = LeveledMonster::build(stub.clone(), 2.0, false, 1.0, &mob_level_up, false);
+        let seasonal = LeveledMonster::build(stub, 2.0, false, 1.0, &mob_level_up, true);
+        assert_eq!(plain.defense, seasonal.defense);
+        assert_eq!(plain.hp, seasonal.hp);
     }
 
     /// 舍入链锁定（spec §6.2）：JS `Math.round` / `toFixed` 精确语义。

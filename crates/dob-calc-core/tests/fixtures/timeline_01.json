@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/timeline.test.ts",
         "caseName": "普通技能多事件线性累加",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "timeline+triple"
     },
     "request": {

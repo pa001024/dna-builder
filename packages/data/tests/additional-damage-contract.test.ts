@@ -9,7 +9,6 @@ import {
     additionalDamageDotElementCount,
     additionalDamageElementOf,
     LEGACY_ADDITIONAL_DAMAGE_KEY,
-    normalizeAdditionalDamageKey,
     SELF_ADDITIONAL_DAMAGE_KEY,
 } from "../leveled/additionalDamage"
 
@@ -80,13 +79,6 @@ describe("追伤生产数据契约（U70-fix）", () => {
         // 缺失 / 非有限值不计数
         expect(additionalDamageDotElementCount({ 火属性追伤: Number.NaN }, "雷")).toBe(0)
         expect(additionalDamageDotElementCount(undefined, "雷")).toBe(0)
-    })
-
-    it("normalizeAdditionalDamageKey 只迁移「追加伤害」；BonusDamage* 原样保留（升华解码专有）", () => {
-        expect(normalizeAdditionalDamageKey(LEGACY_ADDITIONAL_DAMAGE_KEY)).toBe(SELF_ADDITIONAL_DAMAGE_KEY)
-        for (const key of ["BonusDamage", "BonusDamage_Fire", "BonusDamage_Foo"]) {
-            expect(normalizeAdditionalDamageKey(key)).toBe(key)
-        }
     })
 
     it("百首 / 换生灵追伤 MOD 逐键锁定（14 键）", () => {

@@ -53,6 +53,23 @@ pub fn load_fixture(name: &str) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|_| panic!("夹具 {name} 不是合法 JSON"))
 }
 
+/// 上游数据包版本（`packages/data/package.json`）；夹具 `tsBaseline` 应与之对齐，
+/// 不一致即夹具是旧版数据抽取的，需要重跑 `tools/extract-calc-fixtures.ts`。
+pub fn data_package_version() -> String {
+    let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    path.pop();
+    path.pop();
+    path.push("packages");
+    path.push("data");
+    path.push("package.json");
+    let text =
+        std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("缺少 {}", path.display()));
+    serde_json::from_str::<Value>(&text)
+        .ok()
+        .and_then(|json| json["version"].as_str().map(str::to_string))
+        .unwrap_or_else(|| panic!("{} 没有 version 字段", path.display()))
+}
+
 /// 按夹具 `request` 装配 `BuildRequest`（settings 走 `CharSettings::from_json` 容错口径）。
 /// timeline 由 FlowPort 拥有类型反序列化；失败（形状不符）时按缺省（无时间轴）处理。
 pub fn request_from_fixture(fixture: &Value) -> BuildRequest {

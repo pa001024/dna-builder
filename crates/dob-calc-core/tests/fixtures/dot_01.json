@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/dot.test.ts",
         "caseName": "充盈巧力紫41317技能触发0.54",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "snapshot+triple+dot"
     },
     "request": {

@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/evaluateAST.test.ts",
         "caseName": "循环引用",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "ast-vector"
     },
     "request": {

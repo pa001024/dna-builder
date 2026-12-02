@@ -1,7 +1,37 @@
 import { CharBuild, type LeveledWeapon } from "@/data"
+import { ADDITIONAL_DAMAGE_ELEMENT_KEYS, LEGACY_ADDITIONAL_DAMAGE_KEY, SELF_ADDITIONAL_DAMAGE_KEY } from "@/data/leveled/additionalDamage"
 
 /** 武器作用域下不参与 BUFF 与武器效果汇总的裸属性字段（与 CharBuild.getTotalBonus 的显式排除一致）。 */
 const BARE_SCOPE_EXCLUDED = new Set(["攻击", "增伤"])
+
+/**
+ * 追伤折叠口径的来源字段展开：`自属性追伤` 在构筑求值时按角色自身元素并入 `<元素>属性追伤`，
+ * 角色元素的分量行必须把来源的这个别名词条也计入明细，否则来源显示不全。
+ * @param field 候选字段名
+ * @param key 面板属性键名
+ * @param charElement 角色自身元素
+ * @returns 该候选实际要读取的来源字段列表
+ */
+function expandChaseSourceFields(field: string, key: string, charElement: string): string[] {
+    if (field !== key || key !== `${charElement}属性追伤`) return [field]
+    return [field, SELF_ADDITIONAL_DAMAGE_KEY]
+}
+
+/**
+ * 读取来源对象上若干字段的合计（追伤折叠别名按同一贡献合并为一行）。
+ * @param record 来源对象的数值记录
+ * @param fields 字段名列表
+ * @returns 非零字段的合计；全部缺失/为零时返回 0
+ */
+function sumFields(record: Record<string, unknown> | undefined, fields: string[]): number {
+    if (!record) return 0
+    let sum = 0
+    for (const field of fields) {
+        const value = record[field]
+        if (typeof value === "number") sum += value
+    }
+    return sum
+}
 
 /** 武器属性行的加成来源条目。 */
 export interface WeaponAttrSource {
@@ -23,7 +53,7 @@ export interface WeaponAttrFieldCandidate {
 
 /** 构造字段候选时的面板来源选项。 */
 export interface WeaponAttrCandidateOptions {
-    /** 当前面板是否同律武器面板。继承型同律武器解析到被继承的普通武器后仍是同律面板，不读取 `普通*` */
+    /** 当前面板是否非继承型同律武器面板（不读取 `普通*`）；继承型同律面板为普通面板口径，传 false */
     isSkillWeaponPanel?: boolean
 }
 
@@ -31,11 +61,11 @@ export interface WeaponAttrCandidateOptions {
  * 构造武器属性的来源字段候选，顺序与 CharBuild.calculateWeaponAttributes 的属性查询一致：
  * ① 武器作用域前缀字段（近战触发）→ ② 无前缀字段（触发）→ ③ 普通面板专属字段（普通近战触发）
  * → ④ 同律武器的下位作用域字段（近战触发）。
- * 其中 ③ 只作用于普通近战/远程面板，同律面板（含继承型）不读取；
+ * 其中 ③ 作用于普通近战/远程面板与继承型同律面板，非继承的同律面板不读取；
  * ④ 由同律武器的「前缀降级」而来，只覆盖 BUFF 与武器效果：近战/远程槽位 MOD 不随降级穿透到同律武器。
  * @param key 武器属性键名（如 触发）
  * @param scope 参与结算的武器类型前缀（近战 / 远程 / 同律近战 / 同律远程）
- * @param opts.isSkillWeaponPanel 当前面板是否同律武器面板
+ * @param opts.isSkillWeaponPanel 当前面板是否非继承型同律武器面板
  * @returns 字段候选列表
  */
 export function getWeaponAttrFieldCandidates(key: string, scope: string, opts?: WeaponAttrCandidateOptions): WeaponAttrFieldCandidate[] {
@@ -43,7 +73,7 @@ export function getWeaponAttrFieldCandidates(key: string, scope: string, opts?: 
         { field: `${scope}${key}`, scope, includeMods: true },
         { field: key, scope, includeMods: true },
     ]
-    // 普通近战/远程专属前缀：只在普通武器面板计入，同律面板（含继承型）绝不读取
+    // 普通近战/远程专属前缀：只在普通面板计入（继承型同律面板同为普通面板），非继承的同律面板绝不读取
     const isOrdinaryScope = scope === "近战" || scope === "远程"
     if (isOrdinaryScope && !opts?.isSkillWeaponPanel) {
         candidates.push({ field: `普通${scope}${key}`, scope, includeMods: true })
@@ -85,6 +115,56 @@ export function collectWeaponAttrSources(
     key: string,
     opts?: WeaponAttrCandidateOptions
 ): WeaponAttrSource[] {
+    // 聚合「追加伤害」是只读 Σ：直查不到任何来源，改按六元素分量逐键收集后按来源名合并；
+    // `自属性追伤` 的别名词条已随分量行收集（角色元素行内），不重复计入
+    if (key === LEGACY_ADDITIONAL_DAMAGE_KEY) {
+        const merged = new Map<string, number>()
+        for (const component of ADDITIONAL_DAMAGE_ELEMENT_KEYS) {
+            for (const source of collectWeaponAttrSources(build, scope, component, opts)) {
+                merged.set(source.name, (merged.get(source.name) ?? 0) + source.value)
+            }
+        }
+        return [...merged.entries()].filter(([, value]) => value !== 0).map(([name, value]) => ({ name, value }))
+    }
+    const charElement = build.char.属性
+
+    // 追伤分量是角色作用域属性：面板按 `getTotalBonus(key, "角色")` 裸键汇总，不走武器作用域前缀，
+    // 且 MOD 加成按 `modsAll` 计入（全槽位，不分作用域）。来源收集必须与求值同口径，
+    // 否则角色槽 / 任意槽 MOD 的元素追伤词条永远显示不出来。
+    if ((ADDITIONAL_DAMAGE_ELEMENT_KEYS as readonly string[]).includes(key)) {
+        const fields = expandChaseSourceFields(key, key, charElement)
+        const sources: WeaponAttrSource[] = []
+        const push = (name: string, value: number) => {
+            if (value === 0) return
+            sources.push({ name, value })
+        }
+        push(build.char.名称, sumFields(build.char.加成, fields))
+        for (const weapon of [build.meleeWeapon, build.rangedWeapon]) {
+            if (!build.isWeaponForgeEffective(weapon)) continue
+            push(weapon.名称, sumFields(weapon as unknown as Record<string, unknown>, fields))
+        }
+        for (const weapon of [build.meleeWeapon, build.rangedWeapon]) {
+            push(weapon.名称, sumFields(weapon.buffProps, fields))
+        }
+        for (const mod of build.mods) {
+            // MOD 追伤词条按求值口径只有角色类型生效（attrAllowCharToWeapon 不含追伤键，
+            // 近战/远程类型的词条读不进面板，同律槽同口径；不生效的词条不作来源）
+            if (mod.attrType !== "角色") continue
+            push(mod.名称, sumFields(mod.addAttr, fields))
+        }
+        for (const mod of build.mods) {
+            push(mod.名称, sumFields(mod.buffProps, fields))
+        }
+        for (const buff of build.buffs) {
+            let value = 0
+            for (const field of fields) {
+                const fieldValue = buff.getAttrValue(field)
+                if (typeof fieldValue === "number") value += fieldValue
+            }
+            push(buff.名称, value)
+        }
+        return sources
+    }
     const sources: WeaponAttrSource[] = []
     const candidates = getWeaponAttrFieldCandidates(key, scope, opts)
 
@@ -97,8 +177,8 @@ export function collectWeaponAttrSources(
     // 角色自带加成：武器作用域下只排除裸「攻击」字段，带前缀的「近战攻击」仍参与
     for (const candidate of candidates) {
         if (candidate.field === "攻击") continue
-        const value = build.char.加成?.[candidate.field]
-        if (typeof value === "number") push(build.char.名称, value)
+        const value = sumFields(build.char.加成, expandChaseSourceFields(candidate.field, key, charElement))
+        push(build.char.名称, value)
     }
 
     // 武器自身词条：只读取与候选字段作用域同槽位的武器（跨作用域武器不参与），裸「攻击」由基础攻击承担
@@ -106,16 +186,16 @@ export function collectWeaponAttrSources(
         if (candidate.field === "攻击") continue
         const weapon = scopedWeaponOf(build, candidate.scope)
         if (!weapon || !build.isWeaponForgeEffective(weapon)) continue
-        const value = (weapon as unknown as Record<string, unknown>)[candidate.field]
-        if (typeof value === "number") push(weapon.名称, value)
+        const value = sumFields(weapon as unknown as Record<string, unknown>, expandChaseSourceFields(candidate.field, key, charElement))
+        push(weapon.名称, value)
     }
 
     // 武器效果（熔炼 BUFF）：两把武器的效果都对任意武器生效，仅裸「攻击」「增伤」字段除外
     for (const candidate of candidates) {
         if (BARE_SCOPE_EXCLUDED.has(candidate.field)) continue
         for (const weapon of [build.meleeWeapon, build.rangedWeapon]) {
-            const value = weapon.buffProps?.[candidate.field]
-            if (typeof value === "number") push(weapon.名称, value)
+            const value = sumFields(weapon.buffProps, expandChaseSourceFields(candidate.field, key, charElement))
+            push(weapon.名称, value)
         }
     }
 
@@ -126,8 +206,8 @@ export function collectWeaponAttrSources(
         const allowCrossScope = CharBuild.attrAllowCharToWeapon.has(candidate.field)
         for (const mod of build.mods) {
             if (mod.attrType !== candidate.scope && !(allowCrossScope && mod.attrType === "角色")) continue
-            const value = mod.addAttr[candidate.field]
-            if (typeof value === "number") push(mod.名称, value)
+            const value = sumFields(mod.addAttr, expandChaseSourceFields(candidate.field, key, charElement))
+            push(mod.名称, value)
         }
     }
 
@@ -136,17 +216,22 @@ export function collectWeaponAttrSources(
     for (const candidate of candidates) {
         if (BARE_SCOPE_EXCLUDED.has(candidate.field)) continue
         for (const mod of build.mods) {
-            const value = mod.buffProps[candidate.field]
-            if (typeof value === "number") push(mod.名称, value)
+            const value = sumFields(mod.buffProps, expandChaseSourceFields(candidate.field, key, charElement))
+            push(mod.名称, value)
         }
     }
 
     // BUFF：字段自带作用域前缀时必须与候选字段作用域一致；裸「攻击」「增伤」字段不进入武器面板
     for (const candidate of candidates) {
         if (BARE_SCOPE_EXCLUDED.has(candidate.field)) continue
+        const fields = expandChaseSourceFields(candidate.field, key, charElement)
         for (const buff of build.buffs) {
-            const value = buff.getAttrValue(candidate.field)
-            if (typeof value === "number") push(buff.名称, value)
+            let value = 0
+            for (const field of fields) {
+                const fieldValue = buff.getAttrValue(field)
+                if (typeof fieldValue === "number") value += fieldValue
+            }
+            push(buff.名称, value)
         }
     }
 

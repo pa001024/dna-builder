@@ -380,3 +380,62 @@ describe("wasm 产物（特效条件勾选）", () => {
         expect(Math.abs(wasmValue - tsValue)).toBeLessThanOrEqual(tolerance)
     }, 120_000)
 })
+
+describe("wasm 产物（梦乡变种敌人）", () => {
+    // 凛霜 疾冲秽兽（6001011）：基础 def 300，梦乡变体 def 600；
+    // 启用升华后防御乘区变化显著，TS 与 wasm 必须同口径跟随
+    const SEASON_ENEMY = 6001011
+
+    it("启用升华 + 变体敌人：TS 与 wasm 同值且显著区别于未启用", async () => {
+        const charId = charMap.get("贝蕾妮卡")!.id
+        const base = baseSettings(charId, "伤害")
+        base.enemyId = SEASON_ENEMY
+        base.enemyLevel = 80
+        const enabled = normalizeCharSettings({
+            ...base,
+            transcend: { ...base.transcend, enabled: true, mainGear: [gear(3, 101)] },
+        })
+        const disabled = normalizeCharSettings({ ...base })
+
+        const tsEnabled = createCharBuildFromSettings(charId, enabled)!.calculate()
+        const tsDisabled = createCharBuildFromSettings(charId, disabled)!.calculate()
+        // 防御 300→600 压低伤害：若比值贴近 1 说明规则没有生效，测试失去意义
+        expect(tsEnabled / tsDisabled).toBeLessThan(0.9)
+
+        const requests = [
+            { charId, settings: withWasmTranscendPayload(charId, enabled) },
+            { charId, settings: withWasmTranscendPayload(charId, disabled) },
+        ]
+        const [onEnv, offEnv] = await evaluateWithWasm(requests)
+        for (const [label, envelope, tsValue] of [
+            ["启用", onEnv, tsEnabled],
+            ["未启用", offEnv, tsDisabled],
+        ] as const) {
+            expect(envelope.ok, `${label}: ${envelope.error}`).toBe(true)
+            expect(envelope.result?.error ?? "", `${label} 求值错误`).toBe("")
+            const wasmValue = envelope.result?.targetValue ?? Number.NaN
+            const tolerance = Math.max(Math.abs(tsValue) * 1e-9, 1e-9)
+            expect(Math.abs(wasmValue - tsValue), `${label}: wasm ${wasmValue} vs TS ${tsValue}`).toBeLessThanOrEqual(tolerance)
+        }
+        // wasm 两侧比值应与 TS 比值一致（变体口径在 wasm 内真实生效）
+        const wasmRatio = (onEnv.result?.targetValue ?? 0) / (offEnv.result?.targetValue ?? 1)
+        expect(wasmRatio).toBeCloseTo(tsEnabled / tsDisabled, 6)
+    }, 120_000)
+
+    it("启用升华 + 木桩敌人（无变体表）：TS 与 wasm 同值", async () => {
+        const charId = charMap.get("贝蕾妮卡")!.id
+        const base = baseSettings(charId, "伤害")
+        const settings = normalizeCharSettings({
+            ...base,
+            transcend: { ...base.transcend, enabled: true, mainGear: [gear(3, 101)] },
+        })
+        const tsValue = createCharBuildFromSettings(charId, settings)!.calculate()
+
+        const [envelope] = await evaluateWithWasm([{ charId, settings: withWasmTranscendPayload(charId, settings) }])
+        expect(envelope.ok, envelope.error).toBe(true)
+        expect(envelope.result?.error ?? "", "求值错误").toBe("")
+        const wasmValue = envelope.result?.targetValue ?? Number.NaN
+        const tolerance = Math.max(Math.abs(tsValue) * 1e-9, 1e-9)
+        expect(Math.abs(wasmValue - tsValue), `wasm ${wasmValue} vs TS ${tsValue}`).toBeLessThanOrEqual(tolerance)
+    }, 120_000)
+})

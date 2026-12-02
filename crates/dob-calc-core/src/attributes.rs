@@ -622,13 +622,9 @@ impl<'a> BuildContext<'a> {
         } else {
             (None, std::sync::Arc::new(HashMap::new()))
         };
-        // 别名组：`weaponAttr` 与被选武器那一槽是同一对象
-        let alias: Vec<String> = match selected_slot {
-            Some(1) => vec!["weaponAttr".to_string(), "meleeWeaponAttr".to_string()],
-            Some(2) => vec!["weaponAttr".to_string(), "rangedWeaponAttr".to_string()],
-            Some(3) => vec!["weaponAttr".to_string(), "skillWeaponAttr".to_string()],
-            _ => Vec::new(),
-        };
+        // 别名组：`weaponAttr` 与被选武器那一槽是同一对象；继承型同律不持有独立面板，
+        // `skillWeaponAttr` 与被继承的普通武器槽位也是同一对象（两组相交时合并为一个组）。
+        let alias_groups = self.code_alias_groups(selected_slot);
 
         for code in codes {
             let before = field_attrs.clone();
@@ -644,7 +640,9 @@ impl<'a> BuildContext<'a> {
             // 同步别名：把组内各键相对本条 code 之前的**增量**累加到基准上，
             // 再写回全组。这样「写 weaponAttr」与「写 skillWeaponAttr」都等价于
             // 写同一个对象（上游 JS 的引用语义）。
-            sync_alias_group(&mut field_attrs, &before, &alias);
+            for alias in &alias_groups {
+                sync_alias_group(&mut field_attrs, &before, alias);
+            }
         }
 
         // 回写：被选武器槽位的最终值就是 `weaponAttr`
@@ -754,10 +752,54 @@ impl<'a> BuildContext<'a> {
         entries
     }
 
+    /// `code` 沙盒的面板键别名组；对应上游 `getAllWeaponsAttrs` 的 JS 引用语义。
+    ///
+    /// - `weaponAttr` 与被选武器那一槽是同一个面板对象；
+    /// - 继承型同律不持有独立面板：`skillWeaponAttr` 与被继承的普通武器槽位是同一个对象，
+    ///   动态 code 只允许操作这份普通面板。
+    /// 两组相交（被选武器落在继承关联槽位）时合并为一个组；不相交时各自独立同步。
+    fn code_alias_groups(&self, selected_slot: Option<usize>) -> Vec<Vec<String>> {
+        let slot_key = |slot: usize| match slot {
+            1 => Some("meleeWeaponAttr"),
+            2 => Some("rangedWeaponAttr"),
+            3 => Some("skillWeaponAttr"),
+            _ => None,
+        };
+        let mut groups: Vec<Vec<String>> = Vec::new();
+        if let Some(key) = selected_slot.and_then(slot_key) {
+            groups.push(vec!["weaponAttr".to_string(), key.to_string()]);
+        }
+        let inherit_pair = self
+            .skill_weapon
+            .as_ref()
+            .and_then(|weapon| weapon.inherit.as_deref())
+            .map(|inherit| {
+                vec![
+                    (if inherit == "melee" { "meleeWeaponAttr" } else { "rangedWeaponAttr" }).to_string(),
+                    "skillWeaponAttr".to_string(),
+                ]
+            });
+        if let Some(pair) = inherit_pair {
+            if let Some(group) = groups
+                .iter_mut()
+                .find(|group| group.iter().any(|key| pair.contains(key)))
+            {
+                for key in pair {
+                    if !group.contains(&key) {
+                        group.push(key);
+                    }
+                }
+            } else {
+                groups.push(pair);
+            }
+        }
+        groups
+    }
+
     /// 同律武器槽的面板；对应上游 `getAllWeaponsAttrs` 的逐槽重算。
     ///
-    /// 继承型同律**不再复用**近战/远程面板：面板来源仍是同律，`普通近战/远程*` 不得经
-    /// `skillWeaponAttr` 泄漏进同律面板（与 `panelSource:"skill"` 一致）。
+    /// 继承型同律在面板计算入口已解析为被继承武器，逐槽算出的面板数值与
+    /// 被继承武器的普通面板逐项一致；沙盒槽位的「同一对象」语义由 `code_alias_groups` 承担。
     fn all_weapon_attrs(&mut self) -> [Option<AttrMap>; 4] {
         let melee = self
             .calculate_weapon_attributes_raw(Some(WeaponRef::Melee), true, true)
@@ -945,9 +987,11 @@ impl<'a> BuildContext<'a> {
 
         if let Some(target) = self.resolve_weapon_ref(weapon) {
             result.weapon = Some(target);
-            // 面板来源在解析继承前确定：继承型同律仍属同律面板，不读取 `普通*`
-            let ordinary_prefix = self.ordinary_panel_prefix(target);
+            // 继承型同律不持有独立面板：直接解析为被继承的普通武器，
+            // 面板计算全部走普通武器口径（基础值、MOD 槽位、近战/远程与 `普通*` 前缀加成），
+            // `同律*` 前缀加成不进入继承型同律面板；对应上游 `resolveInheritWeapon`。
             let effective = self.inherited_target(target);
+            let ordinary_prefix = self.ordinary_panel_prefix(effective);
             let prefix = self.weapon_prefix_ref(effective);
             if !prefix.is_empty() {
                 result.panel = Some(self.weapon_panel(effective, prefix, ordinary_prefix));
@@ -955,6 +999,11 @@ impl<'a> BuildContext<'a> {
         }
 
         if nochar {
+            // 裸面板（不走动态 code）同样在输出前折叠：面板不携带 `自属性追伤`
+            if let Some(panel) = result.panel.as_mut() {
+                crate::additional_damage::fold_self(panel, &self.char.element);
+                crate::additional_damage::recompute(panel);
+            }
             return result;
         }
 
@@ -981,6 +1030,11 @@ impl<'a> BuildContext<'a> {
         }
 
         if nocode {
+            // 裸面板（不走动态 code）同样在输出前折叠：面板不携带 `自属性追伤`
+            if let Some(panel) = result.panel.as_mut() {
+                crate::additional_damage::fold_self(panel, &self.char.element);
+                crate::additional_damage::recompute(panel);
+            }
             return result;
         }
         // 动态 BUFF 会改写角色属性**同时**改写武器面板（如「权火将熄5熔」给同律武器加暴击/暴伤），
@@ -1000,6 +1054,12 @@ impl<'a> BuildContext<'a> {
         };
         result.char = char;
         result.panel = panel;
+        // `自属性追伤` 是输入侧别名：动态 code 对面板的写入在输出前折进角色元素分量，
+        // 面板不携带该键（对齐上游 `foldSelfAdditionalDamage` + `recomputeAdditionalDamage`）
+        if let Some(panel) = result.panel.as_mut() {
+            crate::additional_damage::fold_self(panel, &self.char.element);
+            crate::additional_damage::recompute(panel);
+        }
         result
     }
 
@@ -1037,8 +1097,8 @@ impl<'a> BuildContext<'a> {
             map.insert("ranged".to_string(), panel);
         }
         if need_skill && self.skill_weapon.is_some() {
-            // 继承型同律也单独计算面板：面板来源仍是同律，不能复用近战/远程面板
-            //（否则 `普通近战/远程` 专属加成会漏进同律面板）
+            // 继承型同律不持有独立面板：面板计算入口已解析为被继承武器，
+            // 此处算出的数值与被继承武器的普通面板逐项一致
             let panel = self
                 .calculate_weapon_attributes_raw(Some(WeaponRef::Skill), true, true)
                 .panel;
@@ -1071,12 +1131,29 @@ impl<'a> BuildContext<'a> {
             self.panels_correcting = true;
             let full = self.calculate_weapon_attributes(None);
             self.panels_correcting = false;
-            // 按**槽位来源**回填选中面板：继承型同律会解析到被继承武器实例，但面板仍属同律，
-            // 不能把同律面板回填到近战/远程键（与上游 `weaponsMap.get(key) === selectedWeapon` 同口径）。
+            // 按**槽位来源**回填选中面板（与上游 `getCalculatedWeaponAttr` 覆盖口径一致）：
+            // 继承型同律不持有独立面板，选中武器落在继承关联的任一槽位时，
+            // 两个关联槽位的面板键都读取选中面板（动态 code 实际改写的就是这一份普通面板）。
             if let (Some(selected), Some(panel)) = (full.weapon, full.panel) {
+                let linked = |key_ref: Option<WeaponRef>| {
+                    if key_ref == Some(selected) {
+                        return true;
+                    }
+                    let has_inherit = self
+                        .skill_weapon
+                        .as_ref()
+                        .map(|weapon| weapon.inherit.is_some())
+                        .unwrap_or(false);
+                    if !has_inherit {
+                        return false;
+                    }
+                    let ordinary = self.inherited_target(WeaponRef::Skill);
+                    let linked_pair = |r: Option<WeaponRef>| r == Some(ordinary) || r == Some(WeaponRef::Skill);
+                    linked_pair(key_ref) && linked_pair(Some(selected))
+                };
                 let keys: Vec<String> = map.keys().cloned().collect();
                 for key in keys {
-                    if self.panel_key_weapon_ref(&key) == Some(selected) {
+                    if linked(self.panel_key_weapon_ref(&key)) {
                         map.insert(key, panel.clone());
                     }
                 }
@@ -1130,7 +1207,6 @@ impl<'a> BuildContext<'a> {
                         concrete => self.weapon_instance_id(concrete),
                     })
             }
-            _ => None,
         }
     }
 
@@ -1188,8 +1264,8 @@ impl<'a> BuildContext<'a> {
 
     /// 武器面板本体；对应上游 `calculateWeaponAttributes` 中 `if (weapon) { … }` 那一段。
     ///
-    /// `ordinary_prefix`（`普通近战`/`普通远程`）由**面板来源**决定，继承型同律面板传 `None`：
-    /// 继承武器会解析到被继承的普通武器前缀，但面板仍属同律，不得读取 `普通*`。
+    /// `ordinary_prefix`（`普通近战`/`普通远程`）由**面板来源**决定：
+    /// 普通面板与继承型同律面板（按继承方向）携带，非继承的同律面板传 `None`。
     fn weapon_panel(
         &self,
         target: WeaponRef,
@@ -1260,14 +1336,12 @@ impl<'a> BuildContext<'a> {
         let mut ammo_bonus = self.total_bonus(&prefixed(prefix, "弹药"), prefix, true)
             + self.total_bonus("弹药", prefix, true)
             + ordinary_bonus("弹药");
-        // 追伤七分量：面板分别汇总（含 MOD属性类加成），聚合仅由分量求和产生
-        let mut fire_additional_damage = self.total_bonus("火属性追伤", "角色", true);
-        let mut water_additional_damage = self.total_bonus("水属性追伤", "角色", true);
-        let mut thunder_additional_damage = self.total_bonus("雷属性追伤", "角色", true);
-        let mut wind_additional_damage = self.total_bonus("风属性追伤", "角色", true);
-        let mut light_additional_damage = self.total_bonus("光属性追伤", "角色", true);
-        let mut dark_additional_damage = self.total_bonus("暗属性追伤", "角色", true);
-        let mut self_additional_damage = self.total_bonus(SELF_ADDITIONAL_DAMAGE_KEY, "角色", true);
+        // 追伤六分量：面板分别汇总（含 MOD属性类加成），聚合仅由分量求和产生；
+        // `自属性追伤` 已在来源表按角色自身元素折叠进对应分量，不再单独成键
+        let mut chase_damages = crate::additional_damage::ELEMENT_KEYS
+            .map(|key| self.total_bonus(key, "角色", true));
+        let char_chase_index = crate::additional_damage::char_chase_key(&self.char.element)
+            .and_then(|char_key| crate::additional_damage::ELEMENT_KEYS.iter().position(|key| *key == char_key));
         let mut weapon_multiplier = self.total_bonus(&prefixed(prefix, "武器倍率"), prefix, true)
             + self.total_bonus("武器倍率", prefix, true)
             + ordinary_bonus("武器倍率");
@@ -1279,7 +1353,7 @@ impl<'a> BuildContext<'a> {
             * (1.0 + self.total_bonus_mul("独立增伤", prefix, true))
             - 1.0;
 
-        // `属性MOD属性` 对追伤七分量的加权（与上游 `getModsBonus` 同口径：只读分量键）
+        // `属性MOD属性` 对追伤分量的加权（与上游 `getModsBonus` 同口径：只读分量键）
         let mod_attribute_bonus = self.total_bonus(
             &prefixed(self.char.element.as_str(), "MOD属性"),
             "角色",
@@ -1293,22 +1367,18 @@ impl<'a> BuildContext<'a> {
                     .filter_map(|mod_| mod_.props.get(attribute).copied())
                     .sum()
             };
-            fire_additional_damage += mod_attribute_bonus * series_sum("火属性追伤");
-            water_additional_damage += mod_attribute_bonus * series_sum("水属性追伤");
-            thunder_additional_damage += mod_attribute_bonus * series_sum("雷属性追伤");
-            wind_additional_damage += mod_attribute_bonus * series_sum("风属性追伤");
-            light_additional_damage += mod_attribute_bonus * series_sum("光属性追伤");
-            dark_additional_damage += mod_attribute_bonus * series_sum("暗属性追伤");
-            self_additional_damage += mod_attribute_bonus * series_sum(SELF_ADDITIONAL_DAMAGE_KEY);
+            for (index, key) in crate::additional_damage::ELEMENT_KEYS.iter().enumerate() {
+                // MOD 原始词条不走来源表：`自属性追伤` 词条按角色元素并入对应分量的加权
+                let self_weighted = if Some(index) == char_chase_index {
+                    series_sum(SELF_ADDITIONAL_DAMAGE_KEY)
+                } else {
+                    0.0
+                };
+                chase_damages[index] += mod_attribute_bonus * (series_sum(key) + self_weighted);
+            }
         }
-        // 只读聚合：由七分量求和产生，不参与任何加算
-        let additional_damage = fire_additional_damage
-            + water_additional_damage
-            + thunder_additional_damage
-            + wind_additional_damage
-            + light_additional_damage
-            + dark_additional_damage
-            + self_additional_damage;
+        // 只读聚合：由分量求和产生，不参与任何加算
+        let additional_damage: f64 = chase_damages.iter().sum();
 
         // 同律武器降级前缀（只对 BUFF / 武器效果生效，MOD 不穿透）
         if is_skill && !lower_prefix.is_empty() {
@@ -1394,13 +1464,12 @@ impl<'a> BuildContext<'a> {
         panel.insert("多重", round2(multi_shot));
         panel.insert("增伤", damage_increase);
         panel.insert("独立增伤", round3(independent));
-        panel.insert("火属性追伤", fire_additional_damage);
-        panel.insert("水属性追伤", water_additional_damage);
-        panel.insert("雷属性追伤", thunder_additional_damage);
-        panel.insert("风属性追伤", wind_additional_damage);
-        panel.insert("光属性追伤", light_additional_damage);
-        panel.insert("暗属性追伤", dark_additional_damage);
-        panel.insert(SELF_ADDITIONAL_DAMAGE_KEY, self_additional_damage);
+        for (index, key) in crate::additional_damage::ELEMENT_KEYS.iter().enumerate() {
+            panel.insert(*key, chase_damages[index]);
+        }
+        // 动态 code 的 `weaponAttr.自属性追伤` 读写靠这个 0 值种子承接（避免 undefined/NaN 分歧）；
+        // 面板输出前由 `fold_self` 折进角色元素分量并移除该键
+        panel.insert(SELF_ADDITIONAL_DAMAGE_KEY, 0.0);
         panel.insert(LEGACY_ADDITIONAL_DAMAGE_KEY, additional_damage);
         panel.insert("装填", reload);
         panel.insert("弹匣", magazine);
@@ -1463,8 +1532,10 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    /// 同律武器有继承关系时，取被继承武器。
-    fn inherited_target(&self, target: WeaponRef) -> WeaponRef {
+    /// 同律武器有继承关系时，取被继承武器；对应上游 `resolveInheritWeapon`。
+    /// 解析之后全部走普通武器口径（基础值、MOD 槽位、近战/远程与 `普通*` 前缀加成），
+    /// `同律*` 前缀加成对继承型同律不生效。
+    pub(crate) fn inherited_target(&self, target: WeaponRef) -> WeaponRef {
         if target != WeaponRef::Skill {
             return target;
         }
@@ -1479,9 +1550,10 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    /// 普通武器面板的专属前缀；按**面板来源**（解析继承前）判定。
+    /// 普通武器面板的专属前缀（`普通近战`/`普通远程`）。
     ///
-    /// 普通近战/远程武器返回 `普通近战`/`普通远程`，同律武器（含继承型）返回 `None`。
+    /// `普通<prefix><attr>` 只加成普通武器面板；继承型同律在面板计算入口已解析为被继承武器
+    ///（见 `inherited_target`），到达这里的一定是解析后的槽位，非继承的同律武器返回 `None`。
     fn ordinary_panel_prefix(&self, source: WeaponRef) -> Option<&'static str> {
         match source {
             WeaponRef::Melee => Some("普通近战"),
@@ -1490,7 +1562,7 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    /// 普通面板追加的词条（`普通<scope><base>`）；同律面板恒为 0。
+    /// 普通面板追加的词条（`普通<scope><base>`）；非继承的同律面板恒为 0。
     fn ordinary_panel_bonus(&self, source: WeaponRef, prefix: &str, base: &'static str) -> f64 {
         match self.ordinary_panel_prefix(source) {
             Some(ordinary) => self.total_bonus(&prefixed(ordinary, base), prefix, true),
@@ -1632,6 +1704,83 @@ impl<'a> BuildContext<'a> {
                 .map(|weapon| weapon.kind.as_str())
                 .unwrap_or(""),
             WeaponRef::Selected => "",
+        }
+    }
+}
+
+#[cfg(test)]
+mod alias_tests {
+    use super::{code_field_attrs, sync_alias_group};
+    use crate::attrmap::AttrMap;
+    use std::collections::HashMap;
+    use std::sync::Arc;
+
+    fn panel(attack: f64) -> AttrMap {
+        let mut map = AttrMap::new();
+        map.insert("攻击", attack);
+        map
+    }
+
+    fn read(map: &AttrMap, key: &str) -> f64 {
+        map.get(key).copied().unwrap_or(f64::NAN)
+    }
+
+    /// 三键别名组（继承型同律：weaponAttr / meleeWeaponAttr / skillWeaponAttr 同一对象）：
+    /// 对任一键的写入按增量合并后全组对齐，组外键不受影响。
+    #[test]
+    fn sync_alias_group_merges_three_key_inherit_group() {
+        let panels: [Option<AttrMap>; 4] = [None, Some(panel(100.0)), Some(panel(50.0)), Some(panel(100.0))];
+        let mut fields = code_field_attrs(&panels, Some(3));
+        let before: HashMap<String, AttrMap> = (*fields).clone();
+        // code 写 skillWeaponAttr.攻击 += 20（继承型同律：写普通面板）
+        {
+            let inner = Arc::make_mut(&mut fields);
+            let skill = inner.get_mut("skillWeaponAttr").expect("skillWeaponAttr");
+            *skill.entry("攻击".to_string()).or_insert(0.0) += 20.0;
+        }
+        let alias = vec![
+            "weaponAttr".to_string(),
+            "skillWeaponAttr".to_string(),
+            "meleeWeaponAttr".to_string(),
+        ];
+        sync_alias_group(&mut fields, &before, &alias);
+        let inner = fields.as_ref();
+        // 组内三键都看到同一增量
+        assert_eq!(read(&inner["weaponAttr"], "攻击"), 120.0);
+        assert_eq!(read(&inner["meleeWeaponAttr"], "攻击"), 120.0);
+        assert_eq!(read(&inner["skillWeaponAttr"], "攻击"), 120.0);
+        // 远程槽位不在组内，不受影响
+        assert_eq!(read(&inner["rangedWeaponAttr"], "攻击"), 50.0);
+    }
+
+    /// 多键同时写：不同键写不同属性时各自增量并存（与 JS 共享对象的逐属性合并一致）。
+    #[test]
+    fn sync_alias_group_merges_disjoint_writes() {
+        let panels: [Option<AttrMap>; 4] = [None, Some(panel(100.0)), Some(panel(50.0)), Some(panel(100.0))];
+        let mut fields = code_field_attrs(&panels, Some(1));
+        let before: HashMap<String, AttrMap> = (*fields).clone();
+        {
+            let inner = Arc::make_mut(&mut fields);
+            inner
+                .get_mut("weaponAttr")
+                .expect("weaponAttr")
+                .insert("暴击".to_string(), 0.5);
+            *inner
+                .get_mut("skillWeaponAttr")
+                .expect("skillWeaponAttr")
+                .entry("攻击".to_string())
+                .or_insert(0.0) += 30.0;
+        }
+        let alias = vec![
+            "weaponAttr".to_string(),
+            "meleeWeaponAttr".to_string(),
+            "skillWeaponAttr".to_string(),
+        ];
+        sync_alias_group(&mut fields, &before, &alias);
+        let inner = fields.as_ref();
+        for key in ["weaponAttr", "meleeWeaponAttr", "skillWeaponAttr"] {
+            assert_eq!(read(&inner[key], "攻击"), 130.0, "{key} 攻击");
+            assert_eq!(read(&inner[key], "暴击"), 0.5, "{key} 暴击");
         }
     }
 }

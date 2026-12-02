@@ -1852,6 +1852,42 @@ describe("CharBuild类测试", () => {
         })
     })
 
+    describe("敌人梦乡变种（升华开关）", () => {
+        // 凛霜 疾冲秽兽（6001011）：基础 def 300 / hp 510；梦乡变体 s.def 600 / hp 2616
+        const SEASON_ENEMY = 6001011
+
+        function buildWithTranscend(enabled: boolean, enemyId = SEASON_ENEMY) {
+            const settings = createDefaultCharSettings()
+            settings.enemyId = enemyId
+            settings.enemyLevel = 1 // 等级 1：hp 曲线倍率最小，直接暴露 s.hp 并入效果
+            settings.transcend = { ...settings.transcend, enabled }
+            return createCharBuildFromSettings(1101, normalizeCharSettings(settings))
+        }
+
+        it("启用升华：敌人按梦乡变体（s 覆盖表）结算防御与生命", () => {
+            const withSeason = buildWithTranscend(true)
+            const withoutSeason = buildWithTranscend(false)
+            expect(withSeason.enemy.def).toBe(600)
+            // hp 经同一等级曲线缩放，变体/基础之比应贴近 s.hp/baseHp（舍入误差在千分位内）
+            expect(withSeason.enemy.hp / withoutSeason.enemy.hp).toBeCloseTo(2616 / 510, 2)
+        })
+
+        it("未启用升华：敌人按基础数据结算", () => {
+            const build = buildWithTranscend(false)
+            expect(build.enemy.def).toBe(300)
+        })
+
+        it("启用升华但敌人无变体表（木桩）：与基础数据一致", () => {
+            const build = buildWithTranscend(true, 130)
+            expect(build.enemy.def).toBe(130)
+        })
+
+        it("clone 保留变体口径", () => {
+            const build = buildWithTranscend(true)
+            expect(build.clone().enemy.def).toBe(600)
+        })
+    })
+
     // 角色测试
     describe("角色测试", () => {
         it("应该能够处理不同角色", () => {
@@ -1980,19 +2016,18 @@ describe("CharBuild类测试", () => {
                 enemyLevel: 80,
                 enemyResistance: 0.5,
                 targetFunction: "伤害",
-                skillMods: [new LeveledMod(54202)],
+                // 继承型同律面板 = 普通近战面板：下落增伤由近战槽 MOD（攻势·坠击）提供
+                //（同律近战槽 MOD 不属于继承型角色的普通面板口径）
+                meleeMods: [new LeveledMod(52012)],
             })
 
             expect(charBuild.skillWeapon?.名称).toBe("疑星落")
             // 字段 tag 携带「下落攻击」（[疑星落]伤害 数据 tag 为 ["近战","武器","下落攻击"]）→ 按 tag 参与下落增伤
             const withTag = charBuild.calculateTargetFunction(charBuild.calculateWeaponAttributes(charBuild.skillWeapon), "[疑星落]伤害")
-            // 移除字段 tag 的下落攻击后，回退到同律武器「视为」声明（仍为下落攻击）
+            // 移除字段 tag 的攻击类型后不再享受下落增伤（攻击类型只由字段 tag 判定）
             const field = charBuild.skillWeapon?.技能?.[0]?.字段.find(f => f.名称.includes("[疑星落]伤害"))
             const originalTags = field?.tag
             if (field) field.tag = ["近战", "武器"]
-            const viaShiwei = charBuild.calculateTargetFunction(charBuild.calculateWeaponAttributes(charBuild.skillWeapon), "[疑星落]伤害")
-            // 同时移除「视为」声明后不再享受下落增伤
-            charBuild.skillWeapon!.视为 = undefined
             const withoutType = charBuild.calculateTargetFunction(
                 charBuild.calculateWeaponAttributes(charBuild.skillWeapon),
                 "[疑星落]伤害"
@@ -2000,8 +2035,6 @@ describe("CharBuild类测试", () => {
             if (field && originalTags) field.tag = originalTags
 
             expect(withTag).toBeGreaterThan(withoutType)
-            expect(viaShiwei).toBeGreaterThan(withoutType)
-            expect(withTag).toBeCloseTo(viaShiwei, 6)
         })
 
         it("角色mod的effect暴击词条应对所有武器生效", () => {
@@ -2748,7 +2781,7 @@ describe("CharBuild类测试", () => {
                 new LeveledBuff({
                     名称: "测试追加伤害",
                     描述: "测试用追加伤害",
-                    code: "weaponAttr.追加伤害=2",
+                    code: "weaponAttr.自属性追伤=2",
                 }),
                 new LeveledBuff("追加伤害BUG")
             )
@@ -2769,7 +2802,7 @@ describe("CharBuild类测试", () => {
                     new LeveledBuff({
                         名称: "测试追加伤害",
                         描述: "测试用追加伤害",
-                        attr: { 追加伤害: 2 },
+                        attr: { 自属性追伤: 2 },
                     }),
                     new LeveledBuff("追加伤害BUG"),
                 ],
@@ -4569,7 +4602,7 @@ describe("普通近战/远程前缀作用域（U16）", () => {
         expect(panelOf(bare, bare.skillWeapon).攻击 / baseSkill.攻击).toBeCloseTo(1.1, 3)
     })
 
-    it("继承型同律武器（疑星落）面板不读取「普通近战」", () => {
+    it("继承型同律武器（疑星落）面板读取「普通近战」，与普通近战面板逐项一致", () => {
         const createInheritBuild = (buffs: [string, number][]) =>
             new CharBuild({
                 char: new LeveledChar("煜明"),
@@ -4595,13 +4628,70 @@ describe("普通近战/远程前缀作用域（U16）", () => {
 
         // 普通面板吃到普通近战攻击
         expect(panelOf(ordinary, ordinary.meleeWeapon).攻击 / panelOf(baseline, baseline.meleeWeapon).攻击).toBeCloseTo(1.1, 3)
-        // 继承型同律面板（近战面板来源仍属同律）不吃普通近战攻击
-        expect(panelOf(ordinary, ordinary.skillWeapon).攻击).toBe(panelOf(baseline, baseline.skillWeapon).攻击)
-        const baselineSkillAttrs = baseline.getAllWeaponSkillsAttrs().get("同律")!
+        // 继承型同律面板直接取被继承武器的普通面板：`普通近战*` 与普通近战面板同量生效
+        expect(panelOf(ordinary, ordinary.skillWeapon).攻击).toBe(panelOf(ordinary, ordinary.meleeWeapon).攻击)
         const ordinarySkillAttrs = ordinary.getAllWeaponSkillsAttrs().get("同律")!
-        expect(ordinarySkillAttrs.攻击).toBe(baselineSkillAttrs.攻击)
-        // 裸近战前缀仍按既有降级口径进入继承型同律面板
+        expect(ordinarySkillAttrs.攻击).toBe(panelOf(ordinary, ordinary.meleeWeapon).攻击)
+        // 裸近战前缀按普通面板口径进入继承型同律面板
         expect(panelOf(bare, bare.skillWeapon).攻击 / panelOf(baseline, baseline.skillWeapon).攻击).toBeCloseTo(1.1, 3)
+        // 无加成时继承型同律面板与近战面板逐项一致（面板就是同一份）
+        const baseSkill = panelOf(baseline, baseline.skillWeapon)
+        const baseMelee = panelOf(baseline, baseline.meleeWeapon)
+        for (const key of ["攻击", "暴击", "暴伤", "触发", "攻速", "增伤", "独立增伤", "武器倍率"] as const) {
+            expect(baseSkill[key], key).toBe(baseMelee[key])
+        }
+    })
+
+    it("动态 code 写 skillWeaponAttr 落在继承型同律的普通面板（选中近战/同律都收敛）", () => {
+        // 权火将熄5熔：skillWeaponAttr.暴击/暴伤/触发 += meleeWeapon.基础值×0.25
+        const createForgeBuild = (baseName: string) =>
+            new CharBuild({
+                char: new LeveledChar("煜明"),
+                skillLevel: 10,
+                hpPercent: 0.5,
+                resonanceGain: 2,
+                charMods: [],
+                buffs: [new LeveledBuff("权火将熄5熔")],
+                melee: new LeveledWeapon(10303),
+                ranged: new LeveledWeapon(20601),
+                baseName,
+                enemyId: 130,
+                enemyLevel: 80,
+                enemyResistance: 0.5,
+                targetFunction: "伤害",
+            })
+        const createBaseline = (baseName: string) =>
+            new CharBuild({
+                char: new LeveledChar("煜明"),
+                skillLevel: 10,
+                hpPercent: 0.5,
+                resonanceGain: 2,
+                charMods: [],
+                buffs: [],
+                melee: new LeveledWeapon(10303),
+                ranged: new LeveledWeapon(20601),
+                baseName,
+                enemyId: 130,
+                enemyLevel: 80,
+                enemyResistance: 0.5,
+                targetFunction: "伤害",
+            })
+
+        for (const baseName of ["疑星落", "普通攻击"] as const) {
+            const forged = createForgeBuild(baseName)
+            const plain = createBaseline(baseName)
+            const meleeForged = forged.calculateWeaponAttributes(forged.meleeWeapon).weapon!
+            const meleePlain = plain.calculateWeaponAttributes(plain.meleeWeapon).weapon!
+            // 动态 code 只允许操作普通面板：skillWeaponAttr 的写入就是近战面板的增量
+            expect(meleeForged.暴击, `${baseName} 近战暴击`).toBeGreaterThan(meleePlain.暴击)
+            expect(meleeForged.暴伤, `${baseName} 近战暴伤`).toBeGreaterThan(meleePlain.暴伤)
+            expect(meleeForged.触发, `${baseName} 近战触发`).toBeGreaterThan(meleePlain.触发)
+            // 继承型同律面板就是这份普通面板：同律面板与近战面板同步抬升且逐项一致
+            const skillForged = forged.calculateWeaponAttributes(forged.skillWeapon).weapon!
+            for (const key of ["攻击", "暴击", "暴伤", "触发"] as const) {
+                expect(skillForged[key], `${baseName} 同律${key}`).toBe(meleeForged[key])
+            }
+        }
     })
 
     it("近战槽 MOD 仍不穿透同律面板，普通前缀不绕过该规则", () => {
@@ -4718,7 +4808,7 @@ describe("普通前缀补全（U16b）", () => {
         expect(createImyr({ 普通远程普攻增伤: 1 }).calculate()).toBe(baseline)
     })
 
-    it("攻击细分键：继承型同律（疑星落）面板不读取普通近战细分键", () => {
+    it("攻击细分键：继承型同律（疑星落）面板按普通面板口径读取普通近战细分键", () => {
         const createYueming = (attr?: Record<string, number>) => {
             const build = new CharBuild({
                 char: new LeveledChar("煜明"),
@@ -4740,8 +4830,12 @@ describe("普通前缀补全（U16b）", () => {
         expect(baseline).toBeGreaterThan(0)
         // 对照：裸下落增伤生效（疑星落「视为: 下落攻击」）
         expect(createYueming({ 下落增伤: 1 }).calculate()).toBeGreaterThan(baseline)
-        expect(createYueming({ 普通近战下落增伤: 1 }).calculate()).toBe(baseline)
-        expect(createYueming({ 普通近战下落独立增伤: 1 }).calculate()).toBe(baseline)
+        // 继承型面板 = 普通面板：普通近战细分键与近战细分键同口径生效，跨作用域（普通远程）不生效
+        expect(createYueming({ 普通近战下落增伤: 1 }).calculate()).toBeCloseTo(createYueming({ 近战下落增伤: 1 }).calculate(), 6)
+        expect(createYueming({ 普通近战下落独立增伤: 1 }).calculate()).toBeCloseTo(createYueming({ 近战下落独立增伤: 1 }).calculate(), 6)
+        expect(createYueming({ 普通远程下落增伤: 1 }).calculate()).toBe(baseline)
+        // 同律近战细分键不再作用于继承型面板（继承型面板完全取普通面板口径）
+        expect(createYueming({ 同律近战下落增伤: 1 }).calculate()).toBe(baseline)
     })
 
     it("普通远程攻击细分键生效（远程字段注入普攻 tag）", () => {
@@ -4888,7 +4982,7 @@ describe("普通前缀补全（U16b）", () => {
         )
     })
 
-    it("圆舞/剑非剑/疑星落：继承型同律面板不吃普通近战前缀", () => {
+    it("圆舞/剑非剑/疑星落：继承型同律面板与普通近战面板一致，吃普通近战前缀", () => {
         for (const [charName, skillWeaponName] of [
             ["芙罗拉", "圆舞"],
             ["刻舟", "剑非剑"],
@@ -4900,8 +4994,9 @@ describe("普通前缀补全（U16b）", () => {
             expect(baseline.skillWeapon?.inherit, charName).toBe("melee")
             // 普通近战面板生效
             expect(panelOf(buffed, buffed.meleeWeapon).攻击 / panelOf(baseline, baseline.meleeWeapon).攻击, charName).toBeCloseTo(1.1, 3)
-            // 继承型同律面板不变
-            expect(panelOf(buffed, buffed.skillWeapon).攻击, charName).toBe(panelOf(baseline, baseline.skillWeapon).攻击)
+            // 继承型同律面板与普通近战面板完全一致（面板就是同一份）
+            expect(panelOf(buffed, buffed.skillWeapon).攻击, charName).toBe(panelOf(buffed, buffed.meleeWeapon).攻击)
+            expect(panelOf(buffed, buffed.skillWeapon).攻击 / panelOf(baseline, baseline.skillWeapon).攻击, charName).toBeCloseTo(1.1, 3)
         }
     })
 
@@ -5156,53 +5251,40 @@ describe("追伤分池（U112 §135：武器池 / 技能池不交叉）", () => 
         expect(build.evaluateAST("近战::追加伤害", attrs)).toBeCloseTo(2.8, 9)
     })
 
-    it("字面「追加伤害」输入迁移为自属性追伤并告警（只进武器面板）", () => {
-        resetAdditionalDamageWarnings()
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-        try {
-            const build = chaseBuild({ 追加伤害: 0.5 })
-            const panel = build.calculateWeaponAttributes(build.meleeWeapon).weapon!
-            expect(panel.自属性追伤).toBeCloseTo(0.5, 9)
-            expect(panel.追加伤害).toBeCloseTo(0.5, 9)
-            expect(warn).toHaveBeenCalledWith(expect.stringContaining("自属性追伤"))
-        } finally {
-            warn.mockRestore()
-        }
+    it("字面「追加伤害」输入惰性忽略：不进任何分量，聚合不受影响", () => {
+        // 裸键已不存在于任何数据：作为输入写入一律惰性忽略（只读聚合只由分量求和重算）
+        const plain = chaseBuild({})
+        const plainPanel = plain.calculateWeaponAttributes(plain.meleeWeapon).weapon!
+        const build = chaseBuild({ 追加伤害: 0.5 })
+        const panel = build.calculateWeaponAttributes(build.meleeWeapon).weapon!
+        expect(panel.雷属性追伤 ?? 0).toBeCloseTo(plainPanel.雷属性追伤 ?? 0, 9)
+        expect(panel.自属性追伤).toBeUndefined()
+        expect(panel.追加伤害).toBeCloseTo(plainPanel.追加伤害, 9)
     })
 
-    it("旧 code 对聚合的复合赋值按七分量迁移（*= / += / -= / =）", () => {
-        resetAdditionalDamageWarnings()
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-        try {
-            const panelWith = (code: string) => {
-                const build = chaseBuild({ 雷属性追伤: 0.4, 自属性追伤: 0.2 })
-                build.dynamicBuffs.push(new LeveledBuff({ 名称: "旧聚合写入", 描述: "", code }))
-                return build.calculateWeaponAttributes(build.meleeWeapon).weapon!
-            }
-            // *=：七分量同比例缩放，元素匹配口径保持不变
-            const scaled = panelWith("if(weaponAttr)weaponAttr.追加伤害*=0.5")
-            expect(scaled.雷属性追伤).toBeCloseTo(0.2, 9)
-            expect(scaled.自属性追伤).toBeCloseTo(0.1, 9)
-            expect(scaled.追加伤害).toBeCloseTo(0.3, 9)
-            // +=：差值记入自属性追伤
-            const added = panelWith("weaponAttr.追加伤害+=0.1")
-            expect(added.雷属性追伤).toBeCloseTo(0.4, 9)
-            expect(added.自属性追伤).toBeCloseTo(0.3, 9)
-            expect(added.追加伤害).toBeCloseTo(0.7, 9)
-            // -=：差值从自属性追伤扣除
-            const subtracted = panelWith("weaponAttr.追加伤害-=0.1")
-            expect(subtracted.雷属性追伤).toBeCloseTo(0.4, 9)
-            expect(subtracted.自属性追伤).toBeCloseTo(0.1, 9)
-            expect(subtracted.追加伤害).toBeCloseTo(0.5, 9)
-            // 纯赋值：覆盖为自属性追伤，其余六分量清零
-            const assigned = panelWith("weaponAttr.追加伤害=1")
-            expect(assigned.雷属性追伤).toBe(0)
-            expect(assigned.自属性追伤).toBeCloseTo(1, 9)
-            expect(assigned.追加伤害).toBeCloseTo(1, 9)
-            expect(warn).toHaveBeenCalled()
-        } finally {
-            warn.mockRestore()
+    it("动态 code 对聚合的写入惰性忽略（*= / += / -= / =），分量写入不受影响", () => {
+        // 黎瑟=雷：静态 自属性追伤 0.2 在来源表已折叠进雷（雷静态 = 0.4 + 0.2 = 0.6）；
+        // 聚合 `追加伤害` 只读，动态 code 写它不再迁移，面板与基线一致
+        const panelWith = (code: string) => {
+            const build = chaseBuild({ 雷属性追伤: 0.4, 自属性追伤: 0.2 })
+            build.dynamicBuffs.push(new LeveledBuff({ 名称: "聚合写入", 描述: "", code }))
+            return build.calculateWeaponAttributes(build.meleeWeapon).weapon!
         }
+        for (const code of [
+            "if(weaponAttr)weaponAttr.追加伤害*=0.5",
+            "weaponAttr.追加伤害+=0.1",
+            "weaponAttr.追加伤害-=0.1",
+            "weaponAttr.追加伤害=1",
+        ]) {
+            const panel = panelWith(code)
+            expect(panel.雷属性追伤, code).toBeCloseTo(0.6, 9)
+            expect(panel.自属性追伤, code).toBeUndefined()
+            expect(panel.追加伤害, code).toBeCloseTo(0.6, 9)
+        }
+        // 分量写入仍然生效并重算聚合
+        const componentPanel = panelWith("weaponAttr.追加伤害*=0.5;weaponAttr.雷属性追伤+=0.2")
+        expect(componentPanel.雷属性追伤).toBeCloseTo(0.8, 9)
+        expect(componentPanel.追加伤害).toBeCloseTo(0.8, 9)
     })
 
     it("数值锚点：菲娜Q 四分量 / 升华下午茶 / 升华暗追伤 / 10399 自属性", () => {
@@ -5242,8 +5324,10 @@ describe("追伤分池（U112 §135：武器池 / 技能池不交叉）", () => 
             expect(tea.getAttrValue(key), key).toBeCloseTo(0.2, 9)
         }
 
-        const dark = new LeveledBuff(TRANSCEND_BUFF_MAP.get("升华·暗属性追伤")!)
-        expect(dark.getAttrValue("暗属性追伤")).toBeCloseTo(0.64, 9)
+        const random = new LeveledBuff(TRANSCEND_BUFF_MAP.get("升华·随机属性追伤")!)
+        for (const key of ["火属性追伤", "水属性追伤", "雷属性追伤", "风属性追伤", "光属性追伤", "暗属性追伤"]) {
+            expect(random.getAttrValue(key), key).toBeCloseTo(0.64, 9)
+        }
 
         const weapon = new LeveledWeapon(10399)
         expect(weapon.自属性追伤).toBeCloseTo(0.35, 9)
@@ -5262,52 +5346,59 @@ describe("追伤分池（U112 §135：武器池 / 技能池不交叉）", () => 
             targetFunction: "伤害",
         })
         const panel = build.calculateWeaponAttributes(weapon).weapon!
-        expect(panel.自属性追伤).toBeCloseTo(0.35, 9)
+        // 莉兹贝尔=光：武器 自属性追伤 折叠进光属性追伤，面板不携带自属性追伤键
+        expect(panel.自属性追伤).toBeUndefined()
+        expect(panel.光属性追伤).toBeCloseTo(0.35, 9)
         expect(panel.追加伤害).toBeCloseTo(0.35, 9)
-        expect(panel.光属性追伤).toBe(0)
     })
 
-    it("旧 MOD 字面「追加伤害」装载时归一，MOD属性加权不丢失", () => {
-        resetAdditionalDamageWarnings()
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-        try {
-            const legacyMod = new LeveledMod({
-                id: 990002,
-                名称: "旧追伤",
-                系列: "百首",
-                品质: "金",
-                耐受: 0,
-                类型: "角色",
-                加成: { 追加伤害: [0.3] },
-            } satisfies Mod)
-            expect(legacyMod.自属性追伤).toBeCloseTo(0.3, 9)
-            expect(legacyMod.追加伤害).toBeUndefined()
-            expect(legacyMod.getAddAttrValue("追加伤害")).toBeUndefined()
-            expect(legacyMod.getAddAttrValue("自属性追伤")).toBeCloseTo(0.3, 9)
-            expect(warn).toHaveBeenCalledWith(expect.stringContaining("MOD 990002"))
+    it("旧 MOD 字面「追加伤害」词条惰性忽略：不进面板、不参与 MOD属性加权", () => {
+        // 裸键已不存在于任何数据：MOD 装载不再归一，词条原样滞留但不产生任何面板贡献
+        const legacyMod = new LeveledMod({
+            id: 990002,
+            名称: "旧追伤",
+            系列: "百首",
+            品质: "金",
+            耐受: 0,
+            类型: "角色",
+            加成: { 追加伤害: [0.3] },
+        } satisfies Mod)
+        expect(legacyMod.自属性追伤).toBeUndefined()
 
-            const build = new CharBuild({
-                char: new LeveledChar("黎瑟"),
-                skillLevel: 10,
-                hpPercent: 0.5,
-                resonanceGain: 2,
-                melee: plainWeapon("测试近战"),
-                ranged: plainWeapon("测试远程"),
-                charMods: [legacyMod],
-                buffs: [new LeveledBuff({ 名称: "MOD属性", 描述: "", attr: { 雷MOD属性: 0.5 } })],
-                baseName: "测试",
-                enemyId: 130,
-                enemyLevel: 80,
-                enemyResistance: 0,
-                targetFunction: "伤害",
-            })
-            const panel = build.calculateWeaponAttributes(build.meleeWeapon).weapon!
-            // 0.3 基础 + 0.3 × MOD属性 0.5 加权（面板口径）
-            expect(panel.自属性追伤).toBeCloseTo(0.45, 9)
-            expect(panel.追加伤害).toBeCloseTo(0.45, 9)
-        } finally {
-            warn.mockRestore()
-        }
+        const plain = new CharBuild({
+            char: new LeveledChar("黎瑟"),
+            skillLevel: 10,
+            hpPercent: 0.5,
+            resonanceGain: 2,
+            melee: plainWeapon("测试近战"),
+            ranged: plainWeapon("测试远程"),
+            buffs: [new LeveledBuff({ 名称: "MOD属性", 描述: "", attr: { 雷MOD属性: 0.5 } })],
+            baseName: "测试",
+            enemyId: 130,
+            enemyLevel: 80,
+            enemyResistance: 0,
+            targetFunction: "伤害",
+        })
+        const build = new CharBuild({
+            char: new LeveledChar("黎瑟"),
+            skillLevel: 10,
+            hpPercent: 0.5,
+            resonanceGain: 2,
+            melee: plainWeapon("测试近战"),
+            ranged: plainWeapon("测试远程"),
+            charMods: [legacyMod],
+            buffs: [new LeveledBuff({ 名称: "MOD属性", 描述: "", attr: { 雷MOD属性: 0.5 } })],
+            baseName: "测试",
+            enemyId: 130,
+            enemyLevel: 80,
+            enemyResistance: 0,
+            targetFunction: "伤害",
+        })
+        const plainPanel = plain.calculateWeaponAttributes(plain.meleeWeapon).weapon!
+        const panel = build.calculateWeaponAttributes(build.meleeWeapon).weapon!
+        expect(panel.雷属性追伤 ?? 0).toBeCloseTo(plainPanel.雷属性追伤 ?? 0, 9)
+        expect(panel.自属性追伤).toBeUndefined()
+        expect(panel.追加伤害).toBeCloseTo(plainPanel.追加伤害, 9)
     })
 
     it('getTotalBonus("追加伤害") 按分量求和并遵守 prefix / includeMods / includeBuffs', () => {
@@ -5351,44 +5442,26 @@ describe("追伤分池（U112 §135：武器池 / 技能池不交叉）", () => 
         // code 只改写武器面板：角色侧无追伤键，面板逐分量缩放
         expect((build.calculateAttributes() as unknown as Record<string, unknown>).雷属性追伤).toBeUndefined()
         const panel = build.calculateWeaponAttributes(build.meleeWeapon).weapon!
-        expect(panel.雷属性追伤).toBeCloseTo(0.4 * k, 9)
-        expect(panel.自属性追伤).toBeCloseTo(0.2 * k, 9)
+        // 黎瑟=雷：静态 自属性追伤 0.2 已折叠进雷（雷静态 0.6），code 的逐分量缩放整体作用于雷，
+        // `weaponAttr.自属性追伤 *= k` 命中 0 值种子（与折叠后缩放等效）
+        expect(panel.雷属性追伤).toBeCloseTo(0.6 * k, 9)
+        expect(panel.自属性追伤).toBeUndefined()
         expect(panel.追加伤害).toBeCloseTo(0.6 * k, 9)
         expect(weaponDamage(build) / weaponDamage(plain)).toBeCloseTo((1 + 0.6 * k) / 1.6, 9)
     })
 
-    it("旧 code 裸写角色侧聚合：重定向到武器面板（*= / += / -= / =）", () => {
-        resetAdditionalDamageWarnings()
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-        try {
-            const panelWith = (code: string) => {
-                const build = chaseBuild({ 雷属性追伤: 0.4, 自属性追伤: 0.2 })
-                build.dynamicBuffs.push(new LeveledBuff({ 名称: "旧角色聚合写入", 描述: "", code }))
-                return build.calculateWeaponAttributes(build.meleeWeapon).weapon!
-            }
-            // 角色沙盒初值 0：*= 无净变化
-            const scaled = panelWith("追加伤害*=0.5")
-            expect(scaled.雷属性追伤).toBeCloseTo(0.4, 9)
-            expect(scaled.自属性追伤).toBeCloseTo(0.2, 9)
-            expect(scaled.追加伤害).toBeCloseTo(0.6, 9)
-            // +=：差值累加到自属性
-            const added = panelWith("追加伤害+=0.1")
-            expect(added.雷属性追伤).toBeCloseTo(0.4, 9)
-            expect(added.自属性追伤).toBeCloseTo(0.3, 9)
-            expect(added.追加伤害).toBeCloseTo(0.7, 9)
-            // -=：负差值累加到自属性
-            const subtracted = panelWith("追加伤害-=0.1")
-            expect(subtracted.雷属性追伤).toBeCloseTo(0.4, 9)
-            expect(subtracted.自属性追伤).toBeCloseTo(0.1, 9)
-            expect(subtracted.追加伤害).toBeCloseTo(0.5, 9)
-            // 纯赋值：写入值累加到自属性，不覆盖已有来源
-            const assigned = panelWith("追加伤害=1")
-            expect(assigned.雷属性追伤).toBeCloseTo(0.4, 9)
-            expect(assigned.自属性追伤).toBeCloseTo(1.2, 9)
-            expect(assigned.追加伤害).toBeCloseTo(1.6, 9)
-            expect(warn).toHaveBeenCalledWith(expect.stringContaining("重定向"))
-        } finally {
-            warn.mockRestore()
+    it("旧 code 裸写角色侧聚合：惰性忽略，不重定向（*= / += / -= / =）", () => {
+        // 聚合 `追加伤害` 只读：角色侧裸写一律惰性忽略，面板与基线一致（静态 雷 0.4 + 折叠 0.2 = 0.6）
+        const panelWith = (code: string) => {
+            const build = chaseBuild({ 雷属性追伤: 0.4, 自属性追伤: 0.2 })
+            build.dynamicBuffs.push(new LeveledBuff({ 名称: "角色聚合写入", 描述: "", code }))
+            return build.calculateWeaponAttributes(build.meleeWeapon).weapon!
+        }
+        for (const code of ["追加伤害*=0.5", "追加伤害+=0.1", "追加伤害-=0.1", "追加伤害=1"]) {
+            const panel = panelWith(code)
+            expect(panel.雷属性追伤, code).toBeCloseTo(0.6, 9)
+            expect(panel.自属性追伤, code).toBeUndefined()
+            expect(panel.追加伤害, code).toBeCloseTo(0.6, 9)
         }
     })
 
@@ -5409,44 +5482,29 @@ describe("追伤分池（U112 §135：武器池 / 技能池不交叉）", () => 
         }
     })
 
-    it("旧 code 混合写聚合与分量：分量保留显式写入，聚合差值记入自属性", () => {
-        resetAdditionalDamageWarnings()
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-        try {
-            const build = chaseBuild({ 雷属性追伤: 0.4, 自属性追伤: 0.2 })
-            build.dynamicBuffs.push(
-                new LeveledBuff({ 名称: "混合写入", 描述: "", code: "weaponAttr.追加伤害*=0.5;weaponAttr.雷属性追伤+=1" })
-            )
-            const panel = build.calculateWeaponAttributes(build.meleeWeapon).weapon!
-            // 显式分量写入保留：0.4 + 1；聚合差值 0.3 - 0.6 记入自属性
-            expect(panel.雷属性追伤).toBeCloseTo(1.4, 9)
-            expect(panel.自属性追伤).toBeCloseTo(-0.1, 9)
-            expect(panel.追加伤害).toBeCloseTo(1.3, 9)
-            expect(warn).toHaveBeenCalledWith(expect.stringContaining("分量写入"))
-        } finally {
-            warn.mockRestore()
-        }
+    it("混合写聚合与分量：聚合惰性忽略，分量保留显式写入", () => {
+        const build = chaseBuild({ 雷属性追伤: 0.4, 自属性追伤: 0.2 })
+        build.dynamicBuffs.push(new LeveledBuff({ 名称: "混合写入", 描述: "", code: "weaponAttr.追加伤害*=0.5;weaponAttr.雷属性追伤+=1" }))
+        const panel = build.calculateWeaponAttributes(build.meleeWeapon).weapon!
+        // 聚合写入惰性：雷 0.6 + 1 只来自分量显式写入，聚合随分量重算
+        expect(panel.雷属性追伤).toBeCloseTo(1.6, 9)
+        expect(panel.自属性追伤).toBeUndefined()
+        expect(panel.追加伤害).toBeCloseTo(1.6, 9)
     })
 
-    it("条件 BUFF 旧键归一化（角色侧不再重算追伤聚合）", () => {
-        resetAdditionalDamageWarnings()
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-        try {
-            const build = chaseBuild({})
-            build.buffs.push(new LeveledBuff({ 名称: "条件追伤", 描述: "", 技能: "测试技能", attr: { 追加伤害: 0.3 } }))
-            const list = build.getConditionalBuffPropsList()
-            expect(list).toHaveLength(1)
-            expect(list[0].props).toEqual({ 自属性追伤: 0.3 })
-            expect(warn).toHaveBeenCalledWith(expect.stringContaining("条件 BUFF"))
+    it("条件 BUFF 的旧字面「追加伤害」惰性忽略（角色侧不再重算追伤聚合）", () => {
+        const build = chaseBuild({})
+        build.buffs.push(new LeveledBuff({ 名称: "条件追伤", 描述: "", 技能: "测试技能", attr: { 追加伤害: 0.3 } }))
+        const list = build.getConditionalBuffPropsList()
+        expect(list).toHaveLength(1)
+        // 聚合 `追加伤害` 只读：条件 BUFF 的旧字面输入不进入条件属性
+        expect(list[0].props).toEqual({})
 
-            const merged = LeveledSkill.mergeConditionalProps({ 雷属性追伤: 0.4, 自属性追伤: 0.2, 追加伤害: 0.6 }, { 雷属性追伤: 0.1 })
-            expect(merged.雷属性追伤).toBeCloseTo(0.5, 9)
-            expect(merged.自属性追伤).toBeCloseTo(0.2, 9)
-            // 聚合不再由角色侧重算：传入值原样保留
-            expect(merged.追加伤害).toBeCloseTo(0.6, 9)
-        } finally {
-            warn.mockRestore()
-        }
+        const merged = LeveledSkill.mergeConditionalProps({ 雷属性追伤: 0.4, 自属性追伤: 0.2, 追加伤害: 0.6 }, { 雷属性追伤: 0.1 })
+        expect(merged.雷属性追伤).toBeCloseTo(0.5, 9)
+        expect(merged.自属性追伤).toBeCloseTo(0.2, 9)
+        // 聚合不再由角色侧重算：传入值原样保留
+        expect(merged.追加伤害).toBeCloseTo(0.6, 9)
     })
 })
 

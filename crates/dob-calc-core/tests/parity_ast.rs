@@ -112,12 +112,13 @@ fn ast_request_shape() {
 /// AST 向量总数锚点：22 个（缺失即抽取脚本未全量跑）。
 #[test]
 fn ast_vector_count() {
+    let baseline = crate::common::data_package_version();
     for index in 0..22 {
         let name = format!("ast_{index:03}");
         let fixture = load_fixture(&name);
         assert_eq!(
             fixture["meta"]["tsBaseline"].as_str(),
-            Some("1.5.9"),
+            Some(baseline.as_str()),
             "{name} 基线版本"
         );
     }

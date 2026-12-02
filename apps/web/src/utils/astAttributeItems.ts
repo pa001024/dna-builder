@@ -75,11 +75,11 @@ export const AST_READONLY_ATTRIBUTES: readonly { name: string; note: string }[] 
             return t("ast-help.readonly_aggregate_note", { defaultValue: "Σ 七分量（只读聚合）" }) || "Σ 七分量（只读聚合）"
         },
     },
-    ...ADDITIONAL_DAMAGE_KEYS.map(name => ({
+    // `自属性追伤` 是输入侧别名：求值时按角色元素折叠进对应分量，表达式读取不到该键，不列出
+    ...ADDITIONAL_DAMAGE_KEYS.filter(name => name !== SELF_ADDITIONAL_DAMAGE_KEY).map(name => ({
         name,
         get note() {
-            const element = name === SELF_ADDITIONAL_DAMAGE_KEY ? "自身" : name.slice(0, 1)
-            return `额外造成一段可触发额外效果的${element}属性伤害。`
+            return `额外造成一段可触发额外效果的${name.slice(0, 1)}属性伤害。`
         },
     })),
 ]

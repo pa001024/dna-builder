@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/dot.test.ts",
         "caseName": "正抗0.5反转",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "snapshot+triple+dot"
     },
     "request": {

@@ -7,12 +7,13 @@ import type { CharBuildSettingsInput } from "./CharBuildHelper"
 import { type CharSkillLevels, normalizeCharSkillLevels, resolveCharSkillLevel } from "./charSettings"
 import type { AbstractMod, Buff, BuffSource, DmgType, HpType, Skill, WeaponSkill } from "./data-types"
 import {
+    ADDITIONAL_DAMAGE_ELEMENT_KEYS,
     ADDITIONAL_DAMAGE_KEYS,
     additionalDamageDotElementCount,
+    foldChaseKeyForChar,
+    foldSelfAdditionalDamage,
     LEGACY_ADDITIONAL_DAMAGE_KEY,
-    normalizeAdditionalDamageKey,
     recomputeAdditionalDamage,
-    warnLegacyAdditionalDamage,
 } from "./leveled/additionalDamage"
 import { LeveledBuff } from "./leveled/LeveledBuff"
 import type { LeveledChar } from "./leveled/LeveledChar"
@@ -27,6 +28,7 @@ import { resolveEffectiveSkillLevels, SKILL_LEVEL_ATTR_KEYS } from "./skillLevel
 import type { TeamResolver, TeamRole } from "./teamResolver"
 import type { RawTimelineData } from "./timeline-data"
 import type { TranscendTeamSideContext } from "./transcend"
+import { isTranscendBuildEnabled } from "./transcendSettings"
 import { applyTranscendSkillReplacement, type TranscendSkillReplacement, warnSkillReplacementConflict } from "./transcendSkills"
 
 // 本地实现base36Pad函数，避免依赖浏览器API
@@ -177,14 +179,15 @@ export interface WeaponAttr {
     弹药: number
     /** 独立增伤 0开始 */
     独立增伤: number
-    /** 元素追伤分量（0 起始）：武器面板口径，武器伤害池的追伤因子由 Σ 七分量产生 */
+    /** 元素追伤分量（0 起始）：武器面板口径，武器伤害池的追伤因子由 Σ 追伤分量产生 */
     火属性追伤?: number
     水属性追伤?: number
     雷属性追伤?: number
     风属性追伤?: number
     光属性追伤?: number
     暗属性追伤?: number
-    /** 自属性追伤（0 起始）：与其它追伤分量等同，仅计入求和 */
+    /** 自属性追伤：输入侧别名，构筑求值时按角色自身元素折叠进对应元素分量；
+     * 面板输出不携带该键（仅动态 code 执行期间作为写入种子存在） */
     自属性追伤?: number
     /** 追加伤害（只读聚合 = Σ 七分量）：供展示 / 表达式读取，不得作为属性输入 */
     追加伤害: number
@@ -276,7 +279,7 @@ export interface DotFrequencyResult {
 }
 
 // 武器攻击细分类型 → 字段 tag 映射：伤害字段 tag 由数据侧标注（如 ["近战","武器","蓄力攻击"]），
-// 按 tag 判断攻击类型比按字段名解析更精确；「普通攻击」为「普攻」的别名（兼容 视为 等声明）。
+// 按 tag 判断攻击类型比按字段名解析更精确；「普通攻击」为「普攻」的别名。
 const weaponAttackTypeTagMap = [
     { prefix: "普攻", tagNames: ["普攻", "普通攻击"] },
     { prefix: "蓄力", tagNames: ["蓄力攻击"] },
@@ -477,9 +480,10 @@ const attributePrefixScopeCache = new Map<string, string>()
 
 /**
  * 武器面板来源。
- * `ordinary` 为普通近战/远程武器面板（唯一读取 `普通近战/普通远程*` 前缀的面板）；
- * `skill` 为同律武器面板，包含继承型（剑非剑/圆舞/疑星落）——继承只改变计算用的基础武器，
- * 不改变面板归属，因此同样不读取 `普通*`。
+ * `ordinary` 为普通近战/远程武器面板（读取 `普通近战/普通远程*` 前缀的面板）；
+ * `skill` 为非继承型同律武器面板（不读取 `普通*`）。
+ * 继承型同律武器（剑非剑/圆舞/疑星落）的面板直接取被继承武器的普通面板，
+ * 与普通面板数值逐项一致，归属 `ordinary`。
  */
 type WeaponPanelSource = "ordinary" | "skill"
 
@@ -1033,7 +1037,10 @@ export class CharBuild {
         this.baseName = options.baseName
         this.enemyLevel = options.enemyLevel || 80
         this.enemyId = options.enemyId ?? 130
-        this.enemy = options.enemy || new LeveledMonster(this.enemyId, this.enemyLevel)
+        // 启用升华的构筑按梦乡（赛季）变体结算敌人属性（怪物 `s` 覆盖表）；未启用或无变体表时与基础数据一致
+        this.enemy =
+            options.enemy ||
+            new LeveledMonster(this.enemyId, this.enemyLevel, false, 1, isTranscendBuildEnabled(options.settings?.transcend))
         this.enemyResistance = options.enemyResistance || 0
         this.targetFunction = options.targetFunction || "伤害"
         this.customVariables = options.customVariables || []
@@ -1313,44 +1320,40 @@ export class CharBuild {
          * @param source 来源记录
          * @param keys 限定遍历的键；缺省遍历来源自身的全部可枚举键
          */
-        const accumulate = (
-            target: Map<string, number>,
-            source: Record<string, unknown> | undefined | null,
-            keys?: string[],
-            sourceLabel?: string
-        ) => {
+        const accumulate = (target: Map<string, number>, source: Record<string, unknown> | undefined | null, keys?: string[]) => {
             if (!source) return
-            for (const rawKey of keys ?? Object.keys(source)) {
-                const value = source[rawKey]
+            for (const key of keys ?? Object.keys(source)) {
+                const value = source[key]
                 if (typeof value !== "number") continue
-                // 旧数据 / 旧包 / 自定义输入的字面 `追加伤害` 迁移为 `自属性追伤`，不得作为独立输入加算
-                const key = normalizeAdditionalDamageKey(rawKey)
-                if (key !== rawKey) warnLegacyAdditionalDamage(sourceLabel ?? "旧数据")
-                target.set(key, (target.get(key) ?? 0) + value)
+                // `自属性追伤` 只是输入侧别名，按角色自身元素折叠进 `<元素>属性追伤`（面板不携带该键）；
+                // 聚合 `追加伤害` 是只读 Σ，不作为输入加算
+                const folded = foldChaseKeyForChar(key, this.char.属性)
+                if (folded === LEGACY_ADDITIONAL_DAMAGE_KEY) continue
+                target.set(folded, (target.get(folded) ?? 0) + value)
             }
         }
 
-        accumulate(table.char, this.char.加成, undefined, "角色基础加成")
-        accumulate(table.melee, this.meleeWeapon as unknown as Record<string, unknown>, undefined, `武器 ${this.meleeWeapon.id}`)
-        accumulate(table.ranged, this.rangedWeapon as unknown as Record<string, unknown>, undefined, `武器 ${this.rangedWeapon.id}`)
-        accumulate(table.weaponBuffProps, this.meleeWeapon.buffProps, undefined, `武器 ${this.meleeWeapon.id} 特效`)
-        accumulate(table.weaponBuffProps, this.rangedWeapon.buffProps, undefined, `武器 ${this.rangedWeapon.id} 特效`)
+        accumulate(table.char, this.char.加成)
+        accumulate(table.melee, this.meleeWeapon as unknown as Record<string, unknown>)
+        accumulate(table.ranged, this.rangedWeapon as unknown as Record<string, unknown>)
+        accumulate(table.weaponBuffProps, this.meleeWeapon.buffProps)
+        accumulate(table.weaponBuffProps, this.rangedWeapon.buffProps)
 
         for (const mod of mods) {
             // 词条属性：`properties` 与 `getAddAttrValue` 同源（显式属性键表，均只含 MOD 层数值属性）
             const properties = mod.properties
-            accumulate(table.modsAll, mod as unknown as Record<string, unknown>, properties, `MOD ${mod.id}`)
+            accumulate(table.modsAll, mod as unknown as Record<string, unknown>, properties)
             let scopeBucket = table.modsByScope.get(mod.attrType)
             if (!scopeBucket) {
                 scopeBucket = new Map()
                 table.modsByScope.set(mod.attrType, scopeBucket)
             }
-            accumulate(scopeBucket, mod as unknown as Record<string, unknown>, properties, `MOD ${mod.id}`)
+            accumulate(scopeBucket, mod as unknown as Record<string, unknown>, properties)
             // 角色槽 MOD 额外单列：暴击/暴伤等可穿透属性在武器作用域下也要吃到角色槽词条
             if (mod.attrType === "角色") {
-                accumulate(table.modsChar, mod as unknown as Record<string, unknown>, properties, `MOD ${mod.id}`)
+                accumulate(table.modsChar, mod as unknown as Record<string, unknown>, properties)
             }
-            accumulate(table.modsBuffProps, mod.buffProps, undefined, `MOD ${mod.id} 特效`)
+            accumulate(table.modsBuffProps, mod.buffProps)
         }
 
         for (const buff of this.buffs) {
@@ -1358,7 +1361,7 @@ export class CharBuild {
             if (this.isBuffDisabled(buff)) continue
             // 条件BUFF（技能/tag限定）只对命中条件的字段生效，不进全局汇总表
             if (isFieldConditionalBuff(buff)) continue
-            accumulate(table.buffs, buff.values, undefined, `BUFF「${buff.名称}」`)
+            accumulate(table.buffs, buff.values)
         }
 
         return table
@@ -1567,9 +1570,10 @@ export class CharBuild {
             for (const rawProp of buff.properties) {
                 const value = buff.getAttrValue(rawProp)
                 if (typeof value !== "number" || value === 0) continue
-                // 条件 BUFF 的旧字面 `追加伤害` 同样迁回 `自属性追伤`
-                const prop = normalizeAdditionalDamageKey(rawProp)
-                if (prop !== rawProp) warnLegacyAdditionalDamage(`条件 BUFF「${buff.名称}」`)
+                // `自属性追伤` 是输入侧别名，按角色自身元素折叠进具体元素分量；
+                // 聚合 `追加伤害` 是只读 Σ，不作为输入加算
+                const prop = foldChaseKeyForChar(rawProp, this.char.属性)
+                if (prop === LEGACY_ADDITIONAL_DAMAGE_KEY) continue
                 if (isMultiplicativeAttr(prop)) {
                     entry.props[prop] = (1 + (entry.props[prop] || 0)) * (1 + value) - 1
                 } else {
@@ -1664,9 +1668,12 @@ export class CharBuild {
     }
 
     get skillWeaponAttrs() {
-        return this.skillWeapon
-            ? this.calculateWeaponAttributes(this.skillWeapon, false, false, { panelSource: "skill" }).weapon
-            : undefined
+        if (!this.skillWeapon) return undefined
+        // 继承型同律不持有独立面板：直接取被继承武器的普通面板
+        if (this.skillWeapon.inherit) {
+            return this.skillWeapon.inherit === "melee" ? this.meleeAttrs : this.rangedAttrs
+        }
+        return this.calculateWeaponAttributes(this.skillWeapon, false, false, { panelSource: "skill" }).weapon
     }
 
     // 计算角色所有属性（基础属性和其他属性）
@@ -2074,6 +2081,18 @@ export class CharBuild {
     }
 
     /**
+     * 解析继承型同律武器：继承型同律不持有独立面板，一律返回被继承的普通武器实例。
+     * 解析之后的加成/面板计算完全走普通武器口径（基础值、MOD 槽位、`普通*`/近战·远程前缀），
+     * `同律*` 前缀加成对继承型同律不生效。
+     * @param weapon 武器（可能为继承型同律）
+     * @returns 实际参与计算的武器
+     */
+    private resolveInheritWeapon(weapon: LeveledWeapon | LeveledSkillWeapon) {
+        const inherit = (weapon as LeveledSkillWeapon).inherit
+        return inherit ? (inherit === "melee" ? this.meleeWeapon : this.rangedWeapon) : weapon
+    }
+
+    /**
      * 计算单个武器的触发率与充盈转化。
      * 触发率数值允许溢出（不钳制 100% 上限），加成逻辑与 calculateWeaponAttributes 保持一致。
      * @param weapon 武器
@@ -2081,10 +2100,8 @@ export class CharBuild {
      * @returns 触发率与充盈转化
      */
     private getWeaponFullness(weapon: LeveledWeapon | LeveledSkillWeapon, panelSource?: WeaponPanelSource) {
+        weapon = this.resolveInheritWeapon(weapon)
         const ordinaryPrefix = this.getOrdinaryPanelPrefix(weapon, panelSource)
-        if (weapon.inherit) {
-            weapon = weapon.inherit === "melee" ? this.meleeWeapon : this.rangedWeapon
-        }
         const prefix = weapon.类型
         let triggerRateBonus = this.getWeaponPanelBonus("触发", prefix, ordinaryPrefix)
         if (prefix.startsWith("同律")) {
@@ -2123,10 +2140,8 @@ export class CharBuild {
      * @returns 攻速与召唤物攻击速度转化
      */
     private getWeaponSummonSpeed(weapon: LeveledWeapon | LeveledSkillWeapon, panelSource?: WeaponPanelSource) {
+        weapon = this.resolveInheritWeapon(weapon)
         const ordinaryPrefix = this.getOrdinaryPanelPrefix(weapon, panelSource)
-        if (weapon.inherit) {
-            weapon = weapon.inherit === "melee" ? this.meleeWeapon : this.rangedWeapon
-        }
         const prefix = weapon.类型
         let attackSpeedBonus = this.getWeaponPanelBonus("攻速", prefix, ordinaryPrefix)
         if (prefix.startsWith("同律")) {
@@ -2157,12 +2172,14 @@ export class CharBuild {
         let attrs: CharAttr & { weapon?: WeaponAttr } = nochar ? ({} as any) : this.calculateAttributes(true) // code因为底下会算 所以角色属性不需要计算了
 
         if (weapon) {
-            // 面板来源在解析继承前确定：继承型同律武器会换成被继承的普通武器计算，但面板仍属同律，
-            // 普通近战/远程专属加成不得进入（见 getOrdinaryPanelPrefix）。
-            const ordinaryPrefix = this.getOrdinaryPanelPrefix(weapon, opts?.panelSource)
-            if (weapon.inherit) {
-                weapon = weapon.inherit === "melee" ? this.meleeWeapon : this.rangedWeapon
-            }
+            // 继承型同律不持有独立面板：直接解析为被继承的普通武器，
+            // 后续全部走普通武器口径（基础值、MOD 槽位、近战/远程与 `普通*` 前缀加成），
+            // `同律*` 前缀加成不进入继承型同律面板。
+            const inheritWeapon = weapon
+            weapon = this.resolveInheritWeapon(weapon)
+            // 面板来源按解析后的普通武器确定；解析前调用点传入的 "skill" 不适用于继承型同律
+            const panelSource = inheritWeapon === weapon ? opts?.panelSource : undefined
+            const ordinaryPrefix = this.getOrdinaryPanelPrefix(weapon, panelSource)
             const prefix = weapon.类型
             // 计算各种加成
             let attackBonus = this.getWeaponPanelBonus("攻击", prefix, ordinaryPrefix)
@@ -2179,14 +2196,11 @@ export class CharBuild {
             let reloadTimeBonus = this.getWeaponPanelBonus("装填", prefix, ordinaryPrefix)
             let magazineBonus = this.getWeaponPanelBonus("弹匣", prefix, ordinaryPrefix)
             let ammoBonus = this.getWeaponPanelBonus("弹药", prefix, ordinaryPrefix)
-            // 追伤七分量：面板分别汇总（含 MOD属性类加成），聚合仅由分量求和产生
-            let fireAdditionalDamage = this.getTotalBonus("火属性追伤")
-            let waterAdditionalDamage = this.getTotalBonus("水属性追伤")
-            let thunderAdditionalDamage = this.getTotalBonus("雷属性追伤")
-            let windAdditionalDamage = this.getTotalBonus("风属性追伤")
-            let lightAdditionalDamage = this.getTotalBonus("光属性追伤")
-            let darkAdditionalDamage = this.getTotalBonus("暗属性追伤")
-            let selfAdditionalDamage = this.getTotalBonus("自属性追伤")
+            // 追伤六分量：面板分别汇总（含 MOD属性类加成），聚合仅由分量求和产生；
+            // `自属性追伤` 已在来源表按角色自身元素折叠进对应分量，不再单独成键
+            const chaseDamages = ADDITIONAL_DAMAGE_ELEMENT_KEYS.map(key => this.getTotalBonus(key))
+            const charChaseKey = `${this.char.属性}属性追伤`
+            const charChaseIndex = ADDITIONAL_DAMAGE_ELEMENT_KEYS.indexOf(charChaseKey as (typeof ADDITIONAL_DAMAGE_ELEMENT_KEYS)[number])
             let weaponDamageMul = this.getWeaponPanelBonus("武器倍率", prefix, ordinaryPrefix)
             // 独立增伤各自成乘区：`<prefix>独立增伤`、`普通<prefix>独立增伤` 与裸 `独立增伤` 分别一个因子。
             // 普通前缀不得加性并进前缀因子（(1+a+b) 会把两个独立乘区折叠成一个）。
@@ -2204,13 +2218,11 @@ export class CharBuild {
                 const modsBySeries = this.charMods.filter(
                     (mod): mod is LeveledMod => mod !== null && CharBuild.elmSeries.includes(mod.系列)
                 )
-                fireAdditionalDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "火属性追伤")
-                waterAdditionalDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "水属性追伤")
-                thunderAdditionalDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "雷属性追伤")
-                windAdditionalDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "风属性追伤")
-                lightAdditionalDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "光属性追伤")
-                darkAdditionalDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "暗属性追伤")
-                selfAdditionalDamage += modAttributeBonus * this.getModsBonus(modsBySeries, "自属性追伤")
+                ADDITIONAL_DAMAGE_ELEMENT_KEYS.forEach((key, index) => {
+                    // MOD 原始词条不走来源表：`自属性追伤` 词条按角色元素并入对应分量的加权
+                    const selfWeighted = charChaseIndex === index ? this.getModsBonus(modsBySeries, "自属性追伤") : 0
+                    chaseDamages[index] += modAttributeBonus * (this.getModsBonus(modsBySeries, key) + selfWeighted)
+                })
             }
 
             if (prefix.startsWith("同律")) {
@@ -2267,14 +2279,7 @@ export class CharBuild {
             multiShot = Math.round(multiShot * 100) / 100
             independentDamageIncrease = Math.round(independentDamageIncrease * 1000) / 1000
 
-            const totalAdditionalDamage =
-                fireAdditionalDamage +
-                waterAdditionalDamage +
-                thunderAdditionalDamage +
-                windAdditionalDamage +
-                lightAdditionalDamage +
-                darkAdditionalDamage +
-                selfAdditionalDamage
+            const totalAdditionalDamage = chaseDamages.reduce((sum, value) => sum + value, 0)
             const weaponAttrs: WeaponAttr = {
                 攻击: attack,
                 暴击: critRate,
@@ -2284,13 +2289,15 @@ export class CharBuild {
                 多重: multiShot,
                 增伤: damageIncrease,
                 独立增伤: independentDamageIncrease,
-                火属性追伤: fireAdditionalDamage,
-                水属性追伤: waterAdditionalDamage,
-                雷属性追伤: thunderAdditionalDamage,
-                风属性追伤: windAdditionalDamage,
-                光属性追伤: lightAdditionalDamage,
-                暗属性追伤: darkAdditionalDamage,
-                自属性追伤: selfAdditionalDamage,
+                火属性追伤: chaseDamages[0],
+                水属性追伤: chaseDamages[1],
+                雷属性追伤: chaseDamages[2],
+                风属性追伤: chaseDamages[3],
+                光属性追伤: chaseDamages[4],
+                暗属性追伤: chaseDamages[5],
+                // 动态 code 的 `weaponAttr.自属性追伤` 读写靠这个 0 值种子承接（避免 undefined 算术产生 NaN）；
+                // 面板输出前由 foldSelfAdditionalDamage 折进角色元素分量并移除该键
+                自属性追伤: 0,
                 追加伤害: totalAdditionalDamage,
                 装填: reloadTime,
                 弹匣: magazine,
@@ -2330,7 +2337,14 @@ export class CharBuild {
             attrs.召唤物攻击速度 = (attrs.召唤物攻击速度 || 0) + Math.max(0, attackSpeed) * conversionRate
             attrs.召唤物范围 = (attrs.召唤物范围 || 0) + this.getTotalBonus("召唤物范围转化", "近战")
         }
-        if (nocode) return attrs
+        if (nocode) {
+            // 裸面板（不走动态 code）同样在输出前折叠：面板不携带 `自属性追伤`
+            if (attrs.weapon) {
+                foldSelfAdditionalDamage(attrs.weapon, char.属性)
+                recomputeAdditionalDamage(attrs.weapon)
+            }
+            return attrs
+        }
 
         const effectCodeBuffs = this.getEffectCodeBuffs()
         if (this.dynamicBuffs.length > 0 || effectCodeBuffs.length > 0) {
@@ -2348,8 +2362,12 @@ export class CharBuild {
         }
         // 与 calculateAttributes 同口径：code 全部生效后再套属性上限
         applyAttributeCaps(attrs)
-        // 动态 code 可能改写面板分量：返回前只重算武器面板的只读聚合
-        if (attrs.weapon) recomputeAdditionalDamage(attrs.weapon)
+        // `自属性追伤` 是输入侧别名：动态 code 对面板的写入在输出前折进角色元素分量，
+        // 面板不携带该键（角色/武器面板只显示具体元素的追伤）
+        if (attrs.weapon) {
+            foldSelfAdditionalDamage(attrs.weapon, char.属性)
+            recomputeAdditionalDamage(attrs.weapon)
+        }
         return attrs
     }
 
@@ -2366,15 +2384,27 @@ export class CharBuild {
      * @returns 所有武器属性
      */
     getAllWeaponsAttrs(weapon?: LeveledWeapon | LeveledSkillWeapon, weaponAttrs?: WeaponAttr) {
-        return this.getAllWeapons(weapon)
-            .map(w =>
-                w
-                    ? w.名称 === weapon?.名称
-                        ? { weapon: weaponAttrs }
-                        : this.calculateWeaponAttributes(w, true, true, { panelSource: this.panelSourceOf(w) })
-                    : undefined
-            )
-            .map(a => a?.weapon)
+        const slots = this.getAllWeapons(weapon).map(w =>
+            w
+                ? w.名称 === weapon?.名称
+                    ? { weapon: weaponAttrs }
+                    : this.calculateWeaponAttributes(w, true, true, { panelSource: this.panelSourceOf(w) })
+                : undefined
+        )
+        const panels = slots.map(a => a?.weapon)
+        // 继承型同律不持有独立面板：同律槽位（3）与被继承的普通武器槽位指向同一个面板对象，
+        // 动态 code 对 skillWeaponAttr 的读写与 meleeWeaponAttr/rangedWeaponAttr 是同一个对象。
+        // 选中武器落在任一关联槽位时，两个关联槽位统一引用选中面板（即动态 code 实际改写的 attrs.weapon）。
+        if (this.skillWeapon?.inherit) {
+            const ordinaryIdx = this.skillWeapon.inherit === "melee" ? 1 : 2
+            if (weaponAttrs && (panels[ordinaryIdx] === weaponAttrs || panels[3] === weaponAttrs)) {
+                panels[ordinaryIdx] = weaponAttrs
+                panels[3] = weaponAttrs
+            } else if (panels[3]) {
+                panels[3] = panels[ordinaryIdx]
+            }
+        }
+        return panels
     }
 
     getAllWeaponsByBase() {
@@ -2403,9 +2433,13 @@ export class CharBuild {
             ["近战", this.calculateWeaponAttributes(this.meleeWeapon, true, true, { panelSource: "ordinary" }).weapon],
         ])
         if (this.skillWeapon) {
-            // 继承型同律也单独计算面板：面板来源仍是同律，不能直接复用近战/远程面板
-            // （否则普通近战/远程专属加成会漏进同律面板，见 getOrdinaryPanelPrefix）。
-            map.set("同律", this.calculateWeaponAttributes(this.skillWeapon, true, true, { panelSource: "skill" }).weapon)
+            // 继承型同律不持有独立面板：直接引用被继承武器的普通面板对象，
+            // 动态 code 对 `skillWeaponAttr` 的读写与近战/远程面板是同一个对象。
+            if (this.skillWeapon.inherit) {
+                map.set("同律", map.get(this.skillWeapon.inherit === "melee" ? "近战" : "远程")!)
+            } else {
+                map.set("同律", this.calculateWeaponAttributes(this.skillWeapon, true, true, { panelSource: "skill" }).weapon)
+            }
         }
         // add english alias
         map.set("melee", map.get("近战")!)
@@ -2421,8 +2455,8 @@ export class CharBuild {
 
     /**
      * 将细分武器前缀收敛到装备槽位，用于 MOD/武器归属过滤。
-     * `普通近战/普通远程` 是普通武器面板专属前缀，归入近战/远程作用域后只匹配普通面板，
-     * 不会进入同律面板（含继承型同律）；同律面板也不主动查询 `普通*`。
+     * `普通近战/普通远程` 是普通面板专属前缀（继承型同律面板同为普通面板），
+     * 归入近战/远程作用域后不进入非继承的同律面板；非继承同律面板也不主动查询 `普通*`。
      * @param prefix 属性前缀
      * @returns 装备槽位前缀
      */
@@ -2457,36 +2491,37 @@ export class CharBuild {
     }
 
     /**
-     * 解析面板来源：优先采用调用点显式传入的值（同律槽调用点传 "skill"），
-     * 缺省时按武器实例判定，最后按武器自身类型前缀兜底（兼容裸对象反序列化；
-     * 继承型同律武器自身类型仍为 `同律近战/同律远程`，兜底同样判为同律）。
+     * 解析面板来源：继承型同律武器恒为普通面板（继承只换基础武器，
+     * 面板与加成口径完全取被继承的普通武器）；否则优先采用调用点显式传入的值，
+     * 缺省时按武器实例判定，最后按武器自身类型前缀兜底（兼容裸对象反序列化）。
      * @param weapon 解析继承前的武器
      * @param panelSource 调用点显式声明的面板来源
      * @returns 面板来源
      */
     private resolvePanelSource(weapon: LeveledWeapon | LeveledSkillWeapon, panelSource?: WeaponPanelSource): WeaponPanelSource {
+        if ((weapon as LeveledSkillWeapon).inherit) return "ordinary"
         if (panelSource) return panelSource
         if (weapon instanceof LeveledSkillWeapon) return "skill"
         return weapon.类型.startsWith("同律") ? "skill" : "ordinary"
     }
 
     /**
-     * 按武器所在槽位确定面板来源：同律槽（含继承型）为 "skill"，近战/远程槽为 "ordinary"。
+     * 按武器所在槽位确定面板来源：同律槽（非继承型）为 "skill"，近战/远程槽与继承型同律为 "ordinary"。
      * 遍历多把武器的调用点用它显式传入来源，避免依赖 `weapon.类型` 推断。
      * @param weapon 武器
      * @returns 面板来源
      */
     private panelSourceOf(weapon?: LeveledWeapon | LeveledSkillWeapon): WeaponPanelSource {
-        return weapon && weapon === this.skillWeapon ? "skill" : "ordinary"
+        return weapon && weapon === this.skillWeapon && !(weapon as LeveledSkillWeapon).inherit ? "skill" : "ordinary"
     }
 
     /**
      * 解析普通武器面板的专属前缀（`普通近战` / `普通远程`）。
-     * 继承型同律武器会解析到被继承的普通武器计算，但面板仍属同律，
-     * 因此这里返回 undefined（`普通*` 只作用于普通面板）。
-     * @param weapon 解析继承前的武器
+     * `普通<prefix><attr>` 只加成普通武器面板；继承型同律在入口已解析为被继承武器（见 resolveInheritWeapon），
+     * 自然以普通面板口径读取，非继承的同律面板不读取 `普通*`。
+     * @param weapon 武器（调用点已按 resolveInheritWeapon 解析继承）
      * @param panelSource 调用点显式声明的面板来源
-     * @returns 普通面板专属前缀；同律面板返回 undefined
+     * @returns 普通面板专属前缀；非继承的同律面板返回 undefined
      */
     private getOrdinaryPanelPrefix(weapon: LeveledWeapon | LeveledSkillWeapon, panelSource?: WeaponPanelSource) {
         if (this.resolvePanelSource(weapon, panelSource) === "skill") return undefined
@@ -2496,7 +2531,7 @@ export class CharBuild {
 
     /**
      * 汇总武器面板单个属性基名的加成：`<prefix><base>` + 裸 `<base>`，
-     * 普通武器面板额外追加 `普通<prefix><base>`；同律面板（含继承型）传 undefined 不读取 `普通*`。
+     * 普通面板（含继承型同律）额外追加 `普通<prefix><base>`；非继承的同律面板传 undefined 不读取 `普通*`。
      * @param attribute 属性基名（攻击/暴击/触发等）
      * @param prefix 武器作用域前缀
      * @param ordinaryPrefix 普通面板专属前缀
@@ -2651,10 +2686,11 @@ export class CharBuild {
 
     /**
      * 获取当前武器伤害字段适用的细分加成。
-     * 攻击细分类型由字段 tag 判断（如 tag 含「蓄力攻击」→ 蓄力），不再依赖字段名关键字解析；
-     * 同律武器字段未标注攻击类型时回退到武器的「视为」声明。
-     * 普通近战/远程面板额外读取 `普通<prefix><attackType>增伤/独立增伤`；同律面板（含继承型与降级路径）绝不读取。
-     * @param weaponPrefix 武器前缀
+     * 攻击细分类型由字段 tag 判断（如 tag 含「蓄力攻击」→ 蓄力），不再依赖字段名关键字解析。
+     * 普通近战/远程面板额外读取 `普通<prefix><attackType>增伤/独立增伤`；非继承的同律面板（含降级路径）绝不读取。
+     * 继承型同律在入口解析为被继承武器（见 resolveInheritWeapon），以下全链与普通面板同口径：
+     * `普通*` 细分键生效，`同律*` 前缀加成对继承型同律无影响。
+     * @param weaponPrefix 武器前缀（字段所属武器自身前缀，继承型同律传入 `同律*` 时随武器解析一并归位）
      * @param baseName 技能名称
      * @param fieldName 字段名称
      * @param attribute 加成属性
@@ -2673,12 +2709,17 @@ export class CharBuild {
         panelSource?: WeaponPanelSource
     ) {
         // 从字段 tag 判断攻击细分类型（如 tag ["近战","武器","蓄力攻击"] → 蓄力）
-        const attackTypePrefix = this.getWeaponAttackTypePrefixFromTags(this.getFieldTags(baseName, fieldName, weapon, skillContext))
-        // 同律武器字段未携带攻击类型 tag 时，回退到武器「视为」声明的攻击类型（如 视为: "下落攻击"）
-        const weaponAttackTypePrefix =
-            attackTypePrefix ||
-            (weapon instanceof LeveledSkillWeapon ? this.getWeaponAttackTypePrefixFromTags([weapon.视为 || ""]) : undefined)
+        const weaponAttackTypePrefix = this.getWeaponAttackTypePrefixFromTags(this.getFieldTags(baseName, fieldName, weapon, skillContext))
         if (!weaponAttackTypePrefix) return 0
+        // 继承型同律不持有独立面板：解析为被继承的普通武器后，加成口径与普通武器一致
+        if (weapon) {
+            const resolved = this.resolveInheritWeapon(weapon)
+            if (resolved !== weapon) {
+                weapon = resolved
+                weaponPrefix = resolved.类型
+                panelSource = "ordinary"
+            }
+        }
         const prefixScope = this.getAttributePrefixScope(weaponPrefix)
         const multiplicative = attribute.endsWith("独立增伤")
         const getBonus = (attr: string, prefix: string, includeMods?: boolean, includeBuffs?: boolean) =>
@@ -3452,8 +3493,13 @@ export class CharBuild {
             inputattrs || this.calculateWeaponAttributes(undefined, false, false, { panelSource: this.panelSourceOf(this.selectedWeapon) })
         const meleeAttrs = this.calculateWeaponAttributes(this.meleeWeapon, false, false, { panelSource: "ordinary" })
         const rangedAttrs = this.calculateWeaponAttributes(this.rangedWeapon, false, false, { panelSource: "ordinary" })
+        // 继承型同律不持有独立面板：DOT 结算同样直接取被继承武器的普通面板
         const skillWeaponAttrs = this.skillWeapon
-            ? this.calculateWeaponAttributes(this.skillWeapon, false, false, { panelSource: "skill" })
+            ? this.skillWeapon.inherit
+                ? this.skillWeapon.inherit === "melee"
+                    ? meleeAttrs
+                    : rangedAttrs
+                : this.calculateWeaponAttributes(this.skillWeapon, false, false, { panelSource: "skill" })
             : undefined
         // 其余属性元素种数：按该来源的武器面板推导，集合天然去重（多个 BUFF 同元素只算 1 种）
         const charElement = this.char.属性
@@ -3508,15 +3554,10 @@ export class CharBuild {
         // 同律武器触发：读取同律武器自身触发（未装备同律武器时为 0，滑块隐藏）
         const skillWeaponTrigger = Math.min(1, Math.max(0, skillWeaponAttrs?.weapon?.触发 || 0))
         const isLightOrDark = this.char.属性 === "光" || this.char.属性 === "暗"
-        // 追伤七分量：MOD 侧逐键读取（旧字面 `追加伤害` 兜底），角色侧走来源表聚合查询
+        // 追伤七分量：MOD 侧逐键读取，角色侧走来源表聚合查询
         const modAdditionalDamage = this.mods.reduce((sum, mod) => {
             let value = 0
             for (const key of ADDITIONAL_DAMAGE_KEYS) value += mod.getAddAttrValue(key) ?? 0
-            const legacy = mod.getAddAttrValue(LEGACY_ADDITIONAL_DAMAGE_KEY)
-            if (legacy !== undefined) {
-                warnLegacyAdditionalDamage(`MOD ${mod.id}`)
-                value += legacy
-            }
             return sum + value
         }, 0)
         const totalAdditionalDamage = this.getTotalBonus(LEGACY_ADDITIONAL_DAMAGE_KEY)
@@ -4172,11 +4213,20 @@ export class CharBuild {
         const conditionalBuffCache = new Map<string, Record<string, number> | undefined>()
         /**
          * 优先使用当前已计算出的武器属性，避免动态属性在AST求值时被基础映射覆盖。
+         * 继承型同律不持有独立面板：选中武器落在继承关联的任一槽位（同律或被继承的近战/远程）时，
+         * 两个关联槽位的面板键都读取选中面板（动态 code 实际改写的就是这一份普通面板）。
          */
         const getCalculatedWeaponAttr = (base?: string) => {
             const key = base || this.baseName
-            if (attrs.weapon && selectedWeapon && weaponsMap.get(key) === selectedWeapon) {
-                return attrs.weapon
+            if (attrs.weapon && selectedWeapon) {
+                const mapped = weaponsMap.get(key)
+                if (mapped === selectedWeapon) return attrs.weapon
+                if (this.skillWeapon?.inherit) {
+                    const ordinary = this.skillWeapon.inherit === "melee" ? this.meleeWeapon : this.rangedWeapon
+                    const linked = mapped === ordinary || mapped === this.skillWeapon
+                    const selectedLinked = selectedWeapon === ordinary || selectedWeapon === this.skillWeapon
+                    if (linked && selectedLinked) return attrs.weapon
+                }
             }
             return weaponAttrs.get(key)
         }
@@ -4367,7 +4417,7 @@ export class CharBuild {
             const weaponFieldBase = getWeaponFieldBase(fieldName)
             const key = weaponFieldBase || base || this.baseName
             const weapon = weaponsMap.get(key) || this.selectedWeapon || this.meleeWeapon
-            // 面板来源按字段所属武器槽位显式传入：继承型同律字段仍归属同律槽（不读 `普通*`）
+            // 面板来源按字段所属武器槽位显式传入；继承型同律在 getWeaponAttackTypeBonus 入口解析为被继承武器，按普通面板口径
             return this.getWeaponAttackTypeBonus(weapon.类型, key, fieldName, attribute, weapon, skillContext, this.panelSourceOf(weapon))
         }
         const getDamage = (base?: string, fieldName?: string, temporaryAttributes?: TemporaryAttributes, skillContext?: LeveledSkill) => {
@@ -4715,9 +4765,10 @@ export class CharBuild {
         ) => {
             const mergedAttributes = { ...inheritedAttributes }
             for (const attribute of attributes) {
-                // 字面 `追加伤害` 是只读聚合，表达式输入统一迁移为 `自属性追伤`（并告警）
-                const name = normalizeAdditionalDamageKey(attribute.name)
-                if (name !== attribute.name) warnLegacyAdditionalDamage("表达式临时属性")
+                // `自属性追伤` 是输入侧别名，按角色自身元素折叠进 `<元素>属性追伤`
+                //（面板不携带 `自属性追伤`，不折叠会写不进面板）；聚合 `追加伤害` 只读，写入惰性忽略
+                const name = foldChaseKeyForChar(attribute.name, this.char.属性)
+                if (name === LEGACY_ADDITIONAL_DAMAGE_KEY) continue
                 mergedAttributes[name] = (mergedAttributes[name] || 0) + evaluate(attribute.value, inheritedAttributes, currentScope)
             }
             return mergedAttributes

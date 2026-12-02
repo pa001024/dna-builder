@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
         "caseName": "芙罗拉 普通前缀 / 同律面板",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "panels"
     },
     "cases": [
@@ -454,7 +454,7 @@
                     "华胥增伤": 0
                 },
                 "skill": {
-                    "攻击": 213.39,
+                    "攻击": 234.73,
                     "暴击": 0.36,
                     "暴伤": 2.1,
                     "触发": 0.2,

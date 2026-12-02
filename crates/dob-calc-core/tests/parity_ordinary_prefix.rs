@@ -1,14 +1,15 @@
-//! U17：`普通近战/普通远程` 前缀语义（作用域 + 面板）与同律面板隔离。
+//! U17：`普通近战/普通远程` 前缀语义（作用域 + 面板）与非继承同律面板隔离。
 //!
 //! 夹具由 `bun tools/extract-calc-fixtures.ts` 产出：
 //! - `ordinary_prefix`：贝蕾妮卡（近战 10302 / 远程 20601，同律武器非继承）；
 //! - `ordinary_ranged`：赛琪（同律远程武器，`普通远程攻击` 只抬升远程面板）；
 //! - `ordinary_inherit` / `ordinary_inherit_circle` / `ordinary_inherit_sword`：
-//!   疑星落 / 圆舞 / 剑非剑（继承型同律）。
+//!   疑星落 / 圆舞 / 剑非剑（继承型同律，面板直接取被继承武器的普通面板，
+//!   `普通近战*` 与普通近战面板同量生效，`同律近战*` 不生效）。
 //!
 //! 另有 `ordinary_all_bases`（12 类 base）、`ordinary_mixed_independent`（混合独立因子）、
 //! `ordinary_attack_type`（4 类攻击细分 × 增伤/独立增伤）、`ordinary_inherit_code`
-//! （继承槽 code 读取不泄漏）。期望值取自 TS（`getAllWeaponSkillsAttrs` / `evaluateAST`）。
+//! （继承槽 code 读取与普通面板一致）。期望值取自 TS（`getAllWeaponSkillsAttrs` / `evaluateAST`）。
 //!
 //! U43-fix：`attack_type_samelaw_specificity_counts_once` 用莉兹贝尔 · 萨麦尔同律近战面板
 //! 锁定「裸键降级只计一次 + 精确度短路」，不依赖夹具（旧镜像双计会得到 3 倍而失败）。
@@ -64,7 +65,7 @@ fn ordinary_prefix_scope_and_shared_pool() {
     assert!(!is_buff_in_scope("普通近战攻击", "角色"));
 }
 
-fn assert_fixture(name: &str) {
+fn assert_fixture(name: &str, inherit: bool) {
     let Some(tables) = full_tables() else {
         eprintln!("modules.json 缺失，跳过真实求值");
         return;
@@ -112,11 +113,34 @@ fn assert_fixture(name: &str) {
         !(ordinary_melee > base_melee && ordinary_ranged > base_ranged),
         "{name}: 普通前缀不应同时抬升近战与远程面板"
     );
-    assert_close(
-        attack("ordinary", "skill"),
-        base_skill,
-        &format!("{name} 普通前缀不得进入同律面板"),
-    );
+    if inherit {
+        // 继承型同律面板直接取被继承武器的普通面板：基线与 ordinary/bare 均与普通近战面板逐项一致。
+        assert_close(
+            base_skill,
+            base_melee,
+            &format!("{name} 继承型同律基线面板应与近战面板一致"),
+        );
+        assert_close(
+            attack("ordinary", "skill"),
+            ordinary_melee,
+            &format!("{name} 继承型同律 ordinary 面板应与近战面板一致"),
+        );
+        assert!(
+            attack("ordinary", "skill") > base_skill,
+            "{name}: 普通前缀应进入继承型同律面板（普通面板口径）"
+        );
+        assert_close(
+            attack("bare", "skill"),
+            attack("bare", "melee"),
+            &format!("{name} 继承型同律 bare 面板应与近战面板一致"),
+        );
+    } else {
+        assert_close(
+            attack("ordinary", "skill"),
+            base_skill,
+            &format!("{name} 普通前缀不得进入同律面板"),
+        );
+    }
     assert!(
         attack("bare", "melee") > base_melee || attack("bare", "ranged") > base_ranged,
         "{name}: 裸前缀应抬升普通面板"
@@ -129,27 +153,27 @@ fn assert_fixture(name: &str) {
 
 #[test]
 fn ordinary_prefix_non_inherited_skill_panel() {
-    assert_fixture("ordinary_prefix");
+    assert_fixture("ordinary_prefix", false);
 }
 
 #[test]
 fn ordinary_ranged_only_affects_ranged_panel() {
-    assert_fixture("ordinary_ranged");
+    assert_fixture("ordinary_ranged", false);
 }
 
 #[test]
 fn ordinary_prefix_inherited_skill_panel() {
-    assert_fixture("ordinary_inherit");
+    assert_fixture("ordinary_inherit", true);
 }
 
 #[test]
 fn ordinary_prefix_inherited_circle() {
-    assert_fixture("ordinary_inherit_circle");
+    assert_fixture("ordinary_inherit_circle", true);
 }
 
 #[test]
 fn ordinary_prefix_inherited_sword() {
-    assert_fixture("ordinary_inherit_sword");
+    assert_fixture("ordinary_inherit_sword", true);
 }
 
 /// 读取面板夹具的 cases，逐槽比对 TS 期望并返回「case → 槽位 → 面板」。
@@ -321,15 +345,19 @@ fn ordinary_attack_type_keys() {
             "{ty}: 普通细分独立增伤应抬升伤害"
         );
     }
-    // 继承型同律：普通细分键不追加；裸键仍按降级口径生效。
+    // 继承型同律面板 = 普通面板：普通细分键与近战细分键同口径生效（加成量一致）。
+    assert!(
+        values["inherit-ordinary"] > values["inherit-baseline"],
+        "普通细分键应进入继承型同律面板（普通面板口径）"
+    );
     assert_close(
         values["inherit-ordinary"],
-        values["inherit-baseline"],
-        "继承型同律不得读取普通细分键",
+        values["inherit-bare"],
+        "继承型同律的普通细分键与近战细分键同量生效",
     );
     assert!(
         values["inherit-bare"] > values["inherit-baseline"],
-        "裸细分键仍应进入继承型同律面板"
+        "裸/近战细分键仍应进入继承型同律面板"
     );
 }
 
@@ -444,7 +472,7 @@ fn ordinary_inherit_code_does_not_leak() {
             &format!("{name} weapon"),
         );
 
-        // 静态面板：近战抬升、同律不变。
+        // 静态面板：近战与同律一致抬升（继承型同律 = 普通面板），远程不变。
         let panels = panels_of(&tables, case);
         for slot in ["melee", "ranged", "skill"] {
             let want = &expected["panels"][slot];
@@ -456,16 +484,17 @@ fn ordinary_inherit_code_does_not_leak() {
         let attack = result.attributes.get("攻击").copied().unwrap_or(f64::NAN);
         totals.insert(name, (result.target_value, attack));
     }
-    // code BUFF 经 `skillWeaponAttr` 读取面板：不得因普通前缀抬升角色攻击/目标值。
-    assert_close(
-        totals["ordinary"].0,
-        totals["baseline"].0,
-        "code 路径目标值",
+    // 继承型同律面板 = 普通面板：`普通近战攻击` 合法进入面板并抬升目标值（静态加成，不是泄漏）。
+    // `琳恩裂伤特性` 是字段条件 BUFF（技能: "裂伤"），其 code 增量只作用于裂伤字段，
+    // 煜明没有命中字段，故全局角色攻击不随普通前缀变化（条件增量从不进入全局属性）。
+    assert!(
+        totals["ordinary"].0 > totals["baseline"].0,
+        "目标值应随普通前缀抬升"
     );
     assert_close(
         totals["ordinary"].1,
         totals["baseline"].1,
-        "code 路径角色攻击",
+        "字段条件 code 增量不进入全局角色攻击",
     );
 }
 

@@ -6,6 +6,7 @@ import { useAttrI18n } from "@/composables/useAttrI18n"
 import { useCharSettings } from "@/composables/useCharSettings"
 import { useExprDrag } from "@/composables/useExprDrag"
 import { CharAttr, CharBuild, LeveledMod, LeveledWeapon } from "@/data"
+import { ADDITIONAL_DAMAGE_ELEMENT_KEYS, LEGACY_ADDITIONAL_DAMAGE_KEY, SELF_ADDITIONAL_DAMAGE_KEY } from "@/data/leveled/additionalDamage"
 import { format100, format100r, formatWeaponProp } from "@/util"
 import { copyExprField } from "@/utils/expr-field-copy"
 import { collectWeaponAttrSources, type WeaponAttrSource } from "@/utils/weapon-attr-sources"
@@ -195,8 +196,8 @@ const dynamicWeaponAttrSourceMap = computed<Record<string, DynamicAttrSource[]>>
 const weaponAttrSourceMap = computed<Record<string, WeaponAttrSource[]>>(() => {
     const sourceMap: Record<string, WeaponAttrSource[]> = {}
     const scope = getWeaponScopePrefix()
-    // 继承型同律武器的 scope 会落到被继承的近战/远程，但面板仍属同律：不读取 普通近战/远程 专属字段
-    const isSkillWeaponPanel = props.wkey === "skill"
+    // 继承型同律武器的面板就是普通面板（读取 普通近战/远程 专属字段）；仅非继承的同律面板排除
+    const isSkillWeaponPanel = props.wkey === "skill" && !props.charBuild.skillWeapon?.inherit
     // 先读面板值：attr 型 BUFF 的字段在 calculateWeaponAttributes 内刷新，保证汇总的是最新字段
     const keys = Object.keys(weaponAttrs.value)
 
@@ -218,6 +219,27 @@ const modAttributeBonusSources = computed(() => {
     }
     return []
 })
+
+/**
+ * 狮鹫百首契约者MOD属性加权的来源词条合计：与 calculateWeaponAttributes 的折叠口径一致，
+ * 角色元素的追伤分量行要把 MOD 的 `自属性追伤` 词条也计入（面板求值侧同样折叠）；
+ * 聚合「追加伤害」行按六元素分量合计（`自属性追伤` 别名只随角色元素行计一次）。
+ * @param key 面板属性键名
+ * @returns 加权前的来源词条合计
+ */
+function weightedModAttrValue(key: string): number {
+    const keys =
+        key === LEGACY_ADDITIONAL_DAMAGE_KEY
+            ? [...ADDITIONAL_DAMAGE_ELEMENT_KEYS, SELF_ADDITIONAL_DAMAGE_KEY]
+            : key === `${props.charBuild.char.属性}属性追伤`
+              ? [key, SELF_ADDITIONAL_DAMAGE_KEY]
+              : [key]
+    return modAttributeBonusSources.value.reduce((sum, mod) => {
+        let value = 0
+        for (const attrKey of keys) value += mod.addAttr[attrKey] ?? 0
+        return sum + value
+    }, 0)
+}
 
 /**
  * 武器属性行的展示名：攻击行带武器伤害类型（或同律继承的角色元素）前缀，其余属性原样。
@@ -369,19 +391,14 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                                 v-if="
                                     charBuild.getTotalBonus(`${charBuild.char.属性}MOD属性`) > 0 &&
                                     baseWeapon.伤害类型 === charBuild.char.属性 &&
-                                    modAttributeBonusSources.some(v => v.addAttr[key])
+                                    weightedModAttrValue(key) !== 0
                                 "
                                 v-for="(buff, index) in charBuild.buffs.filter(b => b.getAttrValue(`${charBuild.char.属性}MOD属性`))"
                                 :key="index"
                                 class="flex justify-between gap-8 text-sm text-primary"
                             >
                                 <div class="text-base-content/80">{{ buff.名称 }}</div>
-                                {{
-                                    format100r(
-                                        modAttributeBonusSources.reduce((v, r) => v + (r.addAttr[key] ?? 0), 0) *
-                                            buff.getAttrValue(`${charBuild.char.属性}MOD属性`)!
-                                    )
-                                }}
+                                {{ format100r(weightedModAttrValue(key) * buff.getAttrValue(`${charBuild.char.属性}MOD属性`)!) }}
                             </li>
                         </ul>
                         <div class="text-xs text-base-content/50">{{ t("char-build.drag_field_hint") }}</div>

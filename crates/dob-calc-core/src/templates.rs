@@ -48,13 +48,14 @@ struct WeaponKey {
     effect_lv: u64,
 }
 
-/// 怪物模板键：`(id, 等级位, rouge, 血量倍率位)`。
+/// 怪物模板键：`(id, 等级位, rouge, 血量倍率位, 季节变体)`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct MonsterKey {
     id: i64,
     level: u64,
     rouge: bool,
     hp_mult: u64,
+    season: bool,
 }
 
 #[derive(Debug, Default)]
@@ -176,6 +177,7 @@ impl Templates {
         level: f64,
         rouge: bool,
         hp_mult: f64,
+        season: bool,
         build: impl FnOnce() -> LeveledMonster,
     ) -> LeveledMonster {
         let key = MonsterKey {
@@ -183,6 +185,7 @@ impl Templates {
             level: bits(level),
             rouge,
             hp_mult: bits(hp_mult),
+            season,
         };
         self.cached(|cache| &mut cache.monsters, key, build)
     }

@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "_check/fixtures/fixture_lieseBathfire1.json",
         "caseName": "dob-app第二语料·黎瑟浴火",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "dobapp-import"
     },
     "request": {
@@ -488,7 +488,6 @@
             "风属性追伤": 0.172,
             "光属性追伤": 0,
             "暗属性追伤": 0,
-            "自属性追伤": 0,
             "追加伤害": 0.688,
             "装填": 0,
             "弹匣": 0,
@@ -1731,6 +1730,12 @@
                         "技能": "求索",
                         "attr": {
                             "技能倍率乘数": "技能速度-1"
+                        },
+                        "source": {
+                            "kind": "weapon",
+                            "id": 10199,
+                            "ownerSide": "main",
+                            "stackKey": "carry:main:weapon:10199:无解谜题5熔"
                         }
                     },
                     "level": 1
@@ -1752,6 +1757,12 @@
                         "mx": 5,
                         "attr": {
                             "技能伤害": 0.34
+                        },
+                        "source": {
+                            "kind": "weapon",
+                            "id": 10502,
+                            "ownerSide": "assist1",
+                            "stackKey": "carry:assist1:weapon:10502:泽世的慈雨(队友)"
                         }
                     },
                     "level": 5
@@ -1773,6 +1784,12 @@
                         "mx": 5,
                         "attr": {
                             "攻击": 1.8
+                        },
+                        "source": {
+                            "kind": "weapon",
+                            "id": 20509,
+                            "ownerSide": "assist2",
+                            "stackKey": "carry:assist2:weapon:20509:织梦的白羽(队友)"
                         }
                     },
                     "level": 5

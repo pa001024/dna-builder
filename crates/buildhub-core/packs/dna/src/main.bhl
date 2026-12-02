@@ -8,7 +8,7 @@
 // 乘区口径对齐 dob-calc-core（`damage.rs`）与 `damage-mechanics.ts`：
 //   抗性乘区 = (1 - 抗性) * (1 + 属性穿透)          —— 穿透与抗性同乘区
 //   增伤乘区 = 1 + 增伤 + 技能伤害（技能池）/ 武器伤害（武器池），元素/物理增伤同池加算
-//   追加伤害 = 1 + 追加伤害（独立乘区）
+//   追加伤害 = 1 + 面板聚合追加伤害（Σ 元素分量；武器池独立乘区，技能池为 1 + 技能追伤）
 //   防御乘区 = (1 - 减伤率) * 高等级减伤，最终钳制 0~1
 module dna
 
@@ -316,16 +316,6 @@ fn element_bonus_key(el: Sym) -> Sym =
   else if el == sym"风" then sym"风属性增伤"
   else sym"<none>"
 
-// 该元素的追伤分量键（武器/技能池按「匹配元素 + 自属性」结算）
-fn chase_key(el: Sym) -> Sym =
-  if el == sym"光" then sym"光属性追伤"
-  else if el == sym"暗" then sym"暗属性追伤"
-  else if el == sym"水" then sym"水属性追伤"
-  else if el == sym"火" then sym"火属性追伤"
-  else if el == sym"雷" then sym"雷属性追伤"
-  else if el == sym"风" then sym"风属性追伤"
-  else sym"<none>"
-
 // ---------------------------------------------------------------------------------------------
 // 装配：id → 记录，合法性 = 类型匹配 + 同一 mod 只认第一次
 // ---------------------------------------------------------------------------------------------
@@ -590,19 +580,6 @@ fn effect_ratio(refine: Num) -> Num = (clamp(refine, 0.0, 5.0) + 5.0) / 10.0
 fn custom_bonus(entries: List<(Sym, Num)>, key: Sym) -> Num =
   fold(entries, 0.0, |acc, e| if at(e, 0) == key then acc + at(e, 1) else acc)
 
-// 来源表的旧聚合键 → 自属性追伤（对齐 TS `normalizeAdditionalDamageKey`）。
-// `BonusDamage*` 属升华词条解码（`transcend.ts`），不在来源表 / 自定义 BUFF 迁移。
-fn source_chase_alias(v: Value) -> Sym =
-  if str_eq(v, sym"追加伤害") then sym"自属性追伤" else sym"<none>"
-
-// 数据来源（角色/武器/MOD/BUFF/特效）的旧聚合键；自定义 BUFF 由 `custom_chase_bonus` 统一处理。
-fn alias_of_b(c: Config, mt: Record{..open}, btbl: Record{..open}, key: Sym) -> Num =
-  bonus_of_b(c, {}, mt, key, 0.0, btbl) - custom_bonus(c.custom_buff, key)
-
-// 自定义 BUFF 里的旧聚合键（不参与 `<元素>MOD属性` 加权）
-fn custom_chase_bonus(c: Config, key: Sym) -> Num =
-  fold(c.custom_buff, 0.0, |acc, e| acc + if source_chase_alias(at(e, 0)) == key then at(e, 1) else 0.0)
-
 // `<元素>MOD属性`：对元素系列 MOD（狮鹫/百首/契约者/换生灵）的词条加权
 fn mod_attr_boost(c: Config, mods: List<(Mod, Num)>, ctx: CondCtx, key: Sym) -> Num =
   let mt = mod_table_of(mods, ctx) in
@@ -742,26 +719,25 @@ fn panel_ctx(c: Config, mods: List<(Mod, Num)>, ctx: CondCtx) -> Record{..open} 
   let buffs = all_buffs(c) in
   let btbl = buff_table_of(buffs) in
   let series = series_table(mods, ctx) in
-  // 追伤七分量：元素分量只进匹配元素武器池，自属性对任意元素生效。
-  // 旧数据字面 `追加伤害` 迁移为自属性；`BonusDamage*` 不在来源表迁移（TS 只在升华解码处理）。
-  // 迁移键不参与 `<元素>MOD属性` 加权（与 TS `getModsBonus` 只读分量键同口径）。
+  // 追伤六元素分量：全量进面板（聚合是全部分量之和），自属性输入折叠进角色元素分量。
+  // 裸键 `追加伤害` 是只读聚合，不作为输入（已不存在于任何数据）；
+  // `自属性追伤` 只是输入侧别名，按角色自身元素折叠进对应分量，面板不携带该键。
+  let self_add = bonus_of_b(c, series, mt, sym"自属性追伤", ratio, btbl) in
+  let el = char_element(c.char_id) in
   let fire_add = bonus_of_b(c, series, mt, sym"火属性追伤", ratio, btbl)
-               + custom_chase_bonus(c, sym"火属性追伤") in
+               + (if el == sym"火" then self_add else 0.0) in
   let water_add = bonus_of_b(c, series, mt, sym"水属性追伤", ratio, btbl)
-                + custom_chase_bonus(c, sym"水属性追伤") in
+                + (if el == sym"水" then self_add else 0.0) in
   let thunder_add = bonus_of_b(c, series, mt, sym"雷属性追伤", ratio, btbl)
-                  + custom_chase_bonus(c, sym"雷属性追伤") in
+                  + (if el == sym"雷" then self_add else 0.0) in
   let wind_add = bonus_of_b(c, series, mt, sym"风属性追伤", ratio, btbl)
-               + custom_chase_bonus(c, sym"风属性追伤") in
+               + (if el == sym"风" then self_add else 0.0) in
   let light_add = bonus_of_b(c, series, mt, sym"光属性追伤", ratio, btbl)
-                + custom_chase_bonus(c, sym"光属性追伤") in
+                + (if el == sym"光" then self_add else 0.0) in
   let dark_add = bonus_of_b(c, series, mt, sym"暗属性追伤", ratio, btbl)
-               + custom_chase_bonus(c, sym"暗属性追伤") in
-  let self_add = bonus_of_b(c, series, mt, sym"自属性追伤", ratio, btbl)
-               + alias_of_b(c, mt, btbl, sym"追加伤害")
-               + custom_chase_bonus(c, sym"自属性追伤") in
-  // 只读聚合 = Σ 七分量（求和顺序与 TS `additionalDamage.ts` 一致）
-  let total_add = fire_add + water_add + thunder_add + wind_add + light_add + dark_add + self_add in
+               + (if el == sym"暗" then self_add else 0.0) in
+  // 只读聚合 = Σ 六元素分量（自属性已折叠进角色元素分量，不得再重复加计）
+  let total_add = fire_add + water_add + thunder_add + wind_add + light_add + dark_add in
   {
     攻击: bonus_of_b(c, series, mt, sym"攻击", ratio, btbl),
     固定攻击: bonus_of_b(c, series, mt, sym"固定攻击", ratio, btbl),
@@ -783,7 +759,6 @@ fn panel_ctx(c: Config, mods: List<(Mod, Num)>, ctx: CondCtx) -> Record{..open} 
     风属性追伤: wind_add,
     光属性追伤: light_add,
     暗属性追伤: dark_add,
-    自属性追伤: self_add,
     独立增伤: bonus_of_b(c, series, mt, sym"独立增伤", ratio, btbl),
     技能独立增伤: bonus_of_b(c, series, mt, sym"技能独立增伤", ratio, btbl),
     属性穿透: bonus_of_b(c, series, mt, sym"属性穿透", ratio, btbl),
@@ -954,7 +929,6 @@ fn weapon_panel_key(key: Sym) -> Bool =
   || key == sym"追加伤害" || key == sym"充盈转化"
   || key == sym"火属性追伤" || key == sym"水属性追伤" || key == sym"雷属性追伤"
   || key == sym"风属性追伤" || key == sym"光属性追伤" || key == sym"暗属性追伤"
-  || key == sym"自属性追伤"
   || key == sym"召唤物攻击速度转化" || key == sym"召唤物范围转化"
 
 // 武器面板（`attributes.rs::weapon_panel`）的**单键**取值。只有武器自身的基础值吃乘法，
@@ -982,7 +956,6 @@ fn weapon_key_value(c: Config, p: Record{..open}, scope: Sym, wp: Weapon, key: S
   else if key == sym"风属性追伤" then rec_num(p, sym"风属性追伤")
   else if key == sym"光属性追伤" then rec_num(p, sym"光属性追伤")
   else if key == sym"暗属性追伤" then rec_num(p, sym"暗属性追伤")
-  else if key == sym"自属性追伤" then rec_num(p, sym"自属性追伤")
   else if key == sym"充盈转化" then 1.0 + bonus(sym"充盈转化")
   else if key == sym"召唤物攻击速度转化" then bonus(sym"召唤物攻击速度转化")
   else bonus(sym"召唤物范围转化")
@@ -1251,12 +1224,12 @@ fn part_damage_bonus(p: Record{..open}, el: Sym) -> Num =
   if is_physical(el) then rec_num(p, sym"物理增伤") + rec_num(p, element_bonus_key(el))
   else rec_num(p, sym"元素增伤") + rec_num(p, element_bonus_key(el))
 
-// 追伤：技能池吃技能追伤；武器池按「匹配角色元素分量 + 自属性分量」结算，
-// 非匹配元素分量在面板可见但不进入因子（与 `<元素>属性增伤` 同口径）
+// 追伤：技能池吃技能追伤；武器池吃面板只读聚合 `追加伤害`（Σ 元素分量，
+// 自属性输入已折叠进角色元素分量）——`damage.rs` 武器池即 `1 + panel[追加伤害]`
 fn additional_zone(c: Config, p: Record{..open}, src: Source) -> Num =
   if src.kind == sym"skill"
   then 1.0 + rec_num(p, sym"技能追伤")
-  else 1.0 + rec_num(p, chase_key(char_element(c.char_id))) + rec_num(p, sym"自属性追伤")
+  else 1.0 + rec_num(p, sym"追加伤害")
 
 fn independent_zone(p: Record{..open}, src: Source) -> Num =
   if src.kind == sym"skill"
@@ -1861,7 +1834,7 @@ fn weapon_expected(c: Config, p: Record{..open}, damage_type: Sym) -> Num =
                   * clamp(rec_num(p, sym"武器触发"), 0.0, 1.0) in
   let crit = 1.0 + rec_num(p, sym"武器暴击") * (rec_num(p, sym"武器暴伤") - 1.0) in
   let indep = 1.0 + rec_num(p, sym"独立增伤") in
-  let add = 1.0 + rec_num(p, chase_key(char_element(c.char_id))) + rec_num(p, sym"自属性追伤") in
+  let add = 1.0 + rec_num(p, sym"追加伤害") in
   let pen = 1.0 + rec_num(p, sym"属性穿透") in
   pool * trigger * crit * hp_zone(c, p) * indep * add * pen
 

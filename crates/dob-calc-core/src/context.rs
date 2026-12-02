@@ -29,7 +29,7 @@ use serde_json::Value;
 
 use super::additional_damage::{
     KEYS as ADDITIONAL_DAMAGE_KEYS, LEGACY_KEY as LEGACY_ADDITIONAL_DAMAGE_KEY,
-    normalize_source_key as normalize_additional_damage_key,
+    fold_key as fold_additional_damage_key,
 };
 use super::config::{
     AssistSettings, CharSettings, ModSlot, ModVariant, TranscendSide, TranscendSkillReplacement,
@@ -424,6 +424,7 @@ impl<'a> BuildContext<'a> {
                 false,
                 1.0,
                 &crate::const_tables::MOB_LEVEL_UP,
+                false,
             ),
             mods: Vec::new(),
             source_table: BonusSourceTable::default(),
@@ -1791,8 +1792,10 @@ impl<'a> BuildContext<'a> {
                 if *value == 0.0 {
                     continue;
                 }
-                // 条件 BUFF 的旧字面 `追加伤害` 同样迁回 `自属性追伤`
-                let prop = normalize_additional_damage_key(prop);
+                // `自属性追伤` 是输入侧别名，按角色自身元素折叠进具体元素分量；聚合 `追加伤害` 只读跳过
+                let Some(prop) = chase_source_key(prop, &self.char.element) else {
+                    continue;
+                };
                 if is_multiplicative_attr(prop) {
                     let current = entry.props.get(prop).copied().unwrap_or(0.0);
                     entry
@@ -2569,46 +2572,47 @@ impl<'a> BuildContext<'a> {
 
     pub fn build_source_table(&self) -> BonusSourceTable {
         crate::prof!("context::build_source_table");
+        let char_element = self.char.element.as_str();
         let mut table = BonusSourceTable::default();
         for (key, value) in self.char.bonus.numeric_iter() {
-            *table
-                .char
-                .entry(normalize_additional_damage_key(key))
-                .or_insert(0.0) += value;
+            let Some(key) = chase_source_key(key, char_element) else {
+                continue;
+            };
+            *table.char.entry(key).or_insert(0.0) += value;
         }
         // 武器：只取 `加成` 缩放后的词条（效果层单独进 weaponBuffProps，与上游遍历
         // 武器实例自有数值键的口径一致，不能把效果层算两遍）
         if self.melee_weapon.forge_effective {
             for (key, value) in &self.melee_weapon.props {
-                *table
-                    .melee
-                    .entry(normalize_additional_damage_key(key))
-                    .or_insert(0.0) += value;
+                let Some(key) = chase_source_key(key, char_element) else {
+                    continue;
+                };
+                *table.melee.entry(key).or_insert(0.0) += value;
             }
         }
         if self.ranged_weapon.forge_effective {
             for (key, value) in &self.ranged_weapon.props {
-                *table
-                    .ranged
-                    .entry(normalize_additional_damage_key(key))
-                    .or_insert(0.0) += value;
+                let Some(key) = chase_source_key(key, char_element) else {
+                    continue;
+                };
+                *table.ranged.entry(key).or_insert(0.0) += value;
             }
         }
         for (key, value) in &self.melee_weapon.buff_props {
-            *table
-                .weapon_buff_props
-                .entry(normalize_additional_damage_key(key))
-                .or_insert(0.0) += value;
+            let Some(key) = chase_source_key(key, char_element) else {
+                continue;
+            };
+            *table.weapon_buff_props.entry(key).or_insert(0.0) += value;
         }
         for (key, value) in &self.ranged_weapon.buff_props {
-            *table
-                .weapon_buff_props
-                .entry(normalize_additional_damage_key(key))
-                .or_insert(0.0) += value;
+            let Some(key) = chase_source_key(key, char_element) else {
+                continue;
+            };
+            *table.weapon_buff_props.entry(key).or_insert(0.0) += value;
         }
         // MOD
         for mod_ in self.iter_mods() {
-            add_mod_to_source(&mut table, mod_);
+            add_mod_to_source(&mut table, mod_, char_element);
         }
         // BUFF
         for (index, buff) in self.buffs.iter().enumerate() {
@@ -2624,10 +2628,10 @@ impl<'a> BuildContext<'a> {
                 continue;
             }
             for (key, value) in &buff.props {
-                *table
-                    .buffs
-                    .entry(normalize_additional_damage_key(key))
-                    .or_insert(0.0) += value;
+                let Some(key) = chase_source_key(key, char_element) else {
+                    continue;
+                };
+                *table.buffs.entry(key).or_insert(0.0) += value;
             }
         }
         table
@@ -2908,7 +2912,8 @@ impl<'a> BuildContext<'a> {
         let incremental =
             if !activation_changed && self.memo.source_version == Some(self.memo.version) {
                 let mut table = self.source_table.clone();
-                add_mod_to_source(&mut table, added);
+                let char_element = self.char.element.clone();
+                add_mod_to_source(&mut table, added, &char_element);
                 Some(table)
             } else {
                 None
@@ -2929,13 +2934,26 @@ impl<'a> BuildContext<'a> {
     }
 }
 
+/// 追伤来源键：`自属性追伤` 按角色元素折叠；聚合 `追加伤害` 只读，输入侧一律跳过（返回 `None`）。
+fn chase_source_key<'a>(key: &'a str, char_element: &str) -> Option<&'a str> {
+    let key = fold_additional_damage_key(key, char_element);
+    if key == LEGACY_ADDITIONAL_DAMAGE_KEY {
+        return None;
+    }
+    Some(key)
+}
+
 /// 把单个 MOD 的词条累加进来源表（全量重建与增量追加共用）。
-fn add_mod_to_source(table: &mut BonusSourceTable, mod_: &LeveledMod) {
+///
+/// 追伤折叠与上游 `accumulate` 同口径：`自属性追伤` 是输入侧别名，
+/// 按角色自身元素并入 `<元素>属性追伤`；聚合 `追加伤害` 只读，不作为输入。
+fn add_mod_to_source(table: &mut BonusSourceTable, mod_: &LeveledMod, char_element: &str) {
     let scope = mod_.attr_type();
     let mut bucket = scope_bucket_index(scope).map(|index| &mut table.mods_by_scope[index]);
-    // 旧字面 `追加伤害` 迁移为 `自属性追伤`（与上游 `accumulate` 同口径）
     for (key, value) in &mod_.props {
-        let key = normalize_additional_damage_key(key);
+        let Some(key) = chase_source_key(key, char_element) else {
+            continue;
+        };
         *table.mods_all.entry(key).or_insert(0.0) += value;
         if let Some(bucket) = bucket.as_deref_mut() {
             *bucket.entry(key).or_insert(0.0) += value;
@@ -2945,10 +2963,10 @@ fn add_mod_to_source(table: &mut BonusSourceTable, mod_: &LeveledMod) {
         }
     }
     for (key, value) in &mod_.buff_props {
-        *table
-            .mods_buff_props
-            .entry(normalize_additional_damage_key(key))
-            .or_insert(0.0) += value;
+        let Some(key) = chase_source_key(key, char_element) else {
+            continue;
+        };
+        *table.mods_buff_props.entry(key).or_insert(0.0) += value;
     }
 }
 
@@ -3265,11 +3283,14 @@ fn build_enemy(
             settings.enemy_id
         )));
     };
+    // 启用升华的构筑按梦乡（赛季）变体结算敌人属性（怪物 `s` 覆盖表），与 TS `CharBuild` 同口径
+    let use_season_variant = settings.transcend_enabled();
     Ok(tables.templates.monster_cached(
         settings.enemy_id,
         settings.enemy_level,
         settings.is_rouge,
         1.0,
+        use_season_variant,
         || {
             LeveledMonster::build(
                 raw,
@@ -3278,6 +3299,7 @@ fn build_enemy(
                 // 上游 `LeveledMonster` 的 hpMultiplier 默认 1（构筑里没有血量倍率配置）
                 1.0,
                 &crate::const_tables::MOB_LEVEL_UP,
+                use_season_variant,
             )
         },
     ))
@@ -3346,9 +3368,7 @@ pub fn run_dynamic_buff(
         bases,
         mod_attrs,
         enemy: dynamic::enemy_attr_map(enemy_level),
-        legacy_aggregate_mixed: false,
-        legacy_component_targets: Vec::new(),
-        legacy_aggregate_targets: Vec::new(),
+        component_targets: Vec::new(),
     };
     let outcome = dynamic::run_code(code, &mut env);
     (env.field_attrs, outcome)

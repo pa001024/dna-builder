@@ -945,17 +945,17 @@ function extractOrdinaryAttackType(): void {
 
 /**
  * 继承型同律 + 读取 `skillWeaponAttr` 的 code BUFF（琳恩裂伤特性 `攻击 += skillWeaponAttr.攻击`）。
- * `普通近战攻击` 不得经继承槽的面板别名泄漏到同律面板/角色属性。
+ * `普通近战攻击` 经普通面板口径合法抬升继承面板（不是泄漏）。
  */
 function extractOrdinaryInheritCode(): void {
     const spec = { charName: "煜明", baseName: "疑星落", meleeWeapon: 10303, rangedWeapon: 20601 }
     const charId = charData.find(char => char.名称 === spec.charName)!.id
-    const variants: [string, [string, number][]][] = [
-        ["baseline", []],
-        ["ordinary", [["普通近战攻击", 0.1]]],
+    const variants: [string, [string, number][], [string, number][]][] = [
+        ["baseline", [], [["琳恩裂伤特性", 1]]],
+        ["ordinary", [["普通近战攻击", 0.1]], [["琳恩裂伤特性", 1]]],
     ]
-    const cases = variants.map(([name, customBuff]) => {
-        const settings = ordinarySettings(spec.baseName, spec.meleeWeapon, spec.rangedWeapon, customBuff, [["琳恩裂伤特性", 1]])
+    const cases = variants.map(([name, customBuff, extraBuffs]) => {
+        const settings = ordinarySettings(spec.baseName, spec.meleeWeapon, spec.rangedWeapon, customBuff, extraBuffs)
         const build = createCharBuildFromSettings(charId, settings)
         build.calculateAttributes(true)
         const panels = build.getAllWeaponSkillsAttrs()

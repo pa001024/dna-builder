@@ -329,7 +329,7 @@ export function getTalentStageWarnings(
  * @param value 升华配置（可缺失；非对象 / 其它真值一律 false）
  * @returns 是否启用升华
  */
-export function isTranscendBuildEnabled(value: TranscendSettings | null | undefined): boolean {
+export function isTranscendBuildEnabled(value: Partial<TranscendSettings> | null | undefined): boolean {
     return value?.enabled === true
 }
 

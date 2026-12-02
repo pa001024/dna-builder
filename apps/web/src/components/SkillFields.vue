@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
                 <div class="text-xs text-base-content/70">{{ t("char-build.drag_field_hint") }}</div>
             </template>
             <div
-                class="flex flex-col group cursor-grab active:cursor-grabbing select-none rounded-xs border-b border-base-content/6 px-2 py-1.5 transition-colors duration-150 hover:bg-base-content/5"
+                class="flex flex-col group cursor-grab active:cursor-grabbing select-none rounded-xs px-2 py-1.5 transition-colors duration-150 hover:bg-base-content/5"
                 :class="{
                     'border-transparent bg-primary/10 outline outline-primary/60': isIdentifierUsed(field.名称),
                 }"

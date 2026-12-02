@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "_check/fixtures/fixture_vy.json",
         "caseName": "dob-app第二语料·薇召唤体系",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "dobapp-import"
     },
     "request": {
@@ -1672,6 +1672,12 @@
                         "mx": 30,
                         "attr": {
                             "召唤物属性继承比例": 0.0025
+                        },
+                        "source": {
+                            "kind": "weapon",
+                            "id": 10299,
+                            "ownerSide": "main",
+                            "stackKey": "carry:main:weapon:10299:无止无休5熔"
                         }
                     },
                     "level": 30
@@ -1693,6 +1699,12 @@
                         "mx": 5,
                         "attr": {
                             "技能伤害": 0.34
+                        },
+                        "source": {
+                            "kind": "weapon",
+                            "id": 10502,
+                            "ownerSide": "assist1",
+                            "stackKey": "carry:assist1:weapon:10502:泽世的慈雨(队友)"
                         }
                     },
                     "level": 5
@@ -1714,6 +1726,12 @@
                         "mx": 5,
                         "attr": {
                             "攻击": 0.66
+                        },
+                        "source": {
+                            "kind": "weapon",
+                            "id": 10102,
+                            "ownerSide": "assist2",
+                            "stackKey": "carry:assist2:weapon:10102:孤子的缚锁(队友)"
                         }
                     },
                     "level": 5

@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/CharBuildModEquip.test.ts",
         "caseName": "互斥/占用/槽位口径+构筑三件套",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "modequip+triple"
     },
     "request": {

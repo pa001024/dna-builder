@@ -64,6 +64,12 @@
 //! `元素增伤` / `物理增伤` 从属性输出移除，新增四个物理子类键（缺省 0）。
 //! `lise_fire` / `dobapp_vy` 的 `target_value` 随乘区口径变化（均已与当前 TS 逐位核对一致）；
 //! 全部 attributes 哈希更新，weapon 面板逐位不变。
+//!
+//! 2026-12-03（追伤迁移机制全删 + 自属性折叠）：`追加伤害` 裸键回归纯只读聚合（Σ 元素分量），
+//! 静态输入与动态 code 写入一律惰性忽略（ normalize / 聚合写入迁移机制删除）；
+//! `自属性追伤` 仅为输入侧别名，折叠进角色元素分量，面板不再携带该键。
+//! 5 例 `target_value` 与 attributes 哈希逐位不变（真实夹具无旧键输入），
+//! 3 例 weapon 面板哈希更新（`自属性追伤` 键移除 + 分量折叠）。
 
 mod common;
 
@@ -105,13 +111,13 @@ const CASES: &[(&str, u64, u64, u64)] = &[
         "dobapp_shardBuild1",
         0x41e042baf5a685e7,
         0x9567d91cd0214f40,
-        0x4ac1b907b0f459eb,
+        0x118a56d88d70f0d6,
     ),
     (
         "lise_fire",
         0x42023ee612a803f0,
         0xb0696c0acd264fe7,
-        0xafd70e4afecca1e2,
+        0x2539558087f9d196,
     ),
     (
         "dobapp_vy",
@@ -123,7 +129,7 @@ const CASES: &[(&str, u64, u64, u64)] = &[
         "dobapp_lieseBathfire1",
         0x41ea94c02d0439a9,
         0x9bf95127828958f2,
-        0x097bb89e31f9fcc2,
+        0xab307900cf96c9ee,
     ),
     (
         "dobapp_OkdnBN3OlC",

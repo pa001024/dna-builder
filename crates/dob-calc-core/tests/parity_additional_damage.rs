@@ -3,9 +3,11 @@
 //! 口径来源：`TASKS/u112.md` 与 `additional_damage.rs`：
 //! - 武器池因子 `max(0, 1 + Σ panel 七分量)`，技能池只吃 `技能追伤`，两者不交叉；
 //! - 追伤不吃弱点 / 元素增伤 / 转属拆分（整段因子，不再逐分量成 part）；
-//! - DOT 元素种数仍由面板分量集合推导。
-//! 夹具使用 `dobapp_OkdnBN3OlC`（苏乙 1504 / 光，目标 `[远程]` 武器池）：
-//! 旧数据快照里的字面 `追加伤害` 迁移为 `自属性追伤`，因此本文件同时覆盖兼容路径。
+//! - DOT 元素种数仍由面板分量集合推导；
+//! - `自属性追伤` 是输入侧别名，按角色自身元素折叠进 `<元素>属性追伤`，面板输出不携带该键；
+//! - 裸键 `追加伤害` 已不存在于任何数据：静态输入与动态 code 写入一律惰性忽略，
+//!   聚合只由分量求和重算。本文件同时覆盖这些惰性口径。
+//! 夹具使用 `dobapp_OkdnBN3OlC`（苏乙 1504 / 光，目标 `[远程]` 武器池）。
 //! 旧 code 用例在 `modules.json` 上注入合成 BUFF（仅测试内建表，不改夹具文件）。
 
 mod common;
@@ -95,6 +97,15 @@ fn panel(result: &BuildResult, key: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
+/// 面板是否携带该键（`自属性追伤` 在输出前折叠移除，用它区分「0 值」与「键不存在」）。
+fn panel_has(result: &BuildResult, key: &str) -> bool {
+    result
+        .weapon
+        .as_ref()
+        .or_else(|| result.panels.get("ranged"))
+        .is_some_and(|panel| panel.get(key).is_some())
+}
+
 fn sum_components(result: &BuildResult) -> f64 {
     ADDITIONAL_DAMAGE_KEYS
         .iter()
@@ -182,7 +193,7 @@ fn seven_components_and_readonly_aggregate() {
         "武器池只看 Σ，元素不参与",
     );
 
-    // 自属性对任意元素生效；旧字面键迁移后与自属性写入逐位同结果
+    // 自属性对任意元素生效：折叠进角色元素分量（苏乙=光）；旧字面键惰性忽略
     let self_write = evaluate_build(
         &tables,
         &request(
@@ -204,14 +215,19 @@ fn seven_components_and_readonly_aggregate() {
     assert!(self_write.error.is_none(), "{:?}", self_write.error);
     assert!(legacy_write.error.is_none(), "{:?}", legacy_write.error);
     assert_close(
-        panel(&legacy_write, SELF_KEY),
-        panel(&self_write, SELF_KEY),
-        "旧字面键迁移到自属性",
+        panel(&self_write, "光属性追伤"),
+        panel(&base, "光属性追伤") + 0.3,
+        "自属性写入折叠进角色元素分量",
     );
     assert_eq!(
         legacy_write.target_value.to_bits(),
-        self_write.target_value.to_bits(),
-        "旧字面键与自属性写入必须逐位一致"
+        base.target_value.to_bits(),
+        "旧字面键惰性忽略，不影响 target"
+    );
+    assert_close(
+        panel(&legacy_write, "光属性追伤"),
+        panel(&base, "光属性追伤"),
+        "旧字面键不落任何分量",
     );
     assert_aggregate(&self_write, "自属性");
     assert_aggregate(&legacy_write, "旧字面键");
@@ -259,8 +275,9 @@ fn skill_pool_and_dot_ignore_components() {
 }
 
 #[test]
-fn legacy_mod_weighting_matches_ts_semantics() {
-    // `<元素>MOD属性` 加权只读分量键：`追加伤害` 迁移值不再加权（U70 getModsBonus 口径）。
+fn legacy_mod_literal_is_inert() {
+    // 裸键 `追加伤害` 已不存在于任何数据：MOD 词条里的旧字面一律惰性忽略
+    //（不进面板、不参与 MOD属性加权）；`<元素>MOD属性` 加权只读分量键。
     let text = std::fs::read_to_string(fixture_dir().join("modules.json")).expect("modules.json");
     let mut root: serde_json::Value = serde_json::from_str(&text).expect("modules.json 解析");
     let mods = root
@@ -339,21 +356,25 @@ fn legacy_mod_weighting_matches_ts_semantics() {
     assert_aggregate(&component, "分量加权");
 
     let legacy = evaluate(990102);
-    assert_close(
-        panel(&legacy, SELF_KEY),
-        panel(&component, SELF_KEY) + 0.3,
-        "旧键迁移到自属性且不加权",
-    );
+    // 面板输出不携带 `自属性追伤`（折叠移除）
+    assert!(!panel_has(&legacy, SELF_KEY), "面板输出应折叠移除自属性追伤");
+    assert!(!panel_has(&component, SELF_KEY), "面板输出应折叠移除自属性追伤");
+    // 旧字面 `追加伤害` 词条惰性忽略：面板与空 MOD 基线逐项一致
     assert_close(
         panel(&legacy, "光属性追伤"),
         panel(&baseline, "光属性追伤"),
-        "旧键迁移后不参与 MOD属性 加权",
+        "旧字面 MOD 词条惰性忽略",
     );
-    assert_aggregate(&legacy, "旧键不加权");
+    assert_eq!(
+        legacy.target_value.to_bits(),
+        baseline.target_value.to_bits(),
+        "旧字面 MOD 词条不影响 target"
+    );
+    assert_aggregate(&legacy, "旧字面惰性");
 }
 
 #[test]
-fn legacy_code_writes_migrate_to_components() {
+fn legacy_code_aggregate_writes_are_inert() {
     let names = ["U71聚合缩放", "U71混合写入", "U71纯赋值"];
     let tables = tables_with_buffs(&[
         ("U71聚合缩放", "weaponAttr.追加伤害*=0.5"),
@@ -374,58 +395,52 @@ fn legacy_code_writes_migrate_to_components() {
         result
     };
     let base = evaluate(&[]);
-    let base_self = panel(&base, SELF_KEY);
     let base_legacy = panel(&base, LEGACY_KEY);
-    let base_light = panel(&base, "光属性追伤");
-    assert!(base_self > 0.0);
-    assert!(base_legacy > base_self, "基线聚合含六元素分量");
+    assert!(base_legacy > 0.0, "基线聚合应非零");
+    assert!(!panel_has(&base, SELF_KEY), "面板输出不携带自属性追伤");
 
-    // 纯聚合复合写入：七分量同比例缩放
+    // 聚合 `追加伤害` 是只读 Σ：裸写入一律惰性忽略，面板与基线逐项一致
     let scaled = evaluate(&[names[0]]);
-    assert_close(
-        panel(&scaled, SELF_KEY),
-        base_self * 0.5,
-        "聚合缩放到自属性",
-    );
-    assert_close(
-        panel(&scaled, LEGACY_KEY),
-        base_legacy * 0.5,
-        "聚合缩放后聚合值",
-    );
-    assert_close(
-        panel(&scaled, "光属性追伤"),
-        base_light * 0.5,
-        "聚合缩放同时缩放元素分量",
+    for key in ADDITIONAL_DAMAGE_KEYS {
+        assert_eq!(
+            panel(&scaled, key).to_bits(),
+            panel(&base, key).to_bits(),
+            "聚合缩放写入惰性：{key} 应与基线一致"
+        );
+    }
+    assert_eq!(
+        scaled.target_value.to_bits(),
+        base.target_value.to_bits(),
+        "聚合缩放写入不影响 target"
     );
 
-    // 混合写入：聚合差值落自属性（可为负），分量保留显式结果
+    // 混合写入：聚合部分惰性，分量显式写入仍然生效
     let mixed = evaluate(&[names[1]]);
-    assert_close(
-        panel(&mixed, SELF_KEY),
-        base_self - base_legacy * 0.5,
-        "混合：聚合差值落自属性",
-    );
     assert_close(
         panel(&mixed, "雷属性追伤"),
         panel(&base, "雷属性追伤") + 0.2,
-        "混合：分量显式结果",
+        "混合：分量显式写入生效",
     );
     assert_close(
         panel(&mixed, LEGACY_KEY),
-        base_legacy * 0.5 + 0.2,
-        "混合：聚合 = Σ 分量",
+        panel(&base, LEGACY_KEY) + 0.2,
+        "混合：聚合只随分量增量变化",
+    );
+    assert_close(
+        panel(&mixed, "光属性追伤"),
+        panel(&base, "光属性追伤"),
+        "混合：聚合写入不波及其他分量",
     );
 
-    // 纯赋值：覆盖自属性并清零其余六分量
+    // 纯赋值：完全惰性
     let assigned = evaluate(&[names[2]]);
     for key in ADDITIONAL_DAMAGE_KEYS {
-        if key == SELF_KEY {
-            continue;
-        }
-        assert_eq!(panel(&assigned, key), 0.0, "纯赋值清零 {key}");
+        assert_eq!(
+            panel(&assigned, key).to_bits(),
+            panel(&base, key).to_bits(),
+            "纯赋值惰性：{key} 应与基线一致"
+        );
     }
-    assert_close(panel(&assigned, SELF_KEY), 1.0, "纯赋值自属性");
-    assert_close(panel(&assigned, LEGACY_KEY), 1.0, "纯赋值聚合");
 }
 
 /// 在 `modules.json` 上追加合成 MOD（`加成` 已按新口径）后建表。
@@ -523,7 +538,7 @@ fn dot_doubling_condition_uses_seven_components() {
         "非自身元素分量新增 1 种其余属性",
     );
 
-    // (b) 光暗：只看 MOD 来源；BUFF 分量不翻倍，MOD 分量 / 旧字面 MOD 翻倍
+    // (b) 光暗：只看 MOD 来源；BUFF 分量不翻倍，MOD 分量翻倍；旧字面 MOD 词条惰性不翻倍
     let tables = tables_with_mods(&[
         (990103, serde_json::json!({})),
         (990104, serde_json::json!({"光属性追伤": [0.3]})),
@@ -570,16 +585,16 @@ fn dot_doubling_condition_uses_seven_components() {
         base.target_value * 2.0,
         "光暗 MOD 分量触发翻倍",
     );
-    assert_close(
-        legacy_mod.target_value,
-        base.target_value * 2.0,
-        "旧字面 MOD 兜底触发翻倍",
+    assert_eq!(
+        legacy_mod.target_value.to_bits(),
+        base.target_value.to_bits(),
+        "旧字面 MOD 词条惰性忽略，不触发翻倍"
     );
 }
 
 #[test]
 fn bonus_damage_custom_buff_is_ignored_in_source() {
-    // TS `normalizeAdditionalDamageKey` 只迁移 `追加伤害`；`BonusDamage*` 仅在升华解码处理。
+    // `追加伤害` 裸键输入惰性忽略；`BonusDamage*` 仅在升华解码处理，从来不是追伤输入。
     let tables = tables();
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
     let base = evaluate_build(
@@ -609,7 +624,9 @@ fn bonus_damage_custom_buff_is_ignored_in_source() {
 }
 
 #[test]
-fn source_migration_combines_legacy_and_self_component() {
+fn legacy_input_inert_self_folds_to_char_element() {
+    // 输入侧 `自属性追伤`（0.3）折叠进角色元素分量（苏乙=光）；
+    // 旧字面 `追加伤害`（0.2）惰性忽略，不参与求和
     let tables = tables();
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
     let base = evaluate_build(
@@ -638,15 +655,17 @@ fn source_migration_combines_legacy_and_self_component() {
     assert!(mixed.error.is_none(), "{:?}", mixed.error);
     assert!(direct.error.is_none(), "{:?}", direct.error);
     assert_close(
-        panel(&mixed, SELF_KEY),
-        panel(&base, SELF_KEY) + 0.5,
-        "旧键与自属性分量相加",
+        panel(&mixed, "光属性追伤"),
+        panel(&base, "光属性追伤") + 0.3,
+        "旧字面惰性：只折叠自属性写入",
     );
-    assert_eq!(
-        mixed.target_value.to_bits(),
-        direct.target_value.to_bits(),
-        "旧键迁移与直接写自属性逐位一致"
+    assert_close(
+        panel(&direct, "光属性追伤"),
+        panel(&base, "光属性追伤") + 0.5,
+        "自属性写入折叠进角色元素分量",
     );
+    assert!(!panel_has(&mixed, SELF_KEY), "面板输出不携带自属性追伤");
+    assert!(!panel_has(&direct, SELF_KEY), "面板输出不携带自属性追伤");
 }
 
 /// 在 `modules.json` 上追加合成 MOD 与静态 BUFF（`attr` 表）后建表。

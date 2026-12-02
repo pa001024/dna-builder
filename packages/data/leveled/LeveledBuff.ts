@@ -1,11 +1,6 @@
 import type { CharAttr, CharBuild, WeaponAttr } from "../CharBuild"
 import type { Buff, BuffCondition, BuffSource } from "../data-types"
-import {
-    LEGACY_ADDITIONAL_DAMAGE_KEY,
-    migrateAggregateAdditionalDamage,
-    redirectCharAdditionalDamage,
-    seedCharAdditionalDamage,
-} from "./additionalDamage"
+import { recomputeAdditionalDamage, redirectCharAdditionalDamage, seedCharAdditionalDamage } from "./additionalDamage"
 import type { LeveledChar } from "./LeveledChar"
 import type { LeveledMonster } from "./LeveledMonster"
 import type { LeveledSkillWeapon } from "./LeveledSkillWeapon"
@@ -250,9 +245,6 @@ export class LeveledBuff implements Buff {
         }
         // 角色不持有追伤：沙盒补 0 值键承接旧 code 裸写，执行后重定向到武器面板
         seedCharAdditionalDamage(sandbox)
-        // 旧 code 直接改写武器面板聚合 `追加伤害`：记录执行前值，执行后把增量迁移到面板分量
-        const weaponAggregateBefore =
-            weaponAttr && typeof weaponAttr[LEGACY_ADDITIONAL_DAMAGE_KEY] === "number" ? weaponAttr[LEGACY_ADDITIONAL_DAMAGE_KEY] : 0
         const func = new Function("attr", `with(attr){${this.code};return attr}`)
         let result = null
         try {
@@ -274,15 +266,17 @@ export class LeveledBuff implements Buff {
                 enemy,
                 ...attrs
             } = result
-            if (resultWeaponAttr) {
-                migrateAggregateAdditionalDamage(resultWeaponAttr, weaponAggregateBefore, "动态表达式（武器面板）", this.code)
+            // 聚合 `追加伤害` 是只读 Σ：分量写入后按分量求和刷新（对聚合的裸写入随重算冲掉，惰性忽略）
+            for (const panel of [resultWeaponAttr, meleeWeaponAttr, rangedWeaponAttr, skillWeaponAttr]) {
+                if (panel && typeof panel === "object") recomputeAdditionalDamage(panel)
             }
-            // 面板迁移之后再重定向，避免同一段 code 的两种写法互相覆盖
             redirectCharAdditionalDamage(attrs, resultWeaponAttr, `动态表达式「${this.名称}」`)
             return { ...attrs, weapon: resultWeaponAttr }
         }
         const nextAttrs = { ...attrs }
-        if (weaponAttr) migrateAggregateAdditionalDamage(weaponAttr, weaponAggregateBefore, "动态表达式（武器面板）", this.code)
+        for (const panel of [weaponAttr, meleeWeaponAttr, rangedWeaponAttr, skillWeaponAttr]) {
+            if (panel && typeof panel === "object") recomputeAdditionalDamage(panel)
+        }
         redirectCharAdditionalDamage(nextAttrs, weaponAttr, `动态表达式「${this.名称}」`)
         return { ...nextAttrs, weapon: weaponAttr }
     }

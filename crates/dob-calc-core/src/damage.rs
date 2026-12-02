@@ -850,8 +850,7 @@ impl<'a> BuildContext<'a> {
             let skill_weapon_elements =
                 dot_other_element_count(&skill_panel, self.char.element.as_str());
             let is_light_or_dark = self.char.element == "光" || self.char.element == "暗";
-            // 追伤七分量求和：MOD 侧逐键读取（旧数据字面 `追加伤害` 仍兜底计入），
-            // 角色侧走聚合只读查询（`total_bonus(追加伤害)` = Σ 七分量）
+            // 追伤七分量求和：MOD 侧逐键读取，角色侧走聚合只读查询（`total_bonus(追加伤害)` = Σ 七分量）
             let mod_additional: f64 = self
                 .iter_mods()
                 .map(|item| {
@@ -860,9 +859,6 @@ impl<'a> BuildContext<'a> {
                         value += item.add_attr_value(key).unwrap_or(0.0);
                     }
                     value
-                        + item
-                            .add_attr_value(LEGACY_ADDITIONAL_DAMAGE_KEY)
-                            .unwrap_or(0.0)
                 })
                 .sum();
             let total_additional = self.total_bonus(LEGACY_ADDITIONAL_DAMAGE_KEY, "角色", true);

@@ -1,9 +1,8 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import { CharBuild, type CharBuildOptions, type DotFrequencySettings } from "../CharBuild"
 import { createBuffFromSettings } from "../CharBuildHelper"
 import type { Mod, Weapon } from "../data-types"
 import { LeveledBuff, LeveledChar, LeveledMod, LeveledWeapon } from "../leveled"
-import { resetAdditionalDamageWarnings } from "../leveled/additionalDamage"
 
 /**
  * 构造测试用武器：自定义基础触发与追加伤害，避免依赖真实武器表数值。
@@ -417,22 +416,17 @@ describe("DOT计算", () => {
             expect(freqs.sources[1].effectiveFreq).toBeCloseTo(2, 6)
         })
 
-        it("旧字面「追加伤害」迁移为自属性追伤并告警", () => {
-            resetAdditionalDamageWarnings()
-            const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-            try {
-                const build = createDotBuild({
-                    buffs: [createBuffFromSettings("自定义BUFF", 1, [["追加伤害", 0.5]])],
-                    dotSettings: { skill: 0, melee: 1, ranged: 0 },
-                })
-                const panel = build.calculateWeaponAttributes(build.meleeWeapon).weapon!
-                expect(panel.自属性追伤).toBeCloseTo(0.5, 9)
-                expect(panel.追加伤害).toBeCloseTo(0.5, 9)
-                expect(build.calculateDotFrequencies().sources[1].doubled).toBe(true)
-                expect(warn).toHaveBeenCalledWith(expect.stringContaining("自属性追伤"))
-            } finally {
-                warn.mockRestore()
-            }
+        it("旧字面「追加伤害」输入惰性忽略：不进分量、不触发翻倍", () => {
+            // 裸键已不存在于任何数据：作为输入写入一律惰性忽略（聚合只由分量求和重算）
+            const build = createDotBuild({
+                buffs: [createBuffFromSettings("自定义BUFF", 1, [["追加伤害", 0.5]])],
+                dotSettings: { skill: 0, melee: 1, ranged: 0 },
+            })
+            const panel = build.calculateWeaponAttributes(build.meleeWeapon).weapon!
+            expect(panel.雷属性追伤).toBeCloseTo(0, 9)
+            expect(panel.自属性追伤).toBeUndefined()
+            expect(panel.追加伤害).toBeCloseTo(0, 9)
+            expect(build.calculateDotFrequencies().sources[1].doubled).toBe(false)
         })
     })
 

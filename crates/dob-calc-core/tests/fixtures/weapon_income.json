@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/weapon-income.test.ts",
         "caseName": "7用例收益锚点",
-        "tsBaseline": "1.5.9",
+        "tsBaseline": "1.5.11",
         "kind": "income+triple"
     },
     "request": {
@@ -953,7 +953,6 @@
             "风属性追伤": 0,
             "光属性追伤": 0,
             "暗属性追伤": 0,
-            "自属性追伤": 0,
             "追加伤害": 0,
             "装填": 0,
             "弹匣": 0,
