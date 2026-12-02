@@ -107,10 +107,17 @@ const CHASE_TOKEN_LABELS: Record<string, Record<Exclude<UiLocale, "zh-CN">, stri
         ko: "바람 속성 추가 대미지",
         fr: "Dégâts Anémo supplémentaires",
     },
+    光属性追伤: {
+        "zh-TW": "光屬性追傷",
+        en: "Lumino Additional DMG",
+        ja: "光属性追撃ダメージ",
+        ko: "빛 속성 추가 대미지",
+        fr: "Dégâts Lumino supplémentaires",
+    },
 }
 
 describe("追伤覆盖 token 本地化（U70b-fix）", () => {
-    /** 手写词缀 2012（暗）/ 180102（四元素）的 included 追伤 token */
+    /** 手写词缀 2012（六元素随机）/ 180102（四元素）的 included 追伤 token */
     const CHASE_AFFIX_IDS = [2012, 180102] as const
 
     it("2012 / 180102 的追伤 token 在 5 门打包语言下显示本地化译文", async () => {
@@ -118,7 +125,7 @@ describe("追伤覆盖 token 本地化（U70b-fix）", () => {
         const tokens = CHASE_AFFIX_IDS.flatMap(id => UNIQUE_AFFIX_MAP[id]?.included ?? []).filter(
             token => token.endsWith("属性追伤") && getCoverageTokenKey(token) === undefined
         )
-        expect(new Set(tokens)).toEqual(new Set(["暗属性追伤", "水属性追伤", "火属性追伤", "雷属性追伤", "风属性追伤"]))
+        expect(new Set(tokens)).toEqual(new Set(["暗属性追伤", "光属性追伤", "水属性追伤", "火属性追伤", "雷属性追伤", "风属性追伤"]))
 
         // 译文落在 public i18n 包（与 production 合并注入同一实例）；数据包对照表为空属正常，
         // 结果不因译文承载位置（public 包 / 数据包）而变化，只锁用户看到的最终译名
@@ -238,7 +245,7 @@ describe("官方译名与同概念统一（U83c-fix）", () => {
 
 describe("精确缺口 token 与展示键", () => {
     /** 精确缺口 token（180101 为 tag「战技」字段限定，无「Skill1 限定」缺口） */
-    const TOKENS = ["随机属性仅暗", "武器命中覆盖率", "召唤物攻击频率覆盖率", "12000% 水属性伤害", "700% 追加伤害"] as const
+    const TOKENS = ["武器命中覆盖率", "召唤物攻击频率覆盖率", "12000% 水属性伤害", "700% 追加伤害"] as const
     /** 触发文案键 */
     const TRIGGER_KEYS = [
         "trigger_ultimate",
@@ -254,7 +261,7 @@ describe("精确缺口 token 与展示键", () => {
     ] as const
 
     it("新 token 挂在对应词条且已登记界面键", () => {
-        expect(UNIQUE_AFFIX_MAP[2012].excluded).toEqual(["随机属性仅暗", "武器命中覆盖率"])
+        expect(UNIQUE_AFFIX_MAP[2012].excluded).toEqual(["武器命中覆盖率"])
         expect(UNIQUE_AFFIX_MAP[210101].included).toEqual(["12000% 水属性伤害", "召唤物攻击频率覆盖率"])
         expect(UNIQUE_AFFIX_MAP[210101].excluded).toBeUndefined()
         expect(UNIQUE_AFFIX_MAP[180101].excluded).toEqual(["弹药消耗", "夜莺重复"])

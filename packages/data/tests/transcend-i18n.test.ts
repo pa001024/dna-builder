@@ -285,8 +285,8 @@ const UI_COINED_ATTR_NAMES: Record<string, Record<string, string>> = {
 }
 
 /**
- * 追伤七分量键。`EXPECTED_ATTR_NAMES` 额外收录 `光属性追伤` / `自属性追伤`：
- * 两者当前没有手写 buff 引用，但被武器 / MOD / BUFF 数据与覆盖 token 使用，必须独立定值锁。
+ * 追伤七分量键。`EXPECTED_ATTR_NAMES` 对手写 buff 未直接引用的键（如 `自属性追伤`）同样定值锁：
+ * 七键都被武器 / MOD / BUFF 数据与覆盖 token 使用。
  */
 const CHASE_ATTR_KEYS = ["火属性追伤", "水属性追伤", "雷属性追伤", "风属性追伤", "光属性追伤", "暗属性追伤", "自属性追伤"] as const
 
@@ -669,22 +669,23 @@ describe("手写词缀规范名 6 语言解析", () => {
         }
     })
 
-    it("规范名逐语言定值（25 个手写 attr + 2 个追伤 / 6 个元素弱点补充）", () => {
+    it("规范名逐语言定值（26 个手写 attr + 1 个追伤 / 6 个元素弱点补充）", () => {
         const handwritten = new Set(handwrittenAttrNames())
         const expected = new Set([...Object.keys(EXPECTED_ATTR_NAMES), ...Object.keys(UI_COINED_ATTR_NAMES)])
 
-        // 手写 buff 实际引用的 21 个名字必须是期望表的子集；期望表额外锁两个未被手写引用的追伤键与六个元素弱点键
+        // 手写 buff 实际引用的 21 个名字必须是期望表的子集；期望表额外锁未被手写引用的追伤键与六个元素弱点键
         // （2009 由 `近战/远程独立增伤` 迁回引擎键 `武器伤害` 后，本地构词少 2、引擎键多 1，净 21 → 19；
         // 240101 移除九针上限补足 `技能威力` 后 +1 → 20；320301 三模式倍率以 `技能倍率乘数` 条件计入后 +1 → 21；
         // 210101 / 320302 追击由 `额外一击` 迁到 `技能倍率加数` 后 +1 → 22；
-        // 界限转化系列补上被扣减的源属性行（耐久 / 范围 / 效益）后 +3 → 25）
-        expect(handwritten.size).toBe(25)
-        expect(expected.size).toBe(handwritten.size + 8)
+        // 界限转化系列补上被扣减的源属性行（耐久 / 范围 / 效益）后 +3 → 25；
+        // 2012 随机追伤补齐六属性后 `光属性追伤` 被手写引用 +1 → 26）
+        expect(handwritten.size).toBe(26)
+        expect(expected.size).toBe(handwritten.size + 7)
         for (const name of handwritten) {
             expect([...expected], `未登记期望值：${name}`).toContain(name)
         }
         expect(new Set([...expected].filter(name => !handwritten.has(name)))).toEqual(
-            new Set(["光属性追伤", "自属性追伤", "水属性弱点", "雷属性弱点", "风属性弱点", "光属性弱点", "暗属性弱点", "全属性弱点"])
+            new Set(["自属性追伤", "水属性弱点", "雷属性弱点", "风属性弱点", "光属性弱点", "暗属性弱点", "全属性弱点"])
         )
 
         for (const name of CHASE_ATTR_KEYS) {

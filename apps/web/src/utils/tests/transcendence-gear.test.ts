@@ -227,7 +227,14 @@ describe("U93a 展示数值抽查（DISPLAY 条目）", () => {
         expect(getAffixModeledValues(150201)).toEqual([
             { name: "技能倍率乘数", value: 0.6, unit: "percent", scope: { field: "月猎|日食" } },
         ])
-        expect(getAffixModeledValues(2012)).toEqual([{ name: "暗属性追伤", value: 0.64, unit: "percent" }])
+        expect(getAffixModeledValues(2012)).toEqual([
+            { name: "火属性追伤", value: 0.64, unit: "percent" },
+            { name: "水属性追伤", value: 0.64, unit: "percent" },
+            { name: "雷属性追伤", value: 0.64, unit: "percent" },
+            { name: "风属性追伤", value: 0.64, unit: "percent" },
+            { name: "光属性追伤", value: 0.64, unit: "percent" },
+            { name: "暗属性追伤", value: 0.64, unit: "percent" },
+        ])
     })
 })
 

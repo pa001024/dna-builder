@@ -477,7 +477,6 @@ const COVERAGE_TOKEN_KEYS: Record<string, string> = {
     队友九针移除: "db-transcendence.gear.coverage.ally_nine_needle_removal",
     队友限定: "db-transcendence.gear.coverage.party_only",
     随机属性: "db-transcendence.gear.coverage.random_element",
-    随机属性仅暗: "db-transcendence.gear.coverage.random_element_dark",
     武器命中覆盖率: "db-transcendence.gear.coverage.weapon_hit_uptime",
     召唤物攻击频率覆盖率: "db-transcendence.gear.coverage.summon_attack_uptime",
     "Skill1 限定": "db-transcendence.gear.coverage.skill1_only",

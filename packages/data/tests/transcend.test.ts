@@ -1705,7 +1705,7 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
         expect(UNIQUE_AFFIX_MAP[2008].excluded).toEqual(["目标减益", "覆盖率"])
         expect(UNIQUE_AFFIX_MAP[2008].coverage).toBeUndefined()
         expect(UNIQUE_AFFIX_MAP[2012].effect).toEqual({ target: "self", trigger: "weapon-hit", chance: 0.25, duration: 12, maxLayers: 10 })
-        expect(UNIQUE_AFFIX_MAP[2012].excluded).toEqual(["随机属性仅暗", "武器命中覆盖率"])
+        expect(UNIQUE_AFFIX_MAP[2012].excluded).toEqual(["武器命中覆盖率"])
         expect(UNIQUE_AFFIX_MAP[2013].excluded).toBeUndefined()
         expect(UNIQUE_AFFIX_MAP[420101].excluded).toEqual(["连击等级 S"])
         expect(UNIQUE_AFFIX_MAP[2040601].excluded).toContain("主弹片持续时间")

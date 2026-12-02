@@ -11,7 +11,7 @@ const CONDITION_LABEL_KEYS: Record<string, string> = {
     "生命值高于 80%（32% 概率翻倍）": "effect-settings.condition_hp80",
     "目标已挂火属性弱点（8 秒）": "effect-settings.condition_fire_weakness",
     "已触发紊乱（10 秒内）": "effect-settings.condition_disorder",
-    "追伤已满 10 层（12 秒内）": "effect-settings.condition_bonus_damage_full",
+    "六属性追伤已满 10 层（12 秒内）": "effect-settings.condition_bonus_damage_full",
     "治疗覆盖中（8 秒）": "effect-settings.condition_healing",
     "重奏 > 36 层": "effect-settings.condition_symphony",
     "送葬状态（啼鸣交织触发）": "effect-settings.condition_funeral",
