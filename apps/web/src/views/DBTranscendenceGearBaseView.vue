@@ -4,7 +4,7 @@ import { computed, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import { useGameText } from "@/composables/useGameText"
 import { useSearchParam } from "@/composables/useSearchParam"
-import { affixLevels, baseNames, namePrefixes, rarities, slots } from "@/data/d/dnaseasonequip.data"
+import { affixLevels, baseNames, type DnaSeasonBaseName, namePrefixes, rarities, slots } from "@/data/d/dnaseasonequip.data"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import { getRaritySwatchClass } from "@/utils/rarity-utils"
 import { ASSIST_SLOT_IDS, getCraftLabelKey, getEquipPositions, getPlanLabelKey, getPoolLabelKey, getSlotName } from "@/utils/transcendence-gear"
@@ -31,7 +31,11 @@ function hasRawIdParam(): boolean {
     return value !== undefined && value !== null && value !== ""
 }
 
-/** 深链 `?id=` 强制切到基础名 tab；脏值 / 0 / 不存在的 id 清掉 query，但保留基础名列表作为落点 */
+/**
+ * 深链 `?id=` 强制切到基础名 tab；脏值 / 0 / 不存在的 id 清掉 query，但保留基础名列表作为落点。
+ * 基底 / 部位两个分区共用选中态且都能消费 id：选中写回 query 会再次触发本 watch，
+ * 此时用户已经落在展示详情的分区里，不能再强切（否则在部位 tab 选中会被弹回基底 tab）。
+ */
 watch(
     selectedBaseId,
     id => {
@@ -39,7 +43,9 @@ watch(
             return
         }
 
-        activeSection.value = "base"
+        if (activeSection.value !== "base" && activeSection.value !== "slot") {
+            activeSection.value = "base"
+        }
 
         if (!(id > 0) || !baseNames.some(item => item.id === id)) {
             selectedBaseId.value = 0
@@ -48,11 +54,11 @@ watch(
     { immediate: true }
 )
 
-/** 切换参考表 tab 时丢弃基础名选中，避免 URL 残留与当前内容不一致的 id */
+/** 切换参考表 tab 时丢弃基础名选中（部位 / 基底两个分区共用选中态），避免 URL 残留与当前内容不一致的 id */
 function selectSection(key: string): void {
     activeSection.value = key
 
-    if (key !== "base" && selectedBaseId.value) {
+    if (key !== "base" && key !== "slot" && selectedBaseId.value) {
         selectedBaseId.value = 0
     }
 }
@@ -106,7 +112,19 @@ const rarityRows = computed(() =>
     }))
 )
 
-const slotRows = computed(() =>
+/** 部位分组行：槽型信息 + 该部位下的全部基底（点标题选默认基底，点子 tab 选具体基底） */
+interface SlotRow {
+    id: number
+    name: string
+    positions: string
+    baseAffixId: number
+    maxInlayCount: number
+    assist: boolean
+    poolNames: string[]
+    bases: DnaSeasonBaseName[]
+}
+
+const slotRows = computed<SlotRow[]>(() =>
     slots.map(slot => ({
         id: slot.id,
         name: gt(slot.name) || "—",
@@ -119,8 +137,22 @@ const slotRows = computed(() =>
 
             return key ? t(key) : "—"
         }),
+        bases: baseNames.filter(item => item.slot === slot.id),
     }))
 )
+
+function selectBase(base: DnaSeasonBaseName | null): void {
+    selectedBaseId.value = base?.id ?? 0
+}
+
+/**
+ * 取部位分组的默认基底：该部位已有选中时保持选中，否则回落到第一个基底。
+ * @param row 部位分组行
+ * @returns 默认基底；部位下无基底时为 null
+ */
+function getDefaultBaseInSlot(row: SlotRow): DnaSeasonBaseName | null {
+    return row.bases.find(item => item.id === selectedBaseId.value) ?? row.bases[0] ?? null
+}
 
 const levelRows = computed(() =>
     affixLevels
@@ -147,6 +179,7 @@ const levelRows = computed(() =>
                     type="button"
                     class="btn btn-xs whitespace-nowrap"
                     :class="activeSection === section.key ? 'btn-primary' : ''"
+                    :data-section="section.key"
                     @click="selectSection(section.key)"
                 >
                     {{ t(section.labelKey) }}
@@ -172,6 +205,106 @@ const levelRows = computed(() =>
             </template>
             <div v-else class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">{{ t("common.no_data") }}</div>
         </div>
+
+        <!-- 部位：abyss 式双选 —— 卡片标题选默认基底，卡内基底子 tab 选具体基底，右侧显示对应基底详情 -->
+        <SplitView
+            v-else-if="activeSection === 'slot'"
+            :desktop-ratio="1 / 2"
+            :detail-open="Boolean(selectedBaseName)"
+            @collapse="selectedBaseId = 0"
+        >
+            <template #master>
+                <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" :class="{ 'sm:border-r border-base-content/10': selectedBaseName }">
+                    <ScrollArea class="flex-1">
+                        <div class="space-y-2 p-3 sm:p-4">
+                            <article
+                                v-for="row in slotRows"
+                                :key="row.id"
+                                class="group relative cursor-pointer overflow-hidden rounded-xs border backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99]"
+                                :class="[
+                                    row.bases.some(item => item.id === selectedBaseId)
+                                        ? 'dbtg-slot-active border-primary/70 bg-primary/10'
+                                        : 'border-base-content/15 bg-base-100/60 hover:border-primary/50',
+                                ]"
+                                :data-slot-card="row.id"
+                                @click="selectBase(getDefaultBaseInSlot(row))"
+                            >
+                                <!-- 左侧主色强调条：该部位有选中基底时显现 -->
+                                <span
+                                    class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
+                                    :class="row.bases.some(item => item.id === selectedBaseId) ? 'opacity-100' : 'opacity-0'"
+                                    aria-hidden="true"
+                                />
+                                <div class="p-3">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="min-w-0">
+                                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                <h3
+                                                    class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
+                                                    :class="{ 'text-primary': row.bases.some(item => item.id === selectedBaseId) }"
+                                                >
+                                                    {{ row.name }}
+                                                </h3>
+                                                <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] leading-4 whitespace-nowrap text-base-content/45">
+                                                    {{ t("db-transcendence.gear.slot_positions") }} {{ row.positions }}
+                                                </span>
+                                                <span v-if="row.assist" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[0.625rem] leading-4 whitespace-nowrap text-warning">
+                                                    {{ t("db-transcendence.gear.assist_only") }}
+                                                </span>
+                                            </div>
+                                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
+                                                <span>{{ t("db-transcendence.gear.slot_inlay_limit") }} · <b class="font-orbitron font-semibold text-base-content/70">{{ row.maxInlayCount }}</b></span>
+                                                <span>{{ t("db-transcendence.gear.slot_temper_pools") }} · {{ row.poolNames.length ? row.poolNames.join(" / ") : "—" }}</span>
+                                                <template v-if="row.baseAffixId">
+                                                    <span class="inline-flex items-center gap-1">
+                                                        {{ t("db-transcendence.gear.slot_base_affix") }}
+                                                        <CopyID :id="row.baseAffixId" compact />
+                                                    </span>
+                                                    <SRouterLink :to="`/db/transcendence/gear/affix?id=${row.baseAffixId}`" stop class="text-[0.6875rem] text-primary/80 transition-colors duration-150 hover:text-primary">
+                                                        {{ t("db-transcendence.gear.open_affix") }}
+                                                    </SRouterLink>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <div class="shrink-0"><CopyID :id="row.id" /></div>
+                                    </div>
+                                </div>
+
+                                <!-- 基底子 tab：默认项为该部位第一个基底 -->
+                                <div class="border-t border-base-content/10 px-3 py-2">
+                                    <div class="flex flex-wrap gap-1">
+                                        <button
+                                            v-for="base in row.bases"
+                                            :key="base.id"
+                                            type="button"
+                                            class="btn btn-xs whitespace-nowrap"
+                                            :class="selectedBaseId === base.id ? 'btn-primary' : ''"
+                                            :data-slot-base="base.id"
+                                            @click.stop="selectBase(base)"
+                                        >
+                                            {{ gt(base.name) }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    </ScrollArea>
+                    <div class="flex flex-none items-center justify-between gap-2 border-t border-base-content/15 px-4 py-2.5">
+                        <p class="text-[0.6875rem] tracking-wide text-base-content/50">
+                            {{ t("common.total_count") }}
+                            <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ slotRows.length }}</b>
+                            {{ t("db-transcendence.gear.base_section_slots") }}
+                        </p>
+                        <p v-if="!selectedBaseName" class="text-[0.6875rem] text-base-content/40">{{ t("db-transcendence.gear.select_hint") }}</p>
+                    </div>
+                </div>
+            </template>
+            <template #detail>
+                <ScrollArea v-if="selectedBaseName" class="min-h-0 min-w-0 flex-1">
+                    <DBTranscendenceGearBaseDetailItem :key="selectedBaseName.id" :base-name="selectedBaseName" />
+                </ScrollArea>
+            </template>
+        </SplitView>
 
         <SplitView
             v-else-if="activeSection === 'base'"
@@ -257,36 +390,6 @@ const levelRows = computed(() =>
                                     <span class="text-[0.625rem] text-base-content/40">{{ t("db-transcendence.gear.craft_types") }}</span>
                                     <span class="text-base-content/65">{{ row.craftLabels.join(" / ") }}</span>
                                 </span>
-                            </div>
-                        </div>
-                    </div>
-                    <p v-else class="py-8 text-center text-xs text-base-content/45">{{ t("common.no_data") }}</p>
-                </template>
-
-                <!-- 槽型 -->
-                <template v-else-if="activeSection === 'slot'">
-                    <div v-if="slotRows.length" class="space-y-2">
-                        <div v-for="row in slotRows" :key="row.id" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <span class="text-sm font-semibold text-base-content/85">{{ row.name }}</span>
-                                <span class="rounded-xs border border-base-content/15 px-1.5 py-0.5 text-[0.625rem] text-base-content/45">
-                                    {{ t("db-transcendence.gear.slot_positions") }} {{ row.positions }}
-                                </span>
-                                <span v-if="row.assist" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[0.625rem] text-warning">
-                                    {{ t("db-transcendence.gear.assist_only") }}
-                                </span>
-                                <span class="ml-auto"><CopyID :id="row.id" /></span>
-                            </div>
-                            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-base-content/55">
-                                <span>{{ t("db-transcendence.gear.slot_base_affix") }}</span>
-                                <template v-if="row.baseAffixId">
-                                    <CopyID :id="row.baseAffixId" />
-                                    <SRouterLink :to="`/db/transcendence/gear/affix?id=${row.baseAffixId}`" class="btn btn-xs whitespace-nowrap">
-                                        {{ t("db-transcendence.gear.open_affix") }}
-                                    </SRouterLink>
-                                </template>
-                                <span class="ml-2">{{ t("db-transcendence.gear.slot_inlay_limit") }} · {{ row.maxInlayCount }}</span>
-                                <span>{{ t("db-transcendence.gear.slot_temper_pools") }} · {{ row.poolNames.length ? row.poolNames.join(" / ") : "—" }}</span>
                             </div>
                         </div>
                     </div>

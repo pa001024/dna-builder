@@ -6286,7 +6286,7 @@
         "craft_sell_price": "売却",
         "craft_sell_readonly_note": "閲覧のみ：シミュレーターは資源アカウントを持たないため、回収や通貨付与は行いません",
         "craft_sim_note": "コストは表示のみで資源は消費しません。条件はゲーム内テキストのまま表示します",
-        "craft_simulator_only": "シミュレーター機能（ゲーム内にはありません）",
+        "craft_simulator_only": "シミュ",
         "craft_socket_replace_note": "既存の宝石を置き換えると取り外して再びインレイします（ゲーム内の取り外しは全孔を空にします）",
         "craft_tab_enchant": "エンチャント",
         "craft_tab_final_forge": "精鍛",

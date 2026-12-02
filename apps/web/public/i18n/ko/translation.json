@@ -6287,7 +6287,7 @@
         "craft_sell_price": "판매",
         "craft_sell_readonly_note": "읽기 전용 미리보기: 시뮬레이터에는 자원 계정이 없으며 처분이나 화폐 지급을 수행하지 않습니다",
         "craft_sim_note": "비용은 표시만 하며 자원을 소모하지 않습니다. 조건은 게임 내 원문 그대로 표시합니다",
-        "craft_simulator_only": "시뮬레이터 기능(게임 내에는 없음)",
+        "craft_simulator_only": "시뮬",
         "craft_socket_replace_note": "기존 보석 교체 시 먼저 제거 후 다시 장착합니다(게임에서는 모든 홈이 비워집니다)",
         "craft_tab_enchant": "마법 부여",
         "craft_tab_final_forge": "재련",

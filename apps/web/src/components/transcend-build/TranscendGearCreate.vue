@@ -5,12 +5,14 @@ import { useGameText } from "@/composables/useGameText"
 import { gainSortCompare, gainValueClass, isNonPositiveGain, useGearGainReference } from "@/composables/useGearGainReference"
 import {
     type DnaSeasonAffix,
+    getCraftAvailability,
     getGearCraftState,
     getGearFinalMasterworkTargets,
     getGearItemSocketCount,
     getMasterworkMax,
     getSlotMaxInlayCount,
     normalizeGearItem,
+    TRANSCEND_CRAFT_FINAL_MASTERWORK,
     TRANSCEND_EQUIP_BASE_SCORE_MAX,
     TRANSCEND_EQUIP_BASE_SCORE_MIN,
     TRANSCEND_RARITY_IDS,
@@ -34,7 +36,7 @@ import {
     getUniqueEquipOptions,
     isUniqueRarity,
 } from "@/utils/transcend-gear/catalog"
-import { clampCraftRestore } from "@/utils/transcend-gear/craft"
+import { clampCraftRestore, getCraftGateTextKey } from "@/utils/transcend-gear/craft"
 import {
     type GearAffixLine,
     getAffixFinalValueText,
@@ -329,6 +331,29 @@ const finalTargetAffixIds = computed(() => {
     return ids
 })
 
+/** craft 2 在当前预览物品上的可用性：未满级（masterwork-required）由勾选时自动拉满精锻解决，不算硬门槛 */
+const finalCraftAvailability = computed(() =>
+    getCraftAvailability(previewItem.value, TRANSCEND_CRAFT_FINAL_MASTERWORK, undefined, { preserveUnknown: isEdit.value })
+)
+
+/**
+ * 最终精锻是否被硬门槛挡住（品质不允许 / 跨赛季 / 数据缺失）：此时勾选框禁用并展示原因；
+ * 仅「精锻未满级」不挡——勾选时自动把精锻等级拉到满级再设置目标。
+ */
+const finalCraftHardBlocked = computed(
+    () =>
+        !finalCraftAvailability.value.available &&
+        finalCraftAvailability.value.reason !== "masterwork-required" &&
+        finalCraftAvailability.value.reason !== "no-final-target"
+)
+
+/** 硬门槛原因文案（无硬门槛时为空串） */
+const finalCraftGateText = computed(() => {
+    if (!finalCraftHardBlocked.value) return ""
+    const key = getCraftGateTextKey(finalCraftAvailability.value.reason)
+    return key ? t(key) : ""
+})
+
 /**
  * 把 apply 结果中的装备级 craft 状态同步回表单（不改词条列表）。
  * @param item apply 返回的物品
@@ -587,15 +612,18 @@ function canSetFinalMasterwork(affixId: number): boolean {
 
 /**
  * 设置 / 清除最终精锻目标（单件只能一个）；太古可同时保留，二者不互斥。
+ * 精锻未满级时先把等级拉到满级（同一撤销点），再写入目标；硬门槛（品质 / 跨赛季）由勾选框禁用态拦截。
  * @param affixId 词缀 id
  * @param checked 是否选中
  */
 function setFinalMasterwork(affixId: number, checked: boolean): void {
     if (checked) {
-        if (masterworkLevel.value < masterworkMax.value) return
+        if (finalCraftHardBlocked.value) return
         if (!finalTargetAffixIds.value.has(affixId)) return
-        if (finalAffixId.value === affixId) return
+        const needsMaxLevel = masterworkLevel.value < masterworkMax.value
+        if (!needsMaxLevel && finalAffixId.value === affixId) return
         pushCraftHistory()
+        if (needsMaxLevel) masterworkLevel.value = masterworkMax.value
         finalAffixId.value = affixId
         markFinalMasterworkFlag(affixId)
     } else {
@@ -1016,13 +1044,13 @@ const showGainReference = computed(() => Boolean(props.affixIncomeSource) && ran
                                 <label
                                     v-if="canSetFinalMasterwork(roll.affixId)"
                                     class="inline-flex items-center gap-1 text-[0.6875rem] text-base-content/65"
-                                    :title="masterworkLevel < masterworkMax ? t('transcend-build.craft_gate_masterwork_required') : undefined"
+                                    :title="finalCraftHardBlocked ? finalCraftGateText : undefined"
                                 >
                                     <input
                                         type="checkbox"
                                         class="checkbox checkbox-primary checkbox-xs"
                                         :checked="finalAffixId === roll.affixId"
-                                        :disabled="masterworkLevel < masterworkMax"
+                                        :disabled="finalCraftHardBlocked"
                                         :data-final-masterwork-affix-id="roll.affixId"
                                         @change="setFinalMasterwork(roll.affixId, ($event.target as HTMLInputElement).checked)"
                                     />

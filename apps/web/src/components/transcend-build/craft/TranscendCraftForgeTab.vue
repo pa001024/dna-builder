@@ -101,16 +101,27 @@ const finalLine = computed(() => {
     return index === undefined ? undefined : lines.value.find(line => line.affixIndex === index)
 })
 
-/** 最终精锻手动选择项：有 MaxAffixUpdateFunc 的现存词缀；同 affixId 只出现一个选项 */
-const finalTargetOptions = computed(() => {
-    const seen = new Set<number>()
-    return getGearFinalMasterworkTargets(props.item, undefined, { preserveUnknown: props.preserveUnknown }).flatMap(index => {
-        const roll = props.item.affixes[index]
-        if (!roll || seen.has(roll.affixId)) return []
-        seen.add(roll.affixId)
-        return [{ value: roll.affixId, label: affixName(roll.affixId) }]
-    })
+/** 最终目标选项键：按下标编码（同 affixId 的随机 / 淬炼双行各自可选），0 为清除占位 */
+function finalTargetKey(index: number): string {
+    return `i${index}`
+}
+
+/** 当前最终精锻目标在 SearchSelect 中的值（无目标时为清除占位 0） */
+const finalTargetValue = computed(() => {
+    const index = state.value.finalMasterworkAffixIndex
+    return index === undefined ? 0 : finalTargetKey(index)
 })
+
+/** 最终精锻手动选择项：有 MaxAffixUpdateFunc 的现存词缀逐行一个选项，同 affixId 双行（随机 + 淬炼）都能选，标签带当前结算数值区分两条同名行 */
+const finalTargetOptions = computed(() =>
+    getGearFinalMasterworkTargets(props.item, undefined, { preserveUnknown: props.preserveUnknown }).flatMap(index => {
+        const roll = props.item.affixes[index]
+        if (!roll) return []
+        const line = lines.value.find(entry => entry.affixIndex === index)
+        const label = line?.valueText ? `${affixName(roll.affixId)} ${line.valueText}` : affixName(roll.affixId)
+        return [{ value: finalTargetKey(index), label }]
+    })
+)
 
 /** 滑杆拖动中的等级显示 */
 function onLevelInput(event: Event): void {
@@ -130,15 +141,14 @@ function maxLevel(): void {
     commitLevel()
 }
 
-/** 手动选择最终精锻目标；0 = 清除 */
+/** 手动选择最终精锻目标（按下标定位，同 id 双行可选中任意一条）；0 = 清除 */
 function selectFinalTarget(value: string | number): void {
-    const affixId = Math.round(Number(value))
-    if (!affixId) {
+    if (typeof value === "number" || !value.startsWith("i")) {
         resetFinalMasterwork()
         return
     }
-    const index = props.item.affixes.findIndex(roll => roll.affixId === affixId)
-    if (index < 0) return
+    const index = Math.round(Number(value.slice(1)))
+    if (!Number.isFinite(index) || index < 0 || index >= props.item.affixes.length) return
     const next = applyFinalMasterwork(props.item, index, undefined, { preserveUnknown: props.preserveUnknown })
     if (next === props.item) return
     lastRolledAffixIndex.value = undefined
@@ -250,7 +260,7 @@ const rolledLine = computed(() => {
                 </button>
                 <span class="inline-flex items-center gap-1 rounded-xs border border-base-content/15 px-1 py-0.5" data-forge-manual-entry>
                     <SearchSelect
-                        :model-value="finalAffixId ?? 0"
+                        :model-value="finalTargetValue"
                         :options="finalTargetOptions"
                         :label="t('transcend-build.craft_final_masterwork')"
                         :clear-value="0"

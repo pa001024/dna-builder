@@ -56,12 +56,35 @@ describe("做装表单 / 精锻 tab：同 id 随机 + 淬炼双行", () => {
         expect(create).toContain("updateRandomAffix(roll, {")
     })
 
-    it("Forge tab 最终目标选项按 affixId 去重，目标行 / 随机结果行按下标定位", () => {
+    it("Forge tab 最终目标选项按下标逐行编码（同 id 双行各自可选），标签带数值区分，目标行 / 随机结果行按下标定位", () => {
         const forge = buildComponentSource("craft/TranscendCraftForgeTab.vue")
-        expect(forge).toContain("seen.has(roll.affixId)")
-        expect(forge).toContain("seen.add(roll.affixId)")
+        // 同 affixId 不再去重：选项键按下标，标签拼当前结算数值
+        expect(forge).not.toContain("seen.has(roll.affixId)")
+        expect(forge).toContain("finalTargetKey(index)")
+        expect(forge).toContain("affixName(roll.affixId)} ")
+        expect(forge).toContain("line.valueText}`")
         expect(forge).toContain("line.affixIndex === index")
         expect(forge).toContain("lastRolledAffixIndex.value = index")
         expect(forge).toContain(':data-final-target="finalAffixId"')
+    })
+})
+
+describe("做装表单：随机词缀旁最终精锻勾选始终可点", () => {
+    const create = buildComponentSource("TranscendGearCreate.vue")
+
+    it("勾选框不再按精锻未满级禁用，硬门槛（品质 / 跨赛季）才禁用并展示原因", () => {
+        expect(create).not.toContain(':disabled="masterworkLevel < masterworkMax"')
+        expect(create).toContain(':disabled="finalCraftHardBlocked"')
+        expect(create).toContain(':title="finalCraftHardBlocked ? finalCraftGateText : undefined"')
+        // 未满级 / 无目标不视为硬门槛：这两项由勾选时的自动拉满与目标写入解决
+        expect(create).toContain('finalCraftAvailability.value.reason !== "masterwork-required"')
+        expect(create).toContain('finalCraftAvailability.value.reason !== "no-final-target"')
+    })
+
+    it("勾选时精锻未满级自动拉到满级再写入目标（同一撤销点）", () => {
+        expect(create).toContain("const needsMaxLevel = masterworkLevel.value < masterworkMax.value")
+        expect(create).toContain("if (needsMaxLevel) masterworkLevel.value = masterworkMax.value")
+        // 拉满等级与写入目标在同一个 pushCraftHistory 之后，撤销一次即整体回退
+        expect(create.indexOf("pushCraftHistory()")).toBeLessThan(create.indexOf("if (needsMaxLevel) masterworkLevel.value"))
     })
 })

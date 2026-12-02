@@ -6332,7 +6332,7 @@
         "craft_sell_price": "Vendre",
         "craft_sell_readonly_note": "Aperçu en lecture seule : le simulateur ne possède pas de compte de ressources et n’effectue ni recyclage ni octroi de monnaie",
         "craft_sim_note": "Les coûts sont affichés sans consommer de ressources ; les conditions reprennent le texte du jeu",
-        "craft_simulator_only": "Fonction du simulateur (absente du jeu)",
+        "craft_simulator_only": "Simu",
         "craft_socket_replace_note": "Remplacer une gemme la retire puis resertit (en jeu, le retrait vide toutes les châsses)",
         "craft_tab_enchant": "Enchantement",
         "craft_tab_final_forge": "Perfectionnement",

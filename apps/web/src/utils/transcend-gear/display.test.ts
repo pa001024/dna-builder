@@ -241,7 +241,7 @@ describe("装备标记判定", () => {
         expect(normalLine.disabled).toBe(false)
     })
 
-    it("按 item.affixes 数组顺序输出，不按来源重排，不产生 NaN", () => {
+    it("非淬炼行按 item.affixes 数组顺序输出，淬炼行移到最后，不产生 NaN", () => {
         const lines = getItemAffixLines(
             item({
                 slotType: 1,
@@ -254,10 +254,10 @@ describe("装备标记判定", () => {
             })
         )
 
-        expect(lines.map(line => line.source)).toEqual(["tempering", "base", "enchant", "random"])
+        expect(lines.map(line => line.source)).toEqual(["base", "enchant", "random", "tempering"])
     })
 
-    it("词条行顺序：按数组顺序，专属行追加在数组行之后", () => {
+    it("词条行顺序：数组行在前、专属行追加在后，淬炼行排在专属行之后（恒为最末）", () => {
         const uniqueEquip = uniqueEquips.find(equip => equip.slot === 1)!
         const lines = getItemAffixLines({
             kind: "unique",
@@ -270,11 +270,11 @@ describe("装备标记判定", () => {
             uniqueAffix: roll(uniqueEquip.affixId, { source: "unique" }),
         })
 
-        expect(lines.map(line => line.source)).toEqual(["tempering", "base", "random", "unique"])
-        expect(lines[1].base).toBe(true)
+        expect(lines.map(line => line.source)).toEqual(["base", "random", "unique", "tempering"])
+        expect(lines[0].base).toBe(true)
     })
 
-    it("仅随机与淬炼时：保持数组顺序（随机与淬炼都不重排）", () => {
+    it("淬炼行排序后 affixIndex 仍指向原数组位置（craft 下标定位不受影响）", () => {
         const lines = getItemAffixLines(
             item({
                 slotType: 1,
@@ -282,7 +282,8 @@ describe("装备标记判定", () => {
             })
         )
 
-        expect(lines.map(line => line.source)).toEqual(["tempering", "random"])
+        expect(lines.map(line => line.source)).toEqual(["random", "tempering"])
+        expect(lines.map(line => line.affixIndex)).toEqual([1, 0])
     })
 
     it("最终精锻目标（random 来源）按数组位置输出，不被来源重排", () => {
@@ -812,7 +813,7 @@ describe("词缀行标记 / 区间 / 标题（官方 tips 口径）", () => {
             affixes: [roll(BASE_AFFIX_ID), roll(1001), roll(1002)],
             craft: { masterworkLevel: 0, temperingAffixIndex: 1, temperingCount: 1, enchantAffixIndex: 2, enchantCount: 1 },
         })
-        expect(lines.map(entry => entry.source)).toEqual(["base", "tempering", "enchant"])
+        expect(lines.map(entry => entry.source)).toEqual(["base", "enchant", "tempering"])
         // 回退来源同样生成区间
         expect(lines.find(entry => entry.source === "tempering")!.rangeText).not.toBe("")
     })
@@ -841,7 +842,7 @@ describe("词缀行标记 / 区间 / 标题（官方 tips 口径）", () => {
 })
 
 describe("同 id 随机 + 淬炼词条行", () => {
-    it("预览按数组顺序保留两行，标记分别落在随机行 / 淬炼行与专属行", () => {
+    it("预览保留两行，淬炼行排在专属行之后，标记分别落在随机行 / 淬炼行与专属行", () => {
         const twin = item({
             kind: "unique",
             slotType: 9,
@@ -859,11 +860,12 @@ describe("同 id 随机 + 淬炼词条行", () => {
         })
         const lines = getItemAffixLines(twin, 10)
         expect(lines).toHaveLength(5)
-        expect(lines.map(entry => entry.roll.affixId)).toEqual([108, 1501, 1502, 1502, 240101])
-        expect(lines.map(entry => entry.tempering)).toEqual([false, false, false, true, false])
+        expect(lines.map(entry => entry.roll.affixId)).toEqual([108, 1501, 1502, 240101, 1502])
+        expect(lines.map(entry => entry.tempering)).toEqual([false, false, false, false, true])
         expect(lines.map(entry => entry.base)).toEqual([true, false, false, false, false])
         expect(lines[2].source).toBe("random")
-        expect(lines[3].source).toBe("tempering")
-        expect(lines[4].unique).toBe(true)
+        expect(lines[4].source).toBe("tempering")
+        expect(lines[4].affixIndex).toBe(3)
+        expect(lines[3].unique).toBe(true)
     })
 })

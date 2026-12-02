@@ -23,11 +23,12 @@ const activeKey = computed(() => {
     return match?.key ?? "affix"
 })
 
-/** 切子页时只保留搜索词，丢弃上一页的选中 id 与旧 gearsub */
+/** 切子页时丢弃上一页的搜索词、选中 id 与旧 gearsub：各子页搜索语义不同，沿用 kw 会把不相关的过滤词带进新页面（搜索串味） */
 const targetOf = (path: string) => {
     const query = { ...route.query }
     delete query.id
     delete query.gearsub
+    delete query.kw
 
     return { path, query }
 }
@@ -43,6 +44,7 @@ const targetOf = (path: string) => {
                 class="btn btn-xs whitespace-nowrap"
                 :class="activeKey === item.key ? 'btn-primary' : ''"
                 :aria-current="activeKey === item.key ? 'page' : undefined"
+                :data-gear-subnav="item.key"
             >
                 {{ t(item.label) }}
             </SRouterLink>

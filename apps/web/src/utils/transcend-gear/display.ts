@@ -339,8 +339,9 @@ function getActiveFinalMasterworkIndex(item: TranscendGearItemConfig, state = ge
 const RANGE_SOURCES: ReadonlySet<TranscendGearAffixSource> = new Set(["random", "tempering", "enchant"])
 
 /**
- * 组织物品的词缀行：按 `item.affixes` 数组顺序输出（基础 / 随机 / 淬炼 / 附魔保持识别或编辑顺序），
- * 暗金专属行追加在数组行之后（专属词条不在 `affixes` 内）。
+ * 组织物品的词缀行：基础 / 随机 / 附魔保持 `item.affixes` 数组顺序（识别或编辑顺序），
+ * 暗金专属行追加在数组行之后（专属词条不在 `affixes` 内），淬炼行始终排最后（比专属行还后，与游戏内展示一致）。
+ * 排序只作用于输出行序，`affixIndex` 仍指向原数组位置，craft 下标定位不受影响。
  * 标记严格按上游 `BuildAffixRow`：基础下标、太古、最终精锻 / 淬炼 / 附魔索引、专属 id 各自独立判定；
  * Forge 四类同时成立时全部保留（`pointStyle = 1`），由渲染层叠图。
  * @param item 装备物品
@@ -349,6 +350,7 @@ const RANGE_SOURCES: ReadonlySet<TranscendGearAffixSource> = new Set(["random", 
  */
 export function getItemAffixLines(item: TranscendGearItemConfig, slotId = 0): GearAffixLine[] {
     const lines: GearAffixLine[] = []
+    const temperingLines: GearAffixLine[] = []
     const affixRolls = Array.isArray(item.affixes) ? item.affixes : []
     const craftState = getGearCraftState(item)
     const baseAffixId = getSlotBaseAffixId(item.slotType)
@@ -377,7 +379,7 @@ export function getItemAffixLines(item: TranscendGearItemConfig, slotId = 0): Ge
         // 当前值与展示区间同源：区间实际渲染且两端同桶时，当前值也走 0.05 细精度
         const fine = Boolean(rangeText) && affix !== undefined && needsFineAffixValue(affix, item.equipBaseScore, slotId)
         const value = affix ? getAffixValuePresentation(affix, roll, slotId, fine) : { valueText: "", gold: false }
-        lines.push({
+        const line: GearAffixLine = {
             roll,
             affix,
             source,
@@ -396,7 +398,10 @@ export function getItemAffixLines(item: TranscendGearItemConfig, slotId = 0): Ge
             pointStyle,
             valueHighlight: value.gold && !base && !ancient,
             disabled: crossSeason && unique,
-        })
+        }
+        // 淬炼行单独收集：最终排在专属行之后（游戏内淬炼恒为最末行）
+        if (tempering || source === "tempering") temperingLines.push(line)
+        else lines.push(line)
     }
     if (item.kind === "unique" && item.uniqueAffix) {
         const roll = item.uniqueAffix
@@ -424,7 +429,7 @@ export function getItemAffixLines(item: TranscendGearItemConfig, slotId = 0): Ge
             disabled: crossSeason,
         })
     }
-    return lines
+    return [...lines, ...temperingLines]
 }
 
 /**

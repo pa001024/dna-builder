@@ -145,11 +145,12 @@ const activeSubTab = computed<"tasks" | "buffs">(() => {
     return "tasks"
 })
 
-/** 切换子页：只保留公共筛选，任务选中 id 不跨页沿用 */
+/** 切换子页：只保留公共筛选，任务选中 id 不跨页沿用；kw 在本页不被消费，一并丢弃避免残留 */
 function subTabTarget(path: string) {
     const query = { ...route.query }
     delete query.id
     delete query.journeysub
+    delete query.kw
 
     return { path, query }
 }

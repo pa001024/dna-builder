@@ -6285,7 +6285,7 @@
         "craft_sell_price": "出售",
         "craft_sell_readonly_note": "唯讀預覽：模擬器不持有資源帳戶，不執行回收、不發放貨幣",
         "craft_sim_note": "成本只展示、不扣除資源；條件為遊戲內原文",
-        "craft_simulator_only": "模擬器功能（遊戲內無此操作）",
+        "craft_simulator_only": "模擬",
         "craft_socket_replace_note": "替換已鑲孔會先拆取再重新鑲嵌（遊戲內拆取會清空全部孔位）",
         "craft_tab_enchant": "附魔",
         "craft_tab_final_forge": "精鍛",

@@ -6314,7 +6314,7 @@
         "craft_sell_price": "Sell",
         "craft_sell_readonly_note": "Read-only preview: the simulator has no resource account and neither salvages the item nor grants currency",
         "craft_sim_note": "Costs are display-only and consume no resources; requirements are shown as in-game text",
-        "craft_simulator_only": "Simulator feature (not available in game)",
+        "craft_simulator_only": "Sim",
         "craft_socket_replace_note": "Replacing a socketed gem detaches then re-sockets gems (in-game detach clears every socket)",
         "craft_tab_enchant": "Enchanting",
         "craft_tab_final_forge": "Masterworking",

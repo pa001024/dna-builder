@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     applyEnchant,
+    applyFinalMasterwork,
     getGearCraftState,
     resetEnchant,
     setGearMasterworkLevel,
@@ -330,6 +331,22 @@ describe("最终精锻随机目标", () => {
         }
         const notMaxed = pickFinalMasterworkTargetIndex(goldItem(), undefined, seeded([0]))
         expect(notMaxed).toBeUndefined()
+    })
+
+    it("同 id 随机 + 淬炼双行：按下标可分别选任一行，标记不串行", () => {
+        const base = goldItem({
+            affixes: [roll(101), roll(1001, { source: "random" }), roll(1001, { source: "tempering", rollLevel: 40 })],
+            craft: { masterworkLevel: 10, temperingAffixIndex: 2, temperingCount: 1, enchantCount: 0 },
+        })
+        const pickTempering = applyFinalMasterwork(base, 2)
+        expect(getGearCraftState(pickTempering).finalMasterworkAffixIndex).toBe(2)
+        expect(pickTempering.affixes[2].finalMasterwork).toBe(true)
+        expect(pickTempering.affixes[1].finalMasterwork).toBe(false)
+
+        const pickRandom = applyFinalMasterwork(base, 1)
+        expect(getGearCraftState(pickRandom).finalMasterworkAffixIndex).toBe(1)
+        expect(pickRandom.affixes[1].finalMasterwork).toBe(true)
+        expect(pickRandom.affixes[2].finalMasterwork).toBe(false)
     })
 })
 
