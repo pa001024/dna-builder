@@ -421,7 +421,7 @@ const dragFieldHint = computed(() => t("char-build.drag_field_hint"))
                         </div>
                     </template>
                     <div
-                        class="flex cursor-grab select-none items-center justify-between gap-3 rounded-xs border-b border-base-content/6 px-2 py-1.5 transition-colors duration-150 hover:bg-base-content/5 active:cursor-grabbing"
+                        class="flex cursor-grab select-none items-center justify-between gap-3 rounded-xs px-2 py-1.5 transition-colors duration-150 hover:bg-base-content/5 active:cursor-grabbing"
                         @pointerdown="startWeaponAttrDrag(key, $event)"
                         @dblclick="handleWeaponAttrDblClick(key)"
                     >

@@ -1,644 +1,196 @@
 {
- "charLevel": 80,
- "baseName": "心动印记！",
- "hpPercent": 1,
- "resonanceGain": 3,
- "enemyId": 300,
- "enemyLevel": 80,
- "enemyResistance": -4,
- "isRouge": false,
- "targetFunction": "综合DPS+[射击]DPS",
- "mainTargetEnabled": true,
- "customVariables": [
-  [
-   "[猫猫头出击]初始攻击间隔",
-   "0.1"
-  ],
-  [
-   "[炮台]数量",
-   "3"
-  ],
-  [
-   "[今日惊喜]每发灵感回填",
-   "30"
-  ],
-  [
-   "[毁灭灵感]每秒消耗",
-   "20"
-  ],
-  [
-   "[今日惊喜]用时",
-   "[今日惊喜]每发灵感回填/[毁灭灵感]每秒消耗"
-  ],
-  [
-   "[猫猫头出击]攻击间隔",
-   "[猫猫头出击]初始攻击间隔"
-  ],
-  [
-   "[灰烬]DPS",
-   "p::[灰烬标记]触发伤害/2"
-  ],
-  [
-   "[速射模式]DPS",
-   "猫猫头出击::[速射模式]伤害/[猫猫头出击]攻击间隔*[炮台]数量"
-  ],
-  [
-   "[今日惊喜]DPS",
-   "(e::弹跳伤害+ e::爆炸伤害 + e::碰撞伤害)/[今日惊喜]用时"
-  ],
-  [
-   "[求索]DPS",
-   "求索::[求索]伤害/1"
-  ],
-  [
-   "[炮台]DPS",
-   "[速射模式]DPS"
-  ],
-  [
-   "技能DPS",
-   "[炮台]DPS+[今日惊喜]DPS+[灰烬]DPS"
-  ],
-  [
-   "综合DPS",
-   "技能DPS+[求索]DPS"
-  ],
-  [
-   "[射击]DPS",
-   "射击::子弹伤害*远程::多重!*远程::攻速!"
-  ]
- ],
- "charSkillLevel": [
-  10,
-  10,
-  10
- ],
- "traceOffRoots": [],
- "traceStacks": [],
- "extraMastery": "单手剑",
- "meleeWeapon": 10199,
- "meleeWeaponLevel": 80,
- "meleeWeaponRefine": 5,
- "rangedWeapon": 20512,
- "rangedWeaponLevel": 80,
- "rangedWeaponRefine": 5,
- "auraMod": 51736,
- "imbalance": false,
- "charMods": [
-  [
-   56132,
-   10
-  ],
-  [
-   51932,
-   10
-  ],
-  [
-   51323,
-   10
-  ],
-  [
-   51431,
-   10
-  ],
-  [
-   51737,
-   10
-  ],
-  [
-   51739,
-   10
-  ],
-  [
-   51739,
-   10
-  ],
-  [
-   51739,
-   10
-  ]
- ],
- "meleeMods": [
-  [
-   52008,
-   10
-  ],
-  [
-   42006,
-   10
-  ],
-  [
-   52004,
-   10
-  ],
-  [
-   52203,
-   10
-  ],
-  [
-   52005,
-   10
-  ],
-  [
-   52010,
-   10
-  ],
-  [
-   52007,
-   10
-  ],
-  [
-   52011,
-   10
-  ]
- ],
- "rangedMods": [
-  [
-   53005,
-   10
-  ],
-  [
-   53011,
-   10
-  ],
-  null,
-  null,
-  null,
-  null,
-  null,
-  null
- ],
- "skillWeaponMods": [
-  null,
-  null,
-  null,
-  null
- ],
- "modVariantIndex": 0,
- "modVariants": [],
- "buffs": [
-  [
-   "卡嘉Q(速射)",
-   12
-  ],
-  [
-   "卡嘉Q(毁灭灵感)",
-   12
-  ],
-  [
-   "扶疏助战",
-   1
-  ],
-  [
-   "扶疏E",
-   3
-  ],
-  [
-   "扶疏Q",
-   120
-  ],
-  [
-   "扶疏1溯",
-   1
-  ],
-  [
-   "扶疏被动",
-   12
-  ],
-  [
-   "扶疏被动(4溯)",
-   12
-  ],
-  [
-   "卡米拉助战",
-   1
-  ],
-  [
-   "卡米拉7溯",
-   2
-  ],
-  [
-   "泽世的慈雨(队友)",
-   5
-  ],
-  [
-   "羽翼·鼓舞·昂扬(水)",
-   10
-  ],
-  [
-   "羽翼·鼓舞·昂扬(火)",
-   10
-  ],
-  [
-   "激扬寒波",
-   10
-  ]
- ],
- "customBuff": [],
- "petId": 4231,
- "petLevel": 3,
- "petCoverage": 0.6,
- "petAutoCoverage": true,
- "traits": [
-  [
-   1030,
-   3
-  ],
-  [
-   1010,
-   3
-  ],
-  [
-   1023,
-   3
-  ],
-  [
-   1019,
-   3
-  ]
- ],
- "team1": 2401,
- "team1Weapon": 10502,
- "team1Build": "-",
- "team1BuildVariant": "A",
- "team2": 3202,
- "team2Weapon": 20512,
- "team2Build": "-",
- "team2BuildVariant": "A",
- "assist1": {
-  "charLevel": 80,
-  "charSkillLevel": [
-   10,
-   10,
-   10
-  ],
-  "traceOffRoots": [],
-  "baseName": "形与神俱",
-  "extraMastery": "",
-  "weaponLevel": 80,
-  "weaponRefine": 5,
-  "targetFunction": "0",
-  "customVariables": [],
-  "dotSettings": {
-   "skill": 0,
-   "melee": 0,
-   "ranged": 0,
-   "skillweapon": 0,
-   "forceOwnAdditionalDamage": false
-  },
-  "enabled": true,
-  "auraMod": 51726,
-  "charMods": [
-   [
-    51425,
-    10
-   ],
-   [
-    51922,
-    10
-   ],
-   [
-    51332,
-    10
-   ],
-   [
-    56124,
-    10
-   ],
-   [
-    51724,
-    10
-   ],
-   [
-    51724,
-    10
-   ],
-   [
-    51727,
-    10
-   ],
-   [
-    51722,
-    10
-   ]
-  ],
-  "meleeMods": [
-   [
-    52008,
-    10
-   ],
-   [
-    42006,
-    10
-   ],
-   [
-    52004,
-    10
-   ],
-   [
-    52203,
-    10
-   ],
-   [
-    52005,
-    10
-   ],
-   [
-    52010,
-    10
-   ],
-   [
-    52007,
-    10
-   ],
-   [
-    52011,
-    10
-   ]
-  ],
-  "rangedMods": [
-   null,
-   null,
-   null,
-   null,
-   null,
-   null,
-   null,
-   null
-  ],
-  "skillWeaponMods": [
-   null,
-   null,
-   null,
-   null
-  ],
-  "modVariantIndex": 0,
-  "modVariants": [],
-  "buffs": [
-   [
-    "泽世的慈雨(队友)",
-    5
-   ],
-   [
-    "羽翼·鼓舞·昂扬(水)",
-    10
-   ],
-   [
-    "羽翼·鼓舞·昂扬(火)",
-    10
-   ],
-   [
-    "激扬寒波",
-    10
-   ]
-  ],
-  "customBuff": [],
-  "useGlobal": false,
-  "effectConfig": {}
- },
- "assist2": {
-  "charLevel": 80,
-  "charSkillLevel": [
-   10,
-   10,
-   10
-  ],
-  "traceOffRoots": [],
-  "baseName": "猩红欢宴",
-  "extraMastery": "",
-  "weaponLevel": 80,
-  "weaponRefine": 5,
-  "targetFunction": "综合DPS ",
-  "customVariables": [
-   [
-    "远程武器多重射击属性值",
-    "ranged::多重"
-   ],
-   [
-    "[酒红伤]每秒移除上限",
-    "122"
-   ],
-   [
-    "多重射击",
-    "ranged::多重"
-   ],
-   [
-    "[dot]DPS",
-    "0.2*角色::攻击!*(1+角色::充盈威力!)*6*3/0.4*(角色::[攻击]{转属克:1})/角色::[攻击]{转震荡:1}"
-   ],
-   [
-    "综合DPS",
-    "啜饮毁伤::[酒红伤]伤害*[酒红伤]每秒移除上限+赤霞珠舞::[开酒刀]伤害*28.5+[dot]DPS"
-   ],
-   [
-    "魔灵主动综合提升",
-    "1+0.0629*0.6"
-   ]
-  ],
-  "dotSettings": {
-   "skill": 0,
-   "melee": 0,
-   "ranged": 0,
-   "skillweapon": 0,
-   "forceOwnAdditionalDamage": false
-  },
-  "enabled": true,
-  "auraMod": 51736,
-  "charMods": [
-   [
-    51431,
-    10
-   ],
-   [
-    51333,
-    10
-   ],
-   [
-    51737,
-    10
-   ],
-   [
-    51737,
-    10
-   ],
-   [
-    51931,
-    10
-   ],
-   [
-    56134,
-    10
-   ],
-   [
-    51317,
-    10
-   ],
-   [
-    51737,
-    10
-   ]
-  ],
-  "meleeMods": [
-   null,
-   null,
-   null,
-   null,
-   null,
-   null,
-   null,
-   null
-  ],
-  "rangedMods": [
-   [
-    53005,
-    10
-   ],
-   [
-    53011,
-    10
-   ],
-   [
-    53008,
-    10
-   ],
-   [
-    53112,
-    10
-   ],
-   [
-    43604,
-    10
-   ],
-   null,
-   [
-    43006,
-    10
-   ],
-   [
-    53801,
-    10
-   ]
-  ],
-  "skillWeaponMods": [
-   null,
-   null,
-   null,
-   null
-  ],
-  "modVariantIndex": 0,
-  "modVariants": [],
-  "buffs": [
-   [
-    "扶疏助战",
-    1
-   ],
-   [
-    "扶疏Q",
-    120
-   ],
-   [
-    "扶疏1溯",
-    1
-   ],
-   [
-    "扶疏被动",
-    12
-   ],
-   [
-    "泽世的慈雨(队友)",
-    5
-   ],
-   [
-    "卡米拉E",
-    12
-   ],
-   [
-    "卡米拉2溯",
-    1
-   ],
-   [
-    "卡米拉4溯",
-    1
-   ],
-   [
-    "卡米拉6溯",
-    1
-   ],
-   [
-    "全盛·振奋",
-    10
-   ],
-   [
-    "激扬寒波",
-    10
-   ],
-   [
-    "自定义BUFF",
-    1
-   ],
-   [
-    "羽翼·鼓舞·昂扬(水)",
-    10
-   ],
-   [
-    "卡米拉7溯",
-    2
-   ],
-   [
-    "卡米拉助战",
-    1
-   ],
-   [
-    "泽世的慈雨(队友)",
-    5
-   ],
-   [
-    "羽翼·鼓舞·昂扬(水)",
-    10
-   ],
-   [
-    "羽翼·鼓舞·昂扬(火)",
-    10
-   ],
-   [
-    "激扬寒波",
-    10
-   ]
-  ],
-  "customBuff": [],
-  "useGlobal": false,
-  "effectConfig": {}
- },
- "timelineDPS": false,
- "transcend": {
-  "enabled": false,
-  "talentLevels": [],
-  "mainGear": [],
-  "assist1Gear": [],
-  "assist2Gear": [],
-  "gearVariants": [
-   {
-    "id": "A",
-    "mainGear": [],
-    "assist1Gear": [],
-    "assist2Gear": []
-   }
-  ],
-  "activeGearVariant": "A"
- },
- "useGlobal": false,
- "effectConfig": {},
- "dotSettings": {
-  "skill": 0,
-  "melee": 0,
-  "ranged": 0,
-  "skillweapon": 0,
-  "forceOwnAdditionalDamage": false
- },
- "actions": {
-  "enable": false,
-  "i": [],
-  "b": [],
-  "hp": [],
-  "bgs": []
- }
+    "charLevel": 80,
+    "baseName": "心动印记！",
+    "hpPercent": 1,
+    "resonanceGain": 3,
+    "enemyId": 300,
+    "enemyLevel": 80,
+    "enemyResistance": -4,
+    "isRouge": false,
+    "targetFunction": "综合DPS+[射击]DPS",
+    "mainTargetEnabled": true,
+    "customVariables": [
+        ["[猫猫头出击]初始攻击间隔", "0.1"],
+        ["[炮台]数量", "3"],
+        ["[今日惊喜]每发灵感回填", "30"],
+        ["[毁灭灵感]每秒消耗", "20"],
+        ["[今日惊喜]用时", "[今日惊喜]每发灵感回填/[毁灭灵感]每秒消耗"],
+        ["[猫猫头出击]攻击间隔", "[猫猫头出击]初始攻击间隔"],
+        ["[灰烬]DPS", "p::[灰烬标记]触发伤害/2"],
+        ["[速射模式]DPS", "猫猫头出击::[速射模式]伤害/[猫猫头出击]攻击间隔*[炮台]数量"],
+        ["[今日惊喜]DPS", "(e::弹跳伤害+ e::爆炸伤害 + e::碰撞伤害)/[今日惊喜]用时"],
+        ["[求索]DPS", "求索::[求索]伤害/1"],
+        ["[炮台]DPS", "[速射模式]DPS"],
+        ["技能DPS", "[炮台]DPS+[今日惊喜]DPS+[灰烬]DPS"],
+        ["综合DPS", "技能DPS+[求索]DPS"],
+        ["[射击]DPS", "射击::子弹伤害*远程::多重!*远程::攻速!"]
+    ],
+    "charSkillLevel": [10, 10, 10],
+    "traceOffRoots": [],
+    "traceStacks": [],
+    "extraMastery": "单手剑",
+    "meleeWeapon": 10199,
+    "meleeWeaponLevel": 80,
+    "meleeWeaponRefine": 5,
+    "rangedWeapon": 20512,
+    "rangedWeaponLevel": 80,
+    "rangedWeaponRefine": 5,
+    "auraMod": 51736,
+    "imbalance": false,
+    "charMods": [[56132, 10], [51932, 10], [51323, 10], [51431, 10], [51737, 10], [51739, 10], [51739, 10], [51739, 10]],
+    "meleeMods": [[52008, 10], [42006, 10], [52004, 10], [52203, 10], [52005, 10], [52010, 10], [52007, 10], [52011, 10]],
+    "rangedMods": [[53005, 10], [53011, 10], null, null, null, null, null, null],
+    "skillWeaponMods": [null, null, null, null],
+    "modVariantIndex": 0,
+    "modVariants": [],
+    "buffs": [
+        ["卡嘉Q(速射)", 12],
+        ["卡嘉Q(毁灭灵感)", 12],
+        ["扶疏助战", 1],
+        ["扶疏E", 3],
+        ["扶疏Q", 120],
+        ["扶疏1溯", 1],
+        ["扶疏被动", 12],
+        ["扶疏被动(4溯)", 12],
+        ["卡米拉助战", 1],
+        ["卡米拉7溯", 2],
+        ["泽世的慈雨(队友)", 5],
+        ["羽翼·鼓舞·昂扬(水)", 10],
+        ["羽翼·鼓舞·昂扬(火)", 10],
+        ["激扬寒波", 10]
+    ],
+    "customBuff": [],
+    "petId": 4231,
+    "petLevel": 3,
+    "petCoverage": 0.6,
+    "petAutoCoverage": true,
+    "traits": [[1030, 3], [1010, 3], [1023, 3], [1019, 3]],
+    "team1": 2401,
+    "team1Weapon": 10502,
+    "team1Build": "-",
+    "team1BuildVariant": "A",
+    "team2": 3202,
+    "team2Weapon": 20512,
+    "team2Build": "-",
+    "team2BuildVariant": "A",
+    "assist1": {
+        "charLevel": 80,
+        "charSkillLevel": [10, 10, 10],
+        "traceOffRoots": [],
+        "baseName": "形与神俱",
+        "extraMastery": "",
+        "weaponLevel": 80,
+        "weaponRefine": 5,
+        "targetFunction": "0",
+        "customVariables": [],
+        "dotSettings": {
+            "skill": 0,
+            "melee": 0,
+            "ranged": 0,
+            "skillweapon": 0,
+            "forceOwnAdditionalDamage": false
+        },
+        "enabled": true,
+        "auraMod": 51726,
+        "charMods": [[51425, 10], [51922, 10], [51332, 10], [56124, 10], [51724, 10], [51724, 10], [51727, 10], [51722, 10]],
+        "meleeMods": [[52008, 10], [42006, 10], [52004, 10], [52203, 10], [52005, 10], [52010, 10], [52007, 10], [52011, 10]],
+        "rangedMods": [null, null, null, null, null, null, null, null],
+        "skillWeaponMods": [null, null, null, null],
+        "modVariantIndex": 0,
+        "modVariants": [],
+        "buffs": [["泽世的慈雨(队友)", 5], ["羽翼·鼓舞·昂扬(水)", 10], ["羽翼·鼓舞·昂扬(火)", 10], ["激扬寒波", 10]],
+        "customBuff": [],
+        "useGlobal": false,
+        "effectConfig": {}
+    },
+    "assist2": {
+        "charLevel": 80,
+        "charSkillLevel": [10, 10, 10],
+        "traceOffRoots": [],
+        "baseName": "猩红欢宴",
+        "extraMastery": "",
+        "weaponLevel": 80,
+        "weaponRefine": 5,
+        "targetFunction": "综合DPS ",
+        "customVariables": [
+            ["远程武器多重射击属性值", "ranged::多重"],
+            ["[酒红伤]每秒移除上限", "122"],
+            ["多重射击", "ranged::多重"],
+            ["[dot]DPS", "0.2*角色::攻击!*(1+角色::充盈威力!)*6*3/0.4*(角色::[攻击]{转属克:1})/角色::[攻击]{转震荡:1}"],
+            ["综合DPS", "啜饮毁伤::[酒红伤]伤害*[酒红伤]每秒移除上限+赤霞珠舞::[开酒刀]伤害*28.5+[dot]DPS"],
+            ["魔灵主动综合提升", "1+0.0629*0.6"]
+        ],
+        "dotSettings": {
+            "skill": 0,
+            "melee": 0,
+            "ranged": 0,
+            "skillweapon": 0,
+            "forceOwnAdditionalDamage": false
+        },
+        "enabled": true,
+        "auraMod": 51736,
+        "charMods": [[51431, 10], [51333, 10], [51737, 10], [51737, 10], [51931, 10], [56134, 10], [51317, 10], [51737, 10]],
+        "meleeMods": [null, null, null, null, null, null, null, null],
+        "rangedMods": [[53005, 10], [53011, 10], [53008, 10], [53112, 10], [43604, 10], null, [43006, 10], [53801, 10]],
+        "skillWeaponMods": [null, null, null, null],
+        "modVariantIndex": 0,
+        "modVariants": [],
+        "buffs": [
+            ["扶疏助战", 1],
+            ["扶疏Q", 120],
+            ["扶疏1溯", 1],
+            ["扶疏被动", 12],
+            ["泽世的慈雨(队友)", 5],
+            ["卡米拉E", 12],
+            ["卡米拉2溯", 1],
+            ["卡米拉4溯", 1],
+            ["卡米拉6溯", 1],
+            ["全盛·振奋", 10],
+            ["激扬寒波", 10],
+            ["自定义BUFF", 1],
+            ["羽翼·鼓舞·昂扬(水)", 10],
+            ["卡米拉7溯", 2],
+            ["卡米拉助战", 1],
+            ["泽世的慈雨(队友)", 5],
+            ["羽翼·鼓舞·昂扬(水)", 10],
+            ["羽翼·鼓舞·昂扬(火)", 10],
+            ["激扬寒波", 10]
+        ],
+        "customBuff": [],
+        "useGlobal": false,
+        "effectConfig": {}
+    },
+    "timelineDPS": false,
+    "transcend": {
+        "enabled": false,
+        "talentLevels": [],
+        "mainGear": [],
+        "assist1Gear": [],
+        "assist2Gear": [],
+        "gearVariants": [
+            {
+                "id": "A",
+                "mainGear": [],
+                "assist1Gear": [],
+                "assist2Gear": []
+            }
+        ],
+        "activeGearVariant": "A"
+    },
+    "useGlobal": false,
+    "effectConfig": {},
+    "dotSettings": {
+        "skill": 0,
+        "melee": 0,
+        "ranged": 0,
+        "skillweapon": 0,
+        "forceOwnAdditionalDamage": false
+    },
+    "actions": {
+        "enable": false,
+        "i": [],
+        "b": [],
+        "hp": [],
+        "bgs": []
+    }
 }
