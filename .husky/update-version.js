@@ -2,8 +2,30 @@
 import fs from "node:fs"
 import path from "node:path"
 
-// 从环境变量中读取VERSION
-const version = (process.env.VERSION || "").trim()
+// 解析命令行参数：-v/--version 指定版本号（优先于 VERSION 环境变量），
+// -m/--message 把当前版本的更新文案写入 apps/web/public/versions.json
+function parseArgs(argv) {
+    const args = {}
+    for (let i = 0; i < argv.length; i++) {
+        const arg = argv[i]
+        const inlineMatch = arg.match(/^(--version|--message|-v|-m)=(.*)$/s)
+        if (inlineMatch) {
+            args[inlineMatch[1] === "-v" || inlineMatch[1] === "--version" ? "version" : "message"] = inlineMatch[2]
+            continue
+        }
+        if (arg === "-v" || arg === "--version") {
+            args.version = argv[++i] ?? ""
+        } else if (arg === "-m" || arg === "--message") {
+            args.message = argv[++i] ?? ""
+        }
+    }
+    return args
+}
+
+const args = parseArgs(process.argv.slice(2))
+
+// 优先级：-v 参数 > VERSION 环境变量；值允许带 v 前缀，落库版本号统一去掉
+const version = (args.version || process.env.VERSION || "").trim().replace(/^v/i, "")
 
 // 读取package.json文件
 const packageJsonPath = path.join(import.meta.url.replace("file:///", ""), "..", "..", "package.json")
@@ -55,6 +77,25 @@ if (tauriConfVersionChanged) {
 }
 if (cargoTomlVersionChanged) {
     fs.writeFileSync(cargoTomlPath, updatedCargoTomlContent)
+}
+
+// -m/--message：写入更新日志条目，versions.json 按最新在前排序，version 字段带 v 前缀
+if (args.message?.trim()) {
+    const versionsPath = path.join(import.meta.url.replace("file:///", ""), "..", "..", "apps", "web", "public", "versions.json")
+    let versions = []
+    if (fs.existsSync(versionsPath)) {
+        versions = JSON.parse(fs.readFileSync(versionsPath, "utf8"))
+    }
+    if (!Array.isArray(versions)) versions = []
+    const versionLabel = `v${newVersion}`
+    const msg = args.message.trim()
+    const existing = versions.find(entry => entry && entry.version === versionLabel)
+    if (existing) {
+        existing.msg = msg
+    } else {
+        versions.unshift({ version: versionLabel, msg })
+    }
+    fs.writeFileSync(versionsPath, `${JSON.stringify(versions, null, 4)}\n`)
 }
 
 // console.log(`Version updated to ${newVersion}`)
