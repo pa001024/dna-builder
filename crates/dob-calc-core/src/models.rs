@@ -901,11 +901,23 @@ impl LeveledSkill {
 
     fn update_properties(&mut self) {
         let level = self.level as usize;
-        self.fields = self
-            .raw_fields
+        // 上游 `Object.fromEntries(字段.map(f => [名称, f]))` 按字段名去重：
+        // 同名后写覆盖（取后者数值），顺序按首次出现（`Object.keys` 保留首次键位）。
+        // 芙罗拉 `风花飞旋` 有两条 `[交响]伤害`（{%}×5 与无格式），TS 只留后者。
+        let mut dedup: Vec<(usize, &Record)> = Vec::new();
+        for (index, field) in self.raw_fields.iter().enumerate() {
+            let name = field.text("名称");
+            if let Some(existing) = dedup.iter_mut().find(|(_, prior)| prior.text("名称") == name) {
+                existing.1 = field;
+            } else {
+                dedup.push((index, field));
+            }
+        }
+        self.fields = dedup
             .iter()
-            .enumerate()
             .map(|(index, field)| {
+                let index = *index;
+                let field = *field;
                 let name = field.text("名称");
                 // 上游 `值` 是数组时按下标取，标量原样；数组越界取最后一项由数据保证
                 let values = field.nums("值");

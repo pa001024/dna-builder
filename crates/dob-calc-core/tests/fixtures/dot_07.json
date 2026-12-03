@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/dot.test.ts",
         "caseName": "菲娜Q非光暗n4",
-        "tsBaseline": "1.5.11",
+        "tsBaseline": "1.5.12",
         "kind": "snapshot+triple+dot"
     },
     "request": {

@@ -650,8 +650,32 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                         temporary,
                     )
             } else if field.attr_prop.is_none() {
-                current.get("攻击").copied().unwrap_or(0.0)
-                    + self.weapon_field_value("攻击", namespace, temporary)
+                // tag 含「武器」的角色技能字段归属同律武器面板（对应上游 `patkBase` 绑定）：
+                // 聚合字段的武器攻击必须计入基础值，否则与 `圆舞::` 路径分叉。
+                let base_key = match namespace {
+                    Some(ns) => self.bind_skill_weapon_key(ns, Some(name), namespace),
+                    None => {
+                        if field.tags.iter().any(|tag| tag == "武器") {
+                            if field.tags.iter().any(|tag| tag == "近战") {
+                                "近战".to_string()
+                            } else if field.tags.iter().any(|tag| tag == "远程") {
+                                "远程".to_string()
+                            } else if self.context.skill_weapon.is_some() {
+                                "同律".to_string()
+                            } else {
+                                String::new()
+                            }
+                        } else {
+                            String::new()
+                        }
+                    }
+                };
+                let patk = if base_key.is_empty() && namespace.is_none() {
+                    self.weapon_field_value("攻击", namespace, temporary)
+                } else {
+                    self.weapon_field_value("攻击", Some(base_key.as_str()), temporary)
+                };
+                current.get("攻击").copied().unwrap_or(0.0) + patk
             } else if field.attr_prop.as_deref() == Some("生命") {
                 current.get("生命").copied().unwrap_or(0.0)
             } else if field.attr_prop.as_deref() == Some("防御") {
@@ -906,6 +930,18 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 &base_name
             }
         };
+        // tag 含「武器」的角色技能字段按武器口径结算防御（对应上游 `getWeaponBoundKey` 绑定）
+        let bound_key;
+        let key = if !is_skill_field
+            && field_tag
+                .map(|tags| tags.iter().any(|tag| tag == "武器"))
+                .unwrap_or(false)
+        {
+            bound_key = self.bind_skill_weapon_key(key, field_name, namespace);
+            bound_key.as_str()
+        } else {
+            key
+        };
         let has_weapon = !is_skill_field
             && self.context.weapons_by_base().contains_key(key)
             && self
@@ -926,6 +962,35 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             self.def_cache.insert(cache_key, value);
         }
         value
+    }
+
+    /// 武器归属键解析：tag 含「武器」的角色技能字段按 tag 的武器类型归属面板
+    /// （含「近战」取近战面板、含「远程」取远程面板；纯「武器」回退同律槽位）。
+    /// 命名空间本身已是武器槽/武器技能名时不重定向。对应上游 `getWeaponBoundKey`。
+    fn bind_skill_weapon_key(&mut self, key: &str, field_name: Option<&str>, namespace: Option<&str>) -> String {
+        if self.context.weapons_by_base().contains_key(key) {
+            return key.to_string();
+        }
+        let Some(name) = field_name else {
+            return key.to_string();
+        };
+        let Some(field) = self.field_of(name, namespace) else {
+            return key.to_string();
+        };
+        let tags = &field.get().tags;
+        if !tags.iter().any(|tag| tag == "武器") {
+            return key.to_string();
+        }
+        if tags.iter().any(|tag| tag == "近战") {
+            return "近战".to_string();
+        }
+        if tags.iter().any(|tag| tag == "远程") {
+            return "远程".to_string();
+        }
+        if self.context.skill_weapon.is_some() {
+            return "同律".to_string();
+        }
+        key.to_string()
     }
 
     /// 是否伤害字段；对应上游 `isDamageSkillField`。
@@ -1021,7 +1086,8 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             .and_then(|item| item.get().damage_type.as_deref());
         // 字段上下文属性（召唤物继承 + 字段临时属性），细分乘区经选项传入
         let context_attrs = self.summon_attrs(&key, temporary, field_name, base, None);
-        // 细分乘区（普攻 / 蓄力 / 下落 / 滑行）
+        // 细分乘区（普攻 / 蓄力 / 下落 / 滑行）：字段 tag 查找用未绑定键，
+        // 武器实例归属在 `compute_attack_type_bonuses` 内部按 tag 绑定（与面板归属同口径）
         let (attack_type_bonus, attack_type_independent) =
             self.attack_type_bonuses(&key, field_name);
         // 上游 BaseAttr 口径：`基础` 显式指定攻击来源面板（角色/近战/远程）时强制按该面板结算；
@@ -1038,7 +1104,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         let effective_key: Option<String> = match attack_override {
             Some("角色") => None,
             Some(slot) => Some(slot.to_string()),
-            None => Some(key.clone()),
+            None => Some(self.bind_skill_weapon_key(&key, field_name, base)),
         };
         let weapon_opt = effective_key
             .as_deref()
@@ -1156,11 +1222,21 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         result
     }
 
+    /// `base` 是**未绑定**的命名空间键（字段 tag 查找用）；武器实例按 tag 归属键解析，
+    /// 非武器命名空间回退选中武器 / 近战（对应上游 `weaponsMap.get(key) || selectedWeapon || meleeWeapon`）。
     fn compute_attack_type_bonuses(&mut self, base: &str, field_name: Option<&str>) -> (f64, f64) {
         let Some(prefix) = self.attack_type_prefix(base, field_name) else {
             return (0.0, 0.0);
         };
-        let Some(weapon_ref) = self.context.weapons_by_base().get(base).copied() else {
+        let bound_key = self.bind_skill_weapon_key(base, field_name, Some(base));
+        let Some(weapon_ref) = self
+            .context
+            .weapons_by_base()
+            .get(bound_key.as_str())
+            .copied()
+            .or_else(|| self.context.resolve_weapon_ref(None))
+            .or(Some(WeaponRef::Melee))
+        else {
             return (0.0, 0.0);
         };
         // 继承型同律不持有独立面板：解析为被继承的普通武器后，加成口径与普通武器一致

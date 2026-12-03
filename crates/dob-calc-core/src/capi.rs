@@ -525,8 +525,10 @@ fn income_item_value(
             let name = text("name");
             let level = num("level");
             let coverage = num("coverage").unwrap_or(1.0);
+            // 静态表已删行的旧引用（在线构筑携带的过期名称）：追加等于无操作，收益按 0 处理，
+            // 不阻断整批收益计算（对齐装配期 `build_buffs` 的静默跳过口径）
             let Some(raw) = payload.buffs.get(name).cloned() else {
-                return Err(format!("未知 BUFF：{name}"));
+                return Ok(0.0);
             };
             let mut buff = crate::models::LeveledBuff::new(raw, level);
             buff.coverage = coverage;

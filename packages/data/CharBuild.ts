@@ -4408,9 +4408,36 @@ export class CharBuild {
             // 确保武器伤害与技能伤害两条路由都用同一套 tag 判断逻辑定位字段
             const weaponFieldBase = getWeaponFieldBase(fieldName)
             const key = weaponFieldBase || base || this.baseName
-            const weapon = weaponsMap.get(key) || this.selectedWeapon || this.meleeWeapon
+            // 武器实例按 tag 归属键定位（近战 tag → 近战武器），字段 tag 查找仍用未绑定键：
+            // 绑定后的槽位键（如「近战」）不是技能命名空间，会让 getFieldTags 丢失蓄力攻击等 tag
+            const weapon =
+                weaponsMap.get(getWeaponBoundKey(key, fieldName, key === weaponFieldBase ? undefined : base, skillContext)) ||
+                this.selectedWeapon ||
+                this.meleeWeapon
             // 面板来源按字段所属武器槽位显式传入；继承型同律在 getWeaponAttackTypeBonus 入口解析为被继承武器，按普通面板口径
             return this.getWeaponAttackTypeBonus(weapon.类型, key, fieldName, attribute, weapon, skillContext, this.panelSourceOf(weapon))
+        }
+        /**
+         * 武器归属键解析：tag 含「武器」的角色技能字段（如同律武器聚合的来源字段）
+         * 归属同律武器面板。命名空间本身已是武器槽/武器技能名时不重定向。
+         * @param key 命名空间键
+         * @param fieldName 字段名
+         * @param base 字段命名空间
+         * @param skillContext 技能上下文
+         * @returns 用于武器面板/实例查表的键
+         */
+        const getWeaponBoundKey = (key: string, fieldName?: string, base?: string, skillContext?: LeveledSkill) => {
+            if (weaponsMap.has(key)) return key
+            if (!fieldName) return key
+            const field = getSkillAttr(fieldName, base, skillContext)
+            const tags = field?.tag
+            if (!tags?.includes("武器")) return key
+            // 武器伤害按 tag 的武器类型归属面板：tag 含「近战」取近战面板、含「远程」取远程面板；
+            // 无类型细分时（纯「武器」）回退同律槽位
+            if (tags.includes("近战")) return "近战"
+            if (tags.includes("远程")) return "远程"
+            if (this.skillWeapon) return "同律"
+            return key
         }
         const getDamage = (base?: string, fieldName?: string, temporaryAttributes?: TemporaryAttributes, skillContext?: LeveledSkill) => {
             const weaponFieldBase = getWeaponFieldBase(fieldName)
@@ -4420,12 +4447,18 @@ export class CharBuild {
             const field = fieldName ? getSkillAttr(fieldName, base, skillContext) : undefined
             // 基础覆写："角色" 按角色面板（无武器归属的技能链路）结算；"近战"/"远程" 强制用对应槽位面板
             const attackBaseOverride = field?.基础 === "角色" || field?.基础 === "近战" || field?.基础 === "远程" ? field.基础 : undefined
-            const effectiveKey = attackBaseOverride === "角色" ? undefined : (attackBaseOverride ?? key)
+            const effectiveKey =
+                attackBaseOverride === "角色" ? undefined : (attackBaseOverride ?? getWeaponBoundKey(key, fieldName, base, skillContext))
             const weapon = effectiveKey ? weaponsMap.get(effectiveKey) : undefined
             const weaponAttr =
                 attackBaseOverride === "角色"
                     ? undefined
-                    : getTemporaryWeaponAttr(attackBaseOverride ?? key, fieldName, temporaryAttributes, skillContext)
+                    : getTemporaryWeaponAttr(
+                          attackBaseOverride ?? getWeaponBoundKey(key, fieldName, base, skillContext),
+                          fieldName,
+                          temporaryAttributes,
+                          skillContext
+                      )
             const skillAttrsContext = getSummonAttrs(key, temporaryAttributes, fieldName, skillContext)
             const fieldDamageType = field?.伤害类型
             const fieldTag = field?.tag
@@ -4486,7 +4519,9 @@ export class CharBuild {
             // 技能伤害字段视为技能伤害：防御按技能口径结算，吃技能无视防御；基础覆写为"角色"同样走技能口径
             const fieldForDef = fieldName ? getSkillAttr(fieldName, base, skillContext) : undefined
             const isSkillField = (fieldForDef?.tag?.includes("技能") ?? false) || fieldForDef?.基础 === "角色"
-            const isWeapon = !isSkillField && !!(weaponsMap.get(key) && getCalculatedWeaponAttr(base))
+            const boundKey =
+                fieldForDef?.tag?.includes("武器") && this.skillWeapon ? getWeaponBoundKey(key, fieldName, base, skillContext) : key
+            const isWeapon = !isSkillField && !!(weaponsMap.get(boundKey) && getCalculatedWeaponAttr(boundKey))
             // 条件BUFF按字段命中：防御乘区始终取字段级属性上下文，缓存键带上字段条件签名（命名空间 + 字段名）
             const cacheKey = `${isWeapon ? "weapon" : "skill"}::${key}::${fieldName ?? ""}`
             if (!temporaryAttributes && defCache.has(cacheKey)) return defCache.get(cacheKey)!
@@ -4718,7 +4753,8 @@ export class CharBuild {
                 } else if (field.属性 === "防御") {
                     baseValue = currentAttrs.防御
                 } else {
-                    const patk = getTemporaryWeaponAttr(ns, fieldName, temporaryAttributes, skillContext)?.攻击 || 0
+                    const patkBase = getWeaponBoundKey(ns ?? fieldName, fieldName, ns, skillContext)
+                    const patk = getTemporaryWeaponAttr(patkBase, fieldName, temporaryAttributes, skillContext)?.攻击 || 0
                     baseValue = currentAttrs.攻击 + patk
                 }
 

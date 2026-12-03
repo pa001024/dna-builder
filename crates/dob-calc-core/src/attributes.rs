@@ -203,26 +203,40 @@ impl<'a> BuildContext<'a> {
         {
             return hit.clone();
         }
-        let raw_attrs = self.base_attributes();
-        // 上限前合计（`原技能范围` 等）：attr 表达式需要读到未截断的真实合计
-        let uncapped_attrs = uncapped_skill_attrs(&raw_attrs);
-        let mut attrs = raw_attrs;
-        // 现有表达式语义不变：先按上限钳制，再跑条件 / attr 表达式
-        apply_skill_attr_caps(&mut attrs);
-        // 条件 MOD：命中则整体重算（`applyCondition` 内部已改写 MOD 属性并重建来源表）
-        if self.apply_conditions(&attrs) {
-            return self.base_attributes_cached(attr_applied);
-        }
-        // BUFF 动态 attr：首轮命中则整体重算且不再刷新 attr。
-        // `apply_buff_attr` 取武器面板会重入属性计算：内层可能已应用同一批 attr 并推进版本，
-        // 此时本帧的 `attrs` 是刷新前快照，必须按版本变化重算，不能返回旧值。
-        if !attr_applied {
-            let version_before_buff = self.memo.version;
-            let applied = self.apply_buff_attr(&attrs, &uncapped_attrs);
-            if applied || self.memo.version != version_before_buff {
-                return self.base_attributes_cached(true);
+        // attr 表达式可自反馈（如 buff.data 中 `近战暴伤` 读 `技能威力`，另有动态 attr 写 `技能威力`）：
+        // 单遍刷新读到的是欠收敛快照，TS 靠 UI 反复重算多代收敛。这里按「整份重算 + 再刷新」
+        // 迭代到不动点，保证任一面板/求值路径拿到的都是收敛值、与刷新代数无关——否则同一请求里
+        // 先算的裸面板（第一代）与后算的选中面板（第二代）混代，求值结果随 baseName 分叉。
+        const MAX_ATTR_PASSES: u32 = 16;
+        let mut pass = 0u32;
+        let attrs = loop {
+            pass += 1;
+            let raw_attrs = self.base_attributes();
+            // 上限前合计（`原技能范围` 等）：attr 表达式需要读到未截断的真实合计
+            let uncapped_attrs = uncapped_skill_attrs(&raw_attrs);
+            let mut attrs = raw_attrs;
+            // 现有表达式语义不变：先按上限钳制，再跑条件 / attr 表达式
+            apply_skill_attr_caps(&mut attrs);
+            // 条件 MOD：命中则整体重算（`applyCondition` 内部已改写 MOD 属性并重建来源表）
+            if self.apply_conditions(&attrs) {
+                continue;
             }
-        }
+            // BUFF 动态 attr：命中则整份重算并再刷新，直到一轮下来不再变化（不动点）。
+            // `apply_buff_attr` 取武器面板会重入属性计算：内层可能已应用同一批 attr 并推进版本，
+            // 此时本帧的 `attrs` 是刷新前快照，必须按版本变化重算，不能返回旧值。
+            if !attr_applied {
+                let version_before_buff = self.memo.version;
+                let applied = self.apply_buff_attr(&attrs, &uncapped_attrs);
+                if applied || self.memo.version != version_before_buff {
+                    if pass >= MAX_ATTR_PASSES {
+                        // 病态振荡兜底：取最后一轮（对齐上游「最后一遍生效」的结果）
+                        break attrs;
+                    }
+                    continue;
+                }
+            }
+            break attrs;
+        };
         if self.memo.version == version {
             self.memo.base_attrs[slot] = Some((version, attrs.clone()));
         }
@@ -1497,7 +1511,7 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 解析武器引用（`Selected` 按基底名定位）。
-    fn resolve_weapon_ref(&self, weapon: Option<WeaponRef>) -> Option<WeaponRef> {
+    pub(crate) fn resolve_weapon_ref(&self, weapon: Option<WeaponRef>) -> Option<WeaponRef> {
         crate::prof!("attributes::resolve_weapon_ref");
         match weapon {
             Some(WeaponRef::Melee) | Some(WeaponRef::Ranged) | Some(WeaponRef::Skill) => weapon,

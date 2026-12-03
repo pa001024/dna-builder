@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/dot.test.ts",
         "caseName": "充盈巧力金51317技能触发1",
-        "tsBaseline": "1.5.11",
+        "tsBaseline": "1.5.12",
         "kind": "snapshot+triple+dot"
     },
     "request": {

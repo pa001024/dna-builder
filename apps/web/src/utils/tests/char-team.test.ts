@@ -205,11 +205,12 @@ describe("原版三人快照", () => {
         expect(snapshot.builds.main).toBe(snapshot.main?.build)
         expect(snapshot.builds.assist1).toBe(snapshot.assist1?.build)
         expect(snapshot.builds.assist2).toBe(snapshot.assist2?.build)
-        // 固定数值锚点（实数，主控 80 级 + 两协战 80 级 / 10 技能）
+        // 固定数值锚点（实数，主控 80 级 + 两协战 80 级 / 10 技能）；
+        // 武器 tag 归属修复后重采：芙罗拉武器字段正确归属近战面板（TS / wasm 双引擎逐值一致）
         expect(snapshot.main?.damage).toBeCloseTo(15366.192, 2)
-        expect(snapshot.assist1?.damage).toBeCloseTo(1633.925, 2)
+        expect(snapshot.assist1?.damage).toBeCloseTo(2666.748, 2)
         expect(snapshot.assist2?.damage).toBeCloseTo(5021.212, 2)
-        expect(snapshot.total).toBeCloseTo(22021.329, 2)
+        expect(snapshot.total).toBeCloseTo(23054.151, 2)
         const expected =
             (snapshot.main?.build.calculate() ?? 0) +
             (snapshot.assist1?.build.calculate() ?? 0) +
@@ -286,15 +287,15 @@ describe("原版三人快照", () => {
     it("修改 assist1 的等级 / BUFF 后合计变化（settings 真正参与计算）", () => {
         const base = withAssist(createBaseSettings(), "assist1")
         const snapshot = snapshotOf(base)
-        expect(snapshot.total).toBeCloseTo(17000.117, 2)
+        expect(snapshot.total).toBeCloseTo(18032.939, 2)
 
         const lowLevel = snapshotOf(withAssist(base, "assist1", { charLevel: 1 }))
-        expect(lowLevel.assist1?.damage).toBeCloseTo(81.12, 2)
-        expect(lowLevel.total).toBeCloseTo(15447.312, 2)
+        expect(lowLevel.assist1?.damage).toBeCloseTo(368.656, 2)
+        expect(lowLevel.total).toBeCloseTo(15734.848, 2)
 
         const buffed = snapshotOf(withAssist(base, "assist1", { buffs: [["助战50攻", 2]] }))
-        expect(buffed.assist1?.damage).toBeCloseTo(2042.406, 2)
-        expect(buffed.total).toBeCloseTo(17408.598, 2)
+        expect(buffed.assist1?.damage).toBeCloseTo(3230.452, 2)
+        expect(buffed.total).toBeCloseTo(18596.643, 2)
     })
 
     it("结果行标签：主控表达式优先，单段回退技能名，多段无表达式 / 无参与段为 null", () => {
@@ -333,14 +334,14 @@ describe("原版三人快照", () => {
         // 囚鸟的刺羽（10107）特效限定「暗」，对暗属性协战芙罗拉生效
         const settings = withAssist(createBaseSettings(), "assist1", { weapon: 10107, useGlobal: true })
         const noInv = snapshotOf(settings)
-        expect(noInv.assist1?.damage).toBeCloseTo(2060.166, 2)
+        expect(noInv.assist1?.damage).toBeCloseTo(4059.297, 2)
 
         const lowInv = snapshotOf(settings, { inv: { wLv: { 10107: 1 } } })
-        expect(lowInv.assist1?.damage).toBeCloseTo(2075.54, 2)
+        expect(lowInv.assist1?.damage).toBeCloseTo(4089.588, 2)
 
         const highInv = snapshotOf(settings, { inv: { wLv: { 10107: 5 } } })
-        expect(highInv.assist1?.damage).toBeCloseTo(2137.6, 2)
-        expect(highInv.total).toBeCloseTo((highInv.main?.damage ?? 0) + 2137.6, 1)
+        expect(highInv.assist1?.damage).toBeCloseTo(4211.87, 2)
+        expect(highInv.total).toBeCloseTo((highInv.main?.damage ?? 0) + 4211.87, 1)
         expect(highInv.assist1?.damage).not.toBeCloseTo(noInv.assist1?.damage as number, 2)
     })
 
@@ -361,7 +362,7 @@ describe("原版三人快照", () => {
             mainBuild: createCharBuildFromSettings(MAIN_ID, normalized),
         })
         expect(snapshot.sideStates.assist1).toMatchObject({ charId: ASSIST1_ID, state: "ok" })
-        expect(snapshot.assist1?.damage).toBeCloseTo(1633.925, 2)
+        expect(snapshot.assist1?.damage).toBeCloseTo(2666.748, 2)
         expect(snapshot.settings.assist1.baseName).toBe("风花飞旋")
 
         // 未知数字 id + 显式 enabled: true → 构造抛错 → failed（构建告警不外泄到测试输出）

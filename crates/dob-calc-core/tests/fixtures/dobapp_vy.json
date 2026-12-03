@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "_check/fixtures/fixture_vy.json",
         "caseName": "dob-app第二语料·薇召唤体系",
-        "tsBaseline": "1.5.11",
+        "tsBaseline": "1.5.12",
         "kind": "dobapp-import"
     },
     "request": {

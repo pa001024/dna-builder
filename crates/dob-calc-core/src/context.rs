@@ -990,9 +990,11 @@ impl<'a> BuildContext<'a> {
         // 与 Python SDK 口径一致；上游 `resolveCharSkillLevel(this.skillLevel, syncSourceIndex)`）。
         // 注意：必须在聚合技能写回前读取原始 `skill` 下标（上游同顺序）。
         let sync_index = skill_sync_source_index(&raw);
-        if raw.value("技能").is_none()
-            && let Some(aggregated) = aggregate_skill_weapon_fields(&raw, &self.char)
-        {
+        // 上游 TS 无条件覆盖 `uweaponData.技能`（`set char` 每次重算）。
+        // 必须同样无条件重写：TS 引擎会**原地改共享武器记录**塞入烘焙过的聚合技能，
+        // 这份记录随后被序列进 wasm 会话 tables；若因记录里已有 `技能` 就跳过聚合，
+        // 整份会话就被钉死在第一个 UI 构筑的技能等级上（收益计算失真）。
+        if let Some(aggregated) = aggregate_skill_weapon_fields(&raw, &self.char) {
             raw.insert("技能", serde_json::json!([aggregated]));
         }
         self.skill_weapon = Some(LeveledSkillWeapon::build(
@@ -3090,6 +3092,57 @@ fn skill_sync_source_index(weapon: &Record) -> i64 {
     2
 }
 
+/// 最小 JS 正则子集匹配（`String.match` 语义）：支持 `|` 分支、`^`/`$` 锚与 `\x` 转义字面量；
+/// 覆盖数据实态（如 `疑星落|星河寥落`、`^\[萨麦尔\]`），其余元字符按字面量处理。
+fn filter_regex_matches(pattern: &str, text: &str) -> bool {
+    // 顶层 `|` 分支（分支内不支持未转义括号分组，数据用不到）
+    for branch in pattern.split('|') {
+        let mut literal = String::with_capacity(branch.len());
+        let mut anchored_start = false;
+        let mut anchored_end = false;
+        let mut chars = branch.chars().peekable();
+        let mut first = true;
+        while let Some(ch) = chars.next() {
+            if ch == '^' && first {
+                anchored_start = true;
+                continue;
+            }
+            first = false;
+            if ch == '$' && chars.peek().is_none() {
+                anchored_end = true;
+                continue;
+            }
+            if ch == '\\' {
+                if let Some(escaped) = chars.next() {
+                    literal.push(escaped);
+                }
+                continue;
+            }
+            literal.push(ch);
+        }
+        let haystacks: Vec<(usize, &str)> = text.char_indices().map(|(i, _)| (i, &text[i..])).collect();
+        let mut matched = false;
+        for (byte_start, tail) in haystacks.iter().chain(std::iter::once(&(text.len(), ""))) {
+            if anchored_start && *byte_start != 0 {
+                break;
+            }
+            let hit = if literal.is_empty() {
+                true
+            } else {
+                tail.starts_with(literal.as_str())
+            };
+            if hit && (!anchored_end || tail.len() == literal.len()) {
+                matched = true;
+                break;
+            }
+        }
+        if matched {
+            return true;
+        }
+    }
+    false
+}
+
 /// 把角色技能里属于同律武器的伤害字段汇成一条「同律武器伤害」技能；
 /// 对应上游 `CharBuild.set char` 中 `uweaponData.技能 = [uweaponSkillData]` 那段。
 ///
@@ -3098,7 +3151,7 @@ fn skill_sync_source_index(weapon: &Record) -> i64 {
 /// - 取字段条件：名称匹配 `同律武器.filter`（正则，默认 `伤害`）**且**以「伤害」结尾；
 /// - 技能名取同律武器名，图标取第一个来源技能的图标。
 ///
-/// 返回 `None` 表示没有可用的来源技能（此时上游会走 catch 分支、不建同律武器技能）。
+/// 返回 `None` 只留作签名兼容：当前实现恒为 `Some`（与上游无条件覆盖同口径）。
 fn aggregate_skill_weapon_fields(weapon: &Record, char: &LeveledChar) -> Option<serde_json::Value> {
     // 来源技能下标（默认 `[1]`，即第二个角色技能；`includes` 按 SameValueZero
     // 比对，非整数下标不命中任何技能）。
@@ -3115,28 +3168,48 @@ fn aggregate_skill_weapon_fields(weapon: &Record, char: &LeveledChar) -> Option<
             .collect(),
         _ => vec![1],
     };
-    // `filter` 是**正则**源码；这里只需支持数据里出现的形态（如 `^\[萨麦尔\]`），
-    // 所以退化成「子串包含」判定：数据里的 filter 都是「名称里出现这段文字」的意图。
-    let filter = weapon.str_or_empty("filter");
+    // `filter` 是**正则**源码（上游 `field.名称.match(uweaponData.filter || "伤害")`）。
+    // 数据实态只有字面量 / `|` 分支 / `^` `$` 锚 / 字符转义（如 `疑星落|星河寥落`），
+    // 用最小 JS 正则子集对齐；其余语法退化为转义后的字面量匹配。
+    let filter = weapon.str_or_empty("filter").to_string();
     let source: Vec<&LeveledSkill> = indices
         .iter()
         .filter_map(|index| char.skills.get(*index))
         .collect();
-    if source.is_empty() {
-        return None;
-    }
+    // 来源为空时上游仍会把空字段的聚合技能写回 `技能`（forEach 空转），
+    // 不能返回 None 保留记录里可能残留的内嵌值。
 
     let mut fields: Vec<Value> = Vec::new();
     for skill in &source {
-        for field in &skill.raw_fields {
-            let name = field.str_ref("名称").unwrap_or("");
+        // 上游复制的是来源技能**已按各自等级解析并去重后**的字段对象
+        // （`sourceSkill.字段` 是 `LeveledSkill` 的输出：标量 `值` / `值2`，同名后写覆盖）。
+        // 聚合技能的自身等级不再参与取值，被动等级变化才能传导到聚合字段；
+        // 原始记录只用来补齐 `格式` / `削韧` / `tag` 等元数据键。
+        for resolved in &skill.fields {
+            let name = resolved.base.name.as_str();
             if !name.ends_with("伤害") {
                 continue;
             }
-            if !filter.is_empty() && !name.contains(filter) {
+            if !filter.is_empty() && !filter_regex_matches(&filter, name) {
                 continue;
             }
-            fields.push(field.clone().into_value());
+            let Some(raw) = skill
+                .raw_fields
+                .iter()
+                .rev()
+                .find(|field| field.str_ref("名称") == Some(name))
+            else {
+                continue;
+            };
+            let mut value = raw.clone().into_value();
+            if let Some(object) = value.as_object_mut() {
+                object.insert("值".to_string(), serde_json::json!(resolved.value));
+                // 上游只在源字段有 `值2` 时才写入解析值（`if (obj.值2)`），键缺失保持缺失
+                if object.contains_key("值2") {
+                    object.insert("值2".to_string(), serde_json::json!(resolved.value2));
+                }
+            }
+            fields.push(value);
         }
     }
 

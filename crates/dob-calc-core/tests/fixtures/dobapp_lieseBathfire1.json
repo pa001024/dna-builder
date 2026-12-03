@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "_check/fixtures/fixture_lieseBathfire1.json",
         "caseName": "dob-app第二语料·黎瑟浴火",
-        "tsBaseline": "1.5.11",
+        "tsBaseline": "1.5.12",
         "kind": "dobapp-import"
     },
     "request": {

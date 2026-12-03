@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/timeline.test.ts",
         "caseName": "总时长0",
-        "tsBaseline": "1.5.11",
+        "tsBaseline": "1.5.12",
         "kind": "timeline+triple"
     },
     "request": {

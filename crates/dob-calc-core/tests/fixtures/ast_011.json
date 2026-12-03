@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/evaluateAST.test.ts",
         "caseName": "max函数",
-        "tsBaseline": "1.5.11",
+        "tsBaseline": "1.5.12",
         "kind": "ast-vector"
     },
     "request": {

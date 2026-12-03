@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/EffectLv.test.ts",
         "caseName": "8用例纯函数值+2构筑",
-        "tsBaseline": "1.5.11",
+        "tsBaseline": "1.5.12",
         "kind": "pure-values"
     },
     "request": {
