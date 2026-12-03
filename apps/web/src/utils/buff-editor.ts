@@ -1,4 +1,5 @@
 import type { CharBuild, LeveledBuff } from "@/data"
+import { formatSkillLevelBonus, isSkillLevelAttrKey } from "@/data/skillLevels"
 import { roundBuffValue } from "@/util"
 import { matchPinyin } from "./pinyin-utils"
 
@@ -44,6 +45,7 @@ const summaryNumKeys = new Set([
  * @returns 格式化后的文本
  */
 function formatSummaryValue(prop: string, value: number) {
+    if (isSkillLevelAttrKey(prop)) return formatSkillLevelBonus(value)
     if (summaryNumKeys.has(prop)) {
         return value > 0 && !prop.startsWith("基础") ? `+${+value.toFixed(2)}` : `${+value.toFixed(2)}`
     }

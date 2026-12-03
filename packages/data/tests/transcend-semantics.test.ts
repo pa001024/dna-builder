@@ -45,8 +45,9 @@ describe("词条语义约束（U43）", () => {
     it("调色板可解析且精确锁定 180 项", () => {
         // 203 - 36（18 远程攻击细分 + 12 近战弹药 + 6 远程蓄力死路径）；含赛季增伤，含六元素增伤；
         // 追伤聚合「追加伤害」只读，可写项为七分量（-1 + 7）；
-        // 「异常数量」不可写（-1）；通用「元素增伤」「物理增伤」移除（-2），新增四个物理子类增伤（+4）
-        expect(palette).toHaveLength(180)
+        // 「异常数量」不可写（-1）；通用「元素增伤」「物理增伤」移除（-2），新增四个物理子类增伤（+4）；
+        // 技能等级三键（E/Q/被动加成，静态驱动有效等级）补入调色板（+3）
+        expect(palette).toHaveLength(183)
         expect(palette).toContain("近战下落增伤")
         expect(palette).toContain("远程多重")
         expect(palette).toContain("切割增伤")
@@ -58,7 +59,8 @@ describe("词条语义约束（U43）", () => {
         const source = readFileSync(PALETTE_CONSUMER, "utf8")
 
         expect(source).toContain("import { CUSTOM_BUFF_PROPERTIES }")
-        expect(source).toContain('v-for="prop in CUSTOM_BUFF_PROPERTIES"')
+        // U150 起属性选择器改用 SearchSelect：调色板经 propertyOptions（label 套翻译）消费
+        expect(source).toContain("CUSTOM_BUFF_PROPERTIES.map(prop =>")
     })
 
     it("近战蓄力 6 项仍在（未被误删）", () => {

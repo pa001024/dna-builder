@@ -56,6 +56,19 @@ describe("buff-editor", () => {
         expect(parseCustomBuffSummary("自定义BUFF(攻击+33.3%)")).toEqual([["攻击", 0.333]])
     })
 
+    it("技能等级三键按带符号整数展示并可剪贴板回读", () => {
+        const buff = new LeveledBuff({
+            名称: "自定义BUFF",
+            描述: "自行填写",
+            attr: { Q技能等级: 5, E技能等级: -2 },
+        })
+        expect(formatBuffDisplayName(buff)).toBe("自定义BUFF(Q技能等级+5, E技能等级-2)")
+        expect(parseCustomBuffSummary("自定义BUFF(Q技能等级+5, E技能等级-2)")).toEqual([
+            ["Q技能等级", 5],
+            ["E技能等级", -2],
+        ])
+    })
+
     it("应该支持 BUFF 名称拼音搜索", () => {
         const option = {
             label: "色散成霓",

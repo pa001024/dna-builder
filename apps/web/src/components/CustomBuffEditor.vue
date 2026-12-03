@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTranslation } from "i18next-vue"
 import { computed, reactive, ref } from "vue"
+import type { SearchSelectOption } from "@/components/SearchSelect.vue"
 import { formatProp, roundBuffValue } from "@/util"
 import { CUSTOM_BUFF_PROPERTIES } from "@/utils/customBuffProperties"
 
@@ -12,6 +13,10 @@ const props = defineProps<{
 }>()
 
 const customBuff = computed(() => props.buffs)
+
+// 属性选项：label 套翻译（缺翻译回落键名），value 恒为原始键——
+// SearchSelect 搜索时 label 与 value 双匹配，如「被动技能等级」既可搜「被动」也可搜「P技能等级 / p」
+const propertyOptions = computed<SearchSelectOption[]>(() => CUSTOM_BUFF_PROPERTIES.map(prop => ({ value: prop, label: t(prop) })))
 
 // 定义组件事件
 const emit = defineEmits<{
@@ -101,59 +106,52 @@ const removeBuff = (index: number) => {
 </script>
 
 <template>
-    <div class="rounded-xs border border-base-content/10 bg-base-100/70 backdrop-blur-sm shadow-sm p-4 transition-all duration-300">
-        <!-- 添加新buff的表单 -->
-        <div class="flex gap-3 mb-4">
-            <div class="flex-1">
-                <div class="text-xs text-base-content/60 mb-1">{{ t("custom-buff-editor.attribute") }}</div>
-                <Select
-                    v-model="newBuff.property"
-                    class="w-full min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                >
-                    <SelectItem v-for="prop in CUSTOM_BUFF_PROPERTIES" :key="prop" :value="prop">
-                        {{ prop }}
-                    </SelectItem>
-                </Select>
-                <div v-if="errors.property" class="text-xs text-error mt-1">
-                    {{ errors.property }}
-                </div>
-            </div>
-
-            <div class="flex-1">
-                <div class="text-xs text-base-content/60 mb-1">{{ t("custom-buff-editor.value") }}</div>
-                <input
-                    v-model="newBuff.value"
-                    type="number"
-                    step="0.01"
-                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
-                    :placeholder="t('custom-buff-editor.value_placeholder')"
-                />
-                <div v-if="errors.value" class="text-xs text-error mt-1">
-                    {{ errors.value }}
-                </div>
-            </div>
-
-            <div class="flex items-end">
-                <button class="btn btn-primary h-10" @click="addBuff">{{ t("custom-buff-editor.add") }}</button>
-            </div>
+    <div>
+        <!-- 添加新buff的表单：SearchSelect 自适应宽度，数值框带边框紧跟其后 -->
+        <div class="flex items-center gap-2 mb-3">
+            <SearchSelect
+                v-model="newBuff.property"
+                :options="propertyOptions"
+                :label="t('custom-buff-editor.attribute')"
+                :clear-title="t('custom-buff-editor.remove')"
+            />
+            <input
+                v-model="newBuff.value"
+                type="number"
+                step="0.01"
+                class="input input-xs input-bordered min-w-0 flex-1 font-mono tabular-nums"
+                :placeholder="t('custom-buff-editor.value_placeholder')"
+                @keydown.enter="addBuff"
+            />
+            <button class="btn btn-primary btn-xs" @click="addBuff">{{ t("custom-buff-editor.add") }}</button>
+        </div>
+        <div v-if="errors.property || errors.value" class="text-xs text-error -mt-2 mb-3">
+            {{ errors.property || errors.value }}
         </div>
 
-        <!-- 已添加的自定义buff列表 -->
-        <div v-if="customBuff.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
-            <div
+        <!-- 已添加的自定义buff列表：与派生增益 chips 同款 db-style -->
+        <ul v-if="customBuff.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-1">
+            <li
                 v-for="(buff, index) in customBuff"
                 :key="index"
-                class="flex items-center justify-between rounded-xs border border-base-content/10 bg-base-100/30 p-3"
+                class="flex min-w-0 items-center gap-1.5 rounded-xs border border-base-content/10 bg-base-content/3 px-2 py-1 text-xs transition-colors hover:border-primary/40"
             >
-                <div class="flex items-center gap-2">
-                    <span class="font-medium">{{ buff[0] }}</span>
-                    <span class="text-sm text-base-content/60">{{ formatProp(buff[0], buff[1]) }}</span>
-                </div>
-                <button class="btn btn-ghost btn-error btn-sm" @click="removeBuff(index)">{{ t("custom-buff-editor.remove") }}</button>
-            </div>
-        </div>
+                <span class="min-w-0 truncate text-base-content/80">{{ t(buff[0]) }}</span>
+                <span class="ml-auto font-orbitron text-[0.6875rem] font-semibold shrink-0 text-primary tabular-nums">
+                    {{ formatProp(buff[0], buff[1]) }}
+                </span>
+                <button
+                    type="button"
+                    class="flex size-4 shrink-0 cursor-pointer items-center justify-center text-base-content/40 transition-colors hover:text-error"
+                    :title="t('custom-buff-editor.remove')"
+                    @click="removeBuff(index)"
+                >
+                    <Icon icon="ri:close-line" class="size-3.5" />
+                </button>
+            </li>
+        </ul>
 
         <!-- 空状态提示 -->
-        <div v-else class="py-4 text-center text-sm text-base-content/45">{{ t("custom-buff-editor.empty_hint") }}</div>
+        <div v-else class="py-2 text-xs text-base-content/45">{{ t("custom-buff-editor.empty_hint") }}</div>
     </div>
 </template>

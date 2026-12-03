@@ -1,4 +1,5 @@
 import { ADDITIONAL_DAMAGE_KEYS } from "@/data/leveled/additionalDamage"
+import { SKILL_LEVEL_ATTR_KEYS } from "@/data/skillLevels"
 
 // 自定义 BUFF 可选属性：引擎实际消费的字段（CharBuild.characterBonusAttributes /
 // getTotalBonus[Mul|Reduce] 查询 / calculateWeaponAttributes 前缀展开）+
@@ -19,6 +20,8 @@ export const CUSTOM_BUFF_PROPERTIES: readonly string[] = [
     "神智",
     "固定攻击",
     "固定生命",
+    // 技能等级三键（E/Q/被动加成，静态数值驱动有效等级，引擎聚合后 round + clamp 1-30）
+    ...SKILL_LEVEL_ATTR_KEYS,
     // 角色技能
     "技能威力",
     "技能耐久",

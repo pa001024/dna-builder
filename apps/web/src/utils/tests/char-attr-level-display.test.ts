@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { formatSkillLevelBonus, isAttrValueVisible } from "@/data"
+import { formatSkillLevelBonus, isAttrValueVisible, SKILL_LEVEL_ATTR_KEYS } from "@/data"
+import { formatProp } from "@/util"
+import { CUSTOM_BUFF_PROPERTIES } from "@/utils/customBuffProperties"
 
 /** 读取组件源码（相对本测试文件） */
 function componentSource(relative: string): string {
@@ -19,6 +21,15 @@ describe("U99b 技能等级加成属性展示", () => {
         expect(isAttrValueVisible(0)).toBe(false)
         expect(isAttrValueVisible(Number.NaN)).toBe(false)
         expect(isAttrValueVisible(undefined)).toBe(false)
+    })
+
+    it("自定义 BUFF 可写清单含三键且各一份，formatProp 按带符号整数展示", () => {
+        expect(SKILL_LEVEL_ATTR_KEYS).toEqual(LEVEL_KEYS)
+        for (const key of SKILL_LEVEL_ATTR_KEYS) {
+            expect(CUSTOM_BUFF_PROPERTIES.filter(prop => prop === key)).toHaveLength(1)
+        }
+        expect(formatProp("Q技能等级", 5)).toBe("+5")
+        expect(formatProp("P技能等级", -3)).toBe("-3")
     })
 
     for (const [name, path] of [["BuildAttrPanel.vue", "../../components/char-build/BuildAttrPanel.vue"]] as const) {

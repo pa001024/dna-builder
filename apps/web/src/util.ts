@@ -2,6 +2,7 @@ import * as clipboard from "@tauri-apps/plugin-clipboard-manager"
 import i18next from "i18next"
 import { computed, onMounted, onUnmounted, ref } from "vue"
 import type { LeveledSkillField } from "@/data"
+import { formatSkillLevelBonus, isSkillLevelAttrKey } from "@/data/skillLevels"
 import { formatBigNumberWithStyle, resolveNumberFormatStyle } from "@/utils/number-format"
 import { env } from "./env"
 
@@ -80,6 +81,7 @@ const numKeys = new Set([
 export function formatProp(prop: string, val: any): string {
     // 实现属性格式化的逻辑
     if (typeof val !== "number") return String(val)
+    if (isSkillLevelAttrKey(prop)) return formatSkillLevelBonus(val)
     if (numKeys.has(prop)) return val > 0 && !prop.startsWith("基础") ? `+${+val.toFixed(2)}` : `${+val.toFixed(2)}`
     return prop.startsWith("基础") ? format100(val, 1) : format100r(val, 1)
 }
