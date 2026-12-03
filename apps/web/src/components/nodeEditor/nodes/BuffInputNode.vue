@@ -4,7 +4,7 @@ import { computed, reactive, ref, watch } from "vue"
 import type { CharSettings } from "@/composables/useCharSettings"
 import { buffData, buildTranscendTeamSides, charData, charMap, LeveledBuff, LeveledChar, LeveledWeapon, type TranscendSlotGroup, weaponData } from "@/data"
 import { createBuffSelectContext, isBuffSelectable } from "@/data/buffFilter"
-import { createBuffFromSettings, resolveTranscendEffectsForSettings } from "@/data/CharBuildHelper"
+import { createBuffOrSkip, resolveTranscendEffectsForSettings } from "@/data/CharBuildHelper"
 import { isPetRelatedBuffName } from "@/data/petTrait"
 import type { TraceSettingsSource, TraceStack } from "@/data/traceEffects"
 import {
@@ -268,14 +268,9 @@ const groupedTeamWeaponOptions = computed(() => groupByKey(teamWeaponOptions.val
 const teamSettings = computed(() => team as unknown as CharSettings)
 
 const selectedBuffs = computed<LeveledBuff[]>(() => {
-    const list = buffs.value.map(buff => {
-        try {
-            return createBuffFromSettings(buff[0], buff[1], customBuff.value, buff[2])
-        } catch (error) {
-            console.warn("节点 BUFF 实例化失败", buff[0], error)
-            return new LeveledBuff({ 名称: buff[0], 等级: buff[1], mx: buff[1], lx: 1, 描述: "" } as any, buff[1])
-        }
-    })
+    const list = buffs.value
+        .map(buff => createBuffOrSkip(buff[0], buff[1], customBuff.value, buff[2]))
+        .filter((buff): buff is LeveledBuff => buff !== undefined)
     // 溯源规则覆盖同名手动 BUFF 的字段：列表展示值与构筑实际计算值保持一致（与原版页同口径）
     const settings = context.value?.settings
     const charId = charBuild.value?.char.id
@@ -312,7 +307,8 @@ const buffOptions = computed(() => {
             const selected = buffs.value.find(item => item[0] === buff.名称)
             const lv = selected?.[1] ?? buff.mx ?? 1
             const coverage = selected?.[2] ?? 1
-            const value = createBuffFromSettings(buff.名称, lv, customBuff.value, coverage)
+            const value = createBuffOrSkip(buff.名称, lv, customBuff.value, coverage)
+            if (!value) return undefined
             return {
                 value,
                 label: buff.名称,
@@ -323,6 +319,7 @@ const buffOptions = computed(() => {
                 buff,
             }
         })
+        .filter((item): item is NonNullable<typeof item> => item !== undefined)
 })
 
 /** 写回节点数据并触发下游重算 */

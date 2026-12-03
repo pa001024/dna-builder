@@ -38,6 +38,7 @@ import {
 import {
     buildTranscendTeamSides,
     collectTranscendEffects,
+    readWeaponIdsRaw,
     resolveTranscendSkillLevelAttrs,
     TRANSCEND_BUFF_SOURCE,
     type TranscendEffects,
@@ -287,15 +288,8 @@ export function createCharBuildFromSettings(
                 const data = buffMap.get(name)
                 return !data || !isAutoProvidedBuff(data)
             })
-            .map(v => {
-                try {
-                    return createBuffFromSettings(v[0], v[1], charSettings.customBuff, v[2], resolveBuffLevel)
-                } catch (error) {
-                    console.error(error)
-                    return null
-                }
-            })
-            .filter((b): b is LeveledBuff => b !== null),
+            .map(v => createBuffOrSkip(v[0], v[1], charSettings.customBuff, v[2], resolveBuffLevel))
+            .filter((b): b is LeveledBuff => b !== undefined),
         transcendEffects.buffOverrides
     )
     return new CharBuild({
@@ -462,6 +456,23 @@ export function createBuffFromSettings(
     return buff
 }
 
+/**
+ * `createBuffFromSettings` 的容错变体：静态表已删行的旧引用（在线构筑携带的过期名称等）
+ * 返回 undefined 跳过，不阻断构筑计算。settings 驱动的路径（工厂 / 列表展示）一律走本函数；
+ * 静态表派生的选择器与测试用严格版本。
+ * @returns BUFF 实例；静态表不存在时 undefined
+ */
+export function createBuffOrSkip(
+    name: string,
+    level: number,
+    customBuff: [string, number][],
+    coverage = 1,
+    resolveLevel?: (buff: LeveledBuff) => number | undefined
+) {
+    if (name !== "自定义BUFF" && !buffMap.has(name)) return undefined
+    return createBuffFromSettings(name, level, customBuff, coverage, resolveLevel)
+}
+
 /** 技能等级来源 → `[E, Q, 被动]` 下标 */
 const BUFF_LEVEL_SOURCE_INDEX: Record<"E" | "Q" | "P", number> = { E: 0, Q: 1, P: 2 }
 
@@ -494,7 +505,19 @@ function matchCharacterSkillIndex(charId: number | undefined, namespace: string)
 export function resolveSideEffectiveSkillLevels(
     settings: Pick<
         CharBuildSettingsInput,
-        "charSkillLevel" | "transcend" | "assist1" | "assist2" | "traceOffRoots" | "buffs" | "customBuff" | "team1" | "team2"
+        | "charSkillLevel"
+        | "transcend"
+        | "assist1"
+        | "assist2"
+        | "traceOffRoots"
+        | "buffs"
+        | "customBuff"
+        | "team1"
+        | "team2"
+        | "team1Weapon"
+        | "team2Weapon"
+        | "meleeWeapon"
+        | "rangedWeapon"
     >,
     side: TeamRole,
     charId: number | undefined
@@ -504,11 +527,16 @@ export function resolveSideEffectiveSkillLevels(
     const buffs = side === "main" ? settings.buffs : sideSettings?.buffs
     const customBuff = side === "main" ? settings.customBuff : sideSettings?.customBuff
     const charElement = charId === undefined ? undefined : charMap.get(charId)?.属性
+    // 武器准入上下文与工厂同源（`CharSettings` 主控双武器 / 协战单武器 `teamNWeapon`）
+    const weaponIds = readWeaponIdsRaw(
+        side === "main" ? [settings.meleeWeapon, settings.rangedWeapon] : [side === "assist1" ? settings.team1Weapon : settings.team2Weapon]
+    )
     return resolveEffectiveSkillLevels(
         normalizeCharSkillLevels(base),
         resolveTranscendSkillLevelAttrs(settings.transcend as CharSettings["transcend"] | null | undefined, side, {
             charId,
             charElement,
+            weaponIds,
         }),
         resolveTraceSkillLevelBonus(settings as TraceSettingsSource, side, charId),
         collectSettingsBuffSkillLevelAttrs(buffs, customBuff)
@@ -717,7 +745,7 @@ export function hydrateCharBuildTimeline(timeline: CharBuildTimeline) {
         timeline.name,
         timeline.items.map(item => ({
             ...item,
-            buff: item.lv ? item.buff || LeveledBuffHelper.fromName(item.name, item.lv) : undefined,
+            buff: item.lv ? item.buff || (buffMap.has(item.name) ? LeveledBuffHelper.fromName(item.name, item.lv) : undefined) : undefined,
         })),
         timeline.hp
     )
