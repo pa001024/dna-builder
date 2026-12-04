@@ -8,6 +8,7 @@ import { LeveledBuff } from "@/data/leveled"
 import { useUIStore } from "@/store/ui"
 import { copyText, pasteText } from "@/util"
 import {
+    buffSelectionKey,
     formatBuffClipboardText,
     matchBuffOptionQuery,
     parseBuffClipboardText,
@@ -112,13 +113,14 @@ async function pasteBuffs() {
     }
 }
 
+const selectedBuffKeys = computed(() => new Set(props.selectedBuffs.map(buffSelectionKey)))
+
 const sortedBuffs = computed(() => {
     const query = searchKeyword.value.trim()
-    const selectedBuffNames = new Set(props.selectedBuffs.map(buff => buff.名称))
     const hiddenSupportNames = props.hiddenSupportBuffNames || []
     const filteredBuffs = props.buffOptions.filter(
         buff =>
-            !selectedBuffNames.has(buff.label) &&
+            !selectedBuffKeys.value.has(buffSelectionKey(buff.value)) &&
             !hiddenSupportNames.some(name => buff.label.includes(name)) &&
             matchBuffOptionQuery(buff, query)
     )
@@ -142,7 +144,7 @@ const sortedBuffs = computed(() => {
 
 const selectedBuffs = computed(() => {
     const query = searchKeyword.value.trim()
-    return props.buffOptions.filter(buff => props.selectedBuffs.some(v => v.名称 === buff.label) && matchBuffOptionQuery(buff, query))
+    return props.buffOptions.filter(buff => selectedBuffKeys.value.has(buffSelectionKey(buff.value)) && matchBuffOptionQuery(buff, query))
 })
 
 /**
@@ -274,7 +276,7 @@ function getSelectedDisplayBuff(buff: BuffOption) {
                 <!-- 已选择的BUFF -->
                 <BuffCell
                     v-for="buff in selectedBuffItems"
-                    :key="buff.label"
+                    :key="buffSelectionKey(buff.value)"
                     :title="buff.label"
                     :buff="getSelectedDisplayBuff(buff)"
                     :lv="buff.lv"
@@ -294,7 +296,7 @@ function getSelectedDisplayBuff(buff: BuffOption) {
                 <!-- 未选择的BUFF -->
                 <BuffCell
                     v-for="buff in sortedBuffItems"
-                    :key="buff.label"
+                    :key="buffSelectionKey(buff.value)"
                     :title="buff.label"
                     :buff="getDisplayBuff(buff.value)"
                     :lv="buff.lv"

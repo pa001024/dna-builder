@@ -15,6 +15,16 @@ export interface ParsedBuffEntry {
     level: number | undefined
 }
 
+/**
+ * BUFF 在编辑器中的选中身份：带挂载点的特效按 `pt/pid` 区分（金/紫同名特效不能互相串选），
+ * 普通 BUFF 没有挂载点，按名称匹配。
+ * @param buff BUFF 实例
+ * @returns 稳定的选择键
+ */
+export function buffSelectionKey(buff: Pick<LeveledBuff, "名称" | "pt" | "pid">): string {
+    return buff.pid === undefined ? buff.名称 : `${buff.pt ?? ""}:${buff.pid}`
+}
+
 type DisplayBuff = Pick<LeveledBuff, "名称" | "等级" | "getProperties">
 
 const summaryNumKeys = new Set([

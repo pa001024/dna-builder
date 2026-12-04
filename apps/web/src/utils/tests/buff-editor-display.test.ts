@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { buffMap, type CharSettings, charMap, createDefaultCharSettings, LeveledBuff, normalizeCharSettings } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { applyTraceBuffOverrides, collectTraceEffects } from "@/data/traceEffects"
-import { resolveSelectedDisplayBuff } from "@/utils/buff-editor"
+import { buffSelectionKey, resolveSelectedDisplayBuff } from "@/utils/buff-editor"
 
 const FEINA_ID = 1801
 
@@ -120,5 +120,24 @@ describe("已选 BUFF 展示值（U116-fix）", () => {
         expect(resolveSelectedDisplayBuff("同名特效", mounted(2, 0.5), selected, undefined).values.增伤).toBeCloseTo(0.2, 10)
         // 未挂载的同名条目不是同一实例：回落候选基础值
         expect(resolveSelectedDisplayBuff("同名特效", mounted(3, 0.5), selected, undefined).values.增伤).toBeCloseTo(0.5, 10)
+    })
+})
+
+describe("BUFF 选择身份", () => {
+    const buffOf = (patch: { name?: string; pt?: string; pid?: number } = {}) => {
+        const buff = new LeveledBuff({ 名称: patch.name ?? "同名特效", attr: { 增伤: 0.1 } }, 1)
+        if (patch.pt) buff.pt = patch.pt
+        if (patch.pid !== undefined) buff.pid = patch.pid
+        return buff
+    }
+
+    it("金/紫同名特效按挂载点分开，不会互相串选", () => {
+        const gold = buffOf({ name: "进击", pt: "Mod", pid: 41311 })
+        const purple = buffOf({ name: "进击", pt: "Mod", pid: 51311 })
+        expect(buffSelectionKey(gold)).not.toBe(buffSelectionKey(purple))
+    })
+
+    it("普通 BUFF 没有挂载点时仍按名称匹配", () => {
+        expect(buffSelectionKey(buffOf({ name: "专注" }))).toBe("专注")
     })
 })

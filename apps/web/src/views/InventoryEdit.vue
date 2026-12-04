@@ -379,46 +379,39 @@ const allItemsWithBuffs = computed(() => {
 })
 
 // 特效选项
+function getBuffLv(item: LeveledMod | LeveledWeapon) {
+    return item.buff?.pt === "Weapon" ? inv.getWBuffLv(item.id, "any") : inv.getBuffLv(item.id)
+}
+
 const buffOptions = computed(() => {
     return allItemsWithBuffs.value
         .filter(item => item.buff)
         .map(item => {
             const buff = item.buff!
-            const lv = buff.pt === "Weapon" ? inv.getWBuffLv(item.id, "any") : inv.getBuffLv(item.id)
+            const lv = getBuffLv(item)
             return {
                 label: buff.名称 || "",
                 value: buff,
-                lv: lv <= 0 ? buff.等级 : lv,
+                lv: lv <= 0 ? buff.mx || 1 : lv,
                 description: describeEffectItem(item, gpt),
             }
         })
 })
 
-// 已选择的特效
-const selectedBuffs = computed(() => {
-    return allItemsWithBuffs.value
-        .filter(item => item.buff && (item.buff.pt === "Weapon" ? inv.getWBuffLv(item.id, "any") : inv.getBuffLv(item.id)) > 0)
-        .map(item => item.buff!)
-})
+const selectedBuffs = computed(() => allItemsWithBuffs.value.filter(item => item.buff && getBuffLv(item) > 0).map(item => item.buff!))
 
-// 切换特效
-function toggleBuff(buff: LeveledBuff) {
-    if (buff.pt === "Weapon") {
-        const lv = inv.getWBuffLv(buff.pid!, "any")
-        inv.setWBuffLv(buff.pid!, lv <= 0 ? buff.mx || 1 : 0)
-    } else {
-        const lv = inv.getBuffLv(buff.pid!)
-        inv.setBuffLv(buff.pid!, lv <= 0 ? buff.mx || 1 : 0)
-    }
+function setBuffLv(buff: LeveledBuff, lv: number) {
+    if (buff.pt === "Weapon") inv.setWBuffLv(buff.pid!, lv)
+    else inv.setBuffLv(buff.pid!, lv)
 }
 
-// 设置特效等级
-function setBuffLv(buff: LeveledBuff, lv: number) {
-    if (buff.pt === "Weapon") {
-        inv.setWBuffLv(buff.pid!, lv)
-    } else {
-        inv.setBuffLv(buff.pid!, lv)
-    }
+function toggleBuff(buff: LeveledBuff) {
+    const off = buff.pt === "Weapon" ? inv.getWBuffLv(buff.pid!, "any") <= 0 : inv.getBuffLv(buff.pid!) <= 0
+    setBuffLv(buff, off ? buff.mx || 1 : 0)
+}
+
+function setAllBuffLv(lvOf: (buff: LeveledBuff) => number) {
+    buffOptions.value.forEach(option => setBuffLv(option.value, lvOf(option.value)))
 }
 
 // 经验计算器
@@ -608,14 +601,14 @@ const showExpCalculator = ref(false)
                                 <button
                                     type="button"
                                     class="btn btn-xs border-primary/40 bg-primary/10 font-semibold text-primary hover:bg-primary/20"
-                                    @click="buffOptions.forEach(buff => setBuffLv(buff.value, buff.value.mx || 1))"
+                                    @click="setAllBuffLv(buff => buff.mx || 1)"
                                 >
                                     全部最大
                                 </button>
                                 <button
                                     type="button"
                                     class="btn btn-xs border-base-content/20 font-medium text-base-content/60 hover:border-error/50 hover:text-error"
-                                    @click="buffOptions.forEach(buff => setBuffLv(buff.value, 0))"
+                                    @click="setAllBuffLv(() => 0)"
                                 >
                                     全部关闭
                                 </button>

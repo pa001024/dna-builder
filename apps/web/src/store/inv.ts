@@ -6,7 +6,6 @@ import {
     type ModTypeKey,
     ModTypeMap,
     modData,
-    modEffectMap,
     modMap,
     weaponData,
     weaponEffectMap,
@@ -45,13 +44,12 @@ export const useInvStore = defineStore("inv", {
             if (weaponId in this.meleeWeapons) this.meleeWeapons[weaponId] = lv
             else if (weaponId in this.rangedWeapons) this.rangedWeapons[weaponId] = lv
         },
+        /** 全局特效等级：缺省为 0（关闭） */
         getBuffLv(modId: number) {
-            if (modId in this.buffLv) return this.buffLv[modId] || 0
-            return modEffectMap.get(modId)?.mx || 1
+            return this.buffLv[modId] ?? 0
         },
         setBuffLv(modId: number, lv: number) {
-            if (lv <= 0) delete this.buffLv[modId]
-            else this.buffLv[modId] = lv
+            this.buffLv[modId] = lv
         },
         getWBuffLv(weaponId: number, elm: string = "any") {
             const weapon = weaponMap.get(weaponId)
@@ -64,12 +62,10 @@ export const useInvStore = defineStore("inv", {
             if (scope !== undefined && scope !== "all" && scope !== elm && elm !== "any") {
                 return 0
             }
-            if (weaponId in this.wLv) return this.wLv[weaponId] || 0
-            return eff?.mx || 1
+            return this.wLv[weaponId] ?? 0
         },
         setWBuffLv(weaponId: number, lv: number) {
-            if (lv <= 0) delete this.wLv[weaponId]
-            else this.wLv[weaponId] = lv
+            this.wLv[weaponId] = lv
         },
         getModLv(modId: number, quality?: string) {
             if (!quality) quality = modMap.get(modId)?.品质 || "白"
