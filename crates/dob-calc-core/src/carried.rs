@@ -354,6 +354,7 @@ pub fn carried_buffs_for_side(
     main_char_id: Option<i64>,
     side: TranscendSide,
 ) -> Vec<LeveledBuff> {
+    crate::prof!("carried::carried_buffs_for_side");
     let sides = build_carried_sides(tables, settings, main_char_id);
     let target_element = sides
         .iter()

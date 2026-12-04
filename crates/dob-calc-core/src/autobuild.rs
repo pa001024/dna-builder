@@ -33,6 +33,7 @@ use super::config::CharSettings;
 use super::context::BuildContext;
 use super::evaluate::BuildRequest;
 use super::income::{ModSlotKey, income_effect_key};
+use super::log_stream::LogSink;
 use super::tables::BuildTables;
 use super::timeline::{EnemyState, RawTimelineData};
 use std::collections::HashSet;
@@ -475,21 +476,11 @@ fn is_equipable(
 
 /// 槽位读写（变体感知：命中激活变体 B/C，否则回落配置 A）。
 fn slots_of(settings: &CharSettings, key: ModSlotKey) -> &[Option<(i64, f64)>] {
-    settings.active_slots(key_index(key))
+    settings.active_slots(key.index())
 }
 
 fn slots_of_mut(settings: &mut CharSettings, key: ModSlotKey) -> &mut Vec<Option<(i64, f64)>> {
-    settings.active_slots_mut(key_index(key))
-}
-
-/// 槽位在 `init_counts` 数组中的下标。
-fn key_index(key: ModSlotKey) -> usize {
-    match key {
-        ModSlotKey::Char => 0,
-        ModSlotKey::Melee => 1,
-        ModSlotKey::Ranged => 2,
-        ModSlotKey::Skill => 3,
-    }
+    settings.active_slots_mut(key.index())
 }
 
 /// 构筑状态签名（`getBuildSignature:5499-5515`；排序后拼 id，防循环）。
@@ -529,7 +520,7 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
         .map(|mut start| context_value(&mut start, timeline))
         .unwrap_or(f64::NEG_INFINITY);
     let mut settings = request.base.settings.clone();
-    let mut log: Vec<String> = vec!["开始自动构筑".to_string()];
+    let mut log = LogSink::with_line("开始自动构筑");
 
     // 保留槽压紧（`5121-5128`）：preserve → 过滤空槽；否则清空。
     for key in request.options.include_types.iter().copied() {
@@ -543,7 +534,7 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
     let Some(mut context) = BuildContext::new(tables, char_id, &settings) else {
         return AutobuildResult {
             settings,
-            log,
+            log: log.into_lines(),
             iters: 0,
         };
     };
@@ -586,13 +577,13 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
         log.push("搜索结果不如起始构筑，已回退".to_string());
         return AutobuildResult {
             settings: request.base.settings.clone(),
-            log,
+            log: log.into_lines(),
             iters,
         };
     }
     AutobuildResult {
         settings: context.settings,
-        log,
+        log: log.into_lines(),
         iters,
     }
 }
@@ -605,7 +596,7 @@ fn next_round<'a>(
     request: &AutobuildRequest,
     context: &mut BuildContext<'a>,
     best_total: &mut f64,
-    log: &mut Vec<String>,
+    log: &mut LogSink,
     iter: usize,
     init_counts: &[usize; 4],
 ) -> bool {
@@ -727,7 +718,7 @@ fn next_round<'a>(
     }
     for key in request.options.include_types.iter().copied() {
         let mut pick = find_max_candidate(&env, context, key, *best_total);
-        if pick.is_none() || init_counts[key_index(key)] >= slot_capacity(key) {
+        if pick.is_none() || init_counts[key.index()] >= slot_capacity(key) {
             continue;
         }
         if matches!(pick, Some((_, income)) if income == 0.0 || income.is_nan()) {
@@ -769,7 +760,7 @@ fn next_round<'a>(
         }
         // 最优一换：轮询每个非 preserve 槽位 × 可装备候选，取总目标最高的一换执行。
         // 旧逻辑只试边际最低的末位，条件联动下经常换错件/换不上，导致早停在局部最优。
-        let init_len = init_counts[key_index(key)];
+        let init_len = init_counts[key.index()];
         let slot_len = slots_of(&context.settings, key).len();
         // 展平探查：每槽一次外层移除探查，内层候选打分共用移除态（旧代码每候选
         // 一次内外双层存取）；打分值即替换后总目标（同逻辑构筑），全量重建只物化
@@ -1071,7 +1062,7 @@ fn prioritize_condition_mods(
     env: &ScanEnv<'_>,
     context: &mut BuildContext<'_>,
     request: &AutobuildRequest,
-    log: &mut Vec<String>,
+    log: &mut LogSink,
     iter: usize,
 ) -> bool {
     let ScanEnv { tables, .. } = *env;
@@ -1098,7 +1089,7 @@ fn prioritize_condition_mods(
             if source.data.obj("生效").value("条件").is_none() {
                 continue;
             }
-            let cache_key = (key_index(*key), candidate.id);
+            let cache_key = (key.index(), candidate.id);
             let effective = match effective_cache.get(&cache_key) {
                 Some(hit) => *hit,
                 None => {
@@ -1167,7 +1158,7 @@ fn prioritize_condition_mods(
             );
             if leveled.has_condition {
                 let hit = effective_cache
-                    .get(&(key_index(*key), candidate.id))
+                    .get(&(key.index(), candidate.id))
                     .copied()
                     .or_else(|| candidate_effective(tables, context, *key, candidate));
                 if hit != Some(true) {

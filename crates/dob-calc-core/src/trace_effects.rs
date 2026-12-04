@@ -18,6 +18,22 @@ use crate::tables::BuildTables;
 
 pub const TRACE_LEVEL_MAX: i64 = 7;
 
+/// 溯源规则会按名改写 / 按名触发的 BUFF 名集合（收益快路径的保守回退名单）。
+pub fn referenced_buff_names(tables: &BuildTables) -> HashSet<String> {
+    let mut names = HashSet::new();
+    for effects in tables.trace_effects.values() {
+        for effect in effects {
+            if let Some(required) = &effect.requires_buff {
+                names.insert(required.clone());
+            }
+            for rule in &effect.rules {
+                names.insert(rule.target.clone());
+            }
+        }
+    }
+    names
+}
+
 /// 技能等级三键：数值属性按等级 × 覆盖率缩放时跳过（半个技能等级不存在）。
 fn is_skill_level_attr_key(property: &str) -> bool {
     SKILL_LEVEL_KEYS.contains(&property)
@@ -590,6 +606,7 @@ pub fn collect_trace_effects(
     side: TranscendSide,
     main_char_id: Option<i64>,
 ) -> TraceCollect {
+    crate::prof!("trace::collect_trace_effects");
     let mut result = TraceCollect::default();
     let sides = [
         side_settings(settings, TranscendSide::Main, main_char_id),

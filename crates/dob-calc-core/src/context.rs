@@ -310,6 +310,18 @@ pub(crate) fn memo_weapon_slot(key: u8, weapon: Option<WeaponRef>) -> usize {
     slot * 8 + memo_slot(key)
 }
 
+/// MOD 探针放置方式（收益批量候选的槽位语义）。
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum ModProbePlacement {
+    /// 插入紧凑列表 `position`；`slot` 指定覆盖的稀疏槽位，`None` = 补首个空槽 / 追加
+    Insert {
+        position: usize,
+        slot: Option<usize>,
+    },
+    /// 替换紧凑列表 `position`（稀疏槽位为第 position 个非空槽）
+    Replace { position: usize },
+}
+
 impl<'a> BuildContext<'a> {
     /// 装配一份构筑；对应上游 `createCharBuildFromSettings` + `new CharBuild(...)`。
     ///
@@ -401,9 +413,13 @@ impl<'a> BuildContext<'a> {
                     )
                 });
 
+        let settings_snapshot = {
+            crate::prof!("context::settings_clone");
+            settings.clone()
+        };
         let mut context = Self {
             tables,
-            settings: settings.clone(),
+            settings: settings_snapshot,
             char,
             char_skill_levels,
             aura_mod: None,
@@ -515,23 +531,11 @@ impl<'a> BuildContext<'a> {
         context.rebuild_skill_weapon();
 
         // MOD 顺序：四槽（角色/近战/远程/同律）→ 中枢；与上游 `mods` 一致
-        let mut mods = Vec::new();
-        mods.extend(0..char_mods.len());
-        let melee_base = char_mods.len();
-        mods.extend(melee_base..melee_base + melee_mods.len());
-        let ranged_base = melee_base + melee_mods.len();
-        mods.extend(ranged_base..ranged_base + ranged_mods.len());
-        let skill_base = ranged_base + ranged_mods.len();
-        mods.extend(skill_base..skill_base + skill_mods.len());
-        let aura_index = skill_base + skill_mods.len();
-        if context.aura_mod.is_some() {
-            mods.push(aura_index);
-        }
-        context.mods = mods;
         context.char_mods = char_mods;
         context.melee_mods = melee_mods;
         context.ranged_mods = ranged_mods;
         context.skill_mods = skill_mods;
+        context.rebuild_mod_index();
 
         // 武器精通 → 熔炼潜能生效；同律继承时同步伤害类型
         let melee_mastered = context.is_weapon_category_mastered(&context.melee_weapon.category);
@@ -1287,21 +1291,25 @@ impl<'a> BuildContext<'a> {
         }
 
         // 装备来源 BUFF：与 TS 同序（手动 BUFF → 潜质 → 魔灵 → 装备来源 → 溯源 / 升华）
-        for buff in carried {
-            if self.is_buff_excluded(&buff.name, &buff.raw) {
-                continue;
+        {
+            crate::prof!("build_buffs::carried");
+            for buff in carried {
+                if self.is_buff_excluded(&buff.name, &buff.raw) {
+                    continue;
+                }
+                buffs.push(buff.clone());
             }
-            buffs.push(buff.clone());
-        }
-        for buff in trace_buffs {
-            if self.is_buff_excluded(&buff.name, &buff.raw) {
-                continue;
+            for buff in trace_buffs {
+                if self.is_buff_excluded(&buff.name, &buff.raw) {
+                    continue;
+                }
+                buffs.push(buff.clone());
             }
-            buffs.push(buff.clone());
         }
 
         // 升华合成 BUFF 追加在最后：与 TS 工厂同序（手动 BUFF → 潜质 → 魔灵 → 升华）
         if let Some(effects) = self.transcend_effects() {
+            crate::prof!("build_buffs::transcend");
             crate::transcend::append_buffs(&mut buffs, &effects.buffs, &self.excluded_buffs);
         }
 
@@ -2633,17 +2641,27 @@ impl<'a> BuildContext<'a> {
     }
 }
 
-/// `ModSlotKey` → 变体槽位下标（`config.rs: active_slots` 口径：0/1/2/3）。
-fn active_slot_index(key: crate::income::ModSlotKey) -> usize {
-    match key {
-        crate::income::ModSlotKey::Char => 0,
-        crate::income::ModSlotKey::Melee => 1,
-        crate::income::ModSlotKey::Ranged => 2,
-        crate::income::ModSlotKey::Skill => 3,
-    }
-}
-
 impl<'a> BuildContext<'a> {
+    /// 槽位键对应的 MOD 列表（紧凑列表，索引即已装备顺序）。
+    fn mods_ref(&self, key: crate::income::ModSlotKey) -> &Vec<LeveledMod> {
+        match key {
+            crate::income::ModSlotKey::Char => &self.char_mods,
+            crate::income::ModSlotKey::Melee => &self.melee_mods,
+            crate::income::ModSlotKey::Ranged => &self.ranged_mods,
+            crate::income::ModSlotKey::Skill => &self.skill_mods,
+        }
+    }
+
+    /// 槽位键对应的 MOD 列表（可变）。
+    fn mods_mut(&mut self, key: crate::income::ModSlotKey) -> &mut Vec<LeveledMod> {
+        match key {
+            crate::income::ModSlotKey::Char => &mut self.char_mods,
+            crate::income::ModSlotKey::Melee => &mut self.melee_mods,
+            crate::income::ModSlotKey::Ranged => &mut self.ranged_mods,
+            crate::income::ModSlotKey::Skill => &mut self.skill_mods,
+        }
+    }
+
     /// 追加一个 MOD 候选并重建派生状态；返回新上下文（共享不可变数据，克隆廉价）。
     ///
     /// 自动配装的热循环用它替代「每次候选重跑 `BuildContext::new`」：
@@ -2683,25 +2701,16 @@ impl<'a> BuildContext<'a> {
         let char_skill_levels = self.char_skill_levels;
         let skill_weapon = self.skill_weapon.clone();
         // 变体感知：快照/恢复必须命中激活变体（B/C），否则探针回滚会 corrupt 配置 A。
-        let slots = self.settings.active_slots(active_slot_index(key)).clone();
-        let effect_len = self.settings.effect_config.len();
+        let slots = self.settings.active_slots(key.index()).clone();
+        // 特效等级可能在既有键上覆盖（`push_mod_candidate`），必须整表快照而非只记长度。
+        let effect_config = self.settings.effect_config.clone();
         let scoped_flag = self.scoped_code_computing;
-        let vec_len = match key {
-            crate::income::ModSlotKey::Char => self.char_mods.len(),
-            crate::income::ModSlotKey::Melee => self.melee_mods.len(),
-            crate::income::ModSlotKey::Ranged => self.ranged_mods.len(),
-            crate::income::ModSlotKey::Skill => self.skill_mods.len(),
-        };
+        let vec_len = self.mods_ref(key).len();
         if !self.push_mod_candidate(key, id, level, buff_level) {
             return None;
         }
         let result = evaluate(self);
-        match key {
-            crate::income::ModSlotKey::Char => self.char_mods.truncate(vec_len),
-            crate::income::ModSlotKey::Melee => self.melee_mods.truncate(vec_len),
-            crate::income::ModSlotKey::Ranged => self.ranged_mods.truncate(vec_len),
-            crate::income::ModSlotKey::Skill => self.skill_mods.truncate(vec_len),
-        }
+        self.mods_mut(key).truncate(vec_len);
         for (item, props) in self.iter_mods_mut().zip(mod_props) {
             item.props = props;
         }
@@ -2721,8 +2730,8 @@ impl<'a> BuildContext<'a> {
         if let Some(lists) = skill_lists {
             let _ = self.skill_lists.set(lists);
         }
-        *self.settings.active_slots_mut(active_slot_index(key)) = slots;
-        self.settings.effect_config.truncate(effect_len);
+        *self.settings.active_slots_mut(key.index()) = slots;
+        self.settings.effect_config = effect_config;
         self.conditional_props_cache = None;
         self.scoped_code_computing = scoped_flag;
         Some(result)
@@ -2747,25 +2756,14 @@ impl<'a> BuildContext<'a> {
         let char_skill_levels = self.char_skill_levels;
         let skill_weapon = self.skill_weapon.clone();
         // 变体感知：同 `with_mod_probe`，快照激活变体槽位。
-        let slots = self.settings.active_slots(active_slot_index(key)).clone();
+        let slots = self.settings.active_slots(key.index()).clone();
         let scoped_flag = self.scoped_code_computing;
-        let removed = match key {
-            crate::income::ModSlotKey::Char => self.char_mods.get(index).cloned(),
-            crate::income::ModSlotKey::Melee => self.melee_mods.get(index).cloned(),
-            crate::income::ModSlotKey::Ranged => self.ranged_mods.get(index).cloned(),
-            crate::income::ModSlotKey::Skill => self.skill_mods.get(index).cloned(),
-        };
-        let removed = removed?;
+        let removed = self.mods_ref(key).get(index).cloned()?;
         if !self.remove_mod_candidate(key, index) {
             return None;
         }
         let result = evaluate(self);
-        match key {
-            crate::income::ModSlotKey::Char => self.char_mods.insert(index, removed),
-            crate::income::ModSlotKey::Melee => self.melee_mods.insert(index, removed),
-            crate::income::ModSlotKey::Ranged => self.ranged_mods.insert(index, removed),
-            crate::income::ModSlotKey::Skill => self.skill_mods.insert(index, removed),
-        }
+        self.mods_mut(key).insert(index, removed);
         for (item, props) in self.iter_mods_mut().zip(mod_props) {
             item.props = props;
         }
@@ -2785,7 +2783,253 @@ impl<'a> BuildContext<'a> {
         if let Some(lists) = skill_lists {
             let _ = self.skill_lists.set(lists);
         }
-        *self.settings.active_slots_mut(active_slot_index(key)) = slots;
+        *self.settings.active_slots_mut(key.index()) = slots;
+        self.conditional_props_cache = None;
+        self.scoped_code_computing = scoped_flag;
+        Some(result)
+    }
+
+    /// 纯数值 BUFF 探针：临时追加一条 BUFF 求值，返回后恢复全部可变属性并失效缓存。
+    ///
+    /// 自动配装的候选词条只追加普通数值属性（不改变装配结构），用它替代逐候选
+    /// `BuildContext::new`：热路径只重建来源表 / 重算属性。进入时快照 `attr` 表达式 BUFF
+    /// 与 MOD 的属性（求值期会被条件 / 表达式改写），退出时弹出探针并恢复快照，
+    /// 保证下一轮从装配初值出发。
+    pub(crate) fn with_buff_probe<R>(
+        &mut self,
+        buff: LeveledBuff,
+        evaluate: impl FnOnce(&mut Self) -> R,
+    ) -> R {
+        let buff_props: Vec<(usize, AttrMap)> = self
+            .buffs
+            .iter()
+            .enumerate()
+            .filter(|(_, buff)| !buff.attr_expressions.is_empty())
+            .map(|(index, buff)| (index, buff.props.clone()))
+            .collect();
+        // 求值期只有带条件的 MOD 会改写 props（`apply_conditions` 无条件是提前返回）
+        let mod_props: Option<Vec<AttrMap>> = self
+            .iter_mods()
+            .any(|mod_| mod_.has_condition)
+            .then(|| self.iter_mods().map(|mod_| mod_.props.clone()).collect());
+        let buffs_len = self.buffs.len();
+        let active_len = self.buff_active.len();
+        let dynamic_len = self.dynamic_buffs.len();
+        self.push_buff_to_slots(buff);
+        let result = evaluate(self);
+        self.buffs.truncate(buffs_len);
+        self.buff_active.truncate(active_len);
+        self.dynamic_buffs.truncate(dynamic_len);
+        for (index, props) in buff_props {
+            self.buffs[index].props = props;
+        }
+        if let Some(mod_props) = mod_props {
+            for (mod_, props) in self.iter_mods_mut().zip(mod_props) {
+                mod_.props = props;
+            }
+        }
+        self.memo.bump();
+        self.invalidate_derived();
+        result
+    }
+
+    /// 已装备 BUFF 移除探针：把命中实例标记为失效后重算，求值后恢复全部可变状态。
+    ///
+    /// 装配期排除集只过滤 BUFF 列表本身（不动 MOD / 武器 / 技能替换），因此移除等价于
+    /// 「生效标记置 false + 重建来源表 / 技能等级」。`source` 缺省按名整体移除
+    /// （对应 `settings.buffs.retain` + 排除集）；提供时按「名称 + 来源身份」精确移除。
+    /// 无命中返回 `None`（全量口径下移除为空操作，收益为 0）。
+    pub(crate) fn with_buff_remove_probe<R>(
+        &mut self,
+        name: &str,
+        source: Option<&crate::buff_exclusion::SourceIdentity>,
+        evaluate: impl FnOnce(&mut Self) -> R,
+    ) -> Option<R> {
+        // 与装配期排除集同口径：名称 + 结构化来源身份（缺省按名整体移除）
+        let exclusion = crate::buff_exclusion::BuffExclusion {
+            name: name.to_string(),
+            source: source.cloned(),
+        };
+        let matches: Vec<usize> = self
+            .buffs
+            .iter()
+            .enumerate()
+            .filter(|(_, buff)| exclusion.matches(&buff.name, &buff.raw))
+            .map(|(index, _)| index)
+            .collect();
+        if matches.is_empty() {
+            return None;
+        }
+        let buff_active = self.buff_active.clone();
+        let buff_props: Vec<(usize, AttrMap)> = self
+            .buffs
+            .iter()
+            .enumerate()
+            .filter(|(_, buff)| !buff.attr_expressions.is_empty())
+            .map(|(index, buff)| (index, buff.props.clone()))
+            .collect();
+        let mod_props: Option<Vec<AttrMap>> = self
+            .iter_mods()
+            .any(|mod_| mod_.has_condition)
+            .then(|| self.iter_mods().map(|mod_| mod_.props.clone()).collect());
+        let char = self.char.clone();
+        let char_skill_levels = self.char_skill_levels;
+        let skill_weapon = self.skill_weapon.clone();
+        let skill_lists = self.skill_lists.get().cloned();
+        let scoped_flag = self.scoped_code_computing;
+        for index in matches {
+            self.buff_active[index] = false;
+        }
+        self.source_table = self.build_source_table();
+        self.memo.bump_with_source();
+        self.invalidate_derived();
+        self.refresh_skill_levels();
+        let result = evaluate(self);
+        self.buff_active = buff_active;
+        self.char = char;
+        self.char_skill_levels = char_skill_levels;
+        self.skill_weapon = skill_weapon;
+        self.skill_lists = std::sync::OnceLock::new();
+        if let Some(lists) = skill_lists {
+            let _ = self.skill_lists.set(lists);
+        }
+        for (index, props) in buff_props {
+            self.buffs[index].props = props;
+        }
+        if let Some(mod_props) = mod_props {
+            for (mod_, props) in self.iter_mods_mut().zip(mod_props) {
+                mod_.props = props;
+            }
+        }
+        self.memo.bump();
+        self.invalidate_derived();
+        self.scoped_code_computing = scoped_flag;
+        Some(result)
+    }
+
+    /// MOD 插入 / 替换探针：按稀疏槽位语义放置候选，求值后完整回滚。
+    pub(crate) fn with_mod_place_probe<R>(
+        &mut self,
+        key: crate::income::ModSlotKey,
+        placement: ModProbePlacement,
+        id: i64,
+        level: f64,
+        buff_level: Option<f64>,
+        evaluate: impl FnOnce(&mut Self) -> R,
+    ) -> Option<R> {
+        let Some(source) = self.tables.mods.get(&id) else {
+            return None;
+        };
+        // 未显式给特效等级时按装配口径解析（`effect_config` 或特效 `mx`），
+        // 不能留 `None` 让构造函数回落到 `dx`——全量重建走 `effect_level_for_mod`。
+        let buff_level = buff_level.or_else(|| effect_level_for_mod(self.tables, &self.settings, id, false));
+        let instance = self
+            .tables
+            .templates
+            .mod_cached(id, Some(level), buff_level, || {
+                LeveledMod::from_source(source, Some(level), buff_level)
+            });
+        let mods_len = self.mods_ref(key).len();
+        let slots_len = self.settings.active_slots(key.index()).len();
+        let some_count = self
+            .settings
+            .active_slots(key.index())
+            .iter()
+            .filter(|slot| slot.is_some())
+            .count();
+        // 先验证，避免中途返回留下半改状态
+        match placement {
+            ModProbePlacement::Insert { position, slot } => {
+                if position > mods_len || slot.is_some_and(|index| index >= slots_len) {
+                    return None;
+                }
+            }
+            ModProbePlacement::Replace { position } => {
+                if position >= mods_len || position >= some_count {
+                    return None;
+                }
+            }
+        }
+        let mod_props: Vec<AttrMap> = self.iter_mods().map(|mod_| mod_.props.clone()).collect();
+        let buff_props: Vec<AttrMap> = self.buffs.iter().map(|buff| buff.props.clone()).collect();
+        let buff_active = self.buff_active.clone();
+        let source_table = self.source_table.clone();
+        let version = self.memo.version;
+        let source_version = self.memo.source_version;
+        let mods_index = self.mods.clone();
+        let skill_lists = self.skill_lists.get().cloned();
+        let char = self.char.clone();
+        let char_skill_levels = self.char_skill_levels;
+        let skill_weapon = self.skill_weapon.clone();
+        let slot_snapshot = self.settings.active_slots(key.index()).clone();
+        let effect_config = self.settings.effect_config.clone();
+        let scoped_flag = self.scoped_code_computing;
+        {
+            let slots = self.settings.active_slots_mut(key.index());
+            match placement {
+                ModProbePlacement::Insert { slot, .. } => {
+                    if let Some(index) = slot {
+                        slots[index] = Some((id, level));
+                    } else if let Some(target) = slots.iter_mut().find(|slot| slot.is_none()) {
+                        *target = Some((id, level));
+                    } else {
+                        slots.push(Some((id, level)));
+                    }
+                }
+                ModProbePlacement::Replace { position } => {
+                    if let Some(target) = slots.iter_mut().filter(|slot| slot.is_some()).nth(position)
+                    {
+                        *target = Some((id, level));
+                    }
+                }
+            }
+        }
+        let replaced = match placement {
+            ModProbePlacement::Insert { position, .. } => {
+                self.mods_mut(key).insert(position, instance);
+                None
+            }
+            ModProbePlacement::Replace { position } => {
+                Some(std::mem::replace(&mut self.mods_mut(key)[position], instance))
+            }
+        };
+        if let Some(level) = buff_level {
+            crate::income::set_effect_level(&mut self.settings, "m", id, level);
+        }
+        // 替换 / 中段插入都会改变顺序：来源表全量重建，技能替换列表保守失效
+        self.rebuild_after_mod_remove();
+        let result = evaluate(self);
+        match placement {
+            ModProbePlacement::Insert { position, .. } => {
+                self.mods_mut(key).remove(position);
+            }
+            ModProbePlacement::Replace { position } => {
+                if let Some(old) = replaced {
+                    self.mods_mut(key)[position] = old;
+                }
+            }
+        }
+        self.source_table = source_table;
+        self.memo = EvalMemo::default();
+        self.memo.version = version;
+        self.memo.source_version = source_version;
+        self.mods = mods_index;
+        self.buff_active = buff_active;
+        self.char = char;
+        self.char_skill_levels = char_skill_levels;
+        self.skill_weapon = skill_weapon;
+        self.skill_lists = std::sync::OnceLock::new();
+        if let Some(lists) = skill_lists {
+            let _ = self.skill_lists.set(lists);
+        }
+        *self.settings.active_slots_mut(key.index()) = slot_snapshot;
+        self.settings.effect_config = effect_config;
+        for (mod_, props) in self.iter_mods_mut().zip(mod_props) {
+            mod_.props = props;
+        }
+        for (buff, props) in self.buffs.iter_mut().zip(buff_props) {
+            buff.props = props;
+        }
         self.conditional_props_cache = None;
         self.scoped_code_computing = scoped_flag;
         Some(result)
@@ -2807,54 +3051,25 @@ impl<'a> BuildContext<'a> {
             .mod_cached(id, Some(level), buff_level, || {
                 LeveledMod::from_source(source, Some(level), buff_level)
             });
-        match key {
-            crate::income::ModSlotKey::Char => {
-                self.char_mods.push(instance.clone());
-                self.settings.active_slots_mut(0).push(Some((id, level)));
-            }
-            crate::income::ModSlotKey::Melee => {
-                self.melee_mods.push(instance.clone());
-                self.settings.active_slots_mut(1).push(Some((id, level)));
-            }
-            crate::income::ModSlotKey::Ranged => {
-                self.ranged_mods.push(instance.clone());
-                self.settings.active_slots_mut(2).push(Some((id, level)));
-            }
-            crate::income::ModSlotKey::Skill => {
-                self.skill_mods.push(instance.clone());
-                self.settings.active_slots_mut(3).push(Some((id, level)));
-            }
-        }
+        self.mods_mut(key).push(instance.clone());
+        self.settings
+            .active_slots_mut(key.index())
+            .push(Some((id, level)));
         if let Some(level) = buff_level {
-            let effect_key = format!("m:{}", crate::income::income_effect_key(id));
-            if let Some(entry) = self
-                .settings
-                .effect_config
-                .iter_mut()
-                .find(|(name, _)| *name == effect_key)
-            {
-                entry.1 = level;
-            } else {
-                self.settings.effect_config.push((effect_key, level));
-            }
+            crate::income::set_effect_level(&mut self.settings, "m", id, level);
         }
         self.rebuild_after_mod_change(&instance);
         true
     }
 
     pub fn remove_mod_candidate(&mut self, key: crate::income::ModSlotKey, index: usize) -> bool {
-        let mods = match key {
-            crate::income::ModSlotKey::Char => &mut self.char_mods,
-            crate::income::ModSlotKey::Melee => &mut self.melee_mods,
-            crate::income::ModSlotKey::Ranged => &mut self.ranged_mods,
-            crate::income::ModSlotKey::Skill => &mut self.skill_mods,
-        };
+        let mods = self.mods_mut(key);
         if index >= mods.len() {
             return false;
         }
         mods.remove(index);
         // 变体感知：`index` 为已方阵 compact 序号，对应激活变体稀疏槽位中第 `index` 个非空槽。
-        let slots = self.settings.active_slots_mut(active_slot_index(key));
+        let slots = self.settings.active_slots_mut(key.index());
         if let Some(slot) = slots.iter_mut().filter(|slot| slot.is_some()).nth(index) {
             *slot = None;
         }
@@ -2862,7 +3077,8 @@ impl<'a> BuildContext<'a> {
         true
     }
 
-    fn rebuild_after_mod_remove(&mut self) {
+    /// 按四槽 + 中枢顺序重建 MOD 下标表。
+    fn rebuild_mod_index(&mut self) {
         let mut mods = Vec::new();
         mods.extend(0..self.char_mods.len());
         let melee_base = self.char_mods.len();
@@ -2875,6 +3091,10 @@ impl<'a> BuildContext<'a> {
             mods.push(skill_base + self.skill_mods.len());
         }
         self.mods = mods;
+    }
+
+    fn rebuild_after_mod_remove(&mut self) {
+        self.rebuild_mod_index();
         self.skill_lists = std::sync::OnceLock::new();
         // MOD 移除可能解除 BUFF 的 `禁用` 互斥，全量重建前先刷新生效标记
         self.refresh_buff_activation();
@@ -2885,18 +3105,7 @@ impl<'a> BuildContext<'a> {
         self.refresh_skill_levels();
     }
     fn rebuild_after_mod_change(&mut self, added: &LeveledMod) {
-        let mut mods = Vec::new();
-        mods.extend(0..self.char_mods.len());
-        let melee_base = self.char_mods.len();
-        mods.extend(melee_base..melee_base + self.melee_mods.len());
-        let ranged_base = melee_base + self.melee_mods.len();
-        mods.extend(ranged_base..ranged_base + self.ranged_mods.len());
-        let skill_base = ranged_base + self.ranged_mods.len();
-        mods.extend(skill_base..skill_base + self.skill_mods.len());
-        if self.aura_mod.is_some() {
-            mods.push(skill_base + self.skill_mods.len());
-        }
-        self.mods = mods;
+        self.rebuild_mod_index();
         // 技能替换只依赖带替换表的 MOD：新 MOD 无替换表时复用已有列表。
         if !added.raw.obj("技能替换").is_empty() {
             self.skill_lists = std::sync::OnceLock::new();

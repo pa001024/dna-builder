@@ -4,12 +4,13 @@
 //! `dobcc_evaluate` 恒返回合法 JSON 信封 `{"ok":true,"result":{…}}` /
 //! `{"ok":false,"error":"…"}`，调用方用 `dobcc_dealloc(ptr, out_len)` 释放。
 
-use std::alloc::{Layout, alloc, dealloc};
+use std::alloc::{alloc, dealloc, Layout};
 use std::ptr;
 use std::slice;
 
 use crate::config::CharSettings;
-use crate::evaluate::{BuildRequest, PanelSelection, PanelsRequest, evaluate_build};
+use crate::evaluate::{evaluate_build, BuildRequest, PanelSelection, PanelsRequest};
+use crate::income::income_gain;
 use crate::session::{self, BuildPayload};
 
 fn byte_layout(size: usize) -> Option<Layout> {
@@ -436,6 +437,44 @@ fn autobuild_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> Strin
     ))
 }
 
+/// 在会话里生成整套升华装备（分阶段贪心 + 全槽回溯），恒返回合法 JSON 信封。
+///
+/// 请求 JSON：`{charId, settings, targetSides, sides}`（见 `autogear::AutogearRequest`）。
+///
+/// # Safety
+/// 与 `dobcc_autobuild` 同（`req_ptr` 可读 `req_len` 字节，`out_len` 可写，返回指针需释放）。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn dobcc_autogear(
+    session: u64,
+    req_ptr: *const u8,
+    req_len: usize,
+    out_len: *mut usize,
+) -> *mut u8 {
+    export_text(autogear_envelope(session, req_ptr, req_len), out_len)
+}
+
+fn autogear_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
+    let payload = match session::with_payload(session, |payload| payload.tables.clone()) {
+        Ok(tables) => tables,
+        Err(error) => return error_envelope(error),
+    };
+    let raw = match request_json(req_ptr, req_len) {
+        Ok(raw) => raw,
+        Err(error) => return error_envelope(error),
+    };
+    let request = match crate::autogear::AutogearRequest::from_json(&raw) {
+        Ok(request) => request,
+        Err(error) => return error_envelope(error),
+    };
+    match crate::autogear::autogear(&payload, &request) {
+        Ok(result) => ok_envelope(result.to_json()),
+        Err(error) => error_envelope(error),
+    }
+}
+
+/// 收益批量：`targetSides` 非空时走团队合计口径（`items` 仅 `buff_add`，`data` 携原始
+/// BUFF 载荷、`side` 为持有侧）；缺省维持单构筑 `base` + 候选条目口径。
+///
 /// # Safety
 /// 与 `dobcc_autobuild` 同（`req_ptr` 可读 `req_len` 字节，`out_len` 可写，返回指针需释放）。
 #[unsafe(no_mangle)]
@@ -457,6 +496,33 @@ fn income_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
         Ok(raw) => raw,
         Err(error) => return error_envelope(error),
     };
+    // 团队合计口径：targetSides 非空时只支持 buff_add（原始 BUFF 载荷探针）
+    if raw
+        .get("targetSides")
+        .and_then(serde_json::Value::as_array)
+        .is_some_and(|sides| !sides.is_empty())
+    {
+        return match crate::income::compute_team_buff_incomes(&payload, &raw) {
+            Ok(result) => {
+                let values: serde_json::Map<String, serde_json::Value> = result
+                    .incomes
+                    .into_iter()
+                    .map(|(key, value)| (key, serde_json::json!(value)))
+                    .collect();
+                let errors: serde_json::Map<String, serde_json::Value> = result
+                    .errors
+                    .into_iter()
+                    .map(|(key, error)| (key, serde_json::json!(error)))
+                    .collect();
+                ok_envelope(serde_json::json!({
+                    "base": result.base,
+                    "values": values,
+                    "errors": errors,
+                }))
+            }
+            Err(error) => error_envelope(error),
+        };
+    }
     let base = match raw.get("base").map(BuildRequest::from_json).transpose() {
         Ok(base) => base,
         Err(error) => return error_envelope(error),
@@ -474,15 +540,28 @@ fn income_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
     let needs_base = items
         .iter()
         .any(|item| item.get("kind").and_then(serde_json::Value::as_str) != Some("target"));
-    let base_value = if needs_base {
-        crate::income::build_value(
+    // 快路径：无时间轴时基准上下文只装配一次，纯追加 / 移除候选走差量探针；
+    // 其余条目（含时间轴 / 装备移除）仍逐条全量装配。
+    let mut fast = if needs_base && base.timeline.is_none() {
+        crate::context::BuildContext::new(&payload, base.char_id, &base.settings).map(
+            |base_context| IncomeFast {
+                base: base_context,
+                bypass: None,
+                trace_sensitive: None,
+            },
+        )
+    } else {
+        None
+    };
+    let base_value = match fast.as_mut() {
+        Some(fast) => income_target(&mut fast.base),
+        None if needs_base => crate::income::build_value(
             &payload,
             base.char_id,
             &base.settings,
             base.timeline.as_ref(),
-        )
-    } else {
-        0.0
+        ),
+        None => 0.0,
     };
     let mut values = serde_json::Map::new();
     let mut errors = serde_json::Map::new();
@@ -492,7 +571,13 @@ fn income_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
             .and_then(serde_json::Value::as_str)
             .unwrap_or("")
             .to_string();
-        match income_item_value(&payload, &base, skill_inherit, item, base_value) {
+        let result = fast
+            .as_mut()
+            .and_then(|fast| {
+                income_fast_item(&payload, &base, skill_inherit, item, base_value, fast)
+            })
+            .unwrap_or_else(|| income_item_value(&payload, &base, skill_inherit, item, base_value));
+        match result {
             Ok(value) => {
                 values.insert(key, serde_json::json!(value));
             }
@@ -503,6 +588,237 @@ fn income_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String {
         }
     }
     ok_envelope(serde_json::json!({"base": base_value, "values": values, "errors": errors}))
+}
+
+/// 收益批量快路径状态：一份基准上下文 + 延迟装配的 `buff_add` 候选上下文。
+struct IncomeFast<'a> {
+    base: crate::context::BuildContext<'a>,
+    /// `buff_add` 候选口径的上下文（关闭手动 BUFF 过滤）；`Some(None)` = 装配失败
+    bypass: Option<Option<crate::context::BuildContext<'a>>>,
+    /// 溯源规则会按名改写 / 按名触发的 BUFF（命中时该候选回退全量装配）
+    trace_sensitive: Option<std::collections::HashSet<String>>,
+}
+
+impl IncomeFast<'_> {
+    /// 溯源规则会按名改写 / 按名触发的 BUFF 名集合（懒建一次，名称集合很小）。
+    fn trace_sensitive(
+        &mut self,
+        payload: &crate::tables::BuildTables,
+    ) -> &std::collections::HashSet<String> {
+        self.trace_sensitive
+            .get_or_insert_with(|| crate::trace_effects::referenced_buff_names(payload))
+    }
+}
+
+/// 按名移除手动 BUFF 是否连带改写其他 `等级来源` BUFF 的有效等级
+/// （有效等级会重新聚合移除后剩余条目的静态三键）。
+fn buff_remove_changes_levels(
+    payload: &crate::tables::BuildTables,
+    settings: &CharSettings,
+    name: &str,
+) -> bool {
+    let any_level_source = settings
+        .buffs
+        .iter()
+        .filter(|(entry, _, _)| entry.as_str() != name)
+        .any(|(entry, _, _)| {
+            payload
+                .buffs
+                .get(entry)
+                .is_some_and(|raw| raw.str_ref("等级来源").is_some())
+        });
+    if !any_level_source {
+        return false;
+    }
+    settings
+        .buffs
+        .iter()
+        .filter(|(entry, _, _)| entry.as_str() == name)
+        .any(|(entry, _, _)| {
+            crate::buff_level::entry_contributes_skill_levels(payload, entry, &settings.custom_buff)
+        })
+}
+
+/// 单次目标函数值（快路径与 `build_value` 同为单次求值，错误按 0）。
+fn income_target(context: &mut crate::context::BuildContext<'_>) -> f64 {
+    let mut state = crate::timeline::EnemyState::fresh(&context.enemy);
+    context.calculate_one_time(&mut state)
+}
+
+/// 收益快路径单条求值；`None` 表示该候选不满足快路径条件，调用方回退全量装配。
+fn income_fast_item<'a>(
+    payload: &'a crate::tables::BuildTables,
+    base: &BuildRequest,
+    skill_inherit: Option<&str>,
+    item: &serde_json::Value,
+    base_value: f64,
+    fast: &mut IncomeFast<'a>,
+) -> Option<Result<f64, String>> {
+    let text = |key: &str| {
+        item.get(key)
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+    };
+    let num = |key: &str| item.get(key).and_then(serde_json::Value::as_f64);
+    match text("kind") {
+        "buff_add" => {
+            let name = text("name");
+            let level = num("level");
+            let coverage = num("coverage").unwrap_or(1.0);
+            let Some(raw) = payload.buffs.get(name).cloned() else {
+                return Some(Ok(0.0));
+            };
+            // `等级来源` / 技能等级属性会改写整侧有效等级；自定义 BUFF 走配置字段
+            if name == "自定义BUFF" || raw.str_ref("等级来源").is_some() {
+                return None;
+            }
+            let mut buff = crate::models::LeveledBuff::new(raw, level);
+            buff.coverage = coverage;
+            buff.update_properties();
+            if crate::buff_level::SKILL_LEVEL_KEYS.iter().any(|key| {
+                buff.props.contains_key(*key)
+                    || buff
+                        .attr_expressions
+                        .iter()
+                        .any(|(name, _)| name.as_str() == *key)
+            }) {
+                return None;
+            }
+            // 溯源按 `settings.buffs` 里的名称做字段覆盖 / 触发条件：新增名称可能激活
+            // 覆盖或 `requiresBuff`，逐条保守回退（名称集合很小）。
+            if fast.trace_sensitive(payload).contains(name) {
+                return None;
+            }
+            if fast.bypass.is_none() {
+                // 复用基准上下文已派生的升华载荷（避免整份载荷二次派生），只切换手动过滤
+                let mut settings = fast.base.settings.clone();
+                settings.bypass_buff_filters = true;
+                fast.bypass = Some(crate::context::BuildContext::new(
+                    payload,
+                    base.char_id,
+                    &settings,
+                ));
+            }
+            let Some(Some(context)) = fast.bypass.as_mut() else {
+                return None;
+            };
+            let value = context.with_buff_probe(buff, income_target);
+            Some(Ok(income_gain(value, base_value)))
+        }
+        "buff_remove" => {
+            let name = text("name");
+            let identity = crate::buff_exclusion::SourceIdentity::parse(item.get("source"));
+            if identity.is_none() {
+                // 按名移除会改动手动 BUFF 名单：溯源触发与 `等级来源` 有效等级可能连带变化
+                if fast.trace_sensitive(payload).contains(name)
+                    || buff_remove_changes_levels(payload, &base.settings, name)
+                {
+                    return None;
+                }
+            }
+            let Some(removed) =
+                fast.base
+                    .with_buff_remove_probe(name, identity.as_ref(), income_target)
+            else {
+                return Some(Ok(0.0));
+            };
+            Some(Ok(income_gain(base_value, removed)))
+        }
+        "mod_add" => {
+            let id = item.get("id").and_then(crate::config::json_id).unwrap_or(0);
+            let level = num("level");
+            let buff_level = num("buffLevel");
+            let source = payload.mods.get(&id)?;
+            let candidate = crate::models::LeveledMod::from_source(source, level, buff_level);
+            let key = crate::income::mod_slot_key(&candidate.kind);
+            if base_value.abs() < f64::EPSILON {
+                return Some(Ok(0.0));
+            }
+            let slots = base.settings.active_slots(key.index());
+            let position = match slots.iter().position(Option::is_none) {
+                Some(hole) => slots[..hole].iter().filter(|slot| slot.is_some()).count(),
+                None => slots.iter().filter(|slot| slot.is_some()).count(),
+            };
+            let value = fast.base.with_mod_place_probe(
+                key,
+                crate::context::ModProbePlacement::Insert {
+                    position,
+                    slot: None,
+                },
+                id,
+                candidate.level,
+                buff_level,
+                income_target,
+            )?;
+            Some(Ok(income_gain(value, base_value)))
+        }
+        "mod_replace" => {
+            let id = item.get("id").and_then(crate::config::json_id).unwrap_or(0);
+            let level = num("level");
+            let buff_level = num("buffLevel");
+            let index = num("index").unwrap_or(0.0) as usize;
+            let key = item
+                .get("slot")
+                .and_then(crate::income::ModSlotKey::from_json_value)
+                .unwrap_or(crate::income::ModSlotKey::Char)
+                .resolve(skill_inherit);
+            let Some(source) = payload.mods.get(&id) else {
+                return None;
+            };
+            let candidate = crate::models::LeveledMod::from_source(source, level, buff_level);
+            if base_value.abs() < f64::EPSILON {
+                return Some(Ok(0.0));
+            }
+            let slots = base.settings.active_slots(key.index());
+            // 越界退化附加口径（`calcReplacementModIncome:4490`），交给全量路径
+            if index >= slots.len() {
+                return None;
+            }
+            let position = slots[..index].iter().filter(|slot| slot.is_some()).count();
+            let placement = if slots[index].is_some() {
+                crate::context::ModProbePlacement::Replace { position }
+            } else {
+                crate::context::ModProbePlacement::Insert {
+                    position,
+                    slot: Some(index),
+                }
+            };
+            let value = fast.base.with_mod_place_probe(
+                key,
+                placement,
+                id,
+                candidate.level,
+                buff_level,
+                income_target,
+            )?;
+            Some(Ok(income_gain(value, base_value)))
+        }
+        "mod_remove" => {
+            let index = num("index").unwrap_or(0.0) as usize;
+            let key = item
+                .get("slot")
+                .and_then(crate::income::ModSlotKey::from_json_value)
+                .unwrap_or(crate::income::ModSlotKey::Char)
+                .resolve(skill_inherit);
+            let slots = base.settings.active_slots(key.index());
+            let Some(slot) = slots.get(index) else {
+                return Some(Ok(0.0));
+            };
+            if slot.is_none() {
+                return Some(Ok(0.0));
+            }
+            let compact = slots[..index].iter().filter(|slot| slot.is_some()).count();
+            let removed = fast
+                .base
+                .with_mod_remove_probe(key, compact, income_target)?;
+            if removed == 0.0 {
+                Some(Ok(0.0))
+            } else {
+                Some(Ok(base_value / removed - 1.0))
+            }
+        }
+        _ => None,
+    }
 }
 
 fn income_item_value(

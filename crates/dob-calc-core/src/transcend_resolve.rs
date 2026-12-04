@@ -151,6 +151,8 @@ pub struct TranscendData {
     slots: HashMap<i64, Record>,
     inlays: Vec<Record>,
     unique_equips: Vec<Record>,
+    /// 词缀档位表（`affixLevels`：power → plans[].minRollLevel / maxRollLevel），自动配装 roll 上限用。
+    affix_levels: Vec<Record>,
     talents: HashMap<i64, Record>,
     stage_ids: HashSet<i64>,
     buffs: HashMap<String, Record>,
@@ -203,6 +205,14 @@ impl TranscendData {
             .flatten()
         {
             data.unique_equips.push(Record::from_value(item));
+        }
+        for item in equip
+            .get("affixLevels")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            data.affix_levels.push(Record::from_value(item));
         }
         if let Some(progress) = progress.and_then(Value::as_object) {
             for item in progress
@@ -258,6 +268,36 @@ impl TranscendData {
         self.slots.get(&slot_type)
     }
 
+    /// 词条记录（自动配装候选用）。
+    pub(crate) fn affix(&self, id: i64) -> Option<&Record> {
+        self.affixes.get(&id)
+    }
+
+    /// 全部词条记录（随机池复算用；调用方自行按 id 排序保证确定性）。
+    pub(crate) fn affix_values(&self) -> impl Iterator<Item = &Record> {
+        self.affixes.values()
+    }
+
+    /// 槽型记录（`baseAffixId` / `maxInlayCount` / `temperAffixPoolIds`）。
+    pub(crate) fn slot_record(&self, slot_type: i64) -> Option<&Record> {
+        self.slot(slot_type)
+    }
+
+    /// 镶嵌物记录。
+    pub(crate) fn inlay_records(&self) -> &[Record] {
+        &self.inlays
+    }
+
+    /// 唯一装记录（`slot` / `id` / `affixId`）。
+    pub(crate) fn unique_equip_records(&self) -> &[Record] {
+        &self.unique_equips
+    }
+
+    /// 词缀档位记录（`power` → `plans`）。
+    pub(crate) fn affix_level_records(&self) -> &[Record] {
+        &self.affix_levels
+    }
+
     fn slot_name(&self, slot_type: i64) -> String {
         self.slot(slot_type)
             .map(|slot| slot.text("name"))
@@ -274,7 +314,7 @@ fn js_round(value: f64) -> f64 {
     (value + 0.5).floor()
 }
 
-fn finite(value: Option<f64>) -> Option<f64> {
+pub(crate) fn finite(value: Option<f64>) -> Option<f64> {
     value.filter(|value| value.is_finite())
 }
 
@@ -930,13 +970,13 @@ fn default_max_talents(data: &TranscendData) -> Vec<(i64, f64)> {
 // 装备展平
 // ---------------------------------------------------------------------------
 
-fn affix_total(record: &Record) -> f64 {
+pub(crate) fn affix_total(record: &Record) -> f64 {
     finite(record.num("totalValueLevel"))
         .map(|value| js_round(value).max(1.0))
         .unwrap_or(1.0)
 }
 
-fn has_func(record: &Record, key: &str) -> bool {
+pub(crate) fn has_func(record: &Record, key: &str) -> bool {
     record.value(key).is_some_and(|value| !value.is_null())
 }
 
@@ -1259,7 +1299,7 @@ struct Entry {
     socket_index: Option<i64>,
 }
 
-fn inlay_affix_id(data: &TranscendData, gem_id: i64, slot_type: i64) -> Option<i64> {
+pub(crate) fn inlay_affix_id(data: &TranscendData, gem_id: i64, slot_type: i64) -> Option<i64> {
     let gem = data
         .inlays
         .iter()
@@ -1435,8 +1475,109 @@ fn skill_level_keys(affix: &Record, skill_index: &SkillIndex) -> Vec<String> {
         .collect()
 }
 
-fn affix_attr_entries(affix: &Record, skill_index: &SkillIndex) -> Vec<Value> {
-    let mut entries: Vec<Value> = affix
+/// 词条参与装配的普通属性键（自动配装相关性剪枝用）。
+/// 专属 / 宝石词条（plan 4，带手写 BUFF / 技能替换）与技能等级词条返回 None，表示不参与剪枝。
+pub(crate) fn affix_attr_keys(affix: &Record) -> Option<Vec<String>> {
+    if affix.num("plan").unwrap_or(0.0) == 4.0 || !affix.obj("addSkillLevel").is_empty() {
+        return None;
+    }
+    let mut keys = Vec::new();
+    for entry in affix.objs("addAttrs") {
+        let attr = entry.text("attr");
+        if attr.is_empty() {
+            continue;
+        }
+        if let Some(key) = map_attr(&attr, Some(entry.as_map())).key {
+            keys.push(key);
+        }
+    }
+    Some(keys)
+}
+
+/// 词条按 roll 参数产生的纯数值属性（自动配装差量探针用）。
+///
+/// 与 `resolve_gear_effects` 的 `addAttrs` 合成同口径（元素过滤 / 取反 / 聚合）。
+/// 专属 / 宝石手写效果、技能替换、技能等级词条返回 `None`：这些会改变装配结构，
+/// 调用方必须回退完整重建。
+pub(crate) fn affix_probe_attrs(
+    data: &TranscendData,
+    affix_id: i64,
+    roll_level: f64,
+    masterwork_level: f64,
+    ancient: bool,
+    final_masterwork: bool,
+    char_id: Option<i64>,
+    element: Option<&str>,
+) -> Option<Vec<(String, f64)>> {
+    let affix = data.affixes.get(&affix_id)?;
+    if !affix.obj("addSkillLevel").is_empty() {
+        return None;
+    }
+    if affix
+        .value("skillReplacements")
+        .and_then(Value::as_object)
+        .is_some_and(|map| !map.is_empty())
+    {
+        return None;
+    }
+    if matches!(affix_id, 310201 | 2040601) {
+        return None;
+    }
+    if affix.num("plan").unwrap_or(1.0) == 4.0
+        && (data.unique_map.contains_key(&affix_id)
+            || data
+                .unique_equips
+                .iter()
+                .any(|equip| equip.id("affixId") == Some(affix_id)))
+    {
+        return None;
+    }
+    let char_ids = affix.nums("charIds");
+    if !char_ids.is_empty() && char_id.is_some_and(|id| !char_ids.contains(&(id as f64))) {
+        return Some(Vec::new());
+    }
+    let entry = Entry {
+        slot_id: 0,
+        affix_id,
+        roll_level,
+        masterwork_level,
+        ancient,
+        final_masterwork,
+        source: None,
+        socket_index: None,
+    };
+    let value = resolve_affix_value(affix, &entry);
+    let mut attrs: BTreeMap<String, f64> = BTreeMap::new();
+    for attr_entry in &affix.objs("addAttrs") {
+        let attr = attr_entry.text("attr");
+        if attr.is_empty() {
+            continue;
+        }
+        let mapping = map_attr(&attr, Some(attr_entry.as_map()));
+        let Some(key) = mapping.key else { continue };
+        if let Some(mapping_element) = mapping.element.as_deref() {
+            if element.is_some_and(|element| element != mapping_element) {
+                continue;
+            }
+        }
+        if mapping.negate && value > 0.0 {
+            continue;
+        }
+        // 技能等级会触发角色 / 同律武器二次装配，不属于纯数值探针
+        if SKILL_LEVEL_ATTR_KEYS.contains(&key.as_str()) {
+            return None;
+        }
+        let raw = if mapping.negate && value < 0.0 {
+            -value
+        } else {
+            value
+        };
+        *attrs.entry(key).or_insert(0.0) += raw;
+    }
+    Some(attrs.into_iter().collect())
+}
+
+fn affix_attr_entries(affix: &Record, skill_index: &SkillIndex) -> Vec<Value> {    let mut entries: Vec<Value> = affix
         .objs("addAttrs")
         .into_iter()
         .map(|attr| attr.into_value())
@@ -1502,21 +1643,30 @@ fn buff_element_allowed(buff: &Record, element: Option<&str>) -> bool {
     scope.is_empty() || scope == "all" || element.is_none() || Some(scope.as_str()) == element
 }
 
-fn buff_team_scope(buff: &Record) -> Option<String> {
-    let scope = buff.obj("条件").text("队友");
-    (!scope.is_empty()).then_some(scope)
+/// `条件` 子对象（直接读 Value，避免 `Record::from_value` 的深拷贝）。
+fn buff_condition<'a>(data: &'a Value, key: &str) -> Option<&'a Value> {
+    data.get("条件")?.get(key)
 }
 
-fn buff_stack_scope(buff: &Record) -> &'static str {
-    if buff.obj("条件").text("叠加") == "single" {
-        "single"
-    } else {
-        "per-source"
-    }
+fn buff_team_scope_value(data: &Value) -> Option<&str> {
+    buff_condition(data, "队友")
+        .and_then(Value::as_str)
+        .filter(|scope| !scope.is_empty())
 }
 
-fn buff_max_stacks(buff: &Record) -> f64 {
-    finite(buff.obj("条件").num("每源上限")).unwrap_or(1.0)
+fn buff_stack_single_value(data: &Value) -> bool {
+    buff_condition(data, "叠加").and_then(Value::as_str) == Some("single")
+}
+
+fn buff_max_stacks_value(data: &Value) -> f64 {
+    finite(buff_condition(data, "每源上限").and_then(Value::as_f64)).unwrap_or(1.0)
+}
+
+fn buff_element_allowed_value(data: &Value, element: Option<&str>) -> bool {
+    let scope = buff_condition(data, "属性")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    scope.is_empty() || scope == "all" || element.is_none() || Some(scope) == element
 }
 
 fn gear_buff_key(
@@ -1656,6 +1806,7 @@ fn resolve_gear_effects(
     entries: &[Entry],
     side: usize,
     char_id: Option<i64>,
+    weapon_ids: Option<&[i64]>,
     element: Option<&str>,
     effect_config: &[(String, f64)],
     skill_index: &SkillIndex,
@@ -1689,22 +1840,36 @@ fn resolve_gear_effects(
         if !seen.insert(buff_key.clone()) {
             continue;
         }
+        let plan = affix.num("plan").unwrap_or(1.0);
+        let special = (plan == 4.0)
+            .then(|| unique_mapping(data, entry.affix_id))
+            .flatten();
         let char_ids = affix.nums("charIds");
         if !char_ids.is_empty()
             && char_id.is_some_and(|char_id| !char_ids.contains(&(char_id as f64)))
         {
             continue;
         }
-        let plan = affix.num("plan").unwrap_or(1.0);
+        // 武器专属词条按手写表 weaponIds 准入（与 charIds 同口径）：整条词条（固定属性 / 手写 BUFF / 技能替换）不生效；
+        // 未提供该侧武器上下文时不做武器过滤（纯数据场景）
+        let special_weapon_ids: Vec<f64> = special
+            .and_then(|special| special.get("weaponIds"))
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_f64)
+            .collect();
+        if !special_weapon_ids.is_empty()
+            && weapon_ids.is_some_and(|ids| !special_weapon_ids.iter().any(|id| ids.contains(&(*id as i64))))
+        {
+            continue;
+        }
         // 同侧重复专属词条整体跳过（技能等级 / 手写 BUFF / 技能替换均不重复计入）；
         // 专属口径 = 唯一装目录引用（宝石词条同为 Plan 4 但不在目录，复数镶嵌照常叠加）；
-        // 只有真正计数的副本占据名额：被 charIds 过滤掉的副本不阻挡后续副本
+        // 只有真正计数的副本占据名额：被 charIds / weaponIds 过滤掉的副本不阻挡后续副本
         if plan == 4.0 && unique_affix_ids.contains(&entry.affix_id) && !applied_unique_affixes.insert(entry.affix_id) {
             continue;
         }
-        let special = (plan == 4.0)
-            .then(|| unique_mapping(data, entry.affix_id))
-            .flatten();
         // 技能替换：导出 / 手写合并，槽位高者覆盖（排序稳定）。
         let exported = affix.value("skillReplacements").and_then(Value::as_object);
         let has_manual = matches!(entry.affix_id, 310201 | 2040601);
@@ -1916,56 +2081,50 @@ fn resolve_talent_effects(
     output
 }
 
+/// 用已解析的三侧效果收集队友限定 BUFF（缓存版：不再重复解析来源侧装备）。
 fn collect_teammate_buffs(
-    settings: &CharSettings,
-    decoded: &DecodedTranscend,
+    resolved: &[SideEffects; 3],
     target_side: usize,
     target_element: Option<&str>,
-    character_ids: &[Option<i64>],
-    elements: &[Option<String>],
-    data: &TranscendData,
-    skill_index: &SkillIndex,
+    character_ids: &[Option<i64>; 3],
 ) -> Vec<SourcedBuff> {
     let mut result = Vec::new();
     for source_side in 0..3 {
         if source_side == target_side || character_ids[source_side].is_none() {
             continue;
         }
-        let items = normalize_group(decoded.groups[source_side].clone(), data);
-        let entries = flatten_items(&items, data);
-        let source = resolve_gear_effects(
-            &entries,
-            source_side,
-            character_ids[source_side],
-            elements[source_side].as_deref(),
-            effect_config_of(settings, source_side),
-            skill_index,
-            data,
-        );
+        let source = &resolved[source_side];
         let mut instances: HashMap<String, HashSet<String>> = HashMap::new();
-        for buff in source.buffs {
-            let record = Record::from_value(&buff.data);
-            let scope = buff_team_scope(&record);
-            if !matches!(scope.as_deref(), Some("other") | Some("all")) {
+        for buff in &source.buffs {
+            let data = &buff.data;
+            let scope = buff_team_scope_value(data);
+            if !matches!(scope, Some("other") | Some("all")) {
                 continue;
             }
-            if !buff_element_allowed(&record, target_element) {
+            if !buff_element_allowed_value(data, target_element) {
                 continue;
             }
-            if buff_stack_scope(&record) != "single" {
+            if !buff_stack_single_value(data) {
                 let key = format!(
                     "{source_side}:{}:{}",
                     buff.id,
                     buff.effect_index.unwrap_or(0)
                 );
+                let source = data.get("source");
                 let instance = format!(
                     "{}:{}",
-                    record.obj("source").id("slotId").unwrap_or(0),
-                    record.obj("source").id("socketIndex").unwrap_or(-1)
+                    source
+                        .and_then(|source| source.get("slotId"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0),
+                    source
+                        .and_then(|source| source.get("socketIndex"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(-1)
                 );
                 let bucket = instances.entry(key).or_default();
                 if !bucket.contains(&instance) {
-                    if bucket.len() as f64 >= buff_max_stacks(&record) {
+                    if bucket.len() as f64 >= buff_max_stacks_value(data) {
                         continue;
                     }
                     bucket.insert(instance);
@@ -1997,62 +2156,93 @@ fn collect_teammate_buffs(
     result
 }
 
-fn collect_side_effects(
+/// 解析单侧装备效果（自动配装逐候选只重跑变化侧）。
+fn resolve_side_effects(
     settings: &CharSettings,
     decoded: &DecodedTranscend,
     side: usize,
-    character_ids: &[Option<i64>],
-    elements: &[Option<String>],
+    character_ids: &[Option<i64>; 3],
+    elements: &[Option<String>; 3],
     data: &TranscendData,
     skill_index: &SkillIndex,
-) -> TranscendEffectSet {
-    if !decoded.enabled {
-        return TranscendEffectSet::default();
-    }
+) -> SideEffects {
+    crate::prof!("transcend::resolve_side_effects");
     let items = normalize_group(decoded.groups[side].clone(), data);
     let entries = flatten_items(&items, data);
-    let element = elements[side].as_deref();
-    let gear = resolve_gear_effects(
+    resolve_gear_effects(
         &entries,
         side,
         character_ids[side],
-        element,
+        Some(&side_weapon_ids(settings, side)),
+        elements[side].as_deref(),
         effect_config_of(settings, side),
         skill_index,
         data,
-    );
-    let talents = if side == 0 {
-        resolve_talent_effects(&decoded.talent_levels, element, data)
-    } else {
-        Vec::new()
-    };
+    )
+}
+
+/// 预转换的天赋 BUFF（同组 `single` 已取首条，逐候选直接复用）。
+#[derive(Debug, Clone)]
+struct CachedTalent {
+    key: String,
+    group: Option<String>,
+    buff: TranscendBuff,
+}
+
+/// 天赋候选一次性转换：过滤队友限定、`single` 同组仅留首条、按 key 去重。
+fn cache_talents(talents: &[SourcedBuff]) -> Vec<CachedTalent> {
+    let mut seen_keys = HashSet::new();
+    let mut seen_groups = HashSet::new();
+    let mut output = Vec::new();
+    for talent in talents {
+        if buff_team_scope_value(&talent.data) == Some("other") {
+            continue;
+        }
+        let single = buff_stack_single_value(&talent.data);
+        let group = single.then(|| format!("{}:{}", talent.id, talent.effect_index.unwrap_or(0)));
+        if let Some(group) = &group {
+            if !seen_groups.insert(group.clone()) {
+                continue;
+            }
+        }
+        if !seen_keys.insert(talent.key.clone()) {
+            continue;
+        }
+        output.push(CachedTalent {
+            key: talent.key.clone(),
+            group,
+            buff: TranscendBuff {
+                data: Record::from_value(&talent.data),
+                level: 1.0,
+                coverage: talent.coverage.filter(|coverage| *coverage != 1.0),
+            },
+        });
+    }
+    output
+}
+
+/// 由已解析的三侧效果组装单侧载荷（天赋只进主控，已预转换；队友限定 BUFF 从缓存取）。
+fn assemble_side_effects(
+    resolved: &[SideEffects; 3],
+    side: usize,
+    character_ids: &[Option<i64>; 3],
+    elements: &[Option<String>; 3],
+    talents: &[CachedTalent],
+) -> TranscendEffectSet {
+    let element = elements[side].as_deref();
     let teammate_buffs = if side != 0 && character_ids[side].is_none() {
         Vec::new()
     } else {
-        collect_teammate_buffs(
-            settings,
-            decoded,
-            side,
-            element,
-            character_ids,
-            elements,
-            data,
-            skill_index,
-        )
+        collect_teammate_buffs(resolved, side, element, character_ids)
     };
-    let mut local: Vec<(SourcedBuff, usize)> = talents
-        .into_iter()
-        .chain(gear.buffs)
-        .filter(|buff| {
-            let record = Record::from_value(&buff.data);
-            buff_team_scope(&record).as_deref() != Some("other")
-        })
+    let gear = &resolved[side];
+    let mut candidates: Vec<(SourcedBuff, usize)> = gear
+        .buffs
+        .iter()
+        .cloned()
+        .filter(|buff| buff_team_scope_value(&buff.data) != Some("other"))
         .map(|buff| (buff, side))
         .collect();
-    let mut candidates: Vec<(SourcedBuff, usize)> = Vec::new();
-    for (buff, _) in local.drain(..) {
-        candidates.push((buff, side));
-    }
     for buff in teammate_buffs {
         let order = buff
             .data
@@ -2067,26 +2257,38 @@ fn collect_side_effects(
             .unwrap_or(side);
         candidates.push((buff, order));
     }
+    // 天赋恒在主控侧且顺序最小：同组 `single` 天赋永胜，装备只需在本侧内比较。
+    let talent_groups: HashSet<&str> = talents
+        .iter()
+        .filter_map(|talent| talent.group.as_deref())
+        .collect();
     // `single`：同一词条 + 效果下标只保留最早来源。
     let mut single_best: HashMap<String, usize> = HashMap::new();
     for (index, (buff, order)) in candidates.iter().enumerate() {
-        let record = Record::from_value(&buff.data);
-        if buff_stack_scope(&record) != "single" {
+        if !buff_stack_single_value(&buff.data) {
             continue;
         }
         let group = format!("{}:{}", buff.id, buff.effect_index.unwrap_or(0));
+        if talent_groups.contains(group.as_str()) {
+            continue;
+        }
         let best = single_best.get(&group).copied();
         if best.map_or(true, |best| *order < candidates[best].1) {
             single_best.insert(group, index);
         }
     }
-    let mut seen: HashSet<String> = HashSet::new();
-    let mut buffs = Vec::new();
+    let mut seen: HashSet<String> = talents
+        .iter()
+        .map(|talent| talent.key.clone())
+        .collect();
+    let mut buffs: Vec<TranscendBuff> = talents
+        .iter()
+        .map(|talent| talent.buff.clone())
+        .collect();
     for (index, (buff, _)) in candidates.iter().enumerate() {
-        let record = Record::from_value(&buff.data);
-        if buff_stack_scope(&record) == "single" {
+        if buff_stack_single_value(&buff.data) {
             let group = format!("{}:{}", buff.id, buff.effect_index.unwrap_or(0));
-            if single_best.get(&group) != Some(&index) {
+            if talent_groups.contains(group.as_str()) || single_best.get(&group) != Some(&index) {
                 continue;
             }
         }
@@ -2103,15 +2305,188 @@ fn collect_side_effects(
         buffs,
         skill_replacements: gear
             .skill_replacements
-            .into_iter()
-            .filter_map(|(id, value)| Some((id, TranscendSkillReplacement::from_json(&value)?)))
+            .iter()
+            .filter_map(|(id, value)| Some((*id, TranscendSkillReplacement::from_json(value)?)))
             .collect(),
+    }
+}
+
+/// 自动配装用三侧载荷缓存：未变化的侧复用已解析效果，逐候选只重解析当前侧。
+pub(crate) struct PayloadDeriver {
+    skill_index: SkillIndex,
+    character_ids: [Option<i64>; 3],
+    elements: [Option<String>; 3],
+    decoded: DecodedTranscend,
+    resolved: [SideEffects; 3],
+    talents: Vec<CachedTalent>,
+    /// 上次组装的三侧载荷（未变化侧直接复用）
+    payload: TranscendPayload,
+    /// 上次变化的侧是否含队友限定 BUFF（含则其它侧需重新组装）
+    last_team_scope: bool,
+}
+
+impl PayloadDeriver {
+    /// 从完整配置建缓存；未启用升华 / 缺数据表时返回 None。
+    pub(crate) fn new(tables: &BuildTables, char_id: i64, settings: &CharSettings) -> Option<Self> {
+        let data = tables.transcend.as_ref()?;
+        let decoded = decode_transcend(settings.transcend_raw.as_ref()?, data);
+        if !decoded.enabled {
+            return None;
+        }
+        let skill_index = SkillIndex::build(tables);
+        let character_ids = side_char_ids(settings, char_id);
+        let elements = [
+            element_of(tables, character_ids[0]),
+            element_of(tables, character_ids[1]),
+            element_of(tables, character_ids[2]),
+        ];
+        let mut deriver = Self {
+            skill_index,
+            character_ids,
+            elements,
+            decoded,
+            resolved: Default::default(),
+            talents: Vec::new(),
+            payload: TranscendPayload {
+                main: TranscendEffectSet::default(),
+                assist1: None,
+                assist2: None,
+                excludes_carried: true,
+                excludes_trace: true,
+            },
+            last_team_scope: false,
+        };
+        for side in 0..3 {
+            deriver.resolved[side] = resolve_side_effects(
+                settings,
+                &deriver.decoded,
+                side,
+                &deriver.character_ids,
+                &deriver.elements,
+                data,
+                &deriver.skill_index,
+            );
+        }
+        deriver.talents = cache_talents(&resolve_talent_effects(
+            &deriver.decoded.talent_levels,
+            deriver.elements[0].as_deref(),
+            data,
+        ));
+        deriver.reassemble_all(data);
+        Some(deriver)
+    }
+
+    /// 全部已配置侧重新组装（初始化 / 队友 BUFF 变化时）。
+    fn reassemble_all(&mut self, _data: &TranscendData) {
+        let empty: [CachedTalent; 0] = [];
+        self.payload.main = assemble_side_effects(
+            &self.resolved,
+            0,
+            &self.character_ids,
+            &self.elements,
+            &self.talents,
+        );
+        self.payload.assist1 = self.character_ids[1].map(|_| {
+            assemble_side_effects(
+                &self.resolved,
+                1,
+                &self.character_ids,
+                &self.elements,
+                &empty,
+            )
+        });
+        self.payload.assist2 = self.character_ids[2].map(|_| {
+            assemble_side_effects(
+                &self.resolved,
+                2,
+                &self.character_ids,
+                &self.elements,
+                &empty,
+            )
+        });
+    }
+
+    /// 单侧重新组装。
+    fn reassemble_side(&mut self, side: usize) {
+        let empty: [CachedTalent; 0] = [];
+        let set = assemble_side_effects(
+            &self.resolved,
+            side,
+            &self.character_ids,
+            &self.elements,
+            if side == 0 { &self.talents } else { &empty },
+        );
+        match side {
+            0 => self.payload.main = set,
+            1 => self.payload.assist1 = Some(set),
+            _ => self.payload.assist2 = Some(set),
+        }
+    }
+
+    /// 替换某侧原始装备组并重解析该侧，返回三侧载荷。
+    pub(crate) fn derive_with_group(
+        &mut self,
+        settings: &CharSettings,
+        side: usize,
+        group: &Value,
+        data: &TranscendData,
+    ) -> TranscendPayload {
+        self.decoded.groups[side] = decode_group(group);
+        self.resolved[side] = resolve_side_effects(
+            settings,
+            &self.decoded,
+            side,
+            &self.character_ids,
+            &self.elements,
+            data,
+            &self.skill_index,
+        );
+        let team_scope = self.resolved[side]
+            .buffs
+            .iter()
+            .any(|buff| matches!(buff_team_scope_value(&buff.data), Some("other") | Some("all")));
+        self.reassemble_side(side);
+        // 当前侧或上次变化侧含队友限定 BUFF：其它侧缓存已失效，全部重组装
+        if team_scope || self.last_team_scope {
+            self.reassemble_all(data);
+        }
+        self.last_team_scope = team_scope;
+        crate::prof!("transcend::payload_clone");
+        self.payload.clone()
     }
 }
 
 // ---------------------------------------------------------------------------
 // 载荷入口
 // ---------------------------------------------------------------------------
+
+/// 该侧已装配武器 id（武器专属词条准入用）：主控 = 近战 + 远程双槽；协战 = `teamNWeapon` 单槽。
+/// 未装配 / id 非正数即空列表（词条不生效）；与 TS `readWeaponIdsRaw` 的数组语义一致。
+fn side_weapon_ids(settings: &CharSettings, side: usize) -> Vec<i64> {
+    let mut ids = Vec::new();
+    let mut push = |id: i64| {
+        if id > 0 && !ids.contains(&id) {
+            ids.push(id);
+        }
+    };
+    match side {
+        0 => {
+            push(settings.melee_weapon);
+            push(settings.ranged_weapon);
+        }
+        1 => {
+            if let Some(id) = settings.team1_weapon {
+                push(id);
+            }
+        }
+        _ => {
+            if let Some(id) = settings.team2_weapon {
+                push(id);
+            }
+        }
+    }
+    ids
+}
 
 fn side_char_ids(settings: &CharSettings, char_id: i64) -> [Option<i64>; 3] {
     [
@@ -2145,36 +2520,30 @@ pub fn derive_payload(
         element_of(tables, character_ids[1]),
         element_of(tables, character_ids[2]),
     ];
-    let main = collect_side_effects(
-        settings,
-        &decoded,
-        0,
-        &character_ids,
-        &elements,
-        data,
-        &skill_index,
-    );
-    let assist1 = character_ids[1].map(|_| {
-        collect_side_effects(
+    let mut resolved: [SideEffects; 3] = Default::default();
+    for side in 0..3 {
+        resolved[side] = resolve_side_effects(
             settings,
             &decoded,
-            1,
+            side,
             &character_ids,
             &elements,
             data,
             &skill_index,
-        )
+        );
+    }
+    let talents = cache_talents(&resolve_talent_effects(
+        &decoded.talent_levels,
+        elements[0].as_deref(),
+        data,
+    ));
+    let empty: [CachedTalent; 0] = [];
+    let main = assemble_side_effects(&resolved, 0, &character_ids, &elements, &talents);
+    let assist1 = character_ids[1].map(|_| {
+        assemble_side_effects(&resolved, 1, &character_ids, &elements, &empty)
     });
     let assist2 = character_ids[2].map(|_| {
-        collect_side_effects(
-            settings,
-            &decoded,
-            2,
-            &character_ids,
-            &elements,
-            data,
-            &skill_index,
-        )
+        assemble_side_effects(&resolved, 2, &character_ids, &elements, &empty)
     });
     Some(TranscendPayload {
         main,

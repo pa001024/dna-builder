@@ -65,6 +65,28 @@ fn projection<'a>(
     }
 }
 
+/// 手动 / 自定义 BUFF 的静态数据；条件 BUFF（`技能` / `tag`）与缺失条目返回 None。
+fn manual_buff_record(
+    tables: &BuildTables,
+    name: &str,
+    custom: &[(String, f64)],
+) -> Option<Record> {
+    if name == "自定义BUFF" {
+        let data = crate::models::custom_buff_record(custom);
+        return data.str_ref("技能").is_none().then_some(data);
+    }
+    let record = tables.buffs.get(name)?;
+    if record.str_ref("技能").is_some()
+        || record
+            .value("tag")
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(|items| !items.is_empty())
+    {
+        return None;
+    }
+    Some(record.clone())
+}
+
 /// 手动 / 自定义 BUFF 的静态三键加成（条件 BUFF 与字符串表达式不计，与引擎同口径）。
 fn settings_buff_skill_attrs(
     tables: &BuildTables,
@@ -73,27 +95,9 @@ fn settings_buff_skill_attrs(
 ) -> [f64; 3] {
     let mut attrs = [0.0_f64; 3];
     for (name, stored_level, stored_coverage) in buffs {
-        let custom_data;
-        let data: &Record = if name == "自定义BUFF" {
-            custom_data = crate::models::custom_buff_record(custom);
-            &custom_data
-        } else {
-            let Some(record) = tables.buffs.get(name) else {
-                continue;
-            };
-            if record.str_ref("技能").is_some()
-                || record
-                    .value("tag")
-                    .and_then(serde_json::Value::as_array)
-                    .is_some_and(|items| !items.is_empty())
-            {
-                continue;
-            }
-            record
-        };
-        if data.str_ref("技能").is_some() {
+        let Some(data) = manual_buff_record(tables, name, custom) else {
             continue;
-        }
+        };
         let attr = data.obj("attr");
         if attr.is_empty() {
             continue;
@@ -135,6 +139,27 @@ fn settings_buff_skill_attrs(
         }
     }
     attrs
+}
+
+/// 该手动条目是否计入 `settings_buff_skill_attrs`（移除它会改写其他 `等级来源` BUFF 的有效等级）。
+pub(crate) fn entry_contributes_skill_levels(
+    tables: &BuildTables,
+    name: &str,
+    custom: &[(String, f64)],
+) -> bool {
+    let Some(data) = manual_buff_record(tables, name, custom) else {
+        return false;
+    };
+    let attr = data.obj("attr");
+    if attr.is_empty() {
+        return false;
+    }
+    SKILL_LEVEL_KEYS.iter().any(|key| {
+        matches!(
+            attr.value(key),
+            Some(serde_json::Value::Number(_) | serde_json::Value::Array(_))
+        )
+    })
 }
 
 /// 某构筑位的有效技能等级（三键）。

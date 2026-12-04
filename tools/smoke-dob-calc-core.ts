@@ -42,7 +42,10 @@ if (!modulesPath || (!elementMode && !teamMode && !incomeMode && !requestPath)) 
 }
 
 const wasmBytes = await readFile(wasmPath)
-const { instance } = await WebAssembly.instantiate(wasmBytes, {})
+// 长任务宿主日志回调：冒烟脚本只校验结果，忽略进度日志
+const { instance } = await WebAssembly.instantiate(wasmBytes, {
+    env: { dobcc_log: () => {} },
+})
 const wasm = instance.exports as {
     memory: WebAssembly.Memory
     dobcc_alloc(size: number): number

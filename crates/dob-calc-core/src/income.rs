@@ -20,18 +20,241 @@
 //!   （`151`，`setForgeEffective(isWeaponCategoryMastered)`——本移植在
 //!   `BuildContext::new` 内自动完成）、目标 `0 → 收益 0`（`143-146`）、克隆上执行
 //!   （`141`，本移植为重建求值，不碰原配置）。
+//! - 团队合计（`targetSides`）：`buff_add` 条目可携原始 `data` 载荷，逐条追加到持有侧
+//!   上下文求探针；候选合计 = 基准合计 - 持有侧基准 + 探针值。技能等级三键在克隆上下文
+//!   重建等级后求值。
 //!
 //! 实现口径：内部走 `clone + 重算`（重建 `BuildContext`），不做 delta；
 //! API 形状定死为单次调用携全部候选。
 
 use super::config::{CharSettings, ModSlot};
-use super::context::BuildContext;
+use super::context::{AssistSide, BuildContext};
 use super::models::{LeveledBuff, LeveledMod};
+use super::record::Record;
 use super::tables::BuildTables;
-use super::timeline::{RawTimelineData, calculate_request};
+use super::timeline::{calculate_request, EnemyState, RawTimelineData};
 
 /// 浮点零基线阈值（TS `Number.EPSILON`，`CharBuild.ts:4345/4388`）。
-const EPS: f64 = f64::EPSILON;
+pub(crate) const EPS: f64 = f64::EPSILON;
+
+/// 团队合计口径的构筑位（与目标函数卡参与侧同口径）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IncomeSide {
+    Main,
+    Assist1,
+    Assist2,
+}
+
+impl IncomeSide {
+    /// 从 JSON 侧名解析（缺省 `main`）。
+    pub fn from_json(value: Option<&serde_json::Value>) -> Option<Self> {
+        match value.and_then(serde_json::Value::as_str).unwrap_or("main") {
+            "" | "main" => Some(Self::Main),
+            "assist1" => Some(Self::Assist1),
+            "assist2" => Some(Self::Assist2),
+            _ => None,
+        }
+    }
+
+    /// 侧名（错误信息 / 日志用）。
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Main => "main",
+            Self::Assist1 => "assist1",
+            Self::Assist2 => "assist2",
+        }
+    }
+
+    /// 装配该构筑位上下文：主控走 `BuildContext::new`，协战走 peer 装配。
+    fn assemble<'a>(
+        self,
+        tables: &'a BuildTables,
+        char_id: i64,
+        settings: &CharSettings,
+    ) -> Option<Box<BuildContext<'a>>> {
+        match self {
+            Self::Main => BuildContext::new(tables, char_id, settings).map(Box::new),
+            Self::Assist1 => {
+                super::context::assemble_assist_side(tables, settings, AssistSide::Assist1, char_id)
+            }
+            Self::Assist2 => {
+                super::context::assemble_assist_side(tables, settings, AssistSide::Assist2, char_id)
+            }
+        }
+    }
+}
+
+/// 技能等级三键：命中时团队 BUFF 探针必须重建技能等级。
+use crate::buff_level::SKILL_LEVEL_KEYS;
+
+/// 收益比值 `value / base - 1`；分母为零基线时按 0（与 `calc_*` 同口径）。
+pub(crate) fn income_gain(value: f64, base: f64) -> f64 {
+    if base.abs() < EPS {
+        0.0
+    } else {
+        value / base - 1.0
+    }
+}
+
+/// 单次目标函数求值（无时间轴的一次性伤害，与收益 target 条目同口径）。
+fn one_time_target(context: &mut BuildContext<'_>) -> Result<f64, String> {
+    let mut state = EnemyState::fresh(&context.enemy);
+    context.calculate_one_time_try(&mut state)
+}
+
+/// 解析团队收益的 `buff_add` 条目：`data` 为原始 BUFF 载荷（词缀合成 BUFF 等），
+/// 缺省按 `name` 查数据表 BUFF；返回载荷与是否需要重建技能等级。
+fn parse_team_buff_item(
+    payload: &BuildTables,
+    key: &str,
+    item: &serde_json::Value,
+) -> Result<(LeveledBuff, bool), String> {
+    let kind = item
+        .get("kind")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("");
+    if kind != "buff_add" {
+        return Err(format!("团队收益仅支持 buff_add：{key}"));
+    }
+    let name = item
+        .get("name")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("");
+    let level = item.get("level").and_then(serde_json::Value::as_f64);
+    let coverage = item
+        .get("coverage")
+        .and_then(serde_json::Value::as_f64)
+        .unwrap_or(1.0);
+    let raw = match item.get("data") {
+        Some(data) => Record::from_value(data),
+        None => payload
+            .buffs
+            .get(name)
+            .cloned()
+            .ok_or_else(|| format!("未知 BUFF：{name}"))?,
+    };
+    let mut buff = LeveledBuff::new(raw, level);
+    buff.coverage = coverage;
+    buff.update_properties();
+    let refresh_levels = SKILL_LEVEL_KEYS
+        .iter()
+        .any(|key| buff.props.contains_key(*key));
+    Ok((buff, refresh_levels))
+}
+
+/// 团队合计口径的 BUFF 收益结果
+pub struct TeamBuffIncomeResult {
+    pub base: f64,
+    pub incomes: Vec<(String, f64)>,
+    pub errors: Vec<(String, String)>,
+}
+
+/// 团队合计口径的 BUFF 收益：基准 = 参与侧合计；候选 = 持有侧追加 BUFF 后的参与侧合计。
+/// `targetSides` 非空时由 `dobcc_income` 走此分支；持有侧不在参与侧内时收益恒为 0。
+pub fn compute_team_buff_incomes(
+    tables: &BuildTables,
+    raw: &serde_json::Value,
+) -> Result<TeamBuffIncomeResult, String> {
+    let base = raw
+        .get("base")
+        .ok_or_else(|| "团队收益缺少 base".to_string())?;
+    let char_id = base
+        .get("charId")
+        .and_then(crate::config::json_id)
+        .ok_or_else(|| "团队收益缺少 charId".to_string())?;
+    let settings = base
+        .get("settings")
+        .map(CharSettings::from_json)
+        .unwrap_or_default();
+    let mut sides = Vec::new();
+    for value in raw
+        .get("targetSides")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let side = IncomeSide::from_json(Some(value)).ok_or_else(|| "未知参与侧".to_string())?;
+        if !sides.contains(&side) {
+            sides.push(side);
+        }
+    }
+    if sides.is_empty() {
+        return Err("团队收益缺少参与侧".to_string());
+    }
+    let items = raw
+        .get("items")
+        .and_then(serde_json::Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    // 参与侧上下文各装配一次（持有侧逐候选探针复用）；基准合计只求一次。
+    let mut contexts: Vec<(IncomeSide, Box<BuildContext<'_>>, f64)> =
+        Vec::with_capacity(sides.len());
+    let mut base_total = 0.0;
+    for side in &sides {
+        let mut context = side
+            .assemble(tables, char_id, &settings)
+            .ok_or_else(|| format!("参与侧 {} 装配失败", side.label()))?;
+        let value = one_time_target(&mut context)
+            .map_err(|error| format!("参与侧 {} 求值失败：{error}", side.label()))?;
+        if !value.is_finite() {
+            return Err(format!("参与侧 {} 求值非有限", side.label()));
+        }
+        base_total += value;
+        contexts.push((*side, context, value));
+    }
+    if !base_total.is_finite() {
+        return Err("基准合计非有限".to_string());
+    }
+    let mut incomes = Vec::with_capacity(items.len());
+    let mut errors = Vec::new();
+    for item in items {
+        let key = item
+            .get("key")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let Some(side) = IncomeSide::from_json(item.get("side")) else {
+            errors.push((key, "未知构筑位".to_string()));
+            continue;
+        };
+        let Some(index) = contexts.iter().position(|(entry, _, _)| *entry == side) else {
+            // 持有侧不在参与侧内：该侧不进入目标函数卡合计，收益恒为 0
+            incomes.push((key, 0.0));
+            continue;
+        };
+        let (buff, refresh_levels) = match parse_team_buff_item(tables, &key, item) {
+            Ok(parsed) => parsed,
+            Err(error) => {
+                errors.push((key, error));
+                continue;
+            }
+        };
+        let (_, context, owner_base) = &mut contexts[index];
+        let probed = if refresh_levels {
+            // 技能等级三键：克隆上下文追加 BUFF 后重建技能等级 / 同律武器再求值，
+            // 原持有侧上下文不参与探针回滚，后续条目仍从装配初值出发。
+            let mut probe = context.clone();
+            probe.push_buff_to_slots(buff);
+            probe.refresh_skill_levels();
+            one_time_target(&mut probe)
+        } else {
+            context.with_buff_probe(buff, one_time_target)
+        };
+        match probed {
+            Ok(value) if value.is_finite() => {
+                let total = base_total - *owner_base + value;
+                incomes.push((key, income_gain(total, base_total)));
+            }
+            Ok(_) => errors.push((key, "候选求值非有限".to_string())),
+            Err(error) => errors.push((key, error)),
+        }
+    }
+    Ok(TeamBuffIncomeResult {
+        base: base_total,
+        incomes,
+        errors,
+    })
+}
 
 /// MOD 槽位键（`CharBuild.ts:5535 ModTypeKey`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,7 +294,34 @@ impl ModSlotKey {
             Self::Skill => "skillMods",
         }
     }
+
+    /// 变体槽位下标（`config.rs: active_slots` 口径：0/1/2/3）。
+    pub fn index(self) -> usize {
+        match self {
+            Self::Char => 0,
+            Self::Melee => 1,
+            Self::Ranged => 2,
+            Self::Skill => 3,
+        }
+    }
 }
+
+/// 候选 MOD 的 `类型` → 槽位键（`calcIncome` 追加口径）。
+pub fn mod_slot_key(kind: &str) -> ModSlotKey {
+    if kind == "角色" {
+        ModSlotKey::Char
+    } else if kind == "近战" {
+        ModSlotKey::Melee
+    } else if kind == "远程" {
+        ModSlotKey::Ranged
+    } else if kind.starts_with("同律") {
+        ModSlotKey::Skill
+    } else {
+        // 未知类型：落角色槽（TS `tempMod` 同样全局生效，见文件头注释）。
+        ModSlotKey::Char
+    }
+}
+
 /// 特效等级键的 id 部分（`m:<id>` / `w:<id>` 的 id 格式化；autobuild 复用）。
 pub fn income_effect_key(id: i64) -> String {
     id.to_string()
@@ -79,21 +329,11 @@ pub fn income_effect_key(id: i64) -> String {
 
 /// 槽位数组可变引用（变体感知：命中激活变体 B/C，否则回落配置 A）。
 fn slot_vec_mut(settings: &mut CharSettings, key: ModSlotKey) -> &mut Vec<ModSlot> {
-    settings.active_slots_mut(key_index(key))
-}
-
-/// `ModSlotKey` → 变体槽位下标（`config.rs: active_slots` 口径：0/1/2/3）。
-fn key_index(key: ModSlotKey) -> usize {
-    match key {
-        ModSlotKey::Char => 0,
-        ModSlotKey::Melee => 1,
-        ModSlotKey::Ranged => 2,
-        ModSlotKey::Skill => 3,
-    }
+    settings.active_slots_mut(key.index())
 }
 
 /// 写入特效等级覆盖（`m:<id>` / `w:<id>`，`config.rs: effect_config`）。
-fn set_effect_level(settings: &mut CharSettings, prefix: &str, id: i64, level: f64) {
+pub(crate) fn set_effect_level(settings: &mut CharSettings, prefix: &str, id: i64, level: f64) {
     let key = format!("{prefix}:{id}");
     if let Some(entry) = settings
         .effect_config
@@ -115,18 +355,7 @@ fn push_mod_to_slot(
     level: f64,
     buff_level: Option<f64>,
 ) {
-    let key = if kind == "角色" {
-        ModSlotKey::Char
-    } else if kind == "近战" {
-        ModSlotKey::Melee
-    } else if kind == "远程" {
-        ModSlotKey::Ranged
-    } else if kind.starts_with("同律") {
-        ModSlotKey::Skill
-    } else {
-        // 未知类型：落角色槽（TS `tempMod` 同样全局生效，见文件头注释）。
-        ModSlotKey::Char
-    };
+    let key = mod_slot_key(kind);
     if let Some(buff_level) = buff_level {
         set_effect_level(settings, "m", id, buff_level);
     }
