@@ -3250,8 +3250,7 @@ export class CharBuild {
         // 触发倍率：物理伤害类型按敌方当前血量类型结算；灾厄类型要求目标有属性——
         // 敌方基础抗性不为 0（正抗/负弱均可），或目标被附加了任一属性弱点（含全属性弱点；
         // 翻倍判定是目标侧状态，不限角色元素——火角色攻击带水属性弱点的目标同样翻倍）
-        const anyElementWeakness =
-            (attrs.全属性弱点 || 0) !== 0 || ELEMENT_WEAKNESS_KEYS.some(key => (attrs[key] || 0) !== 0)
+        const anyElementWeakness = (attrs.全属性弱点 || 0) !== 0 || ELEMENT_WEAKNESS_KEYS.some(key => (attrs[key] || 0) !== 0)
         const calamityTriggerActive = enemyResistance !== 0 || anyElementWeakness
         const getTriggerMultiplier = (type: string): number => {
             if (type === "灾厄") {
