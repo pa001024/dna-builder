@@ -128,7 +128,11 @@ const CONVERT_FIELDS: DamageFieldDoc[] = [
     { key: "convertCut", label: "转切割", note: "把物理 + 元素按比例转为切割分量，按切割增伤乘区与切割触发规则结算" },
     { key: "convertPierce", label: "转贯穿", note: "把物理 + 元素按比例转为贯穿分量，按贯穿增伤乘区与贯穿触发规则结算" },
     { key: "convertShock", label: "转震荡", note: "把物理 + 元素按比例转为震荡分量，按震荡增伤乘区与震荡触发规则结算" },
-    { key: "convertCalamity", label: "转灾厄", note: "把物理 + 元素按比例转为灾厄分量；敌方存在抗性时才结算灾厄触发" },
+    {
+        key: "convertCalamity",
+        label: "转灾厄",
+        note: "把物理 + 元素按比例转为灾厄分量；目标有属性（敌方存在抗性或被附加属性弱点）时才结算灾厄触发",
+    },
 ]
 
 /** 失衡参数 */
@@ -284,7 +288,7 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
                 id: "triggerDamageMultiplier",
                 title: "触发倍率",
                 formula:
-                    "触发倍率 = 灾厄伤害时(敌人抗性不为 0 则 1 + 触发倍率加成，否则为 1)，其余类型匹配敌方生命类型时 1 + 生命类型系数 + 触发倍率加成，否则为 1",
+                    "触发倍率 = 灾厄伤害时(目标有属性——敌人抗性不为 0 或存在属性弱点——则 1 + 触发倍率加成，否则为 1)，其余类型匹配敌方生命类型时 1 + 生命类型系数 + 触发倍率加成，否则为 1",
                 group: "触发",
             },
             {
@@ -320,7 +324,7 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             {
                 id: "calamityTriggerMultiplier",
                 title: "转灾厄触发倍率",
-                formula: "转灾厄触发倍率 = 敌人抗性不为 0 时 1 + 触发倍率加成，否则为 1",
+                formula: "转灾厄触发倍率 = 目标有属性（敌人抗性不为 0 或存在属性弱点）时 1 + 触发倍率加成，否则为 1",
                 group: "触发",
             },
             {
@@ -1410,7 +1414,7 @@ export const DAMAGE_TERMS: DamageTermDoc[] = [
         term: "转物理",
         aliases: ["转切割", "转贯穿", "转震荡", "转灾厄"],
         description:
-            "把物理与元素分量按比例转成对应物理子类，按对应子类的增伤乘区与触发规则结算；转灾厄需要敌方存在抗性才结算触发。转换比例与转属克/转属逆共享比例池。",
+            "把物理与元素分量按比例转成对应物理子类，按对应子类的增伤乘区与触发规则结算；转灾厄需要目标有属性（敌方存在抗性或被附加属性弱点）才结算触发。转换比例与转属克/转属逆共享比例池。",
     },
     {
         term: "属性增伤",

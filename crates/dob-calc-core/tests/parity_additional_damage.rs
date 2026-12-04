@@ -1033,3 +1033,65 @@ fn skill_pool_factor_uses_skill_chase_only() {
         "武器追伤不进入技能池",
     );
 }
+
+/// 属性弱点应激活灾厄触发倍率（抗性为 0 时）：灾厄触发要求目标有属性——
+/// 敌方基础抗性不为 0（正抗/负弱均可），或目标被附加任一属性弱点（含全属性弱点）；
+/// 判定是目标侧状态，不限角色元素。
+#[test]
+fn calamity_trigger_activates_on_elemental_weakness() {
+    let tables = tables();
+    // 黎瑟 = 雷属性；切割武器 + 转灾厄 1.0，全伤害转为灾厄物理分量（抗性因子恒 1）。
+    // 此时期望伤害只随触发期望变化：触发激活时比值 = 1 + 触发倍率 × 触发率 > 1，
+    // 未激活时恒为 1（元素弱点在此路径无其它作用通道，比值不受弱点因子干扰）。
+
+    let base = chase_damage(&tables, serde_json::json!([["转灾厄", 1.0]]), 0.0);
+    let base_damage = base.expected_damage;
+    assert!(base_damage > 0.0, "基线伤害应为正");
+
+    let weak = chase_damage(
+        &tables,
+        serde_json::json!([["转灾厄", 1.0], ["雷属性弱点", 0.54]]),
+        0.0,
+    );
+    assert!(
+        weak.expected_damage / base_damage > 1.0,
+        "抗性0+角色元素弱点：灾厄应触发（{}）",
+        weak.expected_damage / base_damage
+    );
+
+    let all_weak = chase_damage(
+        &tables,
+        serde_json::json!([["转灾厄", 1.0], ["全属性弱点", 0.54]]),
+        0.0,
+    );
+    assert!(
+        all_weak.expected_damage / base_damage > 1.0,
+        "抗性0+全属性弱点：灾厄应触发（{}）",
+        all_weak.expected_damage / base_damage
+    );
+
+    let mismatch = chase_damage(
+        &tables,
+        serde_json::json!([["转灾厄", 1.0], ["火属性弱点", 0.54]]),
+        0.0,
+    );
+    assert!(
+        mismatch.expected_damage / base_damage > 1.0,
+        "抗性0+非角色元素弱点：目标仍有属性，同样触发翻倍（{}）",
+        mismatch.expected_damage / base_damage
+    );
+
+    // 抗性 0.5 正抗 + 弱点：本就触发；再叠加弱点伤害进一步提升（弱点同时吃抗性区增益，
+    // 只验证方向性提升而非精确比值，不锁浮点口径）
+    let positive_base = chase_damage(&tables, serde_json::json!([["转灾厄", 1.0]]), 0.5);
+    let positive_weak = chase_damage(
+        &tables,
+        serde_json::json!([["转灾厄", 1.0], ["雷属性弱点", 0.54]]),
+        0.5,
+    );
+    assert!(
+        positive_weak.expected_damage / positive_base.expected_damage > 1.0,
+        "正抗+弱点：伤害应继续提升（{}）",
+        positive_weak.expected_damage / positive_base.expected_damage
+    );
+}

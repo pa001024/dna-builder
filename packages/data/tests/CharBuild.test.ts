@@ -4408,6 +4408,60 @@ describe("元素弱点抗性区（U95）", () => {
         const allWeak = dotBuild([["全属性弱点", 0.54]])
         expect(allWeak.calculateDotDamage() / base.calculateDotDamage()).toBeCloseTo(expectedRatio(0.54, 0.54), 9)
     })
+
+    it("灾厄触发：抗性为 0 但存在属性弱点时仍结算触发倍率", () => {
+        const calamityWeapon = () =>
+            new LeveledWeapon({
+                id: 999997,
+                名称: "灾厄弱点测试武器",
+                类型: ["近战", "单手剑"],
+                伤害类型: "灾厄",
+                攻击: 100,
+                暴击: 0,
+                暴伤: 2,
+                触发: 1,
+            })
+        const calamityBuild = (buffs: [string, number][], resistance = 0) =>
+            new CharBuild({
+                char: new LeveledChar("希尔妲"),
+                skillLevel: 10,
+                hpPercent: 0.5,
+                resonanceGain: 0,
+                charMods: [],
+                buffs: buffs.length ? [createCustomBuff(buffs)] : [],
+                melee: calamityWeapon(),
+                ranged: new LeveledWeapon(20601),
+                baseName: "高温清扫",
+                enemyId: 130,
+                enemyLevel: 80,
+                enemyResistance: resistance,
+                targetFunction: "伤害",
+            })
+        const measure = (build: CharBuild) => {
+            const attrs = build.calculateWeaponAttributes(build.meleeWeapon!)
+            attrs.攻击 = 0
+            return build.calculateWeaponDamage(attrs, build.meleeWeapon!)
+        }
+
+        // 抗性 0 且无弱点：灾厄不触发（触发 = 未触发）
+        const plain = calamityBuild([])
+        const plainDamage = measure(plain)
+        expect(plainDamage.lowerCritTrigger).toBeCloseTo(plainDamage.lowerCritNoTrigger!, 9)
+
+        // 抗性 0 + 角色元素弱点（火角色吃火属性弱点）：灾厄触发翻倍生效
+        const weak = calamityBuild([["火属性弱点", 0.54]])
+        const weakDamage = measure(weak)
+        expect(weakDamage.lowerCritTrigger!).toBeGreaterThan(weakDamage.lowerCritNoTrigger!)
+
+        // 抗性 0 + 全属性弱点：同样触发
+        const allWeakBuild = calamityBuild([["全属性弱点", 0.54]])
+        expect(measure(allWeakBuild).lowerCritTrigger!).toBeGreaterThan(measure(allWeakBuild).lowerCritNoTrigger!)
+
+        // 抗性 0 + 非角色元素弱点（火角色带水属性弱点）：目标仍“有属性”，同样触发翻倍
+        const mismatch = calamityBuild([["水属性弱点", 0.54]])
+        const mismatchDamage = measure(mismatch)
+        expect(mismatchDamage.lowerCritTrigger!).toBeGreaterThan(mismatchDamage.lowerCritNoTrigger!)
+    })
 })
 
 describe("U95-fix 真实 2008 注入链", () => {

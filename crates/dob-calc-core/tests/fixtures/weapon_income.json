@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/weapon-income.test.ts",
         "caseName": "7用例收益锚点",
-        "tsBaseline": "1.5.12",
+        "tsBaseline": "1.5.13",
         "kind": "income+triple"
     },
     "request": {

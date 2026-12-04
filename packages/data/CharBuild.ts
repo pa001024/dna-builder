@@ -3242,15 +3242,20 @@ export class CharBuild {
             // 技能池的触发率即调用方传入的覆盖率（武器面板触发 + 技能触发后封顶），按 bonus 模型进入期望
             triggerRate = isSkillPool ? skillTriggerCoverage : Math.min(1, Math.max(0, critPanel.触发))
         } else {
-            // 无武器归属：仅转灾厄转换分量结算触发（灾厄触发只需敌方存在抗性，不依赖武器面板），按技能触发率；
+            // 无武器归属：仅转灾厄转换分量结算触发（灾厄触发只要求目标有属性——敌方存在抗性或被附加属性弱点，不依赖武器面板），按技能触发率；
             // 其余分量的 triggerAdd 均为 0，该值不影响它们
             triggerRate = Math.min(1, Math.max(0, attrs.技能触发 || 0))
         }
 
-        // 触发倍率：物理伤害类型按敌方当前血量类型结算，灾厄类型需敌方存在抗性才可触发
+        // 触发倍率：物理伤害类型按敌方当前血量类型结算；灾厄类型要求目标有属性——
+        // 敌方基础抗性不为 0（正抗/负弱均可），或目标被附加了任一属性弱点（含全属性弱点；
+        // 翻倍判定是目标侧状态，不限角色元素——火角色攻击带水属性弱点的目标同样翻倍）
+        const anyElementWeakness =
+            (attrs.全属性弱点 || 0) !== 0 || ELEMENT_WEAKNESS_KEYS.some(key => (attrs[key] || 0) !== 0)
+        const calamityTriggerActive = enemyResistance !== 0 || anyElementWeakness
         const getTriggerMultiplier = (type: string): number => {
             if (type === "灾厄") {
-                return this.enemyResistance !== 0 ? 1 + this.getTotalBonus("触发倍率") : 0
+                return calamityTriggerActive ? 1 + this.getTotalBonus("触发倍率") : 0
             }
             return type === this.hpTypeDMG[this.enemy.currentHPType]
                 ? this.hpTypeCoefficients[this.enemy.currentHPType] + this.getTotalBonus("触发倍率")
@@ -3383,7 +3388,7 @@ export class CharBuild {
             for (const key of physicalConvertKeywords) {
                 const ratio = Math.max(0, attrs[key] || 0) * convertScale
                 if (ratio <= 0) continue
-                // 转灾厄无武器归属时也结算灾厄触发（只需敌方存在抗性）；其余物理子类仍需武器归属
+                // 转灾厄无武器归属时也结算灾厄触发（目标有属性即可）；其余物理子类仍需武器归属
                 const triggerAdd = hasWeapon ? getTriggerMultiplier(key.slice(1)) : key === "转灾厄" ? getTriggerMultiplier("灾厄") : 0
                 parts.push({
                     ratio,

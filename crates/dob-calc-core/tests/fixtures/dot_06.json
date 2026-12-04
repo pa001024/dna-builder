@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/dot.test.ts",
         "caseName": "输入频率99受上限约束",
-        "tsBaseline": "1.5.12",
+        "tsBaseline": "1.5.13",
         "kind": "snapshot+triple+dot"
     },
     "request": {

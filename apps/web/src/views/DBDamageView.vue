@@ -459,17 +459,18 @@ function roundByDigits(value: number, digits = 2): number {
 
 /**
  * 按伤害类型取触发倍率（与 CharBuild.getTriggerMultiplier 同口径）：
- * 灾厄只要求敌方存在抗性；其余类型需匹配敌方当前生命类型。
+ * 灾厄要求目标有属性——敌方存在抗性，或被附加属性弱点（角色元素弱点 + 全属性弱点不为 0）；
+ * 其余类型需匹配敌方当前生命类型。
  * @param input 武器模式输入
  * @param type 伤害类型
  * @returns 触发倍率（已含 1 基准，可直接按 1 + (倍率 - 1) * 触发率 折算）
  */
 function triggerMultiplierForType(
-    input: Pick<WeaponDamageInput, "enemyResistance" | "enemyHpType" | "triggerBonus">,
+    input: Pick<WeaponDamageInput, "enemyResistance" | "enemyHpType" | "triggerBonus" | "elementWeakness" | "allElementWeakness">,
     type: DamageTypeKey
 ): number {
     if (type === "灾厄") {
-        return input.enemyResistance !== 0 ? 1 + input.triggerBonus : 1
+        return input.enemyResistance !== 0 || input.elementWeakness + input.allElementWeakness !== 0 ? 1 + input.triggerBonus : 1
     }
     return HP_TYPE_DAMAGE[input.enemyHpType] === type ? 1 + HP_TYPE_COEFFICIENTS[input.enemyHpType] + input.triggerBonus : 1
 }
@@ -1244,13 +1245,21 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
             id: "triggerDamageMultiplier",
             title: "触发倍率",
             formula:
-                "触发倍率 = 灾厄伤害时(敌人抗性不为 0 则 1 + 触发倍率加成，否则为 1)，其余类型匹配敌方生命类型时 1 + 生命类型系数 + 触发倍率加成，否则为 1",
+                "触发倍率 = 灾厄伤害时(目标有属性——敌人抗性不为 0 或存在属性弱点——则 1 + 触发倍率加成，否则为 1)，其余类型匹配敌方生命类型时 1 + 生命类型系数 + 触发倍率加成，否则为 1",
             compute: ({ input }) => triggerMultiplierForType(input, input.damageType),
             explain: ({ input }, value) => {
                 if (input.damageType === "灾厄") {
-                    return input.enemyResistance !== 0
-                        ? `1 + ${formatNumber(input.triggerBonus)} = ${formatNumber(value)}`
-                        : `敌人抗性为 0 => ${formatNumber(value)}`
+                    const weakness = input.elementWeakness + input.allElementWeakness
+                    if (input.enemyResistance !== 0 || weakness !== 0) {
+                        const reason = [
+                            input.enemyResistance !== 0 ? `敌人抗性 ${formatNumber(input.enemyResistance)}` : "",
+                            weakness !== 0 ? `属性弱点 ${formatNumber(weakness)}` : "",
+                        ]
+                            .filter(Boolean)
+                            .join(" + ")
+                        return `${reason} => 1 + ${formatNumber(input.triggerBonus)} = ${formatNumber(value)}`
+                    }
+                    return `敌人抗性为 0 且无属性弱点 => ${formatNumber(value)}`
                 }
                 const matchedType = HP_TYPE_DAMAGE[input.enemyHpType]
                 return input.damageType === matchedType
@@ -1301,10 +1310,13 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "calamityTriggerMultiplier",
             title: "转灾厄触发倍率",
-            formula: "转灾厄触发倍率 = 敌人抗性不为 0 时 1 + 触发倍率加成，否则为 1",
+            formula: "转灾厄触发倍率 = 目标有属性（敌人抗性不为 0 或存在属性弱点）时 1 + 触发倍率加成，否则为 1",
             compute: ({ input }) => triggerMultiplierForType(input, "灾厄"),
-            explain: ({ input }, value) =>
-                `${input.enemyResistance !== 0 ? "敌人存在抗性" : "敌人抗性为 0"} => ${formatNumber(value)}`,
+            explain: ({ input }, value) => {
+                const weakness = input.elementWeakness + input.allElementWeakness
+                const reason = input.enemyResistance !== 0 ? "敌人存在抗性" : weakness !== 0 ? "存在属性弱点" : "敌人抗性为 0 且无属性弱点"
+                return `${reason} => ${formatNumber(value)}`
+            },
         },
         {
             id: "cutTriggerExpected",

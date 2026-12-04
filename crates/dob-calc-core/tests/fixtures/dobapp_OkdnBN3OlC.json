@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "_check/fixtures/fixture_OkdnBN3OlC.json",
         "caseName": "dob-app第二语料·蓄势待发",
-        "tsBaseline": "1.5.12",
+        "tsBaseline": "1.5.13",
         "kind": "dobapp-import"
     },
     "request": {

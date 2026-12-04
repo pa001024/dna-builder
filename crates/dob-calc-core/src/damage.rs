@@ -453,8 +453,13 @@ impl<'a> BuildContext<'a> {
             };
 
         // 触发倍率：物理伤害类型按敌方当前血量类型结算；灾厄类型要求目标有属性——
-        // 敌方基础抗性不为 0（正抗/负弱均可），或目标被附加了属性弱点（弱点减益只可能落在有属性目标上）
-        let calamity_trigger_active = self.settings.enemy_resistance != 0.0 || element_weakness != 0.0;
+        // 敌方基础抗性不为 0（正抗/负弱均可），或目标被附加了任一属性弱点（含全属性弱点；
+        // 翻倍判定是目标侧状态，不限角色元素——火角色攻击带水属性弱点的目标同样翻倍）
+        let any_element_weakness = char_attrs.get("全属性弱点").copied().unwrap_or(0.0) != 0.0
+            || ["火", "水", "雷", "风", "光", "暗"]
+                .iter()
+                .any(|element| char_attrs.get(format!("{}属性弱点", element).as_str()).copied().unwrap_or(0.0) != 0.0);
+        let calamity_trigger_active = self.settings.enemy_resistance != 0.0 || any_element_weakness;
         let trigger_multiplier = |kind: &str| -> f64 {
             if kind == "灾厄" {
                 return if calamity_trigger_active {

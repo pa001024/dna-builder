@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
         "caseName": "煜明 继承同律 code 面板读取",
-        "tsBaseline": "1.5.12",
+        "tsBaseline": "1.5.13",
         "kind": "e2e"
     },
     "cases": [
