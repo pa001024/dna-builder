@@ -1,6 +1,6 @@
 {
     "name": "dna-builder-data",
-    "version": "1.5.12",
+    "version": "1.5.13",
     "description": "DNA Builder game data models and utilities",
     "type": "module",
     "bin": "./dist/mcp/index.js",
@@ -41,7 +41,12 @@
         "test:watch": "vitest",
         "test:ui": "vitest --ui"
     },
-    "keywords": ["dna-builder", "game", "data", "models"],
+    "keywords": [
+        "dna-builder",
+        "game",
+        "data",
+        "models"
+    ],
     "author": "pa001024",
     "license": "MIT",
     "repository": {
@@ -61,7 +66,10 @@
         "typescript": "~5.6.2",
         "vitest": "^4.0.15"
     },
-    "files": ["dist/**/*", "README.md"],
+    "files": [
+        "dist/**/*",
+        "README.md"
+    ],
     "engines": {
         "node": ">=18"
     }
