@@ -152,6 +152,11 @@ export interface TranscendAffixMapping {
     /** 引用的手写 BUFF 名称（`TRANSCEND_BUFFS`）；属性映射词条为空 */
     buffs: string[]
     status: "exact" | "handwritten"
+    /**
+     * 武器准入（本地手写建模）：装备侧装配其中任一武器时词条才生效（整条跳过）；
+     * 与角色词条的 `charIds` 同口径，仅武器专属词条登记（如 2030301 花宴 / 2040601 切割齿轮）。
+     */
+    weaponIds?: number[]
     /** 展示覆写行（未折算 coverage）；存在时整体替换推导，空数组表示不展示 */
     values?: TranscendAffixDisplayValue[]
     /** 效果事件参数 */

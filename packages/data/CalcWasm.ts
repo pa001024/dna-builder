@@ -1,13 +1,23 @@
 import type { ModTypeKey } from "./CharBuild"
 import { type CharSettings, getModVariantAura, getModVariantSlots } from "./charSettings"
 import { modEffectMap, petMap, weaponEffectMap } from "./d"
+import {
+    affixes as seasonAffixes,
+    affixLevels as seasonAffixLevels,
+    inlays as seasonInlays,
+    slots as seasonSlots,
+    uniqueEquips as seasonUniqueEquips,
+} from "./d/dnaseasonequip.data"
+import { stages as seasonStages, talents as seasonTalents } from "./d/dnaseasonprogress.data"
 import { petEntrys } from "./d/pet.data"
+import { TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "./d/transcendbuff.data"
 import type { Buff, Mod, Weapon } from "./data-types"
 import { buffData, charData, modData, monsterData, weaponData } from "./index"
 import { type CharBuildInvSnapshot, getBuffLvFromSnapshot, getWBuffLvFromSnapshot } from "./leveled/LeveledHelpers"
 import { buildTraceEffectTable } from "./traceEffects"
 import { charElementOfCharId, type TranscendGearSuppress } from "./transcend"
 import { withWasmTranscendPayload } from "./transcend-wasm"
+import type { TranscendGearGroup, TranscendSlotGroup } from "./transcendGear"
 
 export interface WasmModOption {
     data: Mod
@@ -32,6 +42,7 @@ type DobccExports = WebAssembly.Exports & {
     dobcc_panels(session: bigint, reqPtr: number, reqLen: number, outLenPtr: number): number
     dobcc_autobuild(session: bigint, reqPtr: number, reqLen: number, outLenPtr: number): number
     dobcc_income(session: bigint, reqPtr: number, reqLen: number, outLenPtr: number): number
+    dobcc_autogear?(session: bigint, reqPtr: number, reqLen: number, outLenPtr: number): number
     dobcc_close_session(session: bigint): void
 }
 
@@ -124,8 +135,25 @@ function currentDataKey(): string {
     ].join("|")
 }
 
-function buildModulesJson(): string {
-    return JSON.stringify({
+/** 升华数据指纹：只影响自动配装会话（基础求值会话不装升华表）。 */
+function seasonDataKey(): string {
+    const sample = (list: readonly { id?: number }[]) => `${list.length}:${list[0]?.id ?? ""}:${list[list.length - 1]?.id ?? ""}`
+    return [
+        sample(seasonAffixes),
+        sample(seasonSlots),
+        sample(seasonInlays),
+        sample(seasonUniqueEquips),
+        `${seasonAffixLevels.length}:${seasonAffixLevels[0]?.power ?? ""}:${seasonAffixLevels[seasonAffixLevels.length - 1]?.power ?? ""}`,
+        sample(seasonTalents),
+        sample(seasonStages),
+        TRANSCEND_BUFFS.length,
+        Object.keys(UNIQUE_AFFIX_MAP).length,
+    ].join("|")
+}
+
+/** 基础记录模块（求值 / 收益 / 自动构筑会话共用）。 */
+function baseModules(): Record<string, unknown> {
+    return {
         "char.data": charData,
         "mod.data": modData,
         "weapon.data": weaponData,
@@ -136,6 +164,30 @@ function buildModulesJson(): string {
         petTraits: petEntrys,
         // 静态溯源表：Rust 直接按 settings 求值（不解析中文原文、不依赖 TS 预组装）
         traceEffects: buildTraceEffectTable(),
+    }
+}
+
+/**
+ * 基础会话模块 JSON：故意不含升华原始数据表——带原始 `transcend` 配置但缺载荷的请求
+ * （收益候选等）必须继续按「无升华效果」求值，避免 Rust 自行派生载荷与 TS 口径分叉。
+ */
+function buildModulesJson(): string {
+    return JSON.stringify(baseModules())
+}
+
+/** 自动配装会话模块 JSON：基础模块 + 升华原始数据表（Rust 按候选装备重建载荷）。 */
+function buildAutogearModulesJson(): string {
+    return JSON.stringify({
+        ...baseModules(),
+        "dnaseasonequip.data": {
+            affixes: seasonAffixes,
+            slots: seasonSlots,
+            inlays: seasonInlays,
+            uniqueEquips: seasonUniqueEquips,
+            affixLevels: seasonAffixLevels,
+        },
+        "dnaseasonprogress.data": { talents: seasonTalents, stages: seasonStages },
+        "transcendbuff.data": { TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP },
     })
 }
 
@@ -173,6 +225,47 @@ function callTimed<T>(action: () => T): WasmCallResult<T> {
     return { value, elapsedMs: performance.now() - startedAt }
 }
 
+/** wasm 进度日志接收器：Rust 在长任务中逐行推送，由调用方转发到 worker / 界面 */
+export type WasmLogSink = (line: string) => void
+
+let activeLogSink: WasmLogSink | null = null
+
+/**
+ * 构造 wasm 宿主导入：`env.dobcc_log` 读取 Rust 线性内存中的 UTF-8 行。
+ * 内存句柄在实例化后才可得，因此用可变引用回填；Rust 只在业务调用期推送日志。
+ * @param memoryRef 实例内存句柄
+ * @returns wasm 导入对象
+ */
+function createWasmImports(memoryRef: { current?: WebAssembly.Memory }): WebAssembly.Imports {
+    return {
+        env: {
+            dobcc_log: (ptr: number, len: number) => {
+                const sink = activeLogSink
+                const memory = memoryRef.current
+                if (!sink || !memory) return
+                sink(textDecoder.decode(new Uint8Array(memory.buffer, ptr, len)))
+            },
+        },
+    }
+}
+
+/**
+ * 在一次同步 wasm 调用期间接收进度日志；调用结束（含 trap）后立即清空，
+ * 保证并发请求不会把日志串到别的请求上。
+ * @param sink 日志接收器；缺省时直接执行
+ * @param run wasm 调用
+ * @returns 调用结果
+ */
+function withLogSink<T>(sink: WasmLogSink | undefined, run: () => T): T {
+    if (!sink) return run()
+    activeLogSink = sink
+    try {
+        return run()
+    } finally {
+        activeLogSink = null
+    }
+}
+
 async function getSession(): Promise<{ exports: DobccExports; session: bigint } | undefined> {
     const dataKey = currentDataKey()
     // 数据包换入后旧会话的静态表已过期；不主动关闭，避免与在途求值竞争
@@ -189,8 +282,11 @@ async function getSession(): Promise<{ exports: DobccExports; session: bigint } 
                           : ""
                 const response = await fetch(`${base}/wasm/dob_calc_core.wasm`)
                 if (!response.ok) return undefined
-                const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {})
+                // 实例化前拿不到 memory：先建导入，再用回填的内存句柄解日志
+                const memoryRef: { current?: WebAssembly.Memory } = {}
+                const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), createWasmImports(memoryRef))
                 const wasm = instance.exports as DobccExports
+                memoryRef.current = wasm.memory
                 if (
                     typeof wasm.dobcc_evaluate !== "function" ||
                     typeof wasm.dobcc_autobuild !== "function" ||
@@ -215,6 +311,38 @@ async function getSession(): Promise<{ exports: DobccExports; session: bigint } 
         })()
     }
     return sessionPromise
+}
+
+let autogearSessionPromise: Promise<{ exports: DobccExports; session: bigint } | undefined> | undefined
+let autogearSessionDataKey = ""
+
+/**
+ * 自动配装会话：同一 wasm 实例上的第二个会话，模块表额外装升华原始数据；
+ * 基础会话保持不含升华表，收益 / 求值路径语义不随数据包变化。
+ * @returns 自动配装会话；wasm 不可用或建表失败时 undefined
+ */
+async function getAutogearSession(): Promise<{ exports: DobccExports; session: bigint } | undefined> {
+    const ready = await getSession()
+    if (!ready || typeof ready.exports.dobcc_autogear !== "function") return undefined
+    const dataKey = `${currentDataKey()}|${seasonDataKey()}`
+    if (autogearSessionPromise && autogearSessionDataKey !== dataKey) autogearSessionPromise = undefined
+    if (!autogearSessionPromise) {
+        autogearSessionDataKey = dataKey
+        autogearSessionPromise = (async () => {
+            try {
+                const bytes = textEncoder.encode(buildAutogearModulesJson())
+                const ptr = ready.exports.dobcc_alloc(bytes.length)
+                new Uint8Array(ready.exports.memory.buffer).set(bytes, ptr)
+                const session = ready.exports.dobcc_open_session(ptr, bytes.length)
+                ready.exports.dobcc_dealloc(ptr, bytes.length)
+                return session ? { exports: ready.exports, session } : undefined
+            } catch (error) {
+                console.warn("dob-calc-core 自动配装会话建立失败", error)
+                return undefined
+            }
+        })()
+    }
+    return autogearSessionPromise
 }
 
 /**
@@ -275,14 +403,16 @@ function callDobcc<T>(wasm: DobccExports, invoke: (reqPtr: number, reqLen: numbe
     return envelope.result
 }
 
-export async function runWasmAutobuild(input: WasmAutobuildInput): Promise<WasmCallResult<WasmAutobuildResult>> {
+export async function runWasmAutobuild(input: WasmAutobuildInput, onLog?: WasmLogSink): Promise<WasmCallResult<WasmAutobuildResult>> {
     const ready = await getSession()
     if (!ready) throw new WasmUnavailableError()
     return callTimed(() =>
-        callDobcc<WasmAutobuildResult>(
-            ready.exports,
-            (reqPtr, reqLen, lenPtr) => ready.exports.dobcc_autobuild(ready.session, reqPtr, reqLen, lenPtr),
-            buildWasmAutobuildRequest(input)
+        withLogSink(onLog, () =>
+            callDobcc<WasmAutobuildResult>(
+                ready.exports,
+                (reqPtr, reqLen, lenPtr) => ready.exports.dobcc_autobuild(ready.session, reqPtr, reqLen, lenPtr),
+                buildWasmAutobuildRequest(input)
+            )
         )
     )
 }
@@ -331,7 +461,17 @@ export async function runWasmPanels(input: WasmPanelsInput): Promise<WasmCallRes
 }
 
 export type WasmIncomeItem =
-    | { key: string; kind: "buff_add"; name: string; level: number; coverage?: number }
+    | {
+          key: string
+          kind: "buff_add"
+          name: string
+          level: number
+          coverage?: number
+          /** 原始 BUFF 载荷（团队合计口径 / 合成 BUFF）；缺省按 `name` 查数据表 */
+          data?: Buff
+          /** 团队合计口径的持有侧（BUFF 只追加到该侧） */
+          side?: "main" | "assist1" | "assist2"
+      }
     | { key: string; kind: "buff_remove"; name: string; source?: Buff["source"] }
     | { key: string; kind: "effect_set"; owner: string; id: number; level: number }
     | { key: string; kind: "mod_add"; id: number; level: number; buffLevel?: number }
@@ -352,6 +492,8 @@ export interface WasmIncomeInput {
     charId: number
     settings: CharSettings
     skillInherit?: string
+    /** 团队合计口径的参与侧；非空时 `items` 只支持 `buff_add`（原始 BUFF 载荷探针） */
+    targetSides?: TranscendSlotGroup[]
     items: WasmIncomeItem[]
 }
 
@@ -364,6 +506,7 @@ export interface WasmIncomeResult {
 
 /**
  * 收益请求 JSON：base 与每条 `target` 条目都按自身 settings / charId 携带升华载荷。
+ * `targetSides` 非空时走团队合计口径（`buff_add` 原始载荷探针）。
  * @param input 收益请求
  * @returns 请求 JSON
  */
@@ -399,6 +542,7 @@ export function buildWasmIncomeRequest(input: WasmIncomeInput): string {
     return JSON.stringify({
         base: { charId: input.charId, settings: withWasmTranscendPayload(input.charId, input.settings) },
         skillInherit: input.skillInherit,
+        ...(input.targetSides?.length ? { targetSides: input.targetSides } : {}),
         items,
     })
 }
@@ -411,6 +555,98 @@ export async function runWasmIncome(input: WasmIncomeInput): Promise<WasmCallRes
             ready.exports,
             (reqPtr, reqLen, lenPtr) => ready.exports.dobcc_income(ready.session, reqPtr, reqLen, lenPtr),
             buildWasmIncomeRequest(input)
+        )
+    )
+}
+
+/** 自动配装单侧请求（装备组为原始 `{slotId, item}` 数组，Rust 侧重解析 / 解码） */
+export interface WasmAutogearSide {
+    side: TranscendSlotGroup
+    /** 该侧角色 id（角色专属词条门控；协战侧为 teamN） */
+    ownerCharId: number
+    slotIds: number[]
+    /** 该侧原始装备组（生成时逐槽替换） */
+    baseline: TranscendGearGroup
+}
+
+/** 日志展示名（TS 数据层提供；Rust 缺项时回落 id） */
+export interface WasmAutogearLabels {
+    slots?: Record<string, string>
+    affixes?: Record<string, string>
+    uniques?: Record<string, string>
+    gems?: Record<string, string>
+}
+
+export interface WasmAutogearInput {
+    charId: number
+    /** 宿主完整配置（归一化后；Rust 按原始 `transcend` 配置派生三侧载荷） */
+    settings: CharSettings
+    /** 目标函数卡参与合计的侧；空时各侧回退自身 */
+    targetSides: TranscendSlotGroup[]
+    sides: WasmAutogearSide[]
+    /** 日志展示名（部位 / 词条 / 暗金 / 宝石），避免日志只出现 id */
+    labels?: WasmAutogearLabels
+}
+
+/** 原生搜索的单槽选择（结果由 TS 按做装口径物化） */
+export interface WasmAutogearChoice {
+    slotId: number
+    uniqueId: number | null
+    randomAffixIds: number[]
+    temperingAffixId: number | null
+    finalAffixId: number | null
+    gemIds: number[]
+}
+
+export interface WasmAutogearResult {
+    groups: Partial<Record<TranscendSlotGroup, WasmAutogearChoice[]>>
+    log: string[]
+}
+
+/**
+ * 自动配装请求 JSON：settings 只带原始 `transcend` 配置，载荷由 Rust 按候选装备自行派生。
+ * @param input 自动配装请求
+ * @returns 请求 JSON
+ */
+export function buildWasmAutogearRequest(input: WasmAutogearInput): string {
+    return JSON.stringify({
+        charId: input.charId,
+        settings: input.settings,
+        targetSides: input.targetSides,
+        sides: input.sides.map(side => ({
+            side: side.side,
+            ownerCharId: side.ownerCharId,
+            slotIds: side.slotIds,
+            baseline: side.baseline,
+        })),
+        labels: input.labels,
+    })
+}
+
+/**
+ * 预检自动配装会话是否可用（供 UI 在搜索开始前展示实际执行引擎）。
+ * @returns 原生引擎可用时为 true
+ */
+export async function isWasmAutogearReady(): Promise<boolean> {
+    return (await getAutogearSession()) !== undefined
+}
+
+/**
+ * 在 wasm 侧跑整轮升华自动配装（候选装配 + 团队合计收益 + 回溯全在 Rust 内完成）。
+ * 旧版 wasm 缺 `dobcc_autogear` 导出时按不可用处理，由调用方回退 TS。
+ * @param input 自动配装请求
+ * @returns 各侧选择与日志，以及本次调用耗时
+ */
+export async function runWasmAutogear(input: WasmAutogearInput, onLog?: WasmLogSink): Promise<WasmCallResult<WasmAutogearResult>> {
+    const ready = await getAutogearSession()
+    if (!ready) throw new WasmUnavailableError()
+    return callTimed(() =>
+        withLogSink(onLog, () =>
+            callDobcc<WasmAutogearResult>(
+                ready.exports,
+                (reqPtr, reqLen, lenPtr) => ready.exports.dobcc_autogear!(ready.session, reqPtr, reqLen, lenPtr),
+                buildWasmAutogearRequest(input)
+            )
         )
     )
 }

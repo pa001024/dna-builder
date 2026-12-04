@@ -321,8 +321,9 @@ export const TRANSCEND_BUFFS: Buff[] = [
     {
         名称: "升华·花宴独立",
         描述: "每轮射击仅消耗 1 枚子弹，并按技能威力属性值获得独立增伤。",
-        // 条件 BUFF：官方只提升武器伤害字段，按字段标签「武器」限定，不参与全局属性汇总
-        tag: ["武器"],
+        // 条件 BUFF：tag「爆炸」只存在于远程武器的攻击字段（炽枪的花宴为爆炸 / 二段爆炸 / 三段爆炸伤害），
+        // 角色技能字段（含菲娜「视为远程武器伤害」与玛尔洁同名字段）均不带该 tag；其余带爆炸 tag 的榴炮 / 霰弹枪由武器准入排除
+        tag: ["爆炸"],
         attr: {
             独立增伤: "0.0584488560441114*技能威力",
         },
@@ -511,11 +512,12 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2040601: {
         buffs: ["升华·切割齿轮"],
         status: "handwritten",
+        weaponIds: [20406],
         effect: { target: "self", trigger: "weapon-hit" },
         partial: true,
-        included: ["技能替换", "子弹攻击倍率"],
-        excluded: ["多重射击机制", "主弹片持续时间", "主弹片最多 3 枚", "武器限定"],
-        note: "切割齿轮武器专属；子弹攻击倍率 +120% 按字段系数 ×2.2 计入（tag Shotgun20406 限定，仅命中[子弹伤害]）；多重射击改为主弹片持续时间与同时最多 3 枚的机制未建模",
+        included: ["武器限定", "技能替换", "子弹攻击倍率"],
+        excluded: ["多重射击机制", "主弹片持续时间", "主弹片最多 3 枚"],
+        note: "切割齿轮武器专属：未装备切割齿轮时整条词条不生效；子弹攻击倍率 +120% 按字段系数 ×2.2 计入（tag Shotgun20406 限定，仅命中[子弹伤害]）；多重射击改为主弹片持续时间与同时最多 3 枚的机制未建模",
     },
     210101: {
         buffs: ["升华·海月水母追击"],
@@ -654,10 +656,11 @@ export const UNIQUE_AFFIX_MAP: Record<number, TranscendAffixMapping> = {
     2030301: {
         buffs: ["升华·花宴独立"],
         status: "handwritten",
+        weaponIds: [20302],
         effect: { target: "self", trigger: "weapon-hit" },
         partial: true,
-        included: ["独立增伤"],
-        excluded: ["武器限定", "每轮 1 弹"],
-        note: "炽枪的花宴武器专属（本地无武器门槛）；公式精确，仅命中武器标签字段（tag 武器），每轮只耗 1 弹未建模",
+        included: ["武器限定", "独立增伤"],
+        excluded: ["每轮 1 弹"],
+        note: "炽枪的花宴武器专属：未装备该武器时整条词条不生效；独立增伤公式精确，按 tag 爆炸限定只命中花宴三条攻击字段（近战 / 技能 / 其他武器均不吃），每轮只耗 1 弹未建模",
     },
 }

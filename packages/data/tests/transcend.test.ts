@@ -8,7 +8,9 @@ import type { DnaSeasonTalent } from "../d/dnaseasonprogress.data"
 import { resetAdditionalDamageWarnings } from "../leveled/additionalDamage"
 import {
     addTranscendSkillLevels,
+    buildTranscendTeamSides,
     collectTranscendEffects,
+    createAffixIncomeBuff,
     getAffixSlotTypes,
     getTranscendSlotType,
     isAffixCompatibleWithSlot,
@@ -1575,6 +1577,52 @@ describe("Plan 4 角色限定（上游精确 charIds）", () => {
         expect(resolveGearEffects([gear({ slotId: 6, affixId: 2040601 })], "main").buffs).toHaveLength(1)
         expect(resolveGearEffects([gear({ slotId: 1, affixId: 150401 })], "main").buffs).toHaveLength(1)
     })
+
+    it("2030301 武器准入：装备炽枪的花宴(20302)生效，其他武器或未装备时整条跳过", () => {
+        expect(UNIQUE_AFFIX_MAP[2030301].weaponIds).toEqual([20302])
+        const own = resolveGearEffects([gear({ slotId: 6, affixId: 2030301 })], "main", { weaponIds: [20302] })
+        expect(own.buffs).toHaveLength(1)
+
+        // 近战 + 其他远程武器均不满足准入
+        for (const weaponIds of [[20301], [10206, 20301], []]) {
+            const filtered = resolveGearEffects([gear({ slotId: 6, affixId: 2030301 })], "main", { weaponIds })
+            expect(filtered.buffs, String(weaponIds)).toHaveLength(0)
+            expect(filtered.entries, String(weaponIds)).toHaveLength(0)
+            expect(filtered.warnings.join(), String(weaponIds)).toContain("仅适用于武器 20302")
+        }
+    })
+
+    it("2040601 武器准入：装备切割齿轮(20406)生效；准入被过滤时不占用同 id 去重名额", () => {
+        expect(UNIQUE_AFFIX_MAP[2040601].weaponIds).toEqual([20406])
+        const own = resolveGearEffects([gear({ slotId: 6, affixId: 2040601 })], "main", { weaponIds: [20406] })
+        expect(own.buffs).toHaveLength(1)
+        expect(own.skillReplacements[2040601]).toBeDefined()
+
+        const filtered = resolveGearEffects([gear({ slotId: 6, affixId: 2040601 })], "main", { weaponIds: [20102] })
+        expect(filtered.buffs).toHaveLength(0)
+        expect(filtered.skillReplacements[2040601]).toBeUndefined()
+        expect(filtered.warnings.join()).toContain("仅适用于武器 20406")
+
+        // 未提供 weaponIds（纯数据口径）不做武器过滤
+        expect(resolveGearEffects([gear({ slotId: 6, affixId: 2040601 })], "main").buffs).toHaveLength(1)
+    })
+
+    it("collectTranscendEffects 经 teamSides 装备武器派生准入：主控未装备花宴时词条不生效", () => {
+        const settings = createDefaultTranscendSettings()
+        settings.enabled = true
+        settings.mainGear = [gear({ slotId: 6, affixId: 2030301 })]
+        const collect = (meleeWeapon: number, rangedWeapon: number) =>
+            collectTranscendEffects(settings, "main", {
+                teamSides: buildTranscendTeamSides({ charId: 3102, meleeWeapon, rangedWeapon }, 3102),
+            })
+
+        const armed = collect(10206, 20302)
+        expect(armed.buffs.map(item => item.名称)).toContain("升华·花宴独立")
+
+        const unarmed = collect(10206, 20301)
+        expect(unarmed.buffs.map(item => item.名称)).not.toContain("升华·花宴独立")
+        expect(unarmed.warnings.join()).toContain("仅适用于武器 20302")
+    })
 })
 
 describe("U93a 权威展示数值与效果事件元数据", () => {
@@ -1628,7 +1676,7 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
             { name: "无视防御", value: 1, scope: { field: "星河寥落", tag: "下落攻击" } },
         ])
         expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2030301].buffs)).toEqual([
-            { name: "独立增伤", value: "0.0584488560441114*技能威力", scope: { tag: "武器" } },
+            { name: "独立增伤", value: "0.0584488560441114*技能威力", scope: { tag: "爆炸" } },
         ])
     })
 
@@ -1643,7 +1691,7 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
             { name: "技能伤害", value: 1.5, scope: { field: "月猎" } },
         ])
         expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2030301].buffs)).toEqual([
-            { name: "独立增伤", value: "0.0584488560441114*技能威力", scope: { tag: "武器" } },
+            { name: "独立增伤", value: "0.0584488560441114*技能威力", scope: { tag: "爆炸" } },
         ])
         expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2040601].buffs)).toEqual([
             { name: "技能倍率乘数", value: 1.2, scope: { field: "子弹伤害", tag: "Shotgun20406" } },
@@ -1850,5 +1898,63 @@ describe("专属词条同侧只生效一次（暗金唯一装）", () => {
             charId: 1801,
         })
         expect(wrongChar.entries).toHaveLength(0)
+    })
+})
+
+describe("createAffixIncomeBuff：词缀 → 收益 BUFF 载荷", () => {
+    /**
+     * 取形态下的合成 BUFF。
+     * @param affixId 词缀 id
+     * @param patch 形态覆盖
+     * @param options 角色过滤
+     * @returns 合成 BUFF 或 null
+     */
+    const formOf = (affixId: number, patch: Partial<Parameters<typeof createAffixIncomeBuff>[0]> = {}) => ({
+        affixId,
+        rollLevel: 500,
+        masterworkLevel: 0,
+        ancient: false,
+        finalMasterwork: false,
+        ...patch,
+    })
+
+    it("攻击词缀产出静态攻击 BUFF，名称带词缀 id、来源为装备词条", () => {
+        const buff = createAffixIncomeBuff(formOf(1001))!
+        expect(buff).not.toBeNull()
+        expect(buff.名称).toContain("1001")
+        expect(buff.source).toMatchObject({ kind: "gear", id: 1001 })
+        expect(buff.attr?.攻击).toBeGreaterThan(0)
+    })
+
+    it("精锻 / 太古 / 终锻形态数值递增（与词缀数值管线同口径）", () => {
+        const attrValueOf = (patch: Partial<Parameters<typeof createAffixIncomeBuff>[0]>) =>
+            Number(createAffixIncomeBuff(formOf(1001, patch))!.attr?.攻击)
+        const masterwork = attrValueOf({ masterworkLevel: 10 })
+        const ancient = attrValueOf({ masterworkLevel: 10, ancient: true })
+        const final = attrValueOf({ masterworkLevel: 10, finalMasterwork: true })
+        expect(masterwork).toBeGreaterThan(attrValueOf({}))
+        expect(ancient).toBeGreaterThan(masterwork)
+        expect(final).toBeGreaterThan(masterwork)
+    })
+
+    it("元素专属词缀按元素过滤；专属 / 基础词缀不进入收益载荷", () => {
+        const fireAttack = affixes.find(
+            affix => (affix.plan === 2 || affix.plan === 3) && affix.addAttrs?.some(attr => attr.attr === "火属性攻击")
+        )
+        if (!fireAttack) throw new Error("缺少火属性攻击词缀")
+        expect(createAffixIncomeBuff(formOf(fireAttack.id), { charElement: "火" })).not.toBeNull()
+        expect(createAffixIncomeBuff(formOf(fireAttack.id), { charElement: "水" })).toBeNull()
+        expect(createAffixIncomeBuff(formOf(101))).toBeNull()
+        const unique = uniqueEquips[0]?.affixId
+        if (unique !== undefined) expect(createAffixIncomeBuff(formOf(unique))).toBeNull()
+    })
+
+    it("技能等级词缀产出 E/Q/P 静态载荷，太古 / 终锻按词缀公式取整", () => {
+        // 1038/1039/1040 = 战技 / 终结技 / 被动技能等级（Plan 3，满档 5）
+        expect(createAffixIncomeBuff(formOf(1038, { rollLevel: 5 }))?.attr).toEqual({ E技能等级: 5 })
+        expect(createAffixIncomeBuff(formOf(1039, { rollLevel: 5 }))?.attr).toEqual({ Q技能等级: 5 })
+        expect(createAffixIncomeBuff(formOf(1040, { rollLevel: 5 }))?.attr).toEqual({ P技能等级: 5 })
+        expect(createAffixIncomeBuff(formOf(1038, { rollLevel: 5, ancient: true }))?.attr).toEqual({ E技能等级: 7 })
+        expect(createAffixIncomeBuff(formOf(1038, { rollLevel: 5, finalMasterwork: true }))?.attr).toEqual({ E技能等级: 6 })
     })
 })

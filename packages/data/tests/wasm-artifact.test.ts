@@ -44,7 +44,8 @@ interface Envelope {
  * @returns 每次求值的响应信封
  */
 async function evaluateWithWasm(requests: readonly { charId: number; settings: CharSettings }[]): Promise<Envelope[]> {
-    const { instance } = await WebAssembly.instantiate(await readFile(WASM_URL), {})
+    // Rust 长任务经 env.dobcc_log 推送进度；本测试只校验求值，忽略日志
+    const { instance } = await WebAssembly.instantiate(await readFile(WASM_URL), { env: { dobcc_log: () => {} } })
     const wasm = instance.exports as unknown as WasmExports
     const encoder = new TextEncoder()
     const decoder = new TextDecoder()

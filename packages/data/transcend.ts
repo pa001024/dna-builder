@@ -1,6 +1,6 @@
 import { ALL_ELEMENT_WEAKNESS_KEY, ELEMENT_WEAKNESS_KEYS } from "./CharBuild"
 import type { CharSkillLevels } from "./charSettings"
-import { affixes, charMap, inlays, slots, talents, uniqueEquips } from "./d"
+import { affixes, charMap, inlays, slots, talents, uniqueEquips, weaponNameMap } from "./d"
 import charData from "./d/char.data"
 import type { DnaSeasonAffix, DnaSeasonAffixAttr } from "./d/dnaseasonequip.data"
 import type { DnaSeasonTalent } from "./d/dnaseasonprogress.data"
@@ -440,19 +440,30 @@ export interface TranscendTeamSideContext {
     charElement?: string
     /** 该侧角色是否已配置；目标函数「启用」开关只影响合计，不影响队友 BUFF 收发 */
     active: boolean
+    /**
+     * 该侧已装配武器 id（武器专属词条准入用）：上下文携带 weaponIds 时按它判定，
+     * 空数组 = 该侧未装配武器（词条不生效）；缺省 = 纯数据场景，不做武器过滤（与 charId 同口径）。
+     */
+    weaponIds?: number[]
 }
 
 /** 团队上下文来源：兼容 `CharSettings`（team1/team2）与升华构筑设置（main/assistN.charId） */
 export interface TranscendTeamSidesSource {
     /** 主控侧（升华构筑设置有该字段；`CharSettings` 用下方 `charId` 传入） */
-    main?: { charId?: number; enabled?: boolean } | null
+    main?: { charId?: number; enabled?: boolean; meleeWeapon?: number; rangedWeapon?: number } | null
     /** 主控角色 id 的直接入口 */
     charId?: number
     team1?: string | number
     team2?: string | number
     /** `enabled` 只为兼容 `CharSettings` / 升华构筑设置的结构，不参与解析（只影响合计） */
-    assist1?: { charId?: number; enabled?: boolean } | null
-    assist2?: { charId?: number; enabled?: boolean } | null
+    assist1?: { charId?: number; enabled?: boolean; meleeWeapon?: number; rangedWeapon?: number } | null
+    assist2?: { charId?: number; enabled?: boolean; meleeWeapon?: number; rangedWeapon?: number } | null
+    /** 主控武器（`CharSettings` 顶层；升华构筑设置在 `main` 对象内） */
+    meleeWeapon?: number | "-" | string
+    rangedWeapon?: number | "-" | string
+    /** 协战单武器（`CharSettings` 顶层；升华构筑设置在 `assistN` 对象内） */
+    team1Weapon?: number | "-" | string
+    team2Weapon?: number | "-" | string
 }
 
 /** 构筑位稳定顺序：跨侧注入与 `single` 去重都按它取最早来源 */
@@ -470,6 +481,39 @@ function parseTeamCharIdRaw(value: unknown): number | undefined {
     if (!Number.isFinite(numeric)) return undefined
     const id = Math.round(numeric)
     return id > 0 ? id : undefined
+}
+
+/** 武器 id 解析：正数 / 数字字符串直接取 id，武器名按 `weaponNameMap` 兼容旧存档；其余视为未装配 */
+function parseWeaponIdRaw(value: unknown): number | undefined {
+    if (typeof value === "number") {
+        if (!Number.isFinite(value)) return undefined
+        const id = Math.round(value)
+        return id > 0 ? id : undefined
+    }
+    if (typeof value === "string") {
+        const trimmed = value.trim()
+        if (!trimmed || trimmed === "-") return undefined
+        const numeric = Number(trimmed)
+        if (Number.isFinite(numeric) && numeric > 0) return Math.round(numeric)
+        return weaponNameMap.get(trimmed)?.id
+    }
+    return undefined
+}
+
+/**
+ * 读取一个构筑位的已装配武器 id 列表：任一武器键存在时返回数组（可能为空 = 未装配武器）；
+ * 全部键缺席时返回 undefined（纯数据场景，不做武器准入过滤，与 `charId` 缺省同口径）。
+ * @param weaponValues 该侧武器字段的原始值列表（含 undefined）
+ * @returns 去重后的武器 id 列表或 undefined
+ */
+export function readWeaponIdsRaw(weaponValues: readonly unknown[]): number[] | undefined {
+    if (!weaponValues.some(value => value !== undefined)) return undefined
+    const ids = new Set<number>()
+    for (const value of weaponValues) {
+        const id = parseWeaponIdRaw(value)
+        if (id !== undefined) ids.add(id)
+    }
+    return [...ids]
 }
 
 /** 角色元素：与 `LeveledCharHelper.fromId` 同口径（6 位 id 右移两位） */
@@ -493,24 +537,37 @@ export function buildTranscendTeamSides(
     const mainId = parseTeamCharIdRaw(mainCharId ?? source?.main?.charId ?? source?.charId)
     const assist1Id = parseTeamCharIdRaw(source?.team1 ?? source?.assist1?.charId)
     const assist2Id = parseTeamCharIdRaw(source?.team2 ?? source?.assist2?.charId)
+    // 武器准入上下文：`CharSettings` 主控双武器在顶层 / 协战单武器在 `teamNWeapon`；
+    // 升华构筑设置在 `main` / `assistN` 对象内（双侧各自装配近战 + 远程）。
+    const mainWeaponIds = readWeaponIdsRaw([
+        source?.meleeWeapon,
+        source?.rangedWeapon,
+        source?.main?.meleeWeapon,
+        source?.main?.rangedWeapon,
+    ])
+    const assist1WeaponIds = readWeaponIdsRaw([source?.team1Weapon, source?.assist1?.meleeWeapon, source?.assist1?.rangedWeapon])
+    const assist2WeaponIds = readWeaponIdsRaw([source?.team2Weapon, source?.assist2?.meleeWeapon, source?.assist2?.rangedWeapon])
     return [
         {
             side: "main",
             charId: mainId,
             charElement: charElementOfCharId(mainId),
             active: mainId !== undefined,
+            ...(mainWeaponIds ? { weaponIds: mainWeaponIds } : {}),
         },
         {
             side: "assist1",
             charId: assist1Id,
             charElement: charElementOfCharId(assist1Id),
             active: assist1Id !== undefined,
+            ...(assist1WeaponIds ? { weaponIds: assist1WeaponIds } : {}),
         },
         {
             side: "assist2",
             charId: assist2Id,
             charElement: charElementOfCharId(assist2Id),
             active: assist2Id !== undefined,
+            ...(assist2WeaponIds ? { weaponIds: assist2WeaponIds } : {}),
         },
     ]
 }
@@ -536,6 +593,8 @@ export interface TranscendResolveOptions {
     charElement?: string
     /** 当前角色 id：上游精确 charIds 非空时，只对该角色生效（禁止按描述文本匹配） */
     charId?: number
+    /** 当前构筑位已装配武器 id：手写表 `weaponIds` 非空时按它过滤（缺省不做武器过滤，与 charId 同口径） */
+    weaponIds?: readonly number[]
     /** 数据表覆盖：不传时使用生成数据 */
     tables?: TranscendDataTables
     /** 三侧团队上下文：缺省时不跨侧收集（保持独立构筑 / 直接调用的旧行为） */
@@ -833,6 +892,70 @@ export function resolveAffixValue(affix: DnaSeasonAffix, entry: TranscendGearEnt
     return { rollLevel, masterworkLevel, rolled, afterAncient, afterMasterwork, final }
 }
 
+/** 词缀收益载荷的形态（roll 档位 + 精锻 / 太古 / 终锻） */
+export interface AffixIncomeForm {
+    affixId: number
+    /** roll 档位（1..totalValueLevel） */
+    rollLevel: number
+    /** 精锻次数（0..10） */
+    masterworkLevel: number
+    ancient: boolean
+    finalMasterwork: boolean
+}
+
+/** 词缀收益载荷的宿主上下文 */
+export interface AffixIncomeBuffOptions {
+    /** 受益角色元素（元素专属词缀按此过滤） */
+    charElement?: string
+    /** 受益角色 id（角色专属词缀按此过滤） */
+    charId?: number
+}
+
+/**
+ * 把一个词缀形态折算为可叠加到构筑的合成 BUFF 载荷：
+ * 与 `resolveGearEffects` 的非专属分支同口径（标准属性映射 / 元素过滤 / 减伤取反），
+ * 但不依赖装备位、槽型或词缀条数——收益计算只消费这份 BUFF，不模拟任何装备。
+ * 随机 / 淬炼词缀（Plan 2/3）之外返回 null。
+ * @param form 词缀 id 与形态
+ * @param options 角色元素 / id 过滤
+ * @returns 合成 BUFF；词缀不存在 / 不可映射 / 无属性时为 null
+ */
+export function createAffixIncomeBuff(form: AffixIncomeForm, options: AffixIncomeBuffOptions = {}): Buff | null {
+    const affixId = Math.round(Number(form.affixId))
+    const affix = affixes.find(entry => entry.id === affixId)
+    if (!affix || (affix.plan !== 2 && affix.plan !== 3)) return null
+    if (affix.charIds?.length && options.charId !== undefined && !affix.charIds.includes(Math.round(options.charId))) return null
+    const entry: TranscendGearEntry = {
+        slotId: 0,
+        affixId,
+        rollLevel: Math.max(1, Math.round(form.rollLevel || 1)),
+        masterworkLevel: Math.max(0, Math.min(10, Math.floor(form.masterworkLevel || 0))),
+        ancient: form.ancient === true,
+        finalMasterwork: form.finalMasterwork === true,
+        source: "random",
+    }
+    const value = resolveAffixValue(affix, entry).final
+    const attr: Record<string, number> = {}
+    const attrNames: string[] = []
+    for (const addAttr of getAffixAttrEntries(affix)) {
+        const mapping = mapTranscendAttr(addAttr.attr, addAttr)
+        if (!mapping.key) continue
+        if (mapping.element && options.charElement && mapping.element !== options.charElement) continue
+        const raw = resolveSignedValue(value, mapping.negate)
+        const amount = isSkillLevelAttrKey(mapping.key) ? Math.round(raw) : raw
+        attr[mapping.key] = (attr[mapping.key] ?? 0) + amount
+        attrNames.push(addAttr.attr)
+    }
+    if (!Object.keys(attr).length) return null
+    return {
+        id: affixId,
+        名称: `升华词缀·${affixId}·${attrNames.join("·")}`,
+        描述: affix.desc ?? "",
+        attr,
+        source: { kind: "gear", id: affixId, affixSourceClass: "other" },
+    }
+}
+
 /**
  * 解析天赋：仅主控生效，等级达到 `unlockLevel` 的效果才计入。
  * 数值 = `base + levelGrow × level`（无 levelGrow 时取 base）。
@@ -1122,20 +1245,32 @@ export function resolveGearEffects(
         // 准入口径（随机池 / 淬炼池 / 唯一装目录）是本地实测建模，上游随时可能调整，
         // 在计算层二次过滤会把合法装备的词条静默丢弃（如 昂扬 1017 随机池含头 / 胸但不在淬炼池）
         const slotType = getTranscendSlotType(slotId)
+        const special = affix.plan === 4 ? UNIQUE_AFFIX_MAP[affixId] : undefined
         // 角色专属词条按上游精确 charIds 过滤；未提供 charId 时不做角色过滤（纯数据场景）
         if (affix.charIds?.length && options.charId !== undefined && !affix.charIds.includes(options.charId)) {
             result.warnings.push(`词条 ${affixId} 仅适用于角色 ${affix.charIds.join("、")}，当前角色 ${options.charId} 已忽略`)
             continue
         }
+        // 武器专属词条按手写表 weaponIds 准入（与 charIds 同口径）：整条词条（固定属性 / 手写 BUFF / 技能替换）不生效；
+        // 未提供 weaponIds 时不做武器过滤（纯数据场景）
+        if (
+            special?.weaponIds?.length &&
+            options.weaponIds !== undefined &&
+            !special.weaponIds.some(id => options.weaponIds!.includes(id))
+        ) {
+            result.warnings.push(
+                `词条 ${affixId} 仅适用于武器 ${special.weaponIds.join("、")}，当前构筑位武器 ${options.weaponIds.join("、") || "（未装备）"} 已忽略`
+            )
+            continue
+        }
         // 同侧重复专属词条整体跳过（技能等级 / 手写 BUFF / 技能替换 / 建模明细均不重复计入）；
         // 专属口径 = 唯一装目录引用（宝石词条同为 Plan 4 但不在目录，复数镶嵌照常叠加）；
-        // 只有真正计数的副本占据名额：被 charIds 过滤掉的副本不阻挡后续副本
+        // 只有真正计数的副本占据名额：被 charIds / weaponIds 过滤掉的副本不阻挡后续副本
         if (affix.plan === 4 && isUniqueEquipAffix(affixId)) {
             if (appliedUniqueAffixes.has(affixId)) continue
             appliedUniqueAffixes.add(affixId)
         }
 
-        const special = affix.plan === 4 ? UNIQUE_AFFIX_MAP[affixId] : undefined
         collectSkillReplacements(affix, special, slotId)
         const resolved: ResolvedGearEntry = {
             slotId,
@@ -1272,10 +1407,11 @@ function collectTeammateBuffs(
         if (!source.active || source.side === targetSide) continue
         const sourceGear = getTranscendSideGearGroup(settings, source.side)
         const flattened = flattenEquippedGear(Array.isArray(sourceGear) ? sourceGear : [])
-        // 来源侧只按来源角色过滤 charIds；BUFF `限定` 不在这里判（队友 BUFF 的元素语义看受益者）
+        // 来源侧只按来源角色过滤 charIds / 来源武器过滤 weaponIds；BUFF `限定` 不在这里判（队友 BUFF 的元素语义看受益者）
         const sourceResult = resolveGearEffects(flattened.entries, source.side, {
             charId: source.charId,
             charElement: undefined,
+            weaponIds: source.weaponIds,
             tables: options.tables,
             effectConfig: options.effectConfigOf?.(source.side) ?? options.effectConfig,
             ignoreEffectToggles: options.ignoreEffectToggles,
@@ -1350,7 +1486,13 @@ export function collectTranscendEffects(
     const gearEntries = getTranscendSideGearGroup(settings, side)
     // v1 平铺词条与 v2 物品统一展平：物品含专属 / 普通词条与按槽型解析的宝石词条
     const flattened = flattenEquippedGear(Array.isArray(gearEntries) ? gearEntries : [])
-    const gearResult = resolveGearEffects(flattened.entries, side, options)
+    // 武器准入上下文缺省回落到本侧团队上下文（`buildTranscendTeamSides` 已按配置派生）
+    const sideWeaponIds = options.weaponIds ?? options.teamSides?.find(context => context.side === side)?.weaponIds
+    const gearResult = resolveGearEffects(
+        flattened.entries,
+        side,
+        sideWeaponIds === options.weaponIds ? options : { ...options, weaponIds: sideWeaponIds }
+    )
     // 协战未配置角色时既不做来源也不做受益方（目标函数「启用」开关不参与，停用仍照常收发队友 BUFF）
     const targetContext = options.teamSides?.find(context => context.side === side)
     const teammateBuffs = targetContext && side !== "main" && !targetContext.active ? [] : collectTeammateBuffs(settings, side, options)
@@ -1411,7 +1553,12 @@ export function resolveTranscendSkillLevelAttrs(
     if (!settings?.enabled) return [0, 0, 0]
     const gearEntries = getTranscendSideGearGroup(settings, side)
     const flattened = flattenEquippedGear(Array.isArray(gearEntries) ? gearEntries : [])
-    const attrs = resolveGearEffects(flattened.entries, side, options).attrs
+    const sideWeaponIds = options.weaponIds ?? options.teamSides?.find(context => context.side === side)?.weaponIds
+    const attrs = resolveGearEffects(
+        flattened.entries,
+        side,
+        sideWeaponIds === options.weaponIds ? options : { ...options, weaponIds: sideWeaponIds }
+    ).attrs
     return SKILL_LEVEL_ATTR_KEYS.map(key => attrs[key] ?? 0) as unknown as CharSkillLevels
 }
 

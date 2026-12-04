@@ -19,7 +19,9 @@ import { LeveledMod, LeveledModWithCount } from "./leveled/LeveledMod"
 import { LeveledWeapon } from "./leveled/LeveledWeapon"
 import { participatingTargetSides } from "./teamTarget"
 import { setTraceRootActive } from "./traceEffects"
+import type { TranscendGearGroup } from "./transcendGear"
 import type { TranscendSlotGroup } from "./transcendSettings"
+import { installWorkerMessageHandler } from "./worker-message-buffer"
 
 // 兼容旧引用：快照类型统一由 CharBuildSnapshot 提供
 export type { CharBuildWorkerSnapshot } from "./CharBuildSnapshot"
@@ -175,6 +177,18 @@ export type CalcPanelsRequest = {
 /** 批量面板结果：面板键 → 属性表；构筑没有对应武器时该槽缺席 */
 export type CalcBuildPanels = Partial<Record<PanelKind, Record<string, number>>>
 
+/** 升华装备收益结果（仅 gearIncome 请求回传；结构对齐 web 侧 income-core） */
+export interface CalcGearIncomeResult {
+    baseline?: number
+    incomes?: Record<string, number>
+    failures?: { key: string; error: string }[]
+    error?: string
+    target?: "team" | "owner"
+}
+
+/** 词缀 BUFF 载荷收益结果（与装备收益同结构，仅 affixIncome 请求回传） */
+export type CalcAffixIncomeResult = CalcGearIncomeResult
+
 /** 构筑求值结果（属性 / 武器面板 / 附带面板 / 目标值 / 伤害明细） */
 export interface CalcBuildEvaluation {
     attributes: Record<string, number>
@@ -220,6 +234,12 @@ export type CalcResponse = {
     settings?: CharSettings
     evaluation?: CalcBuildEvaluation
     panels?: CalcBuildPanels
+    /** 升华装备生成结果：side → 装备组（仅 autoGear 请求回传） */
+    gearGroups?: Partial<Record<TranscendSlotGroup, TranscendGearGroup>>
+    /** 升华装备收益结果（仅 gearIncome 请求回传） */
+    gearIncome?: CalcGearIncomeResult
+    /** 词缀 BUFF 载荷收益结果（仅 affixIncome 请求回传） */
+    affixIncome?: CalcAffixIncomeResult
     engine?: "ts" | "wasm"
     wasmError?: string
     error?: string
@@ -348,17 +368,21 @@ function postResult(response: Omit<CalcResponse, "type" | "elapsedMs">, elapsedM
     } satisfies CalcResponse)
 }
 
-self.onmessage = (
-    event: MessageEvent<
-        | CalcAutobuildRequest
-        | CalcIncomeRequest
-        | CalcTraceIncomeRequest
-        | CalcTargetValuesRequest
-        | CalcEvaluateRequest
-        | CalcPanelsRequest
-    >
-) => {
-    const request = event.data
+/** 构筑计算请求联合：装备生成（autoGear）由 web 侧统一入口分派，不进入本模块 */
+export type CalcWorkerRequest =
+    | CalcAutobuildRequest
+    | CalcIncomeRequest
+    | CalcTraceIncomeRequest
+    | CalcTargetValuesRequest
+    | CalcEvaluateRequest
+    | CalcPanelsRequest
+
+/**
+ * 处理一条构筑计算请求：按类型分派到 wasm / TS 实现。
+ * 既是本文件独立 worker 的消息入口，也被 web 侧统一 worker 入口复用（与装备生成共用线程）。
+ * @param request 请求体
+ */
+export function handleCalcRequest(request: CalcWorkerRequest) {
     requestStartedAt.set(request.id, performance.now())
     if (request.kind === "traceIncome") {
         handleTraceIncome(request)
@@ -391,6 +415,8 @@ self.onmessage = (
     }
     handleIncomeTs(request)
 }
+
+installWorkerMessageHandler((event: MessageEvent<CalcWorkerRequest>) => handleCalcRequest(event.data))
 
 /**
  * 节点编辑器求值：走 wasm（与界面数值口径一致）。
@@ -588,17 +614,25 @@ function handleAutobuildTs(request: CalcAutobuildRequest) {
 async function handleAutobuildWasm(request: CalcAutobuildRequest & { charId: number; settings: CharSettings }) {
     const { id } = request
     try {
-        const call = await runWasmAutobuild({
-            charId: request.charId,
-            settings: request.settings,
-            includeTypes: request.includeTypes,
-            preserveTypes: request.preserveTypes,
-            fixedMelee: request.fixedMelee,
-            fixedRanged: request.fixedRanged,
-            modOptions: request.modOptions,
-            meleeOptions: request.meleeOptions,
-            rangedOptions: request.rangedOptions,
-        })
+        // 会话建立 / 建表可能耗时数秒：先回一行状态，避免首条 Rust 日志前界面完全静默
+        self.postMessage({ id, type: "log", message: "正在准备计算引擎…" } satisfies CalcLogMessage)
+        const call = await runWasmAutobuild(
+            {
+                charId: request.charId,
+                settings: request.settings,
+                includeTypes: request.includeTypes,
+                preserveTypes: request.preserveTypes,
+                fixedMelee: request.fixedMelee,
+                fixedRanged: request.fixedRanged,
+                modOptions: request.modOptions,
+                meleeOptions: request.meleeOptions,
+                rangedOptions: request.rangedOptions,
+            },
+            // Rust 搜索期间逐行推送进度（与 TS 路径同一日志协议）
+            message => {
+                self.postMessage({ id, type: "log", message } satisfies CalcLogMessage)
+            }
+        )
         postResult(
             {
                 id,

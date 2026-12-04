@@ -3415,6 +3415,59 @@ describe("CharBuild类测试", () => {
             expect(attrs.震荡增伤).toBe(0)
             expect(attrs.灾厄增伤).toBe(0)
         })
+
+        it("换生灵 / 海妖（羽翼）系列不参与 MOD属性加权（上游仅[狮鹫][百首][契约者]前缀）", () => {
+            // 用户实测回归：追袭(56111,换生灵) 与 羽翼·鼓舞·追袭(56112,海妖) 同为 +66% 暗属性追伤，
+            // 但换生灵系误吃 7.2% 暗MOD属性加权（0.072×0.66≈4.75pp），两件面板收益不一致
+            const mod = (系列: string, 加成: Record<string, number[]>) =>
+                new LeveledMod({ id: 990001, 名称: "U62测试", 系列, 品质: "金", 耐受: 0, 类型: "角色", 加成 } satisfies Mod)
+            const modAttrBuff = new LeveledBuff({ 名称: "MOD属性", 描述: "", attr: { 雷MOD属性: 0.072 } })
+            const mk = (系列: string) =>
+                new CharBuild({
+                    char: new LeveledChar("黎瑟"),
+                    hpPercent: 0.5,
+                    resonanceGain: 2,
+                    melee: new LeveledWeapon(10302),
+                    ranged: new LeveledWeapon(20601),
+                    baseName: "快速出击",
+                    enemyId: 0,
+                    enemyLevel: 80,
+                    enemyResistance: 0.5,
+                    targetFunction: "[近战]",
+                    charMods: [mod(系列, { 雷属性增伤: [0.3], 切割增伤: [0.3] })],
+                    buffs: [modAttrBuff],
+                })
+            // 加权系列对照：狮鹫 0.3 + 0.072×0.3 = 0.3216
+            expect(mk("狮鹫").calculateAttributes().雷属性增伤).toBeCloseTo(0.3216, 12)
+            // 换生灵 / 海妖：词条原样计入、不加权
+            for (const 系列 of ["换生灵", "海妖"]) {
+                const attrs = mk(系列).calculateAttributes()
+                expect(attrs.雷属性增伤, 系列).toBeCloseTo(0.3, 12)
+                expect(attrs.切割增伤, 系列).toBeCloseTo(0.3, 12)
+            }
+            // 追伤面板同口径：换生灵 MOD 的追伤分量不得吃加权（56111 vs 56112 面板必须一致）
+            const chaseMod = (系列: string) => mod(系列, { 雷属性追伤: [0.66] })
+            const chaseMk = (系列: string) => {
+                const build = new CharBuild({
+                    char: new LeveledChar("黎瑟"),
+                    hpPercent: 0.5,
+                    resonanceGain: 2,
+                    melee: new LeveledWeapon(10302),
+                    ranged: new LeveledWeapon(20601),
+                    baseName: "快速出击",
+                    enemyId: 0,
+                    enemyLevel: 80,
+                    enemyResistance: 0.5,
+                    targetFunction: "[近战]",
+                    charMods: [chaseMod(系列)],
+                    buffs: [modAttrBuff],
+                })
+                return build.calculateWeaponAttributes(build.meleeWeapon).weapon!.追加伤害
+            }
+            expect(chaseMk("换生灵")).toBeCloseTo(chaseMk("海妖"), 12)
+            expect(chaseMk("海妖")).toBeCloseTo(0.66, 12)
+            expect(chaseMk("狮鹫")).toBeCloseTo(0.66 + 0.072 * 0.66, 12)
+        })
     })
 })
 
@@ -3767,7 +3820,7 @@ describe("条件BUFF（字段级作用域）- 月猎强化 / 花宴独立 / 切�
         expect(ratioOf(without, withAffix, "E::[日食]伤害")).toBeCloseTo(1, 9)
     })
 
-    it("2030301 花宴独立：只命中武器标签字段，技能字段不命中", () => {
+    it("2030301 花宴独立：只命中爆炸标签字段，近战 / 技能 / 菲娜追踪弹 / 玛尔洁同名字段均不命中", () => {
         const { without, withAffix } = createPair({
             charName: "希尔妲",
             charId: 3102,
@@ -3780,12 +3833,20 @@ describe("条件BUFF（字段级作用域）- 月猎强化 / 花宴独立 / 切�
         expect(withAffix.calculateAttributes().独立增伤).toBe(0)
         const conditional = withAffix.getConditionalBuffPropsList()
         expect(conditional).toHaveLength(1)
-        expect(conditional[0].tag).toEqual(["武器"])
+        expect(conditional[0].tag).toEqual(["爆炸"])
         expect(conditional[0].props.独立增伤).toBeCloseTo(0.0584488560441114 * withAffix.calculateAttributes().技能威力, 6)
 
-        // 真实字段取样：炽枪的花宴「爆炸伤害」带 ["远程","武器","爆炸"]，希尔妲战技字段带 ["技能","战技"]
+        // 真实字段取样：炽枪的花宴「爆炸伤害 / 二段爆炸伤害 / 三段爆炸伤害」带 ["远程","武器","爆炸"]
         expect(LeveledSkill.matchesFieldConditional(conditional[0], "爆炸伤害", ["远程", "武器", "爆炸"])).toBe(true)
+        expect(LeveledSkill.matchesFieldConditional(conditional[0], "二段爆炸伤害", ["远程", "武器", "爆炸"])).toBe(true)
+        // 希尔妲战技字段带 ["技能","战技"]：无爆炸 tag
         expect(LeveledSkill.matchesFieldConditional(conditional[0], "伤害", ["技能", "战技", "XierSkill1Laser"])).toBe(false)
+        // 近战武器字段带 ["近战","武器"]：无爆炸 tag（准入之外的第二道防线）
+        expect(LeveledSkill.matchesFieldConditional(conditional[0], "斩击伤害", ["近战", "武器"])).toBe(false)
+        // 「视为远程武器伤害」类字段带 ["远程","武器"]（莉莉蔻追踪弹实测同 tags）：无爆炸 tag（tag 武器 / 远程口径的泄漏用例）
+        expect(LeveledSkill.matchesFieldConditional(conditional[0], "追踪弹伤害", ["远程", "武器"])).toBe(false)
+        // 玛尔洁终结技同名「爆炸伤害」带 ["技能","终结技"]：名称相同、tag 不命中
+        expect(LeveledSkill.matchesFieldConditional(conditional[0], "爆炸伤害", ["技能", "终结技"])).toBe(false)
 
         // 独立增伤 ×(1 + 5.84%×技能威力)；技能字段保持原值
         expect(ratioOf(without, withAffix, "射击::爆炸伤害")).toBeCloseTo(
