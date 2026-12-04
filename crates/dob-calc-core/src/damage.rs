@@ -437,9 +437,9 @@ impl<'a> BuildContext<'a> {
                 };
                 (lower, higher, expected, trigger)
             } else {
-                // 无武器归属：仅转灾厄转换分量结算触发（灾厄触发只需敌方存在抗性，
-                // 不依赖武器面板），按技能触发率；其余分量的 triggerAdd 均为 0，
-                // 该值不影响它们（上游同口径）。
+                // 无武器归属：仅转灾厄转换分量结算触发（灾厄触发只要求目标有属性——
+                // 敌方存在抗性或被附加属性弱点，不依赖武器面板），按技能触发率；
+                // 其余分量的 triggerAdd 均为 0，该值不影响它们（上游同口径）。
                 (
                     1.0,
                     1.0,
@@ -452,10 +452,12 @@ impl<'a> BuildContext<'a> {
                 )
             };
 
-        // 触发倍率：物理伤害类型按敌方当前血量类型结算，灾厄类型需敌方存在抗性才可触发
+        // 触发倍率：物理伤害类型按敌方当前血量类型结算；灾厄类型要求目标有属性——
+        // 敌方基础抗性不为 0（正抗/负弱均可），或目标被附加了属性弱点（弱点减益只可能落在有属性目标上）
+        let calamity_trigger_active = self.settings.enemy_resistance != 0.0 || element_weakness != 0.0;
         let trigger_multiplier = |kind: &str| -> f64 {
             if kind == "灾厄" {
-                return if self.settings.enemy_resistance != 0.0 {
+                return if calamity_trigger_active {
                     1.0 + self.total_bonus("触发倍率", "角色", true)
                 } else {
                     0.0
@@ -681,7 +683,7 @@ impl<'a> BuildContext<'a> {
                 if ratio <= 0.0 {
                     continue;
                 }
-                // 转灾厄无武器归属时也结算灾厄触发（只需敌方存在抗性）；
+                // 转灾厄无武器归属时也结算灾厄触发（目标有属性即可）；
                 // 其余物理子类仍需武器归属（上游同口径）。
                 let trigger_add = if has_weapon {
                     trigger_multiplier(&key[3..])

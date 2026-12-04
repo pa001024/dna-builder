@@ -17,11 +17,13 @@ use crate::attrmap::AttrMap;
 use crate::config::CharSettings;
 use crate::context::{AssistSide, BuildContext, assemble_assist_side};
 use crate::log_stream::LogSink;
-use crate::models::{LeveledBuff, is_multiplicative_attr};
+use crate::models::{LeveledBuff, is_multiplicative_attr, js_round};
 use crate::record::Record;
 use crate::tables::BuildTables;
 use crate::timeline::{EnemyState, finish_calculate_peer_try};
-use crate::transcend_resolve::{PayloadDeriver, TranscendData, affix_total, finite, has_func};
+use crate::transcend_resolve::{
+    PayloadDeriver, TranscendData, affix_total, finite, has_func, slot_type_of,
+};
 
 /// 装备强度（满档）：基础词条档位与随机词条 roll 范围都按它取。
 const STRENGTH: f64 = 50.0;
@@ -38,9 +40,6 @@ const EPS: f64 = 1e-9;
 
 /// 无伤害收益时的生存评分权重：有效生命 + 生命回复 × 10（回复按 10 秒窗口折算量级）。
 const REGEN_SURVIVAL_WEIGHT: f64 = 10.0;
-
-/// 装备位 → 槽型（TS `SLOT_INDEX_TO_TYPE` 同口径）。
-const SLOT_INDEX_TO_TYPE: [i64; 17] = [0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 10, 11, 8, 9, 10, 11];
 
 /// 构筑位。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -345,10 +344,6 @@ fn max_roll(data: &TranscendData, affix: &Record, source: &'static str) -> SpecR
         ancient: has_func(affix, "ancientFunc"),
         source,
     }
-}
-
-fn js_round(value: f64) -> f64 {
-    (value + 0.5).floor()
 }
 
 /// 缺行回退档位（TS `getFallbackPlanRollRange`）。
@@ -656,15 +651,6 @@ fn choice_json(slot_id: i64, spec: &ItemSpec) -> Value {
         "finalAffixId": spec.final_affix_id,
         "gemIds": spec.gems,
     })
-}
-
-/// 装备位 → 槽型。
-fn slot_type_of(slot_id: i64) -> i64 {
-    if (1..=16).contains(&slot_id) {
-        SLOT_INDEX_TO_TYPE[slot_id as usize]
-    } else {
-        0
-    }
 }
 
 /// 装备组条目（`{slotId, item}`）按装备位排序。

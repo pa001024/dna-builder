@@ -734,11 +734,13 @@ fn income_fast_item<'a>(
             if base_value.abs() < f64::EPSILON {
                 return Some(Ok(0.0));
             }
-            let slots = base.settings.active_slots(key.index());
-            let position = match slots.iter().position(Option::is_none) {
-                Some(hole) => slots[..hole].iter().filter(|slot| slot.is_some()).count(),
-                None => slots.iter().filter(|slot| slot.is_some()).count(),
-            };
+            // 稀疏槽位：插入位置 = 已占用槽数（有空槽时即第一个空槽前的占用数）
+            let position = base
+                .settings
+                .active_slots(key.index())
+                .iter()
+                .filter(|slot| slot.is_some())
+                .count();
             let value = fast.base.with_mod_place_probe(
                 key,
                 crate::context::ModProbePlacement::Insert {
@@ -811,11 +813,7 @@ fn income_fast_item<'a>(
             let removed = fast
                 .base
                 .with_mod_remove_probe(key, compact, income_target)?;
-            if removed == 0.0 {
-                Some(Ok(0.0))
-            } else {
-                Some(Ok(base_value / removed - 1.0))
-            }
+            Some(Ok(income_gain(base_value, removed)))
         }
         _ => None,
     }

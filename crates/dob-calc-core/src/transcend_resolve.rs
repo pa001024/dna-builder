@@ -15,11 +15,12 @@ use serde_json::{Map, Value};
 use crate::config::{
     CharSettings, TranscendBuff, TranscendEffectSet, TranscendPayload, TranscendSkillReplacement,
 };
+use crate::models::js_round;
 use crate::record::Record;
 use crate::tables::BuildTables;
 
 /// 装备位 → 槽型（与 TS `SLOT_INDEX_TO_TYPE` 同口径）。
-const SLOT_INDEX_TO_TYPE: [i64; 17] = [0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 10, 11, 8, 9, 10, 11];
+pub(crate) const SLOT_INDEX_TO_TYPE: [i64; 17] = [0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 10, 11, 8, 9, 10, 11];
 const SLOT_MIN: i64 = 1;
 const SLOT_MAX: i64 = 16;
 const SLOT_TYPE_MIN: i64 = 1;
@@ -310,10 +311,6 @@ impl TranscendData {
 // 小工具
 // ---------------------------------------------------------------------------
 
-fn js_round(value: f64) -> f64 {
-    (value + 0.5).floor()
-}
-
 pub(crate) fn finite(value: Option<f64>) -> Option<f64> {
     value.filter(|value| value.is_finite())
 }
@@ -596,12 +593,17 @@ struct DecodedTranscend {
     groups: [Vec<GearEntry>; 3],
 }
 
-fn slot_type_of(slot_id: i64) -> i64 {
+pub(crate) fn slot_type_of(slot_id: i64) -> i64 {
     if (SLOT_MIN..=SLOT_MAX).contains(&slot_id) {
         SLOT_INDEX_TO_TYPE[slot_id as usize]
     } else {
         0
     }
+}
+
+/// 手写结构效果词条（技能替换 / 专属效果由手写映射补全）：数值探针无法隔离其结构效果，必须全量重建。
+pub(crate) fn has_manual_structure_effects(affix_id: i64) -> bool {
+    matches!(affix_id, 310201 | 2040601)
 }
 
 fn group_of_slot(slot_id: i64) -> Option<usize> {
@@ -1520,7 +1522,7 @@ pub(crate) fn affix_probe_attrs(
     {
         return None;
     }
-    if matches!(affix_id, 310201 | 2040601) {
+    if has_manual_structure_effects(affix_id) {
         return None;
     }
     if affix.num("plan").unwrap_or(1.0) == 4.0
@@ -1872,7 +1874,7 @@ fn resolve_gear_effects(
         }
         // 技能替换：导出 / 手写合并，槽位高者覆盖（排序稳定）。
         let exported = affix.value("skillReplacements").and_then(Value::as_object);
-        let has_manual = matches!(entry.affix_id, 310201 | 2040601);
+        let has_manual = has_manual_structure_effects(entry.affix_id);
         if exported.is_some() || has_manual {
             let manual_buffs: Vec<&Record> = special
                 .and_then(|special| special.get("buffs"))
@@ -2372,12 +2374,12 @@ impl PayloadDeriver {
             deriver.elements[0].as_deref(),
             data,
         ));
-        deriver.reassemble_all(data);
+        deriver.reassemble_all();
         Some(deriver)
     }
 
     /// 全部已配置侧重新组装（初始化 / 队友 BUFF 变化时）。
-    fn reassemble_all(&mut self, _data: &TranscendData) {
+    fn reassemble_all(&mut self) {
         let empty: [CachedTalent; 0] = [];
         self.payload.main = assemble_side_effects(
             &self.resolved,
@@ -2448,7 +2450,7 @@ impl PayloadDeriver {
         self.reassemble_side(side);
         // 当前侧或上次变化侧含队友限定 BUFF：其它侧缓存已失效，全部重组装
         if team_scope || self.last_team_scope {
-            self.reassemble_all(data);
+            self.reassemble_all();
         }
         self.last_team_scope = team_scope;
         crate::prof!("transcend::payload_clone");
@@ -2507,51 +2509,7 @@ pub fn derive_payload(
     char_id: i64,
     settings: &CharSettings,
 ) -> Option<TranscendPayload> {
-    let data = tables.transcend.as_ref()?;
-    let raw = settings.transcend_raw.as_ref()?;
-    let decoded = decode_transcend(raw, data);
-    if !decoded.enabled {
-        return None;
-    }
-    let skill_index = SkillIndex::build(tables);
-    let character_ids = side_char_ids(settings, char_id);
-    let elements = [
-        element_of(tables, character_ids[0]),
-        element_of(tables, character_ids[1]),
-        element_of(tables, character_ids[2]),
-    ];
-    let mut resolved: [SideEffects; 3] = Default::default();
-    for side in 0..3 {
-        resolved[side] = resolve_side_effects(
-            settings,
-            &decoded,
-            side,
-            &character_ids,
-            &elements,
-            data,
-            &skill_index,
-        );
-    }
-    let talents = cache_talents(&resolve_talent_effects(
-        &decoded.talent_levels,
-        elements[0].as_deref(),
-        data,
-    ));
-    let empty: [CachedTalent; 0] = [];
-    let main = assemble_side_effects(&resolved, 0, &character_ids, &elements, &talents);
-    let assist1 = character_ids[1].map(|_| {
-        assemble_side_effects(&resolved, 1, &character_ids, &elements, &empty)
-    });
-    let assist2 = character_ids[2].map(|_| {
-        assemble_side_effects(&resolved, 2, &character_ids, &elements, &empty)
-    });
-    Some(TranscendPayload {
-        main,
-        assist1,
-        assist2,
-        excludes_carried: true,
-        excludes_trace: true,
-    })
+    PayloadDeriver::new(tables, char_id, settings).map(|deriver| deriver.payload)
 }
 
 /// 缺载荷时补派生；已有载荷 / 数据表缺失时原样返回。

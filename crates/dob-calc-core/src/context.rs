@@ -2641,7 +2641,72 @@ impl<'a> BuildContext<'a> {
     }
 }
 
+/// MOD 探针的可变状态快照：追加 / 移除 / 放置候选会重建来源表与技能列表，求值后统一回滚。
+struct ModProbeSnapshot {
+    mods: Vec<usize>,
+    mod_props: Vec<AttrMap>,
+    buff_props: Vec<AttrMap>,
+    buff_active: Vec<bool>,
+    source_table: BonusSourceTable,
+    version: u64,
+    source_version: Option<u64>,
+    skill_lists: Option<std::sync::Arc<SkillLists>>,
+    char: LeveledChar,
+    char_skill_levels: [f64; 3],
+    skill_weapon: Option<LeveledSkillWeapon>,
+    slots: Vec<ModSlot>,
+    effect_config: Vec<(String, f64)>,
+    scoped: bool,
+}
+
 impl<'a> BuildContext<'a> {
+    /// 快照 MOD 探针会改写的全部可变状态（含激活变体槽位与特效等级）。
+    fn snapshot_mod_probe(&self, key: crate::income::ModSlotKey) -> ModProbeSnapshot {
+        ModProbeSnapshot {
+            mods: self.mods.clone(),
+            mod_props: self.iter_mods().map(|item| item.props.clone()).collect(),
+            buff_props: self.buffs.iter().map(|item| item.props.clone()).collect(),
+            buff_active: self.buff_active.clone(),
+            source_table: self.source_table.clone(),
+            version: self.memo.version,
+            source_version: self.memo.source_version,
+            skill_lists: self.skill_lists.get().cloned(),
+            char: self.char.clone(),
+            char_skill_levels: self.char_skill_levels,
+            skill_weapon: self.skill_weapon.clone(),
+            slots: self.settings.active_slots(key.index()).clone(),
+            effect_config: self.settings.effect_config.clone(),
+            scoped: self.scoped_code_computing,
+        }
+    }
+
+    /// 回滚 MOD 探针状态：恢复词条 / 来源表 / 技能装配 / 激活变体槽位并失效缓存。
+    fn restore_mod_probe(&mut self, key: crate::income::ModSlotKey, snapshot: ModProbeSnapshot) {
+        self.mods = snapshot.mods;
+        for (item, props) in self.iter_mods_mut().zip(snapshot.mod_props) {
+            item.props = props;
+        }
+        for (item, props) in self.buffs.iter_mut().zip(snapshot.buff_props) {
+            item.props = props;
+        }
+        self.source_table = snapshot.source_table;
+        self.memo = EvalMemo::default();
+        self.memo.version = snapshot.version;
+        self.memo.source_version = snapshot.source_version;
+        self.buff_active = snapshot.buff_active;
+        self.char = snapshot.char;
+        self.char_skill_levels = snapshot.char_skill_levels;
+        self.skill_weapon = snapshot.skill_weapon;
+        self.skill_lists = std::sync::OnceLock::new();
+        if let Some(lists) = snapshot.skill_lists {
+            let _ = self.skill_lists.set(lists);
+        }
+        *self.settings.active_slots_mut(key.index()) = snapshot.slots;
+        self.settings.effect_config = snapshot.effect_config;
+        self.conditional_props_cache = None;
+        self.scoped_code_computing = snapshot.scoped;
+    }
+
     /// 槽位键对应的 MOD 列表（紧凑列表，索引即已装备顺序）。
     fn mods_ref(&self, key: crate::income::ModSlotKey) -> &Vec<LeveledMod> {
         match key {
@@ -2688,52 +2753,14 @@ impl<'a> BuildContext<'a> {
         buff_level: Option<f64>,
         evaluate: impl FnOnce(&mut Self) -> R,
     ) -> Option<R> {
-        let mod_props: Vec<AttrMap> = self.iter_mods().map(|item| item.props.clone()).collect();
-        let buff_props: Vec<AttrMap> = self.buffs.iter().map(|item| item.props.clone()).collect();
-        let buff_active = self.buff_active.clone();
-        let source_table = self.source_table.clone();
-        let version = self.memo.version;
-        let source_version = self.memo.source_version;
-        let mods_len = self.mods.len();
-        let skill_lists = self.skill_lists.get().cloned();
-        // 三键 MOD 可能触发技能等级二次装配：角色 / 同律武器必须与技能列表一起回滚
-        let char = self.char.clone();
-        let char_skill_levels = self.char_skill_levels;
-        let skill_weapon = self.skill_weapon.clone();
-        // 变体感知：快照/恢复必须命中激活变体（B/C），否则探针回滚会 corrupt 配置 A。
-        let slots = self.settings.active_slots(key.index()).clone();
-        // 特效等级可能在既有键上覆盖（`push_mod_candidate`），必须整表快照而非只记长度。
-        let effect_config = self.settings.effect_config.clone();
-        let scoped_flag = self.scoped_code_computing;
+        let snapshot = self.snapshot_mod_probe(key);
         let vec_len = self.mods_ref(key).len();
         if !self.push_mod_candidate(key, id, level, buff_level) {
             return None;
         }
         let result = evaluate(self);
         self.mods_mut(key).truncate(vec_len);
-        for (item, props) in self.iter_mods_mut().zip(mod_props) {
-            item.props = props;
-        }
-        for (item, props) in self.buffs.iter_mut().zip(buff_props) {
-            item.props = props;
-        }
-        self.source_table = source_table;
-        self.memo = EvalMemo::default();
-        self.memo.version = version;
-        self.memo.source_version = source_version;
-        self.mods.truncate(mods_len);
-        self.buff_active = buff_active;
-        self.char = char;
-        self.char_skill_levels = char_skill_levels;
-        self.skill_weapon = skill_weapon;
-        self.skill_lists = std::sync::OnceLock::new();
-        if let Some(lists) = skill_lists {
-            let _ = self.skill_lists.set(lists);
-        }
-        *self.settings.active_slots_mut(key.index()) = slots;
-        self.settings.effect_config = effect_config;
-        self.conditional_props_cache = None;
-        self.scoped_code_computing = scoped_flag;
+        self.restore_mod_probe(key, snapshot);
         Some(result)
     }
 
@@ -2743,49 +2770,14 @@ impl<'a> BuildContext<'a> {
         index: usize,
         evaluate: impl FnOnce(&mut Self) -> R,
     ) -> Option<R> {
-        let mod_props: Vec<AttrMap> = self.iter_mods().map(|item| item.props.clone()).collect();
-        let buff_props: Vec<AttrMap> = self.buffs.iter().map(|item| item.props.clone()).collect();
-        let buff_active = self.buff_active.clone();
-        let source_table = self.source_table.clone();
-        let version = self.memo.version;
-        let source_version = self.memo.source_version;
-        let mods_index = self.mods.clone();
-        let skill_lists = self.skill_lists.get().cloned();
-        // 同 `with_mod_probe`：三键 MOD 可能触发技能等级二次装配，角色 / 同律武器一并回滚
-        let char = self.char.clone();
-        let char_skill_levels = self.char_skill_levels;
-        let skill_weapon = self.skill_weapon.clone();
-        // 变体感知：同 `with_mod_probe`，快照激活变体槽位。
-        let slots = self.settings.active_slots(key.index()).clone();
-        let scoped_flag = self.scoped_code_computing;
         let removed = self.mods_ref(key).get(index).cloned()?;
+        let snapshot = self.snapshot_mod_probe(key);
         if !self.remove_mod_candidate(key, index) {
             return None;
         }
         let result = evaluate(self);
         self.mods_mut(key).insert(index, removed);
-        for (item, props) in self.iter_mods_mut().zip(mod_props) {
-            item.props = props;
-        }
-        for (item, props) in self.buffs.iter_mut().zip(buff_props) {
-            item.props = props;
-        }
-        self.source_table = source_table;
-        self.memo = EvalMemo::default();
-        self.memo.version = version;
-        self.memo.source_version = source_version;
-        self.mods = mods_index;
-        self.buff_active = buff_active;
-        self.char = char;
-        self.char_skill_levels = char_skill_levels;
-        self.skill_weapon = skill_weapon;
-        self.skill_lists = std::sync::OnceLock::new();
-        if let Some(lists) = skill_lists {
-            let _ = self.skill_lists.set(lists);
-        }
-        *self.settings.active_slots_mut(key.index()) = slots;
-        self.conditional_props_cache = None;
-        self.scoped_code_computing = scoped_flag;
+        self.restore_mod_probe(key, snapshot);
         Some(result)
     }
 
@@ -2950,20 +2942,7 @@ impl<'a> BuildContext<'a> {
                 }
             }
         }
-        let mod_props: Vec<AttrMap> = self.iter_mods().map(|mod_| mod_.props.clone()).collect();
-        let buff_props: Vec<AttrMap> = self.buffs.iter().map(|buff| buff.props.clone()).collect();
-        let buff_active = self.buff_active.clone();
-        let source_table = self.source_table.clone();
-        let version = self.memo.version;
-        let source_version = self.memo.source_version;
-        let mods_index = self.mods.clone();
-        let skill_lists = self.skill_lists.get().cloned();
-        let char = self.char.clone();
-        let char_skill_levels = self.char_skill_levels;
-        let skill_weapon = self.skill_weapon.clone();
-        let slot_snapshot = self.settings.active_slots(key.index()).clone();
-        let effect_config = self.settings.effect_config.clone();
-        let scoped_flag = self.scoped_code_computing;
+        let snapshot = self.snapshot_mod_probe(key);
         {
             let slots = self.settings.active_slots_mut(key.index());
             match placement {
@@ -3009,29 +2988,7 @@ impl<'a> BuildContext<'a> {
                 }
             }
         }
-        self.source_table = source_table;
-        self.memo = EvalMemo::default();
-        self.memo.version = version;
-        self.memo.source_version = source_version;
-        self.mods = mods_index;
-        self.buff_active = buff_active;
-        self.char = char;
-        self.char_skill_levels = char_skill_levels;
-        self.skill_weapon = skill_weapon;
-        self.skill_lists = std::sync::OnceLock::new();
-        if let Some(lists) = skill_lists {
-            let _ = self.skill_lists.set(lists);
-        }
-        *self.settings.active_slots_mut(key.index()) = slot_snapshot;
-        self.settings.effect_config = effect_config;
-        for (mod_, props) in self.iter_mods_mut().zip(mod_props) {
-            mod_.props = props;
-        }
-        for (buff, props) in self.buffs.iter_mut().zip(buff_props) {
-            buff.props = props;
-        }
-        self.conditional_props_cache = None;
-        self.scoped_code_computing = scoped_flag;
+        self.restore_mod_probe(key, snapshot);
         Some(result)
     }
 
