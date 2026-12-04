@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { useTranslation } from "i18next-vue"
 import { computed, ref } from "vue"
+
+const { t } = useTranslation()
 
 /**
  * 可拖拽调整数值的数字输入框。
@@ -234,14 +237,14 @@ function handleBlur() {
     <label
         class="flex items-center gap-1 rounded-none border-b border-base-content/20 px-0.5 pb-1 transition-colors duration-150"
         :class="[widthClass, dragging ? 'border-primary' : '', editing ? 'cursor-text select-text' : 'cursor-ew-resize select-none']"
-        :title="'左右拖拽可直接调整数值'"
+        :title="t('common.drag_adjust')"
     >
         <input
             ref="inputRef"
             :value="displayValue"
             type="text"
             inputmode="decimal"
-            class="w-full min-w-0 grow bg-transparent text-right font-orbitron text-[0.8125rem] tabular-nums outline-none"
+            class="w-full min-w-0 grow bg-transparent text-right text-[0.8125rem] tabular-nums outline-none"
             :class="editing ? 'cursor-text' : 'cursor-ew-resize'"
             :disabled="disabled"
             :aria-label="ariaLabel"

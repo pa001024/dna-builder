@@ -445,6 +445,12 @@ export const routes: readonly RouteRecordRaw[] = [
                         meta: { title: "db-transcendence.tab.talents" },
                     },
                     {
+                        name: "transcendence-level",
+                        path: "level",
+                        component: () => import("./views/DBTranscendenceLevelView.vue"),
+                        meta: { title: "db-transcendence.tab.level" },
+                    },
+                    {
                         name: "transcendence-gear",
                         path: "gear",
                         redirect: to => ({ path: "/db/transcendence/gear/affix", query: to.query, hash: to.hash }),

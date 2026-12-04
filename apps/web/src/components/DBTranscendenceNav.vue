@@ -7,9 +7,10 @@ const { t } = useTranslation()
 
 const route = useRoute()
 
-/** 七个 section 的列表入口：详情页也按路径前缀保持对应 section 高亮 */
+/** 八个 section 的列表入口：详情页也按路径前缀保持对应 section 高亮 */
 const items = [
     { key: "overview", path: "/db/transcendence", label: "db-transcendence.tab.overview" },
+    { key: "level", path: "/db/transcendence/level", label: "db-transcendence.tab.level" },
     { key: "talent", path: "/db/transcendence/talent", label: "db-transcendence.tab.talents" },
     { key: "gear", path: "/db/transcendence/gear", label: "db-transcendence.tab.gear" },
     { key: "rift", path: "/db/transcendence/rift", label: "db-transcendence.tab.rift" },

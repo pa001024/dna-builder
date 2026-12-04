@@ -1,36 +1,35 @@
 <script lang="ts" setup>
 import { useTranslation } from "i18next-vue"
 import { computed, watch } from "vue"
+import { useRoute, useRouter } from "vue-router"
 import DBTranscendenceTalentTree from "@/components/DBTranscendenceTalentTree.vue"
 import type { FilterSelectOption } from "@/components/FilterSelect.vue"
 import { useGameText } from "@/composables/useGameText"
 import { useSearchParam } from "@/composables/useSearchParam"
-import { resourceMap } from "@/data/d"
-import { levels, stages, talents, talentTrees } from "@/data/d/dnaseasonprogress.data"
-import { getRarityGradientClass } from "@/utils/rarity-utils"
+import { stages, talents, talentTrees } from "@/data/d/dnaseasonprogress.data"
 import { getTalentKindLabelKey } from "@/utils/transcendence-display"
 import { computeTalentMatchSet } from "@/utils/transcendence-talent-tree"
-
-/** 等级曲线行高（px） */
-const LEVEL_ROW_HEIGHT = 44
 
 const { t } = useTranslation()
 const { gt } = useGameText()
 
+const route = useRoute()
+const router = useRouter()
+
 const treeId = useSearchParam<number>("tree", 1)
-const view = useSearchParam<string>("view", "nodes")
 const kind = useSearchParam<number>("kind", 0)
 const maxLevelFilter = useSearchParam<number>("ml", 0)
 const searchKeyword = useSearchParam<string>("kw", "")
 const selectedTalentId = useSearchParam<number>("id", 0)
 
-/** 视图只有 nodes / levels 两种；非法值（手改 URL / 前进后退）归一为 nodes 并清掉脏 query */
-const activeView = computed(() => (view.value === "levels" ? "levels" : "nodes"))
+/** 旧版页内等级曲线已抽成独立的升华等级页：`?view=levels` 深链重定向过去，其余 view 值清理 */
 watch(
-    view,
+    () => route.query.view,
     value => {
-        if (value !== "nodes" && value !== "levels") {
-            view.value = "nodes"
+        if (value === "levels") {
+            const query = { ...route.query }
+            delete query.view
+            router.replace({ path: "/db/transcendence/level", query })
         }
     },
     { immediate: true }
@@ -73,11 +72,6 @@ watch(
         if (talent && talent.stageId !== activeTreeId.value) {
             treeId.value = talent.stageId
         }
-
-        // 跳到具体节点时回到节点视图，否则等级曲线下看不到目标
-        if (talent && activeView.value !== "nodes") {
-            view.value = "nodes"
-        }
     },
     { immediate: true }
 )
@@ -104,11 +98,6 @@ const treeOptions = computed<FilterSelectOption[]>(() =>
     treeRows.value.map(tree => ({ value: tree.id, label: tree.name, count: tree.nodeCount }))
 )
 
-const viewOptions = computed<FilterSelectOption[]>(() => [
-    { value: "nodes", label: t("db-transcendence.talent.view_nodes") },
-    { value: "levels", label: t("db-transcendence.talent.view_levels") },
-])
-
 const kindOptions = computed<FilterSelectOption[]>(() => [
     { value: 0, label: t("common.all") },
     ...kindRows.value.map(row => ({ value: row.kind, label: t(row.labelKey), count: row.count })),
@@ -126,15 +115,6 @@ const maxLevelOptions = computed<FilterSelectOption[]>(() => [
 const treeFilterValue = computed<string | number>({
     get: () => activeTreeId.value,
     set: value => switchTree(Number(value)),
-})
-
-const viewFilterValue = computed<string | number>({
-    get: () => activeView.value,
-    set: value => {
-        if (value === "nodes" || value === "levels") {
-            view.value = value
-        }
-    },
 })
 
 const kindFilterValue = computed<string | number>({
@@ -174,25 +154,6 @@ function selectTalent(id: number): void {
     selectedTalentId.value = id
 }
 
-const levelRows = computed(() =>
-    levels
-        .filter(row => row.stageId === activeTreeId.value)
-        .sort((left, right) => left.level - right.level)
-        .map(row => {
-            const resource = resourceMap.get(row.reward.id)
-
-            return {
-                level: row.level,
-                requiredExp: row.requiredExp,
-                cap: Boolean(row.stageCap),
-                rewardName: resource ? gt(resource.name) : `#${row.reward.id}`,
-                rewardIcon: resource ? `/imgs/res/${resource.icon}.webp` : "/imgs/webp/T_Head_Empty.webp",
-                rewardRarity: resource?.rarity ?? 1,
-                rewardCount: row.reward.count,
-            }
-        })
-)
-
 /**
  * 切换天赋树：节点 id 与搜索词都跨树失效，必须清空。
  * @param id 目标阶段/树 id
@@ -219,14 +180,9 @@ watch(treeId, id => {
 
 <template>
     <div class="h-full flex flex-col">
-        <!-- 搜索 + 筛选：天赋树 / 视图 / 节点类型 / 等级上限 -->
+        <!-- 搜索 + 筛选：天赋树 / 节点类型 / 等级上限 -->
         <div class="flex-none space-y-3 border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
-            <DbSearchBox
-                v-if="activeView === 'nodes'"
-                v-model="searchKeyword"
-                :placeholder="t('db-transcendence.talent.search_placeholder')"
-                :count="filteredTalents.length"
-            />
+            <DbSearchBox v-model="searchKeyword" :placeholder="t('db-transcendence.talent.search_placeholder')" :count="filteredTalents.length" />
             <div class="flex flex-wrap gap-1.5">
                 <FilterSelect
                     v-model="treeFilterValue"
@@ -235,40 +191,31 @@ watch(treeId, id => {
                     :clearable="false"
                 />
                 <FilterSelect
-                    v-model="viewFilterValue"
-                    :options="viewOptions"
-                    :label="t('db-transcendence.talent.view')"
-                    :clearable="false"
+                    v-model="kindFilterValue"
+                    :options="kindOptions"
+                    :label="t('common.type')"
+                    :clear-value="0"
+                    :clear-title="t('common.clear')"
                 />
-                <template v-if="activeView === 'nodes'">
-                    <FilterSelect
-                        v-model="kindFilterValue"
-                        :options="kindOptions"
-                        :label="t('common.type')"
-                        :clear-value="0"
-                        :clear-title="t('common.clear')"
-                    />
-                    <FilterSelect
-                        v-model="maxLevelFilterValue"
-                        :options="maxLevelOptions"
-                        :label="t('db-transcendence.talent.max_level')"
-                        :clear-value="0"
-                        :clear-title="t('common.clear')"
-                    />
-                </template>
+                <FilterSelect
+                    v-model="maxLevelFilterValue"
+                    :options="maxLevelOptions"
+                    :label="t('db-transcendence.talent.max_level')"
+                    :clear-value="0"
+                    :clear-title="t('common.clear')"
+                />
             </div>
             <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.625rem] leading-relaxed text-base-content/40">
                 <span v-if="currentTree?.locked" class="rounded-xs border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-warning">
                     {{ t("db-transcendence.talent.stage_locked") }}
                 </span>
-                <span v-if="!levelRows.length">{{ t("db-transcendence.talent.stage_data_note") }}</span>
                 <span v-if="activeTreeId > 1">{{ t("db-transcendence.talent.stage_gate_hint") }}</span>
                 <span>{{ t("db-transcendence.talent.stage_order_hint") }}</span>
             </p>
         </div>
 
         <!-- 节点视图：左列表 + 右详情 -->
-        <div v-if="activeView === 'nodes'" class="flex min-h-0 flex-1 flex-col">
+        <div class="flex min-h-0 flex-1 flex-col">
             <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedTalent)" @collapse="selectedTalentId = 0">
                 <template #master>
                     <div
@@ -309,56 +256,6 @@ watch(treeId, id => {
                     </ScrollArea>
                 </template>
             </SplitView>
-        </div>
-
-        <!-- 等级曲线：1–100 升华等级 -->
-        <div v-else class="flex min-h-0 flex-1 flex-col">
-            <div v-if="!levelRows.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
-                {{ t("db-transcendence.talent.curve_missing") }}
-            </div>
-            <template v-else>
-                <div class="flex flex-none items-center gap-2 border-b border-base-content/15 px-4 py-2 text-[0.6875rem] text-base-content/45">
-                    <span class="w-16 shrink-0">{{ t("common.level") }}</span>
-                    <span class="w-32 shrink-0">{{ t("db-transcendence.talent.curve_exp") }}</span>
-                    <span class="min-w-0 flex-1">{{ t("db-transcendence.talent.curve_reward") }}</span>
-                    <span class="shrink-0">{{ t("db-transcendence.talent.curve_cap") }}</span>
-                </div>
-                <VirtualList
-                    class="flex-1"
-                    :items="levelRows"
-                    :item-height="LEVEL_ROW_HEIGHT"
-                    :item-key="row => row.level"
-                    :active-index="null"
-                    v-slot="{ item: row, animate }"
-                >
-                    <div
-                        class="flex items-center gap-2 rounded-xs border border-base-content/15 bg-base-100/60 px-3 py-2 backdrop-blur-sm"
-                        :class="animate ? 'animate-ef-rise motion-reduce:animate-none' : ''"
-                        :style="{ minHeight: `${LEVEL_ROW_HEIGHT - 8}px` }"
-                    >
-                        <span class="w-16 shrink-0 font-orbitron text-xs font-semibold text-base-content/65">
-                            {{ t("db-transcendence.talent.max_lv", { level: row.level }) }}
-                        </span>
-                        <span class="w-32 shrink-0 text-[0.6875rem] text-base-content/50">
-                            {{ t("db-transcendence.talent.curve_exp") }}
-                            <b class="font-orbitron text-[0.6875rem] font-semibold text-primary">{{ row.requiredExp }}</b>
-                        </span>
-                        <span class="flex min-w-0 items-center gap-1.5">
-                            <ImageFallback :src="row.rewardIcon" :alt="row.rewardName" class="size-5 shrink-0 overflow-hidden rounded-xs">
-                                <span class="size-5 shrink-0 rounded-xs" :class="getRarityGradientClass(row.rewardRarity)" />
-                            </ImageFallback>
-                            <span class="truncate text-[0.6875rem] text-base-content/65">{{ row.rewardName }}</span>
-                            <span class="font-orbitron text-[0.6875rem] font-semibold text-base-content/55">×{{ row.rewardCount }}</span>
-                        </span>
-                        <span
-                            v-if="row.cap"
-                            class="ml-auto shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] text-primary"
-                        >
-                            {{ t("db-transcendence.talent.curve_cap") }}
-                        </span>
-                    </div>
-                </VirtualList>
-            </template>
         </div>
     </div>
 </template>
