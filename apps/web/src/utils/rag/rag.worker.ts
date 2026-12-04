@@ -1,9 +1,9 @@
 /**
  * RAG 索引 Worker：把切词与倒排索引构建（中文全量约 1s）从主线程挪走。
  *
- * ⚠️ Worker 有独立的模块图，**不能 import 数据模块**（`@/data/d/**`）：
- * 生产构建里数据模块被改写成「空 fallback + 主线程水合回填」的活绑定，
- * Worker 侧永远是空的。语料 chunk 由主线程切好后分批传进来（见 `corpus.ts`）。
+ * 语料不走「worker 自行水合数据模块」那条路（虽然 worker 水合已支持，见 build-and-ssg.md）：
+ * 索引一份就够、且切块依赖主线程的语言选择，所以语料 chunk 由主线程切好后分批传进来
+ * （见 `corpus.ts`），本 worker 不 import 数据模块。
  *
  * 协议（与 `engine.ts` 一一对应）：
  * - `append`：追加一批 chunk（分批是为了让主线程每次序列化只阻塞十几毫秒）

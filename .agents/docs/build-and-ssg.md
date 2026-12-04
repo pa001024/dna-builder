@@ -105,10 +105,16 @@ Vercel Standard 构建机只有 8 GB 内存。2026-11 迁移到 **Vite 8（rolld
 - `@/data` 精确匹配必须指向 `packages/data/index.ts`（`vite.config.ts` 与 `vitest.config.ts` 各有一份）。
   目录式解析在 rolldown 下会按 package.json 的 `main` 字段（`dist/index.js`，源码仓不构建产物）接管，
   dev/test 解析失败、build 直接报错。
-- Vite 8 起 `worker.plugins` 是函数形式；用户插件默认不进 worker 子构建——这正是
-  `Calc.worker`/`income.worker`/`build-sandbox.worker` 三份 11 MB 产物内嵌全量游戏数据的原因
-  （改写插件只在主图生效）。这同时是内存放大器与「worker 用打包时旧数据」的正确性隐患，属已知欠账；
-  要修需让 worker 自己走数据包水合（`syncDataPackModuleBindings`），不在本次迁移范围内。
+- Vite 8 起 `worker.plugins` 是函数形式，且用户插件**默认不进 worker 子构建**：不给
+  `worker.plugins` 的话数据包重写对 worker 不生效，worker 产物会把全量游戏数据原样打包进去
+  （内存放大器 + 「worker 永远用打包时点旧数据」的正确性缺陷）。`vite.config.ts` 的 `worker`
+  段已把 `dataPackRewritePlugin()` 显式挂进 worker 子构建，与主构建同口径——**改动
+  `worker.plugins` 时不能丢掉这一项**。worker 产物因此必须是 es 格式（重写产物带
+  top-level await，iife 不支持），仓库里所有 `new Worker` 调用点都显式传 `{ type: "module" }`，
+  新增 worker 也必须带。
+  `Calc.worker` 的唯一入口是 `apps/web/src/utils/calc-worker-entry.ts`（构筑求值 / 收益 / 自动配装 /
+  升华装备生成 / 装备词条收益共用）；不要再为自动配装、生成器或装备收益单开 worker，
+  否则会再复制一份构筑依赖与数据水合开销。
 
 `vite-plugin-chunk-split` 自 2023 年起停更，rolldown 里 function-form `manualChunks` 属于
 deprecated-but-working；后续应迁到 rolldown 原生 `codeSplitting`/`advancedChunks`。
@@ -129,7 +135,23 @@ Rust crate 的 major/minor 一致（见 `apps/web/src-tauri/Cargo.lock`），`^`
 **空 fallback + 运行时水合回填的活绑定**：生产环境里数据来自数据包（IndexedDB/OPFS），未安装数据包时
 这些模块是空的。由此有两条硬约束：
 
-- **Worker 里不能 import 数据模块**：Worker 有独立模块图，拿不到主线程水合出来的值（见 `docs/rag.md`）。
+- **水合按 realm 独立**：Worker 与主线程各有各的模块图，水合不跨线程。生产构建里 worker 子构建同样挂
+  数据包重写插件（见上节 `worker.plugins`），带数据的 worker（构筑 worker / 沙箱 worker）在加载期自行从
+  OPFS / IndexedDB 水合，与 dev 行为一致。**换数据包后主线程水合不会波及已在运行的 worker**：
+  worker 单例必须在主线程水合回调里重建（`calc-worker.ts` / `code-sandbox.ts` 已注册
+  `registerDataPackHydrationCallback` → 重置），新增的长驻数据 worker 同样要挂这个回调。
+  注意 RAG 的语料通道有意不同：rag worker 不读数据模块，语料由主线程切好传入（见 `rag.md`），
+  因为索引一份就够、且切块依赖主线程的语言选择，别把这条退化成「worker 不能碰数据」。
+- **TLA 期间投递的消息会被静默丢弃**：worker 模块求值挂起在跨宏任务的 top-level await 上
+  （水合读 OPFS / IndexedDB 即是）时，事件循环照常运转，期间到达的 message 事件会派发——
+  而真正的 `onmessage` 还没装上，消息就此蒸发（Chromium 实测复现：宏任务 TLA 丢消息，
+  纯微任务 TLA 与无 TLA 不丢；与规范直觉相悖，不要再浪费时间去「证明它在排队」）。
+  带数据水合的 worker 必须走 `packages/data/worker-message-buffer.ts`：
+  入口第一个 import 它（零依赖、求值不挂起，第一时间挂上缓冲 onmessage），
+  收尾用 `installWorkerMessageHandler(...)` 替代 `self.onmessage = ...`
+  （缓冲消息在处理器安装后以微任务冲刷，保证落到最终处理器而不是级联中间被覆盖的那个）。
+  `calc-worker-entry.ts` 与 `Calc.worker` 已接入；凡新增「加载期有跨宏任务 TLA」的 worker 都必须照此办理，
+  要么就宿主侧等 worker 主动报 ready 再投递（`LevelUpCalculator` 的现成做法）。
 - **桌面端/网页端都要能"无数据"降级**：新功能不要在模块求值期就假设数据非空。
 
 ## e2e 与数据包（ego-browser-test）

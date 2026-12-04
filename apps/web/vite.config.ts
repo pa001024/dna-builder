@@ -236,6 +236,17 @@ export default defineConfig(async () => ({
         },
     },
 
+    // Worker 子构建默认不带任何用户插件（Vite 8 起 worker.plugins 是唯一入口），
+    // 不配的话数据包重写不生效，worker 会把全量游戏数据原样打进产物——既是内存放大器，
+    // 也是「worker 永远用打包时点旧数据」的正确性缺陷。这里让 worker 与主构建同口径：
+    // 数据模块编译成空壳，运行时各自从 OPFS / IndexedDB 水合（dev 下 worker 本来就走这条路）。
+    // 重写产物带 top-level await，必须配 es 格式（iife 不支持）；
+    // 本仓库所有 new Worker 调用点本来就显式传 { type: "module" }，新增 worker 也必须带。
+    worker: {
+        format: "es",
+        plugins: () => [...(!isDisableRewrite ? [dataPackRewritePlugin()] : [])],
+    },
+
     // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
     //
     // 1. prevent Vite from obscuring rust errors

@@ -1,6 +1,7 @@
 import { createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import type { BuildApi } from "@/utils/build-api.contract"
 import { createSandboxRuntime, type SandboxInbound, type SandboxOutbound } from "@/utils/build-sandbox-runtime"
+import { registerDataPackHydrationCallback } from "@/utils/data-pack/data-pack-bridge"
 
 /**
  * 沙箱 worker 常驻单例：预启动、跨对话复用，超时/线程异常才重建。
@@ -78,6 +79,12 @@ export function resetSandboxWorker(): void {
     worker = null
     workerReady = null
 }
+
+// 数据包换版本后主线程水合，但 worker 的数据是按 realm 各自水合的：
+// 常驻沙箱线程不重建会一直用加载时的数据。重置后由 ensureWorker 在下一次执行时补建。
+registerDataPackHydrationCallback(() => {
+    if (worker) resetSandboxWorker()
+})
 
 /**
  * 把等级化实例之类的活对象转成可克隆的纯数据。
