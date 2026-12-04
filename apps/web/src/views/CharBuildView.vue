@@ -1392,10 +1392,9 @@ function applyAutobuild() {
     if (!newBuild) return
     if (Object.keys(newGear).length) {
         const transcend = charSettings.value.transcend
-        if (newGear.mainGear) transcend.mainGear = newGear.mainGear
-        if (newGear.assist1Gear) transcend.assist1Gear = newGear.assist1Gear
-        if (newGear.assist2Gear) transcend.assist2Gear = newGear.assist2Gear
-        syncActiveGearVariant(transcend)
+        if (newGear.mainGear) setSideGearGroup(transcend, "main", newGear.mainGear)
+        if (newGear.assist1Gear) setSideGearGroup(transcend, "assist1", newGear.assist1Gear)
+        if (newGear.assist2Gear) setSideGearGroup(transcend, "assist2", newGear.assist2Gear)
         newGear = {}
     }
     charSettings.value.meleeWeapon = newBuild.meleeWeapon.id
