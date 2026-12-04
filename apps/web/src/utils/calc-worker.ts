@@ -175,6 +175,29 @@ export function postCalcRequest(message: CalcRequestInput, onLog?: (text: string
     })
 }
 
+/**
+ * 提交一次带超时的请求：超时只拒绝本次请求，不终止共享 worker（终止会连带中止其它在途计算）。
+ * @param message 请求体（不含 id）
+ * @param timeoutMs 超时毫秒
+ * @param timeoutMessage 超时错误文本
+ * @param onLog 日志回调（自动配装等长任务）
+ * @param meta 关联节点
+ * @returns worker 响应
+ */
+export function postCalcRequestWithTimeout(
+    message: CalcRequestInput,
+    timeoutMs: number,
+    timeoutMessage: string,
+    onLog?: (text: string) => void,
+    meta?: CalcRequestMeta
+): Promise<CalcResponse> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs)
+    })
+    return Promise.race([postCalcRequest(message, onLog, meta), timeout]).finally(() => clearTimeout(timer))
+}
+
 export function warmCalcWorker(): void {
     if (warmedUp) return
     warmedUp = true

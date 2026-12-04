@@ -28,6 +28,38 @@ export function participatingTargetSides(settings: CharSettings, charId: number)
     return sides
 }
 
+/** 收益 / 装备生成的参与侧与口径标记 */
+export interface TeamTargetSides {
+    sides: TranscendSlotGroup[]
+    /** team = 目标函数卡启用侧合计；owner = 无启用侧时回退装备者自身侧 */
+    target: "team" | "owner"
+}
+
+/**
+ * 收益 / 装备生成参与侧：目标函数卡启用侧；无启用侧时回退装备者自身侧并标记 owner。
+ * @param settings 归一化后的完整角色配置
+ * @param charId 主控角色 id
+ * @param ownerSide 装备者自身侧
+ * @returns 参与侧与口径标记
+ */
+export function resolveTargetSides(settings: CharSettings, charId: number, ownerSide: TranscendSlotGroup): TeamTargetSides {
+    const sides = participatingTargetSides(settings, charId)
+    if (!sides.length) return { sides: [ownerSide], target: "owner" }
+    return { sides, target: "team" }
+}
+
+/**
+ * 构筑位对应的角色 id：主控取页面角色，协战取 `teamN`（非正数视为未配置）。
+ * @param settings 归一化配置
+ * @param side 构筑位
+ * @param charId 主控角色 id
+ * @returns 角色 id；未配置为 0
+ */
+export function ownerCharIdOf(settings: CharSettings, side: TranscendSlotGroup, charId: number): number {
+    if (side === "main") return charId
+    return normalizeTeamCharId(side === "assist1" ? settings.team1 : settings.team2) ?? 0
+}
+
 /**
  * 队伍目标合计的结果行标签（目标函数卡 / 构筑列表卡共用同一条规则）：
  * 1. 主控参与且目标表达式非空 → 主控表达式（自定义口径的构筑，表达式本身就是这个值的名称）；

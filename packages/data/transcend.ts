@@ -903,6 +903,41 @@ export interface AffixIncomeForm {
     finalMasterwork: boolean
 }
 
+/**
+ * 逐条累加词缀固定属性：标准属性映射 + 元素过滤 + 减伤取反 + 技能等级取整。
+ * `include` 供上层跳过被抑制的行，`onMapping` 供上层记录状态 / 告警。
+ * @param affix 词缀
+ * @param value 词缀最终数值
+ * @param out 属性累加表（就地改写）
+ * @param charElement 受益角色元素
+ * @param options 过滤与回调
+ * @returns 命中的原始属性名（按词条属性顺序）
+ */
+function accumulateAffixAttrs(
+    affix: DnaSeasonAffix,
+    value: number,
+    out: Record<string, number>,
+    charElement: string | undefined,
+    options: { include?: (attr: string) => boolean; onMapping?: (mapping: TranscendAttrMapping) => void } = {}
+): string[] {
+    const names: string[] = []
+    for (const addAttr of getAffixAttrEntries(affix)) {
+        if (options.include && !options.include(addAttr.attr)) continue
+        const mapping = mapTranscendAttr(addAttr.attr, addAttr)
+        if (!mapping.key) {
+            options.onMapping?.(mapping)
+            continue
+        }
+        if (mapping.element && charElement && mapping.element !== charElement) continue
+        options.onMapping?.(mapping)
+        const raw = resolveSignedValue(value, mapping.negate)
+        const amount = isSkillLevelAttrKey(mapping.key) ? Math.round(raw) : raw
+        out[mapping.key] = (out[mapping.key] ?? 0) + amount
+        names.push(addAttr.attr)
+    }
+    return names
+}
+
 /** 词缀收益载荷的宿主上下文 */
 export interface AffixIncomeBuffOptions {
     /** 受益角色元素（元素专属词缀按此过滤） */
@@ -936,16 +971,7 @@ export function createAffixIncomeBuff(form: AffixIncomeForm, options: AffixIncom
     }
     const value = resolveAffixValue(affix, entry).final
     const attr: Record<string, number> = {}
-    const attrNames: string[] = []
-    for (const addAttr of getAffixAttrEntries(affix)) {
-        const mapping = mapTranscendAttr(addAttr.attr, addAttr)
-        if (!mapping.key) continue
-        if (mapping.element && options.charElement && mapping.element !== options.charElement) continue
-        const raw = resolveSignedValue(value, mapping.negate)
-        const amount = isSkillLevelAttrKey(mapping.key) ? Math.round(raw) : raw
-        attr[mapping.key] = (attr[mapping.key] ?? 0) + amount
-        attrNames.push(addAttr.attr)
-    }
+    const attrNames = accumulateAffixAttrs(affix, value, attr, options.charElement)
     if (!Object.keys(attr).length) return null
     return {
         id: affixId,
@@ -1297,31 +1323,31 @@ export function resolveGearEffects(
             const suppressedAttrs = suppressedAttrsOf(affixId, slotId)
             let handwritten = false
             let suppressedCount = 0
-            for (const addAttr of attrEntries) {
-                if (suppressedAttrs?.has(addAttr.attr)) {
+            accumulateAffixAttrs(affix, value, resolved.attrs, options.charElement, {
+                include: attr => {
+                    if (!suppressedAttrs?.has(attr)) return true
                     suppressedCount += 1
-                    continue
-                }
-                const mapping = mapTranscendAttr(addAttr.attr, addAttr)
-                if (!mapping.key) {
-                    resolved.note ??= mapping.note
-                    continue
-                }
-                if (mapping.element && options.charElement && mapping.element !== options.charElement) continue
-                // 减伤：仅负值取反；正值保留符号并告警，不得静默翻转
-                if (mapping.negate && value > 0) {
-                    result.warnings.push(`词条 ${affixId} 的减伤数值为正（${value}），保留原符号`)
-                    resolved.note ??= "减伤数值为正，按原符号计入"
-                }
-                const raw = resolveSignedValue(value, mapping.negate)
-                const amount = isSkillLevelAttrKey(mapping.key) ? Math.round(raw) : raw
-                resolved.attrs[mapping.key] = (resolved.attrs[mapping.key] ?? 0) + amount
-                result.attrs[mapping.key] = (result.attrs[mapping.key] ?? 0) + amount
-                if (mapping.status === "handwritten") {
-                    handwritten = true
-                    resolved.note ??= mapping.note
-                }
-                if (mapping.partial) resolved.partial = true
+                    return false
+                },
+                onMapping: mapping => {
+                    if (!mapping.key) {
+                        resolved.note ??= mapping.note
+                        return
+                    }
+                    // 减伤：仅负值取反；正值保留符号并告警，不得静默翻转
+                    if (mapping.negate && value > 0) {
+                        result.warnings.push(`词条 ${affixId} 的减伤数值为正（${value}），保留原符号`)
+                        resolved.note ??= "减伤数值为正，按原符号计入"
+                    }
+                    if (mapping.status === "handwritten") {
+                        handwritten = true
+                        resolved.note ??= mapping.note
+                    }
+                    if (mapping.partial) resolved.partial = true
+                },
+            })
+            for (const [key, amount] of Object.entries(resolved.attrs)) {
+                result.attrs[key] = (result.attrs[key] ?? 0) + amount
             }
             const counted = Object.keys(resolved.attrs).length > 0
             // 全部属性被收益快照抑制时保持原状态，不误报「不可映射」
@@ -1459,6 +1485,17 @@ function collectTeammateBuffs(
 }
 
 /**
+ * 构筑位生效的解析选项：本侧团队武器列表优先于全局 `weaponIds`（全局已给出时保持不变）。
+ * @param options 解析选项
+ * @param side 构筑位
+ * @returns 该侧的解析选项
+ */
+function resolveSideOptions(options: TranscendResolveOptions, side: TranscendSlotGroup): TranscendResolveOptions {
+    const sideWeaponIds = options.weaponIds ?? options.teamSides?.find(context => context.side === side)?.weaponIds
+    return sideWeaponIds === options.weaponIds ? options : { ...options, weaponIds: sideWeaponIds }
+}
+
+/**
  * 汇总升华效果：主控含天赋 + 主控装备，协战只含自己组装备（上游口径：协战不吃天赋）。
  * 传入 `options.teamSides` 时额外收集其他构筑位的队友限定 BUFF（只注入 BUFF，不叠加技能等级 / 替换）。
  * @param settings 升华配置（可缺失/未开启）
@@ -1486,13 +1523,7 @@ export function collectTranscendEffects(
     const gearEntries = getTranscendSideGearGroup(settings, side)
     // v1 平铺词条与 v2 物品统一展平：物品含专属 / 普通词条与按槽型解析的宝石词条
     const flattened = flattenEquippedGear(Array.isArray(gearEntries) ? gearEntries : [])
-    // 武器准入上下文缺省回落到本侧团队上下文（`buildTranscendTeamSides` 已按配置派生）
-    const sideWeaponIds = options.weaponIds ?? options.teamSides?.find(context => context.side === side)?.weaponIds
-    const gearResult = resolveGearEffects(
-        flattened.entries,
-        side,
-        sideWeaponIds === options.weaponIds ? options : { ...options, weaponIds: sideWeaponIds }
-    )
+    const gearResult = resolveGearEffects(flattened.entries, side, resolveSideOptions(options, side))
     // 协战未配置角色时既不做来源也不做受益方（目标函数「启用」开关不参与，停用仍照常收发队友 BUFF）
     const targetContext = options.teamSides?.find(context => context.side === side)
     const teammateBuffs = targetContext && side !== "main" && !targetContext.active ? [] : collectTeammateBuffs(settings, side, options)
@@ -1553,12 +1584,7 @@ export function resolveTranscendSkillLevelAttrs(
     if (!settings?.enabled) return [0, 0, 0]
     const gearEntries = getTranscendSideGearGroup(settings, side)
     const flattened = flattenEquippedGear(Array.isArray(gearEntries) ? gearEntries : [])
-    const sideWeaponIds = options.weaponIds ?? options.teamSides?.find(context => context.side === side)?.weaponIds
-    const attrs = resolveGearEffects(
-        flattened.entries,
-        side,
-        sideWeaponIds === options.weaponIds ? options : { ...options, weaponIds: sideWeaponIds }
-    ).attrs
+    const attrs = resolveGearEffects(flattened.entries, side, resolveSideOptions(options, side)).attrs
     return SKILL_LEVEL_ATTR_KEYS.map(key => attrs[key] ?? 0) as unknown as CharSkillLevels
 }
 

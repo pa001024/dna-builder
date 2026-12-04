@@ -11,9 +11,9 @@ import {
     type TranscendGearGroup,
     type TranscendGearItemConfig,
 } from "@/data"
-import { type AutoGearContext, autoGearBaseAffix, generateAutoGear, generateAutoGearSide } from "./auto-gear"
+import { type AutoGearContext, generateAutoGear, generateAutoGearSide } from "./auto-gear"
 import { getBaseNameOptions, getUniqueEquipOptions } from "./catalog"
-import { getRandomAffixPool } from "./generation"
+import { getBaseAffix, getRandomAffixPool } from "./generation"
 
 /**
  * 自动生成装备：候选构造规则 + 分阶段贪心 + 回溯。
@@ -91,7 +91,7 @@ beforeEach(() => {
 
 describe("auto-gear：候选构造规则", () => {
     it("基础词条不可太古 / 不可终锻，暴露的 baseAffix 与数据表一致", () => {
-        const base = autoGearBaseAffix(1)
+        const base = getBaseAffix(1)
         expect(base).toBeDefined()
         expect(base?.ancientFunc).toBeFalsy()
         expect(base?.maxAffixUpdateFunc).toBeFalsy()
@@ -135,7 +135,7 @@ describe("auto-gear：整套生成", () => {
         expect(item.equipBaseScore).toBe(TRANSCEND_EQUIP_BASE_SCORE_MAX)
         expect(getGearCraftState(item).masterworkLevel).toBe(getMasterworkMax())
         // 随机 / 淬炼词条全部太古；基础词条保持非太古
-        const baseId = autoGearBaseAffix(item.slotType)?.id
+        const baseId = getBaseAffix(item.slotType)?.id
         for (const roll of item.affixes) {
             if (roll.affixId === baseId) expect(roll.ancient).toBe(false)
             else expect(roll.ancient).toBe(true)

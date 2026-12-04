@@ -99,6 +99,25 @@ export function getTranscendSideGearGroup(
     return Array.isArray(settings.assist2Gear) ? settings.assist2Gear : []
 }
 
+/**
+ * 用候选物品替换装备组中的槽位（纯函数；同槽旧条目移除，其余槽位原样保留）。
+ * @param group 装备组
+ * @param slotId 装备位
+ * @param item 候选物品（null 表示清空该槽）
+ * @returns 新的装备组（按装备位排序）
+ */
+export function withGearItem(group: readonly unknown[], slotId: number, item: TranscendGearItemConfig | null): TranscendGearGroup {
+    const id = Math.round(Number(slotId))
+    const next: TranscendGearGroup = []
+    for (const raw of Array.isArray(group) ? group : []) {
+        const entrySlot = Math.round(Number((raw as { slotId?: number } | null)?.slotId))
+        if (entrySlot === id) continue
+        next.push(raw as TranscendGearGroup[number])
+    }
+    if (item) next.push({ slotId: id, item })
+    return next.sort((left, right) => Math.round(Number(left.slotId)) - Math.round(Number(right.slotId)))
+}
+
 /** 装备位 → 槽型：8 号位复用戒指槽型，协战一 9-12 / 协战二 13-16 复用护符/晶球/典籍/纹饰（槽型 8-11） */
 const SLOT_INDEX_TO_TYPE: Record<number, number> = {
     1: 1,

@@ -44,8 +44,8 @@ import {
 export interface TranscendGearDraft {
     /** 品质 id；0 表示旧物品未记录（编辑时需显式选择） */
     rarityId: number
-    /** 强度 1-50；0 表示旧物品未记录 */
-    equipBaseScore: number
+    /** 强度 1-50；0 / 缺省表示旧物品未记录或由装配方统一注入（自动生成场景恒为满强度） */
+    equipBaseScore?: number
     /** 普通装备基础名 id */
     iconId?: number
     /** 暗金 id（品质 10 必填） */
@@ -360,7 +360,7 @@ export function buildGearItem(
     options?: TranscendGearDraftBuildOptions
 ): TranscendGearItemConfig {
     const slot = Math.round(slotType)
-    const strength = draft.equipBaseScore > 0 ? Math.round(draft.equipBaseScore) : 0
+    const strength = Math.max(0, Math.round(draft.equipBaseScore ?? 0))
     const rarityId = draft.rarityId > 0 ? Math.round(draft.rarityId) : 0
     const preserveUnknown = options?.preserveUnknown === true
     const unique = rarityId === TRANSCEND_UNIQUE_RARITY_ID && draft.uniqueId ? getUniqueEquipById(draft.uniqueId) : undefined
@@ -588,7 +588,7 @@ export function isGearDraftValid(
 ): boolean {
     const slot = Math.round(slotType)
     if (!getGearRarity(draft.rarityId)) return false
-    const strength = Math.round(draft.equipBaseScore)
+    const strength = Math.round(draft.equipBaseScore ?? 0)
     if (strength < TRANSCEND_EQUIP_BASE_SCORE_MIN || strength > TRANSCEND_EQUIP_BASE_SCORE_MAX) return false
     if (
         !isValidRandomAffixes(slot, draft.randomAffixes, getGearRarityAffixCount(draft.rarityId), charId, options.allowOutOfPool === true)

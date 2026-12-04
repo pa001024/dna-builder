@@ -8,7 +8,7 @@ import {
     createAffixIncomeBuff,
     LeveledBuff,
     normalizeCharSettings,
-    normalizeTeamCharId,
+    ownerCharIdOf,
     type TranscendSlotGroup,
 } from "@/data"
 import { applyInventoryEffectLevels, runWasmIncome, WasmUnavailableError } from "@/data/CalcWasm"
@@ -66,18 +66,6 @@ export interface AffixIncomeComputeResult {
     failures?: { key: string; error: string }[]
     error?: string
     target?: "team" | "owner"
-}
-
-/**
- * 持有侧角色 id：主控取页面角色，协战取 `teamN`（非正数视为未配置）。
- * @param settings 归一化配置
- * @param side 持有侧
- * @param charId 主控角色 id
- * @returns 角色 id；未配置为 0
- */
-function ownerCharIdOf(settings: CharSettings, side: TranscendSlotGroup, charId: number): number {
-    if (side === "main") return charId
-    return normalizeTeamCharId(side === "assist1" ? settings.team1 : settings.team2) ?? 0
 }
 
 /**

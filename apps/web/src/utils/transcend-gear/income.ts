@@ -14,8 +14,12 @@ import {
     type TranscendGearSuppress,
     type TranscendSlotGroup,
     UNIQUE_AFFIX_MAP,
+    withGearItem,
 } from "@/data"
-import { postCalcRequest } from "@/utils/calc-worker"
+
+export { withGearItem }
+
+import { postCalcRequestWithTimeout } from "@/utils/calc-worker"
 import { isDataAvailable } from "@/utils/data-pack/data-pack-bridge"
 import { getAffixAttrs, getAffixById, getAffixModeledValues, getAffixUniqueEquips } from "@/utils/transcendence-gear"
 import { FIELD_RATE_VALUE_NAMES, type GearAffixLine, isUniqueGearLine } from "./display"
@@ -73,26 +77,6 @@ export interface GearGainContext {
 const REQUEST_TIMEOUT_MS = 20_000
 
 /**
- * 用候选物品替换装备组中的槽位（纯函数；同槽旧物品移除，其余槽位原样保留）。
- * 宿主快照收益按「装备组」构造候选，不经过 `withItem` 的整套设置拷贝。
- * @param group 装备组
- * @param slotId 装备位
- * @param item 候选物品（null 表示清空该槽）
- * @returns 新的装备组（按装备位排序）
- */
-export function withGearItem(group: readonly unknown[], slotId: number, item: TranscendGearItemConfig | null): TranscendGearGroup {
-    const id = Math.round(Number(slotId))
-    const next: TranscendGearGroup = []
-    for (const raw of Array.isArray(group) ? group : []) {
-        const entrySlot = Math.round(Number((raw as { slotId?: number } | null)?.slotId))
-        if (entrySlot === id) continue
-        next.push(raw as TranscendGearGroup[number])
-    }
-    if (item) next.push({ slotId: id, item })
-    return next.sort((left, right) => Math.round(Number(left.slotId)) - Math.round(Number(right.slotId)))
-}
-
-/**
  * 升华收益所需数据是否可用：数据包已水合，且版本门限后的词条 / 槽位表非空。
  * 安全模式下 `applyVersionGate` 会清空 1.8 的升华表，此时 hydrated 仍为 true，
  * 必须显式判空，否则候选会被算成 0.0。
@@ -111,26 +95,23 @@ export function isGearIncomeDataReady(affixTable: readonly unknown[] = affixes, 
  * @returns 基准合计、key → 伤害差分与失败列表
  */
 function postIncomeRequest(request: GearIncomeComputeRequest): Promise<GearIncomeResult> {
-    let timer: number | undefined
     // Vue 响应式代理无法结构化克隆：统一转普通数据后再投递
-    const posted = postCalcRequest({ kind: "gearIncome", ...(JSON.parse(JSON.stringify(request)) as GearIncomeComputeRequest) }).then(
-        data => {
-            const result = data.gearIncome
-            if (!result || result.error || result.incomes === undefined || result.baseline === undefined) {
-                throw new Error(result?.error || data.error || "gear income failed")
-            }
-            return {
-                baseline: result.baseline,
-                incomes: result.incomes,
-                failures: result.failures ?? [],
-                target: result.target,
-            }
+    return postCalcRequestWithTimeout(
+        { kind: "gearIncome", ...(JSON.parse(JSON.stringify(request)) as GearIncomeComputeRequest) },
+        REQUEST_TIMEOUT_MS,
+        "装备收益计算超时"
+    ).then(data => {
+        const result = data.gearIncome
+        if (!result || result.error || result.incomes === undefined || result.baseline === undefined) {
+            throw new Error(result?.error || data.error || "gear income failed")
         }
-    )
-    const timeout = new Promise<never>((_, reject) => {
-        timer = window.setTimeout(() => reject(new Error("装备收益计算超时")), REQUEST_TIMEOUT_MS)
+        return {
+            baseline: result.baseline,
+            incomes: result.incomes,
+            failures: result.failures ?? [],
+            target: result.target,
+        }
     })
-    return Promise.race([posted, timeout]).finally(() => clearTimeout(timer))
 }
 
 /**

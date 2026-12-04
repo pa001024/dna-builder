@@ -4,7 +4,7 @@ import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useAffixIncomeRank } from "@/composables/useAffixIncomeRank"
 import { useGameText } from "@/composables/useGameText"
-import { gainValueClass } from "@/composables/useGearGainReference"
+import { gainSortCompare, gainValueClass } from "@/composables/useGearGainReference"
 import type { TranscendBuildSettings, TranscendSlotGroup } from "@/data"
 import {
     AFFIX_RANK_SIDE_SLOT_TYPES,
@@ -110,14 +110,8 @@ function slotName(slotType: number): string {
 const sortedRows = computed<AffixRankRow[]>(() => {
     const direction = sortDesc.value ? 1 : -1
     const filtered = slotFilter.value > 0 ? rows.value.filter(row => row.slotTypes.includes(slotFilter.value)) : rows.value
-    return [...filtered].sort((left, right) => {
-        const a = incomes.value[left.affix.id]
-        const b = incomes.value[right.affix.id]
-        const av = typeof a === "number" ? a : -Infinity
-        const bv = typeof b === "number" ? b : -Infinity
-        if (av !== bv) return (bv - av) * direction
-        return left.affix.id - right.affix.id
-    })
+    const compare = gainSortCompare<AffixRankRow>(row => incomes.value[row.affix.id])
+    return [...filtered].sort((left, right) => compare(left, right) * direction || left.affix.id - right.affix.id)
 })
 
 /** 点击列头：切换升降序 */

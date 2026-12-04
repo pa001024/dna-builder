@@ -8,7 +8,6 @@ import {
     getTranscendSlotType,
     inlays,
     resourceMap,
-    slots,
     TRANSCEND_EQUIP_BASE_SCORE_MAX,
     TRANSCEND_UNIQUE_RARITY_ID,
     type TranscendGearAffixRoll,
@@ -16,15 +15,15 @@ import {
     type TranscendGearItemConfig,
     type TranscendGearSocket,
     type TranscendSlotGroup,
+    withGearItem,
 } from "@/data"
-import { getAffixSummaryParts } from "@/utils/transcendence-gear"
+import { getAffixById, getAffixSummaryParts, getSlotName } from "@/utils/transcendence-gear"
 import { getBaseNameOptions, getCurrentSeasonId, getUniqueEquipOptions } from "./catalog"
 import {
     buildGearItem,
     canAffixBeAncient,
     createAffixRoll,
     getAffixRollRange,
-    getBaseAffix,
     getRandomAffixPool,
     isAffixAllowedForChar,
     isAffixConflicting,
@@ -83,13 +82,13 @@ interface EvalCandidate {
 const SIDE_LABELS: Record<TranscendSlotGroup, string> = { main: "主控", assist1: "协战一", assist2: "协战二" }
 /** 日志用装备位标签：`编号（部位）` */
 function slotLabel(slotId: number): string {
-    const name = slots.find(slot => slot.id === getTranscendSlotType(slotId))?.name
+    const name = getSlotName(getTranscendSlotType(slotId))
     return name ? `${slotId}（${name}）` : `${slotId}`
 }
 
 /** 日志用词条标签：属性摘要，缺失时回落 id */
 function affixLabel(affixId: number): string {
-    const affix = affixes.find(item => item.id === affixId)
+    const affix = getAffixById(affixId)
     const summary = affix ? getAffixSummaryParts(affix).join("·") : ""
     return summary || `#${affixId}`
 }
@@ -133,25 +132,21 @@ function assemble(slotType: number, draft: TranscendGearDraft): TranscendGearIte
     })
 }
 
-/** 基础草稿：品质 5、满强度、第一个基础名、无词条 */
+/** 基础草稿：品质 5、第一个基础名、无词条（强度 / 赛季由 `assemble` 统一写入） */
 function normalDraft(slotType: number): TranscendGearDraft {
     return {
         rarityId: NORMAL_RARITY_ID,
-        equipBaseScore: TRANSCEND_EQUIP_BASE_SCORE_MAX,
         iconId: getBaseNameOptions(slotType)[0]?.id,
         randomAffixes: [],
-        seasonId: getCurrentSeasonId(),
     }
 }
 
-/** 暗金草稿：品质 10、满强度、指定唯一装、无随机词条 */
+/** 暗金草稿：品质 10、指定唯一装、无随机词条 */
 function uniqueDraft(uniqueId: number): TranscendGearDraft {
     return {
         rarityId: TRANSCEND_UNIQUE_RARITY_ID,
-        equipBaseScore: TRANSCEND_EQUIP_BASE_SCORE_MAX,
         uniqueId,
         randomAffixes: [],
-        seasonId: getCurrentSeasonId(),
     }
 }
 
@@ -249,15 +244,6 @@ function affixIdOf(key: string): number {
     return Number(key.split(":")[1])
 }
 
-/** 把候选物品放进装备组（替换指定装备位）。 */
-function withSlotItem(gear: TranscendGearGroup, slotId: number, item: TranscendGearItemConfig | null): TranscendGearGroup {
-    const next: TranscendGearGroup = (Array.isArray(gear) ? gear : []).filter(
-        entry => Math.round(Number((entry as { slotId?: number } | null)?.slotId)) !== Math.round(slotId)
-    ) as TranscendGearGroup
-    if (item) next.push({ slotId: Math.round(slotId), item })
-    return next.sort((left, right) => Math.round(Number(left.slotId)) - Math.round(Number(right.slotId)))
-}
-
 /**
  * 逐候选计算装备者生存评分（无伤害收益时的替代目标）：与收益评估同一装配口径。
  * @param context 宿主上下文
@@ -273,10 +259,10 @@ async function evaluateSurvival(
     candidates: readonly EvalCandidate[],
     current: TranscendGearItemConfig | null = null
 ): Promise<Record<string, number>> {
-    const baseline = evaluateGearSurvival(context, withSlotItem(others, slotId, current))
+    const baseline = evaluateGearSurvival(context, withGearItem(others, slotId, current))
     const gains: Record<string, number> = {}
     for (const candidate of candidates) {
-        const score = evaluateGearSurvival(context, withSlotItem(others, slotId, candidate.item))
+        const score = evaluateGearSurvival(context, withGearItem(others, slotId, candidate.item))
         gains[candidate.key] =
             score === null || baseline === null || !Number.isFinite(score) || !Number.isFinite(baseline)
                 ? Number.NEGATIVE_INFINITY
@@ -313,7 +299,7 @@ async function generateSlot(
     slotType: number,
     others: TranscendGearGroup,
     log: AutoGearLog
-): Promise<TranscendGearItemConfig | null> {
+): Promise<TranscendGearItemConfig> {
     const charId = context.ownerCharId
     const base = normalDraft(slotType)
     const uniqueOptions = getUniqueEquipOptions(slotType)
@@ -466,11 +452,7 @@ export async function generateAutoGearSide(context: AutoGearContext, log: AutoGe
         const slotType = getTranscendSlotType(slotId)
         if (!slotType) continue
         const others = gear.filter(entry => Math.round(Number(entry.slotId)) !== slotId) as TranscendGearGroup
-        const item = await generateSlot(context, slotId, slotType, others, log)
-        if (!item) continue
-        gear = (others.concat([{ slotId, item }]) as TranscendGearGroup).sort(
-            (left, right) => Math.round(Number(left.slotId)) - Math.round(Number(right.slotId))
-        )
+        gear = withGearItem(others, slotId, await generateSlot(context, slotId, slotType, others, log))
     }
     // 回溯：以最终整套为基准，重新生成一次每槽（稀释后的边际收益可能改变最优选）
     log("回溯复核：按最终装备组重新评估各槽选择")
@@ -480,7 +462,7 @@ export async function generateAutoGearSide(context: AutoGearContext, log: AutoGe
         const others = gear.filter(entry => Math.round(Number(entry.slotId)) !== slotId) as TranscendGearGroup
         const current = gear.find(entry => Math.round(Number(entry.slotId)) === slotId) as { item?: TranscendGearItemConfig } | undefined
         const item = await generateSlot(context, slotId, slotType, others, log)
-        if (!item || !current?.item) continue
+        if (!current?.item) continue
         const result = await evaluateGearCandidates(context, others, slotId, [
             { key: "current", item: current.item },
             { key: "candidate", item },
@@ -490,15 +472,11 @@ export async function generateAutoGearSide(context: AutoGearContext, log: AutoGe
         // 伤害有差异按伤害；命中 epsilon 时按生存评分（无收益装备的替代目标）
         let better = candidateDamage > currentDamage + 1e-9
         if (!better && Math.abs(candidateDamage - currentDamage) <= 1e-9) {
-            const currentScore = evaluateGearSurvival(context, withSlotItem(others, slotId, current.item))
-            const candidateScore = evaluateGearSurvival(context, withSlotItem(others, slotId, item))
+            const currentScore = evaluateGearSurvival(context, withGearItem(others, slotId, current.item))
+            const candidateScore = evaluateGearSurvival(context, withGearItem(others, slotId, item))
             better = currentScore !== null && candidateScore !== null && candidateScore > currentScore + 1e-9
         }
-        if (better) {
-            gear = (others.concat([{ slotId, item }]) as TranscendGearGroup).sort(
-                (left, right) => Math.round(Number(left.slotId)) - Math.round(Number(right.slotId))
-            )
-        }
+        if (better) gear = withGearItem(others, slotId, item)
     }
     return gear
 }
@@ -574,9 +552,4 @@ export function materializeAutoGearGroups(
             .sort((left, right) => left.slotId - right.slotId) as TranscendGearGroup
     }
     return output
-}
-
-/** 基础词条（构造时排除太古 / 终锻 / 淬炼；暴露给单测断言） */
-export function autoGearBaseAffix(slotType: number): DnaSeasonAffix | undefined {
-    return getBaseAffix(slotType)
 }

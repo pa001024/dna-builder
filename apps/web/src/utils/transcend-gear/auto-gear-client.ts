@@ -1,4 +1,4 @@
-import { postCalcRequest } from "@/utils/calc-worker"
+import { postCalcRequestWithTimeout } from "@/utils/calc-worker"
 import type { AutoGearContext, TranscendGearGroupsPatch } from "./auto-gear"
 
 /**
@@ -23,21 +23,19 @@ export interface AutoGearClientResult {
  * @returns 三组装备组补丁与执行引擎
  */
 export function requestAutoGear(contexts: readonly AutoGearContext[], onLog?: (message: string) => void): Promise<AutoGearClientResult> {
-    let timer: number | undefined
     // Vue 响应式代理无法结构化克隆：统一转普通数据后再投递
-    const request = postCalcRequest({ kind: "autoGear", contexts: JSON.parse(JSON.stringify(contexts)) as AutoGearContext[] }, onLog)
-    const timeout = new Promise<never>((_, reject) => {
-        timer = window.setTimeout(() => reject(new Error("升华装备生成超时")), REQUEST_TIMEOUT_MS)
+    return postCalcRequestWithTimeout(
+        { kind: "autoGear", contexts: JSON.parse(JSON.stringify(contexts)) as AutoGearContext[] },
+        REQUEST_TIMEOUT_MS,
+        "升华装备生成超时",
+        onLog
+    ).then(data => {
+        const groups = data.gearGroups
+        if (!groups) throw new Error(data.error || "升华装备生成失败")
+        const patch: TranscendGearGroupsPatch = {}
+        if (groups.main) patch.mainGear = groups.main
+        if (groups.assist1) patch.assist1Gear = groups.assist1
+        if (groups.assist2) patch.assist2Gear = groups.assist2
+        return { patch, engine: data.engine }
     })
-    return Promise.race([request, timeout])
-        .then(data => {
-            const groups = data.gearGroups
-            if (!groups) throw new Error(data.error || "升华装备生成失败")
-            const patch: TranscendGearGroupsPatch = {}
-            if (groups.main) patch.mainGear = groups.main
-            if (groups.assist1) patch.assist1Gear = groups.assist1
-            if (groups.assist2) patch.assist2Gear = groups.assist2
-            return { patch, engine: data.engine }
-        })
-        .finally(() => clearTimeout(timer))
 }

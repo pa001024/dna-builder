@@ -10,6 +10,7 @@ import {
     type TranscendGearItemConfig,
     type TranscendSettings,
     type TranscendSlotGroup,
+    withGearItem,
 } from "@/data"
 
 /**
@@ -97,14 +98,7 @@ export function setSlotItem(
 ): TranscendGearGroup {
     const id = Math.round(Number(slotId))
     if (!Number.isFinite(id) || !getTranscendGearGroupKeyOfSlot(id)) return Array.isArray(group) ? [...group] : []
-    const next: TranscendGearGroup = []
-    for (const raw of Array.isArray(group) ? group : []) {
-        const entrySlot = Math.round(Number((raw as { slotId?: number } | null)?.slotId))
-        if (entrySlot === id) continue
-        next.push(raw as TranscendGearGroup[number])
-    }
-    if (item) next.push({ slotId: id, item })
-    return next.sort((left, right) => Math.round(Number(left.slotId)) - Math.round(Number(right.slotId)))
+    return withGearItem(group ?? [], id, item)
 }
 
 /**

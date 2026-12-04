@@ -4,12 +4,14 @@ import "@/data/CharBuildHelper"
 import {
     type CharSettings,
     normalizeCharSettings,
-    participatingTargetSides,
+    resolveTargetSides,
+    type TeamTargetSides,
     type TranscendGearGroup,
     type TranscendGearItemConfig,
     type TranscendGearSuppress,
     type TranscendSlotGroup,
     transcendGearKeyOf,
+    withGearItem,
 } from "@/data"
 import { applyInventoryEffectLevels, runWasmIncome, WasmUnavailableError } from "@/data/CalcWasm"
 import { createAssistBuildFromSettings, createCharBuildFromSettings } from "@/data/CharBuildHelper"
@@ -46,12 +48,8 @@ export interface GearIncomeComputeRequest {
     candidates: GearIncomeCandidateInput[]
 }
 
-/** 参与合计的侧集合与口径标记 */
-export interface GearIncomePlanSides {
-    sides: TranscendSlotGroup[]
-    /** team = 目标函数卡启用侧合计；owner = 无启用侧时回退装备者自身侧 */
-    target: "team" | "owner"
-}
+/** 参与合计的侧集合与口径标记（数据层共享口径） */
+export type GearIncomePlanSides = TeamTargetSides
 
 /** 求值计划：基准配置在前（`__base__`）、候选按顺序跟随，逐侧展开后在 wasm 侧一次批量求值 */
 export interface GearIncomePlan {
@@ -94,9 +92,7 @@ function withGearGroup(settings: CharSettings, side: TranscendSlotGroup, gear: T
  * @returns 参与侧与口径标记
  */
 export function resolveIncomeSides(normalized: CharSettings, ownerSide: TranscendSlotGroup, charId: number): GearIncomePlanSides {
-    const sides = participatingTargetSides(normalized, charId)
-    if (!sides.length) return { sides: [ownerSide], target: "owner" }
-    return { sides, target: "team" }
+    return resolveTargetSides(normalized, charId, ownerSide)
 }
 
 /**
@@ -324,13 +320,6 @@ export async function evaluateGearCandidates(
     slotId: number,
     candidates: readonly { key: string; item: TranscendGearItemConfig | null; suppress?: TranscendGearSuppress }[]
 ): Promise<GearIncomeComputeResult> {
-    const withItem = (item: TranscendGearItemConfig | null): TranscendGearGroup => {
-        const next: TranscendGearGroup = (Array.isArray(baselineGear) ? baselineGear : []).filter(
-            entry => Math.round(Number((entry as { slotId?: number } | null)?.slotId)) !== Math.round(slotId)
-        ) as TranscendGearGroup
-        if (item) next.push({ slotId: Math.round(slotId), item })
-        return next.sort((left, right) => Math.round(Number(left.slotId)) - Math.round(Number(right.slotId)))
-    }
     return computeGearIncomes({
         charId: context.charId,
         settings: context.settings,
@@ -339,7 +328,7 @@ export async function evaluateGearCandidates(
         baselineGear,
         candidates: candidates.map(candidate => ({
             key: candidate.key,
-            gear: withItem(candidate.item),
+            gear: withGearItem(baselineGear, slotId, candidate.item),
             ...(candidate.suppress ? { suppress: candidate.suppress } : {}),
         })),
     })

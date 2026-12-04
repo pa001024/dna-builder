@@ -1,5 +1,4 @@
 import {
-    affixes,
     type CharSettings,
     getGearTemperingAffixPool,
     getTranscendSlotType,
@@ -7,7 +6,6 @@ import {
     normalizeCharSettings,
     participatingTargetSides,
     resourceMap,
-    slots,
 } from "@/data"
 import {
     applyInventoryEffectLevels,
@@ -16,7 +14,7 @@ import {
     type WasmAutogearLabels,
     type WasmLogSink,
 } from "@/data/CalcWasm"
-import { getAffixSummaryParts } from "@/utils/transcendence-gear"
+import { getAffixById, getAffixSummaryParts, getSlotName } from "@/utils/transcendence-gear"
 import { type AutoGearContext, type AutoGearResult, materializeAutoGearGroups } from "./auto-gear"
 import { getUniqueEquipOptions } from "./catalog"
 import { getBaseAffix, getRandomAffixPool } from "./generation"
@@ -33,17 +31,16 @@ function buildLabels(contexts: readonly AutoGearContext[]): WasmAutogearLabels {
     const affixLabels: Record<string, string> = {}
     const uniqueLabels: Record<string, string> = {}
     const gemLabels: Record<string, string> = {}
-    const affixById = new Map(affixes.map(affix => [affix.id, affix]))
     const addAffix = (affixId: number): void => {
         if (!affixId || affixLabels[String(affixId)]) return
-        const affix = affixById.get(affixId)
+        const affix = getAffixById(affixId)
         if (affix) affixLabels[String(affixId)] = getAffixSummaryParts(affix).join("·") || `#${affixId}`
     }
     for (const context of contexts) {
         for (const slotId of context.slotIds) {
             const slotType = getTranscendSlotType(slotId)
             if (!slotType) continue
-            const slotName = slots.find(slot => slot.id === slotType)?.name
+            const slotName = getSlotName(slotType)
             if (slotName) slotLabels[String(slotType)] = slotName
             for (const affix of getRandomAffixPool(slotType)) addAffix(affix.id)
             for (const info of getGearTemperingAffixPool(slotType)) addAffix(info.id)

@@ -1,4 +1,4 @@
-import { postCalcRequest } from "@/utils/calc-worker"
+import { postCalcRequestWithTimeout } from "@/utils/calc-worker"
 import type { AffixIncomeComputeRequest, AffixIncomeComputeResult, AffixIncomeFormInput } from "./affix-income-core"
 import { type GearGainContext, type GearIncomeTarget, isGearIncomeDataReady } from "./income"
 
@@ -39,7 +39,6 @@ export function requestAffixRankIncomes(payload: {
 }): Promise<AffixRankIncomeResult> {
     if (!payload.items.length) return Promise.resolve({ baseline: 0, incomes: {}, failures: [], target: "team" })
     if (!isGearIncomeDataReady()) return Promise.reject(new Error("data-unavailable"))
-    let timer: number | undefined
     const request: AffixIncomeComputeRequest = {
         charId: payload.gainContext.charId,
         settings: payload.gainContext.settings,
@@ -48,10 +47,11 @@ export function requestAffixRankIncomes(payload: {
         items: payload.items,
     }
     // Vue 响应式代理无法结构化克隆：统一转普通数据后再投递
-    const posted = postCalcRequest({
-        kind: "affixIncome",
-        ...(JSON.parse(JSON.stringify(request)) as AffixIncomeComputeRequest),
-    }).then(data => {
+    return postCalcRequestWithTimeout(
+        { kind: "affixIncome", ...(JSON.parse(JSON.stringify(request)) as AffixIncomeComputeRequest) },
+        REQUEST_TIMEOUT_MS,
+        "词缀收益计算超时"
+    ).then(data => {
         const result = data.affixIncome
         if (!result || result.error || result.incomes === undefined || result.baseline === undefined) {
             throw new Error(result?.error || data.error || "affix income failed")
@@ -63,10 +63,6 @@ export function requestAffixRankIncomes(payload: {
             target: result.target,
         } satisfies AffixRankIncomeResult
     })
-    const timeout = new Promise<never>((_, reject) => {
-        timer = window.setTimeout(() => reject(new Error("词缀收益计算超时")), REQUEST_TIMEOUT_MS)
-    })
-    return Promise.race([posted, timeout]).finally(() => clearTimeout(timer))
 }
 
 export type { AffixIncomeComputeRequest, AffixIncomeComputeResult, AffixIncomeFormInput }

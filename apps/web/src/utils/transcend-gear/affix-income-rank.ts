@@ -90,12 +90,12 @@ export interface AffixRankRow {
 }
 
 /** 槽型随机池判定：与 `getRandomAffixPool` 同口径的成员查询 */
-export function isAffixInRandomPool(affix: DnaSeasonAffix, slotType: number): boolean {
+function isAffixInRandomPool(affix: DnaSeasonAffix, slotType: number): boolean {
     return getRandomAffixPool(slotType).some(entry => entry.id === affix.id)
 }
 
 /** 槽型淬炼池判定（直接按池归属，不走随机池回退） */
-export function isAffixInTemperPool(affix: DnaSeasonAffix, slotType: number): boolean {
+function isAffixInTemperPool(affix: DnaSeasonAffix, slotType: number): boolean {
     return getGearTemperingAffixPool(slotType).some(entry => entry.id === affix.id)
 }
 
@@ -121,21 +121,28 @@ export function getAffixRankSlotTypePools(affix: DnaSeasonAffix): AffixRankSlotT
     return result
 }
 
-/**
- * 词缀可用的槽型集合：随机池 ∪ 淬炼池（按 id 去重前的位置全集）。
- * @param affix 词缀
- * @returns 升序槽型 id
- */
-export function getAffixRankSlotTypes(affix: DnaSeasonAffix): number[] {
-    return getAffixRankSlotTypePools(affix).map(entry => entry.slotType)
-}
+/** 全词缀池缓存：数据包换入会替换数组，按引用与长度校验后重建（结果只读） */
+let affixRankPoolCache: {
+    affixSource: readonly unknown[]
+    slotSource: readonly unknown[]
+    affixCount: number
+    value: { affix: DnaSeasonAffix; pools: AffixRankPools }[]
+} | null = null
 
 /**
  * 全词缀池：随机词缀 ∪ 淬炼词缀按 id 去重（同一 id 只占一行），并标注入池方式。
- * 基础 / 专属 / 宝石词缀不入池。
+ * 基础 / 专属 / 宝石词缀不入池。结果按数据包引用缓存，设置变更热路径不重复全表扫描。
  * @returns 按 id 升序的词缀与入池方式
  */
 export function collectAffixRankPool(): { affix: DnaSeasonAffix; pools: AffixRankPools }[] {
+    if (
+        affixRankPoolCache &&
+        affixRankPoolCache.affixSource === affixes &&
+        affixRankPoolCache.slotSource === slots &&
+        affixRankPoolCache.affixCount === affixes.length
+    ) {
+        return affixRankPoolCache.value
+    }
     const byId = new Map<number, { affix: DnaSeasonAffix; pools: AffixRankPools }>()
     for (const slot of slots) {
         for (const affix of getRandomAffixPool(slot.id)) {
@@ -151,7 +158,9 @@ export function collectAffixRankPool(): { affix: DnaSeasonAffix; pools: AffixRan
             byId.set(affix.id, entry)
         }
     }
-    return [...byId.values()].sort((left, right) => left.affix.id - right.affix.id)
+    const value = [...byId.values()].sort((left, right) => left.affix.id - right.affix.id)
+    affixRankPoolCache = { affixSource: affixes, slotSource: slots, affixCount: affixes.length, value }
+    return value
 }
 
 /** 各构筑位的槽型集合（槽型 id 升序去重；由数据层的槽位映射推导，主控含戒指双槽同型 7） */
