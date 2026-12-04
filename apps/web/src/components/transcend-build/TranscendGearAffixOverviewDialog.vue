@@ -3,7 +3,7 @@ import { useLocalStorage } from "@vueuse/core"
 import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
-import type { TranscendBuildSettings, TranscendGearItemConfig, TranscendSlotGroup } from "@/data"
+import { charMap, LeveledChar, type TranscendBuildSettings, type TranscendGearItemConfig, type TranscendSlotGroup } from "@/data"
 import { useUIStore } from "@/store/ui"
 import { copyText } from "@/util"
 import { getRarityGradientClass } from "@/utils/rarity-utils"
@@ -33,7 +33,7 @@ import TranscendGearSlotIcon from "./TranscendGearSlotIcon.vue"
  * 升华装备词缀一览：三组已装备物品逐件一行、全部词缀（含宝石词缀）紧凑平铺。
  * 装备图标用品质渐变作底色；词条行首按装备卡规则渲染标记（太古 / 最终精锻 / 淬炼 / 附魔 / 专属），
  * 宝石行复用卡片的孔位框 + 宝石图标。
- * 「隐藏数值」默认开启：不展示数值、强度计数与暗金专属词条，只保留词缀构成与标记；
+ * 「隐藏数值」默认开启：不展示数值、强度计数、基础固定词缀与暗金专属词条，只保留随机词缀构成与标记；
  * 复制纯文本时标记转为 `[太古]` 这类文字标签，方便直接粘贴分享。
  */
 
@@ -52,14 +52,14 @@ const { t, i18next } = useTranslation()
 const { gt } = useGameText()
 const ui = useUIStore()
 
-/** 隐藏数值：默认开启；开启时不显示任何数值与暗金专属词条，只保留词缀构成与行首标记 */
+/** 隐藏数值：默认开启；开启时不显示数值、基础固定词缀与暗金专属词条，只保留随机词缀构成与行首标记 */
 const hideValues = useLocalStorage("transcend-gear-affix-overview-hide-values", true)
 
-/** 构筑位 → 分组标题文案键 */
+/** 构筑位 → 角色位文案键（与收益分区 tab 同口径，纯角色位不带「装备」） */
 const SIDE_LABEL_KEYS: Record<TranscendSlotGroup, string> = {
-    main: "transcend-build.gear_main",
-    assist1: "transcend-build.gear_assist1",
-    assist2: "transcend-build.gear_assist2",
+    main: "transcend-build.mode_main",
+    assist1: "transcend-build.mode_assist1",
+    assist2: "transcend-build.mode_assist2",
 }
 
 /** 标记槽尺寸（与装备卡同源：1.6em，随词缀字号缩放） */
@@ -68,6 +68,8 @@ const markSlotStyle = { width: `${TRANSCEND_MARK_SLOT_EM}em`, height: `${TRANSCE
 const grooveFrameStyle = { width: `${TRANSCEND_GROOVE_MARKS.emptyGroove.em}em`, height: `${TRANSCEND_GROOVE_MARKS.emptyGroove.em}em` }
 const gemIconStyle = { width: `${TRANSCEND_GROOVE_MARKS.occupiedGroove.iconEm}em`, height: `${TRANSCEND_GROOVE_MARKS.occupiedGroove.iconEm}em` }
 const GROOVE_MARKS = TRANSCEND_GROOVE_MARKS
+/** 头像缺失占位（与 CharSelect 同一张图；动态绑定防止被模板静态资源改写） */
+const EMPTY_HEAD_ICON = LeveledChar.url()
 
 /** 一览中的单条词缀 */
 interface OverviewAffix {
@@ -117,7 +119,14 @@ interface OverviewRow {
 /** 分组：主控 / 协战一 / 协战二 */
 interface OverviewSection {
     key: TranscendSlotGroup
+    /** 分组标题：配了角色为 `名称·主控` 这类格式，未配角色只剩角色位 */
     label: string
+    /** 构筑位角色名（未配置为空） */
+    charName: string
+    /** 角色位文案（主控 / 协战一 / 协战二） */
+    role: string
+    /** 构筑位角色头像（未配置为空） */
+    charIconSrc: string
     enabled: boolean
     rows: OverviewRow[]
 }
@@ -208,8 +217,8 @@ function gemAffixOf(socket: ReturnType<typeof getItemSocketLines>[number], index
 function rowOf(slotId: number, slotLabel: string, item: TranscendGearItemConfig): OverviewRow {
     const counts = getItemAffixCounts(item)
     const craft = getGearCraftSummary(item)
-    // 隐藏数值时暗金专属词条整条不展示（效果文本与明细都带数值，保留只会造成误读）
-    const affixLines = getItemAffixLines(item, slotId).filter(line => !hideValues.value || !isUniqueGearLine(line))
+    // 隐藏数值时基础（固定）词缀与暗金专属词条整条不展示：固定词缀同底材恒定、专属行效果文本与明细都带数值，保留只会造成误读
+    const affixLines = getItemAffixLines(item, slotId).filter(line => !hideValues.value || (!isBaseGearLine(line) && !isUniqueGearLine(line)))
     return {
         key: `${slotId}`,
         slotLabel,
@@ -236,7 +245,18 @@ const sections = computed<OverviewSection[]>(() =>
             const item = getEquippedItem(group, slot.slotId)?.item
             if (item) rows.push(rowOf(slot.slotId, gt(slot.name), item))
         }
-        return { key: side, label: t(SIDE_LABEL_KEYS[side]), enabled: props.settings[side].enabled, rows }
+        const role = t(SIDE_LABEL_KEYS[side])
+        const char = charMap.get(props.settings[side].charId)
+        const charName = char ? gt(char.名称) : ""
+        return {
+            key: side,
+            label: charName ? `${charName}·${role}` : role,
+            charName,
+            role,
+            charIconSrc: char ? LeveledChar.url(char.icon) : "",
+            enabled: props.settings[side].enabled,
+            rows,
+        }
     })
 )
 
@@ -307,7 +327,19 @@ async function copyOverview(): Promise<void> {
                         <section v-for="section in sections" :key="section.key" :data-gear-affix-overview-side="section.key">
                             <template v-if="section.rows.length">
                                 <div class="mb-1 flex items-center gap-2 border-b border-base-content/15 pb-1">
-                                    <span class="text-xs font-semibold text-base-content/80">{{ section.label }}</span>
+                                    <ImageFallback
+                                        v-if="section.charIconSrc"
+                                        :src="section.charIconSrc"
+                                        :alt="section.charName"
+                                        class="size-5 shrink-0 rounded-full"
+                                        data-gear-affix-overview-avatar
+                                    >
+                                        <img :src="EMPTY_HEAD_ICON" :alt="section.charName" class="size-5 shrink-0 rounded-full" />
+                                    </ImageFallback>
+                                    <span v-if="section.charName" class="text-xs font-semibold text-base-content/80">
+                                        {{ section.charName }}<span class="text-base-content/50">·{{ section.role }}</span>
+                                    </span>
+                                    <span v-else class="text-xs font-semibold text-base-content/80">{{ section.role }}</span>
                                     <span
                                         v-if="!section.enabled"
                                         class="border border-warning/40 px-1 py-px text-[0.5625rem] leading-none text-warning/80"

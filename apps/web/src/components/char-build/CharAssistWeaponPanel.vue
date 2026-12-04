@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import AssistWeaponTab from "@/components/char-build/AssistWeaponTab.vue"
+import WeaponTab from "@/components/WeaponTab.vue"
 import type { CharAttr, CharBuild, TranscendSideLoadout } from "@/data"
 import type { BuffSourceSideNames } from "@/utils/buff-source-badge"
 
-// 复用 `AssistWeaponTab`（不读 useCharSettings），避免把协战角色写进自己的 build.<assistId>
+// 复用 `WeaponTab` 的协战模式（传 loadout，读写走 update patch，不读 useCharSettings），
+// 避免把协战角色写进自己的 build.<assistId>
 
 defineProps<{
     loadout: TranscendSideLoadout
@@ -22,7 +23,7 @@ const emit = defineEmits<{
 
 <template>
     <div data-char-tab-panel="assist-weapon">
-        <AssistWeaponTab
+        <WeaponTab
             :loadout="loadout"
             wkey="melee"
             single

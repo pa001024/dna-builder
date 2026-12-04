@@ -10,9 +10,7 @@ import { buildQuery, createBuildMutation } from "@/api/graphql"
 import BuildTabRows, { type BuildTabRowItem } from "@/components/BuildTabRows.vue"
 import type { BuildTabCard } from "@/components/BuildTabTooltip.vue"
 import CharCalamityWeaponShow from "@/components/CharCalamityWeaponShow.vue"
-import BuildAttrPanel from "@/components/char-build/BuildAttrPanel.vue"
 import type { TargetSideState } from "@/components/char-build/BuildTargetPanel.vue"
-import CharAssistPanel from "@/components/char-build/CharAssistPanel.vue"
 import CharAssistWeaponPanel from "@/components/char-build/CharAssistWeaponPanel.vue"
 import CharExtraMasteryPanel from "@/components/char-build/CharExtraMasteryPanel.vue"
 import FloatingTargetCard, { type TargetDock } from "@/components/char-build/FloatingTargetCard.vue"
@@ -44,7 +42,6 @@ import {
     buffMap,
     buildCarriedBuffSides,
     buildTranscendTeamSides,
-    CHAR_SKILL_LEVEL_MIN,
     CharBuild,
     CharBuildTimeline,
     charData,
@@ -135,7 +132,6 @@ import { applyCharTargetPatch, type CharTeamSnapshot, computeCharTeamSnapshot } 
 import { dataPackBootstrapLoading, dataPackHydrationKey, isDataAvailable } from "@/utils/data-pack/data-pack-bridge"
 import { inlineActionsToTimeline } from "@/utils/inlineActionsToTimeline"
 import { isModAllowedInSlot, type ModLimitContext } from "@/utils/mod-equip"
-import { SKILL_LEVEL_UI_MAX } from "@/utils/skill-level-ui"
 import { getTranscendSideLabelKey, getUnlockAllTalentLevels, toggleAllTalentLevels } from "@/utils/transcend-build"
 import type { TranscendGearGroupsPatch } from "@/utils/transcend-gear/auto-gear"
 import { collectGearDynamicValues, gearGroupHasDynamicAffixes, mergeGearDynamicValues } from "@/utils/transcend-gear/dynamic-values"
@@ -863,36 +859,6 @@ function filterModOptionsBySlot(key: ModTypeKey, build: CharBuild | null = modBu
         return build.isModSlotCompatible(raw, key)
     })
 }
-
-/**
- * 当前选中技能在技能等级三元组中的下标：0→E，1→Q，2 及之后→被动。
- * 与计算侧 resolveCharSkillLevel 同口径；未选中角色技能时为 -1（滑杆与技能字段区一并隐藏）。
- */
-const selectedSkillLevelIndex = computed(() => {
-    const index = charBuild.value.skills.findIndex(skill => skill.名称 === charSettings.value.baseName)
-    if (index === -1) return -1
-    if (index === 1) return 1
-    if (index >= 2) return 2
-    return 0
-})
-
-/**
- * 当前选中技能的等级：随 SkillTabs 切换跟随显示与编辑，UI 保持单个滑杆不变。
- * 写入时只替换三元组中的对应项并钳制到 1-30，其余两项不受影响。
- */
-const currentSkillLevel = computed({
-    get: () => {
-        // 未选中角色技能时滑杆不渲染，此处仅为类型守卫（元组不允许负索引）
-        if (selectedSkillLevelIndex.value === -1) return 10
-        return charSettings.value.charSkillLevel?.[selectedSkillLevelIndex.value as 0 | 1 | 2] ?? 10
-    },
-    set: value => {
-        if (selectedSkillLevelIndex.value === -1) return
-        const current = Array.isArray(charSettings.value.charSkillLevel) ? [...charSettings.value.charSkillLevel] : [10, 10, 10]
-        current[selectedSkillLevelIndex.value] = Math.max(CHAR_SKILL_LEVEL_MIN, Math.min(SKILL_LEVEL_UI_MAX, Math.round(value)))
-        charSettings.value.charSkillLevel = current as [number, number, number]
-    },
-})
 
 /**
  * 侧边栏页签展示数据。
@@ -2692,7 +2658,6 @@ const TARGET_GRID_COLUMNS = "minmax(min(340px, 25%), 1fr) minmax(0, 2fr) minmax(
 const targetGridStyle = computed(() => (targetDock.value === "right" ? { gridTemplateColumns: TARGET_GRID_COLUMNS } : undefined))
 //#endregion
 
-const charDetailExpend = ref(true)
 const weapon_select_model_show = ref(false)
 const weaponDefaultTab = ref("近战")
 const monster_select_model_show = ref(false)
@@ -3370,62 +3335,13 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         <!-- 两行页签：主控 5 个（角色 / 近战 / 远程 / 同律 / 额外精通），协战各 3 个 -->
                         <BuildTabRows data-tour="char-tabs" :rows="charTabRows" :active-key="leftTabKey" @select="selectLeftTab" />
                         <!-- 角色 -->
-                        <div
+                        <CharPanel
                             v-if="leftTabKey === 'main:char'"
                             data-char-tab-panel="main-char"
-                            class="rounded-xs border border-base-content/10 bg-base-100/60 backdrop-blur-sm shadow-sm p-3 space-y-3"
-                        >
-                            <SectionHeader kicker="CHARACTER" :title="t(selectedChar) || t('char-build.title')" no-animate compact>
-                                <template #trailing>
-                                    <span class="font-orbitron text-sm font-semibold text-primary">Lv. {{ charSettings.charLevel }}</span>
-                                </template>
-                            </SectionHeader>
-                            <div class="flex items-center gap-3 px-1">
-                                <span class="w-10 shrink-0 font-mono text-[0.625rem] tracking-[0.2em] text-base-content/40 uppercase">LV</span>
-                                <input v-model.number="charSettings.charLevel" type="range" class="range range-primary range-xs flex-1" min="1" max="80" step="1" />
-                            </div>
-                            <!-- 词条：collapse-content 自带 overflow: clip，会裁掉高亮行的 outline/阴影；用 overflow-clip-margin 外扩裁剪边界（负 margin 会让透明盒压住上方滑条与下方箭头的点击区） -->
-                            <div class="collapse" :class="{ 'collapse-open': charDetailExpend }">
-                                <div class="space-y-px collapse-content p-0 [overflow-clip-margin:12px]">
-                                    <BuildAttrPanel :attributes="attributes" :char-build="charBuild" :resonance-gain="charSettings.resonanceGain" :source-names="sourceSideNames" />
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                class="flex w-full cursor-pointer items-center justify-center gap-1 rounded-xs border border-dashed border-base-content/15 py-1 text-[0.6875rem] text-base-content/50 transition-colors duration-150 hover:border-primary/40 hover:text-primary"
-                                :aria-expanded="charDetailExpend"
-                                @click="charDetailExpend = !charDetailExpend"
-                            >
-                                {{ charDetailExpend ? t("view.collapse") : t("view.expand") }}
-                                <Icon icon="ri:arrow-down-s-line" class="size-4 transition-transform duration-200" :class="{ 'rotate-180': charDetailExpend }" />
-                            </button>
-                            <!-- 技能选择 -->
-                            <div data-tour="skill-select">
-                                <SkillTabs
-                                    :skills="charBuild.charSkills"
-                                    :selected-skill-name="charSettings.baseName"
-                                    @select="charSettings.baseName = $event"
-                                />
-                            </div>
-                            <div v-if="selectedSkillLevelIndex !== -1" class="flex items-center gap-3 px-1">
-                                <span class="w-10 shrink-0 font-mono text-[0.625rem] tracking-[0.2em] text-base-content/40 uppercase">SKILL</span>
-                                <input
-                                    v-model.number="currentSkillLevel"
-                                    type="range"
-                                    class="range range-primary range-xs flex-1"
-                                    :min="CHAR_SKILL_LEVEL_MIN"
-                                    :max="SKILL_LEVEL_UI_MAX"
-                                    step="1"
-                                />
-                                <span class="min-w-12 shrink-0 text-right font-orbitron text-[0.8125rem] font-semibold whitespace-nowrap text-primary">Lv. {{ currentSkillLevel }}</span>
-                            </div>
-                            <SkillFields
-                                :skill="charBuild.selectedSkill"
-                                :selected-identifiers="charBuild.getIdentifierNames(charBuild.targetFunction)"
-                                :char-build="charBuild"
-                                :attributes="attributes"
-                            />
-                        </div>
+                            :char-build="charBuild"
+                            :attributes="attributes"
+                            :source-names="sourceSideNames"
+                        />
 
                         <!-- 武器 -->
                         <WeaponTab
@@ -3537,8 +3453,9 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         />
 
                         <!-- 协战一：角色 / 武器 / 额外精通 -->
-                        <CharAssistPanel
+                        <CharPanel
                             v-if="leftTabKey === 'assist1:char'"
+                            data-char-tab-panel="assist-char"
                             side="assist1"
                             :loadout="assistFacades.assist1"
                             :char-skills="activeAssistSkills"
@@ -3568,8 +3485,9 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         />
 
                         <!-- 协战二：角色 / 武器 / 额外精通 -->
-                        <CharAssistPanel
+                        <CharPanel
                             v-if="leftTabKey === 'assist2:char'"
+                            data-char-tab-panel="assist-char"
                             side="assist2"
                             :loadout="assistFacades.assist2"
                             :char-skills="activeAssistSkills"

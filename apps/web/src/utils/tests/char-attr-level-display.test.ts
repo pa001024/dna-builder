@@ -36,13 +36,14 @@ describe("U99b 技能等级加成属性展示", () => {
         it(`${name}：三键走共享判定与格式化且先于百分比兜底，0 值走统一可见性过滤`, () => {
             const source = componentSource(path)
             expect(source, "缺少共享等级键判定").toContain("isSkillLevelAttrKey")
-            const branch = source.indexOf('<template v-else-if="isSkillLevelAttrKey(key)">{{ formatDynamicSource(key, val) }}</template>')
-            const percent = source.indexOf("+(val * 100).toFixed(2)")
+            // 行主数值格式化（formatRowValue）：等级分支必须先于百分比兜底
+            const branch = source.indexOf("if (isSkillLevelAttrKey(key)) return formatSkillLevelBonus(value)")
+            const percent = source.indexOf("+(value * 100).toFixed(2)")
             expect(branch, "缺少 +N 展示分支").toBeGreaterThan(-1)
             expect(branch, "等级分支必须先于百分比兜底").toBeLessThan(percent)
-            // 三键分支调用共享格式化（行为由上方用例覆盖），不是本地手写百分比 / Lv.
+            // 来源差值格式化（formatDynamicSource）同样走共享格式化，不是本地手写百分比 / Lv.
             expect(source).toContain("if (isSkillLevelAttrKey(key)) {\n        return formatSkillLevelBonus(value)")
-            expect(source).toContain("isAttrValueVisible(v)")
+            expect(source).toContain("isAttrValueVisible(value)")
         })
     }
 

@@ -202,7 +202,10 @@ describe("U100：装备槽位 @container 响应式与 MOD 字号对齐", () => {
         expect(slotTemplate).toContain("relative h-6 text-xs leading-8 text-base-content/80")
         expect(slotTemplate).toContain("absolute inset-0 flex items-center justify-between gap-1")
         expect(slotTemplate).toContain("flex min-w-0 items-center gap-x-1 truncate tabular-nums")
-        expect(slotTemplate).toContain("px-1 py-px text-xs leading-none text-warning/90")
+        // 「未拥有」徽标居中悬浮、悬停装备时淡出避免遮挡图标（有意偏离 ModItem 的角标对齐）
+        expect(slotTemplate).toContain("data-gear-not-owned")
+        expect(slotTemplate).toContain("group-hover/gear:opacity-0")
+        expect(slotTemplate).toContain("text-xs leading-none text-warning/90")
         expect(slotTemplate).toContain('class="size-8"')
         expect(slotTemplate).not.toContain("text-[9px]")
         expect(slotTemplate).not.toContain("text-[10px]")

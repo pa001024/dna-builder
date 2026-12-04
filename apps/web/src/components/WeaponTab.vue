@@ -1,438 +1,373 @@
 <script setup lang="ts">
 import { useTranslation } from "i18next-vue"
-import { computed } from "vue"
+import { computed, defineAsyncComponent, ref, watch } from "vue"
+import type { AttrRowModel } from "@/components/char-build/attr-row-types"
 import BuildAttrPanel from "@/components/char-build/BuildAttrPanel.vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import { useCharSettings } from "@/composables/useCharSettings"
-import { useExprDrag } from "@/composables/useExprDrag"
-import { CharAttr, CharBuild, LeveledWeapon } from "@/data"
-import { additionalDamageSourceKeys } from "@/data/leveled/additionalDamage"
-import { format100, format100r, formatWeaponProp } from "@/util"
-import { copyExprField } from "@/utils/expr-field-copy"
-import { collectWeaponAttrSources, type WeaponAttrSource } from "@/utils/weapon-attr-sources"
+import { useGameText } from "@/composables/useGameText"
+import { type CharAttr, type CharBuild, LeveledWeapon, type TranscendSideLoadout } from "@/data"
+import type { BuffSourceSideNames } from "@/utils/buff-source-badge"
+import { resolveSingleWeaponSelection } from "@/utils/transcend-build"
+import { buildWeaponAttrRowModels } from "@/utils/weapon-attr-rows"
 
-const { t } = useTranslation()
+/**
+ * 武器面板（主控近战 / 远程 / 同律 与 协战单槽共用）：
+ * - 主控（无 `loadout`）：读写 `useCharSettings` 存档，换装走宿主的共享武器选择弹窗；
+ * - 协战（传 `loadout`）：读写走 `update` patch（不碰老存档），自带武器选择弹窗与卸下按钮。
+ * 属性词条行统一交给 `buildWeaponAttrRowModels` 产出结构化模型、由 `AttrRows` 渲染；
+ * 技能页签（攻击类型）统一交给 `SkillChooser`。
+ */
 
 const props = defineProps<{
-    charBuild: CharBuild
+    charBuild?: CharBuild | null
     wkey: "melee" | "ranged" | "skill"
-    attributes: CharAttr
+    attributes?: CharAttr
+    /** 协战存档：传入即协战模式（读写走 update patch），不传为主控模式（读写 useCharSettings） */
+    loadout?: TranscendSideLoadout
+    /** 协战单槽：近战 / 远程二选一，槽位按已装备武器类型落位，切换时清空另一槽 */
+    single?: boolean
+    /** 和鸣增益（0-3）：协战面板显式传入；主控默认读存档 */
+    resonanceGain?: number
+    /** 各构筑位角色名：属性面板标注非本构筑位来源（仅协战用） */
+    sourceNames?: BuffSourceSideNames
 }>()
-
-const charIdRef = computed(() => props.charBuild?.char?.id || 0)
-const charSettings = useCharSettings(charIdRef)
-const { getAttrName, getAttrDesc } = useAttrI18n()
-const weaponAttrs = computed(() => props.charBuild.calculateWeaponAttributes(props.charBuild[`${props.wkey}Weapon`]).weapon!)
 
 const emit = defineEmits<{
-    openWeaponSelect: []
+    /** 主控换装：交给宿主共享武器选择弹窗 */
+    (event: "openWeaponSelect"): void
+    /** 协战写入：loadout 补丁 */
+    (event: "update", patch: Partial<TranscendSideLoadout>): void
 }>()
 
-/**
- * 获取武器页签在表达式中使用的中文命名空间。
- * @returns 近战、远程或同律命名空间
- */
-function getWeaponNamespace() {
-    return { melee: "近战", ranged: "远程", skill: "同律" }[props.wkey]
-}
+const { t } = useTranslation()
+const { gt } = useGameText()
+const { getAttrName, getAttrDesc } = useAttrI18n()
 
-/**
- * 武器属性行对应的表达式字段文本（如 近战::攻击!）。
- * @param key 武器属性键名
- * @returns 表达式字段文本
- */
-function weaponAttrExpression(key: string) {
-    return `${getWeaponNamespace()}::${key}!`
-}
+/** 协战模式：读写走 loadout patch；主控读写 useCharSettings（仅主控路径求值，避免读错协战存档） */
+const isAssist = computed(() => props.loadout !== undefined)
+const charIdRef = computed(() => (isAssist.value ? 0 : props.charBuild?.char?.id || 0))
+const mainSettings = useCharSettings(charIdRef)
 
-const { startExprDrag } = useExprDrag()
+/** 主控模式的存档读写适配：协战模式恒 null（模板 / 计算只读对应分支） */
+const mainStore = computed(() => (isAssist.value ? null : mainSettings.value))
 
-/**
- * 指针按下时抓起武器属性字段：鼠标可拖到表达式 / 自定义变量输入框放置，触控为「点击抓起 → 点击放置」。
- * @param key 武器属性键名
- * @param event 指针按下事件
- */
-function startWeaponAttrDrag(key: string, event: PointerEvent) {
-    startExprDrag({ expr: weaponAttrExpression(key), label: t(attrName(key)) }, event)
-}
+// 主控的精炼 / 等级写入键（协战走 patch；同律面板等级即角色等级、无精炼，不会取到这两键）
+const mainRefineKey = computed<"meleeWeaponRefine" | "rangedWeaponRefine">(() => (props.wkey === "ranged" ? "rangedWeaponRefine" : "meleeWeaponRefine"))
+const mainLevelKey = computed<"meleeWeaponLevel" | "rangedWeaponLevel">(() => (props.wkey === "ranged" ? "rangedWeaponLevel" : "meleeWeaponLevel"))
 
-/**
- * 双击武器属性行：把该属性的表达式字段复制到剪贴板。
- * @param key 武器属性键名
- */
-function handleWeaponAttrDblClick(key: string) {
-    void copyExprField(weaponAttrExpression(key))
-}
-
-const baseWeapon = computed(() => {
-    let wkey = props.wkey
-    if (props.wkey == "skill" && props.charBuild.skillWeapon!.inherit) {
-        wkey = props.charBuild.skillWeapon!.inherit
-    }
-    return props.charBuild[`${wkey}Weapon`]!
+/** 当前展示的槽位：协战单槽按已装备武器类型落位，其余由 wkey 决定 */
+const effectiveWkey = computed<"melee" | "ranged" | "skill">(() => {
+    if (!props.single || !props.loadout) return props.wkey
+    return props.loadout.rangedWeapon > 0 && props.loadout.meleeWeapon <= 0 ? "ranged" : "melee"
 })
 
-/**
- * 判断当前面板是否为 inherit 型同律武器的攻击词条。
- * @param key 属性键名
- * @returns 是否需要展示属性转换标记
- */
-function isInheritedAttackLabel(key: string) {
-    return key === "攻击" && props.wkey === "skill" && !!props.charBuild.skillWeapon?.inherit && props.charBuild.skillWeapon?.atk === "all"
-}
-
-/**
- * 获取武器攻击展示前缀。
- * @param key 属性键名
- * @returns 展示前缀 key
- */
-function getWeaponAttackLabelPrefix(key: string) {
-    if (key !== "攻击") return ""
-    if (isInheritedAttackLabel(key)) {
-        return `${props.charBuild.char.属性}属性`
+/** 面板武器实例：继承型同律按被继承武器结算（与 calculateWeaponAttributes 同口径） */
+const weapon = computed(() => {
+    if (!props.charBuild) return null
+    if (props.wkey === "skill") {
+        const skillWeapon = props.charBuild.skillWeapon
+        return skillWeapon?.inherit ? props.charBuild[`${skillWeapon.inherit}Weapon`] : skillWeapon
     }
-    return props.charBuild[`${props.wkey}Weapon`]!.伤害类型
-}
+    return props.charBuild[`${effectiveWkey.value}Weapon`] ?? null
+})
 
-/**
- * 获取 inherit 型同律攻击的来源说明。
- * @returns tooltip 文案
- */
-function getInheritedAttackTooltip() {
-    return baseWeapon.value.伤害类型
-}
+/** 槽位状态（id / 等级 / 精炼）：主控读存档，协战读 loadout */
+const slot = computed(() => {
+    if (props.loadout) {
+        const isMelee = effectiveWkey.value === "melee"
+        return {
+            id: isMelee ? props.loadout.meleeWeapon : props.loadout.rangedWeapon,
+            level: isMelee ? props.loadout.meleeWeaponLevel : props.loadout.rangedWeaponLevel,
+            refine: isMelee ? props.loadout.meleeWeaponRefine : props.loadout.rangedWeaponRefine,
+            levelKey: (isMelee ? "meleeWeaponLevel" : "rangedWeaponLevel") as "meleeWeaponLevel" | "rangedWeaponLevel",
+            refineKey: (isMelee ? "meleeWeaponRefine" : "rangedWeaponRefine") as "meleeWeaponRefine" | "rangedWeaponRefine",
+        }
+    }
+    return {
+        id: weapon.value?.id ?? 0,
+        level: props.wkey === "skill" ? (mainStore.value?.charLevel ?? 1) : (mainStore.value?.[mainLevelKey.value] ?? 1),
+        refine: props.wkey === "skill" ? 0 : (mainStore.value?.[mainRefineKey.value] ?? 0),
+        levelKey: null,
+        refineKey: null,
+    }
+})
 
-/**
- * 获取当前面板武器的精通倍率：同律武器 1.4，普通武器 1.2。
- * 与 CharBuild.calculateWeaponAttributes 保持一致，inherit 型同律武器按被继承武器面板结算。
- * @returns 精通倍率
- */
-function getWeaponMasteryRatio(): number {
-    return baseWeapon.value.类型.startsWith("同律") ? 1.4 : 1.2
-}
+/** 当前面板是否为 inherit 型同律武器的攻击面板（攻击行带元素前缀与转换说明） */
+const isInheritedAttack = computed(() => props.wkey === "skill" && !!props.charBuild?.skillWeapon?.inherit && props.charBuild.skillWeapon?.atk === "all")
 
-const model = defineModel<boolean>("modelShow")
+/** 熔炉武器不显示精炼选择 */
+const isForgeWeapon = computed(() => Boolean((weapon.value?._originalWeaponData as Record<string, unknown> | undefined)?.熔炉))
 
-function openWeaponSelect() {
-    emit("openWeaponSelect")
-    model.value = true
-}
+/** 头部问号提示的武器卡片数据源：同律武器类型与 WeaponTooltip 不兼容，仅普通武器展示 */
+const tooltipWeapon = computed(() => (weapon.value instanceof LeveledWeapon ? weapon.value : null))
 
-interface DynamicAttrSource {
-    sourceName: string
-    value: number
-}
+/** 结算武器实例：面板属性按槽位武器计算（同律继承的换算在 calculateWeaponAttributes 内部处理） */
+const panelWeapon = computed(() => {
+    if (!props.charBuild) return null
+    return props.wkey === "skill" ? props.charBuild.skillWeapon : (props.charBuild[`${effectiveWkey.value}Weapon`] ?? null)
+})
 
-/**
- * 将动态 BUFF 造成的基础属性差值转换为等效 MOD 加成。
- * @param key 武器属性键名
- * @param value 动态 BUFF 造成的面板差值
- * @returns 用于 tooltip 展示的等效 MOD 值
- */
-function getDynamicBuffDisplayValue(key: string, value: number) {
-    const baseAttributeMap = {
-        攻击: "基础攻击",
-        暴击: "基础暴击",
-        暴伤: "基础暴伤",
-        触发: "基础触发",
-        攻速: "射速",
-        装填: "基础装填",
-        弹匣: "基础弹匣",
-        弹药: "基础弹药",
-    } as const
-    const baseAttribute = baseAttributeMap[key as keyof typeof baseAttributeMap]
-    const baseValue = baseAttribute ? (baseWeapon.value as Record<string, unknown>)[baseAttribute] : undefined
+/** 武器面板属性（真实计算值） */
+const weaponAttrs = computed(() => (props.charBuild && panelWeapon.value && slot.value.id > 0 ? (props.charBuild.calculateWeaponAttributes(panelWeapon.value).weapon ?? null) : null))
 
-    return typeof baseValue === "number" && baseValue !== 0 ? value / baseValue : value
-}
+/** 当前武器槽的技能页签（攻击类型） */
+const weaponSkills = computed(() => {
+    if (!props.charBuild) return []
+    return effectiveWkey.value === "ranged" ? props.charBuild.rangedWeaponSkills : effectiveWkey.value === "melee" ? props.charBuild.meleeWeaponSkills : props.charBuild.skillWeaponSkills
+})
 
-/**
- * 获取当前武器面板参与结算的武器作用域前缀（近战 / 远程 / 同律近战 / 同律远程）。
- * inherit 型同律武器按被继承武器结算，与 CharBuild.calculateWeaponAttributes 的 weapon.类型 保持一致。
- * @returns 武器作用域前缀
- */
-function getWeaponScopePrefix() {
-    return baseWeapon.value.类型
-}
-
-/**
- * 记录动态BUFF（code 型）对武器属性的显示来源：移除该 BUFF 后重算，用差值作为贡献值。
- * 静态字段与 attr 型 BUFF 的字段由 collectWeaponAttrSources 统一汇总，这里不重复处理。
- */
-const dynamicWeaponAttrSourceMap = computed<Record<string, DynamicAttrSource[]>>(() => {
-    const sourceMap: Record<string, DynamicAttrSource[]> = {}
-    const epsilon = 1e-10
-
-    props.charBuild.dynamicBuffs.forEach(buff => {
-        const buildWithoutBuff = props.charBuild.clone()
-        buildWithoutBuff.dynamicBuffs = buildWithoutBuff.dynamicBuffs.filter(item => item.名称 !== buff.名称)
-        const weaponWithoutBuff = buildWithoutBuff[`${props.wkey}Weapon`]
-        const weaponAttrsWithoutBuff = weaponWithoutBuff ? buildWithoutBuff.calculateWeaponAttributes(weaponWithoutBuff).weapon : undefined
-        if (!weaponAttrsWithoutBuff) return
-
-        Object.entries(weaponAttrs.value).forEach(([attrKey, attrValue]) => {
-            const withoutValue = weaponAttrsWithoutBuff[attrKey as keyof typeof weaponAttrsWithoutBuff]
-            if (typeof attrValue !== "number" || typeof withoutValue !== "number") return
-
-            const delta = attrValue - withoutValue
-            if (Math.abs(delta) < epsilon) return
-
-            sourceMap[attrKey] ||= []
-            sourceMap[attrKey].push({
-                sourceName: buff.名称,
-                value: getDynamicBuffDisplayValue(attrKey, delta),
-            })
-        })
+/** 武器词条行：结构化模型，行渲染与 tooltip 由 AttrRows 承担 */
+const weaponAttrRows = computed<AttrRowModel[]>(() => {
+    if (!props.charBuild || !weapon.value || !weaponAttrs.value) return []
+    return buildWeaponAttrRowModels({
+        charBuild: props.charBuild,
+        baseWeapon: weapon.value,
+        weaponAttrs: weaponAttrs.value,
+        scope: weapon.value.类型,
+        wkey: props.wkey,
+        attackPrefix: isInheritedAttack.value ? `${props.charBuild.char.属性}属性` : (props.charBuild[`${props.wkey}Weapon`]?.伤害类型 ?? ""),
+        attackNote: isInheritedAttack.value ? t("char-build.weapon_attack_converted_from", { dmg: gt(weapon.value.伤害类型) }) : undefined,
+        isSkillWeaponPanel: props.wkey === "skill" && !props.charBuild.skillWeapon?.inherit,
+        gt,
+        t,
+        getAttrName,
+        getAttrDesc,
     })
-
-    return sourceMap
 })
+
+/** 当前已选中技能名：主控读存档，协战读 loadout */
+const selectedSkillName = computed(() => (props.loadout ? props.loadout.baseName : (mainStore.value?.baseName ?? "")))
+
+/** BuildAttrPanel 的回响增益：协战显式传入，主控读存档 */
+const effectiveResonanceGain = computed(() => props.resonanceGain ?? mainStore.value?.resonanceGain ?? 0)
+
+/** 头部名称：未装备（协战空槽）时显示槽位占位文案 */
+const weaponName = computed(() => {
+    if (weapon.value && slot.value.id > 0) return gt(weapon.value.名称)
+    const tab = effectiveWkey.value === "ranged" ? "远程" : "近战"
+    return `${gt(tab)} · ${t("char-build.weapon_slot_not_equipped")}`
+})
+
+// —— 换装 ——
+
+const WeaponListView = defineAsyncComponent(() => import("@/components/WeaponListView.vue"))
+const weaponPickerOpen = ref(false)
+const pendingMelee = ref(0)
+const pendingRanged = ref(0)
+/** 协战单槽：弹窗内最后一次改动的槽位（决定「应用」写入哪一个） */
+const lastChangedSlot = ref<"" | "melee" | "ranged">("")
+
+function openWeaponPicker(): void {
+    if (!props.loadout) {
+        emit("openWeaponSelect")
+        if (model.value !== undefined) model.value = true
+        return
+    }
+    pendingMelee.value = props.loadout.meleeWeapon
+    pendingRanged.value = props.loadout.rangedWeapon
+    lastChangedSlot.value = ""
+    weaponPickerOpen.value = true
+}
 
 /**
- * 武器属性行的静态加成来源（角色加成 / 武器词条 / 武器效果 / MOD / BUFF）。
- * 字段候选与作用域判定交给 collectWeaponAttrSources，覆盖「近战触发」这类带武器作用域前缀的来源，
- * 并包含同律武器从下位作用域降级来的来源。
+ * 协战武器弹窗回传：只记录本次草稿，点击「应用」时才写回设置。
+ * @param melee 近战武器 id
+ * @param ranged 远程武器 id
  */
-const weaponAttrSourceMap = computed<Record<string, WeaponAttrSource[]>>(() => {
-    const sourceMap: Record<string, WeaponAttrSource[]> = {}
-    const scope = getWeaponScopePrefix()
-    // 继承型同律武器的面板就是普通面板（读取 普通近战/远程 专属字段）；仅非继承的同律面板排除
-    const isSkillWeaponPanel = props.wkey === "skill" && !props.charBuild.skillWeapon?.inherit
-    // 先读面板值：attr 型 BUFF 的字段在 calculateWeaponAttributes 内刷新，保证汇总的是最新字段
-    const keys = Object.keys(weaponAttrs.value)
-
-    for (const key of keys) {
-        sourceMap[key] = collectWeaponAttrSources(props.charBuild, scope, key, { isSkillWeaponPanel })
+function onWeaponChange(melee: number, ranged: number): void {
+    if (props.single) {
+        if (melee !== pendingMelee.value) lastChangedSlot.value = "melee"
+        else if (ranged !== pendingRanged.value) lastChangedSlot.value = "ranged"
     }
+    pendingMelee.value = melee
+    pendingRanged.value = ranged
+}
 
-    return sourceMap
-})
+/** 应用协战武器选择并关闭弹窗 */
+function applyWeaponSelection(): void {
+    if (props.single) {
+        emit("update", resolveSingleWeaponSelection(lastChangedSlot.value, pendingMelee.value, pendingRanged.value))
+    } else {
+        emit("update", { meleeWeapon: pendingMelee.value, rangedWeapon: pendingRanged.value })
+    }
+    weaponPickerOpen.value = false
+}
 
-const modAttributeBonusSources = computed(() =>
-    props.charBuild.getTotalBonus(`${props.charBuild.char.属性}MOD属性`) > 0 ? props.charBuild.getElmSeriesCharMods() : []
+/** 卸下当前槽位武器（仅协战展示该按钮） */
+function unequipWeapon(): void {
+    if (props.single) {
+        emit("update", { meleeWeapon: 0, rangedWeapon: 0 })
+        return
+    }
+    emit("update", effectiveWkey.value === "melee" ? { meleeWeapon: 0 } : { rangedWeapon: 0 })
+}
+
+// —— 等级滑条：协战单槽先草稿后提交（避免按帧重建协战构筑），主控即时写存档 ——
+
+/** 协战等级草稿：拖动只更新草稿与显示，松手（change）才写回 */
+const levelDraft = ref<number | null>(null)
+watch(
+    () => [slot.value.id, slot.value.level],
+    () => {
+        levelDraft.value = null
+    }
 )
 
 /**
- * 狮鹫百首契约者MOD属性加权的来源词条合计：与 calculateWeaponAttributes 的折叠口径一致，
- * 词条键展开由数据层 `additionalDamageSourceKeys` 统一口径（含 `自属性追伤` 别名折叠逆映射）。
- * @param key 面板属性键名
- * @returns 加权前的来源词条合计
+ * 武器等级滑条输入：协战模式只记草稿，主控即时写回存档。
+ * @param value 滑条原始值
  */
-/** 各面板属性键的 MOD属性加权来源词条合计：按面板键一次性预计算，避免模板每行重复求值 */
-const weightedModAttrValues = computed<Record<string, number>>(() => {
-    const values: Record<string, number> = {}
-    for (const key of Object.keys(weaponAttrs.value)) {
-        values[key] = additionalDamageSourceKeys(key, props.charBuild.char.属性).reduce(
-            (sum, attrKey) => sum + props.charBuild.getModsBonus(modAttributeBonusSources.value, attrKey),
-            0
-        )
+function onLevelInput(value: string): void {
+    const level = Math.max(1, Math.min(80, Math.round(Number(value) || 1)))
+    if (props.loadout) {
+        levelDraft.value = level
+        return
     }
-    return values
-})
+    if (!mainStore.value) return
+    if (props.wkey === "skill") mainStore.value.charLevel = level
+    else mainStore.value[mainLevelKey.value] = level
+}
 
-function weightedModAttrValue(key: string): number {
-    return weightedModAttrValues.value[key] ?? 0
+/** 滑条松手：把协战草稿提交为一次设置写入 */
+function commitLevel(): void {
+    if (!props.loadout || levelDraft.value === null || !slot.value.levelKey) return
+    emit("update", { [slot.value.levelKey]: levelDraft.value } as Partial<TranscendSideLoadout>)
+    levelDraft.value = null
 }
 
 /**
- * 武器属性行的展示名：攻击行带武器伤害类型（或同律继承的角色元素）前缀，其余属性原样。
- * 该名字既是翻译键（上游成品译名，如「Pyro ATK」「Slash ATK」），也是上游属性说明的查找键。
- * @param key 武器属性键名
- * @returns 属性的 zh-CN 展示名
+ * 精炼写回：主控写存档，协战走 patch。
+ * @param refine 精炼等级
  */
-function attrName(key: string): string {
-    return getAttrName(key, getWeaponAttackLabelPrefix(key))
+function updateRefine(refine: number): void {
+    if (props.loadout && slot.value.refineKey) {
+        emit("update", { [slot.value.refineKey]: refine } as Partial<TranscendSideLoadout>)
+        return
+    }
+    if (mainStore.value && props.wkey !== "skill") mainStore.value[mainRefineKey.value] = refine
 }
 
 /**
- * 各武器属性行的上游属性说明（AttrConfig.AttrDesc 导入的文案），仅保留确实配置了说明的属性。
+ * 点击页签提交选中：主控写存档，协战走 patch（hover 预览由 SkillChooser 内部处理）。
+ * @param skillName 技能名
  */
-const weaponAttrDescMap = computed<Record<string, string>>(() => {
-    const map: Record<string, string> = {}
-    for (const key of Object.keys(weaponAttrs.value)) {
-        const desc = getAttrDesc(attrName(key))
-        if (desc) {
-            map[key] = desc
-        }
+function selectSkill(skillName: string): void {
+    if (props.loadout) {
+        emit("update", { baseName: skillName })
+        return
     }
-    return map
-})
+    if (mainStore.value) mainStore.value.baseName = skillName
+}
+
+const model = defineModel<boolean>("modelShow")
 </script>
 <template>
-    <!-- 武器 -->
+    <!-- 武器（主控空槽由宿主渲染占位卡，协战面板保持挂载走空槽头部） -->
     <div
-        v-if="charBuild[`${wkey}Weapon`] && weaponAttrs"
+        v-if="isAssist || (charBuild && weapon && weaponAttrs)"
         class="rounded-xs border border-base-content/10 bg-base-100/70 backdrop-blur-sm shadow-sm p-3 space-y-3"
+        data-transcend-panel="weapon"
+        :data-weapon-key="effectiveWkey"
     >
         <SectionHeader no-animate compact>
             <template #title>
                 <div class="flex min-w-0 flex-col gap-1" data-tour="weapon-select">
                     <div
                         class="flex cursor-pointer items-center gap-1.5 text-lg font-semibold text-base-content"
-                        @click="wkey !== 'skill' && openWeaponSelect()"
+                        :title="isAssist ? t('char-build.equip_weapon', { slot: t(effectiveWkey === 'ranged' ? '远程' : '近战') }) : undefined"
+                        @click="openWeaponPicker"
                     >
-                        <span class="truncate">{{ t(charBuild[`${wkey}Weapon`]!.名称 || "") }}</span>
-                        <Icon v-if="wkey !== 'skill'" icon="ri:exchange-line" class="h-4 w-4 shrink-0 text-primary" />
+                        <span class="truncate">{{ weaponName }}</span>
+                        <FullTooltip v-if="tooltipWeapon" side="bottom">
+                            <template #tooltip>
+                                <div class="-mx-3.75 -my-2.5">
+                                    <WeaponTooltip :weapon="tooltipWeapon" bare />
+                                </div>
+                            </template>
+                            <button type="button" class="inline-flex shrink-0 text-base-content/50 hover:text-primary" @click.stop>
+                                <Icon icon="ri:question-line" class="h-4 w-4" />
+                            </button>
+                        </FullTooltip>
+                        <Icon icon="ri:exchange-line" class="h-4 w-4 shrink-0 text-primary" />
                     </div>
                     <Select
-                        v-if="wkey !== 'skill' && !charBuild[`${wkey}Weapon`]._originalWeaponData.熔炉"
-                        v-model="charSettings[`${wkey}WeaponRefine`]"
+                        v-if="slot.id > 0 && wkey !== 'skill' && !isForgeWeapon"
+                        :model-value="slot.refine"
                         hidebtn
                         class="text-sm text-primary"
+                        @update:model-value="updateRefine"
                     >
-                        <SelectItem v-for="i in [0, 1, 2, 3, 4, 5]" :key="i" :value="i">{{ t("精炼") + i }}</SelectItem>
+                        <SelectItem v-for="i in [0, 1, 2, 3, 4, 5]" :key="i" :value="i">{{ t(isAssist ? "char-build.refine" : "精炼") + i }}</SelectItem>
                     </Select>
                 </div>
             </template>
             <template #trailing>
-                <span class="shrink-0 font-orbitron text-sm font-semibold text-primary tabular-nums">
-                    Lv. {{ wkey === "skill" ? charSettings.charLevel : charSettings[`${wkey}WeaponLevel`] }}
-                </span>
+                <div v-if="slot.id > 0" class="flex items-center gap-2">
+                    <span class="shrink-0 font-orbitron text-sm font-semibold text-primary tabular-nums">Lv. {{ levelDraft ?? slot.level }}</span>
+                    <button v-if="isAssist" type="button" class="btn btn-ghost btn-xs btn-square" :title="t('transcend-build.unequip')" @click="unequipWeapon">
+                        <Icon icon="ri:delete-bin-line" class="size-4" />
+                    </button>
+                </div>
             </template>
         </SectionHeader>
-        <div class="flex items-center gap-2 text-sm p-1">
+        <div v-if="slot.id > 0" class="flex items-center gap-2 p-1 text-sm">
             <div class="flex-1">
                 <input
-                    v-if="wkey !== 'skill'"
-                    v-model.number="charSettings[`${wkey}WeaponLevel`]"
+                    :value="levelDraft ?? slot.level"
                     type="range"
                     class="range range-primary range-xs w-full"
                     min="1"
                     max="80"
                     step="1"
-                />
-                <input
-                    v-else
-                    v-model.number="charSettings.charLevel"
-                    type="range"
-                    class="range range-primary range-xs w-full"
-                    min="1"
-                    max="80"
-                    step="1"
+                    @input="onLevelInput(($event.target as HTMLInputElement).value)"
+                    @change="commitLevel"
                 />
             </div>
         </div>
-        <!-- 词条 -->
-        <div class="space-y-1">
+        <!-- 词条（BuildAttrPanel 攻击行 + 武器词条行，行间距由 AttrRows 内部统一） -->
+        <div v-if="slot.id > 0 && weaponAttrs && charBuild" class="space-y-px">
             <BuildAttrPanel
-                :attributes="attributes"
+                :attributes="attributes!"
                 :char-build="charBuild"
-                :resonance-gain="charSettings.resonanceGain"
+                :resonance-gain="effectiveResonanceGain"
+                :source-names="sourceNames"
                 :include-keys="wkey === 'skill' ? ['攻击', '技能威力'] : ['攻击']"
             />
-            <FullTooltip
-                v-for="[key, val] in Object.entries(weaponAttrs).filter(
-                    ([k, v]) => v && (!charBuild[`${wkey}Weapon`]?.类型.includes('近战') || k !== '多重')
-                )"
-                :key="key"
-                side="bottom"
-            >
-                <template #tooltip>
-                    <div class="flex flex-col gap-2">
-                        <div class="text-base-content/50 text-xs">{{ t(attrName(key)) }}</div>
-                        <div v-if="weaponAttrDescMap[key]" class="max-w-75 text-xs text-base-content/60 whitespace-pre-line">
-                            {{ weaponAttrDescMap[key] }}
-                        </div>
-                        <ul class="space-y-1">
-                            <li v-if="'基础' + key in baseWeapon" class="flex justify-between gap-8 text-sm text-primary">
-                                <div class="text-base-content/80">
-                                    {{
-                                        key === "攻击"
-                                            ? t("char-build.base_weapon_attack_label", { dmg: t(getWeaponAttackLabelPrefix(key)) })
-                                            : t("char-build.base_attr_label", { attr: t(key) })
-                                    }}
-                                </div>
-                                {{
-                                    formatWeaponProp(
-                                        key === "攻击" ? "基础攻击" : key,
-                                        (baseWeapon as LeveledWeapon)[("基础" + key) as keyof LeveledWeapon]!
-                                    )
-                                }}
-                            </li>
-                            <li v-if="key === '攻速'" class="flex justify-between gap-8 text-sm text-primary">
-                                <div class="text-base-content/80">{{ t("char-build.base_attr_label", { attr: t(key) }) }}</div>
-                                {{ formatWeaponProp("基础攻击", (baseWeapon as LeveledWeapon)["射速"] ?? 1) }}
-                            </li>
-                            <!-- 加成来源：角色加成 / 武器词条 / 武器效果 / MOD / BUFF（含「近战触发」这类带作用域前缀的来源） -->
-                            <li
-                                v-for="(source, index) in weaponAttrSourceMap[key] || []"
-                                :key="`${source.name}-${key}-${index}`"
-                                class="flex justify-between gap-8 text-sm text-primary"
-                            >
-                                <div class="text-base-content/80">{{ t(source.name) }}</div>
-                                {{ source.mul ? "(*)" : "" }}{{ format100r(source.value) }}
-                            </li>
-                            <li
-                                v-for="(dynamicSource, index) in dynamicWeaponAttrSourceMap[key] || []"
-                                :key="`${dynamicSource.sourceName}-${index}`"
-                                class="flex justify-between gap-8 text-sm text-primary"
-                            >
-                                <div class="text-base-content/80">{{ dynamicSource.sourceName }}</div>
-                                {{ format100r(dynamicSource.value) }}
-                            </li>
-                            <li
-                                v-if="
-                                    key === '攻击' &&
-                                    (charBuild.char.精通.includes(baseWeapon.类别) || charBuild.char.精通.includes('全部类型'))
-                                "
-                                class="flex justify-between gap-8 text-sm text-primary"
-                            >
-                                <div class="text-base-content/80">武器精通</div>
-                                *{{ format100(getWeaponMasteryRatio()) }}
-                            </li>
-                            <li
-                                v-if="
-                                    charBuild.getTotalBonus(`${charBuild.char.属性}MOD属性`) > 0 &&
-                                    weightedModAttrValue(key) !== 0
-                                "
-                                v-for="(buff, index) in charBuild.buffs.filter(b => b.getAttrValue(`${charBuild.char.属性}MOD属性`))"
-                                :key="index"
-                                class="flex justify-between gap-8 text-sm text-primary"
-                            >
-                                <div class="text-base-content/80">{{ buff.名称 }}</div>
-                                {{ format100r(weightedModAttrValue(key) * buff.getAttrValue(`${charBuild.char.属性}MOD属性`)!) }}
-                            </li>
-                        </ul>
-                        <div class="text-xs text-base-content/50">{{ t("char-build.drag_field_hint") }}</div>
-                    </div>
-                </template>
-                <div
-                    class="flex cursor-grab items-center justify-between gap-3 rounded-xs px-2 py-1.5 transition-colors duration-150 select-none hover:bg-base-content/5 active:cursor-grabbing"
-                    @pointerdown="startWeaponAttrDrag(key, $event)"
-                    @dblclick="handleWeaponAttrDblClick(key)"
-                >
-                    <div class="flex min-w-0 items-center gap-1 truncate text-sm text-base-content/70">
-                        <span>{{ t(attrName(key)) }}</span>
-                        <FullTooltip v-if="isInheritedAttackLabel(key)" side="top">
-                            <template #tooltip>
-                                <div class="text-sm text-base-content">
-                                    {{ t("char-build.weapon_attack_converted_from", { dmg: t(getInheritedAttackTooltip()) }) }}
-                                </div>
-                            </template>
-                            <button class="inline-flex text-base-content/60 hover:text-primary" @click.stop>
-                                <Icon icon="ri:question-line" class="h-3.5 w-3.5" />
-                            </button>
-                        </FullTooltip>
-                    </div>
-                    <div class="shrink-0 font-orbitron text-sm font-semibold whitespace-nowrap text-primary">
-                        {{ formatWeaponProp(["攻速", "多重", "弹匣", "装填", "弹药"].includes(key) ? "基础攻击" : key, val) }}
-                    </div>
-                </div>
-            </FullTooltip>
+            <AttrRows :rows="weaponAttrRows" />
         </div>
         <!-- 技能选择 -->
-        <SkillTabs
-            :skills="charBuild[`${wkey}WeaponSkills`]"
-            :selected-skill-name="charSettings.baseName"
-            @select="charSettings.baseName = $event"
-        />
-        <SkillFields
-            v-if="charBuild[`is_${wkey}`] && charBuild.selectedSkill"
-            :skill="charBuild.selectedSkill"
-            :selected-identifiers="charBuild.getIdentifierNames(charBuild.targetFunction)"
-            :char-build="charBuild"
-            :attributes="attributes"
-        />
-        <div v-else class="flex justify-center items-center text-sm opacity-60">{{ t("char-build.select_skill_weapon") }}</div>
+        <template v-if="slot.id > 0">
+            <SkillChooser
+                :skills="weaponSkills"
+                :selected-skill-name="selectedSkillName"
+                :char-build="charBuild"
+                :attributes="attributes"
+                @select="selectSkill"
+            />
+        </template>
+
+        <!-- 协战武器选择弹窗（主控走宿主共享弹窗） -->
+        <Teleport v-if="isAssist" to="body">
+            <dialog class="modal" :class="{ 'modal-open': weaponPickerOpen }" data-transcend-weapon-picker>
+                <div class="modal-box flex h-11/12 w-11/12 max-w-6xl flex-col bg-base-300 p-0">
+                    <div class="min-w-0 flex-1">
+                        <WeaponListView
+                            v-if="weaponPickerOpen"
+                            :char-build="charBuild ?? undefined"
+                            :default-tab="effectiveWkey === 'ranged' ? '远程' : '近战'"
+                            :melee="loadout?.meleeWeapon ?? 0"
+                            :ranged="loadout?.rangedWeapon ?? 0"
+                            @change="onWeaponChange"
+                        />
+                    </div>
+                    <div class="modal-action shrink-0 px-4 pb-3">
+                        <button type="button" class="btn btn-primary" @click="applyWeaponSelection">{{ t("transcend-build.craft_apply") }}</button>
+                        <button type="button" class="btn" @click="weaponPickerOpen = false">{{ t("transcend-build.craft_cancel") }}</button>
+                    </div>
+                </div>
+                <div class="modal-backdrop" @click="weaponPickerOpen = false" />
+            </dialog>
+        </Teleport>
     </div>
 </template>

@@ -146,12 +146,15 @@ describe("U132 角色详情技能等级滑杆（数据预览 1–30 / 构筑基�
         const tag = charSkillShowTag(build)
         expect(tag, "未找到 CharSkillShow 宿主标签").not.toBe("")
         expect(tag).not.toContain("SKILL_LEVEL_UI_MAX")
-        expect(build).toContain(':max="SKILL_LEVEL_UI_MAX"')
-        expect(build).toContain("Math.min(SKILL_LEVEL_UI_MAX, Math.round(value))")
 
-        const transcend = componentSource("../../components/char-build/BuildSkillPanel.vue")
-        expect(transcend).toContain(':max="SKILL_LEVEL_UI_MAX"')
-        expect(transcend).toContain("Math.min(SKILL_LEVEL_UI_MAX, Math.round(value))")
+        // 编辑器滑杆统一收敛到 SkillChooser（构筑页主控 / 协战角色卡经 CharPanel 共用）：
+        // 上限 SKILL_LEVEL_UI_MAX=10，写入钳制同口径
+        expect(build, "构筑页角色卡应收敛到 CharPanel").toContain("<CharPanel")
+        const charPanel = componentSource("../../components/char-build/CharPanel.vue")
+        expect(charPanel, "CharPanel 技能区应收敛到 SkillChooser").toContain("<SkillChooser")
+        const chooser = componentSource("../../components/char-build/SkillChooser.vue")
+        expect(chooser).toContain(':max="SKILL_LEVEL_UI_MAX"')
+        expect(chooser).toContain("Math.min(SKILL_LEVEL_UI_MAX, Math.round(value))")
 
         const node = componentSource("../../components/nodeEditor/nodes/CharInputNode.vue")
         expect(node.match(/:max="SKILL_LEVEL_UI_MAX"/g)).toHaveLength(3)

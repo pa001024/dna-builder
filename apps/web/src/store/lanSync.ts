@@ -19,6 +19,7 @@ import {
     onLanSyncPaired,
     onLanSyncPairRequest,
 } from "@/api/lanSync"
+import { env } from "@/env"
 import { parseDnaUserImportJson } from "@/utils/dna-user-import"
 import { db, type UDNAUser } from "./db"
 import { useSettingStore } from "./setting"
@@ -58,8 +59,10 @@ export const useLanSyncStore = defineStore("lanSync", {
     actions: {
         /**
          * 应用启动时初始化：注册事件监听，并按持久化开关恢复服务（不阻塞启动）。
+         * 仅桌面端（Tauri）：浏览器下 `listen` 访问不到 `__TAURI_INTERNALS__` 会产生未处理拒绝
          */
         async init() {
+            if (!env.isApp) return
             if (unlistenIncoming || unlistenPaired || unlistenPairRequest) return
             unlistenIncoming = await onLanSyncIncoming(payload => {
                 void this.handleIncoming(payload)

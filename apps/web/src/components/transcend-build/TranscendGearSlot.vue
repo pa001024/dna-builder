@@ -210,13 +210,11 @@ const wedgeClass = computed(() => {
                     class="pointer-events-none absolute top-0.5 left-0.5 z-10"
                 />
 
-                <span
-                    v-if="item && owned === false"
-                    class="pointer-events-none absolute top-1 z-10 border border-warning/50 bg-base-100/80 px-1 py-px text-xs leading-none text-warning/90"
-                    :class="ancientIcon ? 'left-6' : 'left-1'"
-                >
-                    {{ t("transcend-build.gear_not_owned") }}
-                </span>
+                <div v-if="item && owned === false" class="pointer-events-none absolute inset-x-0 top-1 z-10 flex justify-center transition-opacity duration-150 group-hover/gear:opacity-0" data-gear-not-owned>
+                    <span class="border border-warning/50 bg-base-100/80 px-1.5 py-0.5 text-xs leading-none text-warning/90 backdrop-blur-sm">
+                        {{ t("transcend-build.gear_not_owned") }}
+                    </span>
+                </div>
                 <span
                     v-else-if="item && ownedCount && ownedCount > 1"
                     class="pointer-events-none absolute top-1 z-10 bg-base-100/70 px-1 py-px font-mono text-xs leading-none text-base-content/60"

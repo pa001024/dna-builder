@@ -1,16 +1,17 @@
 ﻿<script setup lang="ts">
 // 构筑属性面板（主控 / 协战共用）：回响获取由页面显式传入，不读写构筑存档。
+// 角色属性的来源收集是本组件特有口径（有效生命 / 动态 BUFF 差值 / 特效 code / 附加来源键），
+// 行渲染统一交给 `AttrRows`：本文件只做「属性 → AttrRowModel[]」的适配。
 import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
+import type { AttrRowModel, AttrRowSource } from "@/components/char-build/attr-row-types"
 import { useAttrI18n } from "@/composables/useAttrI18n"
-import { useExprDrag } from "@/composables/useExprDrag"
 import { useGameText } from "@/composables/useGameText"
-import { type BuffSource, CharAttr, CharBuild, CommonAttr, LeveledBuff, LeveledChar, LeveledMod } from "@/data"
+import { type BuffSource, CharAttr, CharBuild, type CommonAttr, type LeveledBuff, type LeveledChar, LeveledMod } from "@/data"
 import { formatSkillLevelBonus, isAttrValueVisible, isSkillLevelAttrKey } from "@/data/skillLevels"
 import { format100r } from "@/util"
 import { type BuffSourceSideNames, resolveBuffSourceBadge } from "@/utils/buff-source-badge"
 import { resolveCharFieldExpression } from "@/utils/expr-field"
-import { copyExprField } from "@/utils/expr-field-copy"
 import { getBuffDisplayName } from "@/utils/transcendence-display"
 
 const { t } = useTranslation()
@@ -63,22 +64,6 @@ function attrName(key: string): string {
 }
 
 /**
- * 各属性行的上游属性说明（AttrConfig.AttrDesc 导入的文案），仅保留确实配置了说明的属性。
- */
-const attrDescMap = computed<Record<string, string>>(() => {
-    const map: Record<string, string> = {}
-    for (const key of Object.keys(props.attributes)) {
-        const desc = getAttrDesc(attrName(key))
-        if (desc) {
-            map[key] = desc
-        }
-    }
-    return map
-})
-
-const { startExprDrag } = useExprDrag()
-
-/**
  * 角色属性行对应的表达式字段文本。
  * 主控面板用 角色:: 别名；协战面板用自身角色名（如 菲娜::攻击!），
  * 这样拖到其他构筑位的目标函数 / 变量里也能按 teamResolver 解析到本协战面板。
@@ -88,23 +73,6 @@ const { startExprDrag } = useExprDrag()
 function attrExpression(key: string): string {
     const namespace = props.charBuild.teamRole === "main" ? undefined : props.charBuild.char.名称
     return resolveCharFieldExpression(props.charBuild, key, namespace)
-}
-
-/**
- * 指针按下时抓起属性字段：鼠标可拖到表达式 / 自定义变量输入框放置，触控为「点击抓起 → 点击放置」。
- * @param key 属性键名
- * @param event 指针按下事件
- */
-function startFieldDrag(key: string, event: PointerEvent) {
-    startExprDrag({ expr: attrExpression(key), label: t(attrName(key)) }, event)
-}
-
-/**
- * 双击属性行：把该属性的表达式字段复制到剪贴板。
- * @param key 属性键名
- */
-function handleFieldDblClick(key: string) {
-    void copyExprField(attrExpression(key))
 }
 
 interface DynamicAttrSource {
@@ -399,7 +367,7 @@ function attrSourceFields(key: string): string[] {
 }
 
 /**
- * 各精确键的合计：`lookup` 返回字段读取值（角色加成 / 武器 / MOD / MOD 效果层 / BUFF 共用）。
+ * 各精确键的合计：`lookup` 返回字段读取值（角色加成 / 武器面板 / MOD / MOD 效果层 / BUFF 共用）。
  * @param key 展示的属性键名
  * @param lookup 字段读取函数
  * @returns 各精确键的合计；所有字段都缺失时返回 undefined（区别于数值 0 的在档来源）
@@ -511,205 +479,134 @@ function formatExtraSource(sourceField: string, value: number): string {
     if (isElementAttackSource(sourceField)) return format100r(value)
     return `${value >= 0 ? "+" : ""}${+value.toFixed(2)}`
 }
+
+/**
+ * 属性行主数值的展示格式：技能等级按带符号整数（`+N`），数值型属性按平值，其余按百分比。
+ * @param key 属性键名
+ * @param value 属性值
+ * @returns 展示字符串
+ */
+function formatRowValue(key: string, value: number): string {
+    if (key === "魔灵CD") return `${+value.toFixed(1)}s`
+    if (isSkillLevelAttrKey(key)) return formatSkillLevelBonus(value)
+    if (["攻击", "生命", "护盾", "防御", "神智", "有效生命", "神智回复"].includes(key)) return `${+value.toFixed(key === "攻击" ? 2 : 0)}`
+    return `${+(value * 100).toFixed(2)}%`
+}
+
+/**
+ * 单个属性行的来源列表：有效生命 / 基础值 / 自然回复 / 角色加成 / 共鸣 / 武器 / MOD / 效果层 /
+ * 附加来源键 / BUFF / 动态差值 / 特效 code / 充盈威力武器转化 / MOD属性加权，顺序与原模板一致。
+ * @param key 属性键名
+ * @returns 来源行模型
+ */
+function buildRowSources(key: string): AttrRowSource[] {
+    const build = props.charBuild
+    const sources: AttrRowSource[] = []
+    const push = (label: string, value: string, badge?: string) => sources.push({ label, value, badge })
+
+    if (key === "有效生命") {
+        for (const source of effectiveHpSources.value) {
+            const label =
+                source.type === "resonance" ? t("char-build.resonance_gain") : source.type === "char" ? gt(build.char.名称) : source.type === "buff" ? buffNameText(source.name) : gt(source.name)
+            push(label, format100r(source.value))
+        }
+    }
+    const baseKey = `基础${key}` as keyof LeveledChar
+    if (baseKey in build.char) {
+        push(t("char-build.base_attr_label", { attr: gt(key) }), `${build.char[baseKey]}`)
+    }
+    if (key === "神智回复") {
+        push(t("char-build.natural_regen"), formatDynamicSource("神智回复", 2 + Math.floor(Math.round(props.attributes.神智) / 200)))
+    }
+    if (recordSourceValue(build.char.加成, key) !== undefined) {
+        push(gt(build.char.名称), formatDynamicSource(key, recordSourceValue(build.char.加成, key)!))
+    }
+    if (["生命", "护盾", "防御", "攻击"].includes(key)) {
+        push(t("char-build.resonance_gain"), format100r(props.resonanceGain))
+    }
+    if (recordSourceValue(build.meleeWeapon.addAttr, key) !== undefined) {
+        push(gt(build.meleeWeapon.名称), formatDynamicSource(key, recordSourceValue(build.meleeWeapon.addAttr, key)!))
+    }
+    if (recordSourceValue(build.rangedWeapon.addAttr, key) !== undefined) {
+        push(gt(build.rangedWeapon.名称), formatDynamicSource(key, recordSourceValue(build.rangedWeapon.addAttr, key)!))
+    }
+    for (const mod of [build.auraMod].filter((m): m is LeveledMod => m != null && !!recordSourceValue(m, key))) {
+        push(gt(mod.名称), formatDynamicSource(key, recordSourceValue(mod, key)!))
+    }
+    for (const mod of build.charMods.filter((m): m is LeveledMod => m != null && !!recordSourceValue(m, key))) {
+        push(gt(mod.名称), formatDynamicSource(key, recordSourceValue(mod, key)!))
+    }
+    // MOD 效果层属性（特效中以 @ 前缀声明）：与 BUFF 同理仅按属性自身作用域生效，不受 MOD 槽位限制
+    for (const mod of build.mods.filter(m => !!recordSourceValue(m.buffProps, key))) {
+        push(gt(mod.名称), formatDynamicSource(key, recordSourceValue(mod.buffProps, key)!))
+    }
+    // 附加来源字段（攻击行：属性攻击乘区 + 固定攻击；生命行：固定生命）
+    for (const sourceField of extraAttrSourceKeys(key)) {
+        for (const mod of [
+            ...[build.auraMod].filter((m): m is LeveledMod => m != null && typeof m[sourceField] === "number"),
+            ...build.charMods.filter((m): m is LeveledMod => m != null && typeof m[sourceField] === "number"),
+        ]) {
+            push(gt(mod.名称), `${isElementAttackSource(sourceField) ? "(*)" : ""}${formatExtraSource(sourceField, mod[sourceField]!)}`)
+        }
+        for (const buff of build.buffs.filter(b => typeof b.getAttrValue(sourceField) === "number")) {
+            push(
+                buffNameText(buff.名称),
+                `${isElementAttackSource(sourceField) ? "(*)" : ""}${formatExtraSource(sourceField, buff.getAttrValue(sourceField)!)}`,
+                buffSourceBadge(buff)
+            )
+        }
+    }
+    for (const buff of build.buffs.filter(b => buffSourceValue(b, key))) {
+        push(buffNameText(buff.名称), formatDynamicSource(key, buffSourceValue(buff, key)!), buffSourceBadge(buff))
+    }
+    for (const dynamicSource of dynamicAttrSourceMap.value[key] || []) {
+        push(gt(dynamicSource.sourceName), formatDynamicSource(key, dynamicSource.value), buffSourceBadge(dynamicSource))
+    }
+    for (const effectSource of effectCodeSourceMap.value[key] || []) {
+        push(gt(effectSource.sourceName), formatDynamicSource(key, effectSource.value))
+    }
+    if (key === "充盈威力") {
+        for (const source of fullnessWeaponSources.value) {
+            push(gt(source.weapon.名称), format100r(source.value))
+        }
+    }
+    if (build.getTotalBonus(`${build.char.属性}MOD属性`) > 0 && hasModAttrWeightedBase(key)) {
+        for (const buff of build.buffs.filter(b => b.getAttrValue(`${build.char.属性}MOD属性`))) {
+            push(
+                buffNameText(buff.名称),
+                (key === "攻击" ? gt(`${build.char.属性}属性`) : "") + formatDynamicSource(key, modAttrWeightedBase(key) * buff.getAttrValue(`${build.char.属性}MOD属性`)!),
+                buffSourceBadge(buff)
+            )
+        }
+    }
+    return sources
+}
+
+/** 目标函数引用高亮的标识符集合 */
+const usedIdentifiers = computed(() => props.charBuild.getIdentifierNames(props.charBuild.targetFunction))
+
+/** 属性行结构化模型：行渲染与 tooltip 由 AttrRows 承担 */
+const rows = computed<AttrRowModel[]>(() => {
+    const result: AttrRowModel[] = []
+    for (const [key, value] of Object.entries(props.attributes)) {
+        if (props.includeKeys ? !props.includeKeys.includes(key) : props.excludeKeys.includes(key)) continue
+        if (!isAttrValueVisible(value)) continue
+        if (typeof value !== "number") continue
+        const labelKey = attrName(key)
+        result.push({
+            key,
+            label: gt(labelKey),
+            value: formatRowValue(key, value),
+            expr: attrExpression(key),
+            desc: getAttrDesc(labelKey) || undefined,
+            sources: buildRowSources(key),
+            used: usedIdentifiers.value.includes(key),
+        })
+    }
+    return result
+})
 </script>
+
 <template>
-    <FullTooltip
-        v-for="[key, val] in Object.entries(attributes).filter(([k, v]) =>
-            includeKeys ? includeKeys.includes(k) : !excludeKeys.includes(k) && isAttrValueVisible(v)
-        )"
-        :key="key"
-        side="bottom"
-    >
-        <template #tooltip>
-            <div class="flex flex-col gap-2">
-                <div class="text-base-content/50 text-xs">
-                    {{ t(attrName(key)) }}
-                </div>
-                <div v-if="attrDescMap[key]" class="max-w-75 text-xs text-base-content/60 whitespace-pre-line">
-                    {{ attrDescMap[key] }}
-                </div>
-                <div v-if="key === '有效生命'" class="text-sm text-primary">{{ t('char-build.effective_hp_formula') }}</div>
-                <ul class="space-y-1">
-                    <li
-                        v-for="(source, index) in key === '有效生命' ? effectiveHpSources : []"
-                        :key="`ehp-${index}`"
-                        class="flex justify-between gap-8 text-sm text-primary"
-                    >
-                        <div class="text-base-content/80">
-                            <template v-if="source.type === 'resonance'">{{ t("char-build.resonance_gain") }}</template>
-                            <template v-else-if="source.type === 'char'">{{ t(charBuild.char.名称) }}</template>
-                            <template v-else-if="source.type === 'buff'">{{ buffNameText(source.name) }}</template>
-                            <template v-else>{{ t(source.name) }}</template>
-                        </div>
-                        {{ format100r(source.value) }}
-                    </li>
-                    <li v-if="'基础' + key in charBuild.char" class="flex justify-between gap-8 text-sm text-primary">
-                        <div class="text-base-content/80">{{ t("char-build.base_attr_label", { attr: t(key) }) }}</div>
-                        {{ charBuild.char[("基础" + key) as keyof LeveledChar] }}
-                    </li>
-                    <li v-if="key === '神智回复'" class="flex justify-between gap-8 text-sm text-primary">
-                        <div class="text-base-content/80">
-                            {{ t("char-build.natural_regen") }}
-                        </div>
-                        {{ formatDynamicSource("神智回复", 2 + Math.floor(Math.round(attributes.神智) / 200)) }}
-                    </li>
-                    <li v-if="recordSourceValue(charBuild.char.加成, key) !== undefined" class="flex justify-between gap-8 text-sm text-primary">
-                        <div class="text-base-content/80">{{ t(charBuild.char.名称) }}</div>
-                        {{ formatDynamicSource(key, recordSourceValue(charBuild.char.加成, key)!) }}
-                    </li>
-                    <li v-if="['生命', '护盾', '防御', '攻击'].includes(key)" class="flex justify-between gap-8 text-sm text-primary">
-                        <div class="text-base-content/80">{{ t("char-build.resonance_gain") }}</div>
-                        {{ format100r(resonanceGain) }}
-                    </li>
-                    <li v-if="recordSourceValue(charBuild.meleeWeapon.addAttr, key) !== undefined" class="flex justify-between gap-8 text-sm text-primary">
-                        <div class="text-base-content/80">
-                            {{ t(charBuild.meleeWeapon.名称) }}
-                        </div>
-                        {{ formatDynamicSource(key, recordSourceValue(charBuild.meleeWeapon.addAttr, key)!) }}
-                    </li>
-                    <li v-if="recordSourceValue(charBuild.rangedWeapon.addAttr, key) !== undefined" class="flex justify-between gap-8 text-sm text-primary">
-                        <div class="text-base-content/80">
-                            {{ t(charBuild.rangedWeapon.名称) }}
-                        </div>
-                        {{ formatDynamicSource(key, recordSourceValue(charBuild.rangedWeapon.addAttr, key)!) }}
-                    </li>
-                    <li
-                        v-for="(mod, index) in [charBuild.auraMod].filter((m): m is LeveledMod => m != null && !!recordSourceValue(m, key))"
-                        :key="index"
-                        class="flex justify-between gap-8 text-sm text-primary"
-                    >
-                        <div class="text-base-content/80">
-                            {{ t(mod.名称) }}
-                        </div>
-                        {{ formatDynamicSource(key, recordSourceValue(mod, key)!) }}
-                    </li>
-                    <li
-                        v-for="(mod, index) in charBuild.charMods.filter((m): m is LeveledMod => m != null && !!recordSourceValue(m, key))"
-                        :key="index"
-                        class="flex justify-between gap-8 text-sm text-primary"
-                    >
-                        <div class="text-base-content/80">
-                            {{ t(mod.名称) }}
-                        </div>
-                        {{ formatDynamicSource(key, recordSourceValue(mod, key)!) }}
-                    </li>
-                    <!-- MOD 效果层属性（特效中以 @ 前缀声明）：与 BUFF 同理仅按属性自身作用域生效，不受 MOD 槽位限制 -->
-                    <li
-                        v-for="(mod, index) in charBuild.mods.filter(m => !!recordSourceValue(m.buffProps, key))"
-                        :key="`buff-props-${index}`"
-                        class="flex justify-between gap-8 text-sm text-primary"
-                    >
-                        <div class="text-base-content/80">
-                            {{ t(mod.名称) }}
-                        </div>
-                        {{ formatDynamicSource(key, recordSourceValue(mod.buffProps, key)!) }}
-                    </li>
-                    <template v-for="sourceField in extraAttrSourceKeys(key)" :key="sourceField">
-                        <li
-                            v-for="(mod, index) in [
-                                ...[charBuild.auraMod].filter((m): m is LeveledMod => m != null && typeof m[sourceField] === 'number'),
-                                ...charBuild.charMods.filter((m): m is LeveledMod => m != null && typeof m[sourceField] === 'number'),
-                            ]"
-                            :key="`extra-mod-${sourceField}-${index}`"
-                            class="flex justify-between gap-8 text-sm text-primary"
-                        >
-                            <div class="text-base-content/80">
-                                {{ t(mod.名称) }}
-                            </div>
-                            {{ isElementAttackSource(sourceField) ? '(*)' : '' }}{{ formatExtraSource(sourceField, mod[sourceField]!) }}
-                        </li>
-                        <li
-                            v-for="(buff, index) in charBuild.buffs.filter(b => typeof b.getAttrValue(sourceField) === 'number')"
-                            :key="`extra-buff-${sourceField}-${index}`"
-                            class="flex justify-between gap-8 text-sm text-primary"
-                        >
-                            <div class="flex min-w-0 items-center gap-1">
-                                <span class="truncate text-base-content/80">{{ buffNameText(buff.名称) }}</span>
-                                <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[0.625rem] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
-                            </div>
-                            {{ isElementAttackSource(sourceField) ? '(*)' : '' }}{{ formatExtraSource(sourceField, buff.getAttrValue(sourceField)!) }}
-                        </li>
-                    </template>
-                    <li
-                        v-for="(buff, index) in charBuild.buffs.filter(b => buffSourceValue(b, key))"
-                        :key="index"
-                        class="flex justify-between gap-8 text-sm text-primary"
-                    >
-                        <div class="flex min-w-0 items-center gap-1">
-                            <span class="truncate text-base-content/80">{{ buffNameText(buff.名称) }}</span>
-                            <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[0.625rem] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
-                        </div>
-                        {{ formatDynamicSource(key, buffSourceValue(buff, key)!) }}
-                    </li>
-                    <li
-                        v-for="(dynamicSource, index) in dynamicAttrSourceMap[key] || []"
-                        :key="`${dynamicSource.sourceName}-${index}`"
-                        class="flex justify-between gap-8 text-sm text-primary"
-                    >
-                        <div class="flex min-w-0 items-center gap-1">
-                            <span class="truncate text-base-content/80">{{ gt(dynamicSource.sourceName) }}</span>
-                            <span v-if="buffSourceBadge(dynamicSource)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[0.625rem] text-base-content/45">{{ buffSourceBadge(dynamicSource) }}</span>
-                        </div>
-                        {{ formatDynamicSource(key, dynamicSource.value) }}
-                    </li>
-                    <li
-                        v-for="(effectSource, index) in effectCodeSourceMap[key] || []"
-                        :key="`effect-${effectSource.sourceName}-${index}`"
-                        class="flex justify-between gap-8 text-sm text-primary"
-                    >
-                        <div class="flex min-w-0 items-center gap-1">
-                            <span class="truncate text-base-content/80">{{ gt(effectSource.sourceName) }}</span>
-                        </div>
-                        {{ formatDynamicSource(key, effectSource.value) }}
-                    </li>
-                    <li
-                        v-for="(source, index) in key === '充盈威力' ? fullnessWeaponSources : []"
-                        :key="`fullness-weapon-${index}`"
-                        class="flex justify-between gap-8 text-sm text-primary"
-                    >
-                        <div class="text-base-content/80">{{ gt(source.weapon.名称) }}</div>
-                        {{ format100r(source.value) }}
-                    </li>
-                    <li
-                        v-if="
-                            charBuild.getTotalBonus(`${charBuild.char.属性}MOD属性`) > 0 && hasModAttrWeightedBase(key)
-                        "
-                        v-for="(buff, index) in charBuild.buffs.filter(b => b.getAttrValue(`${charBuild.char.属性}MOD属性`))"
-                        :key="index"
-                        class="flex justify-between gap-8 text-sm text-primary"
-                    >
-                        <div class="flex min-w-0 items-center gap-1">
-                            <span class="truncate text-base-content/80">{{ buffNameText(buff.名称) }}</span>
-                            <span v-if="buffSourceBadge(buff)" class="badge badge-xs shrink-0 whitespace-nowrap border-base-content/15 bg-base-content/5 font-normal text-[0.625rem] text-base-content/45">{{ buffSourceBadge(buff) }}</span>
-                        </div>
-                        {{
-                            (key === "攻击" ? t(`${charBuild.char.属性}属性`) : "") +
-                            formatDynamicSource(key, modAttrWeightedBase(key) * buff.getAttrValue(`${charBuild.char.属性}MOD属性`)!)
-                        }}
-                    </li>
-                </ul>
-                <div class="text-xs text-base-content/50">{{ t("char-build.drag_field_hint") }}</div>
-            </div>
-        </template>
-        <div
-            class="flex cursor-grab items-center justify-between gap-3 rounded-xs px-2 py-1.5 transition-colors duration-150 select-none hover:bg-base-content/5 active:cursor-grabbing"
-            :class="{
-                'border-transparent bg-primary/10 outline outline-primary/60': charBuild
-                    .getIdentifierNames(charBuild.targetFunction)
-                    .includes(key),
-            }"
-            @pointerdown="startFieldDrag(key, $event)"
-            @dblclick="handleFieldDblClick(key)"
-        >
-            <div class="min-w-0 truncate text-sm text-base-content/70">{{ t(attrName(key)) }}</div>
-            <div class="shrink-0 font-orbitron text-sm font-semibold whitespace-nowrap text-primary">
-                <template v-if="key === '魔灵CD'">{{ +val.toFixed(1) }}s</template>
-                <template v-else-if="isSkillLevelAttrKey(key)">{{ formatDynamicSource(key, val) }}</template>
-                <template v-else-if="['攻击', '生命', '护盾', '防御', '神智', '有效生命', '神智回复'].includes(key)">
-                    {{ +val.toFixed(key === "攻击" ? 2 : 0) }}
-                </template>
-                <template v-else>{{ +(val * 100).toFixed(2) }}%</template>
-            </div>
-        </div>
-    </FullTooltip>
+    <AttrRows :rows="rows" />
 </template>

@@ -9,13 +9,13 @@ import { renderToString } from "vue/server-renderer"
 import TranscendGearAffixOverviewDialog from "@/components/transcend-build/TranscendGearAffixOverviewDialog.vue"
 import { createDefaultTranscendBuildSettings, getGearTemperingAffixPool, inlays, type TranscendGearItemConfig, uniqueEquips } from "@/data"
 import { getBaseNameOptions, getCurrentSeasonId, getGearIconSrc } from "@/utils/transcend-gear/catalog"
-import { getGearAffixTitle, getItemAffixLines, getItemSocketLines } from "@/utils/transcend-gear/display"
+import { getGearAffixTitle, getItemAffixLines, getItemSocketLines, isBaseGearLine } from "@/utils/transcend-gear/display"
 import { buildGearItem, canAffixBeAncient, getRandomAffixPool } from "@/utils/transcend-gear/generation"
 import { cleanGameMarkup } from "@/utils/transcendence-display"
 
 /**
  * 装备词缀一览弹窗 SSR：一件装备一行、词缀逐条平铺，行首标记 / 宝石孔位 / 品质底色来自装备卡；
- * 默认开启「隐藏数值」时不输出数值与暗金专属词条。
+ * 分组标题为角色头像 + `名称·角色位`；默认开启「隐藏数值」时不输出数值、基础固定词缀与暗金专属词条。
  */
 
 const translation = JSON.parse(
@@ -147,22 +147,34 @@ describe("TranscendGearAffixOverviewDialog", () => {
         const html = await renderDialog(settings)
 
         expect(html).toContain("装备词缀一览")
-        expect(html).toContain("主控")
-        expect(html).toContain("协战一装备")
+        // 分组标题：主控配了角色为「名称·主控」（角色位弱化呈灰色）并带头像，协战未配角色只剩角色位
+        expect(html).toContain("芙罗拉<span")
+        expect(html).toContain("·主控")
+        expect(html).toContain("data-gear-affix-overview-avatar")
+        expect(html).toContain("T_Head_Fuluo.webp")
+        expect(html).toContain("协战一")
+        expect(html).not.toContain("协战一装备")
         expect(html).toContain("未启用")
         expect(occurrences(html, "data-gear-affix-overview-row")).toBe(2)
         expect(occurrences(html, "data-gear-affix-overview-side")).toBe(3)
 
         const mainLines = getItemAffixLines(mainItem, 1)
         expect(mainLines.length).toBeGreaterThan(1)
-        // 默认开启「隐藏数值」：词缀标题仍输出，最终数值 / 强度计数 / 暗金专属词条全部不展示
+        expect(mainLines.some(line => isBaseGearLine(line))).toBe(true)
+        // 默认开启「隐藏数值」：随机词缀标题仍输出，数值 / 强度计数 / 基础固定词缀 / 暗金专属词条全部不展示。
+        // 标题按非基础行同文案的出现次数精确计数（基础词缀常与随机 / 淬炼同名，不能裸用 not.toContain）
+        const titleOf = (line: (typeof mainLines)[number]) =>
+            line.affix
+                ? cleanGameMarkup(getGearAffixTitle(line.affix, line.summaryParts, text => text ?? "", { effect: "效果:", unknown: "" }))
+                : ""
         for (const line of mainLines) {
             if (!line.affix) continue
-            expect(html).toContain(
-                cleanGameMarkup(getGearAffixTitle(line.affix, line.summaryParts, text => text ?? "", { effect: "效果:", unknown: "" }))
-            )
+            const title = titleOf(line)
+            const visibleCount = mainLines.filter(other => other.affix && !isBaseGearLine(other) && titleOf(other) === title).length
+            expect(occurrences(html, `>${title}<`)).toBe(visibleCount)
             if (line.valueText) expect(html).not.toContain(line.valueText)
         }
+        expect(html).not.toContain('data-affix-source="base"')
         expect(html).not.toContain("T50")
         expect(html).toContain("data-gear-overview-icon")
         expect(html).toContain(getGearIconSrc(mainItem))

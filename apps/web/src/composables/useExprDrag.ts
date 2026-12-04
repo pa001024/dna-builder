@@ -216,8 +216,8 @@ function onPointerMove(event: PointerEvent) {
 }
 
 /**
- * 指针抬起：拖动命中放置目标则写入字段；未命中或纯点击则进入 / 切换「已抓起」状态，
- * 等待用户点击表达式或自定义变量输入框放入，再次点击同一字段即取消。
+ * 指针抬起：拖动命中放置目标则写入字段，无论命中与否都结束抓取（拖动松手即释放）；
+ * 纯点击（未拖动）才进入 / 切换「已抓起」吸附状态，等待点击放置，再次点击同一字段即取消。
  * @param event 指针抬起事件
  */
 function onPointerUp(event: PointerEvent) {
@@ -227,11 +227,9 @@ function onPointerUp(event: PointerEvent) {
         const targetKey = findDropTarget(event.clientX, event.clientY)
         if (targetKey) {
             dropHandler?.(targetKey, pressed)
-            reset()
-            return
         }
-        // 拖动未命中目标：保留抓取，让用户改用「点击输入框放入」
-        arm(pressed, event.clientX, event.clientY)
+        // 拖动松手（无论命中与否）都结束本次抓取：吸附态只由「单击」进入
+        reset()
         return
     }
     // 点击已抓起的同一字段：取消抓取
