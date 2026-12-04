@@ -660,13 +660,10 @@ async function generateScreenshot() {
                     {{ weeklyReportError }}
                 </div>
                 <div v-else-if="weeklyReport" class="mt-2 space-y-3">
-                    <div
-                        v-for="category in weeklyReport.categories"
-                        :key="`${category.type}-${category.categoryName}`"
-                        class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
-                    >
-                        <div class="mb-2 text-[0.6875rem] font-semibold tracking-wide text-base-content/60">
-                            {{ category.categoryName }}
+                    <div v-for="category in weeklyReport.categories" :key="`${category.type}-${category.categoryName}`">
+                        <div class="mb-2 flex items-center gap-2">
+                            <span class="text-sm font-medium">{{ category.categoryName }}</span>
+                            <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                         </div>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-1.5">
                             <ResourceCostItem

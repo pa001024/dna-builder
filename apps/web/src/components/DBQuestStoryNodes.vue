@@ -1212,8 +1212,11 @@ watch(flattenedDialogueChain, () => {
             </TransitionGroup>
 
             <!-- 侦探问答 -->
-            <div v-if="node.questions?.length" class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                <div class="text-[0.6875rem] font-semibold tracking-wide text-accent">{{ t("db-quest-story-nodes.detective_quiz") }}</div>
+            <template v-if="node.questions?.length">
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-medium">{{ t("db-quest-story-nodes.detective_quiz") }}</span>
+                    <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
+                </div>
 
                 <div
                     v-for="question in node.questions"
@@ -1248,7 +1251,7 @@ watch(flattenedDialogueChain, () => {
                         </div>
                     </div>
                 </div>
-            </div>
+            </template>
 
             <!-- 节点跳转 -->
             <div v-if="node.next?.length" class="flex flex-wrap items-center gap-1.5 text-xs">

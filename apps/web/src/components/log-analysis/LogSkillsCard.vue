@@ -40,16 +40,15 @@ const groups = computed(() =>
             </template>
         </SectionHeader>
 
-        <div v-if="groups.length" class="space-y-2">
-            <div v-for="group in groups" :key="group.key" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-1.5">
-                    <div class="flex min-w-0 items-center gap-2">
-                        <span class="truncate text-xs font-semibold">{{ group.name }}</span>
-                        <span v-if="group.slots.length" class="truncate text-[0.625rem] text-base-content/40">{{ group.slots.join(" / ") }}</span>
-                    </div>
+        <div v-if="groups.length" class="space-y-4">
+            <div v-for="group in groups" :key="group.key">
+                <div class="mb-2 flex flex-wrap items-center gap-2">
+                    <span class="truncate text-sm font-medium">{{ group.name }}</span>
+                    <span v-if="group.slots.length" class="truncate text-[0.625rem] text-base-content/40">{{ group.slots.join(" / ") }}</span>
+                    <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                     <span class="shrink-0 text-[0.625rem] text-base-content/45">{{ group.meta }}</span>
                 </div>
-                <div class="mt-1.5 space-y-1.5">
+                <div class="space-y-1.5">
                     <div v-for="skill in group.skills" :key="skill.key" class="min-w-0">
                         <div class="flex items-center justify-between gap-2 text-[0.6875rem]">
                             <span class="min-w-0 truncate">{{ skill.name }}</span>

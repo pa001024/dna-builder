@@ -294,18 +294,22 @@ function itemParams(item: ScreenBarItem) {
             </div>
 
             <!-- 实时预览:预览容器挂上信息条独立主题,保证"预览所见即浮窗所得" -->
-            <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <div class="mb-1.5 text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.preview") }}</div>
+            <div>
+                <div class="mb-1.5 flex items-center gap-2">
+                    <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.preview") }}</span>
+                    <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
+                </div>
                 <div class="flex min-h-8 items-center overflow-hidden" :data-theme="config.theme || undefined">
                     <ScreenBarContent :items="previewItems" :opacity="config.opacity" :scale="config.scale" />
                 </div>
             </div>
 
             <!-- 条目列表 -->
-            <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
+            <div>
                 <div class="mb-1.5 flex items-center gap-2">
                     <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.items") }}</span>
                     <span class="text-[0.625rem] text-base-content/40">{{ config.items.length }} / {{ SCREEN_BAR_MAX_ITEMS }}</span>
+                    <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                 </div>
 
                 <div v-if="config.items.length === 0" class="py-2 text-center text-xs text-base-content/45">
@@ -542,8 +546,11 @@ function itemParams(item: ScreenBarItem) {
             </div>
 
             <!-- 外观:数值统一用可拖拽数字框,滑块太短没法精调 -->
-            <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                <div class="mb-1.5 text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.appearance") }}</div>
+            <div>
+                <div class="mb-1.5 flex items-center gap-2">
+                    <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.appearance") }}</span>
+                    <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
+                </div>
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <div class="flex items-center gap-2 text-xs text-base-content/75">
                         {{ t("screenBar.opacity") }}

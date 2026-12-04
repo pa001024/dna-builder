@@ -259,13 +259,10 @@ const nodeChains = computed<Array<{ node: RougeStoryNode; chain: DialogueChainIt
 
 <template>
     <div class="space-y-3">
-        <div
-            v-for="{ node, chain } in nodeChains"
-            :key="node.id"
-            class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
-        >
-            <div v-if="node.name && gt(node.name) !== gt('对话节点')" class="px-1 text-xs font-medium text-base-content/60">
-                {{ formatStoryText(gt(node.name)) }}
+        <template v-for="{ node, chain } in nodeChains" :key="node.id">
+            <div v-if="node.name && gt(node.name) !== gt('对话节点')" class="flex items-center gap-2">
+                <span class="text-sm font-medium">{{ formatStoryText(gt(node.name)) }}</span>
+                <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
             </div>
 
             <!-- 过渡类名以 Tailwind 工具类内联表达，替代原 scoped CSS -->
@@ -293,8 +290,8 @@ const nodeChains = computed<Array<{ node: RougeStoryNode; chain: DialogueChainIt
                 />
             </TransitionGroup>
 
-            <div v-if="!chain.length" class="px-1 text-sm text-base-content/70">{{ t("db-rouge-storyline.no_content") }}</div>
-        </div>
+            <div v-if="!chain.length" class="text-sm text-base-content/70">{{ t("db-rouge-storyline.no_content") }}</div>
+        </template>
 
         <div v-if="!nodeChains.length" class="text-sm text-base-content/70">{{ t("db-rouge-storyline.no_dialogue") }}</div>
     </div>

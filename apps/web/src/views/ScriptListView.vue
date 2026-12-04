@@ -4426,12 +4426,13 @@ onUnmounted(async () => {
                     </div>
                 </div>
                 <div class="space-y-4 mt-5">
-                    <div class="rounded-xl border border-base-300/70 bg-base-200/40 p-4">
-                        <div class="mb-2 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="mb-2 flex items-center gap-2">
                             <div class="flex items-center gap-2 text-sm font-medium">
                                 <Icon icon="ri:keyboard-line" class="h-4 w-4 text-primary" />
                                 <span>{{ t("script-list.ahk_hotkey") }}</span>
                             </div>
+                            <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                             <label class="label cursor-pointer gap-2 py-0">
                                 <span class="label-text text-xs text-base-content/60">{{ t("script-list.record") }}</span>
                                 <input v-model="useHotkeyRecorder" type="checkbox" class="toggle toggle-sm toggle-primary" />
@@ -4449,10 +4450,13 @@ onUnmounted(async () => {
                             />
                         </template>
                     </div>
-                    <div class="rounded-xl border border-base-300/70 bg-base-200/40 p-4 space-y-3">
-                        <div class="flex items-center gap-2 text-sm font-medium">
-                            <Icon icon="ri:crosshair-2-line" class="h-4 w-4 text-primary" />
-                            <span>{{ t("script-list.hotif_condition") }}</span>
+                    <div class="space-y-3">
+                        <div class="mb-2 flex items-center gap-2">
+                            <div class="flex items-center gap-2 text-sm font-medium">
+                                <Icon icon="ri:crosshair-2-line" class="h-4 w-4 text-primary" />
+                                <span>{{ t("script-list.hotif_condition") }}</span>
+                            </div>
+                            <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                         </div>
                         <div class="flex items-center justify-between gap-3">
                             <span class="label-text text-xs text-base-content/60">{{ t("script-list.game_only") }}</span>
@@ -4471,10 +4475,13 @@ onUnmounted(async () => {
                             :placeholder="t('script-list.hotif_example')"
                         />
                     </div>
-                    <div class="rounded-xl border border-base-300/70 bg-base-200/40 p-4 space-y-2">
-                        <div class="flex items-center gap-2 text-sm font-medium">
-                            <Icon icon="ri:loop-left-line" class="h-4 w-4 text-primary" />
-                            <span>{{ t("script-list.loop_mode") }}</span>
+                    <div class="space-y-2">
+                        <div class="mb-2 flex items-center gap-2">
+                            <div class="flex items-center gap-2 text-sm font-medium">
+                                <Icon icon="ri:loop-left-line" class="h-4 w-4 text-primary" />
+                                <span>{{ t("script-list.loop_mode") }}</span>
+                            </div>
+                            <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                         </div>
                         <label class="label cursor-pointer justify-start gap-3 py-1">
                             <input
@@ -4518,38 +4525,46 @@ onUnmounted(async () => {
             <div class="modal-box max-w-4xl">
                 <h3 class="font-bold text-lg mb-4">MCP Server (Stream HTTP)</h3>
                 <div class="space-y-4">
-                    <div class="flex items-center justify-between gap-4 rounded-lg border border-base-300 p-4">
-                        <div class="space-y-1">
-                            <div class="font-medium">服务开关</div>
-                            <div class="text-sm text-base-content/70">
-                                {{ scriptMcpServerState.running ? "运行中" : "已停止" }}
-                            </div>
-                            <div v-if="scriptMcpServerState.lastError" class="text-xs text-error break-all">
-                                {{ scriptMcpServerState.lastError }}
-                            </div>
+                    <div class="space-y-3">
+                        <div class="mb-2 flex items-center gap-2">
+                            <span class="text-sm font-medium">服务开关</span>
+                            <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                         </div>
-                        <div class="flex-1"></div>
+                        <div class="flex items-center justify-between gap-4">
+                            <div class="space-y-1">
+                                <div class="text-sm text-base-content/70">
+                                    {{ scriptMcpServerState.running ? "运行中" : "已停止" }}
+                                </div>
+                                <div v-if="scriptMcpServerState.lastError" class="text-xs text-error break-all">
+                                    {{ scriptMcpServerState.lastError }}
+                                </div>
+                            </div>
+                            <div class="flex-1"></div>
 
-                        <input
-                            v-model.number="scriptMcpPortInput"
-                            type="number"
-                            min="1"
-                            max="65535"
-                            class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                            :disabled="scriptMcpServerState.enabled"
-                            @change="persistScriptMcpPortConfig"
-                        />
-                        <button
-                            class="btn"
-                            :class="scriptMcpServerState.enabled ? 'btn-error' : 'btn-primary'"
-                            :disabled="scriptMcpUpdating"
-                            @click="toggleScriptMcpServer"
-                        >
-                            {{ scriptMcpServerState.enabled ? "停止" : "启动" }}
-                        </button>
+                            <input
+                                v-model.number="scriptMcpPortInput"
+                                type="number"
+                                min="1"
+                                max="65535"
+                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                :disabled="scriptMcpServerState.enabled"
+                                @change="persistScriptMcpPortConfig"
+                            />
+                            <button
+                                class="btn"
+                                :class="scriptMcpServerState.enabled ? 'btn-error' : 'btn-primary'"
+                                :disabled="scriptMcpUpdating"
+                                @click="toggleScriptMcpServer"
+                            >
+                                {{ scriptMcpServerState.enabled ? "停止" : "启动" }}
+                            </button>
+                        </div>
                     </div>
-                    <div class="rounded-lg border border-base-300 p-4 space-y-3">
-                        <div class="font-medium">MCP 地址</div>
+                    <div class="space-y-3">
+                        <div class="mb-2 flex items-center gap-2">
+                            <span class="text-sm font-medium">MCP 地址</span>
+                            <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
+                        </div>
                         <div class="flex items-center gap-2">
                             <input
                                 :value="scriptMcpServerState.address"
@@ -4560,8 +4575,11 @@ onUnmounted(async () => {
                         </div>
                     </div>
 
-                    <div class="rounded-lg border border-base-300 p-4 space-y-3">
-                        <div class="font-medium">基本操控</div>
+                    <div class="space-y-3">
+                        <div class="mb-2 flex items-center gap-2">
+                            <span class="text-sm font-medium">基本操控</span>
+                            <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
+                        </div>
                         <div class="flex flex-wrap gap-2">
                             <button class="btn btn-primary" :disabled="!activeTab || activeTab.type !== 'local'" @click="runCurrentTab">
                                 运行当前脚本
@@ -4629,8 +4647,11 @@ onUnmounted(async () => {
                             <button class="btn btn-xs btn-error" @click="removeSchedulerStep(stepIndex)">{{ t("common.delete") }}</button>
                         </div>
 
-                        <div v-if="step.flowControl.enabled" class="space-y-2 rounded border border-warning/40 p-2">
-                            <div class="text-xs font-medium text-warning-content">{{ t("script-list.flow_control_switch") }}</div>
+                        <div v-if="step.flowControl.enabled" class="space-y-2">
+                            <div class="mb-2 flex items-center gap-2">
+                                <span class="text-xs font-medium text-warning-content">{{ t("script-list.flow_control_switch") }}</span>
+                                <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
+                            </div>
                             <div
                                 v-for="(rule, caseIndex) in step.flowControl.cases"
                                 :key="rule.id"

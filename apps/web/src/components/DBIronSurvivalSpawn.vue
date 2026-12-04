@@ -51,14 +51,11 @@ function getSpawnMonsterIds(spawnId: number): number[] {
     <div v-if="dungeon || defence" class="space-y-3">
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SPAWN" :title="t('db-iron-survival-spawn.normal_spawn')" />
-            <div class="space-y-2">
-                <div
-                    v-for="(spawnGroup, index) in spawnGroups"
-                    :key="index"
-                    class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
-                >
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <div class="text-sm font-medium">第 {{ index + 1 }} 组</div>
+            <div class="space-y-4">
+                <div v-for="(spawnGroup, index) in spawnGroups" :key="index">
+                    <div class="mb-2 flex items-center gap-2">
+                        <span class="text-sm font-medium">第 {{ index + 1 }} 组</span>
+                        <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                         <span class="rounded-xs bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-primary">{{
                             t("db-iron-survival-spawn.monster_id_group")
                         }}</span>
@@ -100,14 +97,11 @@ function getSpawnMonsterIds(spawnId: number): number[] {
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
             <SectionHeader no-animate compact kicker="STRONG SPAWN" :title="t('db-iron-survival-spawn.elite_spawn')" />
-            <div class="space-y-2">
-                <div
-                    v-for="(spawnGroup, index) in dungeon.StrongLoopSpawnId"
-                    :key="index"
-                    class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
-                >
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <div class="text-sm font-medium">阶段 {{ index + 1 }}</div>
+            <div class="space-y-4">
+                <div v-for="(spawnGroup, index) in dungeon.StrongLoopSpawnId" :key="index">
+                    <div class="mb-2 flex items-center gap-2">
+                        <span class="text-sm font-medium">阶段 {{ index + 1 }}</span>
+                        <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                         <span class="rounded-xs bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-primary">{{
                             t("db-iron-survival-spawn.elite_id_group")
                         }}</span>

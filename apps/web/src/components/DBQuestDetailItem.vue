@@ -888,7 +888,7 @@ function openQuestReader(): void {
                     />
 
                     <!-- 任务奖励 -->
-                    <div v-if="quest.reward" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
+                    <div v-if="quest.reward">
                         <div class="mb-1 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("questchain-detail.quest_reward") }}</div>
                         <RewardItem :reward="quest.reward as RewardItemType" />
                     </div>

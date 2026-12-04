@@ -111,7 +111,7 @@ onUnmounted(() => {
 
         <!-- 三种密函类型卡片 -->
         <div v-else class="grid gap-2 md:grid-cols-3">
-            <div v-for="(list, typeIndex) in missions" :key="typeIndex" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3">
+            <div v-for="(list, typeIndex) in missions" :key="typeIndex">
                 <div class="mb-2 flex items-center gap-2">
                     <img class="size-6 shrink-0" :src="MIHAN_TYPE_META[typeIndex].icon" :alt="`${t(MIHAN_TYPES[typeIndex])}密函`" />
                     <span class="text-sm font-semibold" :style="{ color: MIHAN_TYPE_META[typeIndex].color }">
@@ -119,10 +119,11 @@ onUnmounted(() => {
                     </span>
                     <span
                         v-if="matchedInType(list) > 0"
-                        class="ml-auto inline-flex h-4 items-center rounded-xs bg-secondary/15 px-1 text-[0.625rem] font-semibold text-secondary tabular-nums"
+                        class="inline-flex h-4 items-center rounded-xs bg-secondary/15 px-1 text-[0.625rem] font-semibold text-secondary tabular-nums"
                     >
                         {{ t("home.mihanMatched", { count: matchedInType(list) }) }}
                     </span>
+                    <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                 </div>
                 <div class="flex flex-wrap gap-1">
                     <span

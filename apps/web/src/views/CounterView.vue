@@ -240,31 +240,28 @@ onUnmounted(() => {
                             </div>
                         </div>
 
-                        <div v-if="isCounterPanelOpen(counter.id)" class="mt-4">
-                            <!-- 设置面板：内层小卡（父级已 blur，不叠加 backdrop） -->
-                            <div class="grid gap-4 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                                <label class="grid gap-2 text-sm">
-                                    <span class="font-medium">{{ t("counter.maxValue") }}</span>
-                                    <input
-                                        :value="counter.maxValue ?? ''"
-                                        type="number"
-                                        min="1"
-                                        class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                                        :placeholder="t('counter.unlimited')"
-                                        @change="
-                                            counterStore.updateCounter(counter.id, {
-                                                maxValue: ($event.target as HTMLInputElement).value
-                                                    ? Number(($event.target as HTMLInputElement).value)
-                                                    : null,
-                                            })
-                                        "
-                                    />
-                                </label>
-                                <label class="grid gap-2 text-sm">
-                                    <span class="font-medium">{{ t("counter.resetCron") }}</span>
-                                    <CronInput v-model="counter.resetCron" />
-                                </label>
-                            </div>
+                        <div v-if="isCounterPanelOpen(counter.id)" class="mt-4 grid gap-4">
+                            <label class="grid gap-2 text-sm">
+                                <span class="font-medium">{{ t("counter.maxValue") }}</span>
+                                <input
+                                    :value="counter.maxValue ?? ''"
+                                    type="number"
+                                    min="1"
+                                    class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                                    :placeholder="t('counter.unlimited')"
+                                    @change="
+                                        counterStore.updateCounter(counter.id, {
+                                            maxValue: ($event.target as HTMLInputElement).value
+                                                ? Number(($event.target as HTMLInputElement).value)
+                                                : null,
+                                        })
+                                    "
+                                />
+                            </label>
+                            <label class="grid gap-2 text-sm">
+                                <span class="font-medium">{{ t("counter.resetCron") }}</span>
+                                <CronInput v-model="counter.resetCron" />
+                            </label>
                         </div>
 
                         <div class="mt-4 flex items-center justify-between gap-2">

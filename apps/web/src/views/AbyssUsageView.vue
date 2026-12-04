@@ -979,12 +979,11 @@ onMounted(async () => {
                             :key="row.groups.map(group => group.label).join('|')"
                             class="grid gap-3 lg:grid-cols-[repeat(auto-fit,minmax(0,1fr))]"
                         >
-                            <div
-                                v-for="group in row.groups"
-                                :key="group.label"
-                                class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 transition-colors duration-200 hover:border-primary/40"
-                            >
-                                <div class="text-[0.6875rem] font-medium text-base-content/50">{{ group.label }}</div>
+                            <div v-for="group in row.groups" :key="group.label">
+                                <div class="mb-2 flex items-center gap-2">
+                                    <span class="text-sm font-medium">{{ group.label }}</span>
+                                    <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
+                                </div>
                                 <div class="flex flex-wrap justify-center gap-2">
                                     <RouterLink
                                         v-for="item in group.items"

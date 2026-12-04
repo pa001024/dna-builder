@@ -47,18 +47,14 @@ const calamityWeapons = computed(() => {
                     </ImageFallback>
                     <div class="min-w-0 wrap-break-word text-sm font-medium text-base-content">{{ t(weapon.名称) }}</div>
                 </div>
-                <div
-                    v-for="forge in weapon._originalWeaponData.熔炉"
-                    :key="forge.lv"
-                    data-calamity-forge-level
-                    class="rounded-xs border border-base-content/10 bg-base-100/40 p-2"
-                >
-                    <div class="border-l-2 border-l-primary pl-2 font-orbitron text-sm font-bold tabular-nums text-primary">
-                        Lv. {{ forge.lv }}
+                <div v-for="forge in weapon._originalWeaponData.熔炉" :key="forge.lv" data-calamity-forge-level>
+                    <div class="mb-2 flex items-center gap-2">
+                        <span class="border-l-2 border-l-primary pl-2 font-orbitron text-sm font-bold tabular-nums text-primary">Lv. {{ forge.lv }}</span>
+                        <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                     </div>
                     <div
                         v-if="forge.技能 && forge.技能.length > 0"
-                        class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2"
+                        class="grid grid-cols-1 gap-2 sm:grid-cols-2"
                     >
                         <div
                             v-for="skill in forge.技能"

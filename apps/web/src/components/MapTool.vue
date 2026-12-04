@@ -3751,14 +3751,11 @@ onUnmounted(() => {
                                 />
                             </button>
                             <template v-if="!isLayerSectionCollapsed">
-                                <div
-                                    v-for="group in layerGroups"
-                                    :key="group.id"
-                                    class="rounded-xs border border-base-content/15 bg-base-100/70 p-2 space-y-1.5"
-                                >
+                                <div v-for="group in layerGroups" :key="group.id" class="space-y-1.5">
                                     <div class="flex items-center gap-1.5 text-sm font-medium text-base-content/80">
                                         <Icon icon="ri:stack-line" class="size-3.5 text-base-content/40" />
                                         {{ t(group.name) }}
+                                        <span class="h-px min-w-4 flex-1 bg-base-content/10" aria-hidden="true" />
                                     </div>
                                     <div class="space-y-0.5">
                                         <label

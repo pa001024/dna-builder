@@ -10,28 +10,21 @@ import {
     isTranscendBuildEnabled,
     type LeveledModWithCount,
     type LeveledWeapon,
-    type ModSlotType,
     ModTypeKey,
     ModTypeMap,
-    normalizeTeamCharId,
-    participatingTargetSides,
+    ownerCharIdOf,
+    resolveTargetSides,
     serializeCharSettings,
-    TRANSCEND_ASSIST1_SLOT_MAX,
-    TRANSCEND_ASSIST1_SLOT_MIN,
-    TRANSCEND_ASSIST2_SLOT_MAX,
-    TRANSCEND_ASSIST2_SLOT_MIN,
-    TRANSCEND_MAIN_SLOT_MAX,
-    TRANSCEND_MAIN_SLOT_MIN,
-    type TranscendSlotGroup,
 } from "@/data"
 import type { CalcAutobuildRequest } from "@/data/Calc.worker"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { createBuildFromSnapshot, createWorkerSnapshot } from "@/data/CharBuildSnapshot"
-import { getModVariantSlots, normalizeCharSettings } from "@/data/charSettings"
+import { normalizeCharSettings } from "@/data/charSettings"
 import { useInvStore } from "@/store/inv"
 import { useUIStore } from "@/store/ui"
 import { copyText, format100r, formatBigNumber } from "@/util"
 import { postCalcRequest, warmCalcWorker } from "@/utils/calc-worker"
+import { getSideSlotIds } from "@/utils/transcend-build"
 import {
     type AutoGearContext,
     type TranscendGearGroupsPatch,
@@ -269,30 +262,14 @@ function createWeaponOptionSnapshot(weapon: LeveledWeapon) {
  */
 function buildPreservedRequest() {
     const snapshot = createWorkerSnapshot(props.charBuild)
-    const settings = props.settings ? JSON.parse(JSON.stringify(props.settings)) : undefined
     const preserveTypes: ModTypeKey[] = []
     for (const key of MOD_TYPE_KEYS) {
         const selected = new Set(preservedSlots(key))
         if (selected.size === 0) continue
         preserveTypes.push(key)
         snapshot[key] = snapshot[key].map((mod, index) => (mod && selected.has(index) ? mod : null))
-        trimSettingsSlots(settings, key, selected)
     }
-    return { snapshot, settings, preserveTypes }
-}
-
-/**
- * 从 settings 激活变体的对应槽位中移除未勾选槽位（就地改写深拷贝，供 wasm 路径用）。
- * @param settings 深拷贝后的角色设置
- * @param key MOD 槽位类型
- * @param selected 已勾选保留的槽位下标
- */
-function trimSettingsSlots(settings: Record<string, unknown> | undefined, key: ModTypeKey, selected: Set<number>) {
-    if (!settings) return
-    const slots = getModVariantSlots(settings as unknown as CharSettings, ModTypeMap[key] as ModSlotType)
-    for (let index = 0; index < slots.length; index++) {
-        if (slots[index] && !selected.has(index)) slots[index] = null
-    }
+    return { snapshot, preserveTypes }
 }
 
 /** 自动构筑请求体（生成装备 / 回溯时复用同一份搜索参数） */
@@ -350,32 +327,19 @@ function refillIncomes(id: number, newBuild: CharBuild, settings: CharSettings):
 /** 各参与侧的装备生成上下文（协战只生成已配置角色且参与合计的侧） */
 function buildAutoGearContexts(settings: CharSettings): AutoGearContext[] {
     const normalized = normalizeCharSettings(settings)
-    const participating = participatingTargetSides(normalized, props.charId ?? 0)
     // 目标函数卡无启用侧时收益口径回退主控自身侧：生成范围同口径，至少生成主控一套
-    const sides: TranscendSlotGroup[] = participating.length ? participating : ["main"]
-    const slotRange = (side: TranscendSlotGroup): [number, number] => {
-        if (side === "main") return [TRANSCEND_MAIN_SLOT_MIN, TRANSCEND_MAIN_SLOT_MAX]
-        if (side === "assist1") return [TRANSCEND_ASSIST1_SLOT_MIN, TRANSCEND_ASSIST1_SLOT_MAX]
-        return [TRANSCEND_ASSIST2_SLOT_MIN, TRANSCEND_ASSIST2_SLOT_MAX]
-    }
-    const charIdOf = (side: TranscendSlotGroup): number => {
-        if (side === "main") return props.charId ?? 0
-        return normalizeTeamCharId(side === "assist1" ? normalized.team1 : normalized.team2) ?? 0
-    }
+    const { sides } = resolveTargetSides(normalized, props.charId ?? 0, "main")
     return sides
-        .filter(side => side === "main" || charIdOf(side) > 0)
-        .map(side => {
-            const [min, max] = slotRange(side)
-            return {
-                charId: props.charId ?? 0,
-                settings: normalized,
-                inv: { buffLv: cloneForWorker(inv.buffLv), wLv: cloneForWorker(inv.wLv) },
-                side,
-                ownerCharId: charIdOf(side),
-                slotIds: Array.from({ length: max - min + 1 }, (_, index) => min + index),
-                gear: cloneForWorker(getTranscendSideGearGroup(normalized.transcend, side)),
-            }
-        })
+        .filter(side => side === "main" || ownerCharIdOf(normalized, side, props.charId ?? 0) > 0)
+        .map(side => ({
+            charId: props.charId ?? 0,
+            settings: normalized,
+            inv: { buffLv: cloneForWorker(inv.buffLv), wLv: cloneForWorker(inv.wLv) },
+            side,
+            ownerCharId: ownerCharIdOf(normalized, side, props.charId ?? 0),
+            slotIds: [...getSideSlotIds(side)],
+            gear: cloneForWorker(getTranscendSideGearGroup(normalized.transcend, side)),
+        }))
 }
 
 /** 生成整套装备并写入 settings 副本（供 MOD 回溯使用） */
@@ -412,8 +376,10 @@ async function buildMods() {
     showLog.value = true
     generatedGear.value = {}
     const baseSettings = (props.settings ? JSON.parse(JSON.stringify(props.settings)) : undefined) as CharSettings | undefined
+    // 搜索参数（快照 / 选项 / 保留槽位）在一次运行内不变：装备生成后的回溯复用同一请求体，只替换 settings
+    const payload = autobuildPayload(baseSettings)
     try {
-        let data = await postCalcRequest(autobuildPayload(baseSettings), message => {
+        let data = await postCalcRequest(payload, message => {
             if (id === workerRequestId) liveLog.value += `${message}\n`
         })
         if (id !== workerRequestId) return
@@ -421,7 +387,7 @@ async function buildMods() {
         // 生成装备 + 回溯：wasm 路径携带完整 settings（含 transcend），TS 路径没有则跳过
         if (gearGenerationActive.value && settings && data.engine === "wasm") {
             settings = await generateGearInto(id, settings)
-            data = await postCalcRequest(autobuildPayload(settings), message => {
+            data = await postCalcRequest({ ...payload, settings: settings as CalcAutobuildRequest["settings"] }, message => {
                 if (id === workerRequestId) liveLog.value += `${message}\n`
             })
             if (id !== workerRequestId) return
@@ -673,11 +639,11 @@ async function copyDiagnostics() {
                     <span class="mr-1 shrink-0 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("autobuild.preserveTypes") }}</span>
                     <span class="text-[0.6875rem] text-base-content/40">{{ t("autobuild.preserveHint") }}</span>
                 </div>
-                <div v-for="key in preserveKeys" :key="key" class="rounded-xs border border-base-content/10 bg-base-100/40 p-2">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="shrink-0 text-[0.6875rem] font-semibold text-base-content/70">{{ t(`autobuild.${key === "skillMods" ? "skillWeaponMods" : key}`) }}</span>
+                <div v-for="key in preserveKeys" :key="key">
+                    <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span class="shrink-0 text-sm font-medium">{{ t(`autobuild.${key === "skillMods" ? "skillWeaponMods" : key}`) }}</span>
                         <span class="text-[0.6875rem] text-base-content/40 tabular-nums">{{ preservedSlots(key).length }}/{{ equippedCount(key) }}</span>
-                        <span class="flex-1" />
+                        <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                         <button
                             type="button"
                             class="cursor-pointer text-[0.6875rem] text-primary/80 hover:text-primary"
@@ -693,7 +659,7 @@ async function copyDiagnostics() {
                             {{ t("autobuild.clearSelection") }}
                         </button>
                     </div>
-                    <div v-if="equippedCount(key)" class="mt-2 grid grid-cols-4 gap-2 lg:grid-cols-8">
+                    <div v-if="equippedCount(key)" class="grid grid-cols-4 gap-2 lg:grid-cols-8">
                         <template v-for="(mod, index) in props.charBuild[key]" :key="index">
                             <div
                                 v-if="mod"
@@ -706,7 +672,7 @@ async function copyDiagnostics() {
                             </div>
                         </template>
                     </div>
-                    <p v-else class="mt-1 text-[0.6875rem] text-base-content/40">{{ t("autobuild.noEquippedMods") }}</p>
+                    <p v-else class="text-[0.6875rem] text-base-content/40">{{ t("autobuild.noEquippedMods") }}</p>
                 </div>
             </div>
         </section>

@@ -1853,8 +1853,11 @@ onUnmounted(() => {
                                 </span>
                             </div>
 
-                            <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
-                                <div class="label-text mb-1.5">{{ t("setting.lanSyncDevices") }}</div>
+                            <div>
+                                <div class="mb-2 flex items-center gap-2">
+                                    <span class="label-text">{{ t("setting.lanSyncDevices") }}</span>
+                                    <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
+                                </div>
                                 <p v-if="lanSync.status.devices.length === 0" class="text-xs text-base-content/50">
                                     {{ t("setting.lanSyncNoDevices") }}
                                 </p>
@@ -2033,55 +2036,54 @@ onUnmounted(() => {
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     :style="{ animationDelay: '0.05s' }"
                 >
-                    <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <Select
-                                v-model="dataPackSourceKind"
-                                class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                                @update:model-value="saveSourceKind($event as DataPackSourceKind)"
-                            >
-                                <SelectItem value="auto">{{ t("setting.autoSource") }}</SelectItem>
-                                <SelectItem value="official">{{ t("setting.officialSource") }}</SelectItem>
-                                <SelectItem value="mirror">{{ t("setting.mirrorSource") }}</SelectItem>
-                                <SelectItem value="custom">{{ t("setting.customSource") }}</SelectItem>
-                            </Select>
-                            <input
-                                v-if="dataPackSourceKind === 'custom'"
-                                v-model="dataPackSourceBaseUrl"
-                                type="text"
-                                class="min-w-40 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
-                                :placeholder="t('setting.dataPackSourceAddress')"
-                                @input="saveSourceBaseUrl()"
-                            />
-                            <div
-                                v-else
-                                class="min-w-40 flex-1 truncate rounded-none border-b border-base-content/20 px-0.5 pb-1 text-[0.8125rem] text-base-content/70"
-                                :title="builtinSourceDisplay"
-                            >
-                                {{ builtinSourceDisplay }}
-                            </div>
-                            <button class="btn btn-sm" @click="importDataPack">{{ t("achievement.import") }}</button>
-                            <button
-                                class="btn btn-sm"
-                                :disabled="isCleaningDataPackVersions || inactiveDataPackVersions.length === 0"
-                                @click="cleanInactiveDataPackVersions"
-                            >
-                                <span v-if="isCleaningDataPackVersions" class="loading loading-spinner loading-xs" />
-                                {{ t("setting.cleanInactiveDataPacks") }}
-                            </button>
-                            <button class="btn btn-sm btn-error" :disabled="isClearingDataPackStorage" @click="clearDataPackStorage">
-                                清空
-                            </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Select
+                            v-model="dataPackSourceKind"
+                            class="w-40 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            @update:model-value="saveSourceKind($event as DataPackSourceKind)"
+                        >
+                            <SelectItem value="auto">{{ t("setting.autoSource") }}</SelectItem>
+                            <SelectItem value="official">{{ t("setting.officialSource") }}</SelectItem>
+                            <SelectItem value="mirror">{{ t("setting.mirrorSource") }}</SelectItem>
+                            <SelectItem value="custom">{{ t("setting.customSource") }}</SelectItem>
+                        </Select>
+                        <input
+                            v-if="dataPackSourceKind === 'custom'"
+                            v-model="dataPackSourceBaseUrl"
+                            type="text"
+                            class="min-w-40 flex-1 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
+                            :placeholder="t('setting.dataPackSourceAddress')"
+                            @input="saveSourceBaseUrl()"
+                        />
+                        <div
+                            v-else
+                            class="min-w-40 flex-1 truncate rounded-none border-b border-base-content/20 px-0.5 pb-1 text-[0.8125rem] text-base-content/70"
+                            :title="builtinSourceDisplay"
+                        >
+                            {{ builtinSourceDisplay }}
                         </div>
+                        <button class="btn btn-sm" @click="importDataPack">{{ t("achievement.import") }}</button>
+                        <button
+                            class="btn btn-sm"
+                            :disabled="isCleaningDataPackVersions || inactiveDataPackVersions.length === 0"
+                            @click="cleanInactiveDataPackVersions"
+                        >
+                            <span v-if="isCleaningDataPackVersions" class="loading loading-spinner loading-xs" />
+                            {{ t("setting.cleanInactiveDataPacks") }}
+                        </button>
+                        <button class="btn btn-sm btn-error" :disabled="isClearingDataPackStorage" @click="clearDataPackStorage">
+                            清空
+                        </button>
                     </div>
 
                     <!-- 图片缓存：常驻展示当前图片包加载状态，下载进度也在这里 -->
-                    <div v-if="env.isApp" class="mt-2 rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2.5">
+                    <div v-if="env.isApp" class="mt-2">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex min-w-0 items-center gap-2 text-xs text-base-content/60">
                                 <Icon icon="ri:image-2-line" class="size-3.5 shrink-0" />
                                 <span class="truncate">{{ t("setting.imgsCacheTitle") }}</span>
                             </div>
+                            <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                             <div class="flex shrink-0 items-center gap-1.5">
                                 <button
                                     type="button"

@@ -451,13 +451,14 @@ watch(
         >
             <SectionHeader no-animate compact kicker="FORGE" :title="t('灾厄熔炼')" />
             <div class="space-y-3">
-                <div v-for="forge in weapon.熔炉" :key="forge.lv" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                    <div class="border-l-2 border-l-primary pl-2 font-orbitron text-sm font-bold tabular-nums text-primary">
-                        Lv. {{ forge.lv }}
+                <div v-for="forge in weapon.熔炉" :key="forge.lv">
+                    <div class="mb-2 flex items-center gap-2">
+                        <span class="border-l-2 border-l-primary pl-2 font-orbitron text-sm font-bold tabular-nums text-primary">Lv. {{ forge.lv }}</span>
+                        <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                     </div>
                     <div
                         v-if="forge.技能 && forge.技能.length > 0"
-                        class="mt-2 mb-2 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-2"
+                        class="mb-2 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-2"
                     >
                         <div
                             v-for="skill in forge.技能"
@@ -656,13 +657,12 @@ watch(
 
             <div v-else-if="weaponInfoTab === 'breakthrough'" class="mt-2">
                 <div v-if="weapon.突破 && weapon.突破.length > 0" class="space-y-3">
-                    <div
-                        v-for="(cost, index) in weapon.突破"
-                        :key="index"
-                        class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
-                    >
-                        <div class="mb-2 text-[0.6875rem] font-semibold tracking-wide text-primary">
-                            {{ t("weapon-detail.ascension") }} {{ ["I", "II", "III", "IV", "V", "VI"][index] }}
+                    <div v-for="(cost, index) in weapon.突破" :key="index">
+                        <div class="mb-2 flex items-center gap-2">
+                            <span class="text-sm font-semibold text-primary">
+                                {{ t("weapon-detail.ascension") }} {{ ["I", "II", "III", "IV", "V", "VI"][index] }}
+                            </span>
+                            <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                         </div>
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
                             <ResourceCostItem v-for="(value, key) in cost" :key="key" :name="key" :value="value" />

@@ -35,6 +35,45 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
 - `backdrop-blur-sm` **只加在外层区块卡和列表项卡上**；内层小卡不加（父级已 blur）。
 - 旧样式映射：`p-3 bg-base-200 rounded` → 外层区块卡；`p-2/p-3 bg-base-300 rounded` → 内层小卡或属性格。
 
+## 分组禁止套卡（嵌套层级卡禁令）
+
+**不得为表达层级/分组关系在外层区块卡内再套一层「分组卡」。** 卡片只承载两类内容：
+
+1. **外层区块卡**：页面顶级 section（一个页面可以有多个）。
+2. **条目卡**：一个条目/实体一张卡（皮肤条目、子技能、武器名片、词条、波次…），即「内层小卡」。
+
+分组层一律用**平级小标题行 + hairline** 表达，禁止包卡：
+
+```html
+<div v-for="group in groups" :key="group.key">
+    <div class="mb-2 flex items-center gap-2">
+        <span class="text-sm font-medium">{{ group.name }}</span>
+        <CopyID v-if="group.id" :id="group.id" />
+        <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
+        <!-- 右侧可放计数 / 全选 / 清空等纯文本或按钮操作 -->
+    </div>
+    <div class="grid grid-cols-4 gap-2 lg:grid-cols-8">
+        <XxxItem v-for="item in group.items" :key="item.id" ... />
+    </div>
+</div>
+```
+
+组与组之间靠 `space-y-*` 间距分隔；组量大到值得独立成区时，拆成多个外层区块卡（各自带 SectionHeader），而不是在一张卡内套卡。
+
+**判定测试**：把中间那张卡的 wrapper 去掉后，里面剩下的若只有「一行组标题 + 可独立平铺的条目」，这张卡就是纯层级壳——必须拆平。**与条目数量无关**：label + 单个 RewardItem/单块内容同样违规（分组壳的定性看「wrapper 是否只起层级作用」，不看条目数）；纯文本说明段落的描边框属于单块内容、不算分组壳，但能用纯文本就别包卡。
+条目卡若携带**自身事实内容**（自身的属性行、描述、成本，而不只是包着下级条目），它代表一个实体条目，允许存在；其下级条目平铺为**兄弟节点**（同样用标题行分隔），不得再嵌在条目卡内部。
+
+允许的例外（不算层级卡）：
+
+- 键值行/属性格/内容行（`flex justify-between … px-2.5 py-2`、 bordered input row）是**内容**不是层级。
+- 功能性镶嵌面：滚动容器（`max-h-* overflow-y-auto`）、棋盘/画布容器——容器本身就是交互表面。
+- 徽章/方章/图标盒等微件。
+- 单块纯内容（一段说明文字的描边框）不算分组，但能用纯文本就别包卡。
+
+反面案例（`AutoBuild.vue` 修正前）：SETTINGS 外层卡内，每个 MOD 槽位类型（角色/近战/远程）各套一张分组卡，卡内只有「类型名+计数+全选/清空」标题行和 MOD 格子网格——纯层级壳，拆平为标题行+网格。
+
+正面参考：`DBWeaponDetailItem.vue` 的「招式魔之楔」——`技能名+CopyID+hairline` 小标题行下直接平铺条目卡；`DBCharDetailItem.vue` 的皮肤条目卡（条目卡承载自身内容）。
+
 ## 章节头
 
 外层区块卡的标题一律用现成组件（自动导入，无需 import）：
@@ -253,6 +292,7 @@ description: DNA Builder 资料库（/db）页面风格改造标准。对 apps/w
 
 ## 禁则清单
 
+- ❌ **分组层级套卡**：在外层区块卡内为表达层级关系再套「分组卡」（wrapper 里只有标题行+可平铺条目）。分组用平级标题行+hairline，见「分组禁止套卡」章节
 - ❌ 实底背景卡：`bg-base-200` / `bg-base-300` 作为卡片底色（图标稀有度渐变 `bg-linear-*` 除外）；页面根节点/详情包装页不得有实底（`bg-base-300` 等）
 - ❌ `rounded-full` / `rounded-md` / `rounded-lg` 卡片与按钮（头像图片内 `rounded-xs` 可用）
 - ❌ `text-white`（用 `text-primary-content`；数据驱动实色徽记如稀有度色表、副本类型色除外）
