@@ -580,7 +580,7 @@ fn effect_ratio(refine: Num) -> Num = (clamp(refine, 0.0, 5.0) + 5.0) / 10.0
 fn custom_bonus(entries: List<(Sym, Num)>, key: Sym) -> Num =
   fold(entries, 0.0, |acc, e| if at(e, 0) == key then acc + at(e, 1) else acc)
 
-// `<元素>MOD属性`：对元素系列 MOD（狮鹫/百首/契约者/换生灵）的词条加权
+// `<元素>MOD属性`：对元素系列 MOD（狮鹫/百首/契约者）的词条加权（换生灵/海妖系上游不加权，勿回填）
 fn mod_attr_boost(c: Config, mods: List<(Mod, Num)>, ctx: CondCtx, key: Sym) -> Num =
   let mt = mod_table_of(mods, ctx) in
   mod_attr_ratio(c, mt) * rec_num(series_table(mods, ctx), key)
@@ -600,7 +600,7 @@ fn mod_attr_ratio(c: Config, mt: Record{..open}) -> Num =
 
 fn element_series(m: Mod) -> Bool =
   match m.系列 {
-    some(s) => s == sym"狮鹫" || s == sym"百首" || s == sym"契约者" || s == sym"换生灵",
+    some(s) => s == sym"狮鹫" || s == sym"百首" || s == sym"契约者",
     _ => false
   }
 
