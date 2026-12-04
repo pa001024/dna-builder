@@ -2,7 +2,7 @@
 //
 // 加载 crates/dob-calc-core 编译的 cdylib，通过 WebAssembly.instantiate 实例化后，
 // 把模块 JSON / 求值请求 JSON 拷入线性内存，调用 open_session → evaluate → close_session。
-// 模块自带内存，不导入任何 JS 函数。evaluate 恒返回合法 JSON 信封。
+// 模块自带内存，仅导入 `env.dobcc_log`（长任务进度回调，本模块用空实现）。evaluate 恒返回合法 JSON 信封。
 
 interface DobccWasmExports extends WebAssembly.Exports {
     memory: WebAssembly.Memory
@@ -69,7 +69,8 @@ async function loadDobccWasmAt(wasmUrl: string): Promise<DobccWasmExports | unde
     const bytes = await fetchWasmBytes(wasmUrl)
     if (!bytes) return undefined
     try {
-        const result = await WebAssembly.instantiate(bytes, {})
+        // Rust 长任务通过 env.dobcc_log 推送进度；本模块只做求值，忽略日志
+        const result = await WebAssembly.instantiate(bytes, { env: { dobcc_log: () => {} } })
         return result.instance.exports as DobccWasmExports
     } catch (error) {
         console.warn("dob-calc-core wasm 实例化失败", error)

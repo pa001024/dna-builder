@@ -402,7 +402,7 @@ const dragFieldHint = computed(() => t("char-build.drag_field_hint"))
                                     class="flex justify-between gap-8 text-sm text-primary"
                                 >
                                     <div class="text-base-content/80">{{ gt(source.name) }}</div>
-                                    {{ format100r(source.value) }}
+                                    {{ source.mul ? "(*)" : "" }}{{ format100r(source.value) }}
                                 </li>
                                 <li
                                     v-for="(source, index) in dynamicWeaponAttrSourceMap[key] || []"

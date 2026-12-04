@@ -10,7 +10,30 @@ import type {
     CalcTraceIncomeRequest,
     CalcWorkerMessage,
 } from "@/data/Calc.worker"
+import { registerDataPackHydrationCallback } from "@/utils/data-pack/data-pack-bridge"
 import { recordWorkerRequest } from "@/utils/nodeEditorPerf"
+import type { AffixIncomeComputeRequest } from "@/utils/transcend-gear/affix-income-core"
+import type { AutoGearContext } from "@/utils/transcend-gear/auto-gear"
+import type { GearIncomeComputeRequest } from "@/utils/transcend-gear/income-core"
+
+/** 升华装备生成请求：与构筑求值共用同一个 worker，`handleCalcRequest` 不处理此类型 */
+export interface CalcAutoGearRequest {
+    id: number
+    kind: "autoGear"
+    contexts: AutoGearContext[]
+}
+
+/** 升华装备收益请求：与构筑求值共用同一个 worker，`handleCalcRequest` 不处理此类型 */
+export interface CalcGearIncomeRequest extends GearIncomeComputeRequest {
+    id: number
+    kind: "gearIncome"
+}
+
+/** 词缀 BUFF 载荷收益请求：与构筑求值共用同一个 worker，`handleCalcRequest` 不处理此类型 */
+export interface CalcAffixIncomeRequest extends AffixIncomeComputeRequest {
+    id: number
+    kind: "affixIncome"
+}
 
 type PendingRequest = {
     resolve: (data: CalcResponse) => void
@@ -25,7 +48,7 @@ let warmedUp = false
 
 function getWorker(): Worker {
     if (!worker) {
-        worker = new Worker(new URL("@/data/Calc.worker.ts", import.meta.url), { type: "module" })
+        worker = new Worker(new URL("./calc-worker-entry.ts", import.meta.url), { type: "module" })
         worker.onmessage = (event: MessageEvent<CalcWorkerMessage>) => {
             const data = event.data
             const entry = pendingRequests.get(data.id)
@@ -38,15 +61,21 @@ function getWorker(): Worker {
             if (data.error) entry.reject(new Error(data.error))
             else entry.resolve(data)
         }
-        worker.onerror = () => {
-            const error = new Error("计算 worker 出错，已重置（下次调用重建）")
-            pendingRequests.forEach(entry => entry.reject(error))
-            pendingRequests.clear()
-            worker?.terminate()
-            worker = null
-        }
+        worker.onerror = () => resetCalcWorker()
     }
     return worker
+}
+
+/**
+ * 重置共享 worker 并拒绝全部未完成请求（worker 崩溃恢复 / 测试隔离）。
+ * 装备生成超时只拒绝自身请求，不调用本函数——终止 worker 会连带中止其它在途计算。
+ * @param error 拒绝原因
+ */
+export function resetCalcWorker(error = new Error("计算 worker 出错，已重置（下次调用重建）")): void {
+    worker?.terminate()
+    worker = null
+    for (const entry of pendingRequests.values()) entry.reject(error)
+    pendingRequests.clear()
 }
 
 export type CalcRequest =
@@ -56,6 +85,9 @@ export type CalcRequest =
     | CalcTargetValuesRequest
     | CalcEvaluateRequest
     | CalcPanelsRequest
+    | CalcAutoGearRequest
+    | CalcGearIncomeRequest
+    | CalcAffixIncomeRequest
 
 type CalcRequestInput =
     | Omit<CalcAutobuildRequest, "id">
@@ -64,6 +96,9 @@ type CalcRequestInput =
     | Omit<CalcTargetValuesRequest, "id">
     | Omit<CalcEvaluateRequest, "id">
     | Omit<CalcPanelsRequest, "id">
+    | Omit<CalcAutoGearRequest, "id">
+    | Omit<CalcGearIncomeRequest, "id">
+    | Omit<CalcAffixIncomeRequest, "id">
 
 /** 请求关联信息：性能面板按节点归集 worker 调用 */
 export interface CalcRequestMeta {
@@ -154,3 +189,7 @@ export function warmCalcWorker(): void {
     if (idle) idle(run)
     else setTimeout(run, 1000)
 }
+
+// 数据包换版本 / 新装包后主线程水合，但 worker 的数据是按 realm 各自水合的：
+// 不重建的话旧 worker 会一直用加载时的数据。worker 未创建时重置是空操作，代价为零。
+registerDataPackHydrationCallback(() => resetCalcWorker())

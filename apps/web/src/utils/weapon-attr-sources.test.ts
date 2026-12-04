@@ -171,6 +171,105 @@ describe("武器属性来源", () => {
         }
     })
 
+    it("物理攻击乘区：伤害类型攻击 MOD 标记 mul 并按伤害类型匹配，只认自身槽位", () => {
+        // 锋锐（52101，近战槽）：切割攻击 +99%；铸铁者（10302）伤害类型为切割
+        const slashMod = new LeveledMod(52101)
+        const build = createBuild({ meleeMods: [slashMod] })
+
+        // 近战面板命中（武器伤害类型为切割），带 mul 标记
+        const meleeSources = collectWeaponAttrSources(build, "近战", "攻击")
+        expect(meleeSources).toContainEqual({ name: slashMod.名称, value: slashMod.切割攻击, mul: true })
+        // 远程面板与降级路径都不收集近战槽 MOD 的乘区词条
+        expect(collectWeaponAttrSources(build, "远程", "攻击").some(source => source.name === slashMod.名称)).toBe(false)
+        expect(collectWeaponAttrSources(build, "同律近战", "攻击").some(source => source.name === slashMod.名称)).toBe(false)
+        // 非「攻击」行不收集乘区来源
+        expect(collectWeaponAttrSources(build, "近战", "触发").some(source => source.mul)).toBe(false)
+    })
+
+    it("物理攻击乘区：贯穿武器命中贯穿攻击词条，切割武器不命中", () => {
+        // 透析（52102，近战槽）：贯穿攻击 +99%；孤子的缚锁（10102）伤害类型为贯穿
+        const pierceMod = new LeveledMod(52102)
+        const pierceBuild = createBuild({ meleeMods: [pierceMod] })
+        pierceBuild.meleeWeapon = new LeveledWeapon(10102)
+        expect(collectWeaponAttrSources(pierceBuild, "近战", "攻击")).toContainEqual({
+            name: pierceMod.名称,
+            value: pierceMod.贯穿攻击,
+            mul: true,
+        })
+
+        // 铸铁者（10302）伤害类型为切割：求值不命中贯穿口径，来源同样不收集
+        const slashBuild = createBuild({ meleeMods: [pierceMod] })
+        expect(collectWeaponAttrSources(slashBuild, "近战", "攻击").some(source => source.name === pierceMod.名称)).toBe(false)
+    })
+
+    it("物理攻击乘区：同律面板认同律槽 MOD，且全作用域共享池生效", () => {
+        // 贝蕾妮卡的同律武器伊弥尔为同律近战 · 切割；同律槽锋锐（24101）带切割攻击词条
+        const skillSlashMod = new LeveledMod(24101)
+        const meleeSlashMod = new LeveledMod(52101)
+        const build = new CharBuild({
+            char: new LeveledChar("贝蕾妮卡"),
+            hpPercent: 0.5,
+            resonanceGain: 2,
+            buffs: [createCustomBuff([["切割攻击", 0.2]])],
+            meleeMods: [meleeSlashMod],
+            skillMods: [skillSlashMod],
+            melee: new LeveledWeapon(10302),
+            ranged: new LeveledWeapon(20601),
+            baseName: "伊弥尔",
+            targetFunction: "伤害",
+        })
+
+        const skillSources = collectWeaponAttrSources(build, "同律近战", "攻击")
+        // 同律槽 MOD 命中同律面板自身槽位（两个槽位的锋锐同名，以词条值区分来源）
+        expect(skillSources).toContainEqual({ name: skillSlashMod.名称, value: skillSlashMod.切割攻击, mul: true })
+        // 近战槽 MOD 不穿透到同律面板（求值同口径）：不存在近战槽锋锐的 0.99 词条来源
+        expect(skillSources.some(source => source.value === meleeSlashMod.切割攻击)).toBe(false)
+        // BUFF 共享池全作用域生效
+        expect(skillSources).toContainEqual({ name: "自定义BUFF", value: 0.2, mul: true })
+    })
+
+    it("物理攻击乘区：BUFF / 角色加成 / 效果层全作用域生效，泛化物理键与具体口径合并", () => {
+        const slashMod = new LeveledMod(52101)
+        const build = createBuild({
+            meleeMods: [slashMod],
+            buffs: [
+                createCustomBuff([
+                    ["切割攻击", 0.2],
+                    ["物理", 0.1],
+                ]),
+            ],
+        })
+        build.char.加成 = { 切割攻击: 0.05 }
+
+        const meleeSources = collectWeaponAttrSources(build, "近战", "攻击")
+        // BUFF 的泛化物理键与具体口径按同一乘法池合并为一行
+        const buffEntry = meleeSources.find(source => source.name === "自定义BUFF")
+        expect(buffEntry?.mul).toBe(true)
+        expect(buffEntry?.value).toBeCloseTo(0.3, 10)
+        expect(meleeSources).toContainEqual({ name: build.char.名称, value: 0.05, mul: true })
+    })
+
+    it("物理攻击乘区来源合计与 CharBuild 的求值口径一致", () => {
+        const slashMod = new LeveledMod(52101)
+        const pierceMod = new LeveledMod(52102)
+        const build = createBuild({
+            meleeMods: [slashMod, pierceMod],
+            buffs: [createCustomBuff([["切割攻击", 0.2]])],
+        })
+        // 双武器面板各自的伤害类型：近战铸铁者为切割（透析不命中）、远程烈焰孤沙为贯穿；
+        // 近战槽 MOD 的乘区词条在远程面板两侧都不计入（MOD 只认自身槽位），仅共享池（BUFF）命中
+
+        for (const scope of ["近战", "远程"]) {
+            const weapon = scope === "近战" ? build.meleeWeapon : build.rangedWeapon
+            const listed = collectWeaponAttrSources(build, scope, "攻击")
+                .filter(source => source.mul)
+                .reduce((sum, source) => sum + source.value, 0)
+            // 求值口径：泛化物理 + 该武器伤害类型的具体口径
+            const expected = build.getTotalBonus("物理", scope) + build.getTotalBonus(`${weapon.伤害类型}攻击`, scope)
+            expect(listed).toBeCloseTo(expected, 10)
+        }
+    })
+
     it("来源合计与 CharBuild 的前缀查询口径一致", () => {
         const build = createBuild({
             buffs: [

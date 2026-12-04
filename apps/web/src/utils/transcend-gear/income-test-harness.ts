@@ -8,18 +8,18 @@ import {
     type TranscendGearItemConfig,
     uniqueEquips,
 } from "@/data"
-import type { GearIncomeRequest } from "./income.worker"
+import type { CalcGearIncomeRequest } from "@/utils/calc-worker"
 import { computeGearIncomes } from "./income-core"
 
 /**
  * 收益请求测试桩：同一个 Worker 类按静态开关分发两种模式——
  * `stub`：按配置的基准 / 差分 / 失败回传（协议层测试，不求值）；
  * `real`：进程内调用 `computeGearIncomes` 真实求值（vitest 环境 wasm 不可用 → TS 回退端到端）。
- * worker 实例是模块级单例，跨测试切换必须走静态开关而不是换 Worker 类。
+ * worker 实例是共享计算 worker 的模块级单例，跨测试切换必须走静态开关而不是换 Worker 类。
  */
 export class IncomeTestWorker {
     static mode: "stub" | "real" = "stub"
-    static posts: Omit<GearIncomeRequest, "id">[] = []
+    static posts: Omit<CalcGearIncomeRequest, "id">[] = []
     static baseline = 100
     static deltas: Record<string, number> = {}
     static failures: { key: string; error: string }[] = []
@@ -27,14 +27,14 @@ export class IncomeTestWorker {
     static target: "team" | "owner" | undefined = "team"
     onmessage: ((event: MessageEvent) => void) | null = null
     onerror: (() => void) | null = null
-    postMessage(request: GearIncomeRequest) {
+    postMessage(request: CalcGearIncomeRequest) {
         if (IncomeTestWorker.mode === "real") {
             const { id, ...rest } = request
             void computeGearIncomes(rest)
-                .then(result => this.onmessage?.({ data: { id, ...result } } as unknown as MessageEvent))
+                .then(result => this.onmessage?.({ data: { id, type: "result", gearIncome: result } } as unknown as MessageEvent))
                 .catch((cause: unknown) =>
                     this.onmessage?.({
-                        data: { id, error: cause instanceof Error ? cause.message : String(cause) },
+                        data: { id, type: "result", error: cause instanceof Error ? cause.message : String(cause) },
                     } as unknown as MessageEvent)
                 )
             return
@@ -42,22 +42,25 @@ export class IncomeTestWorker {
         IncomeTestWorker.posts.push(JSON.parse(JSON.stringify({ ...request, id: undefined })))
         queueMicrotask(() => {
             if (IncomeTestWorker.error) {
-                this.onmessage?.({ data: { id: request.id, error: IncomeTestWorker.error } } as unknown as MessageEvent)
+                this.onmessage?.({ data: { id: request.id, type: "result", error: IncomeTestWorker.error } } as unknown as MessageEvent)
                 return
             }
             const failedKeys = new Set(IncomeTestWorker.failures.map(failure => failure.key))
             this.onmessage?.({
                 data: {
                     id: request.id,
-                    baseline: IncomeTestWorker.baseline,
-                    // 失败候选不进 incomes（与生产 worker 一致：失败项只出现在 failures）
-                    incomes: Object.fromEntries(
-                        request.candidates
-                            .filter(candidate => !failedKeys.has(candidate.key))
-                            .map(candidate => [candidate.key, IncomeTestWorker.deltas[candidate.key] ?? 0])
-                    ),
-                    failures: IncomeTestWorker.failures,
-                    target: IncomeTestWorker.target,
+                    type: "result",
+                    gearIncome: {
+                        baseline: IncomeTestWorker.baseline,
+                        // 失败候选不进 incomes（与生产 worker 一致：失败项只出现在 failures）
+                        incomes: Object.fromEntries(
+                            request.candidates
+                                .filter(candidate => !failedKeys.has(candidate.key))
+                                .map(candidate => [candidate.key, IncomeTestWorker.deltas[candidate.key] ?? 0])
+                        ),
+                        failures: IncomeTestWorker.failures,
+                        target: IncomeTestWorker.target,
+                    },
                 },
             } as unknown as MessageEvent)
         })

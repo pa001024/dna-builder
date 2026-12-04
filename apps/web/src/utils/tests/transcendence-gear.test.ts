@@ -314,7 +314,7 @@ describe("values 行作用域标注（字段 / 标签限定）", () => {
                 name: "独立增伤",
                 value: "0.0584488560441114*技能威力",
                 unit: "percent",
-                scope: { tag: "武器" },
+                scope: { tag: "爆炸" },
             },
         ])
         expect(getAffixModeledValues(2040601)).toEqual([
@@ -331,7 +331,7 @@ describe("values 行作用域标注（字段 / 标签限定）", () => {
         expect(getModeledValueName(item, translate, gameText)).toBe("技能伤害（FieldLimit(月猎)）")
         expect(getAffixModeledSummary(byId(150203), translate, gameText)).toBe("技能伤害（FieldLimit(月猎)）")
         expect(getAffixValueHint(byId(150203), translate, gameText)).toBe("技能伤害（FieldLimit(月猎)） +150%")
-        expect(getAffixValueHint(byId(2030301), translate, gameText)).toBe("独立增伤（TagLimit(武器)） 0.0584488560441114*技能威力")
+        expect(getAffixValueHint(byId(2030301), translate, gameText)).toBe("独立增伤（TagLimit(爆炸)） 0.0584488560441114*技能威力")
     })
 
     it("双维 scope（field + tag）组合展示", () => {

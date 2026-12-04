@@ -23,6 +23,7 @@ import { createRelativeGainCache, gearItemKey, relativeGain } from "@/utils/tran
 import { type GearAffixIncomeSource, type GearGainContext, requestGearIncomes, withGearItem } from "@/utils/transcend-gear/income"
 import { getEquippedItem, getLegacySlotEntries, getSideGearGroup, setSlotItem } from "@/utils/transcend-gear/settings"
 import { transcendGearStock } from "@/utils/transcend-gear/stock"
+import TranscendGearAffixOverviewDialog from "./TranscendGearAffixOverviewDialog.vue"
 import TranscendGearCraftDialog from "./TranscendGearCraftDialog.vue"
 import TranscendGearInventoryDialog from "./TranscendGearInventoryDialog.vue"
 import TranscendGearPicker from "./TranscendGearPicker.vue"
@@ -399,6 +400,21 @@ function closeInventory(): void {
     void nextTick(() => inventoryTrigger.value?.focus())
 }
 
+const affixOverviewOpen = ref(false)
+const affixOverviewTrigger = ref<HTMLElement | null>(null)
+
+/** 打开词缀一览并记录焦点来源 */
+function openAffixOverview(): void {
+    affixOverviewTrigger.value = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    affixOverviewOpen.value = true
+}
+
+/** 关闭词缀一览并归还焦点 */
+function closeAffixOverview(): void {
+    affixOverviewOpen.value = false
+    void nextTick(() => affixOverviewTrigger.value?.focus())
+}
+
 //#endregion
 </script>
 
@@ -475,6 +491,18 @@ function closeInventory(): void {
                 {{ t("transcend-build.gear_owned_total", { count: stock.rows.value.length }) }}
             </span>
             <span v-if="stock.usingMemory.value" class="shrink-0 text-[0.625rem] text-warning/80">{{ t("transcend-build.gear_memory_short") }}</span>
+
+            <span class="mx-0.5 h-5 w-px shrink-0 bg-base-content/12" aria-hidden="true" />
+
+            <button
+                type="button"
+                class="btn btn-ghost btn-sm btn-square shrink-0 border border-base-content/15"
+                :title="t('transcend-build.gear_affix_overview')"
+                data-gear-affix-overview-open
+                @click="openAffixOverview"
+            >
+                <Icon icon="ri:file-list-line" class="size-4" />
+            </button>
         </div>
 
         <!-- @container：槽位列数按槽位区自身宽度算（同 ModEditer），不受页面外层容器影响 -->
@@ -574,6 +602,13 @@ function closeInventory(): void {
             :settings="settings"
             :data-ready="dataReady"
             @update:open="value => (value ? (inventoryOpen = true) : closeInventory())"
+        />
+
+        <TranscendGearAffixOverviewDialog
+            :open="affixOverviewOpen"
+            :settings="settings"
+            :dynamic-values="dynamicValues"
+            @update:open="value => (value ? (affixOverviewOpen = true) : closeAffixOverview())"
         />
     </div>
 </template>

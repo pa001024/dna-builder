@@ -6,6 +6,7 @@ import {
     normalizeCharSettings,
     participatingTargetSides,
     type TranscendGearGroup,
+    type TranscendGearItemConfig,
     type TranscendGearSuppress,
     type TranscendSlotGroup,
     transcendGearKeyOf,
@@ -40,7 +41,7 @@ export interface GearIncomeComputeRequest {
     settings: CharSettings
     inv?: CharBuildInvSnapshot
     side: TranscendSlotGroup
-    /** 基准装备组（owner 侧） */
+    /** 基准装备组（owner 侧；key 恒为 `__base__`） */
     baselineGear: TranscendGearGroup
     candidates: GearIncomeCandidateInput[]
 }
@@ -52,7 +53,7 @@ export interface GearIncomePlanSides {
     target: "team" | "owner"
 }
 
-/** 求值计划：configs[0] 是基准、其余按候选顺序跟随，逐侧展开后在 wasm 侧一次批量求值 */
+/** 求值计划：基准配置在前（`__base__`）、候选按顺序跟随，逐侧展开后在 wasm 侧一次批量求值 */
 export interface GearIncomePlan {
     configs: {
         key: string
@@ -62,11 +63,17 @@ export interface GearIncomePlan {
     sides: GearIncomePlanSides
 }
 
+/** 单个候选的计算失败（key + 原因） */
+export interface GearIncomeFailure {
+    key: string
+    error: string
+}
+
 /** 计算结果：基准合计 + key → 合计差分 + 逐项失败 + 口径标记 */
 export interface GearIncomeComputeResult {
     baseline?: number
     incomes?: Record<string, number>
-    failures?: { key: string; error: string }[]
+    failures?: GearIncomeFailure[]
     error?: string
     /** 口径标记：team = 目标函数卡启用侧合计；owner = 无启用侧时回退装备者自身侧 */
     target?: "team" | "owner"
@@ -94,6 +101,7 @@ export function resolveIncomeSides(normalized: CharSettings, ownerSide: Transcen
 
 /**
  * 构造收益求值计划（纯函数，可单测）：归一化一次 → 背包特效等级物化 → 基准 / 候选配置。
+ * 基准固定为 `configs[0]`（`__base__`），候选按请求顺序跟随。
  * 不做任何装配或求值；装配错误在求值期逐条目透出。
  * @param request 收益计算请求
  * @returns 求值计划与参与侧
@@ -120,8 +128,8 @@ function wasmItemKey(configIndex: number, side: TranscendSlotGroup): string {
 }
 
 /**
- * 计划的公共归约：configs[0] 为基准，其余逐候选差分。
- * 基准任一失败 → 整单 error；候选失败 → 逐项 failure，兄弟候选不受影响。
+ * 计划的公共归约：`configs[0]` 是基准，其余候选逐项差分（候选合计 - 基准合计）。
+ * 基准失败 → 整单 error；候选失败 → 仅该候选逐项 failure，兄弟候选不受影响。
  * @param plan 求值计划
  * @param evaluateConfig 单配置各侧求值（wasm 读批量结果 / TS 工厂装配）
  * @returns 基准合计 + key → 合计差分 + 逐项失败
@@ -130,20 +138,21 @@ function reducePlanTotals(
     plan: GearIncomePlan,
     evaluateConfig: (config: GearIncomePlan["configs"][number], configIndex: number) => { total?: number; error?: string }
 ): GearIncomeComputeResult {
-    const baseline = evaluateConfig(plan.configs[0], 0)
-    if (baseline.total === undefined) return { error: baseline.error ?? "build-unavailable" }
-    const baselineTotal = baseline.total
+    const baselineResult = evaluateConfig(plan.configs[0], 0)
+    if (baselineResult.total === undefined) return { error: baselineResult.error ?? "build-unavailable" }
+    const baseline = baselineResult.total
     const incomes: Record<string, number> = {}
     const failures: { key: string; error: string }[] = []
-    plan.configs.slice(1).forEach((config, index) => {
-        const candidate = evaluateConfig(config, index + 1)
+    for (let configIndex = 1; configIndex < plan.configs.length; configIndex += 1) {
+        const config = plan.configs[configIndex]
+        const candidate = evaluateConfig(config, configIndex)
         if (candidate.total === undefined) {
             failures.push({ key: config.key, error: candidate.error ?? "build-unavailable" })
-            return
+            continue
         }
-        incomes[config.key] = candidate.total - baselineTotal
-    })
-    return { baseline: baselineTotal, incomes, failures }
+        incomes[config.key] = candidate.total - baseline
+    }
+    return { baseline, incomes, failures }
 }
 
 /**
@@ -186,28 +195,74 @@ export async function evaluatePlanWasm(plan: GearIncomePlan, charId: number): Pr
     })
 }
 
-/** TS 回退的逐侧求值：工厂装配 + 目标表达式校验 + calculate */
-function evaluateSideTs(
+/** TS 回退的逐侧装配：工厂装配（主控 / 协战 peer），收益与生存评分共用 */
+export function createIncomeSideBuild(
     settings: CharSettings,
     side: TranscendSlotGroup,
     charId: number,
     inv: CharBuildInvSnapshot | undefined,
-    suppress: TranscendGearSuppress | undefined
-): { value?: number; error?: string } {
+    suppress?: TranscendGearSuppress
+) {
+    return side === "main"
+        ? createCharBuildFromSettings(charId, settings, inv, undefined, "main", undefined, { transcendSuppress: suppress })
+        : createAssistBuildFromSettings(settings, side, inv, { mainCharId: charId, transcendSuppress: suppress })
+}
+
+/** TS 回退的逐侧求值：工厂装配 + 目标表达式校验 + calculate */
+export function evaluateIncomeSideTs(
+    settings: CharSettings,
+    side: TranscendSlotGroup,
+    charId: number,
+    inv: CharBuildInvSnapshot | undefined,
+    suppress?: TranscendGearSuppress
+): { build?: ReturnType<typeof createIncomeSideBuild>; value?: number; error?: string } {
     try {
-        const build =
-            side === "main"
-                ? createCharBuildFromSettings(charId, settings, inv, undefined, "main", undefined, { transcendSuppress: suppress })
-                : createAssistBuildFromSettings(settings, side, inv, { mainCharId: charId, transcendSuppress: suppress })
+        const build = createIncomeSideBuild(settings, side, charId, inv, suppress)
         if (!build) return { error: "build-unavailable" }
         const invalid = build.validateAST(build.targetFunction ?? "")
         if (invalid) return { error: invalid }
         const value = build.calculate()
         if (!Number.isFinite(value)) return { error: "damage-not-finite" }
-        return { value }
+        return { build, value }
     } catch (cause) {
         return { error: cause instanceof Error ? cause.message : String(cause) }
     }
+}
+
+/**
+ * TS 回退的装备者生存评分（无伤害收益时的替代目标）：装配失败返回 null。
+ * `生命回复` 不在引擎属性表（展示字段），评分只用有效生命——与 Rust 取不到该属性时同口径。
+ * @param settings 已归一化 / 物化的完整配置（含候选装备组）
+ * @param side 装备所属构筑位
+ * @param charId 主控角色 id
+ * @param inv 背包快照
+ * @returns 有效生命 + 10 × 生命回复；不可装配时 null
+ */
+export function evaluateSideSurvivalTs(
+    settings: CharSettings,
+    side: TranscendSlotGroup,
+    charId: number,
+    inv?: CharBuildInvSnapshot
+): number | null {
+    try {
+        const build = createIncomeSideBuild(settings, side, charId, inv)
+        if (!build) return null
+        const attrs = build.calculateAttributes()
+        return attrs.有效生命 ?? 0
+    } catch {
+        return null
+    }
+}
+
+/**
+ * 评估一份装备组的装备者生存评分（TS 回退；归一化 / 背包物化与收益内核同口径）。
+ * @param context 宿主上下文
+ * @param gear 该侧完整装备组
+ * @returns 生存评分；不可装配时 null
+ */
+export function evaluateGearSurvival(context: GearIncomeBatchContext, gear: TranscendGearGroup): number | null {
+    const normalized = applyInventoryEffectLevels(normalizeCharSettings(context.settings), context.charId, context.inv)
+    return evaluateSideSurvivalTs(withGearGroup(normalized, context.side, gear), context.side, context.charId, context.inv)
 }
 
 /**
@@ -221,7 +276,7 @@ export function evaluatePlanTs(plan: GearIncomePlan, charId: number, inv?: CharB
     return reducePlanTotals(plan, config => {
         let total = 0
         for (const side of plan.sides.sides) {
-            const result = evaluateSideTs(config.settings, side, charId, inv, config.suppress)
+            const result = evaluateIncomeSideTs(config.settings, side, charId, inv, config.suppress)
             if (result.value === undefined) return { error: result.error ?? "build-unavailable" }
             total += result.value
         }
@@ -244,4 +299,48 @@ export async function computeGearIncomes(request: GearIncomeComputeRequest): Pro
         if (!(cause instanceof WasmUnavailableError)) throw cause
         return { ...evaluatePlanTs(plan, request.charId, request.inv), target: plan.sides.target }
     }
+}
+
+/** 多批次装备候选求值的共享输入（宿主设置只归一化一次，基准装备组可逐批推进） */
+export interface GearIncomeBatchContext {
+    charId: number
+    settings: CharSettings
+    inv?: CharBuildInvSnapshot
+    side: TranscendSlotGroup
+}
+
+/**
+ * 批量评估「同一槽位的一组候选物品」：与 `computeGearIncomes` 同口径（目标函数卡团队合计），
+ * 但一次调用内完成归一化 / 背包物化 / wasm 批量，避免自动配装逐候选重建 worker 计划。
+ * @param context 宿主上下文
+ * @param baselineGear 基准装备组（候选按 `slotId` 替换该槽）
+ * @param slotId 被替换的装备位
+ * @param candidates 候选物品（key 由调用方定义，用于回读收益）
+ * @returns 基准合计 + key → 合计差分 + 逐项失败
+ */
+export async function evaluateGearCandidates(
+    context: GearIncomeBatchContext,
+    baselineGear: TranscendGearGroup,
+    slotId: number,
+    candidates: readonly { key: string; item: TranscendGearItemConfig | null; suppress?: TranscendGearSuppress }[]
+): Promise<GearIncomeComputeResult> {
+    const withItem = (item: TranscendGearItemConfig | null): TranscendGearGroup => {
+        const next: TranscendGearGroup = (Array.isArray(baselineGear) ? baselineGear : []).filter(
+            entry => Math.round(Number((entry as { slotId?: number } | null)?.slotId)) !== Math.round(slotId)
+        ) as TranscendGearGroup
+        if (item) next.push({ slotId: Math.round(slotId), item })
+        return next.sort((left, right) => Math.round(Number(left.slotId)) - Math.round(Number(right.slotId)))
+    }
+    return computeGearIncomes({
+        charId: context.charId,
+        settings: context.settings,
+        inv: context.inv,
+        side: context.side,
+        baselineGear,
+        candidates: candidates.map(candidate => ({
+            key: candidate.key,
+            gear: withItem(candidate.item),
+            ...(candidate.suppress ? { suppress: candidate.suppress } : {}),
+        })),
+    })
 }

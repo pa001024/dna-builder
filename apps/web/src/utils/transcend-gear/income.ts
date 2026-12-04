@@ -15,12 +15,13 @@ import {
     type TranscendSlotGroup,
     UNIQUE_AFFIX_MAP,
 } from "@/data"
+import { postCalcRequest } from "@/utils/calc-worker"
 import { isDataAvailable } from "@/utils/data-pack/data-pack-bridge"
 import { getAffixAttrs, getAffixById, getAffixModeledValues, getAffixUniqueEquips } from "@/utils/transcendence-gear"
 import { FIELD_RATE_VALUE_NAMES, type GearAffixLine, isUniqueGearLine } from "./display"
 import { relativeGain } from "./gain"
 import { createAffixRoll, isAffixAllowedForChar } from "./generation"
-import type { GearIncomeFailure, GearIncomeRequest, GearIncomeResponse } from "./income.worker"
+import type { GearIncomeComputeRequest, GearIncomeFailure } from "./income-core"
 
 /** 收益请求的候选物品（装备组由客户端在主线程改写，装配与求值全部在 worker） */
 export interface GearIncomeInput {
@@ -29,8 +30,8 @@ export interface GearIncomeInput {
 }
 
 /**
- * 升华装备收益 worker 客户端：主线程只做纯数据改写（`withGearItem` 装备组替换），
- * 归一化 / 载荷 / 装配 / 求值全部下沉 worker（wasm 引擎批量，模块不可用时 TS 回退）。
+ * 升华装备收益客户端：主线程只做纯数据改写（`withGearItem` 装备组替换），
+ * 归一化 / 载荷 / 装配 / 求值全部下沉共享计算 worker（wasm 引擎批量，模块不可用时 TS 回退）。
  * 失败 / 超时明确 reject，候选失败逐项返回。
  */
 
@@ -71,47 +72,6 @@ export interface GearGainContext {
 /** 单次请求超时（wasm 批量求值含表达式求值，正常远低于此值） */
 const REQUEST_TIMEOUT_MS = 20_000
 
-let worker: Worker | null = null
-let requestId = 0
-const pending = new Map<number, { resolve: (value: GearIncomeResult) => void; reject: (reason: Error) => void; timer: number }>()
-
-/** 重置 worker 并拒绝全部未完成请求 */
-function resetWorker(error: Error): void {
-    worker?.terminate()
-    worker = null
-    for (const entry of pending.values()) {
-        clearTimeout(entry.timer)
-        entry.reject(error)
-    }
-    pending.clear()
-}
-
-/** 获取 worker（首次调用创建） */
-function getWorker(): Worker {
-    if (!worker) {
-        const instance = new Worker(new URL("./income.worker.ts", import.meta.url), { type: "module" })
-        instance.onmessage = (event: MessageEvent<GearIncomeResponse>) => {
-            const entry = pending.get(event.data.id)
-            if (!entry) return
-            pending.delete(event.data.id)
-            clearTimeout(entry.timer)
-            if (event.data.error || event.data.incomes === undefined || event.data.baseline === undefined) {
-                entry.reject(new Error(event.data.error || "gear income failed"))
-                return
-            }
-            entry.resolve({
-                baseline: event.data.baseline,
-                incomes: event.data.incomes,
-                failures: event.data.failures ?? [],
-                target: event.data.target,
-            })
-        }
-        instance.onerror = () => resetWorker(new Error("装备收益 worker 出错，已重置"))
-        worker = instance
-    }
-    return worker
-}
-
 /**
  * 用候选物品替换装备组中的槽位（纯函数；同槽旧物品移除，其余槽位原样保留）。
  * 宿主快照收益按「装备组」构造候选，不经过 `withItem` 的整套设置拷贝。
@@ -145,21 +105,32 @@ export function isGearIncomeDataReady(affixTable: readonly unknown[] = affixes, 
 }
 
 /**
- * 把请求交给 worker 求值。
+ * 把请求交给共享计算 worker 求值（与构筑求值 / 自动配装同一单例）。
+ * 超时只拒绝本次请求、不终止共享 worker（终止会连带中止页面其它在途计算）。
  * @param request 收益计算请求（纯数据）
  * @returns 基准合计、key → 伤害差分与失败列表
  */
-function postIncomeRequest(request: Omit<GearIncomeRequest, "id">): Promise<GearIncomeResult> {
-    const instance = getWorker()
-    const id = ++requestId
-    return new Promise((resolve, reject) => {
-        const timer = window.setTimeout(() => {
-            resetWorker(new Error("装备收益计算超时"))
-        }, REQUEST_TIMEOUT_MS)
-        pending.set(id, { resolve, reject, timer })
-        // Vue 响应式代理无法结构化克隆：统一转普通数据后再投递
-        instance.postMessage(JSON.parse(JSON.stringify({ ...request, id })))
+function postIncomeRequest(request: GearIncomeComputeRequest): Promise<GearIncomeResult> {
+    let timer: number | undefined
+    // Vue 响应式代理无法结构化克隆：统一转普通数据后再投递
+    const posted = postCalcRequest({ kind: "gearIncome", ...(JSON.parse(JSON.stringify(request)) as GearIncomeComputeRequest) }).then(
+        data => {
+            const result = data.gearIncome
+            if (!result || result.error || result.incomes === undefined || result.baseline === undefined) {
+                throw new Error(result?.error || data.error || "gear income failed")
+            }
+            return {
+                baseline: result.baseline,
+                incomes: result.incomes,
+                failures: result.failures ?? [],
+                target: result.target,
+            }
+        }
+    )
+    const timeout = new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => reject(new Error("装备收益计算超时")), REQUEST_TIMEOUT_MS)
     })
+    return Promise.race([posted, timeout]).finally(() => clearTimeout(timer))
 }
 
 /**

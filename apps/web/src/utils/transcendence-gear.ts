@@ -158,6 +158,8 @@ export function collectGearEffectConditions(args: {
     side?: TranscendSlotGroup
     charId?: number
     charElement?: string
+    /** 该构筑位已装配武器 id：武器专属词条未装配对应武器时不出现勾选（与结算准入同口径） */
+    weaponIds?: readonly number[]
 }): GearEffectConditionOption[] {
     if (!args.transcend?.enabled) return []
     const side = args.side ?? "main"
@@ -166,6 +168,7 @@ export function collectGearEffectConditions(args: {
     const resolved = resolveGearEffects(flattened.entries, side, {
         charId: args.charId,
         charElement: args.charElement,
+        weaponIds: args.weaponIds,
         ignoreEffectToggles: true,
     })
     const seen = new Set<string>()

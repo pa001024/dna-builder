@@ -15,9 +15,9 @@ describe("收益数据就绪", () => {
     })
 
     it("worker 把装配与求值全部下沉 income-core（主线程只做纯数据改写）", () => {
-        const source = readFileSync(new URL("./income.worker.ts", import.meta.url), "utf8")
+        const source = readFileSync(new URL("../calc-worker-entry.ts", import.meta.url), "utf8")
         expect(source).toContain("computeGearIncomes")
-        expect(source).toContain("./income-core")
+        expect(source).toContain("./transcend-gear/income-core")
     })
 })
 

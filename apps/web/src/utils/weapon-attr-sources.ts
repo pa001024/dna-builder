@@ -26,6 +26,8 @@ export interface WeaponAttrSource {
     name: string
     /** 来源贡献值，与属性面板同量纲（百分比类属性为小数） */
     value: number
+    /** 是否乘法乘区来源（`物理`/`<伤害类型>攻击` 按 `攻击 × (1 + Σ)` 独立乘区结算）：展示时带 (*) 标识 */
+    mul?: boolean
 }
 
 /** 武器属性在某作用域下的来源字段候选。 */
@@ -87,8 +89,23 @@ function scopedWeaponOf(build: CharBuild, scope: string): LeveledWeapon | undefi
 }
 
 /**
+ * 取面板武器的伤害类型攻击键列表（乘法乘区）：泛化 `物理`（旧口径兜底）+ `<伤害类型>攻击` 具体口径，
+ * 与 CharBuild.calculateWeaponAttributes 的 physicalBonus 求值同口径。
+ * 近战/远程面板取槽位武器（继承型同律面板同槽位武器即被继承武器），非继承同律面板取同律武器。
+ * @param build 构筑
+ * @param scope 面板武器作用域
+ * @returns 参与乘法乘区汇总的字段名列表
+ */
+function physicalAttackKeys(build: CharBuild, scope: string): string[] {
+    const panelWeapon = scopedWeaponOf(build, scope) ?? (scope.startsWith("同律") ? build.skillWeapon : undefined)
+    const damageType = panelWeapon?.伤害类型
+    return damageType ? ["物理", `${damageType}攻击`] : ["物理"]
+}
+
+/**
  * 汇总武器属性行的加成来源，口径与 CharBuild.calculateWeaponAttributes 保持一致：
  * 覆盖「近战触发」这类带武器作用域前缀的字段，并包含同律武器由下位作用域降级来的来源。
+ * 「攻击」行额外收集 `物理`/`<伤害类型>攻击` 乘法乘区来源（mul 标记，展示层带 (*) 标识）。
  * 不含 code 型动态 BUFF 的差值来源与「MOD属性」转化来源，这两类由展示层单独处理。
  * @param build 构筑
  * @param scope 参与结算的武器类型前缀（近战 / 远程 / 同律近战 / 同律远程）
@@ -150,6 +167,10 @@ export function collectWeaponAttrSources(
     }
     const sources: WeaponAttrSource[] = []
     const candidates = getWeaponAttrFieldCandidates(key, scope, opts)
+    // 物理攻击乘区来源（`物理`/`<伤害类型>攻击`）：只在「攻击」行收集，标记 mul 供展示层 (*) 标识。
+    // 求值口径见 CharBuild.calculateWeaponAttributes 的 physicalBonus：来源先加性求和再整体 ×(1+Σ)，
+    // 不吃前缀降级（乘区键无作用域前缀变体：BUFF/效果层本就全作用域生效，MOD 只认自身槽位）。
+    const mulKeys = key === "攻击" ? physicalAttackKeys(build, scope) : []
 
     /** 记录一条非零来源：值为 0 的字段对面板没有贡献，不进明细。 */
     const push = (name: string, value: number) => {
@@ -157,11 +178,19 @@ export function collectWeaponAttrSources(
         sources.push({ name, value })
     }
 
+    /** 记录一条非零乘法乘区来源（`物理`/`<伤害类型>攻击`）。 */
+    const pushMul = (name: string, value: number) => {
+        if (value === 0) return
+        sources.push({ name, value, mul: true })
+    }
+
     // 角色自带加成：武器作用域下只排除裸「攻击」字段，带前缀的「近战攻击」仍参与
     for (const candidate of candidates) {
         if (candidate.field === "攻击") continue
         push(build.char.名称, sumFields(build.char.加成, [candidate.field]))
     }
+    // 物理攻击乘区无作用域门槛：角色加成在任意武器面板生效（attribute ≠ 裸「攻击」）
+    if (mulKeys.length) pushMul(build.char.名称, sumFields(build.char.加成, mulKeys))
 
     // 武器自身词条：只读取与候选字段作用域同槽位的武器（跨作用域武器不参与），裸「攻击」由基础攻击承担
     for (const candidate of candidates) {
@@ -170,12 +199,24 @@ export function collectWeaponAttrSources(
         if (!weapon || !build.isWeaponForgeEffective(weapon)) continue
         push(weapon.名称, sumFields(weapon as unknown as Record<string, unknown>, [candidate.field]))
     }
+    // 物理攻击乘区同样只认面板同槽位武器（近战/远程面板；同律面板武器词条不参与）
+    if (mulKeys.length) {
+        const weapon = scopedWeaponOf(build, scope)
+        if (weapon && build.isWeaponForgeEffective(weapon))
+            pushMul(weapon.名称, sumFields(weapon as unknown as Record<string, unknown>, mulKeys))
+    }
 
     // 武器效果（熔炼 BUFF）：两把武器的效果都对任意武器生效，仅裸「攻击」「增伤」字段除外
     for (const candidate of candidates) {
         if (BARE_SCOPE_EXCLUDED.has(candidate.field)) continue
         for (const weapon of [build.meleeWeapon, build.rangedWeapon]) {
             push(weapon.名称, sumFields(weapon.buffProps, [candidate.field]))
+        }
+    }
+    // 物理攻击乘区键非裸「攻击」「增伤」：武器效果层全作用域生效
+    if (mulKeys.length) {
+        for (const weapon of [build.meleeWeapon, build.rangedWeapon]) {
+            pushMul(weapon.名称, sumFields(weapon.buffProps, mulKeys))
         }
     }
 
@@ -189,6 +230,13 @@ export function collectWeaponAttrSources(
             push(mod.名称, sumFields(mod.addAttr, [candidate.field]))
         }
     }
+    // 物理攻击乘区键不在 attrAllowCharToWeapon 中：MOD 只认自身槽位（同 attrType），与求值口径一致
+    if (mulKeys.length) {
+        for (const mod of build.mods) {
+            if (mod.attrType !== scope) continue
+            pushMul(mod.名称, sumFields(mod.addAttr, mulKeys))
+        }
+    }
 
     // MOD 效果层（特效中以 @ 前缀声明的属性，见 LeveledMod.buffProps）：口径与 BUFF 一致，
     // 不受 MOD 槽位作用域限制（如远程槽 MOD 的近战增伤），也不随同律降级候选被排除
@@ -198,12 +246,24 @@ export function collectWeaponAttrSources(
             push(mod.名称, sumFields(mod.buffProps, [candidate.field]))
         }
     }
+    // 物理攻击乘区键非裸「攻击」「增伤」：MOD 效果层全作用域生效
+    if (mulKeys.length) {
+        for (const mod of build.mods) {
+            pushMul(mod.名称, sumFields(mod.buffProps, mulKeys))
+        }
+    }
 
     // BUFF：字段自带作用域前缀时必须与候选字段作用域一致；裸「攻击」「增伤」字段不进入武器面板
     for (const candidate of candidates) {
         if (BARE_SCOPE_EXCLUDED.has(candidate.field)) continue
         for (const buff of build.buffs) {
             push(buff.名称, sumFields(buff.values, [candidate.field]))
+        }
+    }
+    // 物理攻击乘区键非裸「攻击」「增伤」：BUFF 全作用域生效
+    if (mulKeys.length) {
+        for (const buff of build.buffs) {
+            pushMul(buff.名称, sumFields(buff.values, mulKeys))
         }
     }
 

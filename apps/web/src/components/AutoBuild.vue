@@ -1,22 +1,51 @@
 <script setup lang="ts">
 import { useLocalStorage } from "@vueuse/core"
 import { useTranslation } from "i18next-vue"
-import { computed, nextTick, ref, shallowRef, watch } from "vue"
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue"
 import { requestBuildIncomes } from "@/composables/useBuildIncomeWorker"
-import { type CharBuild, type LeveledModWithCount, type LeveledWeapon, type ModTypeKey, ModTypeMap } from "@/data"
+import {
+    type CharBuild,
+    type CharSettings,
+    getTranscendSideGearGroup,
+    isTranscendBuildEnabled,
+    type LeveledModWithCount,
+    type LeveledWeapon,
+    type ModSlotType,
+    ModTypeKey,
+    ModTypeMap,
+    normalizeTeamCharId,
+    participatingTargetSides,
+    serializeCharSettings,
+    TRANSCEND_ASSIST1_SLOT_MAX,
+    TRANSCEND_ASSIST1_SLOT_MIN,
+    TRANSCEND_ASSIST2_SLOT_MAX,
+    TRANSCEND_ASSIST2_SLOT_MIN,
+    TRANSCEND_MAIN_SLOT_MAX,
+    TRANSCEND_MAIN_SLOT_MIN,
+    type TranscendSlotGroup,
+} from "@/data"
 import type { CalcAutobuildRequest } from "@/data/Calc.worker"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { createBuildFromSnapshot, createWorkerSnapshot } from "@/data/CharBuildSnapshot"
-import { type CharSettings, getModVariantSlots, type ModSlotType, normalizeCharSettings } from "@/data/charSettings"
+import { getModVariantSlots, normalizeCharSettings } from "@/data/charSettings"
 import { useInvStore } from "@/store/inv"
 import { useUIStore } from "@/store/ui"
 import { copyText, format100r, formatBigNumber } from "@/util"
-import { postCalcRequest } from "@/utils/calc-worker"
+import { postCalcRequest, warmCalcWorker } from "@/utils/calc-worker"
+import {
+    type AutoGearContext,
+    type TranscendGearGroupsPatch,
+} from "@/utils/transcend-gear/auto-gear"
+import { requestAutoGear } from "@/utils/transcend-gear/auto-gear-client"
+import { isGearIncomeDataReady } from "@/utils/transcend-gear/income"
 
 const { t } = useTranslation()
 
 // 用户库存
 const inv = useInvStore()
+
+// 打开弹窗即预热共享计算 worker：与父页面同一单例，首次点击前完成模块加载
+onMounted(() => warmCalcWorker())
 
 const MOD_TYPE_KEYS: ModTypeKey[] = ["charMods", "meleeMods", "rangedMods", "skillMods"]
 const autoBuildSetting = useLocalStorage("autobuild.setting", {
@@ -25,6 +54,7 @@ const autoBuildSetting = useLocalStorage("autobuild.setting", {
     preservedMods: {} as Record<ModTypeKey, number[]>, // 逐件保留的槽位索引（与当前构筑槽位数组对齐，过滤空槽前的下标）
     includeMelee: false, // 包含近战武器
     includeRanged: false, // 包含远程武器
+    generateGear: false, // 启用升华时生成收益最高的整套装备
 })
 
 const props = defineProps<{
@@ -35,7 +65,19 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
     change: [CharBuild]
+    gear: [TranscendGearGroupsPatch]
 }>()
+
+/** 升华开关：只认 `transcend.enabled`；未启用时新功能整体隐藏且不生效 */
+const transcendEnabled = computed(() => isTranscendBuildEnabled((props.settings as CharSettings | undefined)?.transcend))
+/** 新方章是否生效：开启 + 已启用升华 */
+const gearGenerationActive = computed(() => transcendEnabled.value && autoBuildSetting.value.generateGear === true)
+/** 生成的三组装备组（应用时写回 charSettings） */
+const generatedGear = shallowRef<TranscendGearGroupsPatch>({})
+/** 装备生成实际执行引擎（诊断信息展示） */
+const gearEngine = ref<"wasm" | "ts" | "">("")
+/** 装备生成日志（MOD 日志会覆盖 liveLog，诊断单独保留） */
+const gearLog = ref("")
 /** 是否有独立同律武器（存在且非 inherit 继承型）：无则同律槽无意义，相关 UI 不展示 */
 const hasStandaloneSkillWeapon = computed(() => !!props.charBuild.skillWeapon && !props.charBuild.skillWeapon.inherit)
 /** 保留区展示的槽位：无独立同律时隐藏同律块 */
@@ -253,87 +295,166 @@ function trimSettingsSlots(settings: Record<string, unknown> | undefined, key: M
     }
 }
 
+/** 自动构筑请求体（生成装备 / 回溯时复用同一份搜索参数） */
+function autobuildPayload(settings: unknown): Omit<CalcAutobuildRequest, "id"> {
+    const preserved = buildPreservedRequest()
+    return cloneForWorker({
+        kind: "autobuild" as const,
+        build: preserved.snapshot,
+        includeTypes: [...effectiveIncludeTypes.value],
+        preserveTypes: preserved.preserveTypes,
+        fixedMelee: !autoBuildSetting.value.includeMelee,
+        fixedRanged: !autoBuildSetting.value.includeRanged,
+        modOptions: inv
+            .getModsWithCount(autoBuildSetting.value.useInv, effectiveIncludeTypes.value)
+            .map(createModOptionSnapshot),
+        meleeOptions: inv
+            .getMeleeWeapons(autoBuildSetting.value.useInv, props.charBuild.char.属性)
+            .map(createWeaponOptionSnapshot),
+        rangedOptions: inv
+            .getRangedWeapons(autoBuildSetting.value.useInv, props.charBuild.char.属性)
+            .map(createWeaponOptionSnapshot),
+        enableLog: true,
+        charId: props.charId,
+        settings: settings as CalcAutobuildRequest["settings"],
+    })
+}
+
+/** 把 wasm 自动构筑返回的 settings 转成构筑实例 */
+function buildFromSettings(settings: CharSettings): CharBuild {
+    return createCharBuildFromSettings(props.charId!, normalizeCharSettings(settings), {
+        buffLv: inv.buffLv,
+        wLv: inv.wLv,
+    })
+}
+
+/** wasm 路径补发一次收益请求：各槽 MOD 收益按最终 settings（含天赋 / 装备）重算 */
+function refillIncomes(id: number, newBuild: CharBuild, settings: CharSettings): Promise<Record<string, number>> {
+    const includeTypes = [...effectiveIncludeTypes.value]
+    return requestBuildIncomes(
+        cloneForWorker({
+            build: createWorkerSnapshot(newBuild),
+            equippedMods: includeTypes.flatMap(key =>
+                newBuild[key].flatMap((mod, index) => (mod ? [{ key: `${key}:${index}`, type: ModTypeMap[key], index }] : []))
+            ),
+            charId: props.charId,
+            settings,
+            skillInherit: newBuild.skillWeapon?.inherit,
+        })
+    ).then(incomes => {
+        if (id === workerRequestId) autoBuild.value = { ...autoBuild.value, incomes }
+        return incomes
+    })
+}
+
+/** 各参与侧的装备生成上下文（协战只生成已配置角色且参与合计的侧） */
+function buildAutoGearContexts(settings: CharSettings): AutoGearContext[] {
+    const normalized = normalizeCharSettings(settings)
+    const participating = participatingTargetSides(normalized, props.charId ?? 0)
+    // 目标函数卡无启用侧时收益口径回退主控自身侧：生成范围同口径，至少生成主控一套
+    const sides: TranscendSlotGroup[] = participating.length ? participating : ["main"]
+    const slotRange = (side: TranscendSlotGroup): [number, number] => {
+        if (side === "main") return [TRANSCEND_MAIN_SLOT_MIN, TRANSCEND_MAIN_SLOT_MAX]
+        if (side === "assist1") return [TRANSCEND_ASSIST1_SLOT_MIN, TRANSCEND_ASSIST1_SLOT_MAX]
+        return [TRANSCEND_ASSIST2_SLOT_MIN, TRANSCEND_ASSIST2_SLOT_MAX]
+    }
+    const charIdOf = (side: TranscendSlotGroup): number => {
+        if (side === "main") return props.charId ?? 0
+        return normalizeTeamCharId(side === "assist1" ? normalized.team1 : normalized.team2) ?? 0
+    }
+    return sides
+        .filter(side => side === "main" || charIdOf(side) > 0)
+        .map(side => {
+            const [min, max] = slotRange(side)
+            return {
+                charId: props.charId ?? 0,
+                settings: normalized,
+                inv: { buffLv: cloneForWorker(inv.buffLv), wLv: cloneForWorker(inv.wLv) },
+                side,
+                ownerCharId: charIdOf(side),
+                slotIds: Array.from({ length: max - min + 1 }, (_, index) => min + index),
+                gear: cloneForWorker(getTranscendSideGearGroup(normalized.transcend, side)),
+            }
+        })
+}
+
+/** 生成整套装备并写入 settings 副本（供 MOD 回溯使用） */
+async function generateGearInto(id: number, settings: CharSettings): Promise<CharSettings> {
+    if (!isGearIncomeDataReady()) throw new Error("data-unavailable")
+    const contexts = buildAutoGearContexts(settings)
+    const append = (message: string) => {
+        if (id !== workerRequestId) return
+        liveLog.value += `${message}\n`
+        gearLog.value += `${message}\n`
+    }
+    gearLog.value = ""
+    append("开始生成升华装备（收益口径：目标函数卡团队合计）")
+    const { patch, engine } = await requestAutoGear(contexts, append)
+    if (id === workerRequestId) {
+        generatedGear.value = patch
+        gearEngine.value = engine ?? ""
+    }
+    const next: CharSettings = { ...settings, transcend: { ...settings.transcend, ...patch } }
+    append("升华装备生成完成，回溯复核 MOD 收益（天赋 / 装备稀释）")
+    return next
+}
+
 /**
  * 在后台 Worker 中执行自动构筑并同步计算已装备 MOD 收益。
+ * 启用升华且勾选生成装备时：MOD 构筑 → 生成装备 → 以最终装备回溯一次 MOD 构筑 → 重算收益。
  */
-function buildMods() {
+async function buildMods() {
     const id = ++workerRequestId
     computing.value = true
-    // 开始新一轮计算：清空实时日志并自动展开日志面板
     liveLog.value = ""
+    gearLog.value = ""
+    gearEngine.value = ""
     showLog.value = true
-    const preserved = buildPreservedRequest()
-    postCalcRequest(
-        cloneForWorker({
-            kind: "autobuild",
-            build: preserved.snapshot,
-            includeTypes: [...effectiveIncludeTypes.value],
-            preserveTypes: preserved.preserveTypes,
-            fixedMelee: !autoBuildSetting.value.includeMelee,
-            fixedRanged: !autoBuildSetting.value.includeRanged,
-            modOptions: inv
-                .getModsWithCount(autoBuildSetting.value.useInv, effectiveIncludeTypes.value)
-                .map(createModOptionSnapshot),
-            meleeOptions: inv
-                .getMeleeWeapons(autoBuildSetting.value.useInv, props.charBuild.char.属性)
-                .map(createWeaponOptionSnapshot),
-            rangedOptions: inv
-                .getRangedWeapons(autoBuildSetting.value.useInv, props.charBuild.char.属性)
-                .map(createWeaponOptionSnapshot),
-            enableLog: true,
-            charId: props.charId,
-            settings: preserved.settings as CalcAutobuildRequest["settings"],
-        }),
-        message => {
+    generatedGear.value = {}
+    const baseSettings = (props.settings ? JSON.parse(JSON.stringify(props.settings)) : undefined) as CharSettings | undefined
+    try {
+        let data = await postCalcRequest(autobuildPayload(baseSettings), message => {
             if (id === workerRequestId) liveLog.value += `${message}\n`
+        })
+        if (id !== workerRequestId) return
+        let settings = (data.settings ?? baseSettings) as CharSettings | undefined
+        // 生成装备 + 回溯：wasm 路径携带完整 settings（含 transcend），TS 路径没有则跳过
+        if (gearGenerationActive.value && settings && data.engine === "wasm") {
+            settings = await generateGearInto(id, settings)
+            data = await postCalcRequest(autobuildPayload(settings), message => {
+                if (id === workerRequestId) liveLog.value += `${message}\n`
+            })
+            if (id !== workerRequestId) return
+            settings = (data.settings ?? settings) as CharSettings
+        } else if (gearGenerationActive.value && settings) {
+            // TS 回退引擎也生成装备（收益评估自带 wasm→TS 回退），但不再重跑 MOD 搜索
+            settings = await generateGearInto(id, settings)
         }
-    )
-        .then(data => {
+        if (id !== workerRequestId) return
+        const newBuild =
+            data.engine === "wasm" && settings
+                ? buildFromSettings(settings)
+                : createBuildFromSnapshot(data.newBuild!)
+        autoBuild.value = {
+            newBuild,
+            buildLog: data.log || "",
+            iter: data.iter || 0,
+            incomes: data.incomes || {},
+            engine: data.engine || "",
+        }
+        if (data.engine === "wasm" && settings) {
+            await refillIncomes(id, newBuild, settings).catch(error => console.error("自动构筑收益回填失败", error))
             if (id !== workerRequestId) return
-            const newBuild =
-                data.engine === "wasm" && data.settings
-                    ? createCharBuildFromSettings(props.charId!, normalizeCharSettings(data.settings), {
-                          buffLv: inv.buffLv,
-                          wLv: inv.wLv,
-                      })
-                    : createBuildFromSnapshot(data.newBuild!)
-            autoBuild.value = {
-                newBuild,
-                buildLog: data.log || "",
-                iter: data.iter || 0,
-                incomes: data.incomes || {},
-                engine: data.engine || "",
-            }
-            // wasm 路径不返回 incomes：用结果 settings 补发一次 income 请求回填各槽位收益
-            if (data.engine === "wasm" && data.settings) {
-                const incomeId = id
-                const includeTypes = [...effectiveIncludeTypes.value]
-                requestBuildIncomes(
-                    cloneForWorker({
-                        build: createWorkerSnapshot(newBuild),
-                        equippedMods: includeTypes.flatMap(key =>
-                            newBuild[key].flatMap((mod, index) => (mod ? [{ key: `${key}:${index}`, type: ModTypeMap[key], index }] : []))
-                        ),
-                        charId: props.charId,
-                        settings: data.settings,
-                        skillInherit: newBuild.skillWeapon?.inherit,
-                    })
-                )
-                    .then(incomes => {
-                        if (incomeId !== workerRequestId) return
-                        autoBuild.value = { ...autoBuild.value, incomes }
-                    })
-                    .catch(error => console.error("自动构筑收益回填失败", error))
-            }
-            liveLog.value = data.log || ""
-            computing.value = false
-            emit("change", autoBuild.value.newBuild)
-        })
-        .catch(error => {
-            if (id !== workerRequestId) return
-            computing.value = false
-            console.error("自动构筑失败", error)
-        })
+        }
+        liveLog.value = data.log || ""
+        computing.value = false
+        emit("change", autoBuild.value.newBuild)
+        emit("gear", generatedGear.value)
+    } catch (error) {
+        if (id !== workerRequestId) return
+        computing.value = false
+        console.error("自动构筑失败", error)
+    }
 }
 watch(
     [
@@ -396,6 +517,7 @@ async function copyDiagnostics() {
     }
     const lines = [
         `引擎: ${autoBuild.value.engine || "未知"} / 迭代: ${autoBuild.value.iter}`,
+        `装备引擎: ${gearEngine.value === "wasm" ? "Rust（wasm）" : gearEngine.value === "ts" ? "TS（回退）" : "未知"}`,
         `目标: ${props.charBuild.targetFunction} ${formatTargetValueExact(beforeValue.value)} → ${formatTargetValueExact(afterValue.value)}`,
         `包含槽位: ${effectiveIncludeTypes.value.join(",") || "无"}`,
         `保留槽位: ${preservedKeys.join(",") || "无"}`,
@@ -405,11 +527,13 @@ async function copyDiagnostics() {
         ...MOD_TYPE_KEYS.map(
             key => `结果${key}: [${autoBuild.value.newBuild[key].filter(mod => mod !== null).map(mod => `${mod!.名称}(${mod!.id},Lv${mod!.等级})`).join(", ")}]`
         ),
+        "--- 装备生成日志 ---",
+        gearLog.value || "(空)",
         "--- 构筑日志 ---",
         liveLog.value || "(空)",
         "--- 复现输入 ---",
         `charId: ${props.charId}`,
-        `charSettings: ${JSON.stringify(props.settings)}`,
+        `charSettings: ${serializeCharSettings(props.settings as CharSettings | undefined)}`,
         `inv.mods(相关): ${JSON.stringify(invSnapshot)}`,
         `inv.enableMods: ${JSON.stringify(inv.enableMods)}`,
     ]
@@ -426,6 +550,9 @@ async function copyDiagnostics() {
         <!-- 说明行 + 计算中状态 -->
         <div class="flex items-center justify-between gap-2">
             <p class="text-[0.6875rem] tracking-wide text-base-content/50">{{ t("autobuild.desc") }}</p>
+            <span v-if="gearEngine" class="shrink-0 rounded-xs bg-base-content/5 px-1.5 py-0.5 text-[0.625rem] text-base-content/55">
+                {{ gearEngine === "wasm" ? "装备引擎 Rust" : "装备引擎 TS" }}
+            </span>
             <span
                 v-if="computing"
                 class="inline-flex shrink-0 items-center gap-1.5 text-[0.6875rem] font-medium text-primary"
@@ -507,6 +634,20 @@ async function copyDiagnostics() {
                     @click="autoBuildSetting.includeRanged = !autoBuildSetting.includeRanged"
                 >
                     {{ t("autobuild.includeRanged") }}
+                </button>
+                <button
+                    v-if="transcendEnabled"
+                    type="button"
+                    class="btn btn-xs"
+                    :class="
+                        autoBuildSetting.generateGear
+                            ? 'border-primary bg-primary/10 font-semibold text-primary'
+                            : ''
+                    "
+                    :title="t('autobuild.generateGearHint')"
+                    @click="autoBuildSetting.generateGear = !autoBuildSetting.generateGear"
+                >
+                    {{ t("autobuild.generateGear") }}
                 </button>
             </div>
             <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">

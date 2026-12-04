@@ -1,23 +1,11 @@
 import { shallowRef } from "vue"
-import { buildQuery } from "@/api/graphql"
 import { requestBuildTargetValues, type SharedTargetValueItem } from "@/composables/useBuildIncomeWorker"
-import {
-    charMap,
-    getModVariantIndex,
-    getTeamTargetLabel,
-    isEmptyAssistSettings,
-    LeveledChar,
-    LeveledWeapon,
-    normalizeModVariantLetter,
-    normalizeTeamCharId,
-    resolveModVariantLetter,
-    weaponMap,
-} from "@/data"
+import { charMap, getTeamTargetLabel, LeveledChar, LeveledWeapon, weaponMap } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { createWorkerSnapshot } from "@/data/CharBuildSnapshot"
-import { type CharSettings, type CharSettingsInput, type ModVariantLetter, normalizeCharSettings } from "@/data/charSettings"
+import { type CharSettings, normalizeCharSettings } from "@/data/charSettings"
 import { isTranscendBuildEnabled } from "@/data/transcendSettings"
-import { convertTopSettingsToAssist } from "@/utils/char-assist"
+import { materializeLinkedAssists } from "@/utils/assist-materialize"
 
 /** 构筑类型：普通 / 升华 */
 export type BuildType = "normal" | "transcend"
@@ -178,62 +166,6 @@ function parseSummary(source: BuildSummarySource): { summary: BuildSummary; sett
     ].filter((char): char is BuildSummaryChar => char !== null)
 
     return { summary, settings }
-}
-
-/**
- * 协战位的关联构筑信息：本地 loadout 为空时按 `teamNBuild` 在线构筑物化。
- * @param settings 归一化后的配置
- * @param side 协战位
- * @returns 待解析的链接；不需要解析时为 null
- */
-function pendingAssistLink(settings: CharSettings, side: "assist1" | "assist2"): { buildId: string; variant: ModVariantLetter } | null {
-    const teamCharId = normalizeTeamCharId(side === "assist1" ? settings.team1 : settings.team2) ?? 0
-    if (teamCharId <= 0) return null
-    if (!isEmptyAssistSettings(settings[side])) return null
-    const buildId = String(side === "assist1" ? settings.team1Build : (settings.team2Build ?? "")).trim()
-    if (!buildId || buildId === "-") return null
-    return { buildId, variant: normalizeModVariantLetter(side === "assist1" ? settings.team1BuildVariant : settings.team2BuildVariant) }
-}
-
-/**
- * 拉取在线协战构筑并物化进配置副本：本地 assistN 为空时以链接构筑为备用（与展示口径同源）。
- * 物化内容 = 内嵌 loadout（assistN）+ 空武器槽按来源推荐补齐；拉取失败 / 无链接时原样返回。
- * @param settings 归一化后的原始配置（不被修改）
- * @returns 物化后的配置副本
- */
-async function materializeLinkedAssists(settings: CharSettings): Promise<CharSettings> {
-    const sides = (["assist1", "assist2"] as const).map(side => ({ side, link: pendingAssistLink(settings, side) }))
-    if (!sides.some(({ link }) => link)) return settings
-    const materialized: CharSettings = { ...settings, assist1: { ...settings.assist1 }, assist2: { ...settings.assist2 } }
-    await Promise.all(
-        sides.map(async ({ side, link }) => {
-            if (!link) return
-            try {
-                const build = await buildQuery({ id: link.buildId }, { requestPolicy: "network-only" })
-                const raw: unknown = typeof build?.charSettings === "string" ? JSON.parse(build.charSettings) : build?.charSettings
-                if (!raw || typeof raw !== "object" || Array.isArray(raw)) return
-                const top = normalizeCharSettings(raw as CharSettingsInput)
-                // 关联构筑按选择的变体物化：与 `buildAssistBuild` 的 linked 口径一致
-                top.modVariantIndex = getModVariantIndex(resolveModVariantLetter(top, link.variant))
-                const teamKey = side === "assist1" ? "team1" : "team2"
-                const weaponKey = side === "assist1" ? "team1Weapon" : "team2Weapon"
-                const { assist, weaponId } = convertTopSettingsToAssist(
-                    top,
-                    materialized[teamKey],
-                    materialized[weaponKey],
-                    materialized[side].enabled
-                )
-                Object.assign(materialized[side], assist)
-                if (weaponId > 0 && !(typeof materialized[weaponKey] === "number" && materialized[weaponKey] > 0)) {
-                    materialized[weaponKey] = weaponId
-                }
-            } catch (error) {
-                // 在线构筑拉取失败时保持原始配置：该侧按装配失败处理，不影响其他条目
-                console.warn("协战链接构筑解析失败", link.buildId, error)
-            }
-        })
-    )
-    return materialized
 }
 
 /**

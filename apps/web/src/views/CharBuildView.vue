@@ -53,7 +53,9 @@ import {
     formatModName,
     getTeamTargetLabel,
     getTranscendSideGearGroup,
+    isEmptyAssistSettings,
     LeveledBuff,
+    LeveledBuffHelper,
     LeveledChar,
     LeveledCharHelper,
     LeveledModHelper,
@@ -76,8 +78,8 @@ import {
 } from "@/data"
 import { createBuffSelectContext, isAutoProvidedBuff, isBuffSelectable } from "@/data/buffFilter"
 import {
-    createBuffFromSettings,
     createBuffLevelResolver,
+    createBuffOrSkip,
     resolveSideEffectiveSkillLevels,
     resolveTranscendEffectsForSettings,
 } from "@/data/CharBuildHelper"
@@ -110,6 +112,7 @@ import {
     setTraceStackCoverage,
     setTraceStackLevel,
 } from "@/data/traceEffects"
+import { readWeaponIdsRaw } from "@/data/transcend"
 import { env } from "@/env"
 import { waitForInitialLoad } from "@/i18n"
 import { useInvStore } from "@/store/inv"
@@ -118,6 +121,7 @@ import { useTimeline } from "@/store/timeline"
 import { useTourStore } from "@/store/tour"
 import { useUIStore } from "@/store/ui"
 import { copyText, formatBigNumber, formatDamage, pasteText, roundBuffValue } from "@/util"
+import { fetchOnlineBuildSettings, materializeAssistFromRaw, pendingAssistLink } from "@/utils/assist-materialize"
 import type { BuffSourceSideNames } from "@/utils/buff-source-badge"
 import {
     convertTopSettingsToAssist,
@@ -133,6 +137,7 @@ import { inlineActionsToTimeline } from "@/utils/inlineActionsToTimeline"
 import { isModAllowedInSlot, type ModLimitContext } from "@/utils/mod-equip"
 import { SKILL_LEVEL_UI_MAX } from "@/utils/skill-level-ui"
 import { getTranscendSideLabelKey, getUnlockAllTalentLevels, toggleAllTalentLevels } from "@/utils/transcend-build"
+import type { TranscendGearGroupsPatch } from "@/utils/transcend-gear/auto-gear"
 import { collectGearDynamicValues, gearGroupHasDynamicAffixes, mergeGearDynamicValues } from "@/utils/transcend-gear/dynamic-values"
 import {
     collectDerivedBuffEntries,
@@ -159,6 +164,7 @@ const loadEquipmentPreview = () => import("@/components/EquipmentPreview.vue")
 const loadCommentSection = () => import("@/components/CommentSection.vue")
 const loadTranscendGearSection = () => import("@/components/transcend-build/TranscendGearSection.vue")
 const loadTranscendTalentEditor = () => import("@/components/transcend-build/TranscendTalentEditor.vue")
+const loadTranscendAffixIncomeSection = () => import("@/components/transcend-build/TranscendAffixIncomeSection.vue")
 const AutoBuild = defineAsyncComponent(loadAutoBuild)
 // 显式绑定（模板 ref 需要组件实例类型）：运行时仍走同一异步分包
 const DOBBuildShow = defineAsyncComponent(() => import("@/components/DOBBuildShow.vue"))
@@ -172,6 +178,8 @@ const CommentSection = defineAsyncComponent(loadCommentSection)
 // 升华两个 section 默认关闭且是重组件（库存 / 做装链）：只在 toggle 打开后才加载 chunk
 const TranscendGearSection = defineAsyncComponent(loadTranscendGearSection)
 const TranscendTalentEditor = defineAsyncComponent(loadTranscendTalentEditor)
+// 词缀收益排行同样只在升华开启后加载（批量 worker 求值链）
+const TranscendAffixIncomeSection = defineAsyncComponent(loadTranscendAffixIncomeSection)
 
 //#region 角色
 const inv = useInvStore()
@@ -302,7 +310,7 @@ const resolveBuffLevel = computed(() => createBuffLevelResolver(charSettings.val
 const _buffOptions = reactive(
     buffData.map(buff => ({
         buff,
-        value: createBuffFromSettings(buff.名称, buff.mx || 1, charSettings.value.customBuff),
+        value: LeveledBuffHelper.fromData(buff, buff.mx || 1),
         label: buff.名称,
         limit: buff.条件?.角色,
         description: buff.描述,
@@ -334,7 +342,8 @@ const buffOptions = computed(() => {
                 const b = charSettings.value.buffs.find(b => b[0] === v.label)
                 const storedLv = b?.[1] ?? v.value.等级
                 const coverage = b?.[2] ?? 1
-                const value = createBuffFromSettings(v.label, storedLv, charSettings.value.customBuff, coverage, resolveBuffLevel.value)
+                const value = createBuffOrSkip(v.label, storedLv, charSettings.value.customBuff, coverage, resolveBuffLevel.value)
+                if (!value) return undefined
                 return {
                     value,
                     label: v.label,
@@ -345,6 +354,7 @@ const buffOptions = computed(() => {
                     buff: v.buff,
                 }
             })
+            .filter((v): v is NonNullable<typeof v> => v !== undefined)
     )
 })
 // 近战和远程武器选项（team1/team2 助战武器，值统一为武器 id）
@@ -434,16 +444,8 @@ const selectedBuffs = computed(() => {
             const data = buffMap.get(name)
             return !data || !isAutoProvidedBuff(data)
         })
-        .map(v => {
-            try {
-                return createBuffFromSettings(v[0], v[1], charSettings.value.customBuff, v[2], resolveBuffLevel.value)
-            } catch (error) {
-                console.error(error)
-                charSettings.value.buffs = charSettings.value.buffs.filter(b => b[0] !== v[0])
-                return null
-            }
-        })
-        .filter(b => b !== null)
+        .map(v => createBuffOrSkip(v[0], v[1], charSettings.value.customBuff, v[2], resolveBuffLevel.value))
+        .filter(b => b !== undefined)
     // 溯源规则覆盖同名手动 BUFF 的字段：列表展示值与构筑实际计算值保持一致（如 菲娜被动(团队) 45%）。
     // 与工厂同源走 `resolveTranscendEffectsForSettings`，规则判定 `skillLevel` 条件时同样带上升华增量；
     // 解析结果复用页面级共享效果集（与 charBuild 同一份，避免同一响应式周期内二次全量解析）
@@ -1167,6 +1169,7 @@ function setBuffCoverage(buff: LeveledBuff, coverage: number) {
 
 const editingProjectIndex = ref(-1)
 const editProjectName = ref("")
+const saveProjectOpen = ref(false)
 
 /**
  * 根据索引加载本地构筑方案
@@ -1371,11 +1374,30 @@ const simulator_model_show = ref(false)
 //#endregion
 //#region 自动构建
 const autobuild_model_show = ref(false)
-let newBuild!: CharBuild
+let newBuild: CharBuild | undefined
+/** 自动构筑生成的升华装备（勾选「生成升华装备」时随结果一并应用） */
+let newGear: TranscendGearGroupsPatch = {}
 
+/** 接收装备生成结果；空补丁表示本次未启用生成，不能直接覆盖上一次结果 */
+function onAutoBuildGear(patch: TranscendGearGroupsPatch) {
+    if (Object.keys(patch).length) newGear = patch
+}
+
+/**
+ * 应用自动构筑结果：MOD / 武器照旧写入当前激活变体；生成的升华装备写回三组并同步激活变体。
+ * 装备必须先于构筑刷新写入，否则页面数值仍按旧装备计算。
+ */
 function applyAutobuild() {
     autobuild_model_show.value = false
     if (!newBuild) return
+    if (Object.keys(newGear).length) {
+        const transcend = charSettings.value.transcend
+        if (newGear.mainGear) transcend.mainGear = newGear.mainGear
+        if (newGear.assist1Gear) transcend.assist1Gear = newGear.assist1Gear
+        if (newGear.assist2Gear) transcend.assist2Gear = newGear.assist2Gear
+        syncActiveGearVariant(transcend)
+        newGear = {}
+    }
     charSettings.value.meleeWeapon = newBuild.meleeWeapon.id
     charSettings.value.meleeWeaponLevel = newBuild.meleeWeapon.等级
     charSettings.value.meleeWeaponRefine = newBuild.meleeWeapon.精炼
@@ -1766,10 +1788,11 @@ const collapsedSections = useLocalStorage("build-collapsed-sections", {
     mods: false,
     transcendGear: false,
     transcendTalent: false,
+    transcendAffixIncome: true,
     effects: false,
     buffs: false,
     preview: false,
-    actions: false,
+    actions: true,
     share: false,
     comments: false,
 })
@@ -1802,6 +1825,7 @@ const sectionGroups = computed<{ key: SectionGroupKey; kicker: string; items: { 
     if (transcendEnabled.value) {
         build.push({ key: "transcendGear", label: t("transcend-build.section_gear") })
         build.push({ key: "transcendTalent", label: t("transcend-build.section_talent") })
+        build.push({ key: "transcendAffixIncome", label: t("transcend-build.section_affix_income") })
     }
     if (effectCount) build.push({ key: "effects", label: t("char-build.special_effect_config"), badge: effectCount })
     build.push({ key: "buffs", label: t("char-build.buff_list"), badge: selectedBuffs.value.length || undefined })
@@ -2374,6 +2398,54 @@ function applyAssistImport(payload: { source: CharSettings; label: string }): vo
     if (baseNameFallback) ui.showErrorMessage(t("char-build.assist_import_basename_fallback"))
 }
 //#endregion
+
+//#region 关联在线协战构筑的懒物化写回（一次性导入）
+/**
+ * 本地 assistN 为空 loadout 且配置了 `teamNBuild` 关联时，把在线构筑物化写回本地存档。
+ * 物化是一次性导入：写回后 assistN 成为本地副本，不再跟随在线构筑更新（要刷新只能
+ * 清空后重新关联 / 再导入）；这与分享列表的按需物化共用 `assist-materialize` 同一套转换，
+ * 保证编辑页目标卡与分享卡对同一份构筑算出相同的目标值。
+ * 竞速护栏：拉取期间用户手动改过 loadout（不再为空）或换了关联时不写回。
+ */
+watch(
+    () =>
+        [
+            charSettings.value.team1,
+            charSettings.value.team1Weapon,
+            charSettings.value.team1Build,
+            charSettings.value.team1BuildVariant,
+            charSettings.value.team2,
+            charSettings.value.team2Weapon,
+            charSettings.value.team2Build,
+            charSettings.value.team2BuildVariant,
+            isEmptyAssistSettings(charSettings.value.assist1),
+            isEmptyAssistSettings(charSettings.value.assist2),
+        ] as const,
+    () => {
+        const settings = charSettings.value
+        for (const side of ["assist1", "assist2"] as const) {
+            const link = pendingAssistLink(settings, side)
+            if (!link) continue
+            void fetchOnlineBuildSettings(link.buildId).then(raw => {
+                if (!raw) return
+                const current = charSettings.value
+                // 拉取期间本地 loadout 已被编辑 / 关联已变更时不写回（一次性导入不覆盖手工配置）
+                const currentLink = pendingAssistLink(current, side)
+                if (!currentLink || currentLink.buildId !== link.buildId || currentLink.variant !== link.variant) return
+                const result = materializeAssistFromRaw(raw, currentLink, current)
+                if (!result) return
+                Object.assign(current[side], result.assist)
+                const weaponKey = side === "assist1" ? "team1Weapon" : "team2Weapon"
+                if (result.weaponId > 0 && !(typeof current[weaponKey] === "number" && current[weaponKey] > 0)) {
+                    current[weaponKey] = result.weaponId
+                    applyTeamBuffChanges([[result.weaponId, "-"]])
+                }
+            })
+        }
+    },
+    { immediate: true }
+)
+//#endregion
 //#endregion
 
 //#region 升华装备 / 升华天赋（唯一开关 = charSettings.transcend.enabled）
@@ -2398,7 +2470,7 @@ function toggleTranscend(): void {
 /** 装备 / 天赋编辑器的宿主 facade：角色与队伍取当前页面，emit 只写 `charSettings.transcend` */
 const transcendEditorSettings = computed(() => createTranscendEditorSettings(charSettings.value, selectedCharId.value))
 
-/** 装备词条特效条件勾选（EFFECTS 区）：主控装备中带 `条件勾选` 的暗金 BUFF */
+/** 装备词条特效条件勾选（EFFECTS 区）：主控装备中带 `条件勾选` 的暗金 BUFF（武器专属词条按已装配武器准入） */
 const gearEffectConditions = computed(() =>
     collectGearEffectConditions({
         transcend: charSettings.value.transcend,
@@ -2406,6 +2478,7 @@ const gearEffectConditions = computed(() =>
         side: "main",
         charId: selectedCharId.value,
         charElement: charBuild.value.char.属性,
+        weaponIds: readWeaponIdsRaw([charSettings.value.meleeWeapon, charSettings.value.rangedWeapon]),
     })
 )
 
@@ -2964,9 +3037,9 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             </div>
             <div class="modal-backdrop" @click="simulator_model_show = false" />
         </dialog>
-        <dialog class="modal" :class="{ 'modal-open': autobuild_model_show }">
+        <dialog class="modal" :class="{ 'modal-open': autobuild_model_show }" @close="newBuild = undefined; newGear = {}">
             <div class="modal-box w-11/12 max-w-6xl border border-base-content/15 bg-base-100/90 backdrop-blur-md">
-                <AutoBuild v-if="autobuild_model_show" :update="autobuild_model_show" :char-build="charBuild" :char-id="selectedCharId" :settings="charSettings" @change="newBuild = $event" />
+                <AutoBuild v-if="autobuild_model_show" :update="autobuild_model_show" :char-build="charBuild" :char-id="selectedCharId" :settings="charSettings" @change="newBuild = $event" @gear="onAutoBuildGear" />
                 <div class="modal-action">
                     <form class="flex justify-end gap-2" method="dialog">
                         <button class="btn btn-primary" @click="applyAutobuild">
@@ -3194,20 +3267,12 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         <button class="btn btn-xs btn-square btn-ghost shrink-0" :title="t('char-build.reset_config')" @click="resetConfig">
                             <Icon icon="ri:refresh-line" class="size-3.5" />
                         </button>
-                        <div class="dropdown dropdown-end shrink-0">
-                            <div
-                                tabindex="0"
-                                role="button"
-                                class="btn btn-xs btn-primary shrink-0 gap-1"
-                                :title="t('char-build.save_project')"
-                            >
+                        <Popover v-model="saveProjectOpen" as-child align="end" content-class="sm:w-96">
+                            <button type="button" class="btn btn-xs btn-primary shrink-0 gap-1" :title="t('char-build.save_project')">
                                 <Icon icon="ri:save-fill" class="size-3.5" />
                                 <span class="hidden lg:inline">{{ t("char-build.save_project") }}</span>
-                            </div>
-                            <div
-                                tabindex="0"
-                                class="dropdown-content z-1 mt-1 w-80 rounded-xs border border-base-content/15 bg-base-100/90 p-3 shadow-lg backdrop-blur-md sm:w-96"
-                            >
+                            </button>
+                            <template #content>
                                 <div class="space-y-3">
                                     <SectionHeader no-animate compact kicker="PROJECTS" :title="t('char-build.save_project')" />
                                     <ul v-if="charProject.projects.length > 0" class="max-h-[60vh] space-y-1 overflow-y-auto">
@@ -3236,7 +3301,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                                 class="min-w-0 cursor-pointer truncate text-sm font-medium transition-colors duration-150 hover:text-primary"
                                                 :class="{ 'text-primary': project.name === charProject.selected }"
                                                 :title="t('char-build.click_to_load')"
-                                                @click="loadConfigByIndex(index)"
+                                                @click="loadConfigByIndex(index); saveProjectOpen = false"
                                             >
                                                 {{ project.name }}
                                             </span>
@@ -3271,19 +3336,19 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                         {{ t("char-build.no_saved_projects") }}
                                     </div>
                                     <div class="flex flex-wrap gap-2 border-t border-base-content/10 pt-3">
-                                        <button class="btn btn-primary btn-sm flex-1 min-w-20" @click="addProject()">
+                                        <button class="btn btn-primary btn-sm flex-1 min-w-20" @click="addProject(); saveProjectOpen = false">
                                             {{ t("char-build.new_project") }}
                                         </button>
-                                        <button class="btn btn-sm flex-1 min-w-20" @click="copyBuildToClipboard()">
+                                        <button class="btn btn-sm flex-1 min-w-20" @click="copyBuildToClipboard(); saveProjectOpen = false">
                                             {{ t("char-build.copy_to_clipboard") }}
                                         </button>
-                                        <button class="btn btn-sm flex-1 min-w-20" @click="importBuildFromClipboard()">
+                                        <button class="btn btn-sm flex-1 min-w-20" @click="importBuildFromClipboard(); saveProjectOpen = false">
                                             {{ t("char-build.import_from_clipboard") }}
                                         </button>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
+                            </template>
+                        </Popover>
                     </div>
                 </div>
             </header>
@@ -3824,6 +3889,24 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                     @update-include-unreleased-stages="includeUnreleasedStages = $event"
                                     @toggle-all="onTranscendUnlockAll"
                                 />
+                            </div>
+                        </CollapsibleSection>
+
+                        <!-- 升华词缀收益排行（随机 ∪ 淬炼词缀叠加到当前构筑的边际收益，基础/精锻/太古/终锻分列） -->
+                        <CollapsibleSection
+                            data-section="transcendAffixIncome"
+                            class="scroll-mt-14"
+                            v-if="transcendEnabled"
+                            data-transcend-section="affix-income"
+                            :number="sectionNumbers.transcendAffixIncome"
+                            kicker="AFFIX"
+                            :title="t('transcend-build.section_affix_income')"
+                            :is-open="!collapsedSections.transcendAffixIncome"
+                            lazy
+                            @toggle="toggleSection('transcendAffixIncome')"
+                        >
+                            <div class="mt-2">
+                                <TranscendAffixIncomeSection :settings="transcendEditorSettings" :gain-context="transcendGainContext" />
                             </div>
                         </CollapsibleSection>
 

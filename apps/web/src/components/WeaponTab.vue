@@ -360,7 +360,7 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                                 class="flex justify-between gap-8 text-sm text-primary"
                             >
                                 <div class="text-base-content/80">{{ t(source.name) }}</div>
-                                {{ format100r(source.value) }}
+                                {{ source.mul ? "(*)" : "" }}{{ format100r(source.value) }}
                             </li>
                             <li
                                 v-for="(dynamicSource, index) in dynamicWeaponAttrSourceMap[key] || []"
@@ -383,7 +383,6 @@ const weaponAttrDescMap = computed<Record<string, string>>(() => {
                             <li
                                 v-if="
                                     charBuild.getTotalBonus(`${charBuild.char.属性}MOD属性`) > 0 &&
-                                    baseWeapon.伤害类型 === charBuild.char.属性 &&
                                     weightedModAttrValue(key) !== 0
                                 "
                                 v-for="(buff, index) in charBuild.buffs.filter(b => b.getAttrValue(`${charBuild.char.属性}MOD属性`))"
