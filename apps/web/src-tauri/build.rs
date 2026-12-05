@@ -13,27 +13,9 @@ const OPENCV_DLL_NAME: &str = "opencv_world490.dll";
 fn main() {
     #[cfg(target_os = "windows")]
     {
-        inject_common_controls_manifest();
         inject_vendor_runtime_dlls();
     }
     tauri_build::build()
-}
-
-/**
- * 为 Windows 可执行目标注入新版 Common Controls 清单。
- *
- * 说明：dob-script CLI 已迁移到 dob-script-runtime crate 的 example，
- * comctl32 延迟加载等 example 链接参数见该 crate 的 build.rs。
- */
-#[cfg(target_os = "windows")]
-fn inject_common_controls_manifest() {
-    println!(
-        "cargo:rustc-link-arg-bins=/MANIFESTDEPENDENCY:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'"
-    );
-    // lib 测试可执行文件同样需要 v6 清单，否则 comctl32 5.82 缺少 TaskDialogIndirect 入口点
-    println!(
-        "cargo:rustc-link-arg=/MANIFESTDEPENDENCY:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'"
-    );
 }
 
 /**

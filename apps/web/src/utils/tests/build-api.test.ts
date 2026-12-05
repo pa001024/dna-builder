@@ -5,7 +5,7 @@ import { buffData, CharBuild, charMap, createMaxedReachableTalentLevels, Leveled
 import { createAssistBuildFromSettings, createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import { isPetRelatedBuffName } from "@/data/petTrait"
 import { BUILD_API_DTS } from "@/shared/buildApiContract"
-import { type BuildApiHost, createBuildApi } from "@/utils/build-api"
+import { type BuildApiHost, createBuildApi, getBuildStateDigest, setBuildApi } from "@/utils/build-api"
 
 function contractFields(): string[] {
     const start = BUILD_API_DTS.indexOf("export interface CharSettings {")
@@ -554,5 +554,70 @@ describe("worker realm 注册 CharBuild.createTeamResolver（U89b1-fix P1）", (
 
     it("transcend-gear/income-core 的 import 图注册 hook", async () => {
         await expectRealmRegistered("@/utils/transcend-gear/income-core")
+    })
+})
+
+describe("getBuildStateDigest（提示词快照）", () => {
+    function makeDigestApi(mutate?: (settings: ReturnType<typeof createDefaultCharSettings>) => void) {
+        const settings = normalizeCharSettings(createDefaultCharSettings())
+        mutate?.(settings)
+        const host = {
+            charSettings: ref(settings),
+            selectedChar: ref("法露茜"),
+            charBuild: ref(null),
+            inv: undefined,
+            setChar: () => {},
+        } as unknown as BuildApiHost
+        const digestApi = createBuildApi(host)
+        setBuildApi(digestApi)
+        return digestApi
+    }
+
+    it("快照包含角色 / 目标函数 / 自定义变量，未注册时为空串", () => {
+        makeDigestApi(settings => {
+            settings.targetFunction = "综合DPS"
+            settings.customVariables = [["综合DPS", "伤害 * 2"]]
+        })
+        const digest = getBuildStateDigest()
+
+        expect(digest).toContain("法露茜")
+        expect(digest).toContain("目标函数：综合DPS")
+        expect(digest).toContain("综合DPS = 伤害 * 2")
+        expect(digest).toContain("当前目标函数结果")
+
+        setBuildApi(null)
+        expect(getBuildStateDigest()).toBe("")
+    })
+
+    it("升华关闭时不出现升华段，开启且有暗金件时给出部位 / 名称 / 专属词条", () => {
+        makeDigestApi()
+        expect(getBuildStateDigest()).not.toContain("升华装备")
+
+        makeDigestApi(settings2 => {
+            settings2.transcend = {
+                ...settings2.transcend,
+                enabled: true,
+                mainGear: [
+                    {
+                        slotId: 1,
+                        item: {
+                            kind: "unique",
+                            slotType: 1,
+                            affixes: [],
+                            uniqueId: 1001,
+                            nameSnapshot: "测试暗金头盔",
+                            uniqueAffix: { affixId: 320302, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false },
+                        },
+                    },
+                ],
+            }
+        })
+        const digest = getBuildStateDigest()
+
+        expect(digest).toContain("升华装备")
+        expect(digest).toContain("【暗金】测试暗金头盔")
+        expect(digest).toContain("专属词条 320302")
+
+        setBuildApi(null)
     })
 })

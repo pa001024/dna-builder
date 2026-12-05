@@ -33,6 +33,7 @@ import { createSkillTools } from "@/api/agent/tools/skill-files"
 import { renderBuildAgentSystemPrompt } from "@/shared/buildAgentSystemPrompt"
 import { renderSkillPromptSection } from "@/shared/skill-prompt"
 import { agentToolLabel } from "@/utils/agent-chat"
+import { getBuildStateDigest } from "@/utils/build-api"
 import type { AskUserRequest } from "@/utils/db-ask-user"
 import { formatAskUserResponse, hasAskAnswer } from "@/utils/db-ask-user"
 import { isRagEnabled } from "@/utils/rag/enabled"
@@ -78,13 +79,33 @@ export function createBuildAgent(config: Partial<AgentUpstreamConfig> = {}): Age
         ]
     }
 
+    /**
+     * meta_user 前缀：技能清单 + 当前构筑快照。
+     *
+     * 快照在每轮问答开头现取（同一轮内恒定）：改 DPS 公式 / 换装这类任务
+     * 不再需要先跑一轮 `build.state()` 探索，跨轮提问也不会因历史不携带
+     * 工具痕迹而丢失构筑上下文。模型改过配置后仍以 `damage()` / `state()` 复核为准。
+     */
+    function metaUserPrefix(): string {
+        const sections = [renderSkillPromptSection(getAgentSkillRegistry().getPromptSkills())]
+        const digest = getBuildStateDigest()
+
+        if (digest) {
+            sections.push(
+                `### 当前构筑快照（本轮问答开始时的状态；改动后请用 build.damage() / build.state() 复核，不要再先探索一遍）\n${digest}`
+            )
+        }
+
+        return sections.filter(section => section.trim()).join("\n\n")
+    }
+
     return new AgentKernel<AskUserRequest>({
         name: "BuildAgent",
         config,
         tools: buildTools,
         systemPrompt: () => renderBuildAgentSystemPrompt({ ragEnabled: isRagEnabled() }),
-        // 技能清单走 meta_user 前缀消息（system-reminder 包裹），不进系统提示词本体
-        metaUserPrefix: () => renderSkillPromptSection(getAgentSkillRegistry().getPromptSkills()),
+        // 技能清单与构筑快照走 meta_user 前缀消息（system-reminder 包裹），不进系统提示词本体
+        metaUserPrefix,
         maxToolRounds: MAX_TOOL_ROUNDS,
         maxContinuations: MAX_CONTINUATIONS,
         label: agentToolLabel,

@@ -1529,8 +1529,6 @@ dependencies = [
  "md5",
  "memchr",
  "ndarray",
- "opencv",
- "ort",
  "raw-window-handle",
  "rcgen",
  "regex",

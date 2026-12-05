@@ -13,7 +13,7 @@ default-run = "dna-builder"
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "dna_builder_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -87,11 +87,11 @@ repak = { git = "https://github.com/trumank/repak", features = ["oodle"] }
 incremental = true # Compile your binary in smaller steps.
 
 [profile.release]
-codegen-units = 1 # Allows LLVM to perform better optimization.
-lto = true        # Enables link-time-optimizations.
-opt-level = "s"   # Prioritizes small binary size. Use `3` if you prefer speed.
-panic = "abort"   # Higher performance by disabling panic handlers.
-strip = true      # Ensures debug symbols are removed.
+codegen-units = 16 # 并行 codegen；cgu=1 的重编成本对桌面应用得不偿失
+lto = "thin"       # thin LTO 保留跨 crate 优化且可并行；fat LTO 每次全程序串行重跑
+opt-level = "s"    # Prioritizes small binary size. Use `3` if you prefer speed.
+panic = "abort"    # Higher performance by disabling panic handlers.
+strip = true       # Ensures debug symbols are removed.
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-autostart = "2"
@@ -148,7 +148,6 @@ windows = { version = "0.62.2", features = [
     "Win32_System_LibraryLoader",
 ] }
 windows-core = "0.62.2"
-opencv = { version = "0.98.1" }
 boa_engine = "0.21.0"
 boa_gc = "0.21.0"
 boa_runtime = "0.21.0"
@@ -160,5 +159,4 @@ tauri-plugin-global-shortcut = "2"
 winit = "0.30"
 raw-window-handle = "0.6"
 ndarray = "0.17"
-ort = { version = "2.0.0-rc.14", features = ["directml"] }
 clipper2-rust = "1.0.3"

@@ -41,10 +41,12 @@ import { CharBuild } from "@/data/CharBuild"
 import { createAssistBuildFromSettings, createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import type { AssistCharSettings } from "@/data/charSettings"
 import { charMap, modEffectMap, modMap, monsterData, monsterMap, petMap, weaponEffectMap, weaponMap, weaponNameMap } from "@/data/d"
+import { affixes as transcendAffixes, uniqueEquips as transcendUniqueEquips } from "@/data/d/dnaseasonequip.data"
 import petData, { petEntrys } from "@/data/d/pet.data"
 import type { Buff } from "@/data/data-types"
 import { getModBuffLvFromSetting, getWBuffLvFromSetting } from "@/data/effectLv"
 import { isPetRelatedBuffName, normalizeTraitSlots, TRAIT_MAX_LEVEL, TRAIT_SLOT_COUNT, type TraitSlot } from "@/data/petTrait"
+import { renderBuildStateDigest } from "@/shared/buildStateDigest"
 import type { useInvStore } from "@/store/inv"
 import type {
     ApiResult,
@@ -64,10 +66,13 @@ import type {
     PetEntry,
     TraitEntry,
     TraitView,
+    TranscendEquippedGear,
+    TranscendGearGroup,
     WeaponEntry,
 } from "@/utils/build-api.contract"
 import { clickBuildTarget, pressBuildKey, readBuildPage, selectBuildOption, typeBuildText } from "@/utils/build-ui-driver"
 import { toId } from "@/utils/char-assist"
+import { cleanGameMarkup } from "@/utils/transcendence-display"
 
 export interface BuildApiHost {
     charSettings: Ref<CharSettings>
@@ -86,6 +91,30 @@ export function setBuildApi(api: BuildApi | null): void {
 
 export function getBuildApi(): BuildApi | null {
     return current
+}
+
+/**
+ * 各 api 实例的同步快照函数：供系统提示词的「当前构筑快照」注入。
+ *
+ * 沙箱契约（`build-api.contract.d.ts`）面向 worker 线程，不收录它——它只在主线程消费，
+ * 由装配层在每轮问答开头渲染成提示词前缀，避免模型为「当前挂的是什么」先跑一轮探索。
+ */
+const stateDigestProviders = new WeakMap<BuildApi, () => string>()
+
+/**
+ * 取当前构筑的提示词快照文本（本轮问答开始时的状态）。
+ * @returns 快照文本；宿主未注册或渲染失败时为空串
+ */
+export function getBuildStateDigest(): string {
+    if (!current) {
+        return ""
+    }
+    try {
+        return stateDigestProviders.get(current)?.() ?? ""
+    } catch (error) {
+        console.warn("渲染构筑快照失败:", error)
+        return ""
+    }
 }
 
 export function setBuildDeadline(at: number): void {
@@ -1817,6 +1846,77 @@ export function createBuildApi(host: BuildApiHost): BuildApi {
             },
         },
     }
+
+    /**
+     * 渲染升华装备行：逐件一条「位N 名称，专属：<affixId> 摘要」。
+     * 只走当前激活变体的三组装备；平铺词缀形（v1 存档）退化为词条计数。
+     */
+    function transcendDigestLines(): string[] {
+        const transcend = host.charSettings.value.transcend
+        if (!transcend?.enabled) {
+            return []
+        }
+
+        const uniqueById = new Map(transcendUniqueEquips.map(item => [item.id, item]))
+        const affixById = new Map(transcendAffixes.map(item => [item.id, item]))
+        const lines: string[] = []
+
+        const groups: [string, TranscendGearGroup][] = [
+            ["主控", transcend.mainGear ?? []],
+            ["协战一", transcend.assist1Gear ?? []],
+            ["协战二", transcend.assist2Gear ?? []],
+        ]
+
+        for (const [label, group] of groups) {
+            if (!Array.isArray(group) || !group.length) {
+                continue
+            }
+            for (const entry of group) {
+                const item = (entry as TranscendEquippedGear).item
+                const slotId = (entry as TranscendEquippedGear).slotId
+                if (!item) {
+                    // v1 平铺词缀形：没有物品身份，只报词条 id
+                    const flat = entry as { affixId?: number }
+                    if (flat.affixId) {
+                        lines.push(`${label} 位${slotId} 词条 ${flat.affixId}`)
+                    }
+                    continue
+                }
+                const unique = item.uniqueId ? uniqueById.get(item.uniqueId) : undefined
+                const name = item.nameSnapshot || unique?.name || `#${item.uniqueId ?? "?"}`
+                const parts = [`${label} 位${slotId} ${item.kind === "unique" ? "【暗金】" : ""}${name}`]
+                if (item.uniqueAffix?.affixId) {
+                    const affix = affixById.get(item.uniqueAffix.affixId)
+                    const desc = cleanGameMarkup(affix?.desc).replace(/\s+/g, " ").slice(0, 240)
+                    parts.push(`专属词条 ${item.uniqueAffix.affixId}${affix && desc ? `：${desc}` : ""}`)
+                }
+                lines.push(parts.join("，"))
+            }
+        }
+
+        if (!lines.length) {
+            lines.push(`升华已开启但未装备（天赋节点 ${transcend.talentLevels?.length ?? 0} 个）`)
+        }
+
+        return lines
+    }
+
+    /**
+     * 本轮问答开头注入提示词的构筑快照。
+     *
+     * 与 `state()` 同源（同一份 reactive 宿主），外加 `state()` 里没有的两样：
+     * 面板属性键清单（写表达式直接可用）与升华装备身份（暗金 / 专属词条）。
+     * 渲染异常时回退为空串，绝不影响对话本身。
+     */
+    function stateDigest(): string {
+        return renderBuildStateDigest({
+            state: state(),
+            attributeKeys: Object.keys(readAttributes(host.charBuild.value)),
+            transcendLines: transcendDigestLines(),
+        })
+    }
+
+    stateDigestProviders.set(api, stateDigest)
 
     return api
 }
