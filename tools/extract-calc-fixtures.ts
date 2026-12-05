@@ -20,7 +20,34 @@ import { calcWeaponReplacementIncomes, createBuffFromSettings, createCharBuildFr
 import { createWorkerSnapshot } from "../packages/data/CharBuildSnapshot"
 import type { CharSettings } from "../packages/data/charSettings"
 import { createDefaultCharSettings, normalizeCharSettings } from "../packages/data/charSettings"
+import {
+    affixes as seasonAffixes,
+    affixLevels as seasonAffixLevels,
+    affixPools as seasonAffixPools,
+    baseNames as seasonBaseNames,
+    breakdowns as seasonBreakdowns,
+    crafts as seasonCrafts,
+    craftTypes as seasonCraftTypes,
+    generateGroups as seasonGenerateGroups,
+    inlays as seasonInlays,
+    namePrefixes as seasonNamePrefixes,
+    powerTiers as seasonPowerTiers,
+    rarities as seasonRarities,
+    slots as seasonSlots,
+    slotTypes as seasonSlotTypes,
+    uniqueEquips as seasonUniqueEquips,
+} from "../packages/data/d/dnaseasonequip.data"
+import {
+    levels as seasonLevels,
+    stages as seasonStages,
+    talentLevelUpCosts as seasonTalentLevelUpCosts,
+    talentMenus as seasonTalentMenus,
+    talents as seasonTalents,
+    talentTrees as seasonTalentTrees,
+    talentTypes as seasonTalentTypes,
+} from "../packages/data/d/dnaseasonprogress.data"
 import { petEntrys } from "../packages/data/d/pet.data"
+import { TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "../packages/data/d/transcendbuff.data"
 import type { Buff, Mod, Weapon } from "../packages/data/data-types"
 import { getModBuffLvFromSetting, getWBuffLvFromSetting } from "../packages/data/effectLv"
 import {
@@ -999,6 +1026,42 @@ function extractModules(): void {
     }
     writeFileSync(join(FIXTURE_DIR, "modules.json"), JSON.stringify(modules))
     console.log("wrote modules.json")
+    // 升华 parity 夹具：基础模块 + 三个升华数据模块（全量导出键）。
+    // 同律武器技能聚合的内存突变由上面各用例的构筑构造顺带完成，与本文件共享同一份 charData
+    writeFileSync(
+        join(FIXTURE_DIR, "transcend_raw_data.json"),
+        JSON.stringify({
+            ...modules,
+            "dnaseasonequip.data": {
+                slots: seasonSlots,
+                rarities: seasonRarities,
+                powerTiers: seasonPowerTiers,
+                namePrefixes: seasonNamePrefixes,
+                baseNames: seasonBaseNames,
+                uniqueEquips: seasonUniqueEquips,
+                generateGroups: seasonGenerateGroups,
+                crafts: seasonCrafts,
+                breakdowns: seasonBreakdowns,
+                affixPools: seasonAffixPools,
+                affixLevels: seasonAffixLevels,
+                affixes: seasonAffixes,
+                inlays: seasonInlays,
+                slotTypes: seasonSlotTypes,
+                craftTypes: seasonCraftTypes,
+            },
+            "dnaseasonprogress.data": {
+                stages: seasonStages,
+                levels: seasonLevels,
+                talentTrees: seasonTalentTrees,
+                talentMenus: seasonTalentMenus,
+                talentLevelUpCosts: seasonTalentLevelUpCosts,
+                talents: seasonTalents,
+                talentTypes: seasonTalentTypes,
+            },
+            "transcendbuff.data": { TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP },
+        })
+    )
+    console.log("wrote transcend_raw_data.json")
 }
 
 extractDot()
