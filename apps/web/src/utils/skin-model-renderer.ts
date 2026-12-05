@@ -1918,6 +1918,13 @@ vDnaVertexAlpha = dnaMask.a;`
                         if (dnaHairRamp > 0.5) dnaRampX = 0.5;
                         vec3 dnaRampRgb = texture2D(dnaToonRamp, vec2(dnaRampX, dnaRampRow)).rgb;
                         vec3 dnaSurface = diffuseColor.rgb;
+                        ${
+                            clothCutout
+                                ? `vec3 dnaHemiWorldN = normalize((vec4(dnaGeomViewNormal, 0.0) * viewMatrix).xyz);
+                        // 上游是 UE Z-up；glTF/Three 是 Y-up，半球环境光的上下轴取世界 Y。
+                        dnaSurface *= mix(0.2, 1.0, clamp((1.0 + dnaHemiWorldN.y) * 0.5, 0.0, 1.0));`
+                                : ""
+                        }
                         if (dnaHairRamp > 0.5) {
                             float dnaHairFacing = clamp((dot(normal, dnaToonV) - dnaHairAoRange.x) / max(dnaHairAoRange.y - dnaHairAoRange.x, 1e-4), 0.0, 1.0);
                             dnaHairFacing = dnaHairFacing * dnaHairFacing * (3.0 - 2.0 * dnaHairFacing) * texture2D(dnaBase, vDnaUv).a;

@@ -204,6 +204,10 @@ describe("Tint cloth silhouette", () => {
             "dnaSample.a = mix(1.0, dnaLinear1(dnaSample.b), dnaNormalWeight(texture2D(dnaNormal, vDnaUv).rgb));"
         )
     })
+    it("modulates Tint cloth by the upstream hemisphere ambient (world Y-up)", async () => {
+        expect(await compiled(tint())).toContain("dnaHemiWorldN.y")
+        expect(await compiled(tint(), mesh("Hat"))).not.toContain("dnaHemiWorldN")
+    })
     it("multiplies Tint emission by the mix-map AO so the glow keeps its relief", async () => {
         const viewer = faceViewer()
         const source = new MeshStandardMaterial()
