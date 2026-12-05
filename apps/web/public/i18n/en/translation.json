@@ -2836,12 +2836,14 @@
             "col_required": "EXP to next level",
             "col_reward": "Level reward",
             "col_total": "Total EXP",
+            "curve": "Level EXP",
             "from": "From level",
             "invalid_range": "Start level must be lower than target level",
             "locate": "Locate",
             "need_exp": "Required EXP",
             "stage": "Stage",
             "stage_fallback": "Stage {{id}}",
+            "table": "Level Table",
             "to": "Target level"
         },
         "nest": {

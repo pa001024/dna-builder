@@ -2852,12 +2852,14 @@
             "col_required": "EXP pour le niveau suivant",
             "col_reward": "Récompense de niveau",
             "col_total": "EXP cumulé",
+            "curve": "EXP de niveau",
             "from": "Niveau de départ",
             "invalid_range": "Le niveau de départ doit être inférieur au niveau cible",
             "locate": "Localiser",
             "need_exp": "EXP requis",
             "stage": "Étape",
             "stage_fallback": "Étape {{id}}",
+            "table": "Table des niveaux",
             "to": "Niveau cible"
         },
         "nest": {

@@ -2812,12 +2812,14 @@
             "col_required": "レベルアップ必要経験値",
             "col_reward": "レベル報酬",
             "col_total": "累計経験値",
+            "curve": "レベル経験値",
             "from": "開始レベル",
             "invalid_range": "開始レベルは目標レベルより低くする必要があります",
             "locate": "移動",
             "need_exp": "必要経験値",
             "stage": "段階",
             "stage_fallback": "段階 {{id}}",
+            "table": "レベル一覧",
             "to": "目標レベル"
         },
         "nest": {

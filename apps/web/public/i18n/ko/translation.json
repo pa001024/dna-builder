@@ -2813,12 +2813,14 @@
             "col_required": "레벨업 필요 경험치",
             "col_reward": "레벨 보상",
             "col_total": "누적 경험치",
+            "curve": "레벨 경험치",
             "from": "시작 레벨",
             "invalid_range": "시작 레벨은 목표 레벨보다 낮아야 합니다",
             "locate": "이동",
             "need_exp": "필요 경험치",
             "stage": "단계",
             "stage_fallback": "단계 {{id}}",
+            "table": "레벨 일람",
             "to": "목표 레벨"
         },
         "nest": {

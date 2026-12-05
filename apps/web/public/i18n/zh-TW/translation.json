@@ -2812,12 +2812,14 @@
             "col_required": "升級所需經驗",
             "col_reward": "等級獎勵",
             "col_total": "累計經驗",
+            "curve": "等級經驗",
             "from": "起始等級",
             "invalid_range": "起始等級需小於目標等級",
             "locate": "定位",
             "need_exp": "所需經驗",
             "stage": "階段",
             "stage_fallback": "階段 {{id}}",
+            "table": "等級一覽",
             "to": "目標等級"
         },
         "nest": {

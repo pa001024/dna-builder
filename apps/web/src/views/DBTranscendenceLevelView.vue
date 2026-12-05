@@ -118,10 +118,17 @@ function scrollToLevel(level: number): void {
 </script>
 
 <template>
-    <div class="h-full flex flex-col">
+    <div class="h-full flex flex-col gap-3 p-3 sm:p-4 stagger-rise">
         <!-- 计算器：起始/目标等级 → 所需经验与天赋点；阶段切换留给未来多阶段数据 -->
-        <div class="flex-none space-y-3 border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
-            <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <section class="flex-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+            <SectionHeader
+                no-animate
+                compact
+                kicker="LEVEL CURVE"
+                :title="t('db-transcendence.level.curve')"
+                :count="levelRows.length"
+            />
+            <div class="flex flex-wrap items-end gap-x-4 gap-y-2.5">
                 <div v-if="stageRows.length > 1" class="flex flex-col gap-1">
                     <span class="text-[0.625rem] tracking-wide text-base-content/45">{{ t("db-transcendence.level.stage") }}</span>
                     <div class="flex flex-wrap gap-1">
@@ -164,20 +171,20 @@ function scrollToLevel(level: number): void {
                     />
                 </label>
                 <template v-if="rangeValid">
-                    <div class="flex flex-col gap-1" data-range-exp>
+                    <div class="flex flex-col gap-0.5 pb-1" data-range-exp>
                         <span class="text-[0.625rem] tracking-wide text-base-content/45">{{ t("db-transcendence.level.need_exp") }}</span>
-                        <span class="pb-1 text-base font-semibold text-primary tabular-nums">{{ rangeExp.toLocaleString() }}</span>
+                        <span class="text-base leading-6 font-semibold text-primary tabular-nums">{{ rangeExp.toLocaleString() }}</span>
                     </div>
-                    <div v-for="reward in rangeRewards" :key="reward.id" class="flex flex-col gap-1" data-range-reward>
+                    <div v-for="reward in rangeRewards" :key="reward.id" class="flex flex-col gap-0.5 pb-1" data-range-reward>
                         <span class="text-[0.625rem] tracking-wide text-base-content/45">{{ reward.name }}</span>
-                        <span class="flex items-center gap-1.5 pb-1">
+                        <span class="flex items-center gap-1.5">
                             <ImageFallback :src="reward.icon" :alt="reward.name" class="size-5 shrink-0 overflow-hidden rounded-xs">
                                 <span class="size-5 shrink-0 rounded-xs" :class="getRarityGradientClass(reward.rarity)" />
                             </ImageFallback>
-                            <span class="text-base font-semibold text-base-content/85 tabular-nums">×{{ reward.count }}</span>
+                            <span class="text-base leading-6 font-semibold text-base-content/85 tabular-nums">×{{ reward.count }}</span>
                         </span>
                     </div>
-                    <button type="button" class="btn btn-xs btn-ghost mb-0.5" data-range-locate @click="scrollToLevel(startLevel)">
+                    <button type="button" class="btn btn-xs mb-0.5" data-range-locate @click="scrollToLevel(startLevel)">
                         <Icon icon="ri:crosshair-2-line" class="size-3.5" />
                         {{ t("db-transcendence.level.locate") }}
                     </button>
@@ -187,43 +194,63 @@ function scrollToLevel(level: number): void {
                     {{ t("db-transcendence.level.invalid_range") }}
                 </p>
             </div>
-        </div>
+        </section>
 
         <!-- 全量等级表：等级 / 升级所需经验 / 累计经验 / 等级奖励 -->
-        <div v-if="!levelRows.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
-            {{ t("common.no_data") }}
-        </div>
-        <ScrollArea v-else class="min-h-0 flex-1">
-            <table class="w-full border-collapse text-sm" data-level-table>
-                <thead class="sticky top-0 z-10 bg-base-100">
-                    <tr class="border-b border-base-content/15 text-left text-[0.6875rem] tracking-wide text-base-content/45">
-                        <th class="px-4 py-2 font-medium">{{ t("common.level") }}</th>
-                        <th class="px-4 py-2 font-medium">{{ t("db-transcendence.level.col_required") }}</th>
-                        <th class="px-4 py-2 font-medium">{{ t("db-transcendence.level.col_total") }}</th>
-                        <th class="px-4 py-2 font-medium">{{ t("db-transcendence.level.col_reward") }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr
-                        v-for="row in levelRows"
-                        :key="row.level"
-                        :id="`transcend-level-row-${row.level}`"
-                        class="border-b border-base-content/8 transition-colors duration-150 hover:bg-base-content/3"
-                        :class="inRange(row.level) ? 'bg-primary/6' : ''"
-                        :data-level="row.level"
-                        :data-in-range="inRange(row.level) || undefined"
+        <section class="flex min-h-0 flex-1 flex-col rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+            <SectionHeader
+                no-animate
+                compact
+                kicker="LEVEL TABLE"
+                :title="t('db-transcendence.level.table')"
+                :count="levelRows.length"
+            />
+            <div v-if="!levelRows.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
+                {{ t("common.no_data") }}
+            </div>
+            <ScrollArea v-else class="min-h-0 flex-1">
+                <div class="overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3" data-level-table>
+                    <div
+                        class="hidden border-b border-base-content/10 px-2.5 py-1.5 text-[0.625rem] tracking-wide text-base-content/40 lg:grid lg:grid-cols-[4rem_9rem_9rem_minmax(0,1fr)] lg:gap-x-4"
                     >
-                        <td class="px-4 py-1.5 text-base-content/80 tabular-nums">
-                            {{ row.level }}
-                            <span v-if="row.cap" class="ml-1.5 rounded-xs border border-primary/40 bg-primary/10 px-1 py-px text-[0.625rem] text-primary">
-                                {{ t("db-transcendence.level.cap") }}
+                        <span>{{ t("common.level") }}</span>
+                        <span>{{ t("db-transcendence.level.col_required") }}</span>
+                        <span>{{ t("db-transcendence.level.col_total") }}</span>
+                        <span>{{ t("db-transcendence.level.col_reward") }}</span>
+                    </div>
+                    <div class="divide-y divide-base-content/8">
+                        <div
+                            v-for="row in levelRows"
+                            :key="row.level"
+                            :id="`transcend-level-row-${row.level}`"
+                            class="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-2 transition-colors duration-150 hover:bg-base-content/3 lg:grid lg:grid-cols-[4rem_9rem_9rem_minmax(0,1fr)] lg:gap-x-4"
+                            :class="inRange(row.level) ? 'bg-primary/6' : ''"
+                            :data-level="row.level"
+                            :data-in-range="inRange(row.level) || undefined"
+                        >
+                            <span class="inline-flex items-center gap-1.5">
+                                <b class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ row.level }}</b>
+                                <span
+                                    v-if="row.cap"
+                                    class="rounded-xs border border-primary/40 bg-primary/10 px-1 py-px text-[0.625rem] text-primary"
+                                >
+                                    {{ t("db-transcendence.level.cap") }}
+                                </span>
                             </span>
-                        </td>
-                        <td class="px-4 py-1.5 tabular-nums" :class="row.cap ? 'text-base-content/35' : 'text-base-content/75'">
-                            {{ row.cap ? "—" : row.requiredExp.toLocaleString() }}
-                        </td>
-                        <td class="px-4 py-1.5 text-base-content/55 tabular-nums">{{ row.totalExp.toLocaleString() }}</td>
-                        <td class="px-4 py-1.5">
+                            <span class="inline-flex items-baseline gap-1">
+                                <span class="text-[0.625rem] text-base-content/40 lg:hidden">{{ t("db-transcendence.level.col_required") }}</span>
+                                <span
+                                    class="text-[0.8125rem] tabular-nums"
+                                    :class="row.cap ? 'text-base-content/35' : 'text-base-content/70'"
+                                    data-level-required
+                                >
+                                    {{ row.cap ? "—" : row.requiredExp.toLocaleString() }}
+                                </span>
+                            </span>
+                            <span class="inline-flex items-baseline gap-1">
+                                <span class="text-[0.625rem] text-base-content/40 lg:hidden">{{ t("db-transcendence.level.col_total") }}</span>
+                                <span class="text-[0.8125rem] text-base-content/50 tabular-nums">{{ row.totalExp.toLocaleString() }}</span>
+                            </span>
                             <span class="inline-flex items-center gap-1.5">
                                 <ImageFallback :src="row.rewardIcon" :alt="row.rewardName" class="size-5 shrink-0 overflow-hidden rounded-xs">
                                     <span class="size-5 shrink-0 rounded-xs" :class="getRarityGradientClass(row.rewardRarity)" />
@@ -231,10 +258,10 @@ function scrollToLevel(level: number): void {
                                 <span class="text-[0.8125rem] text-base-content/65">{{ row.rewardName }}</span>
                                 <span class="text-[0.8125rem] text-base-content/50 tabular-nums">×{{ row.rewardCount }}</span>
                             </span>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </ScrollArea>
+                        </div>
+                    </div>
+                </div>
+            </ScrollArea>
+        </section>
     </div>
 </template>

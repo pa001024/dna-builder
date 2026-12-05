@@ -2865,12 +2865,14 @@
             "col_required": "升级所需经验",
             "col_reward": "等级奖励",
             "col_total": "累计经验",
+            "curve": "等级经验",
             "from": "起始等级",
             "invalid_range": "起始等级需小于目标等级",
             "locate": "定位",
             "need_exp": "所需经验",
             "stage": "阶段",
             "stage_fallback": "阶段 {{id}}",
+            "table": "等级一览",
             "to": "目标等级"
         },
         "nest": {
