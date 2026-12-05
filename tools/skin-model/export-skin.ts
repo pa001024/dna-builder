@@ -4,6 +4,13 @@ import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { deflateSync } from "node:zlib"
 import {
+    resolveSkinSurface,
+    type SkinMaterialMetadata,
+    type SkinPartType,
+    type SkinShadingModel,
+    type SkinSurface,
+} from "../../apps/web/src/utils/skin-model"
+import {
     appendAccessors,
     appendBufferView,
     type GlbDocument,
@@ -175,6 +182,118 @@ async function runCliJson(commandArgs: string[]): Promise<Record<string, any>> {
     return runCliOneShot(commandArgs, cliInvokeOptions)
 }
 
+/** 上游材质属性：主材质是 UMaterial（可能经过多层 MaterialInstanceConstant 继承）。 */
+interface UpstreamMaterial {
+    masterMaterial: string
+    shadingModel: SkinShadingModel | null
+    blendMode: string | null
+    twoSided: boolean
+    functions: string[]
+}
+
+const upstreamMaterials = new Map<string, Promise<UpstreamMaterial>>()
+
+/** 资产路径统一成 fmodel-cli 的 `EM/Content/...`（去对象后缀）。 */
+function cliMaterialPath(path: string): string {
+    return path
+        .replace(/\.\d+$/, "")
+        .replace(/^\/Game\//, "EM/Content/")
+        .replace(/^\/+/, "")
+}
+
+/** 资产路径统一成数据表口径的 `/Game/...`。 */
+function gameMaterialPath(path: string): string {
+    const normalized = path.replace(/\\/g, "/").replace(/\.\d+$/, "")
+    return normalized.startsWith("/Game/") ? normalized : `/${normalized.replace(/^EM\/Content\//, "Game/")}`
+}
+
+/**
+ * 读取材质资产的原始导出（含 UMaterial 的 ShadingModel / BlendMode），
+ * 同一路径只导出一次；`export-raw` 的产物按资产路径缓存在工作目录。
+ */
+async function readRawMaterial(path: string): Promise<Record<string, any>> {
+    const cliPath = cliMaterialPath(path)
+    let file = join(work, `${cliPath}.json`)
+    if (!existsSync(file)) {
+        const result = await runCliJson(["export-raw", cliPath])
+        if (result.outputPath) file = result.outputPath
+    }
+    const objects = JSON.parse(await Bun.file(file).text()) as Record<string, any>[]
+    return objects[0] ?? {}
+}
+
+/**
+ * 沿 MaterialInstanceConstant 的 Parent 链找到 UMaterial，取上游着色模型。
+ * 前向半透明材质没有 ShadingModel（不写 GBuffer），保留 null。
+ */
+function resolveUpstreamMaterial(parentPath: string): Promise<UpstreamMaterial> {
+    const key = cliMaterialPath(parentPath)
+    const cached = upstreamMaterials.get(key)
+    if (cached) return cached
+    const pending = (async (): Promise<UpstreamMaterial> => {
+        let current = key
+        let object: Record<string, any> = {}
+        const seen = new Set<string>()
+        while (current && !seen.has(current)) {
+            seen.add(current)
+            try {
+                object = await readRawMaterial(current)
+            } catch {
+                // 原始导出失败时保留已解析到的层级，材质仍按父材质名兜底
+                break
+            }
+            const parent = object?.Properties?.Parent?.ObjectPath
+            if (!parent) break
+            current = cliMaterialPath(parent)
+        }
+        const properties = object?.Properties ?? {}
+        const functions = ((properties.CachedExpressionData?.FunctionInfos ?? []) as { Function?: { ObjectName?: string } }[])
+            .map(item => item.Function?.ObjectName?.match(/'([^']+)'/)?.[1] ?? "")
+            .filter(Boolean)
+        return {
+            masterMaterial: gameMaterialPath(current),
+            shadingModel: (properties.ShadingModel as SkinShadingModel | undefined) ?? null,
+            blendMode: (properties.BlendMode as string | undefined) ?? null,
+            twoSided: properties.TwoSided === true,
+            functions,
+        }
+    })()
+    upstreamMaterials.set(key, pending)
+    return pending
+}
+
+/** surface → 旧 kind（GLB 兼容字段；渲染器新分支不再消费）。 */
+function kindFromSurface(surface: SkinSurface): SkinMaterialMetadata["kind"] {
+    switch (surface) {
+        case "hair":
+            return "hair"
+        case "hairPart":
+            return "hairPart"
+        case "eye":
+            return "eye"
+        case "eyeShadow":
+            return "shadow"
+        case "waterTail":
+            return "waterTail"
+        case "waterWave":
+            return "waterWave"
+        case "weapon":
+            return "weapon"
+        case "skin":
+            return "stocking"
+        case "cloth":
+        case "wing":
+        case "billboard":
+        case "energy":
+        case "sheen":
+        case "part":
+        case "translucent":
+            return "packed"
+        default:
+            return "base"
+    }
+}
+
 const CACHED_EXTENSIONS: Record<string, string> = {
     "export-tex": ".png",
     "export-mesh-gltf": ".glb",
@@ -293,20 +412,20 @@ async function resolveMeshPaths(path: string, entry: SkinCatalogEntry): Promise<
 async function exportSkin({ entry, output, shopskinTint, hairTint }: SkinExportInput): Promise<string> {
     console.log(`\n=== ${entry.skinId} (${entry.tag}) ===`)
     // 身体部件 + 脸。脸部网格决定骨架，所以放最后合并也无妨；顺序稳定便于复现。
-    const meshes = [...entry.partMeshes]
-    if (entry.faceMesh) meshes.push(entry.faceMesh)
+    const meshes: { path: string; partType: SkinPartType }[] = [...entry.partMeshes]
+    if (entry.faceMesh) meshes.push({ path: entry.faceMesh, partType: "Face" })
     // 皮肤品阶效果生物（翅膀等）：独立骨架，合并后挂到脊柱骨骼上。
     const effectMeshes = new Set(entry.effectMeshes)
-    meshes.push(...entry.effectMeshes)
+    meshes.push(...entry.effectMeshes.map(path => ({ path, partType: "Effect" as const })))
     const documents: GlbDocument[] = []
     const skeletons: UeModelBone[] = []
     const effectRoots: string[] = []
-    for (const declared of meshes) {
-        const paths = await resolveMeshPaths(declared, entry)
-        for (const path of paths) await exportMesh(path, declared === path ? undefined : declared)
+    for (const item of meshes) {
+        const paths = await resolveMeshPaths(item.path, entry)
+        for (const path of paths) await exportMesh(path, item.path === path ? undefined : item.path, item.partType)
     }
 
-    async function exportMesh(path: string, declared?: string) {
+    async function exportMesh(path: string, declared: string | undefined, partType: SkinPartType) {
         console.log(`Exporting ${path}${declared ? `（数据表为 ${declared}）` : ""}`)
         const effect = effectMeshes.has(path) || (declared !== undefined && effectMeshes.has(declared))
         const exported = await invoke("export-mesh-gltf", path)
@@ -361,6 +480,7 @@ async function exportSkin({ entry, output, shopskinTint, hairTint }: SkinExportI
             }
             console.log(`  vertex colors: ${matched}/${total} vertices matched`)
         }
+        for (const mesh of document.json.meshes ?? []) mesh.extras = { dnaPartType: partType }
         for (const material of document.json.materials) material.extras = { dnaRole: "character" }
         for (const node of document.json.nodes) if (node.mesh !== undefined) node.extras = { dnaRole: "character" }
         documents.push(document)
@@ -452,14 +572,19 @@ async function exportSkin({ entry, output, shopskinTint, hairTint }: SkinExportI
     for (const material of model.json.materials) {
         const materialName = material.name ?? ""
         // 眼影是纯半透明黑，没有贴图也没有染色参数，各版本共用一套固定值（V10/V14…）。
-        // 名字有 `M_EyeShadow_V10` 与 `MI_EyeShadow_V10` 两种写法。
-        if (/^M_?I?_?EyeShadow_V\d+$/i.test(materialName)) {
+        // 主材质名精确命中眼影族；不再用 `M_?I?_?EyeShadow_V\d+` 正则猜。
+        if (resolveSkinSurface(materialName) === "eyeShadow") {
             material.pbrMetallicRoughness = { baseColorFactor: [0, 0, 0, 0.2], metallicFactor: 0, roughnessFactor: 1 }
             material.alphaMode = "BLEND"
             material.extras = {
                 dnaColorize: {
                     version: 1,
                     kind: "shadow",
+                    surface: "eyeShadow",
+                    shadingModel: "MSM_Unlit",
+                    blendMode: "BLEND_Translucent",
+                    masterMaterial: `/Game/Asset/TA/Char/Materials/Player/Face/${material.name}`,
+                    twoSided: false,
                     role: "character",
                     parent: `/Game/Asset/TA/Char/Materials/Player/Face/${material.name}`,
                     vectors: {},
@@ -472,7 +597,7 @@ async function exportSkin({ entry, output, shopskinTint, hairTint }: SkinExportI
         // 材质资产名与网格里的引用可能差前缀（网格写 `Lilikou_SP01_Hair`，资产是 `MI_Lilikou_SP01_Hair`），
         // 也可能差大小写（MI_FuLuo vs MI_Fuluo），且不一定与网格同目录：直接按名字搜资产再逐个试。
         // 每个部件网格的 Materials 目录都要试：身体材质躺在身体网格旁，不在头发网格旁。
-        const meshDirs = [...new Set(entry.partMeshes.map(mesh => mesh.split("/Mesh/")[0]))]
+        const meshDirs = [...new Set(entry.partMeshes.map(part => part.path.split("/Mesh/")[0]))]
         const names = [materialName, materialName.replace(/^MI_/, ""), `MI_${materialName.replace(/^MI_/, "")}`]
         const uniqueNames = [...new Set(names)]
         const candidates = [
@@ -485,9 +610,11 @@ async function exportSkin({ entry, output, shopskinTint, hairTint }: SkinExportI
             ]),
         ].filter(Boolean) as string[]
         let inspected: any
+        let inspectedPath: string | undefined
         for (const candidate of candidates) {
             try {
                 inspected = (await invoke("inspect", candidate)).objects[0]
+                inspectedPath = candidate
                 break
             } catch {
                 // 继续尝试下一个候选路径
@@ -504,6 +631,7 @@ async function exportSkin({ entry, output, shopskinTint, hairTint }: SkinExportI
             if (found) {
                 try {
                     inspected = (await invoke("inspect", found)).objects[0]
+                    inspectedPath = found
                 } catch {
                     inspected = undefined
                 }
@@ -515,7 +643,20 @@ async function exportSkin({ entry, output, shopskinTint, hairTint }: SkinExportI
             console.warn(`  material not found, using flat color: ${material.name}`)
             material.pbrMetallicRoughness = { baseColorFactor: [0.8, 0.8, 0.8, 1], metallicFactor: 0, roughnessFactor: 0.8 }
             material.extras = {
-                dnaColorize: { version: 1, kind: "base", role: "character", parent: "", vectors: {}, scalars: {}, textures: {} },
+                dnaColorize: {
+                    version: 1,
+                    kind: "base",
+                    surface: "empty",
+                    shadingModel: "MSM_Unlit",
+                    blendMode: "BLEND_Opaque",
+                    masterMaterial: "",
+                    twoSided: false,
+                    role: "character",
+                    parent: "",
+                    vectors: {},
+                    scalars: {},
+                    textures: {},
+                },
             }
             continue
         }
@@ -527,20 +668,19 @@ async function exportSkin({ entry, output, shopskinTint, hairTint }: SkinExportI
             if (index !== undefined) textures[texture.name] = index
         }
         const parent = inspected.parent ?? ""
-        // 眼睛（M_Player_Eye_V*）单独一类：虹膜底图按 UV1 采样、自发光/高光是另一套参数，
-        // 混进 base 会按 UV0 采样底图，只能得到一圈灰蓝色的巩膜。
-        const kind =
-            parent.includes("ShopSkin") || /\/M_Char_Tint6(?:_[^/.]+)?(?:\.\d+)?$/.test(parent)
-                ? "packed"
-                : parent.includes("M_Player_Skin")
-                  ? "stocking"
-                  : parent.includes("Hair_Tint")
-                    ? "hair"
-                    : parent.includes("HairPart")
-                      ? "hairPart"
-                      : parent.includes("M_Player_Eye")
-                        ? "eye"
-                        : "base"
+        // 上游真值：沿 MaterialInstanceConstant 链取主材质的 ShadingModel / BlendMode，
+        // 表面族由主材质资产名精确查表；不再用 ShopSkin/Skin/Hair 子串猜类型。
+        const upstream = await resolveUpstreamMaterial(parent || inspectedPath || materialName)
+        // 表情叠加层与脸壳共用同一条主材质链（V14 起没有独立的 FaceExpres 主材质），
+        // 上游靠材质实例身份区分：`MI_<角色>_FaceExpres`。先认实例名，再退回主材质表。
+        const surface = materialName.endsWith("FaceExpres")
+            ? "faceExpression"
+            : (resolveSkinSurface(upstream.masterMaterial) ??
+              resolveSkinSurface(parent) ??
+              (upstream.shadingModel === "MSM_Unlit" ? "empty" : "body"))
+        const kind = kindFromSurface(surface)
+        const blendMode = inspected.blendMode ?? upstream.blendMode
+        const twoSided = inspected.twoSided ?? upstream.twoSided
         // 默认染色：材质实例自己的参数就是游戏里的默认外观，**优先保留**；
         // 数据表只补材质没写的槽（如 `暗部颜色`、部分 `自发光颜色`）。
         // 反过来用表覆盖会把材质精心调过的颜色冲掉，整只皮肤配色失真。
@@ -558,27 +698,64 @@ async function exportSkin({ entry, output, shopskinTint, hairTint }: SkinExportI
                 vectors[key] = [color.R, color.G, color.B]
             }
         }
-        if (kind === "packed" || kind === "stocking") fillFromRow(tintRowFor(meshHint))
-        if (kind === "hair" || kind === "hairPart") fillFromRow(hairRowFor(meshHint))
+        if (
+            surface === "cloth" ||
+            surface === "skin" ||
+            surface === "wing" ||
+            surface === "billboard" ||
+            surface === "energy" ||
+            surface === "sheen" ||
+            surface === "translucent"
+        )
+            fillFromRow(tintRowFor(meshHint))
+        if (surface === "hair" || surface === "hairPart") fillFromRow(hairRowFor(meshHint))
         const base = textures.时装BaseClor ?? textures.颜色贴图
         if (base === undefined) {
             // 同样不能留空元数据，否则渲染器逐材质重建时整只模型失败
             console.warn(`  material has no base texture, using flat color: ${material.name}`)
             material.pbrMetallicRoughness = { baseColorFactor: [0.8, 0.8, 0.8, 1], metallicFactor: 0, roughnessFactor: 0.75 }
             material.extras = {
-                dnaColorize: { version: 1, kind: "base", role: "character", parent, vectors, scalars, textures: {} },
+                dnaColorize: {
+                    version: 1,
+                    kind: "base",
+                    surface: resolveSkinSurface(upstream.masterMaterial) ?? "empty",
+                    shadingModel: upstream.shadingModel,
+                    blendMode,
+                    masterMaterial: upstream.masterMaterial,
+                    twoSided,
+                    role: "character",
+                    parent,
+                    vectors,
+                    scalars,
+                    textures: {},
+                },
             }
             continue
         }
         material.pbrMetallicRoughness = { baseColorTexture: { index: base }, metallicFactor: 0, roughnessFactor: 0.75 }
-        material.alphaMode = inspected.blendMode === "BLEND_Translucent" ? "BLEND" : "MASK"
+        material.alphaMode = blendMode === "BLEND_Translucent" ? "BLEND" : "MASK"
         material.alphaCutoff = inspected.opacityMaskClipValue ?? 0.3333
-        material.doubleSided = inspected.twoSided ?? false
-        material.extras = { dnaColorize: { version: 1, kind, role: "character", parent, vectors, scalars, textures } }
+        material.doubleSided = twoSided
+        material.extras = {
+            dnaColorize: {
+                version: 1,
+                kind,
+                surface,
+                shadingModel: upstream.shadingModel,
+                blendMode,
+                masterMaterial: upstream.masterMaterial,
+                twoSided,
+                role: "character",
+                parent,
+                vectors,
+                scalars,
+                textures,
+            },
+        }
         // 虹膜在图集每格内的圆心与半径逐角色不同（瞳孔形状也各异：圆形/竖缝/星芒），
         // 必须从贴图量出来写进元数据，渲染器才能画出正确的角膜缘与瞳孔遮罩。
         // 虹膜画在 UV0 还是 UV1 也逐角色不同（V10/V11 → UV0，V14 → UV1），同样按网格实测。
-        if (kind === "eye") {
+        if (surface === "eye") {
             const png = embeddedBytes.get(base)
             const decoded = png ? decodePng(png) : undefined
             const atlas = decoded ? detectEyeAtlas(decoded.rgba, decoded.width, decoded.height) : undefined

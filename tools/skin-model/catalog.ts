@@ -12,6 +12,13 @@
 
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
+import type { SkinPartType } from "../../apps/web/src/utils/skin-model"
+
+/** 上游 `CharPartModel.lua` 的部件槽：帽子/背饰/尾巴等由 PartType 决定。 */
+export interface SkinPartMesh {
+    path: string
+    partType: SkinPartType
+}
 
 export interface SkinCatalogEntry {
     /** 皮肤 id（社区染色码里的那个） */
@@ -26,8 +33,8 @@ export interface SkinCatalogEntry {
     faceMesh?: string
     /** 角色资产目录（`Asset/Char/Player/Char005_Shuimu`），来自模型表的 `MontageFolder` */
     characterDir?: string
-    /** 身体、头发等部件网格的包路径 */
-    partMeshes: string[]
+    /** 身体、头发、帽子等部件网格及其上游 PartType */
+    partMeshes: SkinPartMesh[]
     /** 皮肤品阶效果生物的网格（翅膀等），独立骨架，展示时挂在角色骨骼上 */
     effectMeshes: string[]
 }
@@ -133,13 +140,15 @@ export function readSkinCatalog(luaDir: string): SkinCatalogEntry[] {
     const modelSource = readLua(join(luaDir, "Datas/Model.lua"))
     const partSource = readLua(join(luaDir, "Datas/CharPartModel.lua"))
 
-    // 部件 id → 网格路径
-    const partMeshes = new Map<number, string>()
+    // 部件 id → 网格路径 + 上游 PartType
+    const partMeshes = new Map<number, SkinPartMesh>()
     for (const match of partSource.matchAll(TOP_LEVEL_ENTRY)) {
         const block = blockAfter(partSource, match[0])
         if (!block) continue
         const path = meshPath(block.match(/PartPath\s*=\s*"([^"]+)"/)?.[1])
-        if (path) partMeshes.set(Number(match[1]), path)
+        if (!path) continue
+        const partType = (block.match(/PartType\s*=\s*"([^"]+)"/)?.[1] ?? "Body") as SkinPartType
+        partMeshes.set(Number(match[1]), { path, partType })
     }
 
     const catalog: SkinCatalogEntry[] = []
@@ -160,8 +169,9 @@ export function readSkinCatalog(luaDir: string): SkinCatalogEntry[] {
         if (!modelBlock) continue
         // 没有 PartModelsId 的是纯图标/商店条目，没有可导出的网格
         const partIds = partModelIds(modelBlock, constants)
-        const parts = partIds.map(id => partMeshes.get(id)).filter((path): path is string => Boolean(path))
+        const parts = partIds.map(id => partMeshes.get(id)).filter((part): part is SkinPartMesh => Boolean(part))
         if (!parts.length) continue
+        const uniqueParts = [...new Map(parts.map(part => [part.path, part])).values()]
         const faceMesh = meshPath(modelBlock.match(/SkeletonMeshPath\s*=\s*"([^"]+)"/)?.[1])
         // 系列皮肤的脸是公共体型自带的，只有模型表还记着角色自己的目录
         const montageFolder = modelBlock.match(/MontageFolder\s*=\s*"([^"]+)"/)?.[1]
@@ -173,7 +183,7 @@ export function readSkinCatalog(luaDir: string): SkinCatalogEntry[] {
             modelId,
             faceMesh,
             characterDir,
-            partMeshes: [...new Set(parts)],
+            partMeshes: uniqueParts,
             effectMeshes: effectMeshes.get(skinId) ?? [],
         })
     }

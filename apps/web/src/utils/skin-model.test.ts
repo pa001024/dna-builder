@@ -4,6 +4,7 @@ import {
     resolveHairModelDye,
     resolveSkinModelColor,
     resolveSkinModelFresnel,
+    resolveSkinSurface,
     type SkinModelMetadata,
     validateSkinModelMetadata,
 } from "./skin-model"
@@ -21,6 +22,16 @@ const metadata: SkinModelMetadata = {
 const fallback: LinearRgb = [1, 0.8, 0.7]
 
 describe("game skin dye semantics", () => {
+    it("maps upstream master materials to surface families by exact asset name", () => {
+        expect(resolveSkinSurface("EM/Content/Asset/TA/Char/Materials/Player/Hair/M_Player_Hair_V10.0")).toBe("hair")
+        expect(resolveSkinSurface("EM/Content/Asset/TA/Char/MaterialMaster/M_Char_Tint6.0")).toBe("cloth")
+        expect(resolveSkinSurface("EM/Content/Asset/TA/Char/Materials/Player/Body/Translucent/M_Player_SilkTran_ShopSkin.0")).toBe(
+            "translucent"
+        )
+        expect(resolveSkinSurface("EM/Content/Asset/TA/Char/Materials/Player/Face/M_Player_FaceExpres_V11.0")).toBe("faceExpression")
+        expect(resolveSkinSurface("EM/Content/Asset/TA/Effect/Materials/SkeletalMesh/M_SimpleEffectTrail_SK.0")).toBe("effectTrail")
+        expect(resolveSkinSurface("EM/Content/Unknown/M_Not_A_Skin_Material.0")).toBeUndefined()
+    })
     it("uses ActualRGB without applying sRGB conversion a second time", () => {
         expect(resolveSkinModelColor(metadata, [1001], 1, fallback)).toEqual([0.5029, 0.7529, 1])
     })

@@ -67,9 +67,38 @@ return ReadOnly("Model", {
         // 脸路径补上 /Game/ 前缀并去掉 .ObjectName
         expect(entry.faceMesh).toBe("/Game/Asset/Char/Player/Char016_Fuluo/Mesh/Fuluo_Face_SM")
         expect(entry.partMeshes).toEqual([
-            "/Game/Asset/Char/Player/Common/Suit/Body/SP10/Mesh/QNF_SP10_Body_SM",
-            "/Game/Asset/Char/Player/Char016_Fuluo/Mesh/Fuluo_SP01_Hair_SM",
+            { path: "/Game/Asset/Char/Player/Common/Suit/Body/SP10/Mesh/QNF_SP10_Body_SM", partType: "Body" },
+            { path: "/Game/Asset/Char/Player/Char016_Fuluo/Mesh/Fuluo_SP01_Hair_SM", partType: "Hair" },
         ])
+    })
+
+    it("carries upstream PartType through so hats need no name heuristics", () => {
+        const root = fixture(
+            `return ReadOnly("Skin", {
+  [110201] = {
+    CharId = 1102,
+    SkinId = 110201,
+    SkinModelId = 110299,
+    SkinTag = "Fuluo01"
+  }
+})`,
+            `return ReadOnly("Model", {
+  [110299] = {
+    ModelId = 110299,
+    PartModelsId = {110293},
+    SkeletonMeshPath = "Asset/Char/Player/Char016_Fuluo/Mesh/Fuluo_Face_SM.Fuluo_Face_SM"
+  }
+})`,
+            `return ReadOnly("CharPartModel", {
+  [110293] = {
+    CharPartId = 110293,
+    PartPath = "SkeletalMesh'/Game/Asset/Char/Player/Char016_Fuluo/Mesh/Fuluo_SP01_Hat_SM.Fuluo_SP01_Hat_SM'",
+    PartType = "Hat"
+  }
+})`
+        )
+        const [entry] = readSkinCatalog(root)
+        expect(entry.partMeshes).toEqual([{ path: "/Game/Asset/Char/Player/Char016_Fuluo/Mesh/Fuluo_SP01_Hat_SM", partType: "Hat" }])
     })
 
     it("resolves PartModelsId written as a shared T.RT_N constant", () => {
@@ -96,7 +125,9 @@ return ReadOnly("Model", {
             PART_LUA
         )
         const [entry] = readSkinCatalog(root)
-        expect(entry.partMeshes).toEqual(["/Game/Asset/Char/Player/Common/Suit/Body/SP10/Mesh/QNF_SP10_Body_SM"])
+        expect(entry.partMeshes).toEqual([
+            { path: "/Game/Asset/Char/Player/Common/Suit/Body/SP10/Mesh/QNF_SP10_Body_SM", partType: "Body" },
+        ])
     })
 
     it("skips default appearances, where skinId equals charId", () => {
@@ -143,8 +174,8 @@ return ReadOnly("Model", {
         expect(entry.skinId).toBe(11010010)
         expect(entry.tag).toBe("")
         expect(entry.partMeshes).toEqual([
-            "/Game/Asset/Char/Player/Common/Suit/Body/SP10/Mesh/QNF_SP10_Body_SM",
-            "/Game/Asset/Char/Player/Char016_Fuluo/Mesh/Fuluo_SP01_Hair_SM",
+            { path: "/Game/Asset/Char/Player/Common/Suit/Body/SP10/Mesh/QNF_SP10_Body_SM", partType: "Body" },
+            { path: "/Game/Asset/Char/Player/Char016_Fuluo/Mesh/Fuluo_SP01_Hair_SM", partType: "Hair" },
         ])
     })
 

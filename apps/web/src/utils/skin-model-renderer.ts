@@ -43,7 +43,6 @@ import {
     WebGLRenderer,
     WebGLRenderTarget,
 } from "three"
-import { OrbitControls } from "three/addons/controls/OrbitControls.js"
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import {
     eyeUvChannelFromParent,
@@ -52,11 +51,19 @@ import {
     resolveHairModelDye,
     resolveSkinModelColor,
     resolveSkinModelFresnel,
+    resolveSkinSurface,
     type SkinMaterialMetadata,
     type SkinModelMetadata,
+    type SkinModelPayload,
+    type SkinPartType,
+    type SkinShadingModel,
+    type SkinSurface,
+    skinMaterialBasename,
     swatchTable,
     validateSkinModelMetadata,
 } from "./skin-model"
+import { mergeGlbs, readGlb, writeGlb } from "./skin-model-glb"
+import { rebindAnimation } from "./skin-model-parts"
 import { SKIN_TOON_RAMP_PNG } from "./skin-toon-ramp"
 import { createWaterWaveMaterial, WATER_WAVE_TEXTURES } from "./skin-water-material"
 
@@ -66,58 +73,96 @@ async function dyeSwatches(): Promise<Record<string, { linear: LinearRgb; fresne
     return swatchTable(skinColorizeSwatches)
 }
 
-/**
- * @description ramp 行号兜底：材质没带 `RampRow`（或带的是装饰行）时按材质身份取有效曲线行。
- * 实测图集里 21/27/29~31 是无效形状（数值先升后降到 0，不是明暗曲线），
- * 行形状分类见 `.docs/skin-toon-render/shader-facts.md`。
- * 皮肤 6 = 暖肤色、脸 1 = 暖肤色、布料 12 = 暗部抬高的阶跃、头发 0 = 中性线性。
- *
- * 头发必须走行 0：`M_Player_Hair_V10` 的材质被导出器归到 `base`（它用贴图当基色、
- * 不是 `Hair_Tint` 的染色遮罩），若按脸套行 1，行 1 暗端是 (204,155,139) 的暖色，
- * 乘到蓝发上会把 R 抬起来、B 压下去，头发整片发灰（实测饱和度 0.51 的贴图渲染成 0.28）。
- * 图集里有一类「装饰行」：横轴走到 x=1 时是纯黑（游戏只在一条很窄的带里采样，永远碰不到右端）。
- * 我们按全区间采样会直接把最受光的区域乘成黑色——头发整片消失就是这么来的。判据是 `x=1` 处为黑：
- * 实测 20/21/25/26/27/28/29/30/31 都是这种行（0–19 全部收在 253/255）。
- */
-const INVALID_RAMP_ROWS = new Set([20, 21, 25, 26, 27, 28, 29, 30, 31])
-
-/**
- * @description 头发判定。导出器的 kind 只认 `Hair_Tint`/`HairPart`，菲娜的主发片
- * （`Feina_Hair_SM`，parent 是 `M_Player_Hair_V10`）会落到兜底 `base`，所以网格名也要认。
- */
-function isHairMaterial(data: SkinMaterialMetadata, meshName = ""): boolean {
-    if (data.kind === "hair" || data.kind === "hairPart") return true
-    if ((data.parent ?? "").includes("M_Player_Hair")) return true
-    return /hair/i.test(meshName)
+/** 旧包兜底：surface 缺失时按 kind 归族；新包只认上游 surface。 */
+function kindSurface(kind: SkinMaterialMetadata["kind"]): SkinSurface {
+    switch (kind) {
+        case "stocking":
+            return "skin"
+        case "hair":
+            return "hair"
+        case "hairPart":
+            return "hairPart"
+        case "eye":
+            return "eye"
+        case "shadow":
+            return "eyeShadow"
+        case "waterTail":
+            return "waterTail"
+        case "waterWave":
+            return "waterWave"
+        case "weapon":
+            return "weapon"
+        case "packed":
+            return "cloth"
+        default:
+            return "body"
+    }
 }
 
-function defaultRampRow(data: SkinMaterialMetadata): number {
-    if (isHairMaterial(data)) return 0
-    if (data.kind === "stocking") return 6
-    if (data.kind === "base") return 1
-    return 12
+/** 材质表面族：优先新导出包的上游 surface，旧包按主材质名精确查表。 */
+export function skinSurfaceOf(data: SkinMaterialMetadata): SkinSurface {
+    return data.surface ?? resolveSkinSurface(data.masterMaterial || data.parent) ?? kindSurface(data.kind)
 }
 
-/**
- * @description 皮肤材质判定：`stocking` 是 `M_Player_Skin`（身体皮肤），`base` 是脸。
- * 游戏这两类走 shading model 5（次表面），暗部要靠暖色散射提亮，不能像布料那样压到底。
- * `base` 是导出器的兜底类型，头发也会落进来，所以必须再排掉头发：
- * 发丝既不该吃皮肤那层暖色散射，也不该被剥掉 65% 高光（头发的观感几乎全靠高光）。
- */
-/**
- * @description 表情叠加层判定：材质父级是 `M_Player_FaceExpres`。
- * 这层画的是眉毛/睫毛/嘴，UV 要靠材质向量 `UVScale` 从脸贴图里取另一块区域（见 createMaterial）。
- * 没带 `UVScale` 的（导出缺参数）没法定位，硬画只会得到嘴上一道白条，只能关掉。
- */
-function isExpressionOverlay(data: SkinMaterialMetadata | undefined): boolean {
-    return !!data && (data.parent ?? "").includes("FaceExpres")
+/** 上游 shading model；旧包按表面族反推（只用于着色分支，不参与分类）。 */
+function shadingOf(data: SkinMaterialMetadata): SkinShadingModel | null {
+    if (data.shadingModel !== undefined) return data.shadingModel
+    switch (skinSurfaceOf(data)) {
+        case "face":
+        case "faceExpression":
+        case "eye":
+            return "MSM_FaceToon"
+        case "hair":
+            return "MSM_HairToon"
+        case "eyeShadow":
+        case "effectTrail":
+        case "waterTail":
+        case "waterWave":
+        case "translucent":
+        case "empty":
+        case "dof":
+            return "MSM_Unlit"
+        default:
+            return "MSM_SkinToon"
+    }
 }
 
-/**
- * @description 特效拖尾判定：材质父级挂在 `.../Effect/Materials/...` 下（如 `M_SimpleEffectTrail_SK`）。
- */
-function isEffectMaterial(data: SkinMaterialMetadata): boolean {
-    return /\/Effect\/Materials\//.test(data.parent ?? "")
+/** 网格部件槽：上游 `CharPartModel.lua` 的 PartType（Hat/Back/Tail…）。 */
+function partTypeOf(mesh: Mesh): SkinPartType | undefined {
+    return mesh.userData.dnaPartType as SkinPartType | undefined
+}
+
+/** 染色算法分组（与表面族解耦：脸与身体都走 base，布料走 packed）。 */
+function dyeModeOf(surface: SkinSurface): "packed" | "hair" | "hairPart" | "weapon" | "base" {
+    switch (surface) {
+        case "hair":
+            return "hair"
+        case "hairPart":
+            return "hairPart"
+        case "weapon":
+            return "weapon"
+        case "body":
+        case "face":
+        case "faceExpression":
+        case "eye":
+        case "eyeShadow":
+        case "effectTrail":
+        case "waterTail":
+        case "waterWave":
+        case "empty":
+        case "dof":
+        case "monster":
+        case "part":
+            return "base"
+        default:
+            return "packed"
+    }
+}
+
+/** 六色打包映射只适用于带 `时装BaseClor` 染色底图的材质；Tint0 头饰等普通颜色贴图不能当色号掩码。 */
+function dyeModeFor(data: SkinMaterialMetadata): ReturnType<typeof dyeModeOf> {
+    const mode = dyeModeOf(skinSurfaceOf(data))
+    return mode === "packed" && data.textures.时装BaseClor === undefined ? "base" : mode
 }
 
 /** 程序化噪声：拖尾没有贴图可采，流动感只能用 UV 上的一层值噪声代替。 */
@@ -134,34 +179,46 @@ float effNoise(vec2 p) {
 }
 `
 
-function isSkinMaterial(data: SkinMaterialMetadata, meshName = ""): boolean {
-    if (isHairMaterial(data, meshName)) return false
-    return data.kind === "stocking" || data.kind === "base"
+/**
+ * 图片解码：worker 里没有 HTMLImageElement，优先走 createImageBitmap（与 GLTFLoader
+ * 解码 GLB 贴图同一条路径，色值不做色彩空间转换）；老环境回退 new Image（只在主线程可用）。
+ */
+async function decodeImage(uri: string): Promise<ImageBitmap | HTMLImageElement> {
+    if (typeof createImageBitmap === "function") {
+        const blob = await (await fetch(uri)).blob()
+        return createImageBitmap(blob, { colorSpaceConversion: "none" })
+    }
+    return new Promise((resolve, reject) => {
+        const image = new Image()
+        image.onload = () => resolve(image)
+        image.onerror = () => reject(new Error("image decode failed"))
+        image.src = uri
+    })
 }
 
 /**
- * @description case 14 收尾曲线只属于丝绸类布料（`M_Player_Silk/SilkTran/Energy_ShopSkin`）。
- * 羽片 `M_Player_Wing` 和公告板 `M_Player_Billboard` 是各自独立的着色器，套上这条曲线
- * 会把白羽压成一片平白（实测白羽蒙皮 p50 直接顶到 249）。
+ * 贴图像素回读：渲染器跑在 worker 里（没有 document），优先用 OffscreenCanvas；
+ * 主线程回退（不支持 worker 渲染的环境）才落回 DOM canvas。
  */
-function isClothToneMaterial(data: SkinMaterialMetadata): boolean {
-    const parent = data.parent ?? ""
-    if (parent.includes("Wing") || parent.includes("Billboard")) return false
-    return data.kind === "packed" || data.kind === "weapon"
+function readImagePixels(image: CanvasImageSource & { width: number; height: number }): Uint8ClampedArray | undefined {
+    if (!image.width || !image.height) return undefined
+    const canvas =
+        typeof OffscreenCanvas !== "undefined"
+            ? new OffscreenCanvas(image.width, image.height)
+            : Object.assign(document.createElement("canvas"), { width: image.width, height: image.height })
+    const context = canvas.getContext("2d") as CanvasRenderingContext2D | null
+    if (!context) return undefined
+    context.drawImage(image, 0, 0)
+    return context.getImageData(0, 0, image.width, image.height).data
 }
 
-/** 五官卡片的蒙皮骨：眉/眼睑/眼线/眼球/牙/舌/下颌。 */
-const FACE_FEATURE_BONE = /Brow|Lid|EyeLine|Eye_SK|Teeth|Tongue|Jaw/
-
 /** 一张贴图在某套 UV 上的平均亮度（按网格顶点采样）。 */
-function meanLuminance(image: CanvasImageSource & { width: number; height: number }, uv: BufferAttribute): number {
-    const canvas = document.createElement("canvas")
-    canvas.width = image.width
-    canvas.height = image.height
-    const context = canvas.getContext("2d")
-    if (!context) return 0
-    context.drawImage(image, 0, 0)
-    const data = context.getImageData(0, 0, image.width, image.height).data
+function meanLuminance(
+    image: CanvasImageSource & { width: number; height: number },
+    uv: Pick<BufferAttribute, "count" | "getX" | "getY">
+): number {
+    const data = readImagePixels(image)
+    if (!data) return 0
     const step = Math.max(1, Math.floor(uv.count / 400))
     let sum = 0
     let count = 0
@@ -176,16 +233,72 @@ function meanLuminance(image: CanvasImageSource & { width: number; height: numbe
 }
 
 /**
- * @description 判定这张网格是不是脸上的五官叠加卡片，以及该用哪套 UV 取色。
- * 眉毛/眼睑/唇这些卡片的蒙皮权重几乎全在面部控制骨上（脸壳只有 ~25%），据此认层。
- * 取色 UV 随材质版本变：V11 把五官画在脸贴图下缘的色板带上（UV0），V14 画在 UV1 指向的区域。
- * 两种材质名都叫 `M_Player_Face*`，只能按数据判：五官（睫毛/眉/唇）比皮肤暗，
- * 所以「UV1 明显比 UV0 暗」时才切到 UV1，否则保持 UV0。
+ * @description 本地空间法线贴图的一致性门控。
+ * 低于阈值时不仅要跳过本地空间覆盖分支，还要把 `dnaNormalStrength` 置 0：
+ * 否则切空间路径仍会拿同一张贴图的 RG 当切线法线解码，保留几何法线并未真正生效。
+ */
+export function faceNormalGate(coherence: number): boolean {
+    return coherence >= 0.6
+}
+
+/**
+ * @description 本地空间法线贴图的健康检查。
+ * 法线贴图在导出管线里被编码成有损 WebP，色度二次采样会把左右方向压掉（实测脸壳
+ * 顶点相关度从 0.894 掉到 0.284）。按网格顶点 UV 采样贴图、与网格自身法线比对，
+ * 相关度不足时保持几何法线；槽位仍然加载，等资产改成无损编码后自动生效。
+ */
+function faceNormalCoherence(mesh: Mesh, image: CanvasImageSource & { width: number; height: number }): number {
+    const uv = mesh.geometry.getAttribute("uv")
+    const normal = mesh.geometry.getAttribute("normal")
+    if (!uv || !normal || !image.width) return 0
+    const data = readImagePixels(image)
+    if (!data) return 0
+    const step = Math.max(1, Math.floor(uv.count / 400))
+    let sum = 0
+    let count = 0
+    for (let i = 0; i < uv.count; i += step) {
+        const x = Math.min(image.width - 1, Math.max(0, Math.round((((uv.getX(i) % 1) + 1) % 1) * image.width)))
+        const y = Math.min(image.height - 1, Math.max(0, Math.round((((uv.getY(i) % 1) + 1) % 1) * image.height)))
+        const offset = (y * image.width + x) * 4
+        // 本地空间 (R,B,G) → glTF (x,y,z)：离线逐顶点对拍平均点积 0.894。
+        let nx = (data[offset] / 255) * 2 - 1
+        let ny = (data[offset + 2] / 255) * 2 - 1
+        let nz = (data[offset + 1] / 255) * 2 - 1
+        const length = Math.hypot(nx, ny, nz) || 1
+        nx /= length
+        ny /= length
+        nz /= length
+        let gx = normal.getX(i)
+        let gy = normal.getY(i)
+        let gz = normal.getZ(i)
+        if (normal.normalized) {
+            const scale = normal.array instanceof Int8Array ? 1 / 127 : 1 / 255
+            gx *= scale
+            gy *= scale
+            gz *= scale
+        }
+        const geomLength = Math.hypot(gx, gy, gz) || 1
+        sum += (nx * gx + ny * gy + nz * gz) / geomLength
+        count++
+    }
+    return count ? sum / count : 0
+}
+
+/** 五官卡片的蒙皮骨：眉/眼睑/眼线/眼球/牙/舌/下颌。 */
+const FACE_FEATURE_BONE = /Brow|Lid|EyeLine|Eye_SK|Teeth|Tongue|Jaw/
+
+/**
+ * @description 表情叠加层（上游 `M_Player_FaceExpres`）的取色 UV。
+ * 眉毛/眼睑/唇这些卡片可能挂在脸网格里，蒙皮权重几乎全在面部控制骨上（脸壳只有 ~25%），
+ * 据此认层；V11 把五官画在脸贴图下缘的色板带上（UV0），V14 画在 UV1 指向的区域。
+ * 上游没有逐网格标记时用「UV1 明显更暗」判定，脸壳本身保持 UV0。
  */
 function pickFaceOverlayUv(mesh: Mesh, source: Mesh["material"]): 0 | 1 | undefined {
     const material = Array.isArray(source) ? source[0] : source
     const data = material?.userData?.dnaColorize as SkinMaterialMetadata | undefined
-    if (data?.kind !== "base" || !(data.parent ?? "").includes("M_Player_Face")) return undefined
+    if (!data) return undefined
+    const surface = skinSurfaceOf(data)
+    if (surface !== "face" && surface !== "faceExpression") return undefined
     if (!(mesh instanceof SkinnedMesh)) return undefined
     const uv0 = mesh.geometry.getAttribute("uv")
     const uv1 = mesh.geometry.getAttribute("uv1")
@@ -215,6 +328,7 @@ uniform float dnaEmissionStrength;
 uniform vec3 dnaEmission2;
 uniform vec3 dnaEmission3;
 uniform float dnaHasEmission;
+uniform float dnaEmitAo;
 uniform float dnaWaterTailOpacity;
 uniform float dnaWaterTime;
 uniform sampler2D dnaTailMask;
@@ -250,6 +364,9 @@ uniform float dnaSkinShadow;
 uniform float dnaToonSpec;
 uniform sampler2D dnaToonRamp;
 uniform vec3 dnaToonLightDir;
+uniform sampler2D dnaFaceLightMap;
+uniform float dnaFaceSdf;
+uniform float dnaFaceLocalNormal;
 uniform float dnaHairSaturation;
 uniform float dnaHairColorPow;
 uniform vec2 dnaHairAoRange;
@@ -372,12 +489,41 @@ interface BillboardCard {
     extent: number
 }
 
+/**
+ * 模型取景结果：包围中心、半高 / xz 半径（算距离）与外接球半径（算裁剪面、缩放范围、描边宽度）。
+ * 主线程的观察器按它驱动 OrbitControls 相机，核心侧只用来摆灯光与阴影。
+ */
+export interface SkinModelFit {
+    center: [number, number, number]
+    halfHeight: number
+    radiusXZ: number
+    radius: number
+}
+
+/** 相机镜像：主线程 OrbitControls 算完位姿后整包同步给核心（worker 内渲染只认这份镜像）。 */
+export interface SkinCameraPose {
+    position: [number, number, number]
+    quaternion: [number, number, number, number]
+    near: number
+    far: number
+    aspect: number
+}
+
+export interface SkinModelLoadResult {
+    metadata?: SkinModelMetadata
+    fit?: SkinModelFit
+}
+
+/**
+ * 皮肤模型渲染核心：环境无关（不碰 document / window / rAF），
+ * 可以在 worker（OffscreenCanvas）或主线程（HTMLCanvasElement 回退）里跑。
+ * 帧驱动由外层注入：可见时每个 rAF 调一次 {@link frame}；相机是主线程 OrbitControls
+ * 的镜像，靠 {@link setPose} 同步——worker 里没有输入事件，交互数学全部留在主线程。
+ */
 export class SkinModelRenderer {
-    private renderer: WebGLRenderer
+    private renderer!: WebGLRenderer
     private scene = new Scene()
     private camera = new PerspectiveCamera(32, 1, 0.01, 10000)
-    private controls: OrbitControls
-    private observer: ResizeObserver
     private model?: Object3D
     private gltf?: GLTF
     private metadata?: SkinModelMetadata
@@ -389,23 +535,20 @@ export class SkinModelRenderer {
     /** 染色贴图按 GLB 索引克隆一份缓存：多张材质引同一张图时只上传一份到 GPU */
     private textureClones = new Map<number, Promise<Texture>>()
     private waterTextureClones = new Map<string, Promise<Texture>>()
-    private request = 0
     /** 特效拖尾的流动时间（秒）：有拖尾材质时渲染循环会一直跑 */
     private effectTime = { value: 0 }
     private hasEffect = false
     private disposed = false
-    private visible = true
+    /** 按需渲染的脏标记：外层每个 rAF 调 frame，只在脏 / 动画 / 特效时真正绘制 */
+    private dirty = true
+    /** 装载进行中：此时 frame 只推进时间，不绘制半成品场景 */
+    private loading = 0
     /** 画布是否拿到 MSAA：alpha-to-coverage 只在多重采样缓冲上有效。 */
     private msaa = false
     private center = new Vector3()
-    /** 取景用的模型尺寸（半高 / xz 半径），距离按当前画布宽高比实时换算 */
-    private fit = { halfHeight: 1, radiusXZ: 1 }
-    private distance = 1
-    private visibility = () => {
-        if (this.playing) this.startLoop()
-        else this.invalidate()
-    }
-    private environment: Texture
+    /** 取景用的模型尺寸（半高 / xz 半径 / 外接球半径），load 后回传给外层驱动相机 */
+    private fit: SkinModelFit = { center: [0, 0, 0], halfHeight: 1, radiusXZ: 1, radius: 1 }
+    private environment!: Texture
     private mixer?: AnimationMixer
     private actions: { name: string; action: import("three").AnimationAction }[] = []
     private playing = false
@@ -415,18 +558,23 @@ export class SkinModelRenderer {
     private outlineMaterial?: ShaderMaterial
     private outlineScene?: Scene
     private outlineCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
-    private canvasWidth = 1
-    private canvasHeight = 1
+    /** worker 帧消息随身带尺寸纠错时要读（见 renderer.worker 的 frame 分支），保持 public。 */
+    canvasWidth = 1
+    canvasHeight = 1
     /** 卡通光照的主光方向（世界空间，指向光源）。 */
     private toonLightDir = new Vector3(-3, 5, 4).normalize()
     private toonKey = new DirectionalLight(0xfff2e2, 4)
     /** 卡通 ramp 图集，全局复用一份；按行号取该材质的明暗曲线。 */
     private ramp?: Texture
 
-    constructor(host: HTMLElement) {
-        this.renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" })
+    /**
+     * 初始化渲染器。canvas 在 worker 里是转移过来的 OffscreenCanvas，
+     * 主线程回退时是 DOM 里的 HTMLCanvasElement；像素比由外层按 devicePixelRatio 给。
+     */
+    init(canvas: OffscreenCanvas | HTMLCanvasElement, pixelRatio: number) {
+        this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" })
         this.msaa = this.renderer.getContext().getContextAttributes()?.antialias === true
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+        this.renderer.setPixelRatio(pixelRatio)
         this.renderer.outputColorSpace = SRGBColorSpace
         this.renderer.shadowMap.enabled = true
         this.renderer.shadowMap.type = PCFShadowMap
@@ -437,10 +585,6 @@ export class SkinModelRenderer {
         // 1.35 配合下面的接触阴影才能把白色羽片的灰阶找回来。
         this.renderer.toneMappingExposure = 1.2
         this.renderer.setClearColor(0x000000, 0)
-        host.append(this.renderer.domElement)
-        this.controls = new OrbitControls(this.camera, this.renderer.domElement)
-        this.controls.enableDamping = false
-        this.controls.addEventListener("change", this.invalidate)
         // 环境光只留一点点：游戏是延迟卡通光照，间接光占比极低（实测受光面 36~45% → 目标 <18%）。
         // 天空色保持中性偏冷、地面色改暖，让暗部不再是灰蓝。
         this.scene.add(new HemisphereLight(0xdfe6f2, 0x6b4a3a, 0.45))
@@ -457,22 +601,37 @@ export class SkinModelRenderer {
         this.environment = this.createEnvironment()
         this.scene.environment = this.environment
         this.scene.environmentIntensity = 0.15
-        this.canvasWidth = Math.max(1, host.clientWidth)
-        this.canvasHeight = Math.max(1, host.clientHeight)
         this.createOutlinePass()
-        this.observer = new ResizeObserver(() => {
-            const width = Math.max(1, host.clientWidth)
-            const height = Math.max(1, host.clientHeight)
-            this.renderer.setSize(width, height)
-            this.camera.aspect = width / height
-            this.camera.updateProjectionMatrix()
-            this.canvasWidth = width
-            this.canvasHeight = height
-            this.resizeOutlineTarget()
-            this.invalidate()
-        })
-        this.observer.observe(host)
-        document.addEventListener("visibilitychange", this.visibility)
+    }
+
+    /** 外层 ResizeObserver 的尺寸同步：worker 里摸不到布局，全部靠这条消息。 */
+    resize(width: number, height: number) {
+        if (this.disposed) return
+        width = Math.max(1, width)
+        height = Math.max(1, height)
+        // 尺寸没变就跳过：setSize 会重置画布后备缓冲（清空内容+重建帧绑定），
+        // 心跳里随帧的尺寸纠错是逐帧调用的，不能每帧都白清一次。
+        if (width === this.canvasWidth && height === this.canvasHeight) return
+        // OffscreenCanvas 没有 style，第三个参数必须关掉样式写入（HTMLCanvasElement 的 CSS 尺寸由外层管）。
+        this.renderer.setSize(width, height, false)
+        this.camera.aspect = width / height
+        this.camera.updateProjectionMatrix()
+        this.canvasWidth = width
+        this.canvasHeight = height
+        this.resizeOutlineTarget()
+        this.invalidate()
+    }
+
+    /** 相机镜像：主线程 OrbitControls 的结果整包复制过来。 */
+    setPose(pose: SkinCameraPose) {
+        if (this.disposed) return
+        this.camera.position.set(...pose.position)
+        this.camera.quaternion.set(...pose.quaternion)
+        this.camera.near = pose.near
+        this.camera.far = pose.far
+        if (pose.aspect > 0) this.camera.aspect = pose.aspect
+        this.camera.updateProjectionMatrix()
+        this.invalidate()
     }
 
     /** 程序化冷白环境球，给丝绸/羽毛/银饰提供 IBL，避免只靠两盏平行光的死黑高光。 */
@@ -508,12 +667,25 @@ export class SkinModelRenderer {
         return target
     }
 
-    private invalidate = () => {
-        if (this.request || this.disposed || !this.visible || document.hidden) return
-        this.request = requestAnimationFrame(() => {
-            this.request = 0
-            if (!this.disposed) this.render()
-        })
+    /** 按需渲染的脏标记：实际的绘制节奏由外层 frame 驱动，这里只记账。 */
+    invalidate() {
+        this.dirty = true
+    }
+
+    /**
+     * 帧驱动入口：外层（可见时）每个 rAF 调一次。动画/特效期间每帧都画，
+     * 静态模型只在脏标记置位时画——worker 没有 rAF，节奏全部来自主线程的心跳消息。
+     */
+    frame(time: number) {
+        if (this.disposed) return
+        const delta = this.lastFrame ? Math.min((time - this.lastFrame) / 1000, 0.25) : 0
+        this.lastFrame = time
+        this.effectTime.value = time / 1000
+        if (this.loading) return
+        this.mixer?.update(delta)
+        if (!(this.playing || this.hasEffect || this.dirty)) return
+        this.dirty = false
+        this.render()
     }
 
     /**
@@ -608,28 +780,6 @@ export class SkinModelRenderer {
         this.resizeOutlineTarget()
     }
 
-    private tick = (time: number) => {
-        if (this.disposed) return
-        if (!this.visible || document.hidden) {
-            this.request = 0
-            this.lastFrame = 0
-            return
-        }
-        const delta = this.lastFrame ? Math.min((time - this.lastFrame) / 1000, 0.25) : 0
-        this.lastFrame = time
-        this.effectTime.value = time / 1000
-        this.mixer?.update(delta)
-        this.render()
-        this.request = requestAnimationFrame(this.tick)
-    }
-
-    private startLoop() {
-        if (this.disposed) return
-        if (this.request) cancelAnimationFrame(this.request)
-        this.lastFrame = 0
-        this.request = requestAnimationFrame(this.tick)
-    }
-
     /**
      * @description 换模型时只清场景内容，保留 WebGL 上下文、程序缓存与 PMREM 环境：
      * 新建渲染器要重建上下文并重新链接十几个着色器程序，逐皮肤切换时这部分比下载还慢。
@@ -655,17 +805,40 @@ export class SkinModelRenderer {
         }
     }
 
-    async load(url: string): Promise<SkinModelMetadata | undefined> {
+    /**
+     * 合并部件并解析成完整模型。GLB 合并（索引重排 / structuredClone）、meshopt 解码、
+     * 切线/眼部 UV 逐顶点分析、着色器编译与贴图上传全部发生在本方法里——这就是把它整个
+     * 放进 worker 的原因：这些同步 CPU/GL 工作在主线程会把 UI 冻住好几秒。
+     */
+    async load(payload: SkinModelPayload): Promise<SkinModelLoadResult> {
         this.clearModel()
+        this.loading++
+        try {
+            const documents = payload.parts.map(bytes => readGlb(bytes))
+            const merged = mergeGlbs(documents)
+            // 皮肤级元数据只存在清单里（每个部件带一份会重复打包 N 次），拼好后再挂回去。
+            // 色板表不在这里：它是全局数据，从数据包补。
+            if (payload.meta) merged.json.extras = { dnaColorize: payload.meta }
+            if (payload.animation) rebindAnimation(merged, readGlb(payload.animation))
+            return await this.loadGlb(writeGlb(merged))
+        } finally {
+            this.loading--
+        }
+    }
+
+    private async loadGlb(bytes: Uint8Array): Promise<SkinModelLoadResult> {
         // 发布版模型走 EXT_meshopt_compression，必须显式装上解码器。
         // 用 three 自带的实现，避免为解码器再引一份运行时依赖。
         const { MeshoptDecoder } = await import("three/addons/libs/meshopt_decoder.module.js")
         const loader = new GLTFLoader()
         loader.setMeshoptDecoder(MeshoptDecoder)
-        const gltf = await loader.loadAsync(url)
+        const gltf = await new Promise<GLTF>((resolve, reject) =>
+            // writeGlb 的输出是定长数组，buffer 不带多余字节，可以直接交给解析器。
+            loader.parse(bytes.buffer as ArrayBuffer, "", resolve, reject)
+        )
         if (this.disposed) {
             this.disposeModel(gltf.scene)
-            return undefined
+            return {}
         }
         this.gltf = gltf
         this.model = gltf.scene
@@ -694,7 +867,7 @@ export class SkinModelRenderer {
                 original.map(material => {
                     const data = material.userData.dnaColorize as SkinMaterialMetadata | undefined
                     if (data?.version !== 1) throw new Error(`Missing dye material metadata: ${material.name}`)
-                    return this.createMaterial(data, material as MeshStandardMaterial, hasUv1, mesh.name, overlayUv)
+                    return this.createMaterial(data, material as MeshStandardMaterial, hasUv1, mesh, overlayUv)
                 })
             )
         })
@@ -722,9 +895,10 @@ export class SkinModelRenderer {
             // 眼球虹膜画在 UV0 还是 UV1 上逐角色不同（V10/V11 → UV0，V14 → UV1），
             // 由导出器实测后写进材质元数据；取错那套只能看到一圈巩膜。
             // 旧导出包没有这个字段（或整包丢了 UV1）时按材质版本号兜底。
-            const eyeMaterial = original.find(
-                material => (material.userData.dnaColorize as SkinMaterialMetadata | undefined)?.kind === "eye"
-            )
+            const eyeMaterial = original.find(material => {
+                const data = material.userData.dnaColorize as SkinMaterialMetadata | undefined
+                return data !== undefined && skinSurfaceOf(data) === "eye"
+            })
             if (eyeMaterial) {
                 const data = eyeMaterial.userData.dnaColorize as SkinMaterialMetadata
                 const channel = data.eyeAtlas?.channel ?? eyeUvChannelFromParent(data.parent)
@@ -747,9 +921,9 @@ export class SkinModelRenderer {
                 surface instanceof MeshStandardMaterial &&
                 !surface.transparent &&
                 data &&
-                data.kind !== "eye" &&
-                data.kind !== "shadow" &&
-                !isExpressionOverlay(data) &&
+                skinSurfaceOf(data) !== "eye" &&
+                skinSurfaceOf(data) !== "eyeShadow" &&
+                skinSurfaceOf(data) !== "faceExpression" &&
                 !card
             ) {
                 const depth = new MeshDepthMaterial({
@@ -771,14 +945,29 @@ export class SkinModelRenderer {
         }
         if (this.disposed) {
             this.disposeModel(gltf.scene)
-            return undefined
+            return {}
         }
         this.scene.add(gltf.scene)
+        // 本地空间法线贴图先过一致性检查：有损 WebP 压坏色度时保留几何法线，避免整脸发白。
+        for (const mesh of meshes) {
+            for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+                const uniforms = (material as MeshStandardMaterial).userData?.dnaUniforms as Record<string, { value: any }> | undefined
+                if (!uniforms?.dnaFaceLocalNormal || uniforms.dnaFaceLocalNormal.value <= 0.5) continue
+                const image = uniforms.dnaNormal.value?.image as (CanvasImageSource & { width: number; height: number }) | undefined
+                const coherence = image?.width ? faceNormalCoherence(mesh, image) : 0
+                const enabled = faceNormalGate(coherence)
+                uniforms.dnaFaceLocalNormal.value = enabled ? 1 : 0
+                // 低一致性时切空间路径必须一起关掉：它仍会用同一张本地空间图的 RG 当切线法线。
+                uniforms.dnaNormalStrength.value = enabled
+                    ? ((material.userData.dnaColorize as SkinMaterialMetadata | undefined)?.scalars.法线强度 ?? 1)
+                    : 0
+            }
+        }
         // 帽子和身体在游戏里是两个独立组件：帽子只跟随头部骨，角色动画里针对默认头饰的
         // headparts 轨道（与帽子自己的绑定姿态不一致）不能作用到它，否则帽檐会被甩到头顶上。
         const hatBones = new Set<string>()
         for (const mesh of meshes) {
-            if (!(mesh instanceof SkinnedMesh) || !/hat/i.test(mesh.name)) continue
+            if (!(mesh instanceof SkinnedMesh) || partTypeOf(mesh) !== "Hat") continue
             const weights = mesh.geometry.getAttribute("skinWeight")
             const indices = mesh.geometry.getAttribute("skinIndex")
             if (!weights || !indices) continue
@@ -828,14 +1017,16 @@ export class SkinModelRenderer {
         // 首帧前置备好程序、贴图与离屏 target：否则 loading 收起后还要卡一下，
         // 玩家看到的是「进度条走完了但画面冻着」。用同步 compile 而不是 compileAsync：
         // 后者走 KHR_parallel_shader_compile 轮询，实测比同步还慢（288ms vs 23ms）。
+        // 都在 worker 里跑，同步成本不再冻 UI。
         this.renderer.compile(this.scene, this.camera)
         for (const texture of this.textures) this.renderer.initTexture(texture)
-        this.render()
-        // 有特效拖尾时要保持渲染循环：流动靠时间推进，按需渲染会停在第一帧。
-        if (this.hasEffect) this.startLoop()
-        return this.metadata
+        // 首帧不在这里画：此时相机还是镜像前的旧位姿，真正第一帧由外层收到 fit、
+        // 摆好相机后的下一次 frame 绘制。
+        this.invalidate()
+        return { metadata: this.metadata, fit: this.fit }
     }
 
+    /** 按可见网格的包围盒摆灯光/阴影/描边宽度，并把取景参数交给外层驱动相机。 */
     private frameModel() {
         const bounds = new Box3()
         this.model?.traverse(object => {
@@ -853,12 +1044,7 @@ export class SkinModelRenderer {
                 radiusXZ = Math.max(radiusXZ, Math.hypot(x - this.center.x, z - this.center.z))
             }
         }
-        this.fit = { halfHeight: size.y / 2, radiusXZ }
-        this.controls.minDistance = radius * 0.05
-        this.controls.maxDistance = radius * 12
-        this.camera.near = Math.max(radius / 1000, 0.001)
-        this.camera.far = radius * 40
-        this.camera.updateProjectionMatrix()
+        this.fit = { center: [this.center.x, this.center.y, this.center.z], halfHeight: size.y / 2, radiusXZ, radius }
         const shadow = this.toonKey.shadow
         this.toonKey.position.copy(this.center).addScaledVector(this.toonLightDir, radius * 3)
         this.toonKey.target.position.copy(this.center)
@@ -872,7 +1058,6 @@ export class SkinModelRenderer {
         // 描边宽度按模型尺度给：参考图实测带宽约为角色高度的 0.15%（1360px 高的角色上 2px），
         // 换算成世界宽度后与相机距离无关，拉远时自然缩小到亚像素并消失。
         if (this.outlineMaterial) this.outlineMaterial.uniforms.uWorldWidth.value = radius * 0.003
-        this.resetCamera()
     }
 
     /**
@@ -971,7 +1156,7 @@ export class SkinModelRenderer {
     private billboardCard(mesh: Mesh): BillboardCard | undefined {
         const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
         const data = material.userData.dnaColorize as SkinMaterialMetadata | undefined
-        if (!(data?.parent ?? "").includes("M_Player_Billboard")) return undefined
+        if (!data || skinSurfaceOf(data) !== "billboard") return undefined
         const uv = mesh.geometry.getAttribute("uv")
         const color = mesh.geometry.getAttribute("color")
         const position = mesh.geometry.getAttribute("position")
@@ -1097,24 +1282,18 @@ export class SkinModelRenderer {
     private waterTexture(name: string): Promise<Texture> {
         let texture = this.waterTextureClones.get(name)
         if (!texture) {
-            texture = import("./skin-water-textures").then(
-                ({ SKIN_WATER_TEXTURES }) =>
-                    new Promise<Texture>((resolve, reject) => {
-                        const image = new Image()
-                        image.onload = () => {
-                            const texture = new Texture(image)
-                            texture.colorSpace = NoColorSpace
-                            texture.flipY = false
-                            texture.wrapS = RepeatWrapping
-                            texture.wrapT = RepeatWrapping
-                            texture.needsUpdate = true
-                            this.sceneTextures.add(texture)
-                            resolve(texture)
-                        }
-                        image.onerror = () => reject(new Error(`Water texture could not be decoded: ${name}`))
-                        image.src = SKIN_WATER_TEXTURES[name]
-                    })
-            )
+            texture = import("./skin-water-textures").then(async ({ SKIN_WATER_TEXTURES }) => {
+                const image = await decodeImage(SKIN_WATER_TEXTURES[name]).catch(() => undefined)
+                if (!image) throw new Error(`Water texture could not be decoded: ${name}`)
+                const result = new Texture(image)
+                result.colorSpace = NoColorSpace
+                result.flipY = false
+                result.wrapS = RepeatWrapping
+                result.wrapT = RepeatWrapping
+                result.needsUpdate = true
+                this.sceneTextures.add(result)
+                return result
+            })
             this.waterTextureClones.set(name, texture)
         }
         return texture
@@ -1122,9 +1301,7 @@ export class SkinModelRenderer {
 
     private rampTexture(): Texture {
         if (this.ramp) return this.ramp
-        const image = new Image()
-        image.src = SKIN_TOON_RAMP_PNG
-        const texture = new Texture(image)
+        const texture = new Texture()
         // 图集是数据不是颜色：不做 sRGB 解码，采样值直接当亮度乘子。
         texture.colorSpace = NoColorSpace
         // 行号按图片从上到下的像素行寻址，必须关掉默认的垂直翻转，
@@ -1135,10 +1312,12 @@ export class SkinModelRenderer {
         texture.wrapS = ClampToEdgeWrapping
         texture.wrapT = ClampToEdgeWrapping
         texture.generateMipmaps = false
-        image.onload = () => {
+        void decodeImage(SKIN_TOON_RAMP_PNG).then(image => {
+            if (this.disposed) return
+            texture.image = image
             texture.needsUpdate = true
             this.invalidate()
-        }
+        })
         this.ramp = texture
         this.sceneTextures.add(texture)
         return texture
@@ -1198,11 +1377,14 @@ ${shader.fragmentShader}`.replace(
         data: SkinMaterialMetadata,
         source: MeshStandardMaterial,
         hasUv1: boolean,
-        meshName: string,
+        mesh: Mesh,
         overlayUv: 0 | 1 | undefined = undefined
     ): Promise<MeshStandardMaterial | MeshBasicMaterial> {
         data = normalizeSkinMaterial(data)
-        if (data.kind === "waterWave") {
+        const surface = skinSurfaceOf(data)
+        const shading = shadingOf(data)
+        const dyeMode = dyeModeFor(data)
+        if (surface === "waterWave") {
             this.hasEffect = true
             const textures = Object.fromEntries(
                 await Promise.all(
@@ -1216,7 +1398,7 @@ ${shader.fragmentShader}`.replace(
             material.name = source.name
             return material
         }
-        if (data.kind === "shadow") {
+        if (surface === "eyeShadow") {
             const shadow = source.clone()
             shadow.depthWrite = false
             return shadow
@@ -1225,7 +1407,7 @@ ${shader.fragmentShader}`.replace(
         // 特效拖尾（`M_SimpleEffectTrail_SK` 一类，止流背后那两条飘带就是）：游戏里是叠加发光的
         // 拖尾，没有底图、没有法线，颜色全来自材质 `自发光颜色`。按普通材质走会渲染成一块不透明
         // 灰面（玩家一眼就能看出不对），所以单独走不受光的叠加混合，且不写深度、双面。
-        if (isEffectMaterial(data)) {
+        if (surface === "effectTrail") {
             this.hasEffect = true
             return this.createEffectMaterial(data)
         }
@@ -1234,7 +1416,13 @@ ${shader.fragmentShader}`.replace(
         if (baseIndex === undefined) return source
         // 贴图解码是装载里最重的一段（26 张 webp，串行 172ms / 并行 45ms）：
         // 先把用到的索引全部发起请求，再在各自位置 await，别让一张等一张。
-        const normalIndex = data.textures.法线贴图
+        const face = surface === "face"
+        const localNormalIndex = data.textures.本地空间法线贴图
+        // 脸材质只有 `本地空间法线贴图`（三通道本地空间法线），没有 `法线贴图`；
+        // 走切空间解码会把鼻子/脸颊的方向解错，所以这个槽位在着色器里单独分支。
+        const normalIndex = data.textures.法线贴图 ?? (face ? localNormalIndex : undefined)
+        const faceLocalNormal = face && data.textures.法线贴图 === undefined && localNormalIndex !== undefined
+        const faceLightIndex = face ? data.textures.FaceLightMap : undefined
         const emitIndex = data.textures.自发光贴图
         const maskIndex = data.textures.混合贴图
         const dyeIndex = data.textures.时装BaseClor_2U
@@ -1242,6 +1430,7 @@ ${shader.fragmentShader}`.replace(
         const decode = {
             base: this.dataTexture(baseIndex),
             normal: normalIndex === undefined ? undefined : this.dataTexture(normalIndex),
+            faceLight: faceLightIndex === undefined ? undefined : this.dataTexture(faceLightIndex),
             emit: emitIndex === undefined ? undefined : this.dataTexture(emitIndex),
             mask: maskIndex === undefined ? undefined : this.dataTexture(maskIndex),
             dye: dyeIndex === undefined ? undefined : this.dataTexture(dyeIndex),
@@ -1267,13 +1456,19 @@ ${shader.fragmentShader}`.replace(
         const normal = decode.normal === undefined ? new DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1) : await decode.normal
         normal.needsUpdate = true
         this.textures.add(normal)
+        // 缺 FaceLightMap 时绑一张 1×1 黑图并关掉 SDF 分支：绝不把 albedo 当 SDF 采样，
+        // 也不会因为旧导出包缺这张图让整只模型加载失败。
+        const faceLight = faceLightIndex === undefined ? undefined : await decode.faceLight!
+        const faceLightMap = faceLight ?? new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
+        faceLightMap.needsUpdate = true
+        this.textures.add(faceLightMap)
         const emit = emitIndex === undefined ? base : wrap(await decode.emit!)
         const mask = maskIndex === undefined ? new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1) : await decode.mask!
         mask.needsUpdate = true
         this.textures.add(mask)
         const vector = (name: string, fallback: LinearRgb = [1, 1, 1]) => new Vector3(...(data.vectors[name] ?? fallback))
         // 羽片（wing）按父材质名判定，翼片遮罩与 2U 染色分区两处都用它。
-        const wingShader = (data.parent ?? "").includes("M_Player_Wing_ShopSkin")
+        const wingShader = surface === "wing"
         // Wing 着色器的染色分区存在 2U 槽的遮罩里（不是底图）：G=色号、R=权重，按 UV1 采样。
         // 材质没覆盖 2U 时用父材质的默认白图（G=1 → 6 号色、R=1 → 全覆盖），不能退回底图算法。
         // 模型没带 UV1（旧缓存）时退回底图 UV0 的近似算法，避免整片被压成 1 号色。
@@ -1288,9 +1483,9 @@ ${shader.fragmentShader}`.replace(
                       return white
                   })()
         const colorNames =
-            data.kind === "hairPart"
+            surface === "hairPart"
                 ? ["头饰染色1", "头饰染色2", "头饰染色3", "头饰染色1", "头饰染色2", "头饰染色3"]
-                : data.kind === "hair"
+                : surface === "hair"
                   ? ["头发染色1", "头发染色2", "头发染色3", "头发染色1", "头发染色2", "头发染色3"]
                   : Array.from({ length: 6 }, (_, i) => `染色${i + 1}`)
         const uniforms: Record<string, { value: any }> = {
@@ -1300,22 +1495,26 @@ ${shader.fragmentShader}`.replace(
             // 后 wrap 到皮肤区，整层变肉色，所以这一层的缩放取 1。UV1 是每岛退化的细长条，不取色。
             dnaUvScale: {
                 value: new Vector2(
-                    isExpressionOverlay(data) ? 1 : (uvScale?.[0] ?? 1),
-                    isExpressionOverlay(data) ? 1 : (uvScale?.[1] ?? 1)
+                    surface === "faceExpression" ? 1 : (uvScale?.[0] ?? 1),
+                    surface === "faceExpression" ? 1 : (uvScale?.[1] ?? 1)
                 ),
             },
             // 五官卡片用哪套 UV 取色：0=UV0（V11 材质，五官画在脸贴图下缘色板上），
             // 1=UV1（V14 材质，五官画在 UV1 指向的区域）。逐网格判定，见 pickFaceOverlayUv。
             dnaExprUv: { value: overlayUv ?? 0 },
             dnaNormal: { value: normal },
+            // 脸壳专用：FaceLightMap 是方向 SDF（R=阈值、B=法线细节），不是 albedo。
+            dnaFaceLightMap: { value: faceLightMap },
+            dnaFaceSdf: { value: faceLight ? 1 : 0 },
+            dnaFaceLocalNormal: { value: faceLocalNormal ? 1 : 0 },
             dnaEmitMap: { value: emit },
             dnaMaskMap: { value: mask },
             dnaColors: { value: colorNames.map(name => vector(name)) },
-            dnaEmission: { value: vector(data.kind === "hairPart" ? "头饰自发光染色" : "自发光颜色") },
+            dnaEmission: { value: vector(surface === "hairPart" ? "头饰自发光染色" : "自发光颜色") },
             dnaDark: { value: vector("暗部颜色") },
             dnaLight: { value: vector("亮部颜色") },
             dnaFresnel: { value: data.scalars.菲涅尔指数 ?? 0.62 },
-            dnaControl: { value: data.scalars[data.kind === "hairPart" ? "启用染色" : "整体控制"] ?? 1 },
+            dnaControl: { value: data.scalars[surface === "hairPart" ? "启用染色" : "整体控制"] ?? 1 },
             dnaEmissionStrength: { value: data.scalars.自发光强度 ?? 1 },
             dnaEmission2: { value: vector("自发光颜色02", data.vectors.自发光颜色 ?? [1, 1, 1]) },
             dnaEmission3: { value: vector("突破自发光", data.vectors.自发光颜色 ?? [1, 1, 1]) },
@@ -1331,11 +1530,11 @@ ${shader.fragmentShader}`.replace(
             dnaHairAoRange: { value: new Vector2(data.scalars.FresnelAO_Smooth ?? 0, data.scalars.FresnelAO_Width ?? 1) },
             dnaHairAoTint: { value: vector("Fresnel_TintColor") },
             // 前向管线没有游戏的逐发簇间接光，用统一受光增益补偿，仍受 toon clamp 约束。
-            dnaHairLightGain: { value: data.kind === "hair" || (data.parent ?? "").includes("M_Player_Hair") ? 1.6 : 1 },
+            dnaHairLightGain: { value: surface === "hair" ? 1.6 : 1 },
             dnaDyeMap: { value: dyeMap },
             dnaWingDye: { value: wingDye ? 1 : 0 },
         }
-        if (data.kind === "waterTail") {
+        if (surface === "waterTail") {
             this.hasEffect = true
             const [mask, ripple, glow, stars] = await Promise.all([
                 this.waterTexture("T_Baiheng_SP01_TailMask"),
@@ -1363,23 +1562,14 @@ ${shader.fragmentShader}`.replace(
         //   头发 27、脸 1.5/256），导出器已经把 scalars 一起带下来了。
         // - 横轴 = min(halfLambert(N·L), halfLambert(N·V))，见 specs/skin-toon-render.md §5.2。
         // - 眼睛是 unlit（shading model id 12），不参与；shadow 在上面已提前返回。
-        const hairMaterial = isHairMaterial(data, meshName)
-        const waterTail = data.kind === "waterTail"
-        const toon = data.kind !== "eye" && !waterTail
-        // 行号即 V 坐标：游戏直接拿 `GBufferB.x` 当 V 采样（`(RampRow + 0.5) / 256` 正好是行中心）。
-        // 但材质自带的 RampRow 可能指向图集里的装饰行（头发 27 就是），那种行不是明暗曲线，
-        // 用了会把整片头发压成黑色，所以只有落在有效行上才采用。
-        // 头发例外：它走 case 13，只在固定的 u=0.5 采样一次（见下面的 dnaHairRamp），
-        // 碰不到装饰行右端的黑段，所以声明了哪行就用哪行——菲娜头发声明 27，
-        // x=0.5 处是 0.5 灰，正好是发色的压暗量；强制走 0 行会让整头偏亮。
+        const hairMaterial = surface === "hair"
+        const waterTail = surface === "waterTail"
+        // 头发走 HairToon、皮肤/布料走 SkinToon；脸壳保留 SDF 分支（PC case 12 的 unlit 由 basepass 烘焙）。
+        const toon = shading === "MSM_SkinToon" || shading === "MSM_HairToon" || (shading === "MSM_FaceToon" && surface === "face")
+        // 行号直接取上游 `RampRow`；Hair_V10 的标量默认是 1.0（PC pak 实证），
+        // 其余主材质把行号常量折叠进 shader，沿用已标定的 6。
         const declaredRow = data.scalars.RampRow
-        const row = hairMaterial
-            ? declaredRow !== undefined
-                ? Math.round(declaredRow)
-                : defaultRampRow(data)
-            : declaredRow !== undefined && !INVALID_RAMP_ROWS.has(Math.round(declaredRow))
-              ? Math.round(declaredRow)
-              : defaultRampRow(data)
+        const row = declaredRow !== undefined ? Math.round(declaredRow) : hairMaterial ? 1 : 6
         const rampRow = toon ? (row + 0.5) / 256 : 0
         if (toon) {
             uniforms.dnaToonRamp = { value: this.rampTexture() }
@@ -1392,7 +1582,7 @@ ${shader.fragmentShader}`.replace(
             // 之前取 (0.90, 0.94, 1.10) 是 B/R = 1.22，纯黑染成 (16,16,20)、白布发紫都出在这儿。
             uniforms.dnaToonLightColor = { value: new Vector3(0.96, 0.99, 1.03) }
             // 布料走原版 case 14 的横轴/行内映射/收尾曲线；皮肤与头发另有分支（case 5 / Kajiya-Kay）
-            uniforms.dnaClothTone = { value: isClothToneMaterial(data) ? 1 : 0 }
+            uniforms.dnaClothTone = { value: surface === "cloth" || surface === "energy" ? 1 : 0 }
             uniforms.dnaHairRamp = { value: hairMaterial ? 1 : 0 }
             // 收尾曲线的总强度 = 1/π × 主光强度 × 受光增益（原版 `_5403`）。
             // 1/π 已并在下面的公式外，这里是标定值：按参考图子不语外套实测 a 中位 0.21 时应落在 sRGB 约 200。
@@ -1402,41 +1592,48 @@ ${shader.fragmentShader}`.replace(
             uniforms.dnaToonSky = { value: new Vector3(0.085, 0.085, 0.085) }
             uniforms.dnaToonOn = { value: 1 }
             // 皮肤次表面：暗部补一层暖色散射，见 §5.2 末尾的 SSS 近似
-            uniforms.dnaToonSkin = { value: isSkinMaterial(data, meshName) ? 1 : 0 }
-            uniforms.dnaSkinShadow = { value: data.kind === "stocking" || (data.parent ?? "").includes("M_Player_Skin") ? 1 : 0 }
+            uniforms.dnaToonSkin = { value: surface === "body" || surface === "skin" ? 1 : 0 }
+            uniforms.dnaSkinShadow = { value: surface === "skin" ? 1 : 0 }
             // 布料收尾曲线已含高光，头发使用固定 ramp；叠加 GGX 会冲淡染色与暗部。
-            uniforms.dnaToonSpec = { value: isSkinMaterial(data, meshName) || hairMaterial || isClothToneMaterial(data) ? 0 : 1 }
+            uniforms.dnaToonSpec = { value: surface === "skin" || surface === "body" || hairMaterial || surface === "cloth" ? 0 : 1 }
             uniforms.dnaToonLightDir = { value: this.toonLightDir }
         }
-        const eye = data.kind === "eye"
+        const eye = surface === "eye"
         // 虹膜在图集每格内的位置由导出器从贴图量得（圆心 xy、外缘半径 z、瞳孔半径 w）。
         // 每个角色的瞳孔形状都不同（圆形/竖缝/星芒），所以不能写死某一张贴图的数值。
         const atlas = data.eyeAtlas
         uniforms.dnaEyeAtlas = {
             value: new Vector4(atlas?.center?.[0] ?? 0.5, atlas?.center?.[1] ?? 0.5, atlas?.radius ?? 0.4785, atlas?.pupil?.radius ?? 0),
         }
-        const silk = data.kind === "packed" && silkIndex !== undefined
+        const silk = surface === "cloth" && silkIndex !== undefined
         // 游戏丝绸的 `_Aniso_M` 与 three 的 anisotropyMap 同口径：RG 是切空间方向、B 是强度。
         const silkMap = silkIndex === undefined ? undefined : await decode.silk!
         // 丝绸剪影只存在于需要透出皮肤层的身体网格：帽子的底图 B 是各向异性遮罩，
-        // 按剪影裁 alpha 会在帽檐上挖出大片空洞。
-        const silkCutout = !/hat/i.test(meshName)
+        // 按剪影裁 alpha 会在帽檐上挖出大片空洞。帽子的身份来自上游 PartType，不看网格名。
+        const silkCutout = partTypeOf(mesh) !== "Hat"
+        // Tint 主材质（角色 master 的染色套装）底图 B 是布料剪影：PC basepass 83172_f3 的
+        // discard 为 mix(1, linear(D.b), N.z) - 0.3333 < 0；N.z 是法线图 B 通道（PC SP18 恒 1）。
+        // 不按它开孔，蕾丝/镂空会被渲染成一整块实心色板。
+        const clothCutout =
+            silkCutout && surface === "cloth" && skinMaterialBasename(data.masterMaterial || data.parent).startsWith("M_Char_Tint")
+        // Tint6 的自发光要乘混合贴图 R（AO/浮雕）：只乘发光色会把花纹冲成一整块纯色光斑。
+        uniforms.dnaEmitAo = { value: clothCutout && emitIndex !== undefined ? 1 : 0 }
         // 能量层（贴身能量衣/纹身纹路）同样用底图 B 作剪影：B 为 0 处游戏里透空，露出皮肤。
         // 混合贴图 R 是灰度覆盖图，墨迹浓淡与半透明感都来自它，不能二值化。
-        const energyCutout = silkCutout && data.kind === "packed" && (data.parent ?? "").includes("M_Player_Energy_ShopSkin")
+        const energyCutout = silkCutout && surface === "energy"
         // 半透明丝绸（SilkTran：贴身薄纱、纱裙）和皮肤只差 0.2~0.6mm，游戏里是透明度混合的薄纱。
         // 按剪影硬裁会让整片纱压住皮肤和白色衬衣（染色后远看只剩一片色块），掠射角还会和皮肤
         // 互相遮挡闪成噪点；这里改走 alpha 混合，不透明度取底图 B 的布料覆盖率并整体压低。
-        const silkTran = silkCutout && data.kind === "packed" && (data.parent ?? "").includes("M_Player_SilkTran_ShopSkin")
+        const silkTran = silkCutout && surface === "translucent"
         // 羽片是卡片网格，真实剪影只写在底图 B 通道（alpha 恒为 1）；游戏 Wing 着色器用它做不透明遮罩，
         // 直接采样 alpha 会把整张卡片渲染成硬边矩形。
-        const wingMask = !silk && wingShader
+        const wingMask = !silk && surface === "wing"
         // 公告板卡片同理：packed 版把珠子/花瓣的剪影写在底图 B（alpha 恒为 1），
         // 只有 base 版（SP15）用 alpha 通道。取错通道就是整块不透明方片，或整条链子消失。
-        const billboardMask = data.kind === "packed" && (data.parent ?? "").includes("M_Player_Billboard")
+        const billboardMask = surface === "billboard"
         // 表情层是贴合脸皮的卡片：按贴图 alpha 做 alphaTest 会把它切成半透的灰带
         // （看起来能透过去看后面的皮肤），整层走不透明。
-        const expression = isExpressionOverlay(data)
+        const expression = surface === "faceExpression"
         const common = {
             name: source.name,
             map: base,
@@ -1445,12 +1642,14 @@ ${shader.fragmentShader}`.replace(
             vertexColors: false,
             metalness: data.scalars.金属度 ?? 0,
             // 薄纱走灰度 alpha 混合：保留 alphaTest 会把墨迹、纱网硬切成洞。
-            alphaTest: silkTran || expression || waterTail ? 0 : energyCutout ? 0.33 : source.alphaTest,
+            alphaTest:
+                silkTran || expression || waterTail || data.blendMode === "BLEND_Translucent" ? 0 : energyCutout ? 0.33 : source.alphaTest,
             // 皮肤网格的躯干/上臂三角形绕序与腿部相反，单面剔除会把胸口、上臂整片裁掉。
-            side: data.kind === "stocking" ? DoubleSide : source.side,
-            transparent: source.transparent || silkTran || waterTail,
+            // 主材质声明 TwoSided 时同样双面。
+            side: surface === "skin" || data.twoSided === true ? DoubleSide : source.side,
+            transparent: source.transparent || silkTran || waterTail || data.blendMode === "BLEND_Translucent",
             forceSinglePass: waterTail || source.forceSinglePass,
-            depthWrite: !silkTran && !waterTail,
+            depthWrite: !silkTran && !waterTail && data.blendMode !== "BLEND_Translucent",
             // 能量层/薄纱整体只比皮肤高零点几毫米，远景深度精度不足时会和皮肤互相遮挡闪成噪点；
             // 用多边形偏移把整层朝相机提一点，稳定压住皮肤。
             polygonOffset: energyCutout || silkTran,
@@ -1482,7 +1681,7 @@ ${shader.fragmentShader}`.replace(
               })
             : new MeshStandardMaterial({
                   ...common,
-                  roughness: data.kind === "stocking" ? 0.55 : 0.8,
+                  roughness: surface === "skin" ? 0.55 : 0.8,
               })
         material.userData.dnaColorize = data
         // 远景下 alphaTest 的硬边缘会随相机移动闪成噪点：交给 MSAA 做覆盖率平滑（alpha-to-coverage），
@@ -1502,15 +1701,16 @@ vDnaVertexAlpha = dnaMask.a;`
             )
             let map =
                 "vec4 dnaSample = texture2D(dnaBase, mix(vDnaUv, vDnaUv1, dnaExprUv)); diffuseColor *= vec4(dnaLinear(dnaSample.rgb), dnaSample.a);"
-            if (data.kind === "packed" || data.kind === "weapon")
+            if (dyeMode === "packed" || dyeMode === "weapon")
                 map = `vec4 dnaSample = texture2D(dnaBase, vDnaUv);
                 ${wingMask || billboardMask ? "dnaSample.a = dnaSample.b;" : ""}
+                ${clothCutout ? "dnaSample.a = mix(1.0, dnaLinear1(dnaSample.b), dnaNormalWeight(texture2D(dnaNormal, vDnaUv).rgb));" : ""}
                 vec3 dnaDyed = dnaWingDye > 0.5
                     ? dnaWing(dnaSample.rgb, texture2D(dnaDyeMap, vDnaUv1))
                     : dnaPacked(dnaSample.rgb, dnaNormalWeight(texture2D(dnaNormal, vDnaUv).rgb));
                 ${energyCutout ? "dnaSample.a *= dnaSample.b * texture2D(dnaMaskMap, vDnaUv).r;" : ""}
                 diffuseColor *= vec4(dnaDyed, dnaSample.a);`
-            if (data.kind === "packed" && data.textures.丝绸混合贴图 !== undefined)
+            if (surface === "cloth" && data.textures.丝绸混合贴图 !== undefined)
                 map = `
                 vec4 dnaSample = texture2D(dnaBase, vDnaUv);
                 ${
@@ -1525,15 +1725,15 @@ vDnaVertexAlpha = dnaMask.a;`
                 diffuseColor.rgb = dnaSilk;
                 ${silkCutout ? (silkTran ? "diffuseColor.a *= dnaSample.b * 0.55;" : "diffuseColor.a *= smoothstep(0.08, 0.25, dnaSample.b);") : ""}
                 `
-            if (data.kind === "weapon")
+            if (dyeMode === "weapon")
                 map =
                     "vec4 dnaSample = texture2D(dnaBase, vDnaUv); vec4 dnaMaskSample = texture2D(dnaMaskMap, vDnaUv); diffuseColor *= vec4(dnaWeapon(dnaSample.rgb, vec3(dnaMaskSample.g)), dnaSample.a);"
-            if (data.kind === "hair")
+            if (dyeMode === "hair")
                 // 底图是染色权重，不是 albedo；颜色修正在所有头发分支汇合后只做一次。
                 map = `vec4 dnaSample = texture2D(dnaBase, vDnaUv);
                 vec3 dnaHair = dnaSample.r * dnaColors[0] + dnaSample.g * dnaColors[1] + dnaSample.b * dnaColors[2];
                 diffuseColor *= vec4(dnaHair, dnaSample.a);`
-            if (data.kind === "hairPart")
+            if (dyeMode === "hairPart")
                 map = "vec4 dnaSample = texture2D(dnaBase, vDnaUv); diffuseColor *= vec4(dnaPart(dnaSample.rgb), dnaSample.a);"
             if (waterTail)
                 // WaterTail 主 PS（78592_f3）：固定六段色带 × R，法线 B 混合，随后做 1.1/-0.05 对比度修正。
@@ -1564,6 +1764,7 @@ vDnaVertexAlpha = dnaMask.a;`
                 shader.fragmentShader.replace("#include <map_fragment>", map).replace(
                     "#include <normal_fragment_maps>",
                     `
+                    vec3 dnaGeomViewNormal = normal;
                     vec4 dnaNormalSample = texture2D(dnaNormal, vDnaUv);
                     vec2 dnaXY = dnaNormalSample.rg * 2.0 - 1.0;
                     dnaXY *= dnaNormalStrength;
@@ -1575,9 +1776,16 @@ vDnaVertexAlpha = dnaMask.a;`
                             : ""
                     }
                     normal = normalize(tbn * dnaN);
+                    if (dnaFaceLocalNormal > 0.5) {
+                        // 脸法线是本地空间三通道（UE 的 xyz 在 glTF 里换轴成 rbg）：
+                        // 逐顶点对拍网格法线平均点积 0.894；按切空间 RG+重建 Z 会解错鼻梁/脸颊方向。
+                        vec3 dnaLocalN = normalize(vec3(dnaNormalSample.r, dnaNormalSample.b, dnaNormalSample.g) * 2.0 - 1.0);
+                        vec3 dnaFaceViewN = normalize((viewMatrix * vec4(dnaLocalN, 0.0)).xyz);
+                        normal = normalize(mix(normal, dnaFaceViewN, clamp(dnaNormalStrength, 0.0, 1.0)));
+                    }
                 `
                 )
-            if (data.kind === "stocking")
+            if (surface === "skin")
                 // 混合贴图 B 是丝袜/编织的覆盖遮罩（G 只是覆盖区内的花纹；只按 G 判定会把裸露皮肤压成暗部色），
                 // R 是编织层 AO 凹缝、只在覆盖区里衰减亮度；覆盖区外保留底图颜色，避免脸和身体肤色对不上。
                 shader.fragmentShader = shader.fragmentShader.replace(
@@ -1654,14 +1862,15 @@ vDnaVertexAlpha = dnaMask.a;`
                     // 90/5/6、染 7 号色是青色）。只取 R 当标量就等于把贴图颜色丢掉、让 7 号色原样铺满，
                     // 红色槽位会被染成整块青色。这里取 RGB 再乘 7 号色：灰底（遮罩式）贴图结果不变。
                     `vec3 dnaEmitSample = dnaLinear(texture2D(dnaEmitMap, vDnaUv).rgb);
-            totalEmissiveRadiance += (dnaEmitSample.r * dnaEmission + dnaEmitSample.g * dnaEmission2 + dnaEmitSample.b * dnaEmission3) * dnaEmissionStrength * dnaHasEmission;
+            float dnaEmitAoWeight = dnaEmitAo > 0.5 ? texture2D(dnaMaskMap, vDnaUv).r : 1.0;
+            totalEmissiveRadiance += (dnaEmitSample.r * dnaEmission + dnaEmitSample.g * dnaEmission2 + dnaEmitSample.b * dnaEmission3) * dnaEmissionStrength * dnaHasEmission * dnaEmitAoWeight;
             `
                 )
             shader.fragmentShader = shader.fragmentShader.replace(
                 "#include <roughnessmap_fragment>",
                 `
                     float roughnessFactor = roughness;
-                    ${data.kind === "stocking" ? `roughnessFactor = mix(roughnessFactor, ${data.scalars.丝袜粗糙度 ?? 0.75}, vDnaStocking);` : ""}
+                    ${surface === "skin" ? `roughnessFactor = mix(roughnessFactor, ${data.scalars.丝袜粗糙度 ?? 0.75}, vDnaStocking);` : ""}
                 `
             )
             if (toon)
@@ -1682,7 +1891,30 @@ vDnaVertexAlpha = dnaMask.a;`
                         float dnaHalfV = dot(normal, dnaToonV) * 0.5 + 0.5;
                         float dnaBand = clamp(min(dnaHalfL, dnaHalfV), 0.0, 1.0);
                         if (dnaClothTone > 0.5) dnaBand = clamp(dot(normal, dnaToonL), 0.0, 1.0);
+                        if (dnaFaceSdf > 0.5) {
+                            // 脸部方向阴影（FaceLightMap R 通道）：Left/Right 两张 SDF 由双面 UV 翻转得到，
+                            // 按光在脸平面内的左右侧选边，再与水平法线的半兰伯特一致性合成硬阴影。
+                            vec3 dnaFaceWorldN = normalize((vec4(dnaGeomViewNormal, 0.0) * viewMatrix).xyz);
+                            vec2 dnaFaceN2d = dnaFaceWorldN.xz;
+                            float dnaFaceN2dLength = length(dnaFaceN2d);
+                            dnaFaceN2d = dnaFaceN2dLength > 1e-4 ? dnaFaceN2d / dnaFaceN2dLength : vec2(0.0, 1.0);
+                            vec2 dnaFaceL2d = dnaToonLightDir.xz;
+                            float dnaFaceL2dLength = length(dnaFaceL2d);
+                            dnaFaceL2d = dnaFaceL2dLength > 1e-4 ? dnaFaceL2d / dnaFaceL2dLength : vec2(0.0, 1.0);
+                            // 左右选边是「光在角色哪一侧」的全局量：模型根无旋转，脸右轴即世界 +X。
+                            // 用逐像素叉积会在左右脸都选到亮样本，阴影整片消失。
+                            float dnaFaceSide = step(0.0, dnaFaceL2d.x);
+                            float dnaFaceSdfPlain = texture2D(dnaFaceLightMap, vDnaUv).r;
+                            float dnaFaceSdfMirror = texture2D(dnaFaceLightMap, vec2(1.0 - vDnaUv.x, vDnaUv.y)).r;
+                            float dnaFaceSdfValue = mix(dnaFaceSdfPlain, dnaFaceSdfMirror, dnaFaceSide);
+                            float dnaFaceAgree = dot(dnaFaceL2d, dnaFaceN2d);
+                            float dnaFaceShadow = smoothstep(0.399902, 0.600098, clamp(dnaFaceAgree * 0.5 + dnaFaceSdfValue, 0.0, 1.0));
+                            dnaBand = min(dnaBand, dnaFaceShadow);
+                        }
                         float dnaRampX = dnaBand;
+                        // PC 01701_f3 case 13 在固定列 0.75 采样，但行号是 basepass 逐像素 band 坐标；
+                        // 我们还没还原 band 行（RampRow=27 是装饰行，直接套 0.75 会把头发染成青色），
+                        // 先用标定值 0.5 保持发型颜色，band 行数学落地后再改回 0.75。
                         if (dnaHairRamp > 0.5) dnaRampX = 0.5;
                         vec3 dnaRampRgb = texture2D(dnaToonRamp, vec2(dnaRampX, dnaRampRow)).rgb;
                         vec3 dnaSurface = diffuseColor.rgb;
@@ -1744,7 +1976,8 @@ vDnaVertexAlpha = dnaMask.a;`
                 )
         }
         // 剪裁开关会进着色器源码，同一份材质元数据在帽子与身体上必须编译成两个程序。
-        material.customProgramCacheKey = () => `dna-${JSON.stringify(data)}-${silkCutout ? 1 : 0}-${energyCutout ? 1 : 0}`
+        material.customProgramCacheKey = () =>
+            `dna-${JSON.stringify(data)}-${silkCutout ? 1 : 0}-${clothCutout ? 1 : 0}-${energyCutout ? 1 : 0}`
         material.userData.dnaUniforms = uniforms
         this.dyeMaterials.push({ metadata: data, uniforms })
         return material
@@ -1754,61 +1987,38 @@ vDnaVertexAlpha = dnaMask.a;`
         if (!this.metadata || this.disposed) return
         for (const { metadata: data, uniforms } of this.dyeMaterials) {
             const fallback = (name: string): LinearRgb => data.vectors[name] ?? [1, 1, 1]
-            if (data.kind === "packed" && data.role !== "weapon") {
+            const surface = skinSurfaceOf(data)
+            const dyeMode = dyeModeFor(data)
+            if (dyeMode === "packed" && data.role !== "weapon") {
                 uniforms.dnaColors.value.forEach((color: Vector3, i: number) =>
                     color.set(...resolveSkinModelColor(this.metadata!, ids, i + 1, fallback(`染色${i + 1}`)))
                 )
             }
-            if (data.kind === "weapon") {
+            if (dyeMode === "weapon") {
                 uniforms.dnaColors.value[0].set(...resolveSkinModelColor(this.metadata, ids, 9, fallback("染色1")))
                 uniforms.dnaColors.value.slice(1).forEach((color: Vector3, index: number) => color.set(...fallback(`染色${index + 2}`)))
             }
-            uniforms.dnaEmission.value.set(...fallback(data.kind === "hairPart" ? "头饰自发光染色" : "自发光颜色"))
-            if (data.kind === "packed") {
+            uniforms.dnaEmission.value.set(...fallback(surface === "hairPart" ? "头饰自发光染色" : "自发光颜色"))
+            if (dyeMode === "packed") {
                 uniforms.dnaEmission.value.set(...resolveSkinModelColor(this.metadata, ids, 7, fallback("自发光颜色")))
             }
             uniforms.dnaDark.value.set(...resolveSkinModelColor(this.metadata, ids, 8, fallback("暗部颜色")))
             uniforms.dnaFresnel.value = resolveSkinModelFresnel(this.metadata, ids, data.scalars.菲涅尔指数 ?? 0.62)
-            if (data.kind === "hair" || data.kind === "hairPart") {
+            if (dyeMode === "hair" || dyeMode === "hairPart") {
                 const dye = resolveHairModelDye(this.metadata, hairIds, {
                     hair: [fallback("头发染色1"), fallback("头发染色2"), fallback("头发染色3")],
                     hairPart: [fallback("头饰染色1"), fallback("头饰染色2"), fallback("头饰染色3")],
                     hairPartEmission: fallback("头饰自发光染色"),
                 })
-                const colors = data.kind === "hair" ? dye.hair : dye.hairPart
+                const colors = dyeMode === "hair" ? dye.hair : dye.hairPart
                 colors.forEach((color, index) => uniforms.dnaColors.value[index].set(...color))
-                if (data.kind === "hairPart") uniforms.dnaEmission.value.set(...dye.hairPartEmission)
+                if (dyeMode === "hairPart") uniforms.dnaEmission.value.set(...dye.hairPartEmission)
             }
         }
         for (const effect of this.effectMaterials) {
             effect.material.color.setRGB(...resolveSkinModelColor(this.metadata, ids, 7, effect.fallback))
         }
         this.invalidate()
-    }
-
-    resetCamera() {
-        const tanV = Math.tan((this.camera.fov * Math.PI) / 360)
-        const aspect = Math.max(this.camera.aspect, 0.01)
-        // 相机可绕 Y 轴转，水平方向用 xz 半径（而不是当前朝向的投影宽），侧视才不会裁掉。
-        // 边距按「到最近表面」留 20%：角色本身有厚度，按中心距离算前胸/头发会占掉几个百分点。
-        this.distance = Math.max(this.fit.halfHeight / tanV, this.fit.radiusXZ / (tanV * aspect)) * 1.2
-        this.controls.target.copy(this.center)
-        this.camera.position.copy(this.center)
-        this.camera.position.z += this.distance
-        this.controls.update()
-        this.invalidate()
-    }
-
-    setVisible(visible: boolean) {
-        this.visible = visible
-        if (visible) {
-            if (this.playing) this.startLoop()
-            else this.invalidate()
-        } else if (this.request) {
-            cancelAnimationFrame(this.request)
-            this.request = 0
-            this.lastFrame = 0
-        }
     }
 
     /** 播放 Armory 展示待机（动作幅度比战斗待机大得多），循环播放。 */
@@ -1821,7 +2031,6 @@ vDnaVertexAlpha = dnaMask.a;`
         entry.action.clampWhenFinished = false
         entry.action.play()
         this.playing = true
-        this.startLoop()
     }
 
     private disposeModel(model: Object3D) {
@@ -1849,10 +2058,6 @@ vDnaVertexAlpha = dnaMask.a;`
         this.mixer?.stopAllAction()
         this.mixer = undefined
         this.actions = []
-        cancelAnimationFrame(this.request)
-        this.observer.disconnect()
-        document.removeEventListener("visibilitychange", this.visibility)
-        this.controls.dispose()
         if (this.model) this.disposeModel(this.model)
         for (const texture of this.sceneTextures) texture.dispose()
         this.sceneTextures.clear()
@@ -1868,7 +2073,6 @@ vDnaVertexAlpha = dnaMask.a;`
         this.outlineScene = undefined
         this.renderer.dispose()
         this.toonKey.shadow.dispose()
-        this.renderer.domElement.remove()
         this.dyeMaterials = []
         this.effectMaterials = []
     }

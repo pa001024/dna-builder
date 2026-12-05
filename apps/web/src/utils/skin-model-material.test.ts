@@ -1,7 +1,10 @@
-import { DataTexture, MeshStandardMaterial, ShaderLib, WebGLRenderer } from "three"
+import { DataTexture, type Mesh, MeshStandardMaterial, ShaderLib, WebGLRenderer } from "three"
 import { describe, expect, it } from "vitest"
 import { normalizeSkinMaterial, type SkinMaterialMetadata } from "./skin-model"
-import { SkinModelRenderer } from "./skin-model-renderer"
+import { faceNormalGate, SkinModelRenderer } from "./skin-model-renderer"
+
+/** createMaterial 只读网格的 PartType 元数据，测试用最小占位。 */
+const mesh = (partType?: string) => ({ name: "test", userData: partType ? { dnaPartType: partType } : {} }) as unknown as Mesh
 
 const material = (parent: string, kind: SkinMaterialMetadata["kind"] = "base"): SkinMaterialMetadata => ({
     version: 1,
@@ -56,7 +59,7 @@ describe("WaterTail material compatibility", () => {
         const data = material("EM/Content/Asset/TA/Char/Materials/Part/Special/M_Player_Part_WaterTail.0")
         data.scalars.透明度 = 0.3
         const source = new MeshStandardMaterial({ alphaTest: 0.3333, transparent: true })
-        const result = await viewer.createMaterial(data, source, true, "Baiheng_SP01_Part01_SM")
+        const result = await viewer.createMaterial(data, source, true, mesh())
         expect(result.alphaTest).toBe(0)
         expect(result.transparent).toBe(true)
         expect(result.depthWrite).toBe(false)
@@ -106,6 +109,132 @@ describe("WaterTail material compatibility", () => {
     })
 })
 
+/** 脸壳材质：只有 `颜色贴图 / FaceLightMap / 本地空间法线贴图` 三个槽（示例 180101）。 */
+const faceMaterial = (parent: string, textures: Record<string, number> = { 颜色贴图: 0, FaceLightMap: 1, 本地空间法线贴图: 2 }) => ({
+    ...material(parent),
+    textures,
+})
+
+function faceViewer() {
+    const texture = new DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1)
+    return Object.assign(Object.create(SkinModelRenderer.prototype), {
+        textures: new Set(),
+        sceneTextures: new Set(),
+        dyeMaterials: [],
+        effectMaterials: [],
+        dataTexture: async () => texture,
+        rampTexture: () => texture,
+        effectTime: { value: 0 },
+        invalidate: () => {},
+        msaa: false,
+        metadata: { swatches: {}, allowedStockingIds: [] },
+    })
+}
+
+describe("Face SDF lighting", () => {
+    it("samples FaceLightMap R twice with flipped U and decodes the local-space normal", async () => {
+        const viewer = faceViewer()
+        const source = new MeshStandardMaterial()
+        const data = faceMaterial("EM/Content/Asset/TA/Char/Materials/Player/Face/M_Player_Face_V11.0")
+        const result = await viewer.createMaterial(data, source, true, mesh())
+        const uniforms = result.userData.dnaUniforms
+        expect(uniforms.dnaFaceSdf.value).toBe(1)
+        expect(uniforms.dnaFaceLocalNormal.value).toBe(1)
+        const shader = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader, uniforms: {} }
+        result.onBeforeCompile(shader, Object.create(WebGLRenderer.prototype))
+        expect(shader.fragmentShader).toContain("texture2D(dnaFaceLightMap, vDnaUv).r")
+        expect(shader.fragmentShader).toContain("vec2(1.0 - vDnaUv.x, vDnaUv.y)")
+        expect(shader.fragmentShader).toContain("smoothstep(0.399902, 0.600098")
+        expect(shader.fragmentShader).toContain("dnaNormalSample.r, dnaNormalSample.b, dnaNormalSample.g")
+        // 门控失败时 dnaNormalStrength=0：切空间路径的 XY 缩放为 0，normal 回到 tbn 的几何法线。
+        expect(shader.fragmentShader).toContain("dnaXY *= dnaNormalStrength")
+        source.dispose()
+        result.dispose()
+    })
+    it("gates both the local-space branch and the tangent normal strength on low coherence", () => {
+        // 运行时脸法线图实测 0.284（WebP 色度损坏），源图 0.894；阈值 0.6。
+        expect(faceNormalGate(0.284)).toBe(false)
+        expect(faceNormalGate(0.6)).toBe(true)
+        expect(faceNormalGate(0.894)).toBe(true)
+    })
+    it("falls back without FaceLightMap and keeps expression / eye out of the face path", async () => {
+        const viewer = faceViewer()
+        const source = new MeshStandardMaterial()
+        const fallback = faceMaterial("EM/Content/Asset/TA/Char/Materials/Player/Face/M_Player_Face_V11.0", {
+            颜色贴图: 0,
+            本地空间法线贴图: 2,
+        })
+        const face = await viewer.createMaterial(fallback, source, true, mesh())
+        expect(face.userData.dnaUniforms.dnaFaceSdf.value).toBe(0)
+        expect(face.userData.dnaUniforms.dnaFaceLocalNormal.value).toBe(1)
+        const expression = faceMaterial("EM/Content/Asset/TA/Char/Materials/Player/Face/M_Player_FaceExpres_V11.0")
+        const overlay = await viewer.createMaterial(expression, source, true, mesh())
+        expect(overlay.userData.dnaUniforms.dnaFaceSdf.value).toBe(0)
+        expect(overlay.userData.dnaUniforms.dnaFaceLocalNormal.value).toBe(0)
+        const eye = { ...faceMaterial("EM/Content/Asset/TA/Char/Materials/Player/Face/M_Player_Eye_V11.0"), kind: "eye" as const }
+        const eyeMaterial = await viewer.createMaterial(eye, source, true, mesh())
+        expect(eyeMaterial.userData.dnaUniforms.dnaFaceSdf.value).toBe(0)
+        source.dispose()
+        face.dispose()
+        overlay.dispose()
+        eyeMaterial.dispose()
+    })
+})
+
+describe("Tint cloth silhouette", () => {
+    /** 编译一次 onBeforeCompile 并取最终片元着色器。 */
+    async function compiled(data: SkinMaterialMetadata, target = mesh()) {
+        const viewer = faceViewer()
+        const source = new MeshStandardMaterial()
+        const result = await viewer.createMaterial(data, source, true, target)
+        const shader = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader, uniforms: {} }
+        result.onBeforeCompile(shader, Object.create(WebGLRenderer.prototype))
+        source.dispose()
+        result.dispose()
+        return shader.fragmentShader
+    }
+
+    const tint = (): SkinMaterialMetadata => ({
+        ...material("EM/Content/Asset/TA/Char/MaterialMaster/M_Char_Tint6_E1.0", "packed"),
+        textures: { 时装BaseClor: 0, 混合贴图: 1, 法线贴图: 2 },
+    })
+
+    it("cuts packed Tint masters by base B so lace is not a solid plate", async () => {
+        expect(await compiled(tint())).toContain(
+            "dnaSample.a = mix(1.0, dnaLinear1(dnaSample.b), dnaNormalWeight(texture2D(dnaNormal, vDnaUv).rgb));"
+        )
+    })
+    it("multiplies Tint emission by the mix-map AO so the glow keeps its relief", async () => {
+        const viewer = faceViewer()
+        const source = new MeshStandardMaterial()
+        const data: SkinMaterialMetadata = { ...tint(), textures: { ...tint().textures, 自发光贴图: 3 } }
+        const body = await viewer.createMaterial(data, source, true, mesh())
+        expect(body.userData.dnaUniforms.dnaEmitAo.value).toBe(1)
+        const shader = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader, uniforms: {} }
+        body.onBeforeCompile(shader, Object.create(WebGLRenderer.prototype))
+        expect(shader.fragmentShader).toContain("dnaEmitAo > 0.5 ? texture2D(dnaMaskMap, vDnaUv).r : 1.0")
+        const hat = await viewer.createMaterial(data, source, true, mesh("Hat"))
+        expect(hat.userData.dnaUniforms.dnaEmitAo.value).toBe(0)
+        source.dispose()
+        body.dispose()
+        hat.dispose()
+    })
+    it("keeps hat meshes and non-Tint cloth solid", async () => {
+        expect(await compiled(tint(), mesh("Hat"))).not.toContain("dnaLinear1(dnaSample.b)")
+        const shopSkin = { ...tint(), parent: "EM/Content/Asset/TA/Char/Materials/Player/Body/M_Player_ShopSkin.0" }
+        expect(await compiled(shopSkin)).not.toContain("dnaLinear1(dnaSample.b)")
+    })
+    it("keeps Tint0 accessories with a plain colour map on the base path", async () => {
+        const accessory = {
+            ...material("EM/Content/Asset/TA/Char/Materials/Player/Hair/M_Char_Tint0_E1.0", "base"),
+            textures: { 颜色贴图: 0, 混合贴图: 1, 法线贴图: 2 },
+        }
+        const fragment = await compiled(accessory)
+        expect(fragment).toContain("dnaLinear(dnaSample.rgb)")
+        expect(fragment).not.toContain("vec3 dnaDyed")
+    })
+})
+
 describe("WaterWave inherited materials", () => {
     it("replaces the cached opaque white fallback with an animated masked transparent material", async () => {
         const texture = new DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1)
@@ -117,7 +246,7 @@ describe("WaterWave inherited materials", () => {
         data.textures = {}
         data.scalars.Opacity = 5
         const source = new MeshStandardMaterial({ color: 0xffffff })
-        const result = await viewer.createMaterial(data, source, true, "Baiheng_SP01_Part01_SM")
+        const result = await viewer.createMaterial(data, source, true, mesh())
         expect(result).not.toBe(source)
         expect(result.type).toBe("MeshBasicMaterial")
         expect(result.transparent).toBe(true)

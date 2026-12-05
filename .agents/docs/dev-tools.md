@@ -257,6 +257,20 @@ Drive 无关：fmodel-cli 与基地配置经仓库同级 `fmodel-mcp/` 按盘符
   （另有 3 个皮肤各带效果生物网格，见下），逐皮肤各存一份会重复打包 492 次（实测 175.6 MiB → 2426.8 MiB）。
   工具把每个皮肤拆成部件（`apps/web/src/utils/skin-model-parts.ts`），同名的只存一份，
   清单 `manifest.json` 只记录「皮肤 → 部件名顺序」；运行期再按顺序合并回去。
+  **渲染整个跑在 worker 里**（`skin-model-renderer.worker.ts`）：下载层（`skin-model-runtime.ts`）
+  只取部件字节凑齐元数据，GLB 合并 / meshopt 解码 / 逐顶点分析 / 着色器编译 / 贴图上传全部在
+  worker 完成——这些在主线程会把 UI 冻住几秒。主线程的 `skin-model-viewer.ts` 只做三件轻活：
+  OrbitControls 输入与相机数学（位姿镜像给 worker）、ResizeObserver、rAF 心跳
+  （worker 无 rAF，渲染节奏靠主线程可见时的 frame 消息驱动；解析期间暂停心跳，
+  否则过期帧会在 worker 里排队，解析结束后一股脑触发多次全量绘制）。
+  frame 消息随身带画布尺寸，worker 侧发现与后备缓冲不符就就地 resize——Teleport 搬家这类场景
+  万一漏了 ResizeObserver 消息，下一帧心跳即自愈；同尺寸的 resize 在渲染核心里早退，
+  否则 `setSize` 每帧重置后备缓冲把画面清空。渲染在 worker 里是**合并执行**的：
+  消息只记账、`setTimeout(0)` 画最新一帧——frame 每 16.7ms 来一条而大尺寸超采样绘制可能花几十毫秒，
+  收到就同步画会让消息队列越积越长，之后的输入 / resize 全排在后面（实测全屏 resize 被拖慢近 1 秒）。
+  worker 入口首行必须 import `@/data/worker-message-buffer`（TLA 期间投递的消息会被静默丢弃）；
+  跨 worker 边界的参数必须收敛成纯数据（Vue 响应式数组过不了结构化克隆）。
+  不支持 OffscreenCanvas 的环境回退主线程内联渲染（`InlineTransport`），行为一致只是恢复卡顿。
   皮肤级染色元数据（部件名、丝袜白名单）从部件里摘出，只存在清单里；
   **色板表不进模型也不进清单**：它是全局数据，已随数据包下发（`packages/data/d/skin-colorize.data.ts`
   的 `linear` / `fresnel` 字段），渲染器加载时从数据包补。202 个皮肤各存一份色表会凭空多出半兆。
@@ -274,6 +288,7 @@ Drive 无关：fmodel-cli 与基地配置经仓库同级 `fmodel-mcp/` 按盘符
   （剪影/遮罩无损、法线/颜色有损降采样）、顶点属性收窄 + `EXT_meshopt_compression`。
   **剪影档（cutout）固定原分辨率、q95 有损**：剪影是腿上的荆棘/蛛网细线，降采样后 alphaTest 一裁就成断线锯齿
   （SP15 结丝夜行大腿最典型），无损 WebP 每张 2~4 MiB 又放不下，所以只压质量不压尺寸。
+  Tint 主材质的 `时装BaseClor` 底图 B 也是剪影（PC basepass 的 discard 通道），同样进剪影档。
   默认按 `--max-size 5`（MiB）做体积上限：不同皮肤贴图张数差别大，固定档位压出来会飘，
   超限时先按 `BUDGET_LADDER` 只缩遮罩/法线/颜色，仍超限才按 `CUTOUT_LADDER` 动剪影分辨率。
   注意：染色着色器用的贴图（混合/丝绸混合/法线/自发光）**只登记在 `dnaColorize.textures` 里**，
@@ -304,6 +319,11 @@ Drive 无关：fmodel-cli 与基地配置经仓库同级 `fmodel-mcp/` 按盘符
     （R=1 全覆盖、G=1 → 6 号色），渲染器同样退回白图。
   导出必须保留 UV1（`optimizeGlb` 的 `dropExtraUvs: false`）：丢掉 UV1 就等于丢掉 Wing 的分区；
   旧缓存模型没有 UV1 时渲染器退回底图算法，避免整片压成 1 号色。
+  - `M_Char_Tint6*`（角色 master 染色套装，如 SP18 的 BodyDN/BodyUP）走 `dnaPacked`；
+    底图 B 是布料剪影，PC basepass 的裁切为 `mix(1, linear(D.b), N.z) − 0.3333 < 0`
+    （`N.z` = 法线图 B 通道，PC SP18 恒 1），按材质自身的 alphaCutoff（0.3333）裁。
+    帽子（`PartType=Hat`）例外；没有 `时装BaseClor` 的 Tint0 头饰保持普通颜色贴图路径，
+    不能把整张 albedo 当成六色掩码。
   - `M_Player_Billboard`（珍珠链、帽子上的花）是**卡片网格**：同一张卡的四角顶点位置完全重合，
     只有 UV 落在图集里的一小块 sprite 上，游戏在顶点着色器里按 UV 把卡片展开成朝向相机的四边形。
     不展开就是一堆重合点，整条链子直接消失。渲染器按位置聚类出卡片（不能按索引两两配对：

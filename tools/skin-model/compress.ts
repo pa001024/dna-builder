@@ -104,7 +104,9 @@ export function classifyTextures(document: GlbDocument): Map<string, keyof Textu
         // 眼球底图是全模型唯一按像素级细节看的贴图（虹膜花纹、瞳孔边缘、高光斑），
         // 缩到 0.5 会把瞳孔糊成一团，和剪影同档保分辨率。
         const eye = data.kind === "eye"
-        assign(imageName(textures.时装BaseClor ?? textures.颜色贴图), silk || wing || eye ? "cutout" : "color")
+        // Tint 主材质的底图 B 是布料剪影（PC basepass 的 discard 通道），按剪影档保分辨率。
+        const tint = textures.时装BaseClor !== undefined && String(data.masterMaterial ?? data.parent ?? "").includes("M_Char_Tint")
+        assign(imageName(textures.时装BaseClor ?? textures.颜色贴图), silk || wing || eye || tint ? "cutout" : "color")
         assign(imageName(textures.混合贴图), "mask")
         assign(imageName(textures.丝绸混合贴图), "mask")
         assign(imageName(textures.法线贴图), "normal")

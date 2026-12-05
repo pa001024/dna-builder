@@ -1,6 +1,7 @@
 import { ref } from "vue"
 import { env } from "@/env"
 import { buildCdnUrl, getOtherCdnBase, readResponseBytesWithProgress } from "./cdn"
+import type { SkinModelPayload } from "./skin-model"
 
 /**
  * 3D 皮肤模型运行时：按皮肤清单下载**部件**，在浏览器里拼成完整模型。
@@ -87,25 +88,27 @@ export const modelDownloadState = ref<ModelDownloadState>({
 const manifestCache = new Map<string, ModelManifest>()
 /** 已下载部件的字节，按 `<部件名>@<哈希>` 索引；多个皮肤共用同一体型时只下一次 */
 const partCache = new Map<string, Uint8Array>()
-/** 已拼好的完整模型对象 URL，避免重复解析；LRU 上限防止逐皮肤累积 Blob */
+/**
+ * 已拼好的模型输入（部件字节引用 + 皮肤级元数据 + 动画），避免回看皮肤时重新走下载流程；
+ * 部件字节与 partCache 共享引用，不再复制。LRU 上限防止逐皮肤累积。
+ */
 const MODEL_CACHE_LIMIT = 8
-const modelCache = new Map<string, string>()
+const modelCache = new Map<string, SkinModelPayload>()
 
-function modelCacheSet(key: string, url: string): void {
+function modelCacheSet(key: string, payload: SkinModelPayload): void {
     if (modelCache.has(key)) modelCache.delete(key)
-    modelCache.set(key, url)
+    modelCache.set(key, payload)
     while (modelCache.size > MODEL_CACHE_LIMIT) {
         const oldest = modelCache.keys().next().value!
-        URL.revokeObjectURL(modelCache.get(oldest)!)
         modelCache.delete(oldest)
     }
 }
 
 /** 命中即提升到最新位，让淘汰落在真正的最久未用项上（get 不会改顺序的话只是 FIFO）。 */
-function modelCacheGet(key: string): string | undefined {
-    const url = modelCache.get(key)
-    if (url !== undefined) modelCacheSet(key, url)
-    return url
+function modelCacheGet(key: string): SkinModelPayload | undefined {
+    const payload = modelCache.get(key)
+    if (payload !== undefined) modelCacheSet(key, payload)
+    return payload
 }
 
 function fallbackBases(): string[] {
@@ -270,8 +273,12 @@ function createProgressPump(total: number): { report: (loaded: number) => void; 
     }
 }
 
-/** 下载指定皮肤的部件并拼成完整模型，返回可直接交给 GLTFLoader 的 URL（blob:）。 */
-export async function downloadModel(id: number | string, signal?: AbortSignal): Promise<string> {
+/**
+ * 下载指定皮肤的部件字节，返回可直接交给渲染器的模型输入。
+ * 合并/解析不在这一层做：那是纯 CPU 重活，渲染侧已放进 worker；
+ * 这里只负责按清单取字节、凑齐元数据与动画。
+ */
+export async function downloadModel(id: number | string, signal?: AbortSignal): Promise<SkinModelPayload> {
     const key = String(id)
     // 部件必须跟清单同源：本地 mock 给出清单却缺文件时，不能拿云端部件拼进 mock 的清单
     const { manifest, base: manifestBase } = await fetchModelManifest()
@@ -338,20 +345,11 @@ export async function downloadModel(id: number | string, signal?: AbortSignal): 
 
         await pump.finish()
         patch({ stage: "ready", loaded: total, total })
-        const { mergeGlbs, readGlb, writeGlb } = await import("@/utils/skin-model-glb")
-        const documents = parts.map(bytes => readGlb(bytes))
-        const merged = mergeGlbs(documents)
-        // 皮肤级元数据只存在清单里（每个部件带一份会重复打包 N 次），拼好后再挂回去。
+        // 皮肤级元数据只存在清单里（每个部件带一份会重复打包 N 次），随输入一起交给渲染侧。
         // 色板表不在这里：它是全局数据，渲染器从数据包补。
-        if (skin.meta) merged.json.extras = { dnaColorize: skin.meta }
-        if (animationBytes) {
-            const { rebindAnimation } = await import("@/utils/skin-model-parts")
-            rebindAnimation(merged, readGlb(animationBytes))
-        }
-        const bytes = writeGlb(merged)
-        const blobUrl = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "model/gltf-binary" }))
-        modelCacheSet(cacheKey, blobUrl)
-        return blobUrl
+        const payload: SkinModelPayload = { parts, animation: animationBytes, meta: skin.meta }
+        modelCacheSet(cacheKey, payload)
+        return payload
     } catch (error) {
         pump.stop()
         patch({ stage: "error" })

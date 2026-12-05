@@ -167,6 +167,25 @@ describe("texture budget classification", () => {
         expect(classifyTextures(document).get("T_Eye_D")).toBe("cutout")
     })
 
+    it("keeps the Tint base at full resolution, because its B channel is the cloth cutout", () => {
+        const document = fixture(
+            [
+                {
+                    name: "MI_Tint",
+                    extras: {
+                        dnaColorize: {
+                            kind: "packed",
+                            masterMaterial: "EM/Content/Asset/TA/Char/MaterialMaster/M_Char_Tint6.0",
+                            textures: { 时装BaseClor: 0, 混合贴图: 1, 法线贴图: 2 },
+                        },
+                    },
+                },
+            ],
+            ["T_Tint_D", "T_Tint_M", "T_Tint_N"]
+        )
+        expect(classifyTextures(document).get("T_Tint_D")).toBe("cutout")
+    })
+
     it("keeps the cutout tier at full resolution with a high-quality lossy encode", () => {
         // 剪影（腿部荆棘/蛛网细线）降采样会被 alphaTest 裁成断线与锯齿，这一档必须保持原分辨率。
         expect(DEFAULT_TEXTURE_BUDGET.cutout.scale).toBe(1)

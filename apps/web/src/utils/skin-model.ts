@@ -39,6 +39,36 @@ export function eyeUvChannelFromParent(parent: string | undefined): 0 | 1 {
     return /M_Player_Eye_V14/.test(parent ?? "") ? 1 : 0
 }
 
+/** 上游主材质决定表面族；渲染分支只认这个，不再从名字/kind 猜测。 */
+export type SkinSurface =
+    | "body"
+    | "skin"
+    | "cloth"
+    | "wing"
+    | "billboard"
+    | "energy"
+    | "sheen"
+    | "part"
+    | "hair"
+    | "hairPart"
+    | "face"
+    | "faceExpression"
+    | "eye"
+    | "eyeShadow"
+    | "effectTrail"
+    | "waterTail"
+    | "waterWave"
+    | "translucent"
+    | "monster"
+    | "weapon"
+    | "empty"
+    | "dof"
+
+export type SkinShadingModel = "MSM_FaceToon" | "MSM_HairToon" | "MSM_SkinToon" | "MSM_Unlit"
+
+/** 上游 `CharPartModel.lua` 的 PartType；帽子/背饰等由它决定，不按网格名匹配。 */
+export type SkinPartType = "Body" | "Hair" | "Hat" | "Back" | "Tail" | "Face" | "Effect"
+
 export interface SkinMaterialMetadata {
     version: 1
     kind: "packed" | "stocking" | "hair" | "hairPart" | "weapon" | "base" | "shadow" | "eye" | "waterTail" | "waterWave"
@@ -49,6 +79,86 @@ export interface SkinMaterialMetadata {
     textures: Record<string, number>
     /** 仅 kind === "eye"：虹膜图集参数，缺失时渲染器退回内置默认值。 */
     eyeAtlas?: EyeAtlas
+    /** 上游主材质解析出的表面族（新导出包写入；旧包由 `resolveSkinSurface(parent)` 兜底）。 */
+    surface?: SkinSurface
+    /** 主材质的 UE shading model；`null` 表示前向半透明材质（无 GBuffer 延迟分支）。 */
+    shadingModel?: SkinShadingModel | null
+    /** 主材质 BlendMode（实例覆盖后的值）。 */
+    blendMode?: string
+    /** 解析后的 UMaterial 主材质包路径；用于排查与旧包兜底。 */
+    masterMaterial?: string
+    /** 主材质 TwoSided（实例覆盖后的值）。 */
+    twoSided?: boolean
+}
+
+/** 上游主材质资产名 → 表面族。精确匹配，不做子串/正则猜测。 */
+const SURFACE_BY_MATERIAL: Record<string, SkinSurface> = {
+    M_Player_Body: "body",
+    M_Player_Skin: "skin",
+    M_Player_ShopSkin: "cloth",
+    M_Player_Silk_ShopSkin: "cloth",
+    M_Player_Silk_ShopSkin_LiquidGlow: "cloth",
+    M_Player_ShopSkin_Crystal: "cloth",
+    M_Char_Tint0: "cloth",
+    M_Char_Tint6: "cloth",
+    M_Char_Tint0_E1: "cloth",
+    M_Char_Tint6_E1: "cloth",
+    M_Char_Tint6_E1_2Sid_Silk: "cloth",
+    M_Player_Wing_ShopSkin: "wing",
+    M_Player_Billboard: "billboard",
+    M_Player_Billboard_ShopSkin: "billboard",
+    M_Player_Energy_ShopSkin: "energy",
+    M_Player_Sheen_ShopSkin: "sheen",
+    M_Player_Part_Turb: "part",
+    M_Player_Hair_V10: "hair",
+    M_Player_Hair_Tint: "hair",
+    M_Player_HairPart_Tint: "hairPart",
+    M_Player_HairPart_Crystal_Tran: "hairPart",
+    M_Player_Face_V10: "face",
+    M_Player_Face_V11: "face",
+    M_Player_Face_V14: "face",
+    M_Player_FaceExpres_V11: "faceExpression",
+    M_Player_Eye_V10: "eye",
+    M_Player_Eye_V11: "eye",
+    M_Player_Eye_V14: "eye",
+    M_EyeShadow_V10: "eyeShadow",
+    M_EyeShadow_V14: "eyeShadow",
+    MI_EyeShadow_V10: "eyeShadow",
+    M_SimpleEffectTrail_SK: "effectTrail",
+    M_Player_Part_WaterTail: "waterTail",
+    M_Baiheng_WaterWave: "waterWave",
+    M_Player_SilkTran: "translucent",
+    M_Player_SilkTran_ShopSkin: "translucent",
+    M_Player_SilkTran_ShopSkin_AfterDof: "translucent",
+    M_Player_SilkTran_ShopSkin_LiquidGlow: "translucent",
+    M_Player_SilkLaser_ShopSkin_Tran: "translucent",
+    M_Player_ShopSkinTran_HasDepth: "translucent",
+    M_Player_ShopSkinTran_LiquidGlow: "translucent",
+    M_Player_ShopSkinTran_LiquidGlow_HasDepth: "translucent",
+    M_Player_ShopSkin_Tran_V10: "translucent",
+    M_Player_ShopSkin_Tran_V11: "translucent",
+    M_Player_ShopSkin_Crystal_Tran: "translucent",
+    M_Player_Tran_ShopSkin: "translucent",
+    M_Translucent: "translucent",
+    M_MonsterBase: "monster",
+    M_Empty: "empty",
+    M_SkeleBase_Dof: "dof",
+}
+
+/** 取资产路径最后一段（去 `.ObjectName` / `.N` 后缀），用于精确查表。 */
+export function skinMaterialBasename(path: string | undefined): string {
+    return (
+        (path ?? "")
+            .replace(/\\/g, "/")
+            .split("/")
+            .pop()
+            ?.replace(/\.\d+$/, "") ?? ""
+    )
+}
+
+/** 上游主材质/父材质路径 → 表面族；未知返回 undefined，由调用方决定旧包兜底。 */
+export function resolveSkinSurface(path: string | undefined): SkinSurface | undefined {
+    return SURFACE_BY_MATERIAL[skinMaterialBasename(path)]
 }
 
 export interface SkinHairDye {
@@ -119,6 +229,17 @@ export function resolveSkinModelFresnel(metadata: SkinModelMetadata, ids: number
     const id = ids[7]
     if (!metadata.allowedStockingIds.includes(id)) return fallback
     return metadata.swatches[id]?.fresnel ?? fallback
+}
+
+/**
+ * 渲染器的模型输入：下载层按清单拆好的部件字节 + 皮肤级染色元数据 + 展示动画。
+ * 合并（`mergeGlbs`）与解析都在渲染侧完成，下载层只负责取字节——
+ * 这样合并/解析可以整个放进 worker，不落主线程。
+ */
+export interface SkinModelPayload {
+    parts: Uint8Array[]
+    animation?: Uint8Array
+    meta?: Record<string, unknown>
 }
 
 /** 数据包色板行：`rgb` 是 sRGB 0–255，`linear` 是着色器用的线性值。 */

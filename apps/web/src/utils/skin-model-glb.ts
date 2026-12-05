@@ -91,6 +91,7 @@ export interface GltfMeshPrimitive {
 export interface GltfMesh {
     name?: string
     primitives: GltfMeshPrimitive[]
+    extras?: Record<string, unknown>
 }
 
 export interface GltfNode {

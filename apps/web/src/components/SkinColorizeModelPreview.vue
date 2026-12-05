@@ -2,8 +2,8 @@
 import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { formatFileSize } from "@/utils/app-download"
-import type { SkinModelRenderer } from "@/utils/skin-model-renderer"
 import { downloadModel, modelDownloadState, resetModelDownloadState } from "@/utils/skin-model-runtime"
+import type { SkinModelViewer } from "@/utils/skin-model-viewer"
 
 const { t } = useTranslation()
 
@@ -28,7 +28,7 @@ const error = ref("")
 const ready = ref(false)
 /** 是否展开：默认折叠，首次展开后才下载并解析模型（避免进页面就拉几十 MB 资源）。 */
 const expanded = ref(false)
-let viewer: SkinModelRenderer | undefined
+let viewer: SkinModelViewer | undefined
 let generation = 0
 let mounted = false
 let controller: AbortController | undefined
@@ -63,14 +63,14 @@ async function load(skinId: number) {
     loading.value = true
     resetModelDownloadState()
     try {
-        const { SkinModelRenderer } = await import("@/utils/skin-model-renderer")
+        const { SkinModelViewer } = await import("@/utils/skin-model-viewer")
         if (current !== generation || !host.value) return
         controller = new AbortController()
         const source = await downloadModel(skinId, controller.signal)
         if (current !== generation) return
-        // 复用同一个 WebGL 上下文：每换一个皮肤都新建渲染器要重建上下文、重新链接十几个
-        // 着色器程序并重建 PMREM（实测比下载还慢），这里只换模型。
-        if (!viewer) viewer = new SkinModelRenderer(host.value)
+        // 渲染在 worker 里跑（GLB 合并 / meshopt 解码 / 编译 / 贴图上传都不落主线程）。
+        // 复用同一个观察器：每换一个皮肤都新建要重建 worker、WebGL 上下文与 PMREM，这里只换模型。
+        if (!viewer) viewer = new SkinModelViewer(host.value)
         const next = viewer
         next.setVisible(expanded.value)
         const pending = renderChain.then(() => next.load(source))
