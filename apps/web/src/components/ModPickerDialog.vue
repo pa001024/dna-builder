@@ -54,12 +54,15 @@ const equipableOptions = computed(() => {
         option,
         mod: LeveledModHelper.fromId(option.value, option.lv, option.bufflv),
     }))
+    // 正在编辑的槽位会被选中项替换：其内容不占互斥 / 名额，否则同系列候选与已装 MOD 自身都无法回选
+    const equipped = [...(props.mods ?? [])]
+    if (props.slotIndex >= 0 && props.slotIndex < equipped.length) equipped[props.slotIndex] = null
     const allowed = new Set(
         props.charBuild.filterEquipableMods(
             paired.map(item => item.mod),
             key,
             {
-                equipped: [props.mods ?? [], props.otherMods],
+                equipped: [equipped, props.otherMods],
                 getAvailableCount: mod => inv.getModCount(mod.id, mod.品质),
             }
         )
@@ -124,7 +127,8 @@ function refreshIncomes() {
         equippedMods: (props.mods ?? []).flatMap((mod, index) =>
             mod ? [{ key: `equipped:${slotType}:${index}`, type: slotType, index }] : []
         ),
-        ...(props.incomeMode === "replace" ? { replaceSlot: { type: slotType, index: props.slotIndex } } : {}),
+        // 替换收益（可为负）：正在编辑的槽位已被占用时，无论 append 语义如何，选中即替换，收益一律按替换求
+        ...(props.incomeMode === "replace" || props.mods?.[props.slotIndex] ? { replaceSlot: { type: slotType, index: props.slotIndex } } : {}),
     }
     requestBuildIncomes(JSON.parse(JSON.stringify(payload)))
         .then(result => {

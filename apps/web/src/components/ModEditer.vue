@@ -170,25 +170,42 @@ const emit = defineEmits<{
 
 const draggedModIndex = ref<number | null>(null)
 const dropTargetIndex = ref<number | null>(null)
+// 拖动手势收尾的 click 抑制：拖动位移后置位，任何新的按下（捕获阶段）复位——
+// 真实单击必然先经历一次新的按压，而拖动收尾的 click 与松手之间没有新按压，据此区分且不依赖时间戳 / 定时器。
+let suppressClick = false
+
+/** 编辑器内任意新按压都意味着新一轮手势开始：解除拖动收尾的 click 抑制 */
+function handleContainerMouseDown() {
+    suppressClick = false
+}
 
 // 方法
 /**
- * 点击MOD槽位打开选MOD弹窗。
+ * 点击MOD槽位打开选MOD弹窗：空槽与已装槽位同一口径，已装槽位按替换计算候选收益。
  * @param index 槽位索引
+ * @param event 单击事件
  */
-function handleSlotClick(index: number) {
+function handleSlotClick(index: number, event?: MouseEvent) {
+    // 拖动手势收尾的 click 不打开弹窗
+    if (suppressClick) return
+    // 落在交互控件（等级输入 / 删除按钮）内的点击不打开弹窗
+    const target = event?.target
+    if (target instanceof Element && target.closest("button, input, a, select, textarea")) return
     localSelectedSlot.value = index
     mod_model_show.value = true
 }
 
 // 拖动开始
-function handleDragStart(index: number) {
+function handleDragStart(_event: MouseEvent, index: number) {
     draggedModIndex.value = index
 }
 
 // 拖动结束
-function handleDragEnd(_e: MouseEvent, targetElement: Element | null) {
+function handleDragEnd(_e: MouseEvent, targetElement: Element | null, moved: boolean) {
     if (draggedModIndex.value === null) return
+
+    // 发生过拖动位移时压住本次手势收尾的 click，避免换槽 / 原位拖动误开弹窗
+    if (moved) suppressClick = true
 
     // 从目标元素向上查找包含 group 类和 data-index 属性的 ModItem
     let targetModItem = targetElement
@@ -562,7 +579,7 @@ const auraPolset = computed(
             :title="t('char-build.simple_aura')"
             @select="handleSelectAuraMod($event.value)"
         />
-        <div class="grid grid-cols-2 gap-3 @xs:grid-cols-4 @6xl:grid-cols-8">
+        <div class="grid grid-cols-2 gap-3 @xs:grid-cols-4 @6xl:grid-cols-8" @mousedown.capture="handleContainerMouseDown">
             <ModItem
                 v-for="(mod, index) in mods"
                 :key="index"
@@ -577,9 +594,9 @@ const auraPolset = computed(
                     'opacity-50': draggedModIndex === index,
                     'border-2 border-primary': dropTargetIndex === index && draggedModIndex !== index,
                 }"
-                @click="!mod && handleSlotClick(index)"
+                @click="handleSlotClick(index, $event)"
                 @remove-mod="handleRemoveMod(index)"
-                @drag-start="handleDragStart(index)"
+                @drag-start="handleDragStart"
                 @drag-end="handleDragEnd"
                 @mouseenter="draggedModIndex !== null && handleDragOver(index)"
                 @lv-change="handleLevelChange(index, $event)"

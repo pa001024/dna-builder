@@ -81,7 +81,7 @@ const emit = defineEmits<{
     lvChange: [number]
     countChange: [number]
     dragStart: [event: MouseEvent, index: number]
-    dragEnd: [event: MouseEvent, targetElement: Element | null]
+    dragEnd: [event: MouseEvent, targetElement: Element | null, moved: boolean]
 }>()
 
 // 条状模式尺寸档位：与 dob-ui 的 btn-xs/sm/md/lg 完全同口径（--size-field × 6/8/10/12）
@@ -109,6 +109,8 @@ const dragPosition = ref({ x: 0, y: 0 })
 const dragOffset = ref({ x: 0, y: 0 })
 const dragStartRect = ref({ left: 0, top: 0 })
 const dragStartElement = ref<HTMLElement | null>(null)
+// 本次按压期间位移是否超过单击容差（供消费方区分单击与拖动，避免松手后的 click 误开弹窗）
+let dragMoved = false
 
 // 计算拖动时的样式
 const dragStyle = computed(() => {
@@ -136,6 +138,7 @@ function handleMouseDown(event: MouseEvent) {
     // 阻止冒泡：节点编辑器里拖动 MOD 不能同时带动节点或画布平移
     event.stopPropagation()
     isDragging.value = true
+    dragMoved = false
 
     // 保存拖动开始的元素引用
     dragStartElement.value = event.currentTarget as HTMLElement
@@ -173,6 +176,7 @@ function handleMouseMove(event: MouseEvent) {
         x: event.clientX - dragOffset.value.x - dragStartRect.value.left,
         y: event.clientY - dragOffset.value.y - dragStartRect.value.top,
     }
+    if (Math.hypot(dragPosition.value.x, dragPosition.value.y) > 6) dragMoved = true
 }
 
 // 鼠标松开
@@ -197,8 +201,8 @@ function handleMouseUp(event: MouseEvent) {
     // 重置拖动状态
     dragPosition.value = { x: 0, y: 0 }
 
-    // 触发拖动结束事件，传递目标元素
-    emit("dragEnd", event, element)
+    // 触发拖动结束事件，传递目标元素与「是否发生拖动位移」（位移未超容差的原地按压视为单击）
+    emit("dragEnd", event, element, dragMoved)
 
     // 清除拖动开始元素引用
     dragStartElement.value = null
