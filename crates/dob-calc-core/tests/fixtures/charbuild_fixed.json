@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/CharBuild.test.ts",
         "caseName": "固定值点（面板/宏/三件套）",
-        "tsBaseline": "1.5.13",
+        "tsBaseline": "1.5.14",
         "kind": "fixed+triple"
     },
     "request": {

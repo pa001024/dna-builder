@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "crates/dob-calc-core/tests/parity_ordinary_prefix.rs",
         "caseName": "贝蕾妮卡 普通前缀 / 同律面板",
-        "tsBaseline": "1.5.13",
+        "tsBaseline": "1.5.14",
         "kind": "panels"
     },
     "cases": [

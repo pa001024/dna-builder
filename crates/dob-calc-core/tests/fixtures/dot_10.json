@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/dot.test.ts",
         "caseName": "伤害公式全量",
-        "tsBaseline": "1.5.13",
+        "tsBaseline": "1.5.14",
         "kind": "snapshot+triple+dot"
     },
     "request": {

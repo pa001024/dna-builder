@@ -308,3 +308,70 @@ fn effect_code_diff_archived() {
     );
     assert_eq!(expected["复合共存有限"].as_bool(), Some(true));
 }
+
+/// `.初始值` 成员访问：读影响管线（技能威力 / 倍率乘加）与条件 BUFF 结算前的逐级原值。
+/// buff.data 的「妮弗尔夫人Q日蚀」「幻景Q」依赖本口径：技能倍率加数在字段结算时随倍率
+/// 同吃一次技能威力，裸读字段会吃两次威力；全局加数自反馈还会逐轮放大发散。
+#[test]
+fn initial_value_excludes_power_and_rate_pipeline() {
+    // 威力 BUFF：全局技能威力 +2（面板威力 = 1+2 = 3 倍）。
+    const POWER: &str = r#"{"id": 20, "名称": "威力测试", "attr": {"技能威力": 2.0}}"#;
+    // 全局技能倍率加数读 `.初始值`：裂伤字段逐级原值 1.0。
+    const RATE_FROM_INITIAL: &str = r#"{"id": 21, "名称": "原值追击", "attr": {"技能倍率加数": "测试技能::[裂伤]伤害.初始值"}}"#;
+    let tables = build_tables(&[buff_record(POWER), buff_record(RATE_FROM_INITIAL)]);
+    let st = settings(&[("威力测试", 1.0), ("原值追击", 1.0)]);
+    let mut context = BuildContext::new(&tables, 1, &st).expect("装配");
+
+    // `.初始值` 是逐级原值：不含 3 倍威力，也不含 1.0 加数
+    crate::common::assert_close(
+        evaluate_with(&mut context, "测试技能::[裂伤]伤害.初始值"),
+        1.0,
+        "初始值排除威力与倍率管线",
+    );
+    // `.原值` 是完整伤害缩放后的对象值（含威力 ×3 与加数）：必须严格大于初始值，
+    // 证明初值/原值口径分离
+    let initial = evaluate_with(&mut context, "测试技能::[裂伤]伤害.初始值");
+    let scaled = evaluate_with(&mut context, "测试技能::[裂伤]伤害.原值");
+    assert!(scaled > initial * 3.0, "原值应含威力与加数放大: {} vs {}", scaled, initial);
+    // 加数本身收敛在逐级原值 1.0：若误读缩放后字段会自反馈发散（或威力被吃两次）
+    crate::common::assert_close(
+        context
+            .attrs()
+            .get("技能倍率加数")
+            .copied()
+            .unwrap_or(f64::NAN),
+        1.0,
+        "加数收敛于逐级原值",
+    );
+    // 非技能字段对象回退对象值本身
+    crate::common::assert_close(
+        evaluate_with(&mut context, "攻击.初始值"),
+        evaluate_with(&mut context, "攻击.原值"),
+        "非技能字段回退对象值",
+    );
+}
+
+/// `.初始值` 走影响管线前的取值：无威力 BUFF 时 `.原值` 与 `.初始值` 仅差倍率加数。
+#[test]
+fn initial_value_without_power_differs_only_by_rate_add() {
+    const RATE_FROM_INITIAL: &str = r#"{"id": 21, "名称": "原值追击", "attr": {"技能倍率加数": "测试技能::[裂伤]伤害.初始值"}}"#;
+    let tables = build_tables(&[buff_record(RATE_FROM_INITIAL)]);
+    let st = settings(&[("原值追击", 1.0)]);
+    let mut context = BuildContext::new(&tables, 1, &st).expect("装配");
+    crate::common::assert_close(
+        evaluate_with(&mut context, "测试技能::[裂伤]伤害.初始值"),
+        1.0,
+        "初值仍为逐级原值",
+    );
+    // 全局加数收敛在逐级原值 1.0：自反馈修复前的裸读写法会逐轮放大发散
+    crate::common::assert_close(
+        context
+            .attrs()
+            .get("技能倍率加数")
+            .copied()
+            .unwrap_or(f64::NAN),
+        1.0,
+        "无威力时加数收敛",
+    );
+}
+
