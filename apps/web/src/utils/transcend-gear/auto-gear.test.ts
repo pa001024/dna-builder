@@ -194,11 +194,15 @@ describe("auto-gear：整套生成", () => {
         expect(logLines.some(line => line.includes("无伤害收益"))).toBe(true)
     })
 
-    it("候选全部零收益时不写随机词条 / 淬炼 / 终锻，但按用户要求仍逐孔镶嵌宝石", async () => {
+    it("候选全部零收益时随机词条按生存类优先补满 4 条（装备固定条数），淬炼 / 终锻不写，宝石仍逐孔镶嵌", async () => {
         const group = await generateAutoGearSide(contextOf([1]))
         expect(group).toHaveLength(1)
         const item = (group[0] as { item: TranscendGearItemConfig }).item
-        expect(item.affixes.filter(roll => roll.source !== "base")).toHaveLength(0)
+        const randomIds = item.affixes.filter(roll => roll.source === "random").map(roll => roll.affixId)
+        // 品质 5 / 暗金固定 4 条随机词条：零收益时按「生存类优先 + 池顺序」补位
+        // （槽型 1 池内生存词条按 id 升序为 防御 / 生命 / 护盾 / 生命回复）
+        expect(randomIds).toEqual([1002, 1003, 1004, 1059])
+        expect(item.affixes.filter(roll => roll.source === "tempering")).toHaveLength(0)
         expect(item.craft?.finalMasterworkAffixIndex).toBeUndefined()
         expect(item.sockets ?? []).toHaveLength(getSlotMaxInlayCount(item.slotType))
     })

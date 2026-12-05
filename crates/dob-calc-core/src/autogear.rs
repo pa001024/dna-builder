@@ -399,6 +399,17 @@ fn affix_is_dead(affix: &Record, dead: &HashSet<String>) -> bool {
     }
 }
 
+/// 生存评分计入的属性键（`有效生命` 的组成 + `生命回复`）。
+const SURVIVAL_KEYS: [&str; 5] = ["生命", "护盾", "防御", "减伤", "生命回复"];
+
+/// 词条是否含生存属性（补位词条的类别优先：同为零收益时防御向词条优于移动速度等纯展示词条）。
+fn affix_has_survival_key(affix: &Record) -> bool {
+    match crate::transcend_resolve::affix_attr_keys(affix) {
+        Some(keys) => keys.iter().any(|key| SURVIVAL_KEYS.contains(&key.as_str())),
+        None => false,
+    }
+}
+
 /// 宝石是否只含已判定无贡献的属性（按槽型解析镶嵌词条；专属 / 手写效果不剪枝）。
 fn gem_is_dead(data: &TranscendData, gem_id: i64, slot_type: i64, dead: &HashSet<String>) -> bool {
     if dead.is_empty() {
@@ -1285,30 +1296,78 @@ impl<'a> SideSearch<'a> {
             None => format!("{}：底子 普通", slot_label(self.labels, slot_id, slot_type)),
         });
 
-        // 阶段 B：随机词条（每轮取边际收益最高的一条，最多 4 条）
+        // 阶段 B：随机词条（每轮取边际收益最高的一条；品质 5 / 暗金装备固定 4 条随机词条，
+        // 收益耗尽后用池内合法词条补位）
         let pool = random_pool(data, slot_type);
         let mut selected: Vec<SpecRoll> = Vec::new();
         let mut selected_ids: HashSet<i64> = HashSet::new();
-        // 相关性剪枝：首轮全量评估后只保留对当前目标有贡献的词条。
-        // 零贡献者的属性不进入目标 / 生存评分，增加其它词条不会让它变为正收益。
-        let mut relevant: Option<HashSet<i64>> = None;
+        // 相关性剪枝：首轮全量评估后按主目标收益降序排名全部候选，次目标正收益词条常驻窗口。
+        // 排名是候选的优先级而非静态成员集合：每轮按当前合法性（未选 / 不互斥 / 非 dead）
+        // 从头部取前 K 条，互斥家族（如六元素追伤）随选中退出后由后续词条递补，
+        // 不会像静态成员集合那样被互斥集体清空而中断搜索。
+        let mut rank_order: Option<Vec<i64>> = None;
+        let mut keep_secondary: HashSet<i64> = HashSet::new();
+        // 补位词条：池内剩余合法词条（不受 dead 剪枝与 beam 窗口影响；剪枝只做收益评估的
+        // 性能优化，不影响词条在游戏里的合法性）。生存类优先、同类按池顺序（id 升序）。
+        // 品质 5 / 暗金的随机词条固定 4 条：收益耗尽后补满，保证生成结果可以在游戏里做出来。
+        let pick_filler = |selected_ids: &HashSet<i64>| -> Option<&Record> {
+            let filler = |survival: bool| {
+                pool.iter().find(|affix| {
+                    let id = affix.id("id").unwrap_or(0);
+                    !selected_ids.contains(&id)
+                        && affix_allowed_for_char(affix, self.owner_char_id)
+                        && !affix_conflicting(data, affix, selected_ids)
+                        && affix_has_survival_key(affix) == survival
+                })
+            };
+            filler(true).or_else(|| filler(false))
+        };
         for round in 0..RANDOM_AFFIX_LIMIT {
             let dead = self.dead_keys.borrow();
-            let options: Vec<&Record> = pool
+            let legal: Vec<&Record> = pool
                 .iter()
                 .filter(|affix| {
                     let id = affix.id("id").unwrap_or(0);
                     !selected_ids.contains(&id)
                         && affix_allowed_for_char(affix, self.owner_char_id)
                         && !affix_conflicting(data, affix, &selected_ids)
-                        && relevant.as_ref().is_none_or(|set| set.contains(&id))
                         && !affix_is_dead(affix, &dead)
                 })
                 .collect();
             drop(dead);
-            if options.is_empty() {
-                break;
+            if legal.is_empty() {
+                // 合法集耗尽（含 dead 剪枝清空）：收益评估已无对象，直接补位；
+                // 补位词条即使属性被剪枝判定为零收益，也比留空一条更符合装备规则
+                let Some(affix) = pick_filler(&selected_ids) else { break };
+                let roll = max_roll(data, affix, "random");
+                selected_ids.insert(roll.affix_id);
+                selected.push(roll);
+                continue;
             }
+            let options: Vec<&Record> = match &rank_order {
+                None => legal.clone(),
+                Some(order) => {
+                    let mut window: Vec<&Record> = legal
+                        .iter()
+                        .copied()
+                        .filter(|affix| keep_secondary.contains(&affix.id("id").unwrap_or(0)))
+                        .collect();
+                    let mut remaining = RANDOM_BEAM.saturating_sub(window.len());
+                    for id in order {
+                        if remaining == 0 {
+                            break;
+                        }
+                        if window.iter().any(|affix| affix.id("id") == Some(*id)) {
+                            continue;
+                        }
+                        if let Some(affix) = legal.iter().find(|affix| affix.id("id") == Some(*id)) {
+                            window.push(*affix);
+                            remaining -= 1;
+                        }
+                    }
+                    window
+                }
+            };
             let candidates: Vec<ItemSpec> = options
                 .iter()
                 .map(|affix| {
@@ -1321,13 +1380,33 @@ impl<'a> SideSearch<'a> {
             let mut base_spec = spec.clone();
             base_spec.rolls.extend(selected.iter().cloned());
             let (damage, survival) = self.evaluate_marginal(slot_id, slot_type, others, &base_spec, &candidates);
-            if relevant.is_none() {
-                // 首轮全量评估后按当前主目标（伤害优先，否则生存）排序取前 K 条；
-                // 另一维度的正收益词条同样保留：主目标收益耗尽后会回退到生存 / 伤害，
-                // 只留主目标会把回退候选全部剪掉。双零词条后续不会被选中，可从搜索树剪掉。
-                relevant = Some(beam_keep(&damage, &survival, RANDOM_BEAM, |index| {
-                    options[index].id("id").unwrap_or(0)
-                }));
+            if rank_order.is_none() {
+                // 首轮全量评估后按当前主目标（伤害优先，否则生存）收益降序排名全部候选；
+                // 另一维度的正收益词条常驻窗口：主目标收益耗尽后要能回退到生存 / 伤害。
+                let (primary, secondary) = if best_positive(&damage).is_some() {
+                    (&damage, &survival)
+                } else {
+                    (&survival, &damage)
+                };
+                let mut ranked: Vec<(usize, f64)> = options
+                    .iter()
+                    .enumerate()
+                    .map(|(index, _)| (index, primary.get(index).copied().unwrap_or(f64::NEG_INFINITY)))
+                    .collect();
+                ranked.sort_by(|left, right| right.1.total_cmp(&left.1));
+                rank_order = Some(
+                    ranked
+                        .iter()
+                        .map(|(index, _)| options[*index].id("id").unwrap_or(0))
+                        .collect(),
+                );
+                keep_secondary = secondary
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(index, value)| {
+                        (value.is_finite() && *value > 0.0).then(|| options[index].id("id").unwrap_or(0))
+                    })
+                    .collect();
             }
             if round == 0 {
                 // 累积「无贡献属性键」：双零词条的属性键若未在任何正收益词条上出现，
@@ -1356,11 +1435,22 @@ impl<'a> SideSearch<'a> {
                     }
                 }
             }
-            let Some(index) = best_damage_or_survival(&damage, &survival) else { break };
-            if best_positive(&damage).is_none() {
-                survival_used = true;
-            }
-            let affix = options[index];
+            // 品质 5 / 暗金的随机词条固定 4 条：收益耗尽（窗口内无正收益）后，
+            // 用池内剩余合法词条补位，保证生成结果可以在游戏里做出来。
+            // 补位优先生存类词条（有效生命组成 + 生命回复，同为零收益时防御向词条更有用），
+            // 同类内按池顺序（id 升序）；补位不改变最优解。
+            let affix = match best_damage_or_survival(&damage, &survival) {
+                Some(index) => {
+                    if best_positive(&damage).is_none() {
+                        survival_used = true;
+                    }
+                    options[index]
+                }
+                None => match pick_filler(&selected_ids) {
+                    Some(affix) => affix,
+                    None => break,
+                },
+            };
             let roll = max_roll(data, affix, "random");
             selected_ids.insert(roll.affix_id);
             selected.push(roll);
@@ -1501,6 +1591,59 @@ impl<'a> SideSearch<'a> {
             slot_label(self.labels, slot_id, slot_type),
             self.labels.gem_list(&spec.gems)
         ));
+
+        // 阶段 F：按最终词条组强制重估暗金底子。底子专属效果的价值随本件词条缩放
+        // （威力喂养团队光环的泽被万物护符、耐久/范围/效益转化系列），裸底子阶段的比较
+        // 结构性低估这类暗金——彼时本件词条尚未生成，必须把成型词条组带回来重比一次。
+        let unique_ids: Vec<i64> = data
+            .unique_equip_records()
+            .iter()
+            .filter(|equip| equip.num("slot").map(js_round).map(|value| value as i64) == Some(slot_type))
+            .filter_map(|equip| equip.id("id"))
+            .collect();
+        if !unique_ids.is_empty() {
+            let mut rebase_candidates: Vec<ItemSpec> = vec![{
+                let mut normal = spec.clone();
+                normal.unique_id = None;
+                normal
+            }];
+            for unique_id in &unique_ids {
+                let mut candidate = spec.clone();
+                candidate.unique_id = Some(*unique_id);
+                rebase_candidates.push(candidate);
+            }
+            // 当前底子在候选里的位置：普通 = 0，暗金 = 1 + 目录序
+            let current_index = match spec.unique_id {
+                None => 0,
+                Some(unique_id) => 1 + unique_ids.iter().position(|id| *id == unique_id).unwrap_or(0),
+            };
+            let (rebase_damage, rebase_survival) = self.evaluate_with_survival(
+                slot_id,
+                others,
+                &rebase_candidates
+                    .iter()
+                    .map(|candidate| Some(item_json(data, slot_type, candidate)))
+                    .collect::<Vec<_>>(),
+            );
+            let best_index = pick_base(&rebase_damage, &rebase_survival);
+            if best_index != current_index {
+                let previous = spec.unique_id;
+                spec.unique_id = rebase_candidates[best_index].unique_id;
+                log.push(format!(
+                    "{}：重估底子 {} → {}",
+                    slot_label(self.labels, slot_id, slot_type),
+                    match previous {
+                        Some(unique_id) => format!("暗金 {}", self.labels.unique(unique_id)),
+                        None => "普通".to_string(),
+                    },
+                    match spec.unique_id {
+                        Some(unique_id) => format!("暗金 {}", self.labels.unique(unique_id)),
+                        None => "普通".to_string(),
+                    }
+                ));
+            }
+        }
+
         if survival_used {
             log.push(format!(
                 "{}：无伤害收益，按有效生命 / 生命回复优先",

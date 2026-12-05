@@ -610,11 +610,16 @@ describe("U2014 净化涤荡护符：条件 other 跨侧注入", () => {
         expect(attributes.属性穿透 - baseline).toBeCloseTo(0.75, 6)
     })
 
-    it("条件.叠加=single：两个协战都装备仍只保留最早来源一份", () => {
+    it("两个协战各装备一件：single 不叠加，各受益侧只保留最早来源一份", () => {
         const settings = enableGear(createTeamSettings(), { assist1Gear: [gear(9, 2014)], assist2Gear: [gear(13, 2014)] })
         const main = collectSide(settings, "main")
+        // Buff 9014 挂目标身是同一实例（实测多来源只刷新不叠加）：全队按构筑位稳定序只保留最早来源
         expect(main.buffs).toHaveLength(1)
         expect(main.buffs[0].source?.ownerSide).toBe("assist1")
+        expect(main.buffs[0].values).toEqual({ 属性穿透: 0.75 })
+        // 受益侧各自只收一份：最早来源即另一侧装备者
+        expect(collectSide(settings, "assist1").buffs.map(buff => buff.source?.ownerSide)).toEqual(["assist2"])
+        expect(collectSide(settings, "assist2").buffs.map(buff => buff.source?.ownerSide)).toEqual(["assist1"])
     })
 
     it("主控 8 号位的 2014 照常计入：槽型准入只在 UI 层，计算层不过滤", () => {

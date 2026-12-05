@@ -126,20 +126,21 @@ fn 主控整套生成_槽位齐全且确定性可复现() {
         sides: vec![AutogearSide {
             side: GearSide::Main,
             owner_char_id: char_id,
-            slot_ids: vec![1, 8],
+            slot_ids: vec![1, 6, 8],
             baseline: baseline_of(&raw, "mainGear"),
         }],
     };
     let result = autogear(&tables, &request).expect("autogear 失败");
 
     let main = &result.groups["main"];
-    assert_eq!(main.len(), 2);
+    assert_eq!(main.len(), 3);
     for entry in main {
         let slot_id = entry["slotId"].as_i64().expect("slotId");
         let slot_type = slot_type_of(slot_id);
         assert!((1..=8).contains(&slot_id));
         let random = entry["randomAffixIds"].as_array().expect("randomAffixIds");
-        assert!(random.len() <= 4, "随机词条超过 4 条");
+        // 品质 5 / 暗金固定 4 条随机词条：收益耗尽也应补满（补位优先生存类），不得产出残缺装备
+        assert_eq!(random.len(), 4, "槽 {slot_id} 随机词条应固定 4 条，实际 {random:?}");
         let gems = entry["gemIds"].as_array().expect("gemIds");
         assert_eq!(
             gems.len(),

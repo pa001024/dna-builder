@@ -7,6 +7,7 @@ import {
     getSlotMaxInlayCount,
     getTranscendSlotType,
     inlays,
+    mapTranscendAttr,
     resourceMap,
     TRANSCEND_EQUIP_BASE_SCORE_MAX,
     TRANSCEND_UNIQUE_RARITY_ID,
@@ -244,6 +245,27 @@ function affixIdOf(key: string): number {
     return Number(key.split(":")[1])
 }
 
+/** 生存评分计入的属性键（`有效生命` 的组成 + `生命回复`） */
+const SURVIVAL_KEYS = new Set(["生命", "护盾", "防御", "减伤", "生命回复"])
+
+/**
+ * 词条是否含生存属性（补位词条的类别优先：同为零收益时防御向词条优于移动速度等纯展示词条）。
+ * @param affix 词缀
+ * @returns 含生存属性为 true
+ */
+function affixHasSurvivalKey(affix: DnaSeasonAffix): boolean {
+    return (affix.addAttrs ?? []).some(entry => entry?.attr && SURVIVAL_KEYS.has(mapTranscendAttr(entry.attr, entry).key))
+}
+
+/**
+ * 补位词条：生存类优先，同类内按传入顺序（池顺序 = id 升序）。
+ * @param options 剩余合法词条
+ * @returns 补位词条；无候选时 undefined
+ */
+function pickFillerAffix(options: readonly DnaSeasonAffix[]): DnaSeasonAffix | undefined {
+    return options.find(affixHasSurvivalKey) ?? options[0]
+}
+
 /**
  * 逐候选计算装备者生存评分（无伤害收益时的替代目标）：与收益评估同一装配口径。
  * @param context 宿主上下文
@@ -319,14 +341,15 @@ async function generateSlot(
         const survivalGains = await evaluateSurvival(context, others, slotId, baseCandidates)
         bestBaseKey = bestGain(survivalGains) ?? bestFiniteKey(survivalGains) ?? bestFiniteKey(baseGains) ?? "base:normal"
     }
-    const isUnique = bestBaseKey !== "base:normal"
-    const uniqueId = isUnique ? Number(bestBaseKey.split(":")[1]) : undefined
+    let isUnique = bestBaseKey !== "base:normal"
+    let uniqueId = isUnique ? Number(bestBaseKey.split(":")[1]) : undefined
     const draft: TranscendGearDraft = isUnique ? uniqueDraft(uniqueId!) : { ...base }
     log(
         `槽 ${slotLabel(slotId)}：底子 ${isUnique ? `暗金 ${uniqueOptions.find(equip => equip.id === uniqueId)?.name ?? uniqueId}` : "普通"}`
     )
 
-    // 阶段 B：随机词条（每轮挑边际收益最高的一条，最多 4 条）
+    // 阶段 B：随机词条（每轮挑边际收益最高的一条；品质 5 / 暗金装备固定 4 条随机词条，
+    // 收益耗尽后用池内合法词条补位）
     const randomPool = getRandomAffixPool(slotType)
     const selected: TranscendGearAffixRoll[] = []
     const selectedIds = new Set<number>()
@@ -351,8 +374,10 @@ async function generateSlot(
             best = bestGain(survivalGains)
             if (best) survivalUsed = true
         }
-        if (!best) break
-        const affix = randomPool.find(item => item.id === affixIdOf(best))
+        // 收益耗尽（无正收益）时用池内剩余合法词条补位，保证生成结果可以在游戏里做出来。
+        // 补位优先生存类词条（有效生命组成 + 生命回复，同为零收益时防御向词条更有用），
+        // 同类内按池顺序（id 升序），与 Rust 引擎的 fill 口径一致；补位不改变最优解。
+        const affix = best ? randomPool.find(item => item.id === affixIdOf(best)) : pickFillerAffix(options)
         if (!affix) break
         selected.push(maxRoll(affix, "random"))
         selectedIds.add(affix.id)
@@ -433,6 +458,43 @@ async function generateSlot(
         draft.socketCount = chosenGems.length
     }
     log(`槽 ${slotLabel(slotId)}：宝石 ${chosenGems.map(gemLabel).join("、") || "无"}`)
+
+    // 阶段 F：按最终词条组强制重估暗金底子。底子专属效果的价值随本件词条缩放
+    // （威力喂养团队光环的泽被万物护符、耐久/范围/效益转化系列），裸底子阶段的比较
+    // 结构性低估这类暗金——彼时本件词条尚未生成，必须把成型词条组带回来重比一次。
+    if (uniqueOptions.length) {
+        const rebaseCandidates: EvalCandidate[] = [
+            { key: "base:normal", item: assemble(slotType, { ...draft, rarityId: NORMAL_RARITY_ID, uniqueId: undefined }) },
+            ...uniqueOptions.map(equip => ({
+                key: `base:${equip.id}`,
+                item: assemble(slotType, { ...draft, rarityId: TRANSCEND_UNIQUE_RARITY_ID, uniqueId: equip.id }),
+            })),
+        ]
+        const rebaseGains = await evaluate(context, others, slotId, rebaseCandidates)
+        // 择优口径与底子阶段一致：伤害正收益优先，全非正时按生存评分
+        let bestRebaseKey = bestGain(rebaseGains)
+        if (!bestRebaseKey) {
+            const survivalGains = await evaluateSurvival(context, others, slotId, rebaseCandidates)
+            bestRebaseKey = bestGain(survivalGains) ?? bestFiniteKey(survivalGains) ?? bestFiniteKey(rebaseGains) ?? "base:normal"
+        }
+        const currentKey = isUnique ? `base:${uniqueId}` : "base:normal"
+        if (bestRebaseKey !== currentKey) {
+            const nextIsUnique = bestRebaseKey !== "base:normal"
+            const nextUniqueId = nextIsUnique ? Number(bestRebaseKey.split(":")[1]) : undefined
+            const nextBase = nextIsUnique ? uniqueDraft(nextUniqueId!) : { ...base }
+            draft.rarityId = nextBase.rarityId
+            draft.uniqueId = nextBase.uniqueId
+            draft.iconId = nextBase.iconId
+            log(
+                `槽 ${slotLabel(slotId)}：重估底子 ${
+                    isUnique ? `暗金 ${uniqueOptions.find(equip => equip.id === uniqueId)?.name ?? uniqueId}` : "普通"
+                } → ${nextIsUnique ? `暗金 ${uniqueOptions.find(equip => equip.id === nextUniqueId)?.name ?? nextUniqueId}` : "普通"}`
+            )
+            isUnique = nextIsUnique
+            uniqueId = nextUniqueId
+        }
+    }
+
     if (survivalUsed) log(`槽 ${slotLabel(slotId)}：无伤害收益，按有效生命 / 生命回复优先`)
     return assemble(slotType, draft)
 }
