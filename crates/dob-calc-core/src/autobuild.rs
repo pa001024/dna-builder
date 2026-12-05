@@ -548,6 +548,9 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
     // 保留槽压紧（`5121-5128` 的逐件扩展）：逐件 preserve 命中 → 只留选中下标的非空槽
     // （原顺序压紧，未选中槽位视为可消耗）；类型级 preserve → 过滤空槽整组保留；否则清空。
     // 起始总值（上方）在压紧前按完整原始构筑求出，搜索走偏时回退的也是完整构筑。
+    // 逐件保留件的原下标随压紧一并记录，搜索结束后回填原位（restore_preserved_positions）：
+    // 结果槽位数组与原始勾选下标同空间，装备回溯等二次搜索沿用下标不失真。
+    let mut preserved_positions: Vec<(ModSlotKey, Vec<usize>)> = Vec::new();
     for key in request.options.include_types.iter().copied() {
         let slots = slots_of_mut(&mut settings, key);
         let indices = request
@@ -566,10 +569,15 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
             continue;
         }
         let original = std::mem::take(slots);
+        let mut positions = Vec::new();
         for index in indices {
             if let Some(Some(slot)) = original.get(index).copied() {
+                positions.push(index);
                 slots.push(Some(slot));
             }
+        }
+        if !positions.is_empty() {
+            preserved_positions.push((key, positions));
         }
     }
     let Some(mut context) = BuildContext::new(tables, char_id, &settings) else {
@@ -622,10 +630,47 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
             iters,
         };
     }
+    let mut final_settings = context.settings;
+    restore_preserved_positions(&mut final_settings, &preserved_positions);
     AutobuildResult {
-        settings: context.settings,
+        settings: final_settings,
         log: log.into_lines(),
         iters,
+    }
+}
+
+/// 逐件保留件回填原下标（结果槽位数组与原始勾选下标同空间，二次搜索沿用下标不失真）。
+///
+/// 压紧的种子把保留件放在致密数组最前（顺序与 `positions` 升序一一对应），搜索只在后部
+/// 追加、替换也落在原位，因此回填时取前 k 件放回原下标、其余件按当前顺序顺次填入剩余空位。
+/// 数组长度固定为槽位容量（8/4，与 TS `normalizeModSlots` 的固定长度空洞模型一致），
+/// 空位以 null 占位——序列化/归一化全链路保洞，勾选下标跨轮次永远指向同一件。
+fn restore_preserved_positions(settings: &mut CharSettings, preserved_positions: &[(ModSlotKey, Vec<usize>)]) {
+    for (key, positions) in preserved_positions {
+        if positions.is_empty() {
+            continue;
+        }
+        let slots = slots_of_mut(settings, *key);
+        let dense: Vec<(i64, f64)> = slots.iter().flatten().copied().collect();
+        let final_len = slot_capacity(*key);
+        let mut restored: Vec<Option<(i64, f64)>> = vec![None; final_len];
+        for (order, position) in positions.iter().enumerate() {
+            if let Some(slot) = dense.get(order).copied() {
+                restored[*position] = Some(slot);
+            }
+        }
+        let mut cursor = 0usize;
+        for slot in dense.iter().skip(positions.len()) {
+            while cursor < final_len && restored[cursor].is_some() {
+                cursor += 1;
+            }
+            if cursor >= final_len {
+                break;
+            }
+            restored[cursor] = Some(*slot);
+            cursor += 1;
+        }
+        *slots = restored;
     }
 }
 

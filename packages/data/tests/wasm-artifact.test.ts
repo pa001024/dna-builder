@@ -641,4 +641,64 @@ describe("wasm 产物（自动配装结果落盘的请求期变换泄漏）", ()
                 .sort((a, b) => a - b)
         ).toEqual([...ids].sort((a, b) => a - b))
     }, 120_000)
+
+    it("逐件保留原位回填：保留件留在原下标（含空洞），二次搜索沿用同组下标不丢件", async () => {
+        // 升华装备回溯的回归：第一遍结果若把保留件压紧到首位，第二遍沿用原下标会保留错误的槽位、
+        // 真正的勾选件被当作可消耗件换掉。内核回填原位后，两轮共用同一组下标语义自洽。
+        const { mergeAutobuildResultSettings } = await import("../CalcWasm")
+        const charId = charMap.get("贝蕾妮卡")!.id
+        const { default: modData } = await import("../d/mod.data")
+        const { weaponMap } = await import("../d")
+        const meleeId = 10302
+        const weapon = weaponMap.get(meleeId)!
+        const compatible = modData
+            .filter(mod => {
+                if (mod.类型 !== "近战") return false
+                if (mod.系列 === "羽蛇") return false
+                if (mod.限定 !== undefined && mod.限定 !== null && ![weapon.类型[1], weapon.伤害类型].includes(mod.限定 as string))
+                    return false
+                return true
+            })
+            .slice(0, 8)
+        expect(compatible.length).toBeGreaterThanOrEqual(4)
+        // 原始构筑只装一件保留件（下标 3）：起始总值即种子总值，
+        // 追加只接受正收益 → 任何结局都不会回退，稳定覆盖非回退路径
+        const preservedId = compatible[0]!.id
+        const preservedIndex = 3
+        const meleeMods: ([number, number] | null)[] = Array.from({ length: 8 }, () => null)
+        meleeMods[preservedIndex] = [preservedId, 10]
+        const input = normalizeCharSettings({
+            ...createDefaultCharSettings(),
+            baseName: skillName(charId, 1),
+            traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
+            meleeWeapon: meleeId,
+            meleeMods,
+        } as unknown as CharSettings)
+        const candidates = compatible.slice(1, 6).map(mod => ({ id: mod.id, level: 10, count: 8 }))
+        const preserveSlots = { meleeMods: [preservedIndex] }
+        const runOnce = async (settings: CharSettings) => {
+            const envelope = await autobuildWithWasm({
+                base: { charId, settings: withWasmTranscendPayload(charId, settings) },
+                modCandidates: candidates,
+                meleeCandidates: [],
+                rangedCandidates: [],
+                options: { includeTypes: ["meleeMods"], preserveTypes: ["meleeMods"], preserveSlots, fixedMelee: true, fixedRanged: true },
+            })
+            expect(envelope.ok, envelope.error).toBe(true)
+            return envelope.result!
+        }
+
+        // 第一遍：保留件回填原下标 3（而非压紧到 0），其余件顺次填入剩余空位（空洞保活）
+        const first = await runOnce(input)
+        expect((first.log ?? []).join("\n")).not.toContain("已回退")
+        const mergedFirst = mergeAutobuildResultSettings(input, first.settings as unknown as CharSettings)
+        expect(mergedFirst.meleeMods[preservedIndex]?.[0]).toBe(preservedId)
+        expect(mergedFirst.meleeMods.length).toBe(8)
+        expect(mergedFirst.meleeMods.filter(Boolean).length).toBeGreaterThan(1)
+
+        // 第二遍（回溯）：沿用同一组下标——原下标命中的正是保留件本身，勾选件绝不因下标漂移被消耗
+        const second = await runOnce(mergedFirst)
+        const mergedSecond = mergeAutobuildResultSettings(mergedFirst, second.settings as unknown as CharSettings)
+        expect(mergedSecond.meleeMods[preservedIndex]?.[0]).toBe(preservedId)
+    }, 120_000)
 })

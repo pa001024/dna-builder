@@ -135,6 +135,7 @@ fn bench_auto(tables: &BuildTables) {
         options: AutobuildOptions {
             include_types: vec![ModSlotKey::Char, ModSlotKey::Melee, ModSlotKey::Ranged],
             preserve_types: Vec::new(),
+            preserve_slots: Vec::new(),
             fixed_melee: true,
             fixed_ranged: true,
         },
