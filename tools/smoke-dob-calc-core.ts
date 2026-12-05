@@ -342,24 +342,25 @@ if (!elementMode && !teamMode && !incomeMode) {
         ["光", 1504],
         ["暗", 1101],
     ]
-    // TS 实跑值（smoke-elements-ts 逐位核对；`.tmp/u61-anchors.ts` 属性增伤/物理子类增伤独立乘区版；
-    // 2026-12-05 菲娜 1 溯穿透动态化——目标 5 种追伤 → 穿透 0.30——后按当前 TS 重采）。
+    // TS 实跑值（smoke-elements-ts 逐位核对；`.tmp/u61-anchors.ts` 属性增伤并入元素池版；
+    // 2026-12-05 属性增伤与抗性/弱点同池加算后按当前 TS 重采）。
     const TS_REMOTE_BASE = [
         214019.57467435574, 505973.93677644321, 204883.55888402267, 146640.28719315684, 472484.04100961093, 323260.08405047137,
     ]
     const TS_REMOTE_HIT = [
-        277068.21840988693, 655807.66929484718, 265191.39788245392, 189111.71000121121, 612907.41028219077, 418344.46235634375,
+        226629.30342146195, 535940.6832801241, 216945.12668370892, 155134.57175476768, 500568.7148641269, 342276.95971164573,
     ]
     // 相邻元素键：错配键不影响目标 → 等于基线（追伤整段只进 Σ 因子）
     const TS_REMOTE_MISS = TS_REMOTE_BASE
     // 光 1504 的物理子类 / 转换 / 多来源锚点（远程武器 20603 = 切割）
     const TS_REMOTE_BASE_LIGHT = 472484.04100961093
-    const TS_REMOTE_MULTI = 612907.41028219077
+    const TS_REMOTE_MULTI = 500568.7148641269
     const TS_REMOTE_CUT_HIT = 473805.88403991453
     const TS_REMOTE_CONVERT_BASE = 708726.06151441648
     const TS_REMOTE_CONVERT_HIT = 921343.87996874144
+    const TS_REMOTE_CONVERT_ELEM = 750853.07229619031
     const TS_DAMAGE_BASE = 154009558.68891203
-    const TS_DAMAGE_HIT = 200212426.29558569
+    const TS_DAMAGE_HIT = 163250132.21024677
     const TS_DAMAGE_CONVERT_BASE = 30801911.737782411
     const TS_DAMAGE_CONVERT_HIT = 40042485.259117134
     const TS_DOT_BASE = 13650848.306568349
@@ -435,7 +436,8 @@ if (!elementMode && !teamMode && !incomeMode) {
         // 物理子类：切割武器吃 切割增伤，不吃其它子类
         { label: "切割武器 +切割增伤0.3", request: request(1504, [["切割增伤", 0.3]], "[远程]"), expected: TS_REMOTE_CUT_HIT },
         { label: "切割武器 +贯穿增伤0.3(无效)", request: request(1504, [["贯穿增伤", 0.3]], "[远程]"), expected: TS_REMOTE_BASE_LIGHT },
-        // 转换分量吃目标子类：全额转贯穿后贯穿增伤生效，切割增伤与光属性增伤均不再生效
+        // 转换分量吃目标子类：全额转贯穿后贯穿增伤生效，切割增伤不再生效；
+        // 光属性增伤属于元素池、在转换前已作用于元素基座，因此仍生效
         { label: "转贯穿1 基线", request: request(1504, [["转贯穿", 1]], "[远程]"), expected: TS_REMOTE_CONVERT_BASE },
         {
             label: "转贯穿1 +贯穿增伤0.3",
@@ -462,7 +464,7 @@ if (!elementMode && !teamMode && !incomeMode) {
             expected: TS_REMOTE_CONVERT_BASE,
         },
         {
-            label: "转贯穿1 +光属性增伤0.3(无效)",
+            label: "转贯穿1 +光属性增伤0.3(元素池仍生效)",
             request: request(
                 1504,
                 [
@@ -471,14 +473,14 @@ if (!elementMode && !teamMode && !incomeMode) {
                 ],
                 "[远程]"
             ),
-            expected: TS_REMOTE_CONVERT_BASE,
+            expected: TS_REMOTE_CONVERT_ELEM,
         },
-        // 技能池（纯元素基座）：属性增伤 ×1.3 全额生效，错配键 / 物理子类键 no-op
+        // 技能池（纯元素基座）：属性增伤与 -4 抗同池 ⇒ 因子 5 → 5.3（×1.06），错配键 / 物理子类键 no-op
         { label: "技能池 基线", request: request(1504, [], "伤害"), expected: TS_DAMAGE_BASE },
         { label: "技能池 +光属性增伤0.3", request: request(1504, [["光属性增伤", 0.3]], "伤害"), expected: TS_DAMAGE_HIT },
         { label: "技能池 +火属性增伤0.3(不匹配)", request: request(1504, [["火属性增伤", 0.3]], "伤害"), expected: TS_DAMAGE_BASE },
         { label: "技能池 +切割增伤0.3(纯元素池 no-op)", request: request(1504, [["切割增伤", 0.3]], "伤害"), expected: TS_DAMAGE_BASE },
-        // 技能池全额转震荡：震荡增伤生效，光属性增伤不再生效
+        // 技能池全额转震荡：震荡增伤生效；转物理后不再经过元素池，光属性增伤无效
         { label: "技能转震荡1 基线", request: request(1504, [["转震荡", 1]], "伤害"), expected: TS_DAMAGE_CONVERT_BASE },
         {
             label: "技能转震荡1 +震荡增伤0.3",
@@ -493,7 +495,7 @@ if (!elementMode && !teamMode && !incomeMode) {
             expected: TS_DAMAGE_CONVERT_HIT,
         },
         {
-            label: "技能转震荡1 +光属性增伤0.3(无效)",
+            label: "技能转震荡1 +光属性增伤0.3(全额转物理后无效)",
             request: request(
                 1504,
                 [
@@ -531,7 +533,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-A MOD雷属性增伤0.3",
             request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990002),
-            expected: 80875.440516231582,
+            expected: 61324.554091685364,
             attrs: [
                 ["雷属性增伤", 0.44999999999999996],
                 ["火属性增伤", 0],
@@ -549,7 +551,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-A MOD雷属性增伤0.5(同键区内累加)",
             request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990004),
-            expected: 97167.84587002013,
+            expected: 64583.03516244307,
             attrs: [["雷属性增伤", 0.75]],
         },
         {
@@ -576,7 +578,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-A MOD雷0.2+切割0.3(跨区乘算)",
             request: request(4101, U62_MOD_ATTR_A, "[远程]", 0, undefined, 990010),
-            expected: 73687.204427151519,
+            expected: 60653.28014412069,
             attrs: [
                 ["雷属性增伤", 0.30000000000000004],
                 ["切割增伤", 0.44999999999999996],
@@ -596,7 +598,7 @@ if (!elementMode && !teamMode && !incomeMode) {
                 undefined,
                 990001
             ),
-            expected: 67937.08044661727,
+            expected: 59247.79759126341,
             attrs: [
                 ["雷属性增伤", 0.2],
                 ["切割增伤", 0.3],
@@ -621,7 +623,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-B MOD光属性增伤0.3",
             request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990006),
-            expected: 17113966.319706816,
+            expected: 12726390.067261185,
             attrs: [["光属性增伤", 0.47159999999999996]],
         },
         {
@@ -633,7 +635,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         {
             label: "U62-B MOD雷0.2+光0.3(雷无效)",
             request: request(1504, U62_MOD_ATTR_B, "伤害", 0, undefined, 990007),
-            expected: 17113966.319706816,
+            expected: 12726390.067261185,
             attrs: [
                 ["雷属性增伤", 0.3144],
                 ["光属性增伤", 0.47159999999999996],

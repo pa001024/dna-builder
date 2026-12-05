@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
+import { CharBuild } from "../CharBuild"
 import { createAssistBuildFromSettings, createCharBuildFromSettings } from "../CharBuildHelper"
 import { type CharSettings, createDefaultAssistSideSettings, createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import buffData from "../d/buff.data"
+import { LeveledBuff, LeveledChar, LeveledWeapon } from "../leveled"
 import { withWasmTranscendPayload } from "../transcend-wasm"
 import type { TranscendGearEntry } from "../transcendGear"
 
@@ -198,5 +200,68 @@ describe("wasm 请求副本", () => {
         expect(peerBuild.buffs.find(buff => buff.名称 === "菲娜被动(自身)")!.等级).toBe(10)
         expect(assistSettings.buffs[0]?.slice(0, 2)).toEqual(["菲娜Q", 12])
         expect(assistSettings.assist1.buffs[0]?.slice(0, 2)).toEqual(["菲娜被动(自身)", 1])
+    })
+})
+
+describe("技能倍率加数类 BUFF 反解逐级原值（不吃两次威力 / 不自反馈）", () => {
+    /** 妮弗尔夫人构筑：技能威力由 powerBonus 抬高，验证加数与伤害比随威力不变 */
+    function nifuBuild(withQ: boolean, powerBonus: number) {
+        const buffs: LeveledBuff[] = []
+        if (powerBonus) buffs.push(new LeveledBuff({ 名称: "测试威力", 描述: "", attr: { 技能威力: powerBonus } }))
+        if (withQ) buffs.push(new LeveledBuff("妮弗尔夫人Q日蚀"))
+        return new CharBuild({
+            char: new LeveledChar("妮弗尔夫人", 80),
+            hpPercent: 1,
+            resonanceGain: 0,
+            skillLevel: 10,
+            baseName: "月猎",
+            melee: new LeveledWeapon(10299, 0, 80),
+            ranged: new LeveledWeapon(20603, 5, 80),
+            buffs,
+        })
+    }
+
+    it("妮弗尔夫人Q日蚀：加数为 10 级逐级原值 68，不随技能威力缩放", () => {
+        for (const powerBonus of [0, 1]) {
+            const build = nifuBuild(true, powerBonus)
+            const power = build.calculateAttributes().技能威力
+            expect(power).toBeCloseTo(1 + powerBonus, 9)
+            const buff = build.buffs.find(b => b.名称 === "妮弗尔夫人Q日蚀")!
+            expect(buff.getAttrValue("技能倍率加数")).toBeCloseTo(68, 9)
+            // 反复求值不震荡
+            build.calculateAttributes()
+            expect(buff.getAttrValue("技能倍率加数")).toBeCloseTo(68, 9)
+        }
+    })
+
+    it("妮弗尔夫人Q日蚀：[日食]伤害比恒为 (34+68)/34，不吃两次威力", () => {
+        for (const powerBonus of [0, 1]) {
+            const withQ = nifuBuild(true, powerBonus)
+            const withoutQ = nifuBuild(false, powerBonus)
+            const ratio =
+                withQ.calculateTargetFunction(undefined, "E::[日食]伤害") / withoutQ.calculateTargetFunction(undefined, "E::[日食]伤害")
+            expect(ratio).toBeCloseTo((34 + 68) / 34, 9)
+        }
+    })
+
+    it("幻景Q：加数收敛到 2.8×10=28，反复求值不发散", () => {
+        const build = new CharBuild({
+            char: new LeveledChar("幻景", 80),
+            hpPercent: 1,
+            resonanceGain: 0,
+            skillLevel: 10,
+            baseName: "幕启",
+            melee: new LeveledWeapon(10299, 0, 80),
+            ranged: new LeveledWeapon(20510, 0, 80),
+            buffs: [new LeveledBuff({ 名称: "测试威力", 描述: "", attr: { 技能威力: 1 } }), new LeveledBuff("幻景Q")],
+        })
+        const buff = build.buffs.find(b => b.名称 === "幻景Q")!
+        build.calculateAttributes()
+        expect(buff.getAttrValue("技能倍率加数")).toBeCloseTo(28, 6)
+        // 全局键的自反馈必须被反解表达式抵消：旧写法逐轮 ×威力 发散，修正后逐轮稳定
+        for (let round = 0; round < 3; round++) {
+            build.calculateAttributes()
+            expect(buff.getAttrValue("技能倍率加数")).toBeCloseTo(28, 6)
+        }
     })
 })

@@ -315,6 +315,8 @@ export interface LeveledSkillField {
     影响?: string
     伤害类型?: SkillField["伤害类型"]
     值: number
+    /** 逐级原值：影响管线与条件 BUFF 结算前的数据表取值，供 `.初始值` 成员访问读取 */
+    初始值: number
     格式?: string
     /** 攻击来源面板（对应上游 BaseAttr：ATK_Char/ATK_Melee…）；缺省按当前归属计算 */
     基础?: "角色" | "近战" | "远程"
@@ -432,11 +434,13 @@ export class LeveledSkill {
                 const fstr = fieldObj[key]
 
                 const fo = fstr as SkillField
+                const levelValue = Array.isArray(fo.值) ? fo.值[this._level - 1] : fo.值
                 const obj = {
                     ...fo,
                     safeName: key.replace(/\//g, "_"),
                     exprName: toExprIdentifier(key),
-                    值: Array.isArray(fo.值) ? fo.值[this._level - 1] : fo.值,
+                    值: levelValue,
+                    初始值: levelValue,
                 } as LeveledSkillField
                 if (obj.值2) {
                     obj.值2 = Array.isArray(fo.值2) ? fo.值2[this._level - 1] : fo.值2
@@ -649,7 +653,12 @@ export class LeveledSkill {
                     名称: "召唤物范围",
                     值: sattrs.range,
                 },
-            ].map(v => ({ ...v, safeName: v.名称.replace(/\//g, "_"), exprName: toExprIdentifier(v.名称) })) satisfies LeveledSkillField[]
+            ].map(v => ({
+                ...v,
+                初始值: v.值,
+                safeName: v.名称.replace(/\//g, "_"),
+                exprName: toExprIdentifier(v.名称),
+            })) satisfies LeveledSkillField[]
         }
         return []
     }

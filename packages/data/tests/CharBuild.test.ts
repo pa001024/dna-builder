@@ -3294,10 +3294,10 @@ describe("CharBuild类测试", () => {
         })
     })
 
-    // <元素>属性增伤 / 物理子类增伤（切割/贯穿/震荡/灾厄）：区内累加的独立乘区，
-    // 只作用于对应结算分量（元素分量 / 对应物理子类分量），不进增伤池、不与 增伤 加算。
+    // <元素>属性增伤与抗性/弱点同池加算（上游 zone "DamageRate"）；物理子类增伤
+    // （切割/贯穿/震荡/灾厄）仍是区内累加的独立乘区，只作用于对应物理子类分量。
     // 技能伤害视为纯元素，故 <元素>属性增伤 生效、物理子类增伤不生效。
-    describe("属性增伤/物理子类增伤（区内累加的独立乘区）", () => {
+    describe("属性增伤/物理子类增伤（元素池与物理子类乘区）", () => {
         // 护盾木桩 + 切割近战：物理与元素分量均 > 0，便于验证分量选择性
         function buildField(enemyResistance = 0.5) {
             return new CharBuild({
@@ -3326,8 +3326,8 @@ describe("CharBuild类测试", () => {
             expect(() => cb.evaluateAST("[近战]{物理增伤:0.5}")).toThrow("找不到临时属性")
         })
 
-        it("属性增伤 只放大元素分量且为独立乘区（不进增伤池）", () => {
-            const cb = buildField()
+        it("属性增伤 只放大元素分量（0 抗时元素池内加算）", () => {
+            const cb = buildField(0)
             expect(cb.char.属性).toBe("雷")
             const phys0 = cb.evaluateAST("[近战].物理")
             const elem0 = cb.evaluateAST("[近战].元素")
@@ -3335,8 +3335,20 @@ describe("CharBuild类测试", () => {
             const elem = cb.evaluateAST("[近战]{雷属性增伤:0.5}.元素")
             // 物理分量不受 属性增伤 影响
             expect(phys / phys0).toBeCloseTo(1, 6)
-            // 独立乘区：元素分量精确 ×1.5（而非像 增伤 那样被增伤池稀释）
+            // 0 抗、无弱点时元素池为 1 + 0.5 ⇒ 精确 ×1.5
             expect(elem / elem0).toBeCloseTo(1.5, 6)
+        })
+
+        it("属性增伤 与抗性/弱点同池加算", () => {
+            const cb = buildField(0.5)
+            const elem0 = cb.evaluateAST("[近战].元素")
+            const elemHit = cb.evaluateAST("[近战]{雷属性增伤:0.5}.元素")
+            // 基础因子 1 - 0.5 = 0.5；同池加 0.5 后为 1.0 ⇒ ×2.0（独立乘区会是 ×1.5）
+            expect(elemHit / elem0).toBeCloseTo(2, 6)
+            const weak0 = cb.evaluateAST("[近战]{雷属性弱点:0.2}.元素")
+            const weakHit = cb.evaluateAST("[近战]{雷属性弱点:0.2,雷属性增伤:0.5}.元素")
+            // 弱点 0.2 时因子 0.7；同池再加 0.5 ⇒ 1.2
+            expect(weakHit / weak0).toBeCloseTo(1.2 / 0.7, 6)
         })
 
         it("物理子类增伤 只放大对应物理分量，元素分量不变", () => {
@@ -3352,18 +3364,18 @@ describe("CharBuild类测试", () => {
             expect(elem / elem0).toBeCloseTo(1, 6)
         })
 
-        it("属性增伤 与 增伤 乘算（独立乘区，非同池加算）", () => {
-            const cb = buildField()
+        it("属性增伤 与 增伤 不同池（元素池与增伤池相乘）", () => {
+            const cb = buildField(0)
             const elem0 = cb.evaluateAST("[近战].元素")
             const elem1 = cb.evaluateAST("[近战]{雷属性增伤:0.5}.元素")
             const elem2 = cb.evaluateAST("[近战]{增伤:0.5}.元素")
             const elem12 = cb.evaluateAST("[近战]{增伤:0.5,雷属性增伤:0.5}.元素")
-            // 独立乘区：+0.5 雷属性增伤 的增益恒为 ×1.5
+            // 元素池与增伤池不同池：0 抗时 +0.5 雷属性增伤的增益为 ×1.5
             expect(elem1 / elem0).toBeCloseTo(1.5, 6)
             // 叠乘：恰好等于两者比值之积
             expect(elem12 / elem0).toBeCloseTo((elem1 / elem0) * (elem2 / elem0), 5)
             // 若与增伤池同池加算，{增伤:0.4,雷属性增伤:0.5} 应等于 {增伤:0.9}；
-            // 独立乘区下前者 = (1+0.4)*1.5 = 2.1 > 1.9 = 后者
+            // 不同池下前者 = (1+0.4)*1.5 = 2.1 > 1.9 = 后者
             const additive = cb.evaluateAST("[近战]{增伤:0.9}.元素")
             const multiplicative = cb.evaluateAST("[近战]{增伤:0.4,雷属性增伤:0.5}.元素")
             expect(multiplicative / elem0).toBeCloseTo(2.1, 5)

@@ -3236,11 +3236,11 @@ export class CharBuild {
             (isSkillPool
                 ? 1 + attrs.增伤 + attrs.技能伤害 + (isSummon ? attrs.召唤物伤害 : 0) + factionBonus
                 : 1 + attrs.增伤 + (panel?.增伤 ?? 0) + attrs.武器伤害 + factionBonus) + attackTypeDamageBonus
-        // 元素专属伤害率（`<元素>属性增伤`，上游 `<Element>DamageRate`）：只取角色元素那一项，
-        // 区内自身累加后作为独立乘区（与赛季增伤同口径），只作用于元素结算分量；弱点与敌人抗性同区加算。
-        // 基础分量只按角色元素结算
+        // 元素专属伤害率（`<元素>属性增伤`，上游 `<Element>DamageRate`）：只取角色元素那一项。
+        // 上游把它与 `<Element>DamagedRate`（抗性/弱点）写入同一个元素池，区内加算后再整体钳制；
+        // 只作用于元素结算分量，物理/物理子类分量不吃。基础分量只按角色元素结算
         const charElement = this.char.属性
-        const elementDamageIncreaseMultiplier = 1 + ((attrs[`${charElement}属性增伤` as keyof CharAttr] as number | undefined) || 0)
+        const elementDamageIncrease = (attrs[`${charElement}属性增伤` as keyof CharAttr] as number | undefined) || 0
         const elementWeakness = ((attrs[`${charElement}属性弱点` as keyof CharAttr] as number | undefined) || 0) + (attrs.全属性弱点 || 0)
         // 物理子类专属伤害率（`<物理子类>增伤`）：区内自身累加、独立乘区，只作用于对应类型的物理结算分量
         const physicalDamageIncreaseMultiplier = (type?: string) =>
@@ -3264,18 +3264,16 @@ export class CharBuild {
             resistancePenetration *
             seasonDamageMultiplier
         const commonMore = hpMore * otherMore
-        // per-part 有效增伤：元素分量乘属性增伤乘区、物理分量乘对应物理子类增伤乘区，均为独立乘区（不含在增伤池内）
+        // per-part 有效增伤：元素分量的属性增伤已并入元素池（抗性因子），这里只区分物理子类增伤乘区
         const partDamageIncrease = (p: { settlesElement: boolean; physicalType?: string }) =>
-            p.settlesElement
-                ? damageIncreaseBase * elementDamageIncreaseMultiplier
-                : damageIncreaseBase * physicalDamageIncreaseMultiplier(p.physicalType)
+            p.settlesElement ? damageIncreaseBase : damageIncreaseBase * physicalDamageIncreaseMultiplier(p.physicalType)
 
         // 转物理（转切割/转贯穿/转震荡/转灾厄）与转属克/转属逆共享同一转换比例池（原两条路径一致）：
         // 合计超过 100% 等比重压缩，不足时剩余按原始分量结算
         const enemyResistance = this.enemyResistance
-        // 元素弱点：`<元素>属性弱点` + `全属性弱点`，与敌人抗性同区加算，只按角色元素结算；
+        // 元素弱点：`<元素>属性弱点` + `全属性弱点`，与敌人抗性、元素属性增伤同区加算，只按角色元素结算；
         // 物理分量（resistanceFactor: 1）不吃弱点。正负 / 转换判定仍只看基础 enemyResistance
-        const resistanceFactorOf = (r: number) => Math.max(0, 1 - r + elementWeakness)
+        const resistanceFactorOf = (r: number) => Math.max(0, 1 - r + elementWeakness + elementDamageIncrease)
         const flippedResistance = enemyResistance > 0 ? -4 : 0.5
         const flippedFactor = resistanceFactorOf(flippedResistance)
         const activeElementKey: "转属克" | "转属逆" | undefined =
@@ -3417,7 +3415,7 @@ export class CharBuild {
                 }
             }
         } else {
-            // 技能分量：纯元素基座（技能伤害默认按纯元素结算，元素分量乘属性增伤乘区）；
+            // 技能分量：纯元素基座（技能伤害默认按纯元素结算，元素分量乘元素池）；
             // 经转物理转换出的分量按对应物理子类结算（乘对应类型增伤乘区，不受敌人元素抗性影响）。
             // 触发（归属）：有武器面板时按武器规则结算触发 bonus（如灾厄伤害抗性存在时触发），
             // 覆盖率直接作为触发率进入期望（bonus 模型）；无武器归属（角色技能）不结算触发。
@@ -4998,6 +4996,19 @@ export class CharBuild {
                     const memberName = node.property
                     // `.原值`：取技能字段逐级原值，不乘伤害成员系数（与 Rust `member == "原值"` 同口径）
                     if (memberName === "原值") return objectValue
+                    // `.初始值`：技能字段影响管线（技能威力等）与条件 BUFF 结算前的逐级原值；
+                    // 非技能字段对象回退对象值本身（与 Rust `member == "初始值"` 同口径）
+                    if (memberName === "初始值") {
+                        if (propertyContext) {
+                            const field = getSkillAttr(
+                                propertyContext.property.name,
+                                propertyContext.property.namespace,
+                                propertyContext.property.skillContext
+                            )
+                            if (field && typeof field.初始值 === "number") return field.初始值
+                        }
+                        return objectValue
+                    }
                     if (
                         propertyContext &&
                         (propertyContext.property.forceAttr ||

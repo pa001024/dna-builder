@@ -359,6 +359,16 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 if property == "原值" {
                     return Ok(object_value);
                 }
+                // `.初始值`：技能字段影响管线（技能威力等）与条件 BUFF 结算前的逐级原值；
+                // 非技能字段对象回退对象值本身
+                if property == "初始值" {
+                    let namespace_ref = namespace.as_deref();
+                    if let Some(field_ref) = self.field_of(&name, namespace_ref) {
+                        let initial = field_ref.get().initial_value;
+                        return Ok(initial);
+                    }
+                    return Ok(object_value);
+                }
                 // 非伤害字段的成员访问按上游返回对象值本身
                 if force_attr || !self.is_damage_skill_field(&name, namespace.as_deref()) {
                     return Ok(object_value);

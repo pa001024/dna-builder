@@ -314,14 +314,14 @@ impl<'a> BuildContext<'a> {
                 + char_attrs.get("武器伤害").copied().unwrap_or(0.0)
                 + faction_bonus
         }) + attack_type_damage_bonus;
-        // 元素专属伤害率（`<元素>属性增伤`，上游 `<Element>DamageRate`）：只取角色元素那一项，
-        // 区内自身累加后作为独立乘区（与赛季增伤同口径），只作用于元素结算分量；弱点与抗性同区加算
+        // 元素专属伤害率（`<元素>属性增伤`，上游 `<Element>DamageRate`）：只取角色元素那一项。
+        // 上游把它与 `<Element>DamagedRate`（抗性/弱点）写入同一个元素池，区内加算后再整体钳制；
+        // 只作用于元素结算分量，物理子类分量不吃。
         let char_element = self.char.element.as_str();
-        let element_increase_multiplier = 1.0
-            + char_attrs
-                .get(format!("{}属性增伤", char_element).as_str())
-                .copied()
-                .unwrap_or(0.0);
+        let element_increase = char_attrs
+            .get(format!("{}属性增伤", char_element).as_str())
+            .copied()
+            .unwrap_or(0.0);
         let element_weakness = char_attrs
             .get(format!("{}属性弱点", char_element).as_str())
             .copied()
@@ -369,11 +369,10 @@ impl<'a> BuildContext<'a> {
             * resistance_penetration
             * season_damage_multiplier;
         let common_more = hp_more * other_more;
-        // per-part 有效增伤：元素分量乘属性增伤乘区、物理分量乘对应物理子类增伤乘区，
-        // 均为独立乘区（不含在增伤池内）
+        // per-part 有效增伤：元素分量的属性增伤已并入元素池（抗性因子），这里只区分物理子类增伤乘区
         let part_increase = |settles_element: bool, physical_type: &str| {
             if settles_element {
-                damage_increase_base * element_increase_multiplier
+                damage_increase_base
             } else {
                 damage_increase_base * physical_increase_multiplier(physical_type)
             }
@@ -382,9 +381,10 @@ impl<'a> BuildContext<'a> {
         // 转物理（转切割/转贯穿/转震荡/转灾厄）与转属克/转属逆共享同一转换比例池
         //（原两条路径一致）：合计超过 100% 时等比重压缩，不足时剩余按原始分量结算
         let enemy_resistance = self.settings.enemy_resistance;
-        // 元素弱点与敌人抗性同区加算；正负 / 转换判定仍只看基础 enemy_resistance，
+        // 元素弱点与敌人抗性、元素属性增伤同区加算；正负 / 转换判定仍只看基础 enemy_resistance，
         // 物理分量（因子 1）不吃弱点
-        let resistance_factor_of = |resistance: f64| (1.0 - resistance + element_weakness).max(0.0);
+        let resistance_factor_of =
+            |resistance: f64| (1.0 - resistance + element_weakness + element_increase).max(0.0);
         let flipped_resistance: f64 = if enemy_resistance > 0.0 { -4.0 } else { 0.5 };
         let flipped_factor = resistance_factor_of(flipped_resistance);
         let active_element_key = if enemy_resistance > 0.0 {
@@ -631,7 +631,7 @@ impl<'a> BuildContext<'a> {
                 }
             }
         } else {
-            // 技能分量：纯元素基座（技能伤害默认按纯元素结算，元素分量乘属性增伤乘区）；
+            // 技能分量：纯元素基座（技能伤害默认按纯元素结算，元素分量乘元素池）；
             // 经转物理转换出的分量按对应物理子类结算（吃物理增伤，不受敌人元素抗性影响）。
             // 触发（归属）：有武器面板时按武器规则结算触发 bonus
             //（如灾厄伤害抗性存在时全额触发），rate = 1 全额结算后再由

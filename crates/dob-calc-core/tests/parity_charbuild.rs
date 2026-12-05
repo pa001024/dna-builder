@@ -312,10 +312,11 @@ fn assert_parity(actual: f64, expected: f64, label: &str) {
 }
 
 /// U61：六元素专属伤害率 `*属性增伤` 与物理子类增伤（切割/贯穿/震荡/灾厄）——
-/// 区内累加的独立乘区（与赛季增伤同口径），只作用于对应结算分量，不与增伤池加算。
+/// `<元素>属性增伤` 与敌人抗性/弱点同属元素池（上游 zone "DamageRate"），`max(0, 1 - 抗性 + 弱点 + 属性增伤)`；
+/// 物理子类增伤仍是区内累加的独立乘区，只作用于对应结算分量，不与增伤池加算。
 /// 通用键 `元素增伤` / `物理增伤` 已移除：customBuff 里是静默 no-op（未知键不进任何聚合桶），
 /// AST 注入在 TS 侧会抛「找不到临时属性」（不在 parity 范围）。
-/// 黄金锚点为 TS 实跑（`.tmp/u61-anchors.ts` 独立乘区版；settings 同
+/// 黄金锚点为 TS 实跑（`.tmp/u61-anchors.ts` 元素池版；settings 同
 /// `dobapp_OkdnBN3OlC`，远程武器 20603 = 切割，仅替换 charId / customBuff / targetFunction）。
 /// `[远程]` 为武器池（元素/物理分量分离；追伤整段进 Σ 因子、不再按元素拆分），
 /// `伤害` 为技能池（纯元素基座），两条结算路径各覆盖一遍。
@@ -331,7 +332,7 @@ fn element_damage_zone() {
         ("暗", 1101),
     ];
     // TS 锚点：[远程] 武器池（U112：`菲娜Q` 追伤只进 Σ 因子）
-    // 2026-12-05 菲娜 1 溯穿透动态化（目标 5 种追伤 → 穿透 0.30）后按当前 TS 重采
+    // 2026-12-05 属性增伤并入元素池（-4 抗：因子 5 → 5.3）后按当前 TS 重采
     const TS_REMOTE_BASE: [f64; 6] = [
         214_019.574_674_355_74,
         505_973.936_776_443_21,
@@ -341,22 +342,23 @@ fn element_damage_zone() {
         323_260.084_050_471_37,
     ];
     const TS_REMOTE_HIT: [f64; 6] = [
-        277_068.218_409_886_93,
-        655_807.669_294_847_18,
-        265_191.397_882_453_92,
-        189_111.710_001_211_21,
-        612_907.410_282_190_77,
-        418_344.462_356_343_75,
+        226_629.303_421_461_95,
+        535_940.683_280_124_10,
+        216_945.126_683_708_92,
+        155_134.571_754_767_68,
+        500_568.714_864_126_90,
+        342_276.959_711_645_73,
     ];
     // TS 锚点：1504/光（物理子类 / 转换 / 多来源）
     const TS_REMOTE_BASE_LIGHT: f64 = 472_484.041_009_610_93;
-    const TS_REMOTE_MULTI: f64 = 612_907.410_282_190_77;
+    const TS_REMOTE_MULTI: f64 = 500_568.714_864_126_90;
     const TS_REMOTE_CUT_HIT: f64 = 473_805.884_039_914_53;
     const TS_REMOTE_CONVERT_BASE: f64 = 708_726.061_514_416_48;
     const TS_REMOTE_CONVERT_HIT: f64 = 921_343.879_968_741_44;
+    const TS_REMOTE_CONVERT_ELEM: f64 = 750_853.072_296_190_31;
     // TS 锚点：技能池 `伤害`
     const TS_DAMAGE_BASE: f64 = 154_009_558.688_912_03;
-    const TS_DAMAGE_HIT: f64 = 200_212_426.295_585_69;
+    const TS_DAMAGE_HIT: f64 = 163_250_132.210_246_77;
     const TS_DAMAGE_CONVERT_BASE: f64 = 30_801_911.737_782_411;
     const TS_DAMAGE_CONVERT_HIT: f64 = 40_042_485.259_117_134;
     // TS 锚点：DOT
@@ -466,10 +468,10 @@ fn element_damage_zone() {
     // 3) 区内累加：两个 自定义BUFF 各 0.15 → 0.3（与单来源 0.3 同位）
     let multi = evaluate(1504, serde_json::json!([["光属性增伤", 0.15]]), "[远程]", 1);
     assert_parity(multi.target_value, TS_REMOTE_MULTI, "多来源区内累加");
-    assert_eq!(
-        multi.target_value.to_bits(),
-        TS_REMOTE_HIT[4].to_bits(),
-        "区内累加 0.15×2 必须与单来源 0.3 逐位一致"
+    assert_parity(
+        multi.target_value,
+        TS_REMOTE_HIT[4],
+        "区内累加 0.15×2 与单来源 0.3 同池等价（浮点容差内）",
     );
     assert_parity(
         multi.attributes.get("光属性增伤").copied().unwrap_or(0.0),
@@ -514,21 +516,23 @@ fn element_damage_zone() {
         "[远程]",
         0,
     );
-    assert_eq!(
-        conv_elem.target_value.to_bits(),
-        conv_base.target_value.to_bits(),
-        "全额转换后元素乘区逐位无效果"
+    // 元素池在转换前已作用于元素基座：转贯穿后光属性增伤仍按元素占比生效
+    assert_parity(
+        conv_elem.target_value,
+        TS_REMOTE_CONVERT_ELEM,
+        "转贯穿后元素池仍作用于元素基座",
     );
+    assert!(conv_elem.target_value > conv_base.target_value);
 
-    // 6) 技能池（纯元素基座）：属性增伤独立乘区 ×1.3 全额生效；错配键 / 物理子类键 no-op
+    // 6) 技能池（纯元素基座）：属性增伤与抗性同池加算；-4 抗因子 5 → 5.3（×1.06）；错配键 / 物理子类键 no-op
     let damage_base = evaluate(1504, serde_json::json!([]), "伤害", 0);
     assert_parity(damage_base.target_value, TS_DAMAGE_BASE, "技能池基线");
     let damage_hit = evaluate(1504, serde_json::json!([["光属性增伤", 0.3]]), "伤害", 0);
     assert_parity(damage_hit.target_value, TS_DAMAGE_HIT, "技能池匹配元素");
     assert_close(
         damage_hit.target_value / damage_base.target_value,
-        1.3,
-        "技能池纯元素：属性增伤独立乘区 ×1.3",
+        1.06,
+        "技能池纯元素：属性增伤并入元素池 ×1.06",
     );
     let damage_miss = evaluate(1504, serde_json::json!([["火属性增伤", 0.3]]), "伤害", 0);
     assert_eq!(
@@ -559,10 +563,11 @@ fn element_damage_zone() {
         "伤害",
         0,
     );
+    // 技能全额转物理后不再经过元素池：光属性增伤逐位无效果
     assert_eq!(
         dmg_conv_elem.target_value.to_bits(),
         dmg_conv_base.target_value.to_bits(),
-        "技能全额转换后元素乘区逐位无效果"
+        "技能全额转换后元素池逐位无效果"
     );
 
     // 8) AST 字段临时属性（合法键）
@@ -762,24 +767,24 @@ fn u62_request(
 
 /// U62：元素限定键与物理子类键只落同名桶（MOD属性加权只落同名键；同名区内累加、异名跨区乘算）。
 ///
-/// 黄金锚点为 TS 实跑（`.tmp/u62-anchors.ts` 独立乘区版），settings 同 `dobapp_OkdnBN3OlC`，
+/// 黄金锚点为 TS 实跑（`.tmp/u62-anchors.ts`，属性增伤并入元素池后重采），settings 同 `dobapp_OkdnBN3OlC`，
 /// 远程武器 20603 = 切割，仅替换 charId / customBuff / targetFunction / charMods。
 /// A 组 = 黎瑟 4101 / 雷 / 武器池 `[远程]`，`雷MOD属性 0.5`（U112：`菲娜Q` 追伤只进 Σ 因子，
 /// 错配元素键不影响目标）；B 组 = 苏乙 1504 / 光 / 技能池 `伤害`（纯元素基座），`光MOD属性 0.5`。
 #[test]
 fn element_damage_mod_weight() {
-    // A 组 TS 锚点（`[远程]`；独立乘区版）
-    // 2026-12-05 菲娜 1 溯穿透动态化（目标 5 种追伤 → 穿透 0.30）后按当前 TS 重采
+    // A 组 TS 锚点（`[远程]`；属性增伤并入元素池）
+    // 2026-12-05 属性增伤并入元素池（-4 抗：因子 5 → 5.3 / 5.75 / 5.3）后按当前 TS 重采
     const TS_REMOTE_BASE: f64 = 56_436.832_485_548_803;
-    const TS_REMOTE_HIT: f64 = 80_875.440_516_231_582;
-    const TS_REMOTE_STACK: f64 = 97_167.845_870_020_130;
+    const TS_REMOTE_HIT: f64 = 61_324.554_091_685_364;
+    const TS_REMOTE_STACK: f64 = 64_583.035_162_443_070;
     const TS_REMOTE_CUT_HIT: f64 = 57_394.799_073_362_992;
-    const TS_REMOTE_MULTI_ZONE: f64 = 73_687.204_427_151_519;
-    const TS_REMOTE_BUFF_STACK: f64 = 67_937.080_446_617_270;
+    const TS_REMOTE_MULTI_ZONE: f64 = 60_653.280_144_120_690;
+    const TS_REMOTE_BUFF_STACK: f64 = 59_247.797_591_263_410;
     const TS_DOT_BASE: f64 = 3_497_860.903_192_319_9;
     // B 组 TS 锚点（`伤害` 技能池）
     const TS_DAMAGE_BASE: f64 = 11_629_496.004_149_780;
-    const TS_DAMAGE_HIT: f64 = 17_113_966.319_706_816;
+    const TS_DAMAGE_HIT: f64 = 12_726_390.067_261_185;
 
     let tables = u62_tables();
     let fixture = load_fixture("dobapp_OkdnBN3OlC");

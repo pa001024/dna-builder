@@ -380,6 +380,8 @@ impl LeveledChar {
 pub struct SkillField {
     pub base: std::sync::Arc<SkillFieldBase>,
     pub value: f64,
+    /// 逐级原值：影响管线与条件 BUFF 结算前的数据表取值，供 `.初始值` 成员访问读取
+    pub initial_value: f64,
     pub value2: f64,
 }
 
@@ -976,6 +978,7 @@ impl LeveledSkill {
                         index,
                     }),
                     value,
+                    initial_value: value,
                     value2,
                 }
             })
@@ -1153,6 +1156,7 @@ impl LeveledSkill {
                     index: 10_000 + index,
                 }),
                 value,
+                initial_value: value,
                 value2: 0.0,
             })
             .collect()

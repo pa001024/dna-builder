@@ -65,6 +65,11 @@
 //! `lise_fire` / `dobapp_vy` 的 `target_value` 随乘区口径变化（均已与当前 TS 逐位核对一致）；
 //! 全部 attributes 哈希更新，weapon 面板逐位不变。
 //!
+//! 2026-12-05（属性增伤并入元素池）：`<元素>属性增伤` 与 `<元素>DamagedRate`（抗性/弱点）
+//! 在上游同属 zone `"DamageRate"`，改为 `max(0, 1 - 抗性 + 弱点 + 属性增伤)` 同池加算；
+//! `lise_fire` / `dobapp_vy` 的 `target_value` 随口径变化（已与当前 TS 逐位核对一致），
+//! attributes / weapon 面板逐位不变。
+//!
 //! 2026-12-03（追伤迁移机制全删 + 自属性折叠）：`追加伤害` 裸键回归纯只读聚合（Σ 元素分量），
 //! 静态输入与动态 code 写入一律惰性忽略（ normalize / 聚合写入迁移机制删除）；
 //! `自属性追伤` 仅为输入侧别名，折叠进角色元素分量，面板不再携带该键。
@@ -134,13 +139,13 @@ const CASES: &[(&str, u64, u64, u64)] = &[
     ),
     (
         "lise_fire",
-        0x42023c5451e75971,
+        0x41fd0f8972c7f5cd,
         0xb0696c0acd264fe7,
         0x1af92a3b6662b855,
     ),
     (
         "dobapp_vy",
-        0x41bb30ce6b0aabcf,
+        0x41b6c197a5718f6b,
         0x66fe92d1980516ef,
         0x9e3779b97f4a7c15,
     ),

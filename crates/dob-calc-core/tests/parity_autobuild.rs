@@ -85,8 +85,8 @@ fn autobuild_matches_ts_baseline() {
     let target = evaluated.target_value;
     assert_eq!(
         target.to_bits(),
-        11524857152.594965f64.to_bits(),
-        "autobuild 目标值与 TS 基线逐位一致（2026-12-05 CRI 保留 Rate 段精度后重采，原 11530284310.56658）"
+        9166007297.2688427f64.to_bits(),
+        "autobuild 目标值与 TS 基线逐位一致（2026-12-05 属性增伤并入元素池后重采，原 11524857152.594965）"
     );
     assert_eq!(
         sorted_ids(&result.settings.char_mods),

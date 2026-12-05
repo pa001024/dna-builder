@@ -185,7 +185,7 @@ type WeaponDamageInput = AdditionalDamageComponents & {
     weaponDamageBonus: number
     /** 阵营增伤：歧视 + 敌方阵营对应增伤，与增伤同池加算 */
     factionBonus: number
-    /** 属性增伤：角色元素的 `<元素>属性增伤`，区内累加后作为独立乘区，只作用于元素结算分量 */
+    /** 属性增伤：角色元素的 `<元素>属性增伤`，与元素弱点/抗性同池加算，只作用于元素结算分量 */
     elementDamageIncrease: number
     /** 物理子类增伤：区内累加后作为独立乘区，只作用于对应类型的物理结算分量 */
     cutDamageIncrease: number
@@ -265,7 +265,7 @@ interface SkillDamageInput {
     skillDamageBonus: number
     /** 阵营增伤：歧视 + 敌方阵营对应增伤，与增伤同池加算 */
     factionBonus: number
-    /** 属性增伤：角色元素的 `<元素>属性增伤`，区内累加后作为独立乘区，只作用于元素结算分量 */
+    /** 属性增伤：角色元素的 `<元素>属性增伤`，与元素弱点/抗性同池加算，只作用于元素结算分量 */
     elementDamageIncrease: number
     /** 物理子类增伤：区内累加后作为独立乘区，只作用于对应类型的物理结算分量 */
     cutDamageIncrease: number
@@ -280,7 +280,7 @@ interface SkillDamageInput {
     skillIndependentBonus: number
     /** 技能追伤：技能池的追加伤害独立乘区 */
     skillAdditionalDamage: number
-    /** 召唤物伤害：字段 tag 含召唤物时并入增伤池 */
+    /** 召唤物伤害：字段 tag 含召唤物时并入增伤区 */
     summonDamageBonus: number
     /** 召唤物独立增伤：字段 tag 含召唤物时生效 */
     summonIndependentBonus: number
@@ -906,7 +906,7 @@ function resolveFactionBonus(build: CharBuild, attrs: object | null | undefined)
 }
 
 /**
- * 导入构筑时的属性增伤：只取角色元素的 `<元素>属性增伤`（独立乘区，区内累加）。
+ * 导入构筑时的属性增伤：只取角色元素的 `<元素>属性增伤`（与元素弱点/抗性同池加算）。
  * @param build 当前构筑
  * @param attrs 已算好的角色/武器属性
  * @returns 属性增伤
@@ -1213,7 +1213,7 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "weaponAttack",
             title: "武器攻击",
-            formula: "武器攻击 = (武器基础攻击 * (1 + 基础攻击词缀+分型) * (1 + 精确攻击加成) * 武器精通倍率)保留2位",
+            formula: "武器攻击 = (武器基础攻击 * (1 + 基础攻击词缀+物理攻击加成) * (1 + 武器魔之楔攻击加成) * 武器精通倍率)保留2位",
             compute: ({ input, get }) => {
                 const raw =
                     input.weaponBaseAttack * (1 + input.physicalDamageBonus) * (1 + input.weaponAttackBonus) * get("weaponMasteryRatio")
@@ -1454,16 +1454,16 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         },
         {
             id: "weaknessTotal",
-            title: "属性弱点合计",
-            formula: "属性弱点合计 = 元素弱点 + 全属性弱点（与敌人抗性同区加算）",
-            compute: ({ input }) => input.elementWeakness + input.allElementWeakness,
+            title: "元素池加成合计",
+            formula: "元素池加成合计 = 属性增伤 + 元素弱点 + 全属性弱点（同池加算，与敌人抗性共同钳制）",
+            compute: ({ input }) => input.elementDamageIncrease + input.elementWeakness + input.allElementWeakness,
             explain: ({ input }, value) =>
-                `${formatNumber(input.elementWeakness)} + ${formatNumber(input.allElementWeakness)} = ${formatNumber(value)}`,
+                `${formatNumber(input.elementDamageIncrease)} + ${formatNumber(input.elementWeakness)} + ${formatNumber(input.allElementWeakness)} = ${formatNumber(value)}`,
         },
         {
             id: "baseResistanceFactor",
             title: "基础抗性因子",
-            formula: "基础抗性因子 = max(0, 1 - 敌人抗性 + 弱点合计)",
+            formula: "基础抗性因子 = max(0, 1 - 敌人抗性 + 元素池加成合计)",
             compute: ({ input, get }) => Math.max(0, 1 - input.enemyResistance + get("weaknessTotal")),
             explain: ({ input, get }, value) =>
                 `max(0, 1 - ${formatNumber(input.enemyResistance)} + ${formatNumber(get("weaknessTotal"))}) = ${formatNumber(value)}`,
@@ -1471,7 +1471,7 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "flippedResistanceFactor",
             title: "翻转抗性因子",
-            formula: "翻转抗性因子 = max(0, 1 - 翻转抗性 + 弱点合计)，敌人抗性大于 0 时翻转抗性为 -4，否则为 0.5",
+            formula: "翻转抗性因子 = max(0, 1 - 翻转抗性 + 元素池加成合计)，敌人抗性大于 0 时翻转抗性为 -4，否则为 0.5",
             compute: ({ input, get }) => Math.max(0, 1 - (input.enemyResistance > 0 ? -4 : 0.5) + get("weaknessTotal")),
             explain: ({ input, get }, value) => {
                 const flipped = input.enemyResistance > 0 ? -4 : 0.5
@@ -1565,24 +1565,16 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         },
         {
             id: "damageIncrease",
-            title: "增伤池",
-            formula: "增伤池 = 1 + 增伤 + 武器伤害 + 阵营增伤 + 攻击类型增伤",
+            title: "增伤区",
+            formula: "增伤区 = 1 + 增伤 + 武器伤害 + 阵营增伤 + 攻击类型增伤",
             compute: ({ input }) => 1 + input.baseDamageBonus + input.weaponDamageBonus + input.factionBonus + input.attackTypeDamageBonus,
             explain: ({ input }, value) =>
                 `1 + ${formatNumber(input.baseDamageBonus)} + ${formatNumber(input.weaponDamageBonus)} + ${formatNumber(input.factionBonus)} + ${formatNumber(input.attackTypeDamageBonus)} = ${formatNumber(value)}`,
         },
         {
-            id: "elementDamageIncrease",
-            title: "属性增伤乘区",
-            formula: "属性增伤乘区 = 增伤池 * (1 + 属性增伤)（区内累加后作为独立乘区，只作用于元素结算分量）",
-            compute: ({ input, get }) => get("damageIncrease") * (1 + input.elementDamageIncrease),
-            explain: ({ input, get }, value) =>
-                `${formatNumber(get("damageIncrease"))} * (1 + ${formatNumber(input.elementDamageIncrease)}) = ${formatNumber(value)}`,
-        },
-        {
             id: "cutDamageIncreaseZone",
             title: "切割增伤乘区",
-            formula: "切割增伤乘区 = 增伤池 * (1 + 切割增伤)（区内累加后作为独立乘区，只作用于切割分量）",
+            formula: "切割增伤乘区 = 增伤区 * (1 + 切割增伤)（区内累加后作为独立乘区，只作用于切割分量）",
             compute: ({ input, get }) => get("damageIncrease") * (1 + input.cutDamageIncrease),
             explain: ({ input, get }, value) =>
                 `${formatNumber(get("damageIncrease"))} * (1 + ${formatNumber(input.cutDamageIncrease)}) = ${formatNumber(value)}`,
@@ -1590,7 +1582,7 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "pierceDamageIncreaseZone",
             title: "贯穿增伤乘区",
-            formula: "贯穿增伤乘区 = 增伤池 * (1 + 贯穿增伤)（区内累加后作为独立乘区，只作用于贯穿分量）",
+            formula: "贯穿增伤乘区 = 增伤区 * (1 + 贯穿增伤)（区内累加后作为独立乘区，只作用于贯穿分量）",
             compute: ({ input, get }) => get("damageIncrease") * (1 + input.pierceDamageIncrease),
             explain: ({ input, get }, value) =>
                 `${formatNumber(get("damageIncrease"))} * (1 + ${formatNumber(input.pierceDamageIncrease)}) = ${formatNumber(value)}`,
@@ -1598,7 +1590,7 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "shockDamageIncreaseZone",
             title: "震荡增伤乘区",
-            formula: "震荡增伤乘区 = 增伤池 * (1 + 震荡增伤)（区内累加后作为独立乘区，只作用于震荡分量）",
+            formula: "震荡增伤乘区 = 增伤区 * (1 + 震荡增伤)（区内累加后作为独立乘区，只作用于震荡分量）",
             compute: ({ input, get }) => get("damageIncrease") * (1 + input.shockDamageIncrease),
             explain: ({ input, get }, value) =>
                 `${formatNumber(get("damageIncrease"))} * (1 + ${formatNumber(input.shockDamageIncrease)}) = ${formatNumber(value)}`,
@@ -1606,7 +1598,7 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "calamityDamageIncreaseZone",
             title: "灾厄增伤乘区",
-            formula: "灾厄增伤乘区 = 增伤池 * (1 + 灾厄增伤)（区内累加后作为独立乘区，只作用于灾厄分量）",
+            formula: "灾厄增伤乘区 = 增伤区 * (1 + 灾厄增伤)（区内累加后作为独立乘区，只作用于灾厄分量）",
             compute: ({ input, get }) => get("damageIncrease") * (1 + input.calamityDamageIncrease),
             explain: ({ input, get }, value) =>
                 `${formatNumber(get("damageIncrease"))} * (1 + ${formatNumber(input.calamityDamageIncrease)}) = ${formatNumber(value)}`,
@@ -1738,44 +1730,44 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "noTriggerWeightedRatio",
             title: "未触发加权分量",
-            formula: "未触发加权分量 = 元素结算分量合计 * 属性增伤乘区 + 未转换物理分量 * 未转换物理增伤乘区 + 转切割分量 * 切割增伤乘区 + 转贯穿分量 * 贯穿增伤乘区 + 转震荡分量 * 震荡增伤乘区 + 转灾厄分量 * 灾厄增伤乘区",
+            formula: "未触发加权分量 = 元素结算分量合计 * 增伤区 + 未转换物理分量 * 未转换物理增伤乘区 + 转切割分量 * 切割增伤乘区 + 转贯穿分量 * 贯穿增伤乘区 + 转震荡分量 * 震荡增伤乘区 + 转灾厄分量 * 灾厄增伤乘区",
             compute: ({ get }) =>
-                get("elementRatioTotal") * get("elementDamageIncrease") +
+                get("elementRatioTotal") * get("damageIncrease") +
                 get("physicalBasePart") * get("basePhysicalZone") +
                 get("convertCutPart") * get("cutDamageIncreaseZone") +
                 get("convertPiercePart") * get("pierceDamageIncreaseZone") +
                 get("convertShockPart") * get("shockDamageIncreaseZone") +
                 get("convertCalamityPart") * get("calamityDamageIncreaseZone"),
             explain: ({ get }, value) =>
-                `${formatNumber(get("elementRatioTotal"))} * ${formatNumber(get("elementDamageIncrease"))} + ${formatNumber(get("physicalBasePart"))} * ${formatNumber(get("basePhysicalZone"))} + ${formatNumber(get("convertCutPart"))} * ${formatNumber(get("cutDamageIncreaseZone"))} + ${formatNumber(get("convertPiercePart"))} * ${formatNumber(get("pierceDamageIncreaseZone"))} + ${formatNumber(get("convertShockPart"))} * ${formatNumber(get("shockDamageIncreaseZone"))} + ${formatNumber(get("convertCalamityPart"))} * ${formatNumber(get("calamityDamageIncreaseZone"))} = ${formatNumber(value)}`,
+                `${formatNumber(get("elementRatioTotal"))} * ${formatNumber(get("damageIncrease"))} + ${formatNumber(get("physicalBasePart"))} * ${formatNumber(get("basePhysicalZone"))} + ${formatNumber(get("convertCutPart"))} * ${formatNumber(get("cutDamageIncreaseZone"))} + ${formatNumber(get("convertPiercePart"))} * ${formatNumber(get("pierceDamageIncreaseZone"))} + ${formatNumber(get("convertShockPart"))} * ${formatNumber(get("shockDamageIncreaseZone"))} + ${formatNumber(get("convertCalamityPart"))} * ${formatNumber(get("calamityDamageIncreaseZone"))} = ${formatNumber(value)}`,
         },
         {
             id: "fullTriggerWeightedRatio",
             title: "满触发加权分量",
-            formula: "满触发加权分量 = 元素结算分量合计 * 属性增伤乘区 + 未转换物理分量 * 触发倍率 * 未转换物理增伤乘区 + 转切割分量 * 转切割触发倍率 * 切割增伤乘区 + 转贯穿分量 * 转贯穿触发倍率 * 贯穿增伤乘区 + 转震荡分量 * 转震荡触发倍率 * 震荡增伤乘区 + 转灾厄分量 * 转灾厄触发倍率 * 灾厄增伤乘区",
+            formula: "满触发加权分量 = 元素结算分量合计 * 增伤区 + 未转换物理分量 * 触发倍率 * 未转换物理增伤乘区 + 转切割分量 * 转切割触发倍率 * 切割增伤乘区 + 转贯穿分量 * 转贯穿触发倍率 * 贯穿增伤乘区 + 转震荡分量 * 转震荡触发倍率 * 震荡增伤乘区 + 转灾厄分量 * 转灾厄触发倍率 * 灾厄增伤乘区",
             compute: ({ get }) =>
-                get("elementRatioTotal") * get("elementDamageIncrease") +
+                get("elementRatioTotal") * get("damageIncrease") +
                 get("physicalBasePart") * get("triggerDamageMultiplier") * get("basePhysicalZone") +
                 get("convertCutPart") * get("cutTriggerMultiplier") * get("cutDamageIncreaseZone") +
                 get("convertPiercePart") * get("pierceTriggerMultiplier") * get("pierceDamageIncreaseZone") +
                 get("convertShockPart") * get("shockTriggerMultiplier") * get("shockDamageIncreaseZone") +
                 get("convertCalamityPart") * get("calamityTriggerMultiplier") * get("calamityDamageIncreaseZone"),
             explain: ({ get }, value) =>
-                `${formatNumber(get("elementRatioTotal"))} * ${formatNumber(get("elementDamageIncrease"))} + ${formatNumber(get("physicalBasePart"))} * ${formatNumber(get("triggerDamageMultiplier"))} * ${formatNumber(get("basePhysicalZone"))} + ${formatNumber(get("convertCutPart"))} * ${formatNumber(get("cutTriggerMultiplier"))} * ${formatNumber(get("cutDamageIncreaseZone"))} + ${formatNumber(get("convertPiercePart"))} * ${formatNumber(get("pierceTriggerMultiplier"))} * ${formatNumber(get("pierceDamageIncreaseZone"))} + ${formatNumber(get("convertShockPart"))} * ${formatNumber(get("shockTriggerMultiplier"))} * ${formatNumber(get("shockDamageIncreaseZone"))} + ${formatNumber(get("convertCalamityPart"))} * ${formatNumber(get("calamityTriggerMultiplier"))} * ${formatNumber(get("calamityDamageIncreaseZone"))} = ${formatNumber(value)}`,
+                `${formatNumber(get("elementRatioTotal"))} * ${formatNumber(get("damageIncrease"))} + ${formatNumber(get("physicalBasePart"))} * ${formatNumber(get("triggerDamageMultiplier"))} * ${formatNumber(get("basePhysicalZone"))} + ${formatNumber(get("convertCutPart"))} * ${formatNumber(get("cutTriggerMultiplier"))} * ${formatNumber(get("cutDamageIncreaseZone"))} + ${formatNumber(get("convertPiercePart"))} * ${formatNumber(get("pierceTriggerMultiplier"))} * ${formatNumber(get("pierceDamageIncreaseZone"))} + ${formatNumber(get("convertShockPart"))} * ${formatNumber(get("shockTriggerMultiplier"))} * ${formatNumber(get("shockDamageIncreaseZone"))} + ${formatNumber(get("convertCalamityPart"))} * ${formatNumber(get("calamityTriggerMultiplier"))} * ${formatNumber(get("calamityDamageIncreaseZone"))} = ${formatNumber(value)}`,
         },
         {
             id: "expectedTriggerWeightedRatio",
             title: "触发期望加权分量",
-            formula: "触发期望加权分量 = 元素结算分量合计 * 属性增伤乘区 + 未转换物理分量 * 触发期望倍率 * 未转换物理增伤乘区 + 转切割分量 * 转切割触发期望 * 切割增伤乘区 + 转贯穿分量 * 转贯穿触发期望 * 贯穿增伤乘区 + 转震荡分量 * 转震荡触发期望 * 震荡增伤乘区 + 转灾厄分量 * 转灾厄触发期望 * 灾厄增伤乘区",
+            formula: "触发期望加权分量 = 元素结算分量合计 * 增伤区 + 未转换物理分量 * 触发期望倍率 * 未转换物理增伤乘区 + 转切割分量 * 转切割触发期望 * 切割增伤乘区 + 转贯穿分量 * 转贯穿触发期望 * 贯穿增伤乘区 + 转震荡分量 * 转震荡触发期望 * 震荡增伤乘区 + 转灾厄分量 * 转灾厄触发期望 * 灾厄增伤乘区",
             compute: ({ get }) =>
-                get("elementRatioTotal") * get("elementDamageIncrease") +
+                get("elementRatioTotal") * get("damageIncrease") +
                 get("physicalBasePart") * get("triggerExpectedDamageAdd") * get("basePhysicalZone") +
                 get("convertCutPart") * get("cutTriggerExpected") * get("cutDamageIncreaseZone") +
                 get("convertPiercePart") * get("pierceTriggerExpected") * get("pierceDamageIncreaseZone") +
                 get("convertShockPart") * get("shockTriggerExpected") * get("shockDamageIncreaseZone") +
                 get("convertCalamityPart") * get("calamityTriggerExpected") * get("calamityDamageIncreaseZone"),
             explain: ({ get }, value) =>
-                `${formatNumber(get("elementRatioTotal"))} * ${formatNumber(get("elementDamageIncrease"))} + ${formatNumber(get("physicalBasePart"))} * ${formatNumber(get("triggerExpectedDamageAdd"))} * ${formatNumber(get("basePhysicalZone"))} + ${formatNumber(get("convertCutPart"))} * ${formatNumber(get("cutTriggerExpected"))} * ${formatNumber(get("cutDamageIncreaseZone"))} + ${formatNumber(get("convertPiercePart"))} * ${formatNumber(get("pierceTriggerExpected"))} * ${formatNumber(get("pierceDamageIncreaseZone"))} + ${formatNumber(get("convertShockPart"))} * ${formatNumber(get("shockTriggerExpected"))} * ${formatNumber(get("shockDamageIncreaseZone"))} + ${formatNumber(get("convertCalamityPart"))} * ${formatNumber(get("calamityTriggerExpected"))} * ${formatNumber(get("calamityDamageIncreaseZone"))} = ${formatNumber(value)}`,
+                `${formatNumber(get("elementRatioTotal"))} * ${formatNumber(get("damageIncrease"))} + ${formatNumber(get("physicalBasePart"))} * ${formatNumber(get("triggerExpectedDamageAdd"))} * ${formatNumber(get("basePhysicalZone"))} + ${formatNumber(get("convertCutPart"))} * ${formatNumber(get("cutTriggerExpected"))} * ${formatNumber(get("cutDamageIncreaseZone"))} + ${formatNumber(get("convertPiercePart"))} * ${formatNumber(get("pierceTriggerExpected"))} * ${formatNumber(get("pierceDamageIncreaseZone"))} + ${formatNumber(get("convertShockPart"))} * ${formatNumber(get("shockTriggerExpected"))} * ${formatNumber(get("shockDamageIncreaseZone"))} + ${formatNumber(get("convertCalamityPart"))} * ${formatNumber(get("calamityTriggerExpected"))} * ${formatNumber(get("calamityDamageIncreaseZone"))} = ${formatNumber(value)}`,
         },
         {
             id: "lowerCritNoTrigger",
@@ -1992,16 +1984,16 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
     return [
         {
             id: "weaknessTotal",
-            title: "属性弱点合计",
-            formula: "属性弱点合计 = 元素弱点 + 全属性弱点（与敌人抗性同区加算）",
-            compute: ({ input }) => input.elementWeakness + input.allElementWeakness,
+            title: "元素池加成合计",
+            formula: "元素池加成合计 = 属性增伤 + 元素弱点 + 全属性弱点（同池加算，与敌人抗性共同钳制）",
+            compute: ({ input }) => input.elementDamageIncrease + input.elementWeakness + input.allElementWeakness,
             explain: ({ input }, value) =>
-                `${formatNumber(input.elementWeakness)} + ${formatNumber(input.allElementWeakness)} = ${formatNumber(value)}`,
+                `${formatNumber(input.elementDamageIncrease)} + ${formatNumber(input.elementWeakness)} + ${formatNumber(input.allElementWeakness)} = ${formatNumber(value)}`,
         },
         {
             id: "baseResistanceFactor",
             title: "基础抗性因子",
-            formula: "基础抗性因子 = max(0, 1 - 敌人抗性 + 弱点合计)",
+            formula: "基础抗性因子 = max(0, 1 - 敌人抗性 + 元素池加成合计)",
             compute: ({ input, get }) => Math.max(0, 1 - input.enemyResistance + get("weaknessTotal")),
             explain: ({ input, get }, value) =>
                 `max(0, 1 - ${formatNumber(input.enemyResistance)} + ${formatNumber(get("weaknessTotal"))}) = ${formatNumber(value)}`,
@@ -2009,7 +2001,7 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
         {
             id: "flippedResistanceFactor",
             title: "翻转抗性因子",
-            formula: "翻转抗性因子 = max(0, 1 - 翻转抗性 + 弱点合计)，敌人抗性大于 0 时翻转抗性为 -4，否则为 0.5",
+            formula: "翻转抗性因子 = max(0, 1 - 翻转抗性 + 元素池加成合计)，敌人抗性大于 0 时翻转抗性为 -4，否则为 0.5",
             compute: ({ input, get }) => Math.max(0, 1 - (input.enemyResistance > 0 ? -4 : 0.5) + get("weaknessTotal")),
             explain: ({ input, get }, value) => {
                 const flipped = input.enemyResistance > 0 ? -4 : 0.5
@@ -2112,8 +2104,8 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
         },
         {
             id: "damageIncrease",
-            title: "增伤池",
-            formula: "增伤池 = 1 + 增伤 + 技能伤害 + 召唤物伤害(召唤物字段时) + 阵营增伤 + 攻击类型增伤",
+            title: "增伤区",
+            formula: "增伤区 = 1 + 增伤 + 技能伤害 + 召唤物伤害(召唤物字段时) + 阵营增伤 + 攻击类型增伤",
             compute: ({ input }) =>
                 1 +
                 input.baseDamageBonus +
@@ -2125,17 +2117,9 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
                 `1 + ${formatNumber(input.baseDamageBonus)} + ${formatNumber(input.skillDamageBonus)} + ${formatNumber(input.summonEnabled ? input.summonDamageBonus : 0)} + ${formatNumber(input.factionBonus)} + ${formatNumber(input.attackTypeDamageBonus)} = ${formatNumber(value)}`,
         },
         {
-            id: "elementDamageIncrease",
-            title: "属性增伤乘区",
-            formula: "属性增伤乘区 = 增伤池 * (1 + 属性增伤)（区内累加后作为独立乘区，只作用于元素结算分量）",
-            compute: ({ input, get }) => get("damageIncrease") * (1 + input.elementDamageIncrease),
-            explain: ({ input, get }, value) =>
-                `${formatNumber(get("damageIncrease"))} * (1 + ${formatNumber(input.elementDamageIncrease)}) = ${formatNumber(value)}`,
-        },
-        {
             id: "cutDamageIncreaseZone",
             title: "切割增伤乘区",
-            formula: "切割增伤乘区 = 增伤池 * (1 + 切割增伤)（区内累加后作为独立乘区，只作用于切割分量）",
+            formula: "切割增伤乘区 = 增伤区 * (1 + 切割增伤)（区内累加后作为独立乘区，只作用于切割分量）",
             compute: ({ input, get }) => get("damageIncrease") * (1 + input.cutDamageIncrease),
             explain: ({ input, get }, value) =>
                 `${formatNumber(get("damageIncrease"))} * (1 + ${formatNumber(input.cutDamageIncrease)}) = ${formatNumber(value)}`,
@@ -2143,7 +2127,7 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
         {
             id: "pierceDamageIncreaseZone",
             title: "贯穿增伤乘区",
-            formula: "贯穿增伤乘区 = 增伤池 * (1 + 贯穿增伤)（区内累加后作为独立乘区，只作用于贯穿分量）",
+            formula: "贯穿增伤乘区 = 增伤区 * (1 + 贯穿增伤)（区内累加后作为独立乘区，只作用于贯穿分量）",
             compute: ({ input, get }) => get("damageIncrease") * (1 + input.pierceDamageIncrease),
             explain: ({ input, get }, value) =>
                 `${formatNumber(get("damageIncrease"))} * (1 + ${formatNumber(input.pierceDamageIncrease)}) = ${formatNumber(value)}`,
@@ -2151,7 +2135,7 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
         {
             id: "shockDamageIncreaseZone",
             title: "震荡增伤乘区",
-            formula: "震荡增伤乘区 = 增伤池 * (1 + 震荡增伤)（区内累加后作为独立乘区，只作用于震荡分量）",
+            formula: "震荡增伤乘区 = 增伤区 * (1 + 震荡增伤)（区内累加后作为独立乘区，只作用于震荡分量）",
             compute: ({ input, get }) => get("damageIncrease") * (1 + input.shockDamageIncrease),
             explain: ({ input, get }, value) =>
                 `${formatNumber(get("damageIncrease"))} * (1 + ${formatNumber(input.shockDamageIncrease)}) = ${formatNumber(value)}`,
@@ -2159,7 +2143,7 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
         {
             id: "calamityDamageIncreaseZone",
             title: "灾厄增伤乘区",
-            formula: "灾厄增伤乘区 = 增伤池 * (1 + 灾厄增伤)（区内累加后作为独立乘区，只作用于灾厄分量）",
+            formula: "灾厄增伤乘区 = 增伤区 * (1 + 灾厄增伤)（区内累加后作为独立乘区，只作用于灾厄分量）",
             compute: ({ input, get }) => get("damageIncrease") * (1 + input.calamityDamageIncrease),
             explain: ({ input, get }, value) =>
                 `${formatNumber(get("damageIncrease"))} * (1 + ${formatNumber(input.calamityDamageIncrease)}) = ${formatNumber(value)}`,
@@ -2259,15 +2243,15 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
         {
             id: "weightedDamageRatio",
             title: "加权伤害系数",
-            formula: "加权伤害系数 = 元素结算分量合计 * 属性增伤乘区 + 转切割分量 * 切割增伤乘区 + 转贯穿分量 * 贯穿增伤乘区 + 转震荡分量 * 震荡增伤乘区 + 转灾厄分量 * 灾厄增伤乘区",
+            formula: "加权伤害系数 = 元素结算分量合计 * 增伤区 + 转切割分量 * 切割增伤乘区 + 转贯穿分量 * 贯穿增伤乘区 + 转震荡分量 * 震荡增伤乘区 + 转灾厄分量 * 灾厄增伤乘区",
             compute: ({ get }) =>
-                get("elementRatioTotal") * get("elementDamageIncrease") +
+                get("elementRatioTotal") * get("damageIncrease") +
                 get("convertCutPart") * get("cutDamageIncreaseZone") +
                 get("convertPiercePart") * get("pierceDamageIncreaseZone") +
                 get("convertShockPart") * get("shockDamageIncreaseZone") +
                 get("convertCalamityPart") * get("calamityDamageIncreaseZone"),
             explain: ({ get }, value) =>
-                `${formatNumber(get("elementRatioTotal"))} * ${formatNumber(get("elementDamageIncrease"))} + ${formatNumber(get("convertCutPart"))} * ${formatNumber(get("cutDamageIncreaseZone"))} + ${formatNumber(get("convertPiercePart"))} * ${formatNumber(get("pierceDamageIncreaseZone"))} + ${formatNumber(get("convertShockPart"))} * ${formatNumber(get("shockDamageIncreaseZone"))} + ${formatNumber(get("convertCalamityPart"))} * ${formatNumber(get("calamityDamageIncreaseZone"))} = ${formatNumber(value)}`,
+                `${formatNumber(get("elementRatioTotal"))} * ${formatNumber(get("damageIncrease"))} + ${formatNumber(get("convertCutPart"))} * ${formatNumber(get("cutDamageIncreaseZone"))} + ${formatNumber(get("convertPiercePart"))} * ${formatNumber(get("pierceDamageIncreaseZone"))} + ${formatNumber(get("convertShockPart"))} * ${formatNumber(get("shockDamageIncreaseZone"))} + ${formatNumber(get("convertCalamityPart"))} * ${formatNumber(get("calamityDamageIncreaseZone"))} = ${formatNumber(value)}`,
         },
         {
             id: "charAttack",
@@ -2722,8 +2706,8 @@ const weaponNumberGroups: NumberFieldGroup<WeaponNumberFieldKey, WeaponToggleFie
             { key: "elementalDamageBonus", label: "属性攻击", step: "0.01" },
             { key: "fixedAttackAdd", label: "固定攻击", step: "0.01" },
             { key: "weaponBaseAttack", label: "武器基础攻击", step: "0.01" },
-            { key: "weaponAttackBonus", label: "精确攻击加成(桶2)", step: "0.01" },
-            { key: "physicalDamageBonus", label: "基础攻击词缀+分型(桶1)", step: "0.01" },
+            { key: "weaponAttackBonus", label: "武器魔之楔攻击加成(桶2)", step: "0.01" },
+            { key: "physicalDamageBonus", label: "基础攻击词缀+物理攻击加成(桶1)", step: "0.01" },
         ],
         toggles: [{ key: "weaponMasteryEnabled", label: "武器精通" }],
         outputs: [
@@ -2763,8 +2747,7 @@ const weaponNumberGroups: NumberFieldGroup<WeaponNumberFieldKey, WeaponToggleFie
             ...ADDITIONAL_DAMAGE_ELEMENT_KEYS.map(key => ({ key, step: "0.01" })),
         ],
         outputs: [
-            { label: "增伤池", stepId: "damageIncrease" },
-            { label: "属性增伤乘区", stepId: "elementDamageIncrease" },
+            { label: "增伤区", stepId: "damageIncrease" },
             { label: "切割增伤乘区", stepId: "cutDamageIncreaseZone" },
             { label: "贯穿增伤乘区", stepId: "pierceDamageIncreaseZone" },
             { label: "震荡增伤乘区", stepId: "shockDamageIncreaseZone" },
@@ -2868,7 +2851,7 @@ const weaponNumberGroups: NumberFieldGroup<WeaponNumberFieldKey, WeaponToggleFie
         ],
         toggles: [{ key: "imbalanceEnabled", label: "处于失衡状态" }],
         outputs: [
-            { label: "属性弱点合计", stepId: "weaknessTotal" },
+            { label: "元素池加成合计", stepId: "weaknessTotal" },
             { label: "基础抗性因子", stepId: "baseResistanceFactor" },
             { label: "翻转抗性因子", stepId: "flippedResistanceFactor" },
             { label: "元素抗性因子", stepId: "elementalResistanceFactor" },
@@ -2921,8 +2904,7 @@ const skillNumberGroups: NumberFieldGroup<SkillNumberFieldKey, SkillToggleFieldK
         ],
         toggles: [{ key: "summonEnabled", label: "当前字段为召唤物伤害" }],
         outputs: [
-            { label: "增伤池", stepId: "damageIncrease" },
-            { label: "属性增伤乘区", stepId: "elementDamageIncrease" },
+            { label: "增伤区", stepId: "damageIncrease" },
             { label: "切割增伤乘区", stepId: "cutDamageIncreaseZone" },
             { label: "贯穿增伤乘区", stepId: "pierceDamageIncreaseZone" },
             { label: "震荡增伤乘区", stepId: "shockDamageIncreaseZone" },
@@ -2994,7 +2976,7 @@ const skillNumberGroups: NumberFieldGroup<SkillNumberFieldKey, SkillToggleFieldK
         ],
         toggles: [{ key: "imbalanceEnabled", label: "处于失衡状态" }],
         outputs: [
-            { label: "属性弱点合计", stepId: "weaknessTotal" },
+            { label: "元素池加成合计", stepId: "weaknessTotal" },
             { label: "基础抗性因子", stepId: "baseResistanceFactor" },
             { label: "翻转抗性因子", stepId: "flippedResistanceFactor" },
             { label: "属性穿透乘区", stepId: "penetrationMultiplier" },
@@ -3107,8 +3089,10 @@ const zoneOverviewBlocks: { title: string; lines: string[] }[] = [
         lines: [
             "角色攻击 = 基础攻击 × (1 + 攻击加成 + 和鸣增益) × (1 + 属性攻击) + 固定攻击，保留 2 位",
             "属性攻击乘区只含角色元素的「xx属性攻击」（如火属性攻击），游戏内没有泛化的属性攻击词条",
-            "武器攻击 = 武器基础攻击 × (1 + 武器攻击加成) × 精通倍率 × (1 + 物理攻击)，保留 2 位；精通倍率统一为 1.2",
-            "物理攻击只含武器伤害类型对应的「切割攻击 / 贯穿攻击 / 震荡攻击 / 灾厄攻击」，同样没有泛化词条",
+            "武器攻击 = 武器基础攻击 × (1 + 基础攻击词缀 + 物理攻击加成) × (1 + 武器魔之楔攻击加成) × 精通倍率，保留 2 位；精通倍率统一为 1.2",
+            "升华词缀「基础攻击力」与物理攻击加成同一乘区(桶1)：与泛化「物理」及武器伤害类型对应的「切割攻击 / 贯穿攻击 / 震荡攻击 / 灾厄攻击」词条区内加算",
+            "词缀「基础攻击」（如升华/赛季的「普通近战基础攻击」）只乘在武器基础攻击上：武器攻击计入物理分量，因此只放大物理分量；角色攻击对应的元素分量不吃该词缀",
+            "武器魔之楔攻击加成(桶2，如「近战攻击」「远程攻击」及攻势 MOD)独立成区，与桶1异桶连乘",
             "武器池总攻击 = 角色攻击 + 武器攻击；技能池只吃角色攻击；DOT 按来源分别结算",
         ],
     },
@@ -3136,16 +3120,16 @@ const zoneOverviewBlocks: { title: string; lines: string[] }[] = [
     {
         title: "属增/物增区",
         lines: [
-            "「xx属性伤害提升」（如 火属性伤害提升）区内累加后独立成区，只作用于元素结算分量",
+            "「xx属性伤害提升」（如 火属性伤害提升）与元素弱点/抗性同池加算，只作用于元素结算分量",
             "切割/贯穿/震荡/灾厄增伤各自独立成区，只作用于对应物理子类分量",
-            "各结算分量乘对应乘区后加权求和，因此属增/物增不进增伤池",
+            "元素分量吃元素池与增伤区，物理子类分量吃对应子类乘区，因此元素增伤不进增伤区",
             "武器池未转换的物理分量按武器伤害类型吃对应子类乘区",
         ],
     },
     {
         title: "抗性区",
         lines: [
-            "元素抗性因子 = max(0, 1 - 敌人抗性 + 弱点合计)，「xx属性弱点」与「全属性弱点」同区加算",
+            "元素抗性因子 = max(0, 1 - 敌人抗性 + 属性增伤 + 弱点合计)，属性增伤、「xx属性弱点」与「全属性弱点」同池加算",
             "「xx属性弱点」只作用于角色元素分量，「全属性弱点」对六元素生效；物理分量(含灾厄)不吃元素抗性",
             "转属克/转属逆：正抗时转为克制元素、负抗时转为逆属元素，抗性翻转(正抗→-4，负抗→0.5)",
             "转切割/贯穿/震荡/灾厄的分量按物理结算，不再吃元素抗性",
@@ -3166,7 +3150,7 @@ const zoneOverviewBlocks: { title: string; lines: string[] }[] = [
         lines: [
             "最终触发概率 = 基础触发概率 × (1 + 触发加成)，最多按 100% 结算，溢出部分转为充盈威力",
             "触发倍率按敌方生命类型匹配：生命→贯穿 +0.5、护盾→切割 +1；战姿→震荡只提高削韧，不提高伤害（社区口径，待 Layer 真值确认）",
-            "灾厄不匹配生命类型，要求敌人抗性不为 0 或存在属性弱点",
+            "灾厄不匹配生命类型，要求目标有属性（敌人抗性不为 0 或被附加任意属性弱点 debuff）",
             "期望倍率 = 1 + (触发倍率 - 1) × min(1, 触发概率)",
         ],
     },
@@ -3176,7 +3160,7 @@ const zoneOverviewBlocks: { title: string; lines: string[] }[] = [
             "各来源乘算：(1 + 独立增伤) × (1 + 武器/技能独立增伤) × (1 + 攻击类型独立增伤)",
             "召唤物字段额外乘 (1 + 召唤物独立增伤)",
             "武器池的武器独立增伤惩罚(如箭雨)按除法生效",
-            "乘算不稀释，同等数值下收益高于增伤池",
+            "乘算不稀释，同等数值下收益高于增伤区",
         ],
     },
     {
@@ -3226,7 +3210,7 @@ const zoneOverviewBlocks: { title: string; lines: string[] }[] = [
         lines: [
             "单跳基础 = 攻击 × 0.2 × 6 × 4，按来源频率加权：技能来源吃角色攻击，武器来源吃角色攻击 + 来源武器攻击",
             "自身属性与其余属性分开结算抗性区；其余属性抗性按元素种数做等效平均",
-            "增伤池只含增伤 + 阵营增伤；总乘区 = 充盈 × 增伤 × 血量 × 赛季 × 抗性区",
+            "增伤区只含增伤 + 阵营增伤；总乘区 = 充盈 × 增伤 × 血量 × 赛季 × 抗性区",
             "DOT 不吃暴击、触发与防御",
         ],
     },
@@ -3260,7 +3244,6 @@ const resultLabelMap: Record<string, string> = {
     totalFrequency: "DOT频率合计",
     weaponFrequency: "武器来源频率",
     damageIncrease: "增伤乘区",
-    elementDamageIncrease: "属性增伤乘区",
     cutDamageIncreaseZone: "切割增伤乘区",
     pierceDamageIncreaseZone: "贯穿增伤乘区",
     shockDamageIncreaseZone: "震荡增伤乘区",
@@ -4015,7 +3998,7 @@ onBeforeUnmount(() => {
             <div v-if="mode === 'overview'" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="OVERVIEW" title="乘区机制总览" />
                 <p class="-mt-0.5 mb-3 text-[0.6875rem] leading-relaxed text-base-content/45">
-                    最终伤害 ≈ 攻击 × 倍率 × 加权(增伤池·属增/物增·抗性) × 暴击 × 触发 × 独立增伤 × 追伤 × 失衡 × 全属性穿透 × 赛季(步入梦乡) × 血量 ×
+                    最终伤害 ≈ 攻击 × 倍率 × 加权(增伤区·属增/物增·抗性) × 暴击 × 触发 × 独立增伤 × 追伤 × 失衡 × 全属性穿透 × 赛季(步入梦乡) × 血量 ×
                     充盈 × 防御；DOT 单独结算。各乘区内部加算、乘区之间乘算。
                 </p>
                 <div class="columns-1 gap-3 md:columns-2 xl:columns-3 *:mb-3">
