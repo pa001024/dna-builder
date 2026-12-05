@@ -2,39 +2,6 @@ import type { DNAAPI, DNAGameSignInDayAward, DNAGameSignInShowDataBean, DNAPostL
 import { shuffle } from "lodash-es"
 import { useSettingStore } from "@/store/setting"
 import { useUIStore } from "@/store/ui"
-import { sleep } from "@/util"
-
-/**
- * 回复内容库 - 用于自动回复帖子
- * 包含多种类型的积极回复，避免重复使用相同内容
- */
-const REPLY_LIBRARY = [
-    "_[/皎皎-好耶]",
-    "_[/皎皎-冲鸭]",
-    "_[/皎皎-得意]",
-    "_[/皎皎-开摆]",
-    "_[/皎皎-好耶]",
-    "_[/皎皎-看书]",
-    "_[/皎皎-我的图图呢]",
-    "_[/奥特赛德-酷]",
-    "_[/菲娜-摸头]",
-    "_[/海尔法-得意]",
-    "_[/黑龙-佩服]",
-    "_[/赛琪-送花]",
-    "_[/松露-吐舌]",
-    "_[/希尔妲-微笑]",
-    "_[/章鱼-兴奋]",
-    "_[/松露-榛子开心]",
-    "_[/章鱼-兴奋]",
-]
-
-/**
- * 从回复库中随机选择一个回复
- */
-function getRandomReply(): string {
-    const index = Math.floor(Math.random() * REPLY_LIBRARY.length)
-    return REPLY_LIBRARY[index]
-}
 
 /**
  * 获取第一个未签到的日期
@@ -143,37 +110,6 @@ export async function handleShare(api: DNAAPI): Promise<boolean> {
 }
 
 /**
- * 执行回复任务
- */
-export async function handleReply(api: DNAAPI, posts: DNAPostListBean[]): Promise<boolean> {
-    try {
-        let replyCount = 0
-        const targetCount = 5
-
-        for (const post of posts) {
-            if (replyCount >= targetCount) break
-
-            const res = await api.createComment(
-                {
-                    userId: post.userId,
-                    postId: post.postId,
-                    gameForumId: post.gameForumId,
-                },
-                getRandomReply()
-            )
-            if (res.is_success) {
-                replyCount++
-                await sleep(3000)
-            }
-        }
-        return true
-    } catch (error) {
-        console.error("回复失败:", error)
-        return false
-    }
-}
-
-/**
  * 执行完整的签到流程
  */
 export async function executeSignFlow(api: DNAAPI): Promise<boolean> {
@@ -230,8 +166,6 @@ export async function executeSignFlow(api: DNAAPI): Promise<boolean> {
                 await handleLike(api, await getPosts())
             } else if (t.remark.startsWith("分享") && t.completeTimes < t.times) {
                 await handleShare(api)
-            } else if (t.remark.startsWith("回复") && t.completeTimes < t.times) {
-                await handleReply(api, await getPosts())
             }
         }
 
