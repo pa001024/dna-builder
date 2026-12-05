@@ -258,6 +258,24 @@ export const SUPPLEMENTAL_TEXT_MAP_IDS: Record<string, string> = {
     武器精通: "Attr_ExcelWeaponTag_Name",
     // 升华赛季专属伤害率分区（词条 1030）：规范名与官方文案不同形，按 AttrConfig 的 Name 取权威译名
     赛季增伤: "Attr_DamageRate_NoTag_S0DamageRate_Name",
+    // 升华装备武器作用域词缀（规范名 = 官方名去「武器」尾缀）：官方名在 TextMap 六语齐全，直接查表。
+    // 基础攻击词缀与精确 ATK（攻势）不是一个乘区，键必须带「基础」（早期规范名缺「基础」是错误命名）
+    普通近战基础攻击: "Attr_WeaponATKModifierRate_CMelee_Name",
+    普通远程基础攻击: "Attr_WeaponATKModifierRate_CRanged_Name",
+    同律近战基础攻击: "Attr_WeaponATKModifierRate_UMelee_Name",
+    同律远程基础攻击: "Attr_WeaponATKModifierRate_URanged_Name",
+    普通近战暴击: "Attr_WeaponCRIModifierRate_CMelee_Name",
+    普通远程暴击: "Attr_WeaponCRIModifierRate_CRanged_Name",
+    同律近战暴击: "Attr_WeaponCRIModifierRate_UMelee_Name",
+    同律远程暴击: "Attr_WeaponCRIModifierRate_URanged_Name",
+    普通近战暴伤: "Attr_WeaponCRDModifierRate_CMelee_Name",
+    普通远程暴伤: "Attr_WeaponCRDModifierRate_CRanged_Name",
+    同律近战暴伤: "Attr_WeaponCRDModifierRate_UMelee_Name",
+    同律远程暴伤: "Attr_WeaponCRDModifierRate_URanged_Name",
+    普通近战触发: "Attr_TriggerProbModifierRate_CMelee_Name",
+    普通远程触发: "Attr_TriggerProbModifierRate_CRanged_Name",
+    同律近战触发: "Attr_TriggerProbModifierRate_UMelee_Name",
+    同律远程触发: "Attr_TriggerProbModifierRate_URanged_Name",
     // 元素专属伤害率：按元素分量导出独立键，官方名为「<元素>属性伤害提升」
     火属性增伤: "Attr_FireDamageRate_Name",
     水属性增伤: "Attr_WaterDamageRate_Name",
@@ -399,13 +417,9 @@ const EXPLICIT_TRANSLATION_OVERRIDES: Record<string, Partial<Record<TranslationL
  * 它们走 `translations.data.ts` 里对应的**整句模板键**（如「额外奖励(概率:{{prob}})」），
  * 由界面直接 `$t` 取用，避免在此处按词硬拼出语法不通的译文。
  *
- * 升华（DNASeason）的武器面板规范名同样按官方名冻结：`普通近战攻击` 这类规范名不在 TextMap
- * （无法走 TRANSLATION_ALIASES），官方名只出现在上游 DNASeason 的 `name` 字段。近战 / 同律近战
- * 与全部 tc 直接照抄该字段；远程 / 同律远程的非 CN 名在上游漏成 TextMap key
- * （`Attr_WeaponATKModifierRate_CRanged_Name`），故按上游已用的官方措辞
- * （`RLBlessing_Desc_201` / `207` / `208` / `202`、`MOD_DESC_3311` 等整句里的
- * Standard / Ranged / Consonance / 通常遠隔 / 일반 원거리 / armes à distance）补全。
- * zh-CN 一侧由同名根键（`bun i18n add`）给出同一官方名。
+ * 升华（DNASeason）的武器面板规范名按官方文本表取词：16 个 `<作用域><暴击|暴伤|触发|基础攻击>`
+ * 规范名在 TextMap 有权威 ID（`Attr_Weapon*ModifierRate_<Scope>_Name`），已在
+ * SUPPLEMENTAL_TEXT_MAP_IDS 登记，不走本表手工冻结；zh-CN 一侧由同名根键（`bun i18n add`）给出同一官方名。
  */
 export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string, string>> = {
     tc: {
@@ -464,23 +478,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "召喚物範圍轉化",
         固定攻击: "固定攻擊",
         固定生命: "固定生命",
-        // 升华词条规范名 → 官方武器面板名（上游直接输出规范名，名字本身不在 TextMap）
-        普通近战攻击: "普通近戰武器攻擊力",
-        普通近战暴击: "普通近戰武器暴擊率",
-        普通近战暴伤: "普通近戰武器暴擊傷害",
-        普通近战触发: "普通近戰武器觸發概率",
-        普通远程攻击: "普通遠端武器攻擊力",
-        普通远程暴击: "普通遠端武器暴擊率",
-        普通远程暴伤: "普通遠端武器暴擊傷害",
-        普通远程触发: "普通遠端武器觸發概率",
-        同律近战攻击: "同律近戰武器攻擊力",
-        同律近战暴击: "同律近戰武器暴擊率",
-        同律近战暴伤: "同律近戰武器暴擊傷害",
-        同律近战触发: "同律近戰武器觸發概率",
-        同律远程攻击: "同律遠端武器攻擊力",
-        同律远程暴击: "同律遠端武器暴擊率",
-        同律远程暴伤: "同律遠端武器暴擊傷害",
-        同律远程触发: "同律遠端武器觸發概率",
         近战增伤: "近戰武器傷害",
         远程增伤: "遠端武器傷害",
         // 2002 手写词缀仍在用的复合名：官方无对应词条，按「近战武器 + 普通攻击独立增伤」构词
@@ -547,23 +544,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "Summon Range Conversion",
         固定攻击: "Flat ATK",
         固定生命: "Flat HP",
-        // Ascension affix canonical names → official weapon-panel names (upstream emits canonical names since U14)
-        普通近战攻击: "Standard Melee Weapon ATK",
-        普通近战暴击: "Standard Melee Weapon CRIT Chance",
-        普通近战暴伤: "Standard Melee Weapon CRIT DMG",
-        普通近战触发: "Standard Melee Weapon Trigger Probability",
-        普通远程攻击: "Standard Ranged Weapon ATK",
-        普通远程暴击: "Standard Ranged Weapon CRIT Chance",
-        普通远程暴伤: "Standard Ranged Weapon CRIT DMG",
-        普通远程触发: "Standard Ranged Weapon Trigger Probability",
-        同律近战攻击: "Melee Consonance Weapon ATK",
-        同律近战暴击: "Melee Consonance Weapon CRIT Chance",
-        同律近战暴伤: "Melee Consonance Weapon CRIT DMG",
-        同律近战触发: "Melee Consonance Weapon Trigger Probability",
-        同律远程攻击: "Ranged Consonance Weapon ATK",
-        同律远程暴击: "Ranged Consonance Weapon CRIT Chance",
-        同律远程暴伤: "Ranged Consonance Weapon CRIT DMG",
-        同律远程触发: "Ranged Consonance Weapon Trigger Probability",
         近战增伤: "Melee Weapon DMG",
         远程增伤: "Ranged Weapon DMG",
         // 2002's surviving composed name (no official compound entry)
@@ -625,23 +605,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "召喚ユニット範囲変換",
         固定攻击: "固定攻撃力",
         固定生命: "固定HP",
-        // 升华词条规范名 → 官方武器面板名（上游直接输出规范名）
-        普通近战攻击: "通常近接武器攻撃力",
-        普通近战暴击: "通常近接武器クリティカル率",
-        普通近战暴伤: "通常近接武器クリティカルダメージ",
-        普通近战触发: "通常近接武器の発動確率",
-        普通远程攻击: "通常遠隔武器攻撃力",
-        普通远程暴击: "通常遠隔武器クリティカル率",
-        普通远程暴伤: "通常遠隔武器クリティカルダメージ",
-        普通远程触发: "通常遠隔武器の発動確率",
-        同律近战攻击: "同調近接武器攻撃力",
-        同律近战暴击: "同調近接武器クリティカル率",
-        同律近战暴伤: "同調近接武器クリティカルダメージ",
-        同律近战触发: "同調近接武器の発動確率",
-        同律远程攻击: "同調遠隔武器攻撃力",
-        同律远程暴击: "同調遠隔武器クリティカル率",
-        同律远程暴伤: "同調遠隔武器クリティカルダメージ",
-        同律远程触发: "同調遠隔武器の発動確率",
         近战增伤: "近接武器ダメージ",
         远程增伤: "遠隔武器ダメージ",
         // 2002 の複合名（公式の複合語なし）
@@ -704,23 +667,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "소환물 범위 전환",
         固定攻击: "고정 공격",
         固定生命: "고정 HP",
-        // 升华词条规范名 → 官方武器面板名（上游直接输出规范名）
-        普通近战攻击: "일반 근접 무기 공격력",
-        普通近战暴击: "일반 근접 무기 크리티컬 확률",
-        普通近战暴伤: "일반 근접 무기 크리티컬 대미지",
-        普通近战触发: "일반 근접 무기 발동 확률",
-        普通远程攻击: "일반 원거리 무기 공격력",
-        普通远程暴击: "일반 원거리 무기 크리티컬 확률",
-        普通远程暴伤: "일반 원거리 무기 크리티컬 대미지",
-        普通远程触发: "일반 원거리 무기 발동 확률",
-        同律近战攻击: "근접 동조 무기 공격력",
-        同律近战暴击: "근접 동조 무기 크리티컬 확률",
-        同律近战暴伤: "근접 동조 무기 크리티컬 대미지",
-        同律近战触发: "근접 동조 무기 발동 확률",
-        同律远程攻击: "원거리 동조 무기 공격력",
-        同律远程暴击: "원거리 동조 무기 크리티컬 확률",
-        同律远程暴伤: "원거리 동조 무기 크리티컬 대미지",
-        同律远程触发: "원거리 동조 무기 발동 확률",
         近战增伤: "근접 무기 대미지",
         远程增伤: "원거리 무기 대미지",
         // 2002의 복합명(공식 복합 표제어 없음)
@@ -784,23 +730,6 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         召唤物范围转化: "Conversion de portée des invocations",
         固定攻击: "ATQ fixe",
         固定生命: "PV fixes",
-        // 升华词条规范名 → 官方武器面板名（上游直接输出规范名）
-        普通近战攻击: "ATQ des armes de mêlée standards",
-        普通近战暴击: "Taux CRIT des armes de mêlée standards",
-        普通近战暴伤: "Dégâts CRIT des armes de mêlée standards",
-        普通近战触发: "Chance de déclenchement des armes de mêlée standards",
-        普通远程攻击: "ATQ des armes à distance standards",
-        普通远程暴击: "Taux CRIT des armes à distance standards",
-        普通远程暴伤: "Dégâts CRIT des armes à distance standards",
-        普通远程触发: "Chance de déclenchement des armes à distance standards",
-        同律近战攻击: "ATQ des armes de mêlée de Consonance",
-        同律近战暴击: "Taux CRIT des armes de mêlée de Consonance",
-        同律近战暴伤: "Dégâts CRIT des armes de mêlée de Consonance",
-        同律近战触发: "Chance de déclenchement des armes de mêlée de Consonance",
-        同律远程攻击: "ATQ des armes à distance de Consonance",
-        同律远程暴击: "Taux CRIT des armes à distance de Consonance",
-        同律远程暴伤: "Dégâts CRIT des armes à distance de Consonance",
-        同律远程触发: "Chance de déclenchement des armes à distance de Consonance",
         近战增伤: "DGT d’arme de mêlée",
         远程增伤: "DGT d’arme à distance",
         // Nom composé conservé pour 2002 (aucun composé officiel)

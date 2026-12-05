@@ -210,6 +210,26 @@ const AFFIX_ATTR_FIELD_SET = new Set<string>(AFFIX_ATTR_FIELDS)
 const AFFIX_ATTR_DROPPED_FIELDS = new Set(["tag", "individualRateZone"])
 
 /**
+ * 武器作用域的攻击力规范名：上游 `<作用域>攻击` 缺「基础」二字（官方名是普通近战武器**基础**攻击力），
+ * 且基础攻击与精确 ATK（攻势）不是一个乘区，导入期统一改写到带「基础」的规范键。
+ */
+const LEGACY_WEAPON_ATTACK_ATTRS: Record<string, string> = Object.fromEntries(
+    ["普通近战", "普通远程", "同律近战", "同律远程"].map(prefix => [`${prefix}攻击`, `${prefix}基础攻击`])
+)
+
+/**
+ * 词缀 / 天赋属性名的导入期规范化：上游错误的 `<作用域>攻击` 改写到 `<作用域>基础攻击`。
+ * 运行时 `mapTranscendAttr` 对旧包仍有同名别名，双轨保证任意年代的数据同口径。
+ * @param attr 上游属性名
+ * @returns 规范化后的属性名
+ */
+export function canonicalizeWeaponAttackAttr(attr: unknown): unknown {
+    if (typeof attr !== "string") return attr
+    // constructor / toString 等原型链键不能用 [] 索引查表：会命中继承函数
+    return Object.hasOwn(LEGACY_WEAPON_ATTACK_ATTRS, attr) ? LEGACY_WEAPON_ATTACK_ATTRS[attr] : attr
+}
+
+/**
  * 词缀属性按白名单裁剪：上游新增的调试字段不得进入落盘数据。
  * @param value 上游 addAttrs
  * @param affixId 词条 id（告警定位）
@@ -234,7 +254,7 @@ function normalizeAffixAttrs(value: unknown, affixId: number, unknownFields: Set
         const out: Json = {}
         for (const key of AFFIX_ATTR_FIELDS) {
             if (source[key] !== undefined) {
-                out[key] = source[key]
+                out[key] = key === "attr" ? canonicalizeWeaponAttackAttr(source[key]) : source[key]
             }
         }
         return out
@@ -499,9 +519,11 @@ const PLAN4_EXACT_ATTRS = new Set([
 /** 六元素攻击按 `<元素>属性攻击` 精确映射 */
 const PLAN4_ELEMENT_ATTACKS = new Set(["水", "火", "风", "雷", "光", "暗"].map(element => `${element}属性攻击`))
 
-/** 武器作用域属性：普通近战 / 普通远程 / 同律近战 / 同律远程 × 攻击 / 暴击 / 暴伤 / 触发 */
+/** 武器作用域属性：普通近战 / 普通远程 / 同律近战 / 同律远程 × 基础攻击 / 暴击 / 暴伤 / 触发 */
 const PLAN4_WEAPON_ATTRS = new Set(
-    ["普通近战", "普通远程", "同律近战", "同律远程"].flatMap(prefix => ["攻击", "暴击", "暴伤", "触发"].map(suffix => `${prefix}${suffix}`))
+    ["普通近战", "普通远程", "同律近战", "同律远程"].flatMap(prefix =>
+        ["基础攻击", "暴击", "暴伤", "触发"].map(suffix => `${prefix}${suffix}`)
+    )
 )
 
 /** 只有展示口径的属性：可映射到引擎属性名，但不参与伤害计算 */
@@ -622,6 +644,8 @@ const PLAN4_LEGACY_HANDWRITTEN_ATTRS = new Set(["HpRecoverValue", "HpRecoverValu
  * @returns 映射状态；无法识别时返回 undefined 由调用方告警并降级
  */
 export function plan4AttrStatus(attr: Json): Plan4MappingStatus | undefined {
+    // 状态判定与落盘同口径：上游错误的 `<作用域>攻击` 先规范化，避免旧名被判成未登记手写
+    attr = { ...attr, attr: canonicalizeWeaponAttackAttr(attr.attr) }
     if (PLAN4_HANDWRITTEN_ATTRS.has(attr.attr) || PLAN4_ELEMENT_LIMITED_ATTRS.has(attr.attr)) {
         return "handwritten"
     }
@@ -938,7 +962,9 @@ function deriveProgressModule(source: Json, warnings: string[]): Record<string, 
         })),
         rawTalents: talents.map((row: Json) => ({
             ...row,
-            effects: [...row.effects].sort((left: Json, right: Json) => left.index - right.index),
+            effects: [...row.effects]
+                .sort((left: Json, right: Json) => left.index - right.index)
+                .map((effect: Json) => ({ ...effect, attr: canonicalizeWeaponAttackAttr(effect.attr) })),
         })),
     }
 }

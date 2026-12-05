@@ -22,6 +22,10 @@ use super::additional_damage::{
 };
 use super::attributes::WeaponAttributes;
 use super::context::{BuildContext, WeaponRef};
+use super::damage_truth::{
+    calculate_crit_expected_mult, calculate_crit_rate_mult, calculate_damage_reduction_multiplier,
+    calculate_defence_coef, calculate_level_reduce_rate,
+};
 use super::models::AttrMap;
 
 /// 伤害明细；对应上游 `DamageResult`。
@@ -163,12 +167,9 @@ impl<'a> BuildContext<'a> {
         1.0 + 4.0 * desperate * (1.0 - hp) * (1.5 - hp)
     }
 
-    /// 高等级减伤乘区（怪物等级 ≥ 200 时生效）；对应上游 `calculateLevelReduceRate`。
+    /// 高等级减伤乘区（stage#9 LevelReduce，社区 >=200 数值）；对应上游 `calculateLevelReduceRate`。
     fn level_reduce_rate(&self, enemy_level: f64) -> f64 {
-        if enemy_level < 200.0 {
-            return 1.0;
-        }
-        1.0 / (1.0 + (enemy_level - 190.0) * 0.05)
+        calculate_level_reduce_rate(enemy_level)
     }
 
     /// 防御乘区；对应上游 `calculateDefenseMultiplier`。
@@ -190,25 +191,25 @@ impl<'a> BuildContext<'a> {
         } else {
             self.char.level
         };
-        let level_diff = (enemy_level.min(80.0) - char_level).clamp(0.0, 20.0);
-        let def = match final_def {
-            Some(value) => value,
-            None => {
-                // 无视防御比例钳制到 [0,1]：超过 100% 时防御降为负数，减伤率变负
-                // 导致防御乘区跌破 1，出现负收益（合并后的技能口径同样钳制）
-                let ignore = if is_skill {
-                    attrs.get("技能无视防御").copied().unwrap_or(0.0)
-                        + attrs.get("无视防御").copied().unwrap_or(0.0)
-                } else {
-                    attrs.get("无视防御").copied().unwrap_or(0.0)
-                };
-                self.enemy.defense * (1.0 - ignore.clamp(0.0, 1.0))
-            }
+        let level_reduce_rate = self.level_reduce_rate(enemy_level);
+        if final_def.is_none() {
+            let ignore = if is_skill {
+                attrs.get("技能无视防御").copied().unwrap_or(0.0)
+                    + attrs.get("无视防御").copied().unwrap_or(0.0)
+            } else {
+                attrs.get("无视防御").copied().unwrap_or(0.0)
+            };
+            calculate_damage_reduction_multiplier(
+                calculate_defence_coef(char_level, enemy_level, self.enemy.defense.max(0.0), ignore),
+                level_reduce_rate,
+            )
+        } else {
+            let def = final_def.unwrap_or(0.0).max(0.0);
+            calculate_damage_reduction_multiplier(
+                calculate_defence_coef(char_level, enemy_level, def, 0.0),
+                level_reduce_rate,
+            )
         }
-        .max(0.0);
-        let damage_reduce = def / (300.0 + def - level_diff * 10.0);
-        let multiplier = (1.0 - damage_reduce) * self.level_reduce_rate(enemy_level);
-        multiplier.clamp(0.0, 1.0)
     }
 
     /// 统一伤害结算；对应上游 `calculateDamage`。
@@ -419,9 +420,9 @@ impl<'a> BuildContext<'a> {
                 let crit_panel = panel.expect("has_weapon 蕴含 panel 存在");
                 let rate = crit_panel.get("暴击").copied().unwrap_or(0.0);
                 let damage = crit_panel.get("暴伤").copied().unwrap_or(0.0);
-                let lower = (damage - 1.0) * rate.floor() + 1.0;
-                let higher = (damage - 1.0) * rate.ceil() + 1.0;
-                let expected = 1.0 + rate * (damage - 1.0);
+                let lower = calculate_crit_rate_mult(rate.floor(), damage);
+                let higher = calculate_crit_rate_mult(rate.ceil(), damage);
+                let expected = calculate_crit_expected_mult(rate, damage);
                 // 触发率数值允许溢出但触发效果按 100% 封顶；负值钳制为 0，
                 // 避免触发期望溢出为负导致伤害归零；
                 // 技能池的触发率即调用方传入的覆盖率（武器面板触发 + 技能触发后封顶），
@@ -452,9 +453,9 @@ impl<'a> BuildContext<'a> {
                 )
             };
 
-        // 触发倍率：物理伤害类型按敌方当前血量类型结算；灾厄类型要求目标有属性——
-        // 敌方基础抗性不为 0（正抗/负弱均可），或目标被附加了任一属性弱点（含全属性弱点；
-        // 翻倍判定是目标侧状态，不限角色元素——火角色攻击带水属性弱点的目标同样翻倍）
+        // 触发倍率：社区口径，待 Layer 真值确认。上游 TriggerHpRate（贯穿/生命）与
+        // TriggerEsRate（切割/护盾）尚未拆分，这里仍合并为「触发倍率」；灾厄是否吃该加成也待实证。
+        // 物理伤害类型按敌方当前血量类型结算；战姿只影响削韧不影响伤害。
         let any_element_weakness = char_attrs.get("全属性弱点").copied().unwrap_or(0.0) != 0.0
             || ["火", "水", "雷", "风", "光", "暗"]
                 .iter()

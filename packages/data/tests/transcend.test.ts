@@ -289,11 +289,11 @@ const CANONICAL_ATTR_NAMES = [
     "光属性增伤",
     "减伤",
     "召唤物伤害",
-    "同律近战攻击",
+    "同律近战基础攻击",
     "同律近战暴伤",
     "同律近战暴击",
     "同律近战触发",
-    "同律远程攻击",
+    "同律远程基础攻击",
     "同律远程暴伤",
     "同律远程暴击",
     "同律远程触发",
@@ -307,11 +307,11 @@ const CANONICAL_ATTR_NAMES = [
     "护盾",
     "攻击",
     "昂扬",
-    "普通近战攻击",
+    "普通近战基础攻击",
     "普通近战暴伤",
     "普通近战暴击",
     "普通近战触发",
-    "普通远程攻击",
+    "普通远程基础攻击",
     "普通远程暴伤",
     "普通远程暴击",
     "普通远程触发",
@@ -425,10 +425,16 @@ describe("规范属性名（U14 上游导出）", () => {
 
     it("四类武器作用域规范名直接透传", () => {
         for (const prefix of ["普通近战", "普通远程", "同律近战", "同律远程"]) {
-            for (const suffix of ["攻击", "暴击", "暴伤", "触发"]) {
+            for (const suffix of ["基础攻击", "暴击", "暴伤", "触发"]) {
                 const key = `${prefix}${suffix}`
                 expect(mapTranscendAttr(key)).toEqual({ key, status: "exact" })
             }
+        }
+    })
+
+    it("武器攻击旧键 <scope>攻击 按词缀口径迁移到 <scope>基础攻击", () => {
+        for (const prefix of ["普通近战", "普通远程", "同律近战", "同律远程"]) {
+            expect(mapTranscendAttr(`${prefix}攻击`)).toEqual({ key: `${prefix}基础攻击`, status: "exact" })
         }
     })
 
@@ -593,7 +599,7 @@ describe("规范属性名（U14 上游导出）", () => {
         }
         for (const scope of ["CMelee", "CRanged", "UMelee", "URanged"]) {
             for (const [raw, suffix] of [
-                ["WeaponATKModifierRate", "攻击"],
+                ["WeaponATKModifierRate", "基础攻击"],
                 ["WeaponCRIModifierRate", "暴击"],
                 ["WeaponCRDModifierRate", "暴伤"],
                 ["TriggerProbModifierRate", "触发"],
@@ -850,7 +856,7 @@ describe("规范属性名（U14 上游导出）", () => {
         // DamagedRate 的旧导出只有个体减伤形态，裸键即减伤
         expect(mapTranscendAttr("DamagedRate")).toEqual({ key: "减伤", status: "exact", negate: true })
         // 合法作用域后缀仍精确映射
-        expect(mapTranscendAttr("WeaponATKModifierRate_CMelee").key).toBe("普通近战攻击")
+        expect(mapTranscendAttr("WeaponATKModifierRate_CMelee").key).toBe("普通近战基础攻击")
     })
 
     it("原型链键不穿透：constructor / toString 视为未登记", () => {
@@ -932,7 +938,7 @@ describe("减伤正值告警", () => {
 
 describe("属性映射", () => {
     it("武器前缀词条按 attr 自带作用域落到四类武器作用域", () => {
-        expect(mapTranscendAttr("WeaponATKModifierRate_CMelee").key).toBe("普通近战攻击")
+        expect(mapTranscendAttr("WeaponATKModifierRate_CMelee").key).toBe("普通近战基础攻击")
         expect(mapTranscendAttr("WeaponCRIModifierRate_CRanged").key).toBe("普通远程暴击")
         expect(mapTranscendAttr("WeaponCRDModifierRate_UMelee").key).toBe("同律近战暴伤")
         expect(mapTranscendAttr("TriggerProbModifierRate_URanged").key).toBe("同律远程触发")
@@ -1112,13 +1118,14 @@ describe("技能替换（U83b）", () => {
         const q = resolveGearEffects([gear({ slotId: 5, affixId: 180102 })], "main", { charId: 1801 })
         expect(q.skillReplacements[180102]).toEqual({ id: 180123, 名称: "“下午茶开始了！”", 类型: "增益" })
 
-        // 310201 无 activateSkills：经 PassiveEffect → Buff.ActivateSkills 间接导出，手写兜底伤害
+        // 310201 无 activateSkills：经 PassiveEffect → Buff.ActivateSkills 间接导出身份，手写兜底终结技[清扫机]射击伤害
         const buffIndirect = resolveGearEffects([gear({ slotId: 1, affixId: 310201 })], "main", { charId: 3102 })
-        expect(buffIndirect.skillReplacements[310201]).toEqual({
-            id: 310212,
-            名称: "高温清扫",
-            类型: "伤害",
-            字段改写: { 伤害: { 值: 9.03552 } },
+        expect(buffIndirect.skillReplacements[310201]).toEqual({ id: 310212, 名称: "高温清扫", 类型: "伤害" })
+        expect(buffIndirect.skillReplacements[310202]).toEqual({
+            字段改写: {
+                "[轻型清扫机]伤害": { 值: 135.5328 },
+                "[重型清扫机]伤害": { 值: 135.5328 },
+            },
         })
 
         // 320301：导出只有身份/名称，三种模式倍率无上游依据 → 不写字段
@@ -1666,6 +1673,7 @@ describe("U93a 权威展示数值与效果事件元数据", () => {
         expect(UNIQUE_AFFIX_MAP[2007].effect).toMatchObject({ target: "summon" })
         expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[2014].buffs)).toEqual([{ name: "属性穿透", value: 0.75 }])
         expect(UNIQUE_AFFIX_MAP[2014].effect).toEqual({ target: "other", trigger: "heal", duration: 8 })
+        // 实测多来源只刷新不叠加（Buff 9014 同一实例）：single 全队只保留最早一份
         expect(TRANSCEND_BUFF_MAP.get("升华·净疗穿透")?.条件).toEqual({ 队友: "other", 属性: "all", 叠加: "single" })
         expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[150401].buffs)).toEqual([{ name: "技能速度", value: 1.2 }])
         expect(deriveTranscendDisplayValues(UNIQUE_AFFIX_MAP[180102].buffs)).toHaveLength(5)

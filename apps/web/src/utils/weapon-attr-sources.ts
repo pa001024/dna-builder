@@ -26,7 +26,7 @@ export interface WeaponAttrSource {
     name: string
     /** 来源贡献值，与属性面板同量纲（百分比类属性为小数） */
     value: number
-    /** 是否乘法乘区来源（`物理`/`<伤害类型>攻击` 按 `攻击 × (1 + Σ)` 独立乘区结算）：展示时带 (*) 标识 */
+    /** 是否乘法乘区来源（武器攻击桶1：`基础攻击` 词缀键 / `物理` / `<伤害类型>攻击`，与桶2 精确 ATK 异桶连乘）：展示时带 (*) 标识 */
     mul?: boolean
 }
 
@@ -76,6 +76,26 @@ export function getWeaponAttrFieldCandidates(key: string, scope: string, opts?: 
 }
 
 /**
+ * 武器攻击桶1 词缀键（`基础攻击`）的来源字段候选：与 `getWeaponAttrFieldCandidates` 同构，
+ * 但没有裸键档位——裸 `基础攻击` 是武器基础攻击平值词条的同名键，不参与加成结算。
+ * @param scope 参与结算的武器类型前缀（近战 / 远程 / 同律近战 / 同律远程）
+ * @param opts.isSkillWeaponPanel 当前面板是否非继承型同律武器面板
+ * @returns 字段候选列表
+ */
+export function getWeaponBaseAttackFieldCandidates(scope: string, opts?: WeaponAttrCandidateOptions): WeaponAttrFieldCandidate[] {
+    const candidates: WeaponAttrFieldCandidate[] = [{ field: `${scope}基础攻击`, scope, includeMods: true }]
+    const isOrdinaryScope = scope === "近战" || scope === "远程"
+    if (isOrdinaryScope && !opts?.isSkillWeaponPanel) {
+        candidates.push({ field: `普通${scope}基础攻击`, scope, includeMods: true })
+    }
+    if (scope.startsWith("同律")) {
+        const lowerScope = scope.slice("同律".length)
+        candidates.push({ field: `${lowerScope}基础攻击`, scope: lowerScope, includeMods: false })
+    }
+    return candidates
+}
+
+/**
  * 取某个武器作用域对应的武器槽位。
  * 同律槽位不读取「武器自身词条」（同律武器自身字段不参与前缀查询），返回 undefined。
  * @param build 构筑
@@ -89,12 +109,12 @@ function scopedWeaponOf(build: CharBuild, scope: string): LeveledWeapon | undefi
 }
 
 /**
- * 取面板武器的伤害类型攻击键列表（乘法乘区）：泛化 `物理`（旧口径兜底）+ `<伤害类型>攻击` 具体口径，
- * 与 CharBuild.calculateWeaponAttributes 的 physicalBonus 求值同口径。
+ * 取面板武器的伤害类型攻击键列表（桶1 内的分型加成键）：泛化 `物理`（旧口径兜底）+ `<伤害类型>攻击` 具体口径，
+ * 与 CharBuild.calculateWeaponAttributes 的桶1 求值同口径。
  * 近战/远程面板取槽位武器（继承型同律面板同槽位武器即被继承武器），非继承同律面板取同律武器。
  * @param build 构筑
  * @param scope 面板武器作用域
- * @returns 参与乘法乘区汇总的字段名列表
+ * @returns 参与桶1 汇总的字段名列表
  */
 function physicalAttackKeys(build: CharBuild, scope: string): string[] {
     const panelWeapon = scopedWeaponOf(build, scope) ?? (scope.startsWith("同律") ? build.skillWeapon : undefined)
@@ -105,7 +125,8 @@ function physicalAttackKeys(build: CharBuild, scope: string): string[] {
 /**
  * 汇总武器属性行的加成来源，口径与 CharBuild.calculateWeaponAttributes 保持一致：
  * 覆盖「近战触发」这类带武器作用域前缀的字段，并包含同律武器由下位作用域降级来的来源。
- * 「攻击」行额外收集 `物理`/`<伤害类型>攻击` 乘法乘区来源（mul 标记，展示层带 (*) 标识）。
+ * 「攻击」行额外收集桶1（独立乘区）来源：升华「基础攻击力」词缀键（`基础攻击` 作用域链）与
+ * `物理`/`<伤害类型>攻击` 分型键，均带 mul 标记（展示层 (*) 标识）。
  * 不含 code 型动态 BUFF 的差值来源与「MOD属性」转化来源，这两类由展示层单独处理。
  * @param build 构筑
  * @param scope 参与结算的武器类型前缀（近战 / 远程 / 同律近战 / 同律远程）
@@ -167,9 +188,10 @@ export function collectWeaponAttrSources(
     }
     const sources: WeaponAttrSource[] = []
     const candidates = getWeaponAttrFieldCandidates(key, scope, opts)
-    // 物理攻击乘区来源（`物理`/`<伤害类型>攻击`）：只在「攻击」行收集，标记 mul 供展示层 (*) 标识。
-    // 求值口径见 CharBuild.calculateWeaponAttributes 的 physicalBonus：来源先加性求和再整体 ×(1+Σ)，
-    // 不吃前缀降级（乘区键无作用域前缀变体：BUFF/效果层本就全作用域生效，MOD 只认自身槽位）。
+    // 「攻击」行的桶1（独立乘区）来源分两路：`基础攻击` 词缀键走作用域链（与普通候选同构、
+    // 含同律降级与 `普通*` 档位，但没有裸键），`物理`/`<伤害类型>攻击` 分型键无作用域前缀变体
+    // （BUFF/效果层本就全作用域生效，MOD 只认自身槽位），均带 mul 供展示层 (*) 标识。
+    const mulCandidates = key === "攻击" ? getWeaponBaseAttackFieldCandidates(scope, opts) : []
     const mulKeys = key === "攻击" ? physicalAttackKeys(build, scope) : []
 
     /** 记录一条非零来源：值为 0 的字段对面板没有贡献，不进明细。 */
@@ -178,7 +200,7 @@ export function collectWeaponAttrSources(
         sources.push({ name, value })
     }
 
-    /** 记录一条非零乘法乘区来源（`物理`/`<伤害类型>攻击`）。 */
+    /** 记录一条非零乘法乘区来源（桶1：`基础攻击` 词缀键 / `物理` / `<伤害类型>攻击`）。 */
     const pushMul = (name: string, value: number) => {
         if (value === 0) return
         sources.push({ name, value, mul: true })
@@ -189,7 +211,10 @@ export function collectWeaponAttrSources(
         if (candidate.field === "攻击") continue
         push(build.char.名称, sumFields(build.char.加成, [candidate.field]))
     }
-    // 物理攻击乘区无作用域门槛：角色加成在任意武器面板生效（attribute ≠ 裸「攻击」）
+    // 桶1 词缀键同理按字段参与；分型乘区键无作用域门槛：角色加成在任意武器面板生效（attribute ≠ 裸「攻击」）
+    for (const candidate of mulCandidates) {
+        pushMul(build.char.名称, sumFields(build.char.加成, [candidate.field]))
+    }
     if (mulKeys.length) pushMul(build.char.名称, sumFields(build.char.加成, mulKeys))
 
     // 武器自身词条：只读取与候选字段作用域同槽位的武器（跨作用域武器不参与），裸「攻击」由基础攻击承担
@@ -199,7 +224,13 @@ export function collectWeaponAttrSources(
         if (!weapon || !build.isWeaponForgeEffective(weapon)) continue
         push(weapon.名称, sumFields(weapon as unknown as Record<string, unknown>, [candidate.field]))
     }
-    // 物理攻击乘区同样只认面板同槽位武器（近战/远程面板；同律面板武器词条不参与）
+    // 桶1 词缀键同口径按槽位读取
+    for (const candidate of mulCandidates) {
+        const weapon = scopedWeaponOf(build, candidate.scope)
+        if (!weapon || !build.isWeaponForgeEffective(weapon)) continue
+        pushMul(weapon.名称, sumFields(weapon as unknown as Record<string, unknown>, [candidate.field]))
+    }
+    // 分型乘区同样只认面板同槽位武器（近战/远程面板；同律面板武器词条不参与）
     if (mulKeys.length) {
         const weapon = scopedWeaponOf(build, scope)
         if (weapon && build.isWeaponForgeEffective(weapon))
@@ -213,7 +244,12 @@ export function collectWeaponAttrSources(
             push(weapon.名称, sumFields(weapon.buffProps, [candidate.field]))
         }
     }
-    // 物理攻击乘区键非裸「攻击」「增伤」：武器效果层全作用域生效
+    // 桶1 键非裸「攻击」「增伤」：武器效果层全作用域生效
+    for (const candidate of mulCandidates) {
+        for (const weapon of [build.meleeWeapon, build.rangedWeapon]) {
+            pushMul(weapon.名称, sumFields(weapon.buffProps, [candidate.field]))
+        }
+    }
     if (mulKeys.length) {
         for (const weapon of [build.meleeWeapon, build.rangedWeapon]) {
             pushMul(weapon.名称, sumFields(weapon.buffProps, mulKeys))
@@ -230,7 +266,16 @@ export function collectWeaponAttrSources(
             push(mod.名称, sumFields(mod.addAttr, [candidate.field]))
         }
     }
-    // 物理攻击乘区键不在 attrAllowCharToWeapon 中：MOD 只认自身槽位（同 attrType），与求值口径一致
+    // 桶1 词缀键同口径：不在穿透白名单中，MOD 只认自身槽位
+    for (const candidate of mulCandidates) {
+        if (!candidate.includeMods) continue
+        const allowCrossScope = CharBuild.attrAllowCharToWeapon.has(candidate.field)
+        for (const mod of build.mods) {
+            if (mod.attrType !== candidate.scope && !(allowCrossScope && mod.attrType === "角色")) continue
+            pushMul(mod.名称, sumFields(mod.addAttr, [candidate.field]))
+        }
+    }
+    // 分型乘区键不在 attrAllowCharToWeapon 中：MOD 只认自身槽位（同 attrType），与求值口径一致
     if (mulKeys.length) {
         for (const mod of build.mods) {
             if (mod.attrType !== scope) continue
@@ -246,7 +291,12 @@ export function collectWeaponAttrSources(
             push(mod.名称, sumFields(mod.buffProps, [candidate.field]))
         }
     }
-    // 物理攻击乘区键非裸「攻击」「增伤」：MOD 效果层全作用域生效
+    // 桶1 键非裸「攻击」「增伤」：MOD 效果层全作用域生效
+    for (const candidate of mulCandidates) {
+        for (const mod of build.mods) {
+            pushMul(mod.名称, sumFields(mod.buffProps, [candidate.field]))
+        }
+    }
     if (mulKeys.length) {
         for (const mod of build.mods) {
             pushMul(mod.名称, sumFields(mod.buffProps, mulKeys))
@@ -260,7 +310,12 @@ export function collectWeaponAttrSources(
             push(buff.名称, sumFields(buff.values, [candidate.field]))
         }
     }
-    // 物理攻击乘区键非裸「攻击」「增伤」：BUFF 全作用域生效
+    // 桶1 键非裸「攻击」「增伤」：BUFF 全作用域生效
+    for (const candidate of mulCandidates) {
+        for (const buff of build.buffs) {
+            pushMul(buff.名称, sumFields(buff.values, [candidate.field]))
+        }
+    }
     if (mulKeys.length) {
         for (const buff of build.buffs) {
             pushMul(buff.名称, sumFields(buff.values, mulKeys))

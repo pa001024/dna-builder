@@ -73,11 +73,12 @@ function cardNumAttr(card: ReturnType<typeof buildTraceRootCards>[number], key: 
 describe("菲娜机制建模（精确表）", () => {
     it("菲娜 1 溯：持有 Q 追加伤害时全属性穿透 0.24（4 元素 × 6%），无 Q 为 0", () => {
         const withQ = feinaSettings({ buffs: [["菲娜Q", 10]] })
-        expect(traceBuff(withQ, FEINA_ID, "菲娜1溯")?.values.属性穿透).toBeCloseTo(0.24, 10)
+        // 穿透是表达式属性：values 不含未求值的字符串，经构筑求值后按实际追伤种数结算
+        expect(traceBuff(withQ, FEINA_ID, "菲娜1溯")?.dynamicAttr.属性穿透).toBe("0.06*近战::追伤种类!")
         expect(createCharBuildFromSettings(FEINA_ID, withQ).calculateAttributes().属性穿透).toBeCloseTo(0.24, 10)
 
         const withoutQ = feinaSettings()
-        expect(traceBuff(withoutQ, FEINA_ID, "菲娜1溯")?.values.属性穿透 ?? 0).toBe(0)
+        expect(traceBuff(withoutQ, FEINA_ID, "菲娜1溯")).toBeUndefined()
         expect(createCharBuildFromSettings(FEINA_ID, withoutQ).calculateAttributes().属性穿透).toBe(0)
     })
 
@@ -148,7 +149,7 @@ describe("菲娜机制建模（精确表）", () => {
         })
         const effects = collectTraceEffects(settings, "main", { charId: LISE_ID })
         const penetration = effects.buffs.find(buff => buff.名称 === "菲娜1溯")!
-        expect(penetration.values.属性穿透).toBeCloseTo(0.24, 10)
+        expect(penetration.dynamicAttr.属性穿透).toBe("0.06*近战::追伤种类!")
         expect(penetration.source?.ownerSide).toBe("assist1")
         expect(penetration.source?.grade).toBe(1)
         // 6 溯的自身效果不会跨侧进入主控
@@ -210,7 +211,8 @@ describe("菲娜机制建模（精确表）", () => {
 
         // TS 侧溯源仍按原口径收集（Rust 同值由 cargo / wasm-artifact parity 覆盖）
         const build = createCharBuildFromSettings(FEINA_ID, settings)
-        expect(build.buffs.find(buff => buff.名称 === "菲娜1溯")!.values.属性穿透).toBeCloseTo(0.24, 10)
+        expect(build.buffs.find(buff => buff.名称 === "菲娜1溯")!.dynamicAttr.属性穿透).toBe("0.06*近战::追伤种类!")
+        expect(build.calculateAttributes().属性穿透).toBeCloseTo(0.24, 10)
         // 技能等级三键并入 3/5 溯派生 BUFF（不再有合成 BUFF）
         expect(build.buffs.find(buff => buff.名称 === "菲娜3溯")!.values.E技能等级).toBe(2)
         expect(build.buffs.find(buff => buff.名称 === "菲娜5溯")!.values.Q技能等级).toBe(2)
@@ -295,7 +297,7 @@ describe("根源开关（U147 逐根源口径）", () => {
         expect(rootSkillAttrs(all, "菲娜3溯")).toEqual([2, 0, 1])
         expect(rootSkillAttrs(all, "菲娜5溯")).toEqual([0, 2, 1])
         expect(all.buffs.find(buff => buff.名称 === "菲娜4溯")!.values.技能威力).toBeCloseTo(0.9, 10)
-        expect(all.buffs.find(buff => buff.名称 === "菲娜1溯")!.values.属性穿透).toBeCloseTo(0.24, 10)
+        expect(all.buffs.find(buff => buff.名称 === "菲娜1溯")!.dynamicAttr.属性穿透).toContain("追伤种类")
 
         // 2 根源关闭：4 根源回到 30 层；3、5 根源关闭：技能等级增量归零
         const off = collectTraceEffects({ ...withQ, traceOffRoots: [2, 3, 5] }, "main", { charId: FEINA_ID })
@@ -354,9 +356,10 @@ describe("根源开关（U147 逐根源口径）", () => {
         const card = buildTraceRootCards(withQ, "assist1", { charId: LISE_ID }).find(item => item.root === 1)!
         expect(card.conditionMet).toBe(true)
         expect(card.contextSide).toBe("main")
-        expect(cardNumAttr(card, "属性穿透")).toBeCloseTo(0.24, 10)
+        // 穿透是表达式属性：卡片与注入 BUFF 携带同一条表达式原文
+        expect(card.attrs.属性穿透).toBe("0.06*近战::追伤种类!")
         const injected = collectTraceEffects(withQ, "main", { charId: LISE_ID }).buffs.find(buff => buff.名称 === "菲娜1溯")!
-        expect(injected.values.属性穿透).toBeCloseTo(cardNumAttr(card, "属性穿透"), 10)
+        expect(injected.dynamicAttr.属性穿透).toBe(card.attrs.属性穿透)
 
         const withoutQ = feinaSettings({ ...base })
         const closed = buildTraceRootCards(withoutQ, "assist1", { charId: LISE_ID }).find(item => item.root === 1)!
@@ -785,8 +788,9 @@ describe("溯源规则与字段覆盖", () => {
             "trace:main:1801:5",
             "trace:main:1801:6",
         ])
-        // 纯层数 / 纯规则根源不生成空展示行；3/5 溯携带技能等级三键
-        expect(effects.buffs.some(buff => Object.keys(buff.values).length === 0)).toBe(false)
+        // 纯层数 / 纯规则根源不生成空展示行；3/5 溯携带技能等级三键；
+        // 1 溯穿透是表达式属性（values 在构筑求值前为空，动态表达式在 dynamicAttr 里）
+        expect(effects.buffs.some(buff => Object.keys(buff.values).length === 0 && Object.keys(buff.dynamicAttr).length === 0)).toBe(false)
         expect(effects.buffs.find(buff => buff.名称 === "菲娜3溯")!.values).toEqual({ E技能等级: 2, P技能等级: 1 })
         expect(effects.buffs.find(buff => buff.名称 === "菲娜5溯")!.values).toEqual({ Q技能等级: 2, P技能等级: 1 })
         expect(effects.buffs.some(buff => buff.名称 === "梦笔生花层数上限 30→45")).toBe(false)

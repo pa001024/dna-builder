@@ -927,13 +927,25 @@ function buildWeaponInputFromCharBuild(build: CharBuild): WeaponDamageInput {
     const selectedWeapon = build.selectedWeapon
     const weaponPrefix = selectedWeapon?.类型 || "角色"
     const masteryEnabled = !!(selectedWeapon && (build.char.精通.includes(selectedWeapon.类别) || build.char.精通.includes("全部类型")))
-    // 同律武器精通倍率 1.4，普通武器 1.2
-    const masteryMultiplier = selectedWeapon?.类型.startsWith("同律") ? 1.4 : 1.2
-    // 武器物理加成：泛化 `物理`（旧口径兜底）+ 按武器伤害类型匹配的具体口径（新数据，如切割攻击）
+    // 武器精通倍率统一 1.2（同律不例外）
+    const masteryMultiplier = 1.2
+    // 武器攻击桶1（独立乘区）：升华「基础攻击力」词缀 + 泛化 `物理`（旧口径兜底）+ 按武器伤害类型匹配的
+    // 具体口径（新数据，如切割攻击），与 CharBuild.calculateWeaponAttributes 的桶1 汇总同口径
     const damageTypeAttackKey = selectedWeapon?.伤害类型 ? `${selectedWeapon.伤害类型}攻击` : undefined
-    const physicalDamageBonus = selectedWeapon
-        ? build.getTotalBonus("物理", weaponPrefix) + (damageTypeAttackKey ? build.getTotalBonus(damageTypeAttackKey, weaponPrefix) : 0)
-        : 0
+    let physicalDamageBonus = 0
+    if (selectedWeapon) {
+        physicalDamageBonus =
+            build.getTotalBonus("物理", weaponPrefix) +
+            (damageTypeAttackKey ? build.getTotalBonus(damageTypeAttackKey, weaponPrefix) : 0) +
+            build.getTotalBonus(`${weaponPrefix}基础攻击`, weaponPrefix)
+        if (weaponPrefix === "近战" || weaponPrefix === "远程") {
+            physicalDamageBonus += build.getTotalBonus(`普通${weaponPrefix}基础攻击`, weaponPrefix)
+        }
+        if (weaponPrefix.startsWith("同律")) {
+            const lowerPrefix = weaponPrefix.substring(2)
+            physicalDamageBonus += build.getTotalBonus(`${lowerPrefix}基础攻击`, lowerPrefix, { includeMods: false })
+        }
+    }
     const weaponBaseAttack = selectedWeapon?.基础攻击 || 0
     const weaponAttackDenominator = weaponBaseAttack * (masteryEnabled ? masteryMultiplier : 1) * (1 + physicalDamageBonus)
     const weaponAttackBonus = weaponAttackDenominator > Number.EPSILON ? safeDivide(weaponAttrs?.攻击 || 0, weaponAttackDenominator) - 1 : 0
@@ -1176,7 +1188,7 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "weaponMasteryRatio",
             title: "武器精通倍率",
-            formula: "武器精通倍率 = 命中武器精通时为 1.2（同律武器 1.4），否则为 1",
+            formula: "武器精通倍率 = 命中武器精通时为 1.2，否则为 1",
             compute: ({ input }) => (input.weaponMasteryEnabled ? input.weaponMasteryMultiplier : 1),
             explain: ({ input }, value) =>
                 `${input.weaponMasteryEnabled ? `命中精通(${formatNumber(input.weaponMasteryMultiplier)}倍)` : "未命中精通"} => ${formatNumber(value)}`,
@@ -1201,16 +1213,16 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "weaponAttack",
             title: "武器攻击",
-            formula: "武器攻击 = (武器基础攻击 * (1 + 武器攻击加成) * 武器精通倍率 * (1 + 物理))保留2位",
+            formula: "武器攻击 = (武器基础攻击 * (1 + 基础攻击词缀+分型) * (1 + 精确攻击加成) * 武器精通倍率)保留2位",
             compute: ({ input, get }) => {
                 const raw =
-                    input.weaponBaseAttack * (1 + input.weaponAttackBonus) * get("weaponMasteryRatio") * (1 + input.physicalDamageBonus)
+                    input.weaponBaseAttack * (1 + input.physicalDamageBonus) * (1 + input.weaponAttackBonus) * get("weaponMasteryRatio")
                 return roundByDigits(raw, 2)
             },
             explain: ({ input, get }, value) => {
                 const raw =
-                    input.weaponBaseAttack * (1 + input.weaponAttackBonus) * get("weaponMasteryRatio") * (1 + input.physicalDamageBonus)
-                return `(${formatNumber(input.weaponBaseAttack)} * (1 + ${formatNumber(input.weaponAttackBonus)}) * ${formatNumber(get("weaponMasteryRatio"))} * (1 + ${formatNumber(input.physicalDamageBonus)})) = ${formatNumber(raw)} -> ${formatNumber(value)}`
+                    input.weaponBaseAttack * (1 + input.physicalDamageBonus) * (1 + input.weaponAttackBonus) * get("weaponMasteryRatio")
+                return `(${formatNumber(input.weaponBaseAttack)} * (1 + ${formatNumber(input.physicalDamageBonus)}) * (1 + ${formatNumber(input.weaponAttackBonus)}) * ${formatNumber(get("weaponMasteryRatio"))}) = ${formatNumber(raw)} -> ${formatNumber(value)}`
             },
         },
         {
@@ -1369,8 +1381,8 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "lowerCritDamage",
             title: "低暴击倍率",
-            formula: "低暴击倍率 = (最终暴伤 - 1) * 最终暴击向下取整 + 1",
-            compute: ({ get }) => (get("finalCritDamage") - 1) * Math.floor(get("finalCritRate")) + 1,
+            formula: "低暴击倍率 = max(0, (最终暴伤 - 1) * 最终暴击向下取整 + 1)",
+            compute: ({ get }) => Math.max(0, (get("finalCritDamage") - 1) * Math.floor(get("finalCritRate")) + 1),
             explain: ({ get }, value) => {
                 const floorCrit = Math.floor(get("finalCritRate"))
                 return `(${formatNumber(get("finalCritDamage"))} - 1) * ${formatNumber(floorCrit)} + 1 = ${formatNumber(value)}`
@@ -1379,8 +1391,8 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         {
             id: "higherCritDamage",
             title: "高暴击倍率",
-            formula: "高暴击倍率 = (最终暴伤 - 1) * 最终暴击向上取整 + 1",
-            compute: ({ get }) => (get("finalCritDamage") - 1) * Math.ceil(get("finalCritRate")) + 1,
+            formula: "高暴击倍率 = max(0, (最终暴伤 - 1) * 最终暴击向上取整 + 1)",
+            compute: ({ get }) => Math.max(0, (get("finalCritDamage") - 1) * Math.ceil(get("finalCritRate")) + 1),
             explain: ({ get }, value) => {
                 const ceilCrit = Math.ceil(get("finalCritRate"))
                 return `(${formatNumber(get("finalCritDamage"))} - 1) * ${formatNumber(ceilCrit)} + 1 = ${formatNumber(value)}`
@@ -1915,30 +1927,30 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
         },
         {
             id: "levelDiff",
-            title: "等级差修正",
-            formula: "等级差修正 = min(20, max(0, min(80, 怪物等级) - 角色等级))",
-            compute: ({ input }) => clampNumber(Math.min(80, input.enemyLevel) - input.attackerLevel, 0, 20),
+            title: "K 值",
+            formula: "等级差修正 = clamp(角色等级 - min(80, 怪物等级), -20, 0)；K = 等级差修正 * 10 + 300",
+            compute: ({ input }) => clampNumber(input.attackerLevel - Math.min(80, input.enemyLevel), -20, 0) * 10 + 300,
             explain: ({ input }, value) => {
                 const cappedEnemyLevel = Math.min(80, input.enemyLevel)
-                const rawDiff = cappedEnemyLevel - input.attackerLevel
-                return `min(80, ${formatNumber(input.enemyLevel)}) - ${formatNumber(input.attackerLevel)} = ${formatNumber(rawDiff)} -> ${formatNumber(value)}`
+                const diff = clampNumber(input.attackerLevel - cappedEnemyLevel, -20, 0)
+                return `clamp(${formatNumber(input.attackerLevel)} - min(80, ${formatNumber(input.enemyLevel)}), -20, 0) = ${formatNumber(diff)}; K = ${formatNumber(value)}`
             },
         },
         {
             id: "finalEnemyDefense",
             title: "最终怪物防御",
-            formula: "最终怪物防御 = 怪物防御 * (1 - 无视防御)",
-            compute: ({ input }) => input.enemyDefense * (1 - input.ignoreDefense),
+            formula: "最终怪物防御 = 怪物防御 * clamp(1 - 无视防御, 0, 1)",
+            compute: ({ input }) => input.enemyDefense * clampNumber(1 - input.ignoreDefense, 0, 1),
             explain: ({ input }, value) =>
-                `${formatNumber(input.enemyDefense)} * (1 - ${formatNumber(input.ignoreDefense)}) = ${formatNumber(value)}`,
+                `${formatNumber(input.enemyDefense)} * clamp(1 - ${formatNumber(input.ignoreDefense)}, 0, 1) = ${formatNumber(value)}`,
         },
         {
             id: "defenseDamageReduction",
-            title: "防御减伤率",
-            formula: "防御减伤率 = 最终怪物防御 / (300 + 最终怪物防御 - 等级差修正 * 10)",
-            compute: ({ get }) => safeDivide(get("finalEnemyDefense"), 300 + get("finalEnemyDefense") - get("levelDiff") * 10),
+            title: "防御系数",
+            formula: "防御系数 = K / (K + 最终怪物防御)（防御减伤率 = 1 - 防御系数）",
+            compute: ({ get }) => safeDivide(get("levelDiff"), get("levelDiff") + get("finalEnemyDefense")),
             explain: ({ get }, value) =>
-                `${formatNumber(get("finalEnemyDefense"))} / (300 + ${formatNumber(get("finalEnemyDefense"))} - ${formatNumber(get("levelDiff"))} * 10) = ${formatNumber(value)}`,
+                `${formatNumber(get("levelDiff"))} / (${formatNumber(get("levelDiff"))} + ${formatNumber(get("finalEnemyDefense"))}) = ${formatNumber(value)}；防御减伤率 = ${formatNumber(1 - value)}`,
         },
         {
             id: "levelReduceRate",
@@ -1947,19 +1959,19 @@ function buildWeaponStepDefinitions(): DamageStepDefinition<WeaponDamageInput>[]
             compute: ({ input }) => calculateLevelReduceRate(input.enemyLevel),
             explain: ({ input }, value) => {
                 const reduceRate = calculateLevelReduceRate(input.enemyLevel)
-                return input.enemyLevel > 200
+                return input.enemyLevel >= 200
                     ? `1 / (1 + (${formatNumber(input.enemyLevel)} - 190) * 0.05) = ${formatNumber(reduceRate)}`
-                    : `Lv.${formatNumber(input.enemyLevel)} <= 200，结果 = ${formatNumber(value)}`
+                    : `Lv.${formatNumber(input.enemyLevel)} < 200，结果 = ${formatNumber(value)}`
             },
         },
         {
             id: "defenseMultiplier",
             title: "防御乘区",
-            formula: "防御乘区 = (1 - 防御减伤率) * 高等级减伤乘区，并限制在 0~1",
+            formula: "防御乘区 = clamp(防御系数 * 高等级减伤乘区, 0, 1)",
             compute: ({ get, input }) =>
-                clampNumber((1 - get("defenseDamageReduction")) * calculateLevelReduceRate(input.enemyLevel), 0, 1),
+                clampNumber(get("defenseDamageReduction") * calculateLevelReduceRate(input.enemyLevel), 0, 1),
             explain: ({ get, input }, value) =>
-                `(${formatNumber(1 - get("defenseDamageReduction"))}) * ${formatNumber(calculateLevelReduceRate(input.enemyLevel))} = ${formatNumber(value)}`,
+                `${formatNumber(get("defenseDamageReduction"))} * ${formatNumber(calculateLevelReduceRate(input.enemyLevel))} = ${formatNumber(value)}`,
         },
         {
             id: "finalDamageAfterDefense",
@@ -2356,22 +2368,22 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
         },
         {
             id: "levelDiff",
-            title: "等级差修正",
-            formula: "等级差修正 = min(20, max(0, min(80, 怪物等级) - 角色等级))",
-            compute: ({ input }) => clampNumber(Math.min(80, input.enemyLevel) - input.attackerLevel, 0, 20),
+            title: "K 值",
+            formula: "等级差修正 = clamp(角色等级 - min(80, 怪物等级), -20, 0)；K = 等级差修正 * 10 + 300",
+            compute: ({ input }) => clampNumber(input.attackerLevel - Math.min(80, input.enemyLevel), -20, 0) * 10 + 300,
             explain: ({ input }, value) => {
                 const cappedEnemyLevel = Math.min(80, input.enemyLevel)
-                const rawDiff = cappedEnemyLevel - input.attackerLevel
-                return `min(80, ${formatNumber(input.enemyLevel)}) - ${formatNumber(input.attackerLevel)} = ${formatNumber(rawDiff)} -> ${formatNumber(value)}`
+                const diff = clampNumber(input.attackerLevel - cappedEnemyLevel, -20, 0)
+                return `clamp(${formatNumber(input.attackerLevel)} - min(80, ${formatNumber(input.enemyLevel)}), -20, 0) = ${formatNumber(diff)}; K = ${formatNumber(value)}`
             },
         },
         {
             id: "totalIgnoreDefense",
             title: "总无视防御",
-            formula: "总无视防御 = 无视防御 + 技能无视防御",
-            compute: ({ input }) => input.ignoreDefense + input.skillIgnoreDefense,
+            formula: "总无视防御 = clamp(无视防御 + 技能无视防御, 0, 1)",
+            compute: ({ input }) => clampNumber(input.ignoreDefense + input.skillIgnoreDefense, 0, 1),
             explain: ({ input }, value) =>
-                `${formatNumber(input.ignoreDefense)} + ${formatNumber(input.skillIgnoreDefense)} = ${formatNumber(value)}`,
+                `clamp(${formatNumber(input.ignoreDefense)} + ${formatNumber(input.skillIgnoreDefense)}, 0, 1) = ${formatNumber(value)}`,
         },
         {
             id: "finalEnemyDefense",
@@ -2383,11 +2395,11 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
         },
         {
             id: "defenseDamageReduction",
-            title: "防御减伤率",
-            formula: "防御减伤率 = 最终怪物防御 / (300 + 最终怪物防御 - 等级差修正 * 10)",
-            compute: ({ get }) => safeDivide(get("finalEnemyDefense"), 300 + get("finalEnemyDefense") - get("levelDiff") * 10),
+            title: "防御系数",
+            formula: "防御系数 = K / (K + 最终怪物防御)（防御减伤率 = 1 - 防御系数）",
+            compute: ({ get }) => safeDivide(get("levelDiff"), get("levelDiff") + get("finalEnemyDefense")),
             explain: ({ get }, value) =>
-                `${formatNumber(get("finalEnemyDefense"))} / (300 + ${formatNumber(get("finalEnemyDefense"))} - ${formatNumber(get("levelDiff"))} * 10) = ${formatNumber(value)}`,
+                `${formatNumber(get("levelDiff"))} / (${formatNumber(get("levelDiff"))} + ${formatNumber(get("finalEnemyDefense"))}) = ${formatNumber(value)}；防御减伤率 = ${formatNumber(1 - value)}`,
         },
         {
             id: "levelReduceRate",
@@ -2396,19 +2408,19 @@ function buildSkillStepDefinitions(): DamageStepDefinition<SkillDamageInput>[] {
             compute: ({ input }) => calculateLevelReduceRate(input.enemyLevel),
             explain: ({ input }, value) => {
                 const reduceRate = calculateLevelReduceRate(input.enemyLevel)
-                return input.enemyLevel > 200
+                return input.enemyLevel >= 200
                     ? `1 / (1 + (${formatNumber(input.enemyLevel)} - 190) * 0.05) = ${formatNumber(reduceRate)}`
-                    : `Lv.${formatNumber(input.enemyLevel)} <= 200，结果 = ${formatNumber(value)}`
+                    : `Lv.${formatNumber(input.enemyLevel)} < 200，结果 = ${formatNumber(value)}`
             },
         },
         {
             id: "defenseMultiplier",
             title: "防御乘区",
-            formula: "防御乘区 = (1 - 防御减伤率) * 高等级减伤乘区，并限制在 0~1",
+            formula: "防御乘区 = clamp(防御系数 * 高等级减伤乘区, 0, 1)",
             compute: ({ get, input }) =>
-                clampNumber((1 - get("defenseDamageReduction")) * calculateLevelReduceRate(input.enemyLevel), 0, 1),
+                clampNumber(get("defenseDamageReduction") * calculateLevelReduceRate(input.enemyLevel), 0, 1),
             explain: ({ get, input }, value) =>
-                `(${formatNumber(1 - get("defenseDamageReduction"))}) * ${formatNumber(calculateLevelReduceRate(input.enemyLevel))} = ${formatNumber(value)}`,
+                `${formatNumber(get("defenseDamageReduction"))} * ${formatNumber(calculateLevelReduceRate(input.enemyLevel))} = ${formatNumber(value)}`,
         },
         {
             id: "finalDamageAfterDefense",
@@ -2710,8 +2722,8 @@ const weaponNumberGroups: NumberFieldGroup<WeaponNumberFieldKey, WeaponToggleFie
             { key: "elementalDamageBonus", label: "属性攻击", step: "0.01" },
             { key: "fixedAttackAdd", label: "固定攻击", step: "0.01" },
             { key: "weaponBaseAttack", label: "武器基础攻击", step: "0.01" },
-            { key: "weaponAttackBonus", label: "武器攻击加成", step: "0.01" },
-            { key: "physicalDamageBonus", label: "物理", step: "0.01" },
+            { key: "weaponAttackBonus", label: "精确攻击加成(桶2)", step: "0.01" },
+            { key: "physicalDamageBonus", label: "基础攻击词缀+分型(桶1)", step: "0.01" },
         ],
         toggles: [{ key: "weaponMasteryEnabled", label: "武器精通" }],
         outputs: [
@@ -3095,7 +3107,7 @@ const zoneOverviewBlocks: { title: string; lines: string[] }[] = [
         lines: [
             "角色攻击 = 基础攻击 × (1 + 攻击加成 + 和鸣增益) × (1 + 属性攻击) + 固定攻击，保留 2 位",
             "属性攻击乘区只含角色元素的「xx属性攻击」（如火属性攻击），游戏内没有泛化的属性攻击词条",
-            "武器攻击 = 武器基础攻击 × (1 + 武器攻击加成) × 精通倍率 × (1 + 物理攻击)，保留 2 位；精通普通武器 1.2、同律武器 1.4",
+            "武器攻击 = 武器基础攻击 × (1 + 武器攻击加成) × 精通倍率 × (1 + 物理攻击)，保留 2 位；精通倍率统一为 1.2",
             "物理攻击只含武器伤害类型对应的「切割攻击 / 贯穿攻击 / 震荡攻击 / 灾厄攻击」，同样没有泛化词条",
             "武器池总攻击 = 角色攻击 + 武器攻击；技能池只吃角色攻击；DOT 按来源分别结算",
         ],
@@ -3153,8 +3165,8 @@ const zoneOverviewBlocks: { title: string; lines: string[] }[] = [
         title: "触发区(额外效果)",
         lines: [
             "最终触发概率 = 基础触发概率 × (1 + 触发加成)，最多按 100% 结算，溢出部分转为充盈威力",
-            "触发倍率按敌方生命类型匹配：生命→贯穿 +0.5、护盾→切割 +1、战姿→震荡 +1，再加触发倍率加成",
-            "灾厄不匹配生命类型，只要求敌人抗性不为 0",
+            "触发倍率按敌方生命类型匹配：生命→贯穿 +0.5、护盾→切割 +1；战姿→震荡只提高削韧，不提高伤害（社区口径，待 Layer 真值确认）",
+            "灾厄不匹配生命类型，要求敌人抗性不为 0 或存在属性弱点",
             "期望倍率 = 1 + (触发倍率 - 1) × min(1, 触发概率)",
         ],
     },
@@ -3203,10 +3215,10 @@ const zoneOverviewBlocks: { title: string; lines: string[] }[] = [
     {
         title: "防御区",
         lines: [
-            "最终防御 = 怪物防御 × (1 - 无视防御)，技能池再加算技能无视防御",
-            "防御减伤率 = 最终防御 / (300 + 最终防御 - 等级差 × 10)；等级差 = min(20, max(0, min(80, 怪物等级) - 角色等级))",
-            "怪物等级 ≥ 200 追加高等级减伤：1 / (1 + (怪物等级 - 190) × 0.05)",
-            "防御乘区 = (1 - 减伤率) × 高等级减伤，钳 0~1；DOT 不吃防御",
+            "最终防御 = 怪物防御 × clamp(1 - 无视防御累积, 0, 1)，技能池先加算技能无视防御",
+            "K = clamp(攻方等级 - min(80, 怪物等级), -20, 0) × 10 + 300；防御系数 = K / (K + 最终防御)",
+            "怪物等级 ≥ 200 的高等级减伤乘区 = 1 / (1 + (怪物等级 - 190) × 0.05)",
+            "防御乘区 = clamp(防御系数 × 高等级减伤乘区, 0, 1)；DOT 不吃防御",
         ],
     },
     {

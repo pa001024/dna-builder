@@ -22,7 +22,8 @@ import type { TranscendSlotGroup } from "./transcendSettings"
  * - `self` 只注入来源侧；`all-teammates` 注入全队（含自身）；`other-teammates` 只注入队友。
  * - `requiresBuff` 只在该侧手动选中了对应 BUFF 时注入（如 1 溯穿透要求持有 `菲娜Q` 追加伤害）。
  * - 属性值与 BUFF `attr` 同口径：数字为每层数值（× 等级 × 覆盖率），数组按等级取档（× 覆盖率），
- *   字符串为动态表达式（永不缩放）；`{层数}` 占位符在收集期替换，纯数字算术当场求值。
+ *   字符串为动态表达式（不按等级缩放，但乘覆盖率——与 BUFF `applyAttr` 的覆盖率口径一致）；
+ *   `{层数}` 占位符在收集期替换，纯数字算术当场求值。
  * - 有 `mx` 的效果按每侧 `traceStacks`（`[根源, 等级, 覆盖率?]`）缩放：缺省等级 = mx、覆盖率 1；
  *   技能等级三键不受缩放（半个技能等级不存在）。
  * - 技能等级是固定模式：有第 3 根源 → 战技 +2 / 被动 +1，有第 5 根源 → 终结技 +2 / 被动 +1，
@@ -502,7 +503,8 @@ export function resolveTraceAttrValue(value: number | number[] | string, layers:
  * 按根源等级 / 覆盖率物化单条溯源属性（与 BUFF 等级语义同口径）：
  * - 数字为每层数值 × 等级 × 覆盖率；技能等级三键永不缩放（半个技能等级不存在）；
  * - 数组按等级取档（钳 1..数组长度），只乘覆盖率；
- * - 表达式永不缩放，原样交给引擎按构筑上下文求值。
+ * - 表达式不按等级缩放（自带量纲），但乘覆盖率（与 BUFF `applyAttr` 的覆盖率口径一致），
+ *   以乘法前缀的形式拼进表达式交给引擎按构筑上下文求值。
  * @param value 属性值（未替换 `{层数}`）
  * @param layers 层数上下文
  * @param level 生效等级
@@ -518,7 +520,9 @@ export function materializeTraceAttrValue(
     property: string
 ): number | string {
     const resolved = resolveTraceAttrValue(value, layers)
-    if (typeof resolved === "string") return resolved
+    if (typeof resolved === "string") {
+        return coverage < 1 ? `(${coverage})*(${resolved})` : resolved
+    }
     if (Array.isArray(resolved)) {
         const index = Math.min(Math.max(Math.round(level), 1), Math.max(resolved.length, 1)) - 1
         const picked = resolved[index] ?? 0

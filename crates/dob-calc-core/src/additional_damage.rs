@@ -88,6 +88,25 @@ pub const KEYS: [&str; 7] = [
 /// 聚合键：面板上的只读 Σ（Σ 七分量），只由分量求和重算，不得作为属性输入。
 pub const LEGACY_KEY: &str = "追加伤害";
 
+/// 追伤种数键：面板上的只读内部计数（非零六元素分量种数），随聚合一起重算，不得作为属性输入。
+pub const COUNT_KEY: &str = "追伤种类";
+
+/// 统计记录里非零的六元素追伤分量种数（有限且 `!= 0` 即计 1 种，负值同样视为存在——
+/// 与 DOT 元素种数同口径；对齐 TS `countAdditionalDamageTypes`）。
+/// `自属性追伤` 是输入侧别名：输出面板按角色元素折叠后不携带该键，计数只认六元素分量。
+pub fn count_types(record: &AttrMap) -> f64 {
+    let mut count = 0.0;
+    for key in ELEMENT_KEYS {
+        if let Some(value) = record.get(key)
+            && value.is_finite()
+            && *value != 0.0
+        {
+            count += 1.0;
+        }
+    }
+    count
+}
+
 /// 升华词条（`transcend.ts#mapTranscendAttr`）的旧追伤键解码。
 ///
 /// 仅用于升华装备 / 旧词条解码，不用于来源表 / AST / 自定义 BUFF：
@@ -124,10 +143,12 @@ pub fn sum(record: &AttrMap) -> f64 {
     total
 }
 
-/// 把聚合值写成七分量之和（只读聚合语义）。
+/// 把聚合值写成七分量之和、追伤种数写成非零分量计数（只读派生语义）。
 pub fn recompute(record: &mut AttrMap) {
     let total = sum(record);
     record.insert(LEGACY_KEY, total);
+    let count = count_types(record);
+    record.insert(COUNT_KEY, count);
 }
 
 #[cfg(test)]

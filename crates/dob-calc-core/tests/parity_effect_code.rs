@@ -96,8 +96,9 @@ fn bare_identifier_falls_back_to_base_name_weapon_panel() {
     let value = |index: usize| results[index].value.unwrap_or(f64::NAN);
 
     // `攻速` / `暴击` 来自 baseName（求索）对应的武器面板；`伤害` 为按角色面板结算的求索伤害
+    // 2026-12-05 CRI 保留 Rate 段精度：暴击 1.25 → 1.2489（不再先按两位小数取整）。
     assert_close(value(0), 1.44, "攻速");
-    assert_close(value(1), 1.25, "暴击");
+    assert_close(value(1), 1.2489, "暴击");
     // `伤害` 为角色链路的求索伤害（不含近战武器攻击/双爆）；`DPS` 宏取 `or(攻速,技能速度)` → 攻速。
     // 2026-11-30 U147 溯源固定键后按当前 TS 重采（关闭 2 根源后无动态 BUFF）。
     assert_close(value(2), 246218255.5546976, "伤害");

@@ -888,7 +888,7 @@ fn is_melee_key(k: Sym) -> Bool =
   k == sym"近战攻击" || k == sym"近战暴击" || k == sym"近战暴伤" || k == sym"近战触发"
   || k == sym"近战攻速" || k == sym"近战多重" || k == sym"近战增伤" || k == sym"近战独立增伤"
   || k == sym"近战装填" || k == sym"近战弹匣" || k == sym"近战弹药" || k == sym"近战武器倍率"
-  || k == sym"近战物理"
+  || k == sym"近战物理" || k == sym"近战基础攻击" || k == sym"普通近战基础攻击"
   || k == sym"普通近战攻击" || k == sym"普通近战暴击" || k == sym"普通近战暴伤" || k == sym"普通近战触发"
   || k == sym"普通近战攻速" || k == sym"普通近战多重" || k == sym"普通近战增伤" || k == sym"普通近战独立增伤"
   || k == sym"普通近战装填" || k == sym"普通近战弹匣" || k == sym"普通近战弹药" || k == sym"普通近战武器倍率"
@@ -898,7 +898,7 @@ fn is_ranged_key(k: Sym) -> Bool =
   k == sym"远程攻击" || k == sym"远程暴击" || k == sym"远程暴伤" || k == sym"远程触发"
   || k == sym"远程攻速" || k == sym"远程多重" || k == sym"远程增伤" || k == sym"远程独立增伤"
   || k == sym"远程装填" || k == sym"远程弹匣" || k == sym"远程弹药" || k == sym"远程武器倍率"
-  || k == sym"远程物理"
+  || k == sym"远程物理" || k == sym"远程基础攻击" || k == sym"普通远程基础攻击"
   || k == sym"普通远程攻击" || k == sym"普通远程暴击" || k == sym"普通远程暴伤" || k == sym"普通远程触发"
   || k == sym"普通远程攻速" || k == sym"普通远程多重" || k == sym"普通远程增伤" || k == sym"普通远程独立增伤"
   || k == sym"普通远程装填" || k == sym"普通远程弹匣" || k == sym"普通远程弹药" || k == sym"普通远程武器倍率"
@@ -937,10 +937,16 @@ fn weapon_key_value(c: Config, p: Record{..open}, scope: Sym, wp: Weapon, key: S
   let pre = scope_prefix(scope) in
   let bonus = |k| prefixed_value(c, scope, pre, k) + ordinary_value(c, scope, k) in
   if key == sym"攻击" then
-    let physical = prefixed_value(c, scope, pre, sym"物理") + damage_type_bonus(c, wp, scope) in
+    // 武器攻击按容器桶分两层（裁决矩阵：桶1 Default / 桶2 GlobalATK 异桶连乘，同桶加算）：
+    // 桶1 = 升华「基础攻击力」词缀键 + 分型 MOD（`物理` / `<伤害类型>攻击`），裸 `基础攻击` 不读
+    // （武器基础攻击平值词条同名，误入乘区会把基础值当成百分比加成）；桶2 = 精确 ATK（`攻击` 链）。
+    let base_bucket =
+      scoped_value(c, scope, scope_prefix_key(scope, sym"基础攻击"))
+      + ordinary_value(c, scope, sym"基础攻击")
+      + prefixed_value(c, scope, pre, sym"物理") + damage_type_bonus(c, wp, scope) in
     let atk_ratio = mastery_ratio(c, wp, scope) in
     let base_atk = round2(wp.攻击 * level_multiplier(c.char_level)) in
-    round2(base_atk * (1.0 + bonus(sym"攻击")) * atk_ratio * (1.0 + physical))
+    round2(base_atk * (1.0 + base_bucket) * (1.0 + bonus(sym"攻击")) * atk_ratio)
   else if key == sym"暴击" then round2(wp.暴击 * (1.0 + bonus(sym"暴击")))
   else if key == sym"暴伤" then round2(wp.暴伤 * (1.0 + bonus(sym"暴伤")))
   else if key == sym"触发" then round2(wp.触发 * (1.0 + bonus(sym"触发")))
@@ -993,6 +999,7 @@ fn ordinary_prefixed_key(scope: Sym, key: Sym) -> Sym =
 
 fn melee_ordinary(key: Sym) -> Sym =
   if key == sym"攻击" then sym"普通近战攻击"
+  else if key == sym"基础攻击" then sym"普通近战基础攻击"
   else if key == sym"暴击" then sym"普通近战暴击"
   else if key == sym"暴伤" then sym"普通近战暴伤"
   else if key == sym"触发" then sym"普通近战触发"
@@ -1008,6 +1015,7 @@ fn melee_ordinary(key: Sym) -> Sym =
 
 fn ranged_ordinary(key: Sym) -> Sym =
   if key == sym"攻击" then sym"普通远程攻击"
+  else if key == sym"基础攻击" then sym"普通远程基础攻击"
   else if key == sym"暴击" then sym"普通远程暴击"
   else if key == sym"暴伤" then sym"普通远程暴伤"
   else if key == sym"触发" then sym"普通远程触发"
@@ -1030,6 +1038,7 @@ fn scope_prefix_key(scope: Sym, key: Sym) -> Sym =
 
 fn melee_prefixed(key: Sym) -> Sym =
   if key == sym"攻击" then sym"近战攻击"
+  else if key == sym"基础攻击" then sym"近战基础攻击"
   else if key == sym"暴击" then sym"近战暴击"
   else if key == sym"暴伤" then sym"近战暴伤"
   else if key == sym"触发" then sym"近战触发"
@@ -1041,6 +1050,7 @@ fn melee_prefixed(key: Sym) -> Sym =
 
 fn ranged_prefixed(key: Sym) -> Sym =
   if key == sym"攻击" then sym"远程攻击"
+  else if key == sym"基础攻击" then sym"远程基础攻击"
   else if key == sym"暴击" then sym"远程暴击"
   else if key == sym"暴伤" then sym"远程暴伤"
   else if key == sym"触发" then sym"远程触发"

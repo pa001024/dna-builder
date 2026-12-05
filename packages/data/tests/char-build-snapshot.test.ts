@@ -267,6 +267,8 @@ describe("worker 快照的溯源关闭列表（U113）", () => {
 
         const restored = createBuildFromSnapshot(snapshot)
         expect(restored.calculate()).toBeCloseTo(build.calculate(), 6)
-        expect(restored.buffs.find(buff => buff.名称 === "菲娜1溯")!.values.属性穿透).toBeCloseTo(0.12, 10)
+        // 穿透表达式在收集期乘覆盖率固化：coverage 0.5 → 0.03×追伤种类，求值后 0.12（4 种 × 3%）
+        expect(restored.buffs.find(buff => buff.名称 === "菲娜1溯")!.dynamicAttr.属性穿透).toBe("(0.5)*(0.06*近战::追伤种类!)")
+        expect(restored.calculateAttributes().属性穿透).toBeCloseTo(0.12, 10)
     })
 })

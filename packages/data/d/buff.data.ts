@@ -1,3 +1,5 @@
+import type { SkillReplacement } from "../leveled/LeveledSkill"
+
 /**
  * BUFF 数值：以值类型判定静态/动态。
  * number 为静态满级值（按 a/b 等级公式缩放），number[] 为各等级绝对值（mx/lx 档位），
@@ -90,6 +92,8 @@ export interface Buff {
     技能?: string
     /** 条件BUFF（字段标签限定）：只作用于 tag 包含任一限定标签的字段（如 ["充盈"]），不参与全局属性汇总 */
     tag?: string[]
+    /** 技能替换：源技能 id → 替换载荷；BUFF 生效时替换角色 / 武器技能（与 MOD `技能替换` 同语义） */
+    技能替换?: Record<string, SkillReplacement>
     /**
      * 互斥魔之楔：装备列表内任一 MOD 时本 BUFF 失效（同名增益已由 MOD 提供，避免重复计算）。
      * 例：`乘势` 与 人面狮「乘势」、`磐石` 与 羽蛇「磐石」；团队型 MOD 增益改用 `条件.魔之楔` 自动派生。

@@ -70,6 +70,25 @@
 //! `自属性追伤` 仅为输入侧别名，折叠进角色元素分量，面板不再携带该键。
 //! 5 例 `target_value` 与 attributes 哈希逐位不变（真实夹具无旧键输入），
 //! 3 例 weapon 面板哈希更新（`自属性追伤` 键移除 + 分量折叠）。
+//!
+//! 2026-12-05（CRI 保留 Rate 段精度）：武器面板 `暴击` 不再先按两位小数取整，
+//! 显示层可单独 round；暴击档位/期望直接用 Rate 段精度。3 例含武器暴击位的
+//! `target_value` 与 weapon 面板哈希重采，attributes 哈希不变：
+//! - `dobapp_shardBuild1` 2182469549.2038455 → 2177343988.335902；
+//! - `lise_fire` 9795584597.001923 → 9790196284.918673；
+//! - `dobapp_lieseBathfire1` 3567649128.1320386 → 3565736564.967928；
+//! - `dobapp_vy` / `dobapp_OkdnBN3OlC` 位不变。
+//!
+//! 2026-12-05（武器精通统一 1.2）：移除同律武器 1.4 分支（native 取证证伪，统一 1.2）。
+//! `dobapp_shardBuild1` 含同律武器，`target_value` 与 weapon 面板哈希重采为
+//! 2252294543.303276 / 0x137ccb83c50489fc；其余 4 例位不变，attributes 哈希全部不变。
+//!
+//! 2026-12-05（菲娜 1 溯穿透动态化 + 追伤种类面板计数）：新增武器面板只读计数键
+//! `追伤种类`（非零六元素分量种数，随聚合 `追加伤害` 同口径维护）；菲娜 1 溯穿透由
+//! 固定 0.24 改为表达式 `0.06*近战::追伤种类!`，按受益侧面板实际追伤种数结算。
+//! - `dobapp_shardBuild1` / `dobapp_OkdnBN3OlC` 的菲娜Q 目标携带 5 种追伤（Q 四元素 + 光），
+//!   穿透 0.24 → 0.30，`target_value` 随穿透乘区上升；attributes 哈希更新（穿透终值变化）；
+//! - 3 例非空 weapon 面板哈希更新（新键 `追伤种类`），`target_value` 其余例逐位不变。
 
 mod common;
 
@@ -109,15 +128,15 @@ fn tables() -> BuildTables {
 const CASES: &[(&str, u64, u64, u64)] = &[
     (
         "dobapp_shardBuild1",
-        0x41e042baf5a685e7,
-        0x9567d91cd0214f40,
-        0x118a56d88d70f0d6,
+        0x41e0c7e931e9b470,
+        0xf24ead819b3a6f0e,
+        0x137ccb83c50489fc,
     ),
     (
         "lise_fire",
-        0x42023ee612a803f0,
+        0x42023c5451e75971,
         0xb0696c0acd264fe7,
-        0x2539558087f9d196,
+        0x1af92a3b6662b855,
     ),
     (
         "dobapp_vy",
@@ -127,14 +146,14 @@ const CASES: &[(&str, u64, u64, u64)] = &[
     ),
     (
         "dobapp_lieseBathfire1",
-        0x41ea94c02d0439a9,
+        0x41ea911a4e9ef944,
         0x9bf95127828958f2,
-        0xab307900cf96c9ee,
+        0x3414f3e8f5eec7e5,
     ),
     (
         "dobapp_OkdnBN3OlC",
-        0x41c3a8787453b050,
-        0x300330d92d3127d5,
+        0x41c45af94d9c27af,
+        0x3338adab98c0e1eb,
         0x9e3779b97f4a7c15,
     ),
 ];

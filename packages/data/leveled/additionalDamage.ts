@@ -62,6 +62,27 @@ export const ADDITIONAL_DAMAGE_KEYS = [...ADDITIONAL_DAMAGE_ELEMENT_KEYS, SELF_A
 /** 聚合键：面板上的只读 Σ（Σ 七分量），仅由分量求和重算，不得作为属性输入 */
 export const LEGACY_ADDITIONAL_DAMAGE_KEY = "追加伤害"
 
+/** 追伤种数键：面板上的只读内部计数（非零六元素分量种数），随聚合一起重算，不得作为属性输入 */
+export const CHASE_TYPE_COUNT_KEY = "追伤种类"
+
+/**
+ * 统计记录里非零的六元素追伤分量种数（有限且 `!== 0` 即计 1 种，负值同样视为存在——
+ * 与 DOT 元素种数同口径）。`自属性追伤` 是输入侧别名：输出面板按角色元素折叠后不携带该键，
+ * 计数只认六元素分量，折叠前残留的别名按未折叠处理（计数读点均为折叠后的面板）。
+ * @param record 属性记录（武器面板）
+ * @returns 非零追伤种数（0..6）
+ */
+export function countAdditionalDamageTypes(record: object | undefined | null): number {
+    if (!record) return 0
+    const values = record as Record<string, unknown>
+    let count = 0
+    for (const key of ADDITIONAL_DAMAGE_ELEMENT_KEYS) {
+        const value = values[key]
+        if (typeof value === "number" && Number.isFinite(value) && value !== 0) count++
+    }
+    return count
+}
+
 /**
  * 面板属性键 → 求值时实际贡献的原始词条键列表（来源展示 / MOD属性加权展示共用）。
  *
@@ -149,12 +170,14 @@ export function sumAdditionalDamage(record: object | undefined | null): number {
 }
 
 /**
- * 把聚合值写成七分量之和（只读聚合语义）。
+ * 把聚合值写成七分量之和、追伤种数写成非零分量计数（只读派生语义）。
  * @param record 属性记录
  * @returns 原记录（便于链式调用）
  */
 export function recomputeAdditionalDamage<T extends object>(record: T): T {
-    ;(record as Record<string, unknown>)[LEGACY_ADDITIONAL_DAMAGE_KEY] = sumAdditionalDamage(record)
+    const values = record as Record<string, unknown>
+    values[LEGACY_ADDITIONAL_DAMAGE_KEY] = sumAdditionalDamage(record)
+    values[CHASE_TYPE_COUNT_KEY] = countAdditionalDamageTypes(record)
     return record
 }
 
@@ -188,6 +211,7 @@ export function redirectCharAdditionalDamage(attrs: object, panel: object | unde
     }
     for (const key of ADDITIONAL_DAMAGE_KEYS) delete values[key]
     delete values[LEGACY_ADDITIONAL_DAMAGE_KEY]
+    delete values[CHASE_TYPE_COUNT_KEY]
 }
 
 /** 记录一次「角色属性追伤写入已重定向」的告警（同一来源只告警一次） */

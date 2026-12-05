@@ -37,7 +37,7 @@ describe("createWorkerSnapshot", () => {
     })
 })
 
-/** 含 310201 升华替换的构筑：E 技能伤害改写为 903.552% */
+/** 含 310201 升华替换的构筑：终结技[清扫机]射击倍率改写为 903.552% × 15 */
 function buildWithSkillReplacement() {
     return new CharBuild({
         char: new LeveledChar("希尔妲"),
@@ -48,22 +48,27 @@ function buildWithSkillReplacement() {
         melee: new LeveledWeapon(10302),
         ranged: new LeveledWeapon(20201),
         baseName: "高温清扫",
-        skillReplacements: { 310201: { id: 310212, 名称: "高温清扫", 类型: "伤害", 字段改写: { 伤害: { 值: 9.03552 } } } },
+        skillReplacements: {
+            310201: { id: 310212, 名称: "高温清扫", 类型: "伤害" },
+            310202: {
+                字段改写: { "[轻型清扫机]伤害": { 值: 135.5328 }, "[重型清扫机]伤害": { 值: 135.5328 } },
+            },
+        },
     })
 }
 
 describe("升华技能替换快照（U83b-fix）", () => {
-    it("快照携带替换载荷，重建后的角色技能仍是替换后的字段", () => {
+    it("快照携带替换载荷，重建后的终结技字段仍是改写后的数值", () => {
         const build = buildWithSkillReplacement()
         const snapshot = createWorkerSnapshot(build)
-        expect(snapshot.skillReplacements?.[310201]).toMatchObject({ id: 310212, 字段改写: { 伤害: { 值: 9.03552 } } })
+        expect(snapshot.skillReplacements?.[310201]).toMatchObject({ id: 310212 })
+        expect(snapshot.skillReplacements?.[310202]).toMatchObject({ 字段改写: { "[轻型清扫机]伤害": { 值: 135.5328 } } })
         expect(() => structuredClone(snapshot)).not.toThrow()
 
         const restored = createBuildFromSnapshot(snapshot)
-        expect(restored.charSkills.find(skill => skill.id === 310212)?.字段.find(field => field.名称 === "伤害")?.值).toBeCloseTo(
-            9.03552,
-            9
-        )
+        expect(
+            restored.charSkills.find(skill => skill.名称 === "倾情服务")?.字段.find(field => field.名称 === "[轻型清扫机]伤害")?.值
+        ).toBeCloseTo(135.5328, 9)
         expect(restored.calculate()).toBeCloseTo(build.calculate(), 9)
     })
 

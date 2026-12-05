@@ -42,12 +42,13 @@ describe("词条语义约束（U43）", () => {
     const handwrittenAttrs = TRANSCEND_BUFFS.flatMap(buff => Object.keys(buff.attr ?? {}).map(key => key.replace(/^@/, "")))
     const affixNames = [...new Set(affixes.flatMap(affix => (affix.addAttrs ?? []).map(attr => attr.attr)))]
 
-    it("调色板可解析且精确锁定 180 项", () => {
+    it("调色板可解析且精确锁定 185 项", () => {
         // 203 - 36（18 远程攻击细分 + 12 近战弹药 + 6 远程蓄力死路径）；含赛季增伤，含六元素增伤；
         // 追伤聚合「追加伤害」只读，可写项为七分量（-1 + 7）；
         // 「异常数量」不可写（-1）；通用「元素增伤」「物理增伤」移除（-2），新增四个物理子类增伤（+4）；
-        // 技能等级三键（E/Q/被动加成，静态驱动有效等级）补入调色板（+3）
-        expect(palette).toHaveLength(183)
+        // 技能等级三键（E/Q/被动加成，静态驱动有效等级）补入调色板（+3）；
+        // 升华「基础攻击力」词缀桶1 键（近战/远程基础攻击，四作用域带「基础」版本 4 替换 4）补入（+2）
+        expect(palette).toHaveLength(185)
         expect(palette).toContain("近战下落增伤")
         expect(palette).toContain("远程多重")
         expect(palette).toContain("切割增伤")

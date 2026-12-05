@@ -2097,8 +2097,15 @@ impl<'a> BuildContext<'a> {
                 self.weapon_panels_for(melee, ranged, skill)
             }
         };
+        let weapon_fullness = self.total_weapon_fullness();
         let attrs_owned = attrs.clone();
         let mut evaluator = crate::ast_eval::Evaluator::with_panels(self, attrs_owned, panels);
+        // 充盈威力是角色属性：武器触发溢出转化在 calculate_weapon_attributes 才累加；
+        // 这里补上该增量，使 `7*充盈威力` 这类表达式与伤害结算读到同一最终值。
+        let base_fullness = attrs.get("充盈威力").copied().unwrap_or(1.0);
+        evaluator
+            .attrs
+            .insert("充盈威力".to_string(), base_fullness + weapon_fullness);
         let mut computed: Vec<(usize, String, f64)> = Vec::new();
         for (index, list) in &expressions {
             let own = own_values[*index];
@@ -3095,10 +3102,11 @@ impl<'a> BuildContext<'a> {
     }
 }
 
-/// 追伤来源键：`自属性追伤` 按角色元素折叠；聚合 `追加伤害` 只读，输入侧一律跳过（返回 `None`）。
+/// 追伤来源键：`自属性追伤` 按角色元素折叠；聚合 `追加伤害` 与计数 `追伤种类` 只读，
+/// 输入侧一律跳过（返回 `None`）。
 fn chase_source_key<'a>(key: &'a str, char_element: &str) -> Option<&'a str> {
     let key = fold_additional_damage_key(key, char_element);
-    if key == LEGACY_ADDITIONAL_DAMAGE_KEY {
+    if key == LEGACY_ADDITIONAL_DAMAGE_KEY || key == crate::additional_damage::COUNT_KEY {
         return None;
     }
     Some(key)

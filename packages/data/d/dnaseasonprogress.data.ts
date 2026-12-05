@@ -1392,7 +1392,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -1597,7 +1597,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -1693,7 +1693,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -1899,7 +1899,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -2172,7 +2172,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -2268,7 +2268,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -2472,7 +2472,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -2568,7 +2568,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -2638,7 +2638,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -2840,7 +2840,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -2911,7 +2911,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -3094,7 +3094,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -3189,7 +3189,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -3992,7 +3992,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -4123,7 +4123,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -4328,7 +4328,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -4424,7 +4424,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -4630,7 +4630,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -4901,7 +4901,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -4997,7 +4997,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -5093,7 +5093,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -5206,7 +5206,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -5302,7 +5302,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -5373,7 +5373,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -5729,7 +5729,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -5920,7 +5920,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -6193,7 +6193,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -6855,7 +6855,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -7061,7 +7061,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -7157,7 +7157,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -7275,7 +7275,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -7364,7 +7364,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -7635,7 +7635,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -7731,7 +7731,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -7827,7 +7827,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -7939,7 +7939,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -8035,7 +8035,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,
@@ -8105,7 +8105,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -8377,7 +8377,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 base: 0,
                 levelGrow: 0.11,
@@ -8585,7 +8585,7 @@ const rawTalents: DnaSeasonTalent[] = [
         effects: [
             {
                 index: 0,
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 base: 0.3,
                 unlockLevel: 1,

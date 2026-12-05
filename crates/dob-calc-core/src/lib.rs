@@ -26,6 +26,7 @@ pub mod config;
 mod const_tables;
 pub mod context;
 mod damage;
+pub mod damage_truth;
 mod dynamic;
 pub mod error;
 pub mod evaluate;

@@ -410,7 +410,7 @@ impl TranscendBuff {
     }
 }
 
-/// 升华技能替换载荷：字段语义对齐 TS `TranscendSkillReplacement`。
+/// 升华技能替换载荷：字段语义对齐 TS `SkillReplacement`。
 ///
 /// `保留源字段` 只参与 TS 载荷合并（合并后不含字段改写），应用侧不读取。
 #[derive(Debug, Clone, Default, PartialEq)]

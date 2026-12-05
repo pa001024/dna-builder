@@ -59,6 +59,12 @@ const ELEMENT_SERIES: &[&str] = &["狮鹫", "百首", "契约者"];
 fn prefixed<'a>(prefix: &'a str, base: &'static str) -> Cow<'a, str> {
     match (prefix, base) {
         ("近战", "攻击") => Cow::Borrowed("近战攻击"),
+        ("近战", "基础攻击") => Cow::Borrowed("近战基础攻击"),
+        ("远程", "基础攻击") => Cow::Borrowed("远程基础攻击"),
+        ("普通近战", "基础攻击") => Cow::Borrowed("普通近战基础攻击"),
+        ("普通远程", "基础攻击") => Cow::Borrowed("普通远程基础攻击"),
+        ("同律近战", "基础攻击") => Cow::Borrowed("同律近战基础攻击"),
+        ("同律远程", "基础攻击") => Cow::Borrowed("同律远程基础攻击"),
         ("近战", "暴击") => Cow::Borrowed("近战暴击"),
         ("近战", "暴伤") => Cow::Borrowed("近战暴伤"),
         ("近战", "触发") => Cow::Borrowed("近战触发"),
@@ -731,8 +737,8 @@ impl<'a> BuildContext<'a> {
             );
             let mut props = AttrMap::new();
             for (key, value) in &snapshot {
-                // 聚合由分量派生，字段级增量只回放分量，避免聚合被重复计入
-                if key == LEGACY_ADDITIONAL_DAMAGE_KEY {
+                // 聚合 / 计数由分量派生，字段级增量只回放分量，避免派生值被重复计入
+                if key == LEGACY_ADDITIONAL_DAMAGE_KEY || key == crate::additional_damage::COUNT_KEY {
                     continue;
                 }
                 let Some(before) = base_attrs.get(key) else {
@@ -1029,11 +1035,7 @@ impl<'a> BuildContext<'a> {
         }
 
         // 充盈威力（角色属性，1 起始总倍率）= 基础 1 + 角色 MOD 加成 + Σ 各武器溢出触发 × 该武器充盈转化
-        let mut total_fullness = 0.0;
-        for target in self.fullness_weapons() {
-            let (trigger_rate, conversion_rate) = self.weapon_fullness(target);
-            total_fullness += (trigger_rate - 1.0).max(0.0) * conversion_rate;
-        }
+        let total_fullness = self.total_weapon_fullness();
         let current = result.char.get("充盈威力").copied().unwrap_or(1.0);
         result.char.insert("充盈威力", current + total_fullness);
 
@@ -1306,9 +1308,15 @@ impl<'a> BuildContext<'a> {
             None => 0.0,
         };
 
+        // 武器攻击加成按容器桶分两层（上游裁决矩阵：桶1 Default / 桶2 GlobalATK 异桶连乘，同桶加算）：
+        // 桶1（独立乘区）= 升华「基础攻击力」词缀 + 武器分型 MOD（`物理` / `<伤害类型>攻击`）；
+        // 桶2 = 精确 ATK（裸 `攻击` 与作用域合成键，如 MOD「攻势」），与桶1 连乘、不稀释。
         let mut attack_bonus = self.total_bonus(&prefixed(prefix, "攻击"), prefix, true)
             + self.total_bonus("攻击", prefix, true)
             + ordinary_bonus("攻击");
+        // 桶1 词缀键（`基础攻击`）：裸键不读取——武器基础攻击平值词条同名，误入乘区会把基础值当成百分比加成
+        let mut base_attack_bonus = self.total_bonus(&prefixed(prefix, "基础攻击"), prefix, true)
+            + ordinary_bonus("基础攻击");
         // 武器物理加成：泛化 `物理`（旧口径兜底）+ 按武器伤害类型匹配的具体口径 `<切割|贯穿|震荡>攻击`；
         // mod.data 已迁移到具体口径（如 切割攻击），限定与伤害类型一致时命中
         let damage_type: String = match target {
@@ -1320,7 +1328,8 @@ impl<'a> BuildContext<'a> {
                 .unwrap_or_default(),
             _ => self.melee_weapon.damage_type.clone(),
         };
-        let physical_bonus = self.total_bonus("物理", prefix, true)
+        // 分型 MOD 与升华词缀同桶1 加算稀释（TS 同口径）
+        base_attack_bonus += self.total_bonus("物理", prefix, true)
             + if damage_type.is_empty() {
                 0.0
             } else {
@@ -1401,6 +1410,8 @@ impl<'a> BuildContext<'a> {
         if is_skill && !lower_prefix.is_empty() {
             attack_bonus +=
                 self.total_bonus(&prefixed(&lower_prefix, "攻击"), &lower_prefix, false);
+            base_attack_bonus +=
+                self.total_bonus(&prefixed(&lower_prefix, "基础攻击"), &lower_prefix, false);
             crit_bonus += self.total_bonus(&prefixed(&lower_prefix, "暴击"), &lower_prefix, false);
             crit_damage_bonus +=
                 self.total_bonus(&prefixed(&lower_prefix, "暴伤"), &lower_prefix, false);
@@ -1432,18 +1443,10 @@ impl<'a> BuildContext<'a> {
         speed_bonus = speed_bonus.min(limits::MAX_ATTACK_SPEED - 1.0);
         let _ = is_skill;
 
-        // 精通倍率：同律武器 1.4，普通武器 1.2
+        // 精通倍率：命中统一 1.2（同律/继承型不例外；1.4 已证伪）
         let category = self.weapon_category_ref(target);
         let mastered = self.is_weapon_category_mastered(category);
-        let atk_ratio = if mastered {
-            if prefix.starts_with("同律") {
-                1.4
-            } else {
-                1.2
-            }
-        } else {
-            1.0
-        };
+        let atk_ratio = if mastered { 1.2 } else { 1.0 };
 
         let (
             base_attack,
@@ -1456,7 +1459,8 @@ impl<'a> BuildContext<'a> {
             ammo_base,
         ) = self.weapon_bases_of(target);
 
-        let mut attack = base_attack * (1.0 + attack_bonus) * atk_ratio;
+        // 桶1 与桶2 异桶连乘，精通独立一层（TS 同序）
+        let attack = base_attack * (1.0 + base_attack_bonus) * (1.0 + attack_bonus) * atk_ratio;
         let crit_rate = base_crit * (1.0 + crit_bonus);
         let crit_damage = base_crit_damage * (1.0 + crit_damage_bonus);
         let trigger_rate = base_trigger * (1.0 + trigger_bonus);
@@ -1470,11 +1474,10 @@ impl<'a> BuildContext<'a> {
         let ammo = ammo_base * (1.0 + ammo_bonus);
         let multi_shot = (1.0 + multi_bonus).min(limits::MAX_MULTI_SHOT);
 
-        attack *= 1.0 + physical_bonus;
-
         let mut panel = AttrMap::new();
         panel.insert("攻击", round2(attack));
-        panel.insert("暴击", round2(crit_rate));
+        // 暴击率是等级期望输入：两位小数只用于展示，计算面板保留 Rate 段精度。
+        panel.insert("暴击", crit_rate);
         panel.insert("暴伤", round2(crit_damage));
         panel.insert("触发", round2(trigger_rate));
         panel.insert("攻速", round2(attack_speed));
@@ -1488,6 +1491,8 @@ impl<'a> BuildContext<'a> {
         // 面板输出前由 `fold_self` 折进角色元素分量并移除该键
         panel.insert(SELF_ADDITIONAL_DAMAGE_KEY, 0.0);
         panel.insert(LEGACY_ADDITIONAL_DAMAGE_KEY, additional_damage);
+        // 追伤种类（只读内部计数）：非零六元素分量种数，随聚合同口径维护
+        panel.insert(crate::additional_damage::COUNT_KEY, crate::additional_damage::count_types(&panel));
         panel.insert("装填", reload);
         panel.insert("弹匣", magazine);
         panel.insert("弹药", ammo);
@@ -1647,6 +1652,7 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 参与充盈威力汇总的武器；对应上游 `getAllFullnessWeapons`。
+    /// 真值 FillHyperTriggerRateInfo 只有近战/远程两槽；非继承同律作为社区扩展保留（待 Layer 确认）。
     pub fn fullness_weapons(&self) -> Vec<WeaponRef> {
         let mut result = Vec::new();
         if !self.melee_weapon.is_empty() {
@@ -1684,6 +1690,17 @@ impl<'a> BuildContext<'a> {
         let trigger_rate = round2(base_trigger * (1.0 + trigger_bonus));
         let conversion = 1.0 + self.total_bonus("充盈转化", prefix, true);
         (trigger_rate, conversion)
+    }
+
+    /// 各武器触发率溢出 100% 的部分 × 充盈转化的合计（角色充盈威力的武器转化项）。
+    /// 作为唯一汇总口径，供 `calculate_weapon_attributes` 与 attr 表达式求值共用。
+    pub fn total_weapon_fullness(&self) -> f64 {
+        let mut total = 0.0;
+        for target in self.fullness_weapons() {
+            let (trigger_rate, conversion_rate) = self.weapon_fullness(target);
+            total += (trigger_rate - 1.0).max(0.0) * conversion_rate;
+        }
+        total
     }
 
     /// 单把武器的攻速与召唤物攻速转化；对应上游 `getWeaponSummonSpeed`。

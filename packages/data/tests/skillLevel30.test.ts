@@ -319,7 +319,7 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
     })
 
     it("二路解析同值：resolveTranscendSkillLevelAttrs === 效果 BUFF 三键合计", () => {
-        // 希尔妲（3102）：普通属性词条 + 主控家族 E/P 技能等级 + 专属技能替换词条（310201 → Q+10）混合同侧
+        // 希尔妲（3102）：普通属性词条 + 主控家族 E/P 技能等级 + 专属词条（310201：Q+10 + 终结技[清扫机]射击倍率）混合同侧
         const char3102 = charMap.get(3102)!
         const settings = createDefaultCharSettings()
         settings.baseName = char3102.技能[0].名称!
@@ -338,7 +338,7 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
         }
         const options = { charId: 3102, charElement: char3102.属性 }
         expect(effectsSkillAttrs(collectTranscendEffects(settings.transcend, "main", options))).toEqual([8, 10, 8])
-        expect(Object.keys(collectTranscendEffects(settings.transcend, "main", options).skillReplacements)).toEqual(["310201"])
+        expect(Object.keys(collectTranscendEffects(settings.transcend, "main", options).skillReplacements)).toEqual(["310201", "310202"])
         for (const side of ["main", "assist1"] as const) {
             expect(resolveTranscendSkillLevelAttrs(settings.transcend, side, options)).toEqual(
                 effectsSkillAttrs(collectTranscendEffects(settings.transcend, side, options))

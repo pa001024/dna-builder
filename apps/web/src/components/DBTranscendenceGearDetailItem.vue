@@ -3,12 +3,12 @@ import { useTranslation } from "i18next-vue"
 import { computed } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import {
-    applyTranscendSkillReplacement,
+    applySkillReplacement,
+    getAffixSkillReplacements,
     LeveledChar,
     LeveledSkill,
-    mergeTranscendSkillReplacement,
+    mergeSkillReplacement,
     type Skill,
-    TRANSCEND_SKILL_REPLACEMENTS,
 } from "@/data"
 import { charMap, resourceMap, weaponMap } from "@/data/d"
 import type { DnaSeasonAffix, DnaSeasonUniqueEquip } from "@/data/d/dnaseasonequip.data"
@@ -136,19 +136,19 @@ interface SkillReplacementRow {
  */
 const replacementRows = computed<SkillReplacementRow[]>(() => {
     const exported = props.affix.skillReplacements
-    const handwritten = TRANSCEND_SKILL_REPLACEMENTS[props.affix.id] ?? {}
+    const handwritten = getAffixSkillReplacements(props.affix.id)
     const sources = new Set([...Object.keys(exported ?? {}), ...Object.keys(handwritten)])
     const rows: SkillReplacementRow[] = []
 
     for (const key of sources) {
         const sourceId = Number(key)
-        const payload = mergeTranscendSkillReplacement(props.affix.id, key, exported?.[key])
+        const payload = mergeSkillReplacement(exported?.[key], handwritten[key])
         if (!payload || !Number.isFinite(sourceId)) {
             continue
         }
 
         const source = sourceSkillMap.value.get(sourceId)
-        const applied = source ? applyTranscendSkillReplacement(source, payload) : undefined
+        const applied = source ? applySkillReplacement(source, payload) : undefined
         const isHandwritten = Boolean(handwritten[key])
         const unchangedFields = handwritten[key]?.保留源字段 === true
         const hasFieldEdits = Boolean(payload.字段?.length || payload.字段改写 || payload.移除字段?.length)

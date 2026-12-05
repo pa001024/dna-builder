@@ -980,7 +980,7 @@
                             "类型": "增益",
                             "icon": "Tuosi02_Off",
                             "cd": 3,
-                            "行为": "执行[ChangeModel];移除增益(110302)[每1秒消耗30神智, 每1秒执行技能效果(110323), 激活技能, 召唤武器, 禁用[重击, 滑行攻击]];移除增益(110303)[攻击上限315, 移动速度+50%, 跳跃速度+10%];移除增益(110331)[攻击上限315, 技能速度+30%, 激活技能];触发被动功能[解除变身](被动效果110301·BP_Tuosi_Passive)",
+                            "行为": "执行[ChangeModel];移除增益(110302)[每1秒消耗30神智, 每1秒执行技能效果(110323), 激活技能, 召唤武器, 禁用[重击, 滑行攻击]];移除增益(110303)[攻击上限315, 移动速度+50%, 跳跃速度+10%];移除增益(110331)[攻击上限315, 技能速度+30%];触发被动功能[解除变身](被动效果110301·BP_Tuosi_Passive)",
                             "名称": "二重唱"
                         },
                         {
@@ -1039,7 +1039,7 @@
                     "术语解释": {
                         "化身为兽·献奉": "[化身为兽·献奉]状态中，持续消耗[沉浸度]代替持续消耗神智维持[化身为兽]状态，技能速度提高，额外基于自身最大神智，提高自身攻击。\n[化身为兽·献奉]状态中，无法因维持[化身为兽]状态而每秒获得[沉浸度]。"
                     },
-                    "行为": "被动效果(110301)(BP_Tuosi_Passive);增益(110304)[减伤25%];增益(110303)[攻击上限315, 移动速度+50%, 跳跃速度+10%];增益(110331)[攻击上限315, 技能速度+30%, 激活技能]"
+                    "行为": "被动效果(110301)(BP_Tuosi_Passive);增益(110304)[减伤25%];增益(110303)[攻击上限315, 移动速度+50%, 跳跃速度+10%];增益(110331)[攻击上限315, 技能速度+30%]"
                 },
                 {
                     "id": 110304,
@@ -38277,8 +38277,8 @@
                 "name": "全属性穿透",
                 "target": "all-teammates",
                 "requiresBuff": "菲娜Q",
-                "attrs": { "属性穿透": 0.24 },
-                "note": "每元素追伤 6% × 4（菲娜Q 恒附加水火雷风四元素追伤）；无 Q 追伤目标时为 0"
+                "attrs": { "属性穿透": "0.06*近战::追伤种类!" },
+                "note": "每种非零元素追伤 +6%，按受益侧面板派生计数 `追伤种类` 动态求值（菲娜Q 四元素为基线 24%；菲娜被动光追伤、武器/词条追伤等额外种数同样计入）；无 Q 追伤目标时不注入"
             },
             {
                 "charId": 1801,
@@ -40013,7 +40013,7 @@
             {
                 "id": 1042,
                 "plan": 2,
-                "addAttrs": [{ "attr": "普通近战攻击", "addType": "Value", "type": "CMelee", "isPercent": true }],
+                "addAttrs": [{ "attr": "普通近战基础攻击", "addType": "Value", "type": "CMelee", "isPercent": true }],
                 "minValue": 0.428,
                 "maxValue": 1.2244,
                 "totalValueLevel": 500,
@@ -40073,7 +40073,7 @@
             {
                 "id": 1046,
                 "plan": 2,
-                "addAttrs": [{ "attr": "普通远程攻击", "addType": "Value", "type": "CRanged", "isPercent": true }],
+                "addAttrs": [{ "attr": "普通远程基础攻击", "addType": "Value", "type": "CRanged", "isPercent": true }],
                 "minValue": 0.428,
                 "maxValue": 1.2244,
                 "totalValueLevel": 500,
@@ -40133,7 +40133,7 @@
             {
                 "id": 1050,
                 "plan": 2,
-                "addAttrs": [{ "attr": "同律近战攻击", "addType": "Value", "type": "UMelee", "isPercent": true }],
+                "addAttrs": [{ "attr": "同律近战基础攻击", "addType": "Value", "type": "UMelee", "isPercent": true }],
                 "minValue": 0.428,
                 "maxValue": 1.2244,
                 "totalValueLevel": 500,
@@ -40193,7 +40193,7 @@
             {
                 "id": 1054,
                 "plan": 2,
-                "addAttrs": [{ "attr": "同律远程攻击", "addType": "Value", "type": "URanged", "isPercent": true }],
+                "addAttrs": [{ "attr": "同律远程基础攻击", "addType": "Value", "type": "URanged", "isPercent": true }],
                 "minValue": 0.428,
                 "maxValue": 1.2244,
                 "totalValueLevel": 500,
@@ -42665,7 +42665,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通近战攻击",
+                        "attr": "普通近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -42870,7 +42870,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通远程攻击",
+                        "attr": "普通远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -42966,7 +42966,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律近战攻击",
+                        "attr": "同律近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -43172,7 +43172,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律远程攻击",
+                        "attr": "同律远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -43418,7 +43418,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通近战攻击",
+                        "attr": "普通近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -43514,7 +43514,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通远程攻击",
+                        "attr": "普通远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -43718,7 +43718,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律近战攻击",
+                        "attr": "同律近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -43814,7 +43814,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律远程攻击",
+                        "attr": "同律远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -43884,7 +43884,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通近战攻击",
+                        "attr": "普通近战基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -44059,7 +44059,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通近战攻击",
+                        "attr": "普通近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -44130,7 +44130,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通远程攻击",
+                        "attr": "普通远程基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -44313,7 +44313,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律近战攻击",
+                        "attr": "同律近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -44408,7 +44408,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律远程攻击",
+                        "attr": "同律远程基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -45076,7 +45076,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律近战攻击",
+                        "attr": "同律近战基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -45180,7 +45180,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通近战攻击",
+                        "attr": "普通近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -45385,7 +45385,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通远程攻击",
+                        "attr": "普通远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -45481,7 +45481,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律近战攻击",
+                        "attr": "同律近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -45687,7 +45687,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律远程攻击",
+                        "attr": "同律远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -45931,7 +45931,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通近战攻击",
+                        "attr": "普通近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -46027,7 +46027,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通远程攻击",
+                        "attr": "普通远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -46123,7 +46123,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通远程攻击",
+                        "attr": "普通远程基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -46236,7 +46236,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律近战攻击",
+                        "attr": "同律近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -46332,7 +46332,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律远程攻击",
+                        "attr": "同律远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -46403,7 +46403,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律远程攻击",
+                        "attr": "同律远程基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -46732,7 +46732,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通远程攻击",
+                        "attr": "普通远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -46923,7 +46923,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通近战攻击",
+                        "attr": "普通近战基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -47169,7 +47169,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律近战攻击",
+                        "attr": "同律近战基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -47696,7 +47696,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通近战攻击",
+                        "attr": "普通近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -47902,7 +47902,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通远程攻击",
+                        "attr": "普通远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -47998,7 +47998,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律近战攻击",
+                        "attr": "同律近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -48116,7 +48116,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通远程攻击",
+                        "attr": "普通远程基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -48205,7 +48205,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律远程攻击",
+                        "attr": "同律远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -48449,7 +48449,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通近战攻击",
+                        "attr": "普通近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -48545,7 +48545,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通远程攻击",
+                        "attr": "普通远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -48641,7 +48641,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "普通近战攻击",
+                        "attr": "普通近战基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -48753,7 +48753,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律近战攻击",
+                        "attr": "同律近战基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -48849,7 +48849,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律远程攻击",
+                        "attr": "同律远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -48919,7 +48919,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律近战攻击",
+                        "attr": "同律近战基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -49164,7 +49164,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律远程攻击",
+                        "attr": "同律远程基础攻击",
                         "addType": "Value",
                         "base": 0,
                         "levelGrow": 0.11,
@@ -49372,7 +49372,7 @@
                 "effects": [
                     {
                         "index": 0,
-                        "attr": "同律远程攻击",
+                        "attr": "同律远程基础攻击",
                         "addType": "Value",
                         "base": 0.3,
                         "unlockLevel": 1,
@@ -50275,6 +50275,7 @@
             {
                 "名称": "升华·切割齿轮",
                 "描述": "[切割齿轮]子弹攻击倍率提升 120%，多重射击转为延长主弹片持续时间。",
+                "技能替换": { "2040601": { "保留源字段": true } },
                 "技能": "子弹伤害",
                 "tag": ["Shotgun20406"],
                 "attr": { "技能倍率乘数": 1.2 }
@@ -50304,8 +50305,9 @@
             },
             {
                 "名称": "升华·高温清扫",
-                "描述": "希尔妲[高温清扫]改为[清扫机]自动射击，间隔 0.2，伤害倍率 903.6%。",
-                "条件勾选": "0.2 秒自动射击（替换后技能）"
+                "描述": "希尔妲[高温清扫]改为[清扫机]自动射击：间隔 0.2 秒、单发倍率 903.6%，按原 3 秒射击间隔折算 15 发。",
+                "条件勾选": "0.2 秒自动射击（替换后技能）",
+                "技能替换": { "310202": { "字段改写": { "[轻型清扫机]伤害": { "值": 135.5328 }, "[重型清扫机]伤害": { "值": 135.5328 } } } }
             },
             { "名称": "升华·优雅怒意", "描述": "优雅怒意持续期间造成的伤害提高 200%，弹夹清空时自动装填。", "attr": { "增伤": 2 } },
             { "名称": "升华·猫猫头模式", "描述": "卡嘉[猫猫头出击！]改为自身操控[猫猫头炮台]，速射/贯穿/轰炸模式伤害倍率分别提高。" },
@@ -50608,9 +50610,9 @@
                 "status": "handwritten",
                 "effect": { "target": "self", "trigger": "passive" },
                 "partial": true,
-                "included": ["技能替换"],
-                "excluded": ["0.2 射击间隔", "技能效果替换"],
-                "note": "技能替换：替换后技能伤害倍率 903.552%（上游 SkillEffects 310234）经技能替换结算，不计入属性数值；0.2 射击间隔与命中频率未建模；可在特效设置取消勾选（取消后回到原[高温清扫]）"
+                "included": ["技能替换", "903.6% 倍率", "0.2 射击间隔"],
+                "excluded": ["技能效果替换"],
+                "note": "技能替换：[倾情服务]的[轻型清扫机]/[重型清扫机]射击伤害按 903.552% × 15 折算（上游 SkillEffects 310234 的 903.6% 为 0.2 秒单发倍率，原 3 秒射击间隔对应 15 发）；光束替换为自动射击的技能效果未建模；可在特效设置取消勾选（取消后回到基础数值）"
             },
             "310202": {
                 "buffs": ["升华·优雅怒意"],

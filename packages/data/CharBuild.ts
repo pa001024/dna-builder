@@ -5,11 +5,21 @@ import { OWNER_NAMESPACE } from "./buffNamespaces"
 import { isSameBuffSource } from "./buffSource"
 import type { CharBuildSettingsInput } from "./CharBuildHelper"
 import { type CharSkillLevels, normalizeCharSkillLevels, resolveCharSkillLevel } from "./charSettings"
-import type { AbstractMod, Buff, BuffSource, DmgType, HpType, Skill, WeaponSkill } from "./data-types"
+import {
+    calculateCritExpectedMult,
+    calculateCritRateMult,
+    calculateDamageReductionMultiplier,
+    calculateDefenceCoef,
+    calculateLevelReduceRate,
+    splitShieldDamage,
+} from "./damage-truth"
+import type { AbstractMod, Buff, BuffSource, DmgType, HpType, Skill, SkillReplacement, WeaponSkill } from "./data-types"
 import {
     ADDITIONAL_DAMAGE_ELEMENT_KEYS,
     ADDITIONAL_DAMAGE_KEYS,
     additionalDamageDotElementCount,
+    CHASE_TYPE_COUNT_KEY,
+    countAdditionalDamageTypes,
     finalizeAdditionalDamagePanel,
     foldChaseKeyForChar,
     LEGACY_ADDITIONAL_DAMAGE_KEY,
@@ -19,7 +29,7 @@ import type { LeveledChar } from "./leveled/LeveledChar"
 import type { CharBuildInvSnapshot } from "./leveled/LeveledHelpers"
 import { LeveledMod, type LeveledModWithCount } from "./leveled/LeveledMod"
 import { type DynamicMonster, LeveledMonster } from "./leveled/LeveledMonster"
-import { type BuffFieldConditional, LeveledSkill } from "./leveled/LeveledSkill"
+import { applySkillReplacement, type BuffFieldConditional, LeveledSkill } from "./leveled/LeveledSkill"
 import { LeveledSkillWeapon } from "./leveled/LeveledSkillWeapon"
 import { LeveledWeapon } from "./leveled/LeveledWeapon"
 import { isMultiplicativeAttr } from "./leveled/minusAttr"
@@ -28,12 +38,29 @@ import type { TeamResolver, TeamRole } from "./teamResolver"
 import type { RawTimelineData } from "./timeline-data"
 import type { TranscendTeamSideContext } from "./transcend"
 import { isTranscendBuildEnabled } from "./transcendSettings"
-import { applyTranscendSkillReplacement, type TranscendSkillReplacement, warnSkillReplacementConflict } from "./transcendSkills"
 
 // 本地实现base36Pad函数，避免依赖浏览器API
 function base36Pad(num: number): string {
     const base36 = num.toString(36).toUpperCase()
     return base36.padStart(4, "0")
+}
+
+/** 已告警的 MOD / 词条同源冲突：同一技能只告警一次，避免 getter 热路径刷屏 */
+const warnedSkillReplacementConflicts = new Set<number>()
+
+/**
+ * 记录一次 MOD 与升华词条替换同一技能时的冲突告警（MOD 优先）。
+ * @param sourceSkillId 冲突的源技能 id
+ */
+export function warnSkillReplacementConflict(sourceSkillId: number): void {
+    if (warnedSkillReplacementConflicts.has(sourceSkillId)) return
+    warnedSkillReplacementConflicts.add(sourceSkillId)
+    console.warn(`[升华] 技能 ${sourceSkillId} 同时被 MOD 与升华词条替换，按 MOD 优先`)
+}
+
+/** 清空冲突告警去重缓存（测试用） */
+export function resetSkillReplacementWarnings(): void {
+    warnedSkillReplacementConflicts.clear()
 }
 
 /** 六元素弱点键：与敌人抗性同区加算，正值 = 受到该元素伤害提高，负值 = 受到该元素伤害降低 */
@@ -190,6 +217,8 @@ export interface WeaponAttr {
     自属性追伤?: number
     /** 追加伤害（只读聚合 = Σ 七分量）：供展示 / 表达式读取，不得作为属性输入 */
     追加伤害: number
+    /** 追伤种类（只读内部计数 = 非零六元素分量种数）：供表达式读取，不得作为属性输入 */
+    追伤种类: number
     /** 武器倍率 0开始 */
     武器倍率: number
     /** 充盈转化（武器属性）：触发率溢出 100% 的部分按该比例转化为角色充盈威力，1 开始 */
@@ -412,11 +441,11 @@ const physicalConvertKeywords = ["转切割", "转贯穿", "转震荡", "转灾�
 /** 阵营增伤口径：泛化 `歧视`（旧口径兜底）+ 具体阵营（mod.data 已从 `歧视` 迁移至此） */
 const factionBonusKeys = ["歧视", "秽兽增伤", "军团增伤", "神弃者增伤", "神使增伤", "华胥增伤"] as const
 
-/** 敌方生命类型 → 触发系数（供伤害页等展示口径复用） */
+/** 敌方生命类型 → 触发系数（社区口径，待 Layer 真值确认）；战姿只影响削韧，不影响伤害 */
 export const HP_TYPE_COEFFICIENTS: Record<keyof typeof HpType, number> = {
     生命: 0.5,
     护盾: 1,
-    战姿: 1,
+    战姿: 0,
 }
 
 /** 敌方生命类型 → 匹配的伤害类型（供伤害页等展示口径复用） */
@@ -623,7 +652,7 @@ export interface CharBuildOptions {
     /** 生成该构筑的原始配置：worker 的 wasm 收益路径据此复现构筑，缺失时回退 TS 快照 */
     settings?: CharBuildSettingsInput
     /** 升华词条技能替换（原技能 id → 载荷）：角色技能与武器技能共用；MOD 同源时 MOD 优先 */
-    skillReplacements?: Record<number, TranscendSkillReplacement>
+    skillReplacements?: Record<number, SkillReplacement>
     /** 角色位（默认主控）：主控由 settings 派生完整解析器，协战位派生 restricted 解析器 */
     teamRole?: TeamRole
 }
@@ -751,7 +780,7 @@ export class CharBuild {
         return skills.map(skill => {
             const replacement = this.skillReplacements[skill.id]
             if (!replacement) return skill
-            return new LeveledSkill(applyTranscendSkillReplacement(skill.skillData, replacement), skill.等级, skill.武器名)
+            return new LeveledSkill(applySkillReplacement(skill.skillData, replacement), skill.等级, skill.武器名)
         })
     }
 
@@ -775,7 +804,7 @@ export class CharBuild {
             }
             const affixReplacement = affixMap[skill.id]
             if (!affixReplacement) return skill
-            return new LeveledSkill(applyTranscendSkillReplacement(skill.skillData, affixReplacement), skill.等级, skill.武器名)
+            return new LeveledSkill(applySkillReplacement(skill.skillData, affixReplacement), skill.等级, skill.武器名)
         })
     }
 
@@ -967,7 +996,7 @@ export class CharBuild {
     /** 生成该构筑的原始配置：随快照带到 worker，供 wasm 收益路径复现构筑 */
     public settings?: CharBuildSettingsInput
     /** 升华词条技能替换（原技能 id → 载荷）：角色技能与武器技能共用 */
-    public skillReplacements: Record<number, TranscendSkillReplacement>
+    public skillReplacements: Record<number, SkillReplacement>
 
     get baseWithTarget() {
         return `${this.baseName}::${this.targetFunction}`
@@ -1325,9 +1354,9 @@ export class CharBuild {
                 const value = source[key]
                 if (typeof value !== "number") continue
                 // `自属性追伤` 只是输入侧别名，按角色自身元素折叠进 `<元素>属性追伤`（面板不携带该键）；
-                // 聚合 `追加伤害` 是只读 Σ，不作为输入加算
+                // 聚合 `追加伤害` 与计数 `追伤种类` 是只读派生，不作为输入加算
                 const folded = foldChaseKeyForChar(key, this.char.属性)
-                if (folded === LEGACY_ADDITIONAL_DAMAGE_KEY) continue
+                if (folded === LEGACY_ADDITIONAL_DAMAGE_KEY || folded === CHASE_TYPE_COUNT_KEY) continue
                 target.set(folded, (target.get(folded) ?? 0) + value)
             }
         }
@@ -1505,8 +1534,8 @@ export class CharBuild {
                 const props: Record<string, number> = {}
                 for (const [key, value] of Object.entries(result)) {
                     if (typeof value !== "number") continue
-                    // 聚合由分量派生，字段级增量只回放分量，避免聚合被重复计入
-                    if (key === LEGACY_ADDITIONAL_DAMAGE_KEY) continue
+                    // 聚合 / 计数由分量派生，字段级增量只回放分量，避免派生值被重复计入
+                    if (key === LEGACY_ADDITIONAL_DAMAGE_KEY || key === CHASE_TYPE_COUNT_KEY) continue
                     const before = (snapshot as unknown as Record<string, number | undefined>)[key]
                     if (typeof before !== "number" || value === before) continue
                     if (isMultiplicativeAttr(key)) {
@@ -1570,9 +1599,9 @@ export class CharBuild {
                 const value = buff.getAttrValue(rawProp)
                 if (typeof value !== "number" || value === 0) continue
                 // `自属性追伤` 是输入侧别名，按角色自身元素折叠进具体元素分量；
-                // 聚合 `追加伤害` 是只读 Σ，不作为输入加算
+                // 聚合 `追加伤害` 与计数 `追伤种类` 是只读派生，不作为输入加算
                 const prop = foldChaseKeyForChar(rawProp, this.char.属性)
-                if (prop === LEGACY_ADDITIONAL_DAMAGE_KEY) continue
+                if (prop === LEGACY_ADDITIONAL_DAMAGE_KEY || prop === CHASE_TYPE_COUNT_KEY) continue
                 if (isMultiplicativeAttr(prop)) {
                     entry.props[prop] = (1 + (entry.props[prop] || 0)) * (1 + value) - 1
                 } else {
@@ -1957,8 +1986,9 @@ export class CharBuild {
      */
     private applyBuffAttr(attrs: CharAttr, uncappedAttrs: Record<string, number>) {
         let changed = false
+        const weaponFullness = this.getWeaponFullnessTotal()
         this.buffs.forEach(buff => {
-            changed = this.applyBuffAttrValue(buff, attrs, uncappedAttrs) || changed
+            changed = this.applyBuffAttrValue(buff, attrs, uncappedAttrs, weaponFullness) || changed
         })
         return changed
     }
@@ -1966,14 +1996,26 @@ export class CharBuild {
     /**
      * 按当前构筑上下文刷新单个 BUFF 的动态属性字段。
      * @param buff 目标BUFF
-     * @param attrs 当前角色属性（已套上限）
+     * @param attrs 当前角色属性（已套上限，角色侧口径）
      * @param uncappedAttrs 上限前合计；缺省时按当前构筑重算
+     * @param weaponFullness 武器转化带来的充盈威力增量；缺省时按当前构筑重算
      * @returns 是否发生字段变更
      */
-    public applyBuffAttrValue(buff: LeveledBuff, attrs = this.calculateAttributes(true), uncappedAttrs = this.getUncappedAttrValues()) {
+    public applyBuffAttrValue(
+        buff: LeveledBuff,
+        attrs = this.calculateAttributes(true),
+        uncappedAttrs = this.getUncappedAttrValues(),
+        weaponFullness = this.getWeaponFullnessTotal()
+    ) {
         // attr 表达式按「不含该 BUFF 自身贡献」的属性求值：转化类词条（范围→威力）需要在同一轮
         // 读到自身生效前的面板值；封顶属性回放后重新取上限，`原*` 则直接回放到未截断合计。
-        const context: Record<string, number> = { ...attrs, ...uncappedAttrs }
+        // 充盈威力是角色属性，武器触发溢出转化在 calculateWeaponAttributes 才累加；
+        // 这里补上该增量，使 `7*充盈威力` 这类表达式与伤害结算读到同一最终值。
+        const context: Record<string, number> = {
+            ...attrs,
+            ...uncappedAttrs,
+            充盈威力: (attrs.充盈威力 ?? 1) + weaponFullness,
+        }
         for (const key of CAPPED_SKILL_ATTRS) {
             const ownValue = buff.getAttrValue(key)
             if (typeof ownValue === "number" && typeof context[key] === "number") {
@@ -2062,6 +2104,7 @@ export class CharBuild {
 
     /**
      * 获取参与充盈威力汇总的武器集合（近战/远程/同律非继承）。
+     * 真值 FillHyperTriggerRateInfo 只有近战/远程两槽；非继承同律作为社区扩展保留（待 Layer 确认）。
      * 同律武器继承近战/远程时复用被继承武器面板，不重复计入；空武器槽位（未装备）不参与汇总。
      * @returns 武器集合
      */
@@ -2112,6 +2155,20 @@ export class CharBuild {
         // 充盈转化包含每把武器固定的基础转化 1，再叠加对应作用域的 MOD 转化。
         const conversionRate = 1 + this.getTotalBonus("充盈转化", prefix)
         return { triggerRate, conversionRate }
+    }
+
+    /**
+     * 各武器触发率溢出 100% 的部分 × 充盈转化的合计（角色充盈威力的武器转化项）。
+     * 作为唯一汇总口径，供 calculateWeaponAttributes 与 attr 表达式求值共用。
+     * @returns 武器转化合计
+     */
+    private getWeaponFullnessTotal(): number {
+        let total = 0
+        for (const weapon of this.getAllFullnessWeapons()) {
+            const { triggerRate, conversionRate } = this.getWeaponFullness(weapon, this.panelSourceOf(weapon))
+            total += Math.max(0, triggerRate - 1) * conversionRate
+        }
+        return total
     }
 
     /**
@@ -2180,12 +2237,17 @@ export class CharBuild {
             const panelSource = inheritWeapon === weapon ? opts?.panelSource : undefined
             const ordinaryPrefix = this.getOrdinaryPanelPrefix(weapon, panelSource)
             const prefix = weapon.类型
-            // 计算各种加成
+            // 武器攻击加成按容器桶分两层（上游裁决矩阵：桶1 Default / 桶2 GlobalATK 异桶连乘，同桶加算）：
+            // 桶1（独立乘区，展示为 (*)）= 升华「基础攻击力」词缀 + 武器分型 MOD（`物理` / `<伤害类型>攻击`）；
+            // 桶2 = 精确 ATK（裸 `攻击` 与作用域合成键，如 MOD「攻势」），与桶1 连乘、不稀释。
             let attackBonus = this.getWeaponPanelBonus("攻击", prefix, ordinaryPrefix)
             // 武器物理加成：泛化 `物理`（旧口径兜底）+ 按武器伤害类型匹配的具体口径 `<切割|贯穿|震荡>攻击`；
             // mod.data 已迁移到具体口径（如 切割攻击），限定与伤害类型一致时命中（见 isModSlotCompatible）
             const damageTypeAttack = (weapon as LeveledWeapon).伤害类型 ? `${(weapon as LeveledWeapon).伤害类型}攻击` : undefined
-            const physicalBonus = this.getTotalBonus("物理", prefix) + (damageTypeAttack ? this.getTotalBonus(damageTypeAttack, prefix) : 0)
+            let baseAttackBonus =
+                this.getWeaponBaseAttackBonus(prefix, ordinaryPrefix) +
+                this.getTotalBonus("物理", prefix) +
+                (damageTypeAttack ? this.getTotalBonus(damageTypeAttack, prefix) : 0)
             let critRateBonus = this.getWeaponPanelBonus("暴击", prefix, ordinaryPrefix)
             let critDamageBonus = this.getWeaponPanelBonus("暴伤", prefix, ordinaryPrefix)
             let triggerRateBonus = this.getWeaponPanelBonus("触发", prefix, ordinaryPrefix)
@@ -2229,6 +2291,7 @@ export class CharBuild {
                 // 前缀降级仅对 BUFF/武器效果生效；近战/远程 MOD 不随降级穿透到同律武器（MOD 只作用于自身槽位）
                 const excludeMods = { includeMods: false }
                 attackBonus += this.getTotalBonus(`${lowerPrefix}攻击`, lowerPrefix, excludeMods)
+                baseAttackBonus += this.getTotalBonus(`${lowerPrefix}基础攻击`, lowerPrefix, excludeMods)
                 critRateBonus += this.getTotalBonus(`${lowerPrefix}暴击`, lowerPrefix, excludeMods)
                 critDamageBonus += this.getTotalBonus(`${lowerPrefix}暴伤`, lowerPrefix, excludeMods)
                 triggerRateBonus += this.getTotalBonus(`${lowerPrefix}触发`, lowerPrefix, excludeMods)
@@ -2247,14 +2310,14 @@ export class CharBuild {
             attackSpeedBonus = Math.min(attackSpeedBonus, ATTR_LIMITS.攻速 - 1)
 
             let atkRatio = 1
-            // 角色精通
+            // 角色精通：ExcelWeaponRate=0.2 入桶 3（RefreshExcelWeaponRate），普通/同律/继承型统一 1.2。
+            // 1.4 无 client 机制出口，属测量混淆（同律恒命中精通，容易把 1.2 基线算成额外增幅）。
             if (this.isWeaponCategoryMastered(weapon)) {
-                // 同律武器精通倍率提高到 1.4，普通武器保持 1.2
-                atkRatio = weapon.类型.startsWith("同律") ? 1.4 : 1.2
+                atkRatio = 1.2
             }
-            // 计算武器属性
-            let attack = weapon.基础攻击 * (1 + attackBonus) * atkRatio
-            let critRate = weapon.基础暴击 * (1 + critRateBonus)
+            // 计算武器属性（桶1 与桶2 异桶连乘，精通独立一层）
+            let attack = weapon.基础攻击 * (1 + baseAttackBonus) * (1 + attackBonus) * atkRatio
+            const critRate = weapon.基础暴击 * (1 + critRateBonus)
             let critDamage = weapon.基础暴伤 * (1 + critDamageBonus)
             let triggerRate = weapon.基础触发 * (1 + triggerRateBonus)
             let attackSpeed = (weapon.射速 || 1) * (1 + attackSpeedBonus)
@@ -2264,14 +2327,11 @@ export class CharBuild {
 
             let multiShot = Math.min(1 + multiShotBonus, ATTR_LIMITS.多重)
 
-            // 应用武器物理加成
-            attack *= 1 + physicalBonus
-
             // 触发率数值允许溢出（可超过 100%）：溢出部分由 calculateWeaponDamage 封顶触发效果，
             // 并在下方按该武器作用域的充盈转化转为角色的充盈威力，因此此处不设上限。
+            // 暴击率是「等级期望」输入：两位小数只用于展示，计算面板保留 Rate 段精度。
             // 取整
             attack = Math.round(attack * 100) / 100
-            critRate = Math.round(critRate * 100) / 100
             critDamage = Math.round(critDamage * 100) / 100
             triggerRate = Math.round(triggerRate * 100) / 100
             attackSpeed = Math.round(attackSpeed * 100) / 100
@@ -2294,6 +2354,8 @@ export class CharBuild {
                 // 面板输出前由 foldSelfAdditionalDamage 折进角色元素分量并移除该键
                 自属性追伤: 0,
                 追加伤害: totalAdditionalDamage,
+                // 追伤种类（只读内部计数）：非零六元素分量种数，随聚合同口径维护
+                [CHASE_TYPE_COUNT_KEY]: countAdditionalDamageTypes(chaseDamages),
                 装填: reloadTime,
                 弹匣: magazine,
                 弹药: ammo,
@@ -2318,12 +2380,7 @@ export class CharBuild {
         if (nochar) return attrs
         // 充盈威力（角色属性，1 起始总倍率）= 基础 1 + 角色 MOD 加成 + Σ 所有武器（近战/远程/同律非继承）溢出触发 × 该武器充盈转化。
         // 各武器的转化率只作用于该武器自身溢出的触发率，不跨武器累加转化率。
-        let totalFullness = 0
-        for (const w of this.getAllFullnessWeapons()) {
-            const { triggerRate, conversionRate } = this.getWeaponFullness(w, this.panelSourceOf(w))
-            totalFullness += Math.max(0, triggerRate - 1) * conversionRate
-        }
-        attrs.充盈威力 = (attrs.充盈威力 ?? 1) + totalFullness
+        attrs.充盈威力 = (attrs.充盈威力 ?? 1) + this.getWeaponFullnessTotal()
         // 召唤物转化（角色属性）汇总，仿充盈转化范式：转化词条在武器作用域，转化结果计入角色属性。
         // 召唤物绑定近战武器，攻速转化以近战武器攻速全额为来源（如攻速 1.75 × 转化 0.495）；范围转化以角色技能范围为来源（由 LeveledSkill 公式应用技能范围）。
         // 近战槽位为空武器（未装备）时不存在攻速来源，跳过转化避免空占位（射速兜底 1）产生虚假加成。
@@ -2532,6 +2589,20 @@ export class CharBuild {
     private getWeaponPanelBonus(attribute: string, prefix: string, ordinaryPrefix?: string): number {
         let bonus = this.getTotalBonus(`${prefix}${attribute}`, prefix) + this.getTotalBonus(attribute, prefix)
         if (ordinaryPrefix) bonus += this.getTotalBonus(`${ordinaryPrefix}${attribute}`, prefix)
+        return bonus
+    }
+
+    /**
+     * 汇总武器攻击桶1（升华「基础攻击力」词缀）的作用域键加成：`<prefix>基础攻击` +
+     * `普通<prefix>基础攻击`（普通面板）。裸 `基础攻击` 不读取：武器基础攻击平值词条同名，
+     * 误入乘区会把武器基础值当成百分比加成。
+     * @param prefix 武器作用域前缀
+     * @param ordinaryPrefix 普通面板专属前缀
+     * @returns 桶1 词缀加成合计
+     */
+    private getWeaponBaseAttackBonus(prefix: string, ordinaryPrefix?: string): number {
+        let bonus = this.getTotalBonus(`${prefix}基础攻击`, prefix)
+        if (ordinaryPrefix) bonus += this.getTotalBonus(`${ordinaryPrefix}基础攻击`, prefix)
         return bonus
     }
 
@@ -3056,37 +3127,30 @@ export class CharBuild {
     }
 
     /**
-     * 计算高等级减伤乘区。
-     * 怪物等级大于等于 200 时生效。
+     * 计算高等级减伤乘区（社区公式，对应独立 stage#9 LevelReduce）。
+     * 怪物等级大于等于 200 时生效；公式本身尚无反编译证据，保留现有数值。
      * @param enemyLevel 怪物等级
      */
-    private calculateLevelReduceRate(enemyLevel: number): number {
-        if (enemyLevel < 200) {
-            return 1
-        }
-
-        return 1 / (1 + (enemyLevel - 190) * 0.05)
+    public calculateLevelReduceRate(enemyLevel: number): number {
+        return calculateLevelReduceRate(enemyLevel)
     }
 
     /**
-     * 计算防御乘区
+     * 计算防御乘区：stage#13 Defence 按 K/(K+DefEff) 结算，
+     * stage#9 LevelReduce 作为独立乘区；两者组合值用于字段层旧口径。
      * @param attrs 属性
      * @param finalDef 可选, 最终防御值
      * @returns 防御乘区
      */
     public calculateDefenseMultiplier(attrs: ReturnType<typeof this.calculateAttributes>, finalDef?: number, isSkill = false): number {
         const enemyLevel = this.enemy.等级 || 80
-        if (this.enemy.currentShield > 0) return this.calculateLevelReduceRate(enemyLevel)
-        // 确保等级和敌方等级都是有效的数字
+        const levelReduceRate = this.calculateLevelReduceRate(enemyLevel)
+        if (this.enemy.currentShield > 0) return levelReduceRate
         const charLevel = this.char.等级 || 80
-
-        const levelDiff = Math.max(0, Math.min(20, Math.min(80, enemyLevel) - charLevel))
-        // 无视防御比例钳制到 [0,1]：超过 100% 时防御降为负数，减伤率变负导致防御乘区跌破 1，出现负收益
         const ignoreRatio = Math.max(0, Math.min(1, isSkill ? attrs.技能无视防御 + attrs.无视防御 : attrs.无视防御))
-        const def = Math.max(0, finalDef ?? this.enemy.def * (1 - ignoreRatio))
-        const dmgReduce = def / (300 + def - levelDiff * 10) // 减伤率
-        const defenseMultiplier = (1 - dmgReduce) * this.calculateLevelReduceRate(enemyLevel)
-        return Math.max(0, Math.min(1, defenseMultiplier))
+        const rawDef = Math.max(0, this.enemy.def)
+        const defenceCoef = calculateDefenceCoef(charLevel, enemyLevel, finalDef ?? rawDef, finalDef === undefined ? ignoreRatio : 0)
+        return calculateDamageReductionMultiplier(defenceCoef, levelReduceRate)
     }
 
     /**
@@ -3223,7 +3287,7 @@ export class CharBuild {
         const unconverted = Math.max(0, 1 - Math.min(1, poolTotal))
 
         // 双爆（归属）：仅有武器面板时结算暴击档位与触发率；
-        // 技能池的触发按 bonus 模型结算：未触发部分按 1 倍，触发部分按 (1 + bonus)，
+        // 技能池的触发按社区 bonus 模型结算（社区口径，待 Layer 真值确认），
         // 期望 = base × (1 + bonus × 覆盖率)，覆盖率 = min(1, 技能触发 + 武器触发)，不再重写面板触发区
         let critRate = 0
         let critDamage = 1
@@ -3235,9 +3299,9 @@ export class CharBuild {
             const critPanel = panel!
             critRate = critPanel.暴击
             critDamage = critPanel.暴伤
-            lowerCritDamage = (critPanel.暴伤 - 1) * Math.floor(critPanel.暴击) + 1
-            higherCritDamage = (critPanel.暴伤 - 1) * Math.ceil(critPanel.暴击) + 1
-            critExpectedDamage = 1 + critRate * (critDamage - 1)
+            lowerCritDamage = calculateCritRateMult(Math.floor(critPanel.暴击), critPanel.暴伤)
+            higherCritDamage = calculateCritRateMult(Math.ceil(critPanel.暴击), critPanel.暴伤)
+            critExpectedDamage = calculateCritExpectedMult(critRate, critDamage)
             // 触发率数值允许溢出但触发效果按 100% 封顶；负值钳制为 0，避免触发期望溢出为负导致伤害归零；
             // 技能池的触发率即调用方传入的覆盖率（武器面板触发 + 技能触发后封顶），按 bonus 模型进入期望
             triggerRate = isSkillPool ? skillTriggerCoverage : Math.min(1, Math.max(0, critPanel.触发))
@@ -3247,9 +3311,10 @@ export class CharBuild {
             triggerRate = Math.min(1, Math.max(0, attrs.技能触发 || 0))
         }
 
-        // 触发倍率：物理伤害类型按敌方当前血量类型结算；灾厄类型要求目标有属性——
-        // 敌方基础抗性不为 0（正抗/负弱均可），或目标被附加了任一属性弱点（含全属性弱点；
-        // 翻倍判定是目标侧状态，不限角色元素——火角色攻击带水属性弱点的目标同样翻倍）
+        // 触发倍率：社区口径，待 Layer 真值确认。上游 TriggerHpRate（贯穿/生命）与
+        // TriggerEsRate（切割/护盾）尚未拆分，这里仍合并为「触发倍率」；灾厄是否吃该加成也待实证。
+        // 物理伤害类型按敌方当前血量类型结算；战姿只影响削韧不影响伤害。
+        // 灾厄类型要求目标有属性——敌方基础抗性不为 0（正抗/负弱均可），或目标被附加了任一属性弱点
         const anyElementWeakness = (attrs.全属性弱点 || 0) !== 0 || ELEMENT_WEAKNESS_KEYS.some(key => (attrs[key] || 0) !== 0)
         const calamityTriggerActive = enemyResistance !== 0 || anyElementWeakness
         const getTriggerMultiplier = (type: string): number => {
@@ -3414,20 +3479,22 @@ export class CharBuild {
             .reduce((sum, p) => sum + p.ratio * p.resistanceFactor * (1 + p.triggerAdd * triggerRate) * partDamageIncrease(p), 0)
 
         const expectedCritNoTriggerBase = critExpectedDamage * commonMore
+        const withCrit = (part: number, critMult: number) => part * critMult * commonMore
+        const withExpectedCrit = (part: number) => part * expectedCritNoTriggerBase
         const damage: DamageResult = {
-            lowerCritNoTrigger: noTriggerPart * lowerCritDamage * commonMore,
-            higherCritNoTrigger: noTriggerPart * higherCritDamage * commonMore,
-            lowerCritTrigger: fullTriggerPart * lowerCritDamage * commonMore,
-            higherCritTrigger: fullTriggerPart * higherCritDamage * commonMore,
-            lowerCritExpectedTrigger: expectedTriggerPart * lowerCritDamage * commonMore,
-            higherCritExpectedTrigger: expectedTriggerPart * higherCritDamage * commonMore,
-            expectedCritTrigger: expectedTriggerPart * expectedCritNoTriggerBase,
-            expectedCritNoTrigger: noTriggerPart * expectedCritNoTriggerBase,
-            expectedDamage: expectedTriggerPart * expectedCritNoTriggerBase,
+            lowerCritNoTrigger: withCrit(noTriggerPart, lowerCritDamage),
+            higherCritNoTrigger: withCrit(noTriggerPart, higherCritDamage),
+            lowerCritTrigger: withCrit(fullTriggerPart, lowerCritDamage),
+            higherCritTrigger: withCrit(fullTriggerPart, higherCritDamage),
+            lowerCritExpectedTrigger: withCrit(expectedTriggerPart, lowerCritDamage),
+            higherCritExpectedTrigger: withCrit(expectedTriggerPart, higherCritDamage),
+            expectedCritTrigger: withExpectedCrit(expectedTriggerPart),
+            expectedCritNoTrigger: withExpectedCrit(noTriggerPart),
+            expectedDamage: withExpectedCrit(expectedTriggerPart),
             noHpDamage: expectedTriggerPart * critExpectedDamage * otherMore,
             // 物理/元素分量期望伤害（按结算类型拆分；转属克/转属逆转换到元素的部分计入元素）
-            physicalDamage: physicalExpectedPart * expectedCritNoTriggerBase,
-            elementDamage: elementExpectedPart * expectedCritNoTriggerBase,
+            physicalDamage: withExpectedCrit(physicalExpectedPart),
+            elementDamage: withExpectedCrit(elementExpectedPart),
         }
         // 技能池的覆盖率已作为触发率进入期望（bonus 模型），此处不再整体折乘
         return damage
@@ -3693,47 +3760,41 @@ export class CharBuild {
     }
 
     /**
-     * 计算随机伤害 (immutable)
-     *
-     * 防御乘区按全局属性结算（`calculateDefenseMultiplier(attrs, ...)`），
-     * 字段级条件防御属性（如 2007 `技能无视防御`、420101 `无视防御`）不进入随机伤害 / 护盾模拟。
-     * 复用字段级 `getDef` 所需上下文：`fieldName` 取 `target`（`baseName::target` 的目标函数 token，
-     * 缺省 "伤害"）或由 `calculateByBasename` 回传实际结算字段；`skillContext` 可用
-     * `this.resolveSkillContext(baseName)` 从 E/Q/P 别名或技能名解析。
+     * 计算随机伤害：目标函数已由字段层施加防御，本函数只负责暴击 / ±5% 浮动与盾血状态。
+     * 破盾溢出到生命的部分沿用 calculateOneTime 的「清零后重算比率」口径，不再二次乘防御。
      */
     public calculateRandomDamage(baseWithTarget: string, enemy?: DynamicMonster) {
         const [baseName, target] = baseWithTarget.split("::")
         const targetFunction = target || "伤害"
         const [attrs, damage] = this.calculateByBasename(baseName)
-        // 计算随机暴击率影响
-        let dmg = 1
+        let critRoll = 1
         const cc = (attrs.weapon?.暴击 || 0) % 1
         if (cc > 0 && damage.higherCritExpectedTrigger && damage.lowerCritExpectedTrigger) {
             const r = Math.random()
-            dmg = r < cc ? damage.higherCritExpectedTrigger : damage.lowerCritExpectedTrigger
-            dmg /= damage.expectedDamage
+            critRoll = r < cc ? damage.higherCritExpectedTrigger : damage.lowerCritExpectedTrigger
+            critRoll /= damage.expectedDamage
         }
         const final = this.calculateTargetFunction(attrs, targetFunction)
-        const floating = 1 + 0.1 * Math.random() - 0.05 // -0.05 ~ 0.05
-        const defenseMultiplier = this.calculateDefenseMultiplier(attrs, undefined, (attrs.weapon?.暴击 || 0) === 0)
-        dmg = final * dmg * floating
-        let finalDamage = 0
+        // 展示/模拟层 ±5% 均匀浮动；期望伤害不乘浮动
+        const floating = 1 + 0.1 * Math.random() - 0.05
+        const dmg = Math.max(0, final * critRoll * floating)
         if (!enemy) enemy = this.enemy
         if (enemy.currentShield > 0) {
             if (dmg >= enemy.currentShield) {
-                const hpDMG = (dmg - enemy.currentShield) * defenseMultiplier
-                finalDamage = enemy.currentShield + hpDMG
+                const shieldDamage = enemy.currentShield
+                const overflow = dmg - shieldDamage
                 enemy.currentShield = 0
+                const after = this.calculateTargetFunction(attrs, targetFunction)
+                const hpRatio = final > 0 ? after / final : 0
+                const hpDMG = overflow * hpRatio
                 enemy.currentHP -= hpDMG
-            } else {
-                finalDamage = dmg
-                enemy.currentShield -= dmg
+                return shieldDamage + hpDMG
             }
-        } else {
-            finalDamage = dmg * defenseMultiplier
-            enemy.currentHP -= finalDamage
+            enemy.currentShield -= dmg
+            return dmg
         }
-        return finalDamage
+        enemy.currentHP -= dmg
+        return dmg
     }
 
     public hasSummon() {
@@ -4494,13 +4555,13 @@ export class CharBuild {
                 weaponIndependentPenalty: arrowRainPenalty,
             })
             // 充盈乘区（独立额外乘区，统一在字段层结算，覆盖武器伤害与技能伤害）：
-            // 1) 字段带 tag ["充盈"] 时，伤害整体 × 充盈威力（1 起始总倍率 = 基础 1 + 角色 MOD 加成 + 武器溢出触发 × 充盈转化汇总）。
+            // 1) 字段带 tag ["充盈"]（社区别名）或上游 DamageTag ["HyperTrigger"] 时，伤害整体 × 充盈威力。
             // 2) 否则按 转充盈 属性：转充盈: X 把 X 比例伤害视为充盈伤害并享受充盈威力加成，等价于整体 × (1 + X × (充盈威力 - 1))。
             // 3) 两者互斥：字段已是充盈类型时 转充盈 不再重复计乘。
             // 用字段上下文属性（skillAttrsContext 已汇总字段临时属性，如 {转充盈:1,充盈威力:1}）。
             const fullnessField = field
             let fullnessMultiplier = 1
-            if (fullnessField?.tag?.includes("充盈")) {
+            if (fullnessField?.tag?.includes("充盈") || fullnessField?.tag?.includes("HyperTrigger")) {
                 fullnessMultiplier = skillAttrsContext.充盈威力 ?? 1
             } else {
                 const convertFullness = Math.max(0, skillAttrsContext.转充盈 || 0)
@@ -4800,7 +4861,7 @@ export class CharBuild {
                 // `自属性追伤` 是输入侧别名，按角色自身元素折叠进 `<元素>属性追伤`
                 //（面板不携带 `自属性追伤`，不折叠会写不进面板）；聚合 `追加伤害` 只读，写入惰性忽略
                 const name = foldChaseKeyForChar(attribute.name, this.char.属性)
-                if (name === LEGACY_ADDITIONAL_DAMAGE_KEY) continue
+                if (name === LEGACY_ADDITIONAL_DAMAGE_KEY || name === CHASE_TYPE_COUNT_KEY) continue
                 mergedAttributes[name] = (mergedAttributes[name] || 0) + evaluate(attribute.value, inheritedAttributes, currentScope)
             }
             return mergedAttributes
@@ -5052,13 +5113,13 @@ export class CharBuild {
         if (final > 0) {
             if (this.enemy.currentShield > 0) {
                 if (final >= this.enemy.currentShield) {
-                    const over = final - this.enemy.currentShield // 超过护盾的伤害
+                    const { shieldDamage, overflow } = splitShieldDamage(final, this.enemy.currentShield)
                     this.enemy.currentShield = 0
                     const after = this.calculateTargetFunction(attrs) // 重新计算一次生命值伤害
-                    const radio = after / final // 计算生命值减伤率
-                    const hpDmg = over * radio // 减伤率*超过护盾的伤害
+                    const radio = final > 0 ? after / final : 0 // 破盾后 HP 份额的防御/状态比率
+                    const hpDmg = overflow * radio
                     this.enemy.currentHP -= hpDmg
-                    finalDamage = this.enemy.currentShield + hpDmg // 护盾伤害+生命值伤害
+                    finalDamage = shieldDamage + hpDmg
                 } else {
                     finalDamage = final
                     this.enemy.currentShield -= final

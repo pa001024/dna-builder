@@ -13,6 +13,7 @@ import {
     warnUnknownChaseSuffix,
 } from "./leveled/additionalDamage"
 import { LeveledBuff } from "./leveled/LeveledBuff"
+import { mergeSkillReplacement, type SkillReplacement } from "./leveled/LeveledSkill"
 import { isSkillLevelAttrKey, resolveEffectiveSkillLevels, SKILL_LEVEL_ATTR_KEYS } from "./skillLevels"
 import { TRANSCEND_BUFF_MAP, type TranscendAffixMapping, UNIQUE_AFFIX_MAP } from "./transcendBuffs"
 import {
@@ -27,7 +28,6 @@ import {
     type TranscendSlotGroup,
 } from "./transcendGear"
 import type { TranscendSettings } from "./transcendSettings"
-import { mergeTranscendSkillReplacement, TRANSCEND_SKILL_REPLACEMENTS, type TranscendSkillReplacement } from "./transcendSkills"
 
 export { getTranscendSlotType } from "./transcendGear"
 
@@ -73,11 +73,21 @@ const WEAPON_SCOPE_PREFIX: Record<string, string> = {
 
 /** 武器前缀类词条（旧 raw attr → 属性后缀，仅旧快照会命中） */
 const WEAPON_ATTR_SUFFIX: Record<string, string> = {
-    WeaponATKModifierRate: "攻击",
+    // 官方名含「基础」（普通近战武器基础攻击力）：与精确 ATK（攻势）不是一个乘区，键必须带「基础」
+    WeaponATKModifierRate: "基础攻击",
     WeaponCRIModifierRate: "暴击",
     WeaponCRDModifierRate: "暴伤",
     TriggerProbModifierRate: "触发",
 }
+
+/**
+ * 旧规范名的别名：`<作用域>攻击` 是早期少「基础」二字的错误规范名（上游没有不带「基础」的版本），
+ * 在升华语境下只能来自 WeaponATKModifierRate 词缀 / 天赋，迁回带「基础」的新规范键。
+ * 自定义 BUFF 不经过本映射，`<作用域>攻击` 裸键的既有语义不变。
+ */
+const LEGACY_WEAPON_ATTACK_ALIASES: Record<string, string> = Object.fromEntries(
+    Object.values(WEAPON_SCOPE_PREFIX).map(prefix => [`${prefix}攻击`, `${prefix}基础攻击`])
+)
 
 /** 通用属性词条（旧 raw 引擎名 → 规范名，仅旧快照会命中） */
 const BASE_ATTR_KEYS: Record<string, string> = {
@@ -422,7 +432,7 @@ export interface GearResolveResult {
     /** 合并后的属性表（固定属性与技能等级三键） */
     attrs: Record<string, number>
     /** 技能替换（原技能 id → 载荷）：导出身份/名称 + 手写字段兜底，同 source 冲突按 slotId 高者胜，同槽保持收集顺序 */
-    skillReplacements: Record<number, TranscendSkillReplacement>
+    skillReplacements: Record<number, SkillReplacement>
     modelingNotes: TranscendModelingNote[]
     warnings: string[]
 }
@@ -613,7 +623,7 @@ export interface TranscendResolveOptions {
 export interface TranscendEffects {
     buffs: LeveledBuff[]
     /** 技能替换（原技能 id → 载荷）：按该构筑位收集，不跨位 */
-    skillReplacements: Record<number, TranscendSkillReplacement>
+    skillReplacements: Record<number, SkillReplacement>
     modelingNotes: TranscendModelingNote[]
     warnings: string[]
 }
@@ -780,6 +790,9 @@ function mapTranscendAttrByName(attr: string, meta?: TranscendAttrMeta): Transce
     if (ELEMENT_CHASE_ATTRS.has(attr)) return { key: attr, status: "exact" }
     const attackElement = canonicalElementAttack(attr)
     if (attackElement) return { key: attr, status: "exact", element: attackElement }
+    // 旧快照 / 旧包的错误规范名（缺「基础」）迁回正确键，语义随键名一并修正（词缀桶1 独立乘区）
+    const legacyWeaponAttack = lookup(LEGACY_WEAPON_ATTACK_ALIASES, attr)
+    if (legacyWeaponAttack) return { key: legacyWeaponAttack, status: "exact" }
     if (CANONICAL_ATTR_KEYS.has(attr)) return { key: attr, status: "exact" }
 
     const base = lookup(BASE_ATTR_KEYS, attr)
@@ -1216,25 +1229,29 @@ export function resolveGearEffects(
         sourceId: number
         affixId: number
         slotId: number
-        payload: TranscendSkillReplacement
+        payload: SkillReplacement
     }[] = []
-    /** 收集词条生效时的技能替换：导出为身份权威，手写字段只在导出无字段时叠加；元素门控与手写 BUFF 同口径 */
+    /** 收集词条生效时的技能替换：`技能替换` 是 BUFF 通用字段，元素 / 条件勾选与 BUFF 同口径；导出为身份权威 */
     const collectSkillReplacements = (affix: DnaSeasonAffix, special: TranscendAffixMapping | undefined, slotId: number) => {
-        const manualBuffs = (special?.buffs ?? []).map(name => TRANSCEND_BUFF_MAP.get(name)).filter((buff): buff is Buff => Boolean(buff))
-        // 生效的手写 BUFF 全部因元素限定被排除时，替换同样不生效
-        if (manualBuffs.length > 0 && manualBuffs.every(buff => !isTranscendBuffAllowed(buff, options.charElement))) {
-            return
-        }
-        // 词条的首个条件勾选 BUFF 关闭时，整条技能替换也不生效（如 310201 自动射击）
+        const carriers = (special?.buffs ?? [])
+            .map((name, index) => ({ buff: TRANSCEND_BUFF_MAP.get(name), index }))
+            .filter((item): item is { buff: Buff; index: number } => Boolean(item.buff?.技能替换))
+        // 携带替换的 BUFF 全部因元素限定被排除时，整条替换（含导出身份）不生效
+        if (carriers.length > 0 && carriers.every(item => !isTranscendBuffAllowed(item.buff, options.charElement))) return
+        // 首个带勾选条件的携带 BUFF 关闭时，整条替换不生效（如 310201 自动射击）
         if (!options.ignoreEffectToggles) {
-            const conditionalIndex = (special?.buffs ?? []).findIndex(name => TRANSCEND_BUFF_MAP.get(name)?.条件勾选)
-            if (conditionalIndex >= 0 && !isGearEffectToggleOn(effectConfigFor(side), affix.id, conditionalIndex)) return
+            const conditional = carriers.find(item => item.buff.条件勾选)
+            if (conditional && !isGearEffectToggleOn(effectConfigFor(side), affix.id, conditional.index)) return
+        }
+        const manual: Record<string, SkillReplacement> = {}
+        for (const { buff } of carriers) {
+            if (!isTranscendBuffAllowed(buff, options.charElement)) continue
+            for (const [sourceId, payload] of Object.entries(buff.技能替换 ?? {})) manual[sourceId] = payload
         }
         const exported = affix.skillReplacements
-        const handwritten = TRANSCEND_SKILL_REPLACEMENTS[affix.id]
-        const sourceKeys = new Set([...Object.keys(exported ?? {}), ...Object.keys(handwritten ?? {})])
+        const sourceKeys = new Set([...Object.keys(exported ?? {}), ...Object.keys(manual)])
         for (const sourceKey of sourceKeys) {
-            const merged = mergeTranscendSkillReplacement(affix.id, sourceKey, exported?.[sourceKey])
+            const merged = mergeSkillReplacement(exported?.[sourceKey], manual[sourceKey])
             const sourceId = Number(sourceKey)
             if (!merged || !Number.isFinite(sourceId)) continue
             pendingSkillReplacements.push({ sourceId, affixId: affix.id, slotId, payload: merged })

@@ -171,6 +171,60 @@ describe("武器属性来源", () => {
         }
     })
 
+    it("基础攻击词缀键：桶1 作用域链带 mul，普通前缀只进普通面板，裸「基础攻击」键不作加成来源", () => {
+        const build = createBuild({
+            buffs: [
+                createCustomBuff([
+                    ["近战基础攻击", 0.3],
+                    ["普通近战基础攻击", 0.4],
+                    // 裸「基础攻击」是武器平值词条的同名键，不参与加成结算：绝不能进任何面板
+                    ["基础攻击", 1],
+                ]),
+            ],
+        })
+
+        const meleeSources = collectWeaponAttrSources(build, "近战", "攻击")
+        expect(meleeSources).toContainEqual({ name: "自定义BUFF", value: 0.3, mul: true })
+        expect(meleeSources).toContainEqual({ name: "自定义BUFF", value: 0.4, mul: true })
+        expect(meleeSources.some(source => source.value === 1)).toBe(false)
+
+        // 同律面板：普通前缀不读取，裸近战前缀经降级命中
+        const skillSources = collectWeaponAttrSources(build, "同律近战", "攻击")
+        expect(skillSources).toContainEqual({ name: "自定义BUFF", value: 0.3, mul: true })
+        expect(skillSources.some(source => source.value === 0.4)).toBe(false)
+        expect(skillSources.some(source => source.value === 1)).toBe(false)
+
+        // 继承型同律面板不读普通前缀
+        const inheritSources = collectWeaponAttrSources(build, "近战", "攻击", { isSkillWeaponPanel: true })
+        expect(inheritSources).toContainEqual({ name: "自定义BUFF", value: 0.3, mul: true })
+        expect(inheritSources.some(source => source.value === 0.4)).toBe(false)
+    })
+
+    it("攻击行 mul 来源合计与 CharBuild 求值的完整桶1 一致（词缀键 + 物理/分型）", () => {
+        const build = createBuild({
+            buffs: [
+                createCustomBuff([
+                    ["近战基础攻击", 0.3],
+                    ["远程基础攻击", 0.5],
+                    ["物理", 0.1],
+                ]),
+            ],
+        })
+
+        for (const scope of ["近战", "远程"]) {
+            const weapon = scope === "近战" ? build.meleeWeapon : build.rangedWeapon
+            const listed = collectWeaponAttrSources(build, scope, "攻击")
+                .filter(source => source.mul)
+                .reduce((sum, source) => sum + source.value, 0)
+            const expected =
+                build.getTotalBonus(`${scope}基础攻击`, scope) +
+                build.getTotalBonus(`普通${scope}基础攻击`, scope) +
+                build.getTotalBonus("物理", scope) +
+                build.getTotalBonus(`${weapon.伤害类型}攻击`, scope)
+            expect(listed).toBeCloseTo(expected, 10)
+        }
+    })
+
     it("物理攻击乘区：伤害类型攻击 MOD 标记 mul 并按伤害类型匹配，只认自身槽位", () => {
         // 锋锐（52101，近战槽）：切割攻击 +99%；铸铁者（10302）伤害类型为切割
         const slashMod = new LeveledMod(52101)

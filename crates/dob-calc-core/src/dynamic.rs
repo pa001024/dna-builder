@@ -962,6 +962,7 @@ fn redirect_char_chase(env: &mut CodeEnv<'_>) {
         env.attrs.remove(key);
     }
     env.attrs.remove(crate::additional_damage::LEGACY_KEY);
+    env.attrs.remove(crate::additional_damage::COUNT_KEY);
 }
 
 /// 整段 code 执行后，对写过分量的记录统一重算聚合（`追加伤害` 只由分量求和产生）。

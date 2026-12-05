@@ -74,7 +74,8 @@ const WEAPON_SCOPE_PREFIX: [(&str, &str); 4] = [
     ("URanged", "同律远程"),
 ];
 const WEAPON_ATTR_SUFFIX: [(&str, &str); 4] = [
-    ("WeaponATKModifierRate", "攻击"),
+    // 官方名含「基础」（普通近战武器基础攻击力）：与精确 ATK（攻势）不是一个乘区，键必须带「基础」
+    ("WeaponATKModifierRate", "基础攻击"),
     ("WeaponCRIModifierRate", "暴击"),
     ("WeaponCRDModifierRate", "暴伤"),
     ("TriggerProbModifierRate", "触发"),
@@ -496,6 +497,13 @@ fn map_attr(attr: &str, meta: Option<&Map<String, Value>>) -> Mapping {
     if let Some(element) = attr.strip_suffix("属性攻击") {
         if ELEMENT_NAMES_CN.contains(&element) {
             return Mapping::with_element(attr, Some(element.to_string()));
+        }
+    }
+    // 旧快照 / 旧包的错误规范名（缺「基础」）迁回正确键（TS LEGACY_WEAPON_ATTACK_ALIASES 同口径）：
+    // `<作用域>攻击` 在升华语境下只能来自 WeaponATKModifierRate 词缀 / 天赋
+    for (_, prefix) in WEAPON_SCOPE_PREFIX {
+        if format!("{prefix}攻击") == attr {
+            return Mapping::exact(&format!("{prefix}基础攻击"));
         }
     }
     if is_canonical(attr) {
@@ -1686,32 +1694,19 @@ fn gear_buff_key(
     )
 }
 
-/// 手写技能替换兜底（TS `TRANSCEND_SKILL_REPLACEMENTS`）。
-fn manual_skill_replacement(affix_id: i64, source_id: i64) -> Option<Value> {
-    match (affix_id, source_id) {
-        (310201, 310201) => Some(serde_json::json!({
-            "字段改写": { "伤害": { "值": 9.03552 } }
-        })),
-        (2040601, 2040601) => Some(serde_json::json!({ "保留源字段": true })),
-        _ => None,
+fn merge_skill_replacement(exported: Option<&Value>, manual: Option<&Value>) -> Option<Value> {
+    if exported.is_none() && manual.is_none() {
+        return None;
     }
-}
-
-fn merge_skill_replacement(
-    affix_id: i64,
-    source_id: i64,
-    exported: Option<&Value>,
-) -> Option<Value> {
-    let manual = manual_skill_replacement(affix_id, source_id);
     let Some(exported) = exported else {
-        return manual;
+        return manual.cloned();
     };
     let mut merged = Map::new();
     for key in ["id", "名称", "类型", "描述"] {
         if let Some(value) = exported
             .get(key)
             .cloned()
-            .or_else(|| manual.as_ref().and_then(|manual| manual.get(key).cloned()))
+            .or_else(|| manual.and_then(|manual| manual.get(key).cloned()))
         {
             merged.insert(key.to_string(), value);
         }
@@ -1721,7 +1716,6 @@ fn merge_skill_replacement(
         .and_then(Value::as_array)
         .filter(|fields| !fields.is_empty());
     let manual_keep = manual
-        .as_ref()
         .and_then(|manual| manual.get("保留源字段"))
         .and_then(Value::as_bool)
         .unwrap_or(false);
@@ -1733,7 +1727,6 @@ fn merge_skill_replacement(
         return Some(Value::Object(merged));
     }
     if let Some(fields) = manual
-        .as_ref()
         .and_then(|manual| manual.get("字段"))
         .and_then(Value::as_array)
         .filter(|fields| !fields.is_empty())
@@ -1872,56 +1865,68 @@ fn resolve_gear_effects(
         if plan == 4.0 && unique_affix_ids.contains(&entry.affix_id) && !applied_unique_affixes.insert(entry.affix_id) {
             continue;
         }
-        // 技能替换：导出 / 手写合并，槽位高者覆盖（排序稳定）。
+        // 技能替换：导出 / BUFF `技能替换` 字段合并，槽位高者覆盖（排序稳定）。
         let exported = affix.value("skillReplacements").and_then(Value::as_object);
-        let has_manual = has_manual_structure_effects(entry.affix_id);
-        if exported.is_some() || has_manual {
-            let manual_buffs: Vec<&Record> = special
-                .and_then(|special| special.get("buffs"))
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(|name| name.as_str())
-                .filter_map(|name| data.buffs.get(name))
-                .collect();
-            let all_disallowed = !manual_buffs.is_empty()
-                && manual_buffs
-                    .iter()
-                    .all(|buff| !buff_element_allowed(buff, element));
-            let conditional_index = special
-                .and_then(|special| special.get("buffs"))
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .enumerate()
-                .find(|(_, name)| {
-                    name.as_str()
-                        .and_then(|name| data.buffs.get(name))
-                        .is_some_and(|buff| !buff.text("条件勾选").is_empty())
-                })
-                .map(|(index, _)| index);
-            let toggled_off = conditional_index
-                .is_some_and(|index| !toggle_on(effect_config, entry.affix_id, index));
-            if !all_disallowed && !toggled_off {
-                let mut source_ids: Vec<i64> = exported
-                    .into_iter()
-                    .flat_map(|exported| exported.keys())
-                    .filter_map(|key| key.parse::<i64>().ok())
-                    .collect();
-                if has_manual && !source_ids.contains(&entry.affix_id) {
-                    source_ids.push(entry.affix_id);
+        let carriers: Vec<(&Record, usize)> = special
+            .and_then(|special| special.get("buffs"))
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .filter_map(|(index, name)| {
+                let buff = name.as_str().and_then(|name| data.buffs.get(name))?;
+                buff.value("技能替换")
+                    .is_some_and(Value::is_object)
+                    .then_some((buff, index))
+            })
+            .collect();
+        // 携带替换的 BUFF 全部因元素限定被排除时，整条替换（含导出身份）不生效
+        let all_disallowed = !carriers.is_empty()
+            && carriers
+                .iter()
+                .all(|(buff, _)| !buff_element_allowed(buff, element));
+        // 首个带勾选条件的携带 BUFF 关闭时，整条替换不生效（如 310201 自动射击）
+        let conditional_off = carriers
+            .iter()
+            .find(|(buff, _)| !buff.text("条件勾选").is_empty())
+            .is_some_and(|(_, index)| !toggle_on(effect_config, entry.affix_id, *index));
+        let mut manual: BTreeMap<i64, Value> = BTreeMap::new();
+        if !all_disallowed && !conditional_off {
+            for (buff, _) in &carriers {
+                if !buff_element_allowed(buff, element) {
+                    continue;
                 }
-                for source_id in source_ids {
-                    let value = exported.and_then(|exported| exported.get(&source_id.to_string()));
-                    if let Some(merged) = merge_skill_replacement(entry.affix_id, source_id, value)
-                    {
-                        pending_replacements.push((
-                            entry.slot_id as usize,
-                            source_id,
-                            entry.affix_id,
-                            merged,
-                        ));
+                let Some(replacements) = buff.value("技能替换").and_then(Value::as_object)
+                else {
+                    continue;
+                };
+                for (key, payload) in replacements {
+                    if let Ok(source_id) = key.parse::<i64>() {
+                        manual.insert(source_id, payload.clone());
                     }
+                }
+            }
+        }
+        if exported.is_some() || !manual.is_empty() {
+            let mut source_ids: Vec<i64> = exported
+                .into_iter()
+                .flat_map(|exported| exported.keys())
+                .filter_map(|key| key.parse::<i64>().ok())
+                .collect();
+            for source_id in manual.keys() {
+                if !source_ids.contains(source_id) {
+                    source_ids.push(*source_id);
+                }
+            }
+            for source_id in source_ids {
+                let value = exported.and_then(|exported| exported.get(&source_id.to_string()));
+                if let Some(merged) = merge_skill_replacement(value, manual.get(&source_id)) {
+                    pending_replacements.push((
+                        entry.slot_id as usize,
+                        source_id,
+                        entry.affix_id,
+                        merged,
+                    ));
                 }
             }
         }

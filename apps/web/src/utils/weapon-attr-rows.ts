@@ -1,8 +1,9 @@
 import type { AttrRowModel, AttrRowSource } from "@/components/char-build/attr-row-types"
 import type { CharBuild, LeveledSkillWeapon, LeveledWeapon, WeaponAttr } from "@/data"
-import { additionalDamageSourceKeys } from "@/data/leveled/additionalDamage"
+import { additionalDamageSourceKeys, CHASE_TYPE_COUNT_KEY } from "@/data/leveled/additionalDamage"
 import { format100, format100r, formatWeaponProp } from "@/util"
 import { getDynamicWeaponDisplayValue } from "@/utils/transcend-build"
+import { getBuffDisplayName } from "@/utils/transcendence-display"
 import { collectWeaponAttrSources } from "@/utils/weapon-attr-sources"
 
 /**
@@ -28,8 +29,8 @@ export interface WeaponAttrRowsInput {
     attackNote?: string
     /** 当前面板是否非继承型同律武器面板（不读取 普通* 前缀来源） */
     isSkillWeaponPanel?: boolean
-    /** 词条翻译（游戏原文键 → 本地化文本） */
-    gt: (key: string) => string
+    /** 词条翻译（游戏原文键 → 本地化文本）；与 useGameText 的 gt 同签名（容忍空值） */
+    gt: (key: string | null | undefined) => string
     /** 界面文案翻译 */
     t: (key: string, params?: Record<string, string>) => string
     /** 属性展示名（key + 攻击前缀 → 本地化键），见 useAttrI18n */
@@ -57,7 +58,7 @@ export function buildWeaponAttrRowModels(input: WeaponAttrRowsInput): AttrRowMod
     const { charBuild, baseWeapon, weaponAttrs, scope, wkey, attackPrefix, gt, t, getAttrName, getAttrDesc } = input
     const isMelee = baseWeapon.类型.includes("近战")
     const masteryApplies = charBuild.char.精通.includes(baseWeapon.类别) || charBuild.char.精通.includes("全部类型")
-    const masteryRatio = baseWeapon.类型.startsWith("同律") ? 1.4 : 1.2
+    const masteryRatio = 1.2
     const elementModBonusKey = `${charBuild.char.属性}MOD属性`
     const hasElementModBonus = charBuild.getTotalBonus(elementModBonusKey) > 0
     const elementMods = hasElementModBonus ? charBuild.getElmSeriesCharMods() : []
@@ -90,6 +91,8 @@ export function buildWeaponAttrRowModels(input: WeaponAttrRowsInput): AttrRowMod
     for (const [key, value] of Object.entries(weaponAttrs)) {
         if (!value) continue
         if (isMelee && key === "多重") continue
+        // 追伤种类是只读内部计数（追伤穿透等表达式的输入），不展示为面板行
+        if (key === CHASE_TYPE_COUNT_KEY) continue
 
         const labelKey = getAttrName(key, key === "攻击" ? attackPrefix : "")
         const sources: AttrRowSource[] = []
@@ -112,15 +115,16 @@ export function buildWeaponAttrRowModels(input: WeaponAttrRowsInput): AttrRowMod
             })
         }
         // 静态来源：角色加成 / 武器词条 / 武器效果 / MOD / MOD 效果层 / BUFF
+        // （合成升华名 `升华装备·槽型·属性` 逐段本地化，整段过 gt 永远查不到译文）
         for (const source of collectWeaponAttrSources(charBuild, scope, key, { isSkillWeaponPanel: input.isSkillWeaponPanel })) {
             sources.push({
-                label: gt(source.name),
+                label: getBuffDisplayName(source.name, gt, key => t(key)),
                 value: `${source.mul ? "(*)" : ""}${format100r(source.value)}`,
             })
         }
         // 动态 BUFF（code 型）差值来源
         for (const source of dynamicSourceMap[key] ?? []) {
-            sources.push({ label: gt(source.sourceName), value: format100r(source.value) })
+            sources.push({ label: getBuffDisplayName(source.sourceName, gt, key => t(key)), value: format100r(source.value) })
         }
         // 武器精通
         if (key === "攻击" && masteryApplies) {

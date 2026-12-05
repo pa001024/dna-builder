@@ -83,6 +83,7 @@ export type {
     SkillEffect,
     SkillField,
     SkillPassive,
+    SkillReplacement,
     SkillSummon,
     SkillWeapon,
     SubSkill,

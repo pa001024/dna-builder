@@ -1504,9 +1504,9 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         for (name, node) in attributes {
             let increment = self.eval(node, inherited)?;
             // `自属性追伤` 是输入侧别名，按角色自身元素折叠进 `<元素>属性追伤`（面板不携带 `自属性追伤`）；
-            // 聚合 `追加伤害` 只读，写入惰性忽略
+            // 聚合 `追加伤害` 与计数 `追伤种类` 只读，写入惰性忽略
             let name = crate::additional_damage::fold_key(name, &self.context.char.element);
-            if name == crate::additional_damage::LEGACY_KEY {
+            if name == crate::additional_damage::LEGACY_KEY || name == crate::additional_damage::COUNT_KEY {
                 continue;
             }
             *merged.entry(name.to_string()).or_insert(0.0) += increment;

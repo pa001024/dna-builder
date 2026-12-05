@@ -168,8 +168,8 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
                 fields: [
                     ...ATTACK_FIELDS,
                     { key: "weaponBaseAttack", label: "武器基础攻击" },
-                    { key: "weaponAttackBonus", label: "武器攻击加成" },
-                    { key: "physicalDamageBonus", label: "物理", note: "只作用于武器攻击部分" },
+                    { key: "weaponAttackBonus", label: "精确攻击加成(桶2)" },
+                    { key: "physicalDamageBonus", label: "基础攻击词缀+分型(桶1)", note: "只作用于武器攻击部分" },
                 ],
                 toggles: [{ key: "weaponMasteryEnabled", label: "武器精通" }],
             },
@@ -251,7 +251,7 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             {
                 id: "weaponMasteryRatio",
                 title: "武器精通倍率",
-                formula: "武器精通倍率 = 命中武器精通时为 1.2（同律武器 1.4），否则为 1",
+                formula: "武器精通倍率 = 命中武器精通时为 1.2，否则为 1",
                 group: "攻击",
             },
             {
@@ -263,7 +263,7 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             {
                 id: "weaponAttack",
                 title: "武器攻击",
-                formula: "武器攻击 = (武器基础攻击 * (1 + 武器攻击加成) * 武器精通倍率 * (1 + 物理))保留2位",
+                formula: "武器攻击 = (武器基础攻击 * (1 + 基础攻击词缀+分型) * (1 + 精确攻击加成) * 武器精通倍率)保留2位",
                 group: "攻击",
             },
             {
@@ -366,13 +366,13 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             {
                 id: "lowerCritDamage",
                 title: "低暴击倍率",
-                formula: "低暴击倍率 = (最终暴伤 - 1) * 最终暴击向下取整 + 1",
+                formula: "低暴击倍率 = max(0, (最终暴伤 - 1) * 最终暴击向下取整 + 1)",
                 group: "暴击",
             },
             {
                 id: "higherCritDamage",
                 title: "高暴击倍率",
-                formula: "高暴击倍率 = (最终暴伤 - 1) * 最终暴击向上取整 + 1",
+                formula: "高暴击倍率 = max(0, (最终暴伤 - 1) * 最终暴击向上取整 + 1)",
                 group: "暴击",
             },
             {
@@ -729,20 +729,20 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             },
             {
                 id: "levelDiff",
-                title: "等级差修正",
-                formula: "等级差修正 = min(20, max(0, min(80, 怪物等级) - 角色等级))",
+                title: "K 值",
+                formula: "等级差修正 = clamp(角色等级 - min(80, 怪物等级), -20, 0)；K = 等级差修正 * 10 + 300",
                 group: "防御",
             },
             {
                 id: "finalEnemyDefense",
                 title: "最终怪物防御",
-                formula: "最终怪物防御 = 怪物防御 * (1 - 无视防御)",
+                formula: "最终怪物防御 = 怪物防御 * clamp(1 - 无视防御, 0, 1)",
                 group: "防御",
             },
             {
                 id: "defenseDamageReduction",
-                title: "防御减伤率",
-                formula: "防御减伤率 = 最终怪物防御 / (300 + 最终怪物防御 - 等级差修正 * 10)",
+                title: "防御系数",
+                formula: "防御系数 = K / (K + 最终怪物防御)（防御减伤率 = 1 - 防御系数）",
                 group: "防御",
             },
             {
@@ -754,7 +754,7 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             {
                 id: "defenseMultiplier",
                 title: "防御乘区",
-                formula: "防御乘区 = (1 - 防御减伤率) * 高等级减伤乘区，并限制在 0~1",
+                formula: "防御乘区 = clamp(防御系数 * 高等级减伤乘区, 0, 1)",
                 group: "防御",
             },
             {
@@ -1083,14 +1083,14 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             },
             {
                 id: "levelDiff",
-                title: "等级差修正",
-                formula: "等级差修正 = min(20, max(0, min(80, 怪物等级) - 角色等级))",
+                title: "K 值",
+                formula: "等级差修正 = clamp(角色等级 - min(80, 怪物等级), -20, 0)；K = 等级差修正 * 10 + 300",
                 group: "防御",
             },
             {
                 id: "totalIgnoreDefense",
                 title: "总无视防御",
-                formula: "总无视防御 = 无视防御 + 技能无视防御",
+                formula: "总无视防御 = clamp(无视防御 + 技能无视防御, 0, 1)",
                 group: "防御",
             },
             {
@@ -1101,8 +1101,8 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             },
             {
                 id: "defenseDamageReduction",
-                title: "防御减伤率",
-                formula: "防御减伤率 = 最终怪物防御 / (300 + 最终怪物防御 - 等级差修正 * 10)",
+                title: "防御系数",
+                formula: "防御系数 = K / (K + 最终怪物防御)（防御减伤率 = 1 - 防御系数）",
                 group: "防御",
             },
             {
@@ -1114,7 +1114,7 @@ export const DAMAGE_MODES: DamageModeDoc[] = [
             {
                 id: "defenseMultiplier",
                 title: "防御乘区",
-                formula: "防御乘区 = (1 - 防御减伤率) * 高等级减伤乘区，并限制在 0~1",
+                formula: "防御乘区 = clamp(防御系数 * 高等级减伤乘区, 0, 1)",
                 group: "防御",
             },
             {
@@ -1458,15 +1458,16 @@ export const DAMAGE_TERMS: DamageTermDoc[] = [
         term: "防御乘区",
         aliases: ["防御减伤", "无视防御"],
         description:
-            "先算防御减伤率 = 最终防御 / (300 + 最终防御 - 等级差 × 10)，防御乘区 = (1 - 减伤率) × 高等级减伤乘区，并限制在 0~1。无视防御按比例削减最终防御，收益要经过这一步换算才作用到伤害。",
+            "stage#13 防御系数 = K / (K + 最终防御)，K = clamp(攻方等级 - min(守方等级,80), -20, 0) × 10 + 300；最终防御 = 怪物防御 × clamp(1 - 无视防御累积, 0, 1)。stage#9 的 >=200 高等级减伤是独立 LevelReduce 乘区，不混进防御系数；组合值仍钳制在 0~1。",
     },
     {
         term: "等级差修正",
-        description: "怪物等级（上限 80）减角色等级，钳制在 0~20 后进入防御减伤率的分母。",
+        description: "攻方等级减 min(守方等级, 80)，钳制在 -20~0；K = 等级差 × 10 + 300。等级差只罚越级，不给高等级额外奖励。",
     },
     {
         term: "高等级减伤乘区",
-        description: "怪物等级达到 200 及以上时额外生效的乘区，公式为 1 / (1 + (怪物等级 - 190) × 0.05)，等级越高伤害越低。",
+        description:
+            "stage#9 独立乘区（社区公式，尚无反编译证据）：怪物等级达到 200 及以上时额外生效，公式为 1 / (1 + (怪物等级 - 190) × 0.05)，等级越高伤害越低；不进入防御系数。",
     },
     {
         term: "期望伤害",
@@ -1480,11 +1481,12 @@ export const DAMAGE_TERMS: DamageTermDoc[] = [
     },
     {
         term: "武器精通",
-        description: "命中武器精通时乘 1.2（同律武器 1.4）的倍率，只作用于武器攻击部分。",
+        description: "命中武器精通时乘 1.2 的倍率，只作用于武器攻击部分。",
     },
     {
         term: "生命类型系数",
-        description: "按敌方当前生命类型取值的系数，只有伤害类型与该生命类型匹配时才计入触发倍率。",
+        description:
+            "按敌方当前生命类型取值的系数（社区口径，待 Layer 真值确认）。生命/护盾分别匹配贯穿/切割；战姿只提高削韧，不提高伤害。",
     },
     // 以下四条的属性上限口径与翻译文件 attrDesc 同源（上游 AttrConfig，经 tools/import-attr-i18n.ts 落盘到
     // public/i18n/<locale>/translation.json），描述照抄 zh-CN 原文；改动时以那边为准，不要自行改写公式。

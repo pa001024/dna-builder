@@ -212,9 +212,8 @@ impl<'a> BuildContext<'a> {
 
     /// 单次目标函数求值 + 护盾/血量状态机（`CharBuild.ts:4069-4094 calculateOneTime`）。
     ///
-    /// `final <= 0` 返回 `0`；护盾 `> 0` 时先扣护盾，溢出部分按二次求值
-    /// `radio = after / final` 折算生命伤害（`radio` 口径照 TS `4080-4083`；
-    /// `final == 0` 不会进此分支，无除零）。每次调用推进 `state`。
+    /// `final <= 0` 返回 `0`；护盾 `> 0` 时先扣护盾，破盾那一击的返回值含清零前的盾伤，
+    /// 溢出部分按二次求值 `radio = after / final` 折算生命伤害。每次调用推进 `state`。
     pub fn calculate_one_time(&mut self, state: &mut EnemyState) -> f64 {
         self.calculate_one_time_try(state).unwrap_or(0.0)
     }
@@ -227,13 +226,14 @@ impl<'a> BuildContext<'a> {
         }
         if state.shield > 0.0 {
             if final_value >= state.shield {
-                let over = final_value - state.shield;
+                let (shield_damage, overflow) =
+                    crate::damage_truth::split_shield_damage(final_value, state.shield);
                 state.shield = 0.0;
                 let after = target_value_try_of(self)?;
-                let radio = after / final_value;
-                let hp_damage = over * radio;
+                let radio = if final_value > 0.0 { after / final_value } else { 0.0 };
+                let hp_damage = overflow * radio;
                 state.hp -= hp_damage;
-                Ok(state.shield + hp_damage)
+                Ok(shield_damage + hp_damage)
             } else {
                 state.shield -= final_value;
                 Ok(final_value)

@@ -4,7 +4,8 @@
 //! Rust 不解析中文原文；逐根源开关 / 层数 / 覆盖率 / 规则与技能等级属性键的语义逐条对齐 TS：
 //! - 逐根源开关：各根源独立生效，效果 / 层数档位 / 规则只看所属根源是否开启；
 //! - 数字为每层数值 × 等级 × 覆盖率；数组按等级取档 × 覆盖率；
-//!   技能等级三键与表达式永不缩放（半个技能等级不存在）。
+//!   技能等级三键永不缩放（半个技能等级不存在）；
+//!   表达式不按等级缩放（自带量纲），但乘覆盖率（与 BUFF `applyAttr` 口径一致）。
 
 use std::collections::{HashMap, HashSet};
 
@@ -463,7 +464,9 @@ fn resolve_trace_attr_value(value: &TraceValue, layers: f64) -> TraceValue {
 }
 
 /// 按根源等级 / 覆盖率物化单条溯源属性（与 BUFF 等级语义同口径，TS `materializeTraceAttrValue`）：
-/// 数字 × 等级 × 覆盖率；数组按等级取档（钳 1..长度）× 覆盖率；技能等级三键与表达式不缩放。
+/// 数字 × 等级 × 覆盖率；数组按等级取档（钳 1..长度）× 覆盖率；技能等级三键不缩放；
+/// 表达式不按等级缩放（自带量纲），但乘覆盖率（与 BUFF `applyAttr` 的覆盖率口径一致），
+/// 以乘法前缀的形式拼进表达式。
 fn materialize_trace_attr_value(
     value: &TraceValue,
     layers: f64,
@@ -485,6 +488,9 @@ fn materialize_trace_attr_value(
             } else {
                 TraceValue::Number(number * level * coverage)
             }
+        }
+        TraceValue::Expr(text) if coverage < 1.0 => {
+            TraceValue::Expr(format!("({coverage})*({text})"))
         }
         other => other,
     }

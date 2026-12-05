@@ -108,10 +108,10 @@ describe("升华 wasm 载荷（U91e）", () => {
             }
         }
         expect(totals).toEqual([1, 10, 0])
-        expect(payload.main.skillReplacements[310201]).toMatchObject({
-            id: 310212,
-            名称: "高温清扫",
-            字段改写: { 伤害: { 值: 9.03552 } },
+        expect(payload.main.skillReplacements[310201]).toMatchObject({ id: 310212, 名称: "高温清扫" })
+        // 903.6% 是终结技[倾情服务]的[清扫机]射击倍率（原 3 秒 → 0.2 秒，×15）
+        expect(payload.main.skillReplacements[310202]).toMatchObject({
+            字段改写: { "[轻型清扫机]伤害": { 值: 135.5328 }, "[重型清扫机]伤害": { 值: 135.5328 } },
         })
         // 协战不吃天赋 / 主控装备
         expect(payload.assist1?.buffs.map(buff => buff.data.名称)).toEqual(["升华装备·护符·技能威力"])

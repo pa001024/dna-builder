@@ -8,7 +8,10 @@ import {
     ADDITIONAL_DAMAGE_KEYS,
     additionalDamageDotElementCount,
     additionalDamageElementOf,
+    CHASE_TYPE_COUNT_KEY,
+    countAdditionalDamageTypes,
     LEGACY_ADDITIONAL_DAMAGE_KEY,
+    recomputeAdditionalDamage,
     SELF_ADDITIONAL_DAMAGE_KEY,
 } from "../leveled/additionalDamage"
 
@@ -79,6 +82,22 @@ describe("追伤生产数据契约（U70-fix）", () => {
         // 缺失 / 非有限值不计数
         expect(additionalDamageDotElementCount({ 火属性追伤: Number.NaN }, "雷")).toBe(0)
         expect(additionalDamageDotElementCount(undefined, "雷")).toBe(0)
+    })
+
+    it("追伤种类（面板只读计数）按非零六元素分量种数派生", () => {
+        // 菲娜Q 四元素基线 4 种；+ 光追伤 5 种
+        expect(countAdditionalDamageTypes({ 火属性追伤: 0.1, 水属性追伤: 0.1, 雷属性追伤: 0.1, 风属性追伤: 0.1 })).toBe(4)
+        expect(countAdditionalDamageTypes({ 火属性追伤: 0.1, 光属性追伤: 0.1 })).toBe(2)
+        // 自属性是输入侧别名，不按第七种计数（输出面板折叠后不携带）
+        expect(countAdditionalDamageTypes({ 自属性追伤: 0.35 })).toBe(0)
+        // 负值同样视为存在；零 / 非有限不计数
+        expect(countAdditionalDamageTypes({ 火属性追伤: -0.1, 水属性追伤: 0, 雷属性追伤: Number.NaN })).toBe(1)
+        expect(countAdditionalDamageTypes(undefined)).toBe(0)
+        // 重算聚合时同口径维护计数；写入的脏值被派生值覆盖（只读语义）
+        const panel: Record<string, number> = { 火属性追伤: 0.2, 暗属性追伤: 0.3, [CHASE_TYPE_COUNT_KEY]: 99 }
+        recomputeAdditionalDamage(panel)
+        expect(panel[LEGACY_ADDITIONAL_DAMAGE_KEY]).toBeCloseTo(0.5, 10)
+        expect(panel[CHASE_TYPE_COUNT_KEY]).toBe(2)
     })
 
     it("百首 / 换生灵追伤 MOD 逐键锁定（14 键）", () => {

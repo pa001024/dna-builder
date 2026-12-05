@@ -211,7 +211,7 @@ describe("parseGearOcrLines — 附图两卡", () => {
         expect(result.unmatchedLines).toEqual(["8000", "装备"])
     })
 
-    it("「普通近战武器基础攻击力」命中数据 attr 普通近战攻击", () => {
+    it("「普通近战武器基础攻击力」命中数据 attr 普通近战基础攻击", () => {
         const result = parseGearOcrLines(makeCard(RIGHT_CARD))
         const attack = randomAffixes(result).find(affix => affix.affixId === 1042)
         expect(attack).toBeDefined()
@@ -504,7 +504,7 @@ describe("parseGearOcrLines — 边界用例", () => {
 
     it("translate 译文别名可命中（非中文截图 / UI）", () => {
         const texts = ["精致海妖护胸", "强度 50", "升华装备·护胸", "生命 +262%", "Normal Melee ATK +121.5% [121-122]%"]
-        const translate = (text: string) => (text === "普通近战攻击" ? "Normal Melee ATK" : text)
+        const translate = (text: string) => (text === "普通近战基础攻击" ? "Normal Melee ATK" : text)
         const result = parseGearOcrLines(makeCard(texts), { translate })
         const attack = randomAffixes(result).find(affix => affix.affixId === 1042)
         expect(attack).toBeDefined()

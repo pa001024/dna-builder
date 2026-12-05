@@ -727,7 +727,13 @@ describe("单段构建", () => {
         expect(build.skillReplacements[310201]).toMatchObject({ id: 310212 })
         const charSkill = build.charSkills.find(item => item.名称 === "高温清扫")!
         expect(charSkill.id).toBe(310212)
-        expect(charSkill.字段.find(field => field.名称 === "伤害")?.值).toBeCloseTo(9.03552, 9)
+        // 903.6% 是终结技[倾情服务]的[清扫机]射击倍率（原 3 秒 → 0.2 秒，×15），不是战技伤害
+        const plain = createTranscendBuild({ ...settings, transcend: { ...settings.transcend, enabled: false } }, "main")!.build
+        const baseDamage = plain.charSkills.find(item => item.名称 === "高温清扫")!.字段.find(field => field.名称 === "伤害")?.值
+        expect(charSkill.字段.find(field => field.名称 === "伤害")?.值).toEqual(baseDamage)
+        const ultimate = build.charSkills.find(item => item.名称 === "倾情服务")!
+        expect(ultimate.字段.find(field => field.名称 === "[轻型清扫机]伤害")?.值).toBeCloseTo(135.5328, 9)
+        expect(ultimate.字段.find(field => field.名称 === "[重型清扫机]伤害")?.值).toBeCloseTo(135.5328, 9)
 
         const weaponSkill = build.rangedWeaponSkills.find(item => item.id === 2040603)!
         expect(weaponSkill.名称).toBe("射击")

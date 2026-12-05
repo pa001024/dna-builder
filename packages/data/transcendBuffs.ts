@@ -1,5 +1,5 @@
 import { TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from "./d/transcendbuff.data"
-import type { Buff, BuffTeammateScope } from "./data-types"
+import type { Buff, BuffTeammateScope, SkillReplacement } from "./data-types"
 
 /** 数据本体在 `d/transcendbuff.data.ts`（进数据包），这里重导出以保持既有导入方零改动 */
 export { TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP }
@@ -173,11 +173,17 @@ export interface TranscendAffixMapping {
     note?: string
 }
 
-export {
-    applyTranscendSkillReplacement,
-    mergeTranscendSkillReplacement,
-    resetSkillReplacementWarnings,
-    TRANSCEND_SKILL_REPLACEMENTS,
-    type TranscendSkillReplacement,
-    warnSkillReplacementConflict,
-} from "./transcendSkills"
+/**
+ * 词条手写 BUFF 携带的技能替换：按映射 BUFF 顺序合并（同源技能后者覆盖）。
+ * @param affixId 词条 id
+ * @returns 源技能 id → 替换载荷
+ */
+export function getAffixSkillReplacements(affixId: number): Record<string, SkillReplacement> {
+    const result: Record<string, SkillReplacement> = {}
+    for (const name of UNIQUE_AFFIX_MAP[affixId]?.buffs ?? []) {
+        const replacements = TRANSCEND_BUFF_MAP.get(name)?.技能替换
+        if (!replacements) continue
+        for (const [sourceId, payload] of Object.entries(replacements)) result[sourceId] = payload
+    }
+    return result
+}

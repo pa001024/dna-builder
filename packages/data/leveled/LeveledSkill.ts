@@ -661,3 +661,93 @@ export class LeveledSkill {
         return icon ? `/imgs/webp/T_Skill_${icon}.webp` : "/imgs/webp/T_Head_Empty.webp"
     }
 }
+
+/** 技能替换载荷：源技能 → 替换后的身份 / 字段（BUFF `技能替换` 字段与词条导出共用） */
+export interface SkillReplacement {
+    /** 目标技能 id（缺省保留源技能 id） */
+    id?: number
+    名称?: string
+    类型?: string
+    描述?: string
+    /** 完整替换字段；缺省时保留源技能字段 */
+    字段?: SkillField[]
+    /** 按字段名覆盖（未列出的源字段保留） */
+    字段改写?: Record<string, Partial<SkillField>>
+    /** 移除的源字段名 */
+    移除字段?: string[]
+    /** 导出字段只是源技能原值、不能表达词条改写时，保留源技能字段而不应用导出 `字段` */
+    保留源字段?: boolean
+}
+
+/**
+ * 合并导出的替换载荷与 BUFF 携带的替换载荷：导出为身份权威，BUFF 只在导出没有可用字段时补字段。
+ * @param exported 上游导出的替换载荷
+ * @param manual BUFF `技能替换` 字段中的载荷
+ * @returns 合并结果；两侧都没有时返回 undefined
+ */
+export function mergeSkillReplacement(exported?: SkillReplacement, manual?: SkillReplacement): SkillReplacement | undefined {
+    if (!exported && !manual) return undefined
+
+    const merged: SkillReplacement = {}
+    const id = exported?.id ?? manual?.id
+    const name = exported?.名称 ?? manual?.名称
+    const type = exported?.类型 ?? manual?.类型
+    const description = exported?.描述 ?? manual?.描述
+    if (id !== undefined) merged.id = id
+    if (name !== undefined) merged.名称 = name
+    if (type !== undefined) merged.类型 = type
+    if (description !== undefined) merged.描述 = description
+
+    const exportedFields = Array.isArray(exported?.字段) && exported.字段.length > 0 ? exported.字段 : undefined
+    if (manual?.保留源字段) return merged
+    if (exportedFields) {
+        merged.字段 = exportedFields
+        return merged
+    }
+    if (manual?.字段?.length) merged.字段 = manual.字段
+    else {
+        if (manual?.字段改写) merged.字段改写 = manual.字段改写
+        if (manual?.移除字段?.length) merged.移除字段 = manual.移除字段
+    }
+    return merged
+}
+
+/**
+ * 把替换载荷应用到源技能：名称/类型/描述缺省回落，字段按 `字段` 完整替换或 `移除字段` + `字段改写` 叠加。
+ * @param source 源技能
+ * @param replacement 替换载荷
+ * @returns 保留未覆盖键（实体 / 召唤物 / 升级 / 子技能…）的新技能数据
+ */
+export function applySkillReplacement(source: Skill, replacement: SkillReplacement): Skill {
+    return {
+        ...source,
+        id: replacement.id ?? source.id,
+        名称: replacement.名称 ?? source.名称,
+        类型: replacement.类型 ?? source.类型,
+        描述: replacement.描述 ?? source.描述,
+        字段: replacement.字段 ?? applySkillFieldEdits(source.字段 ?? [], replacement),
+    }
+}
+
+/**
+ * 按字段名移除 / 改写源技能字段；`字段改写` 中源技能不存在的名字按新增字段处理（需带 `值`）。
+ * @param fields 源技能字段
+ * @param replacement 替换载荷
+ * @returns 改写后的字段列表
+ */
+function applySkillFieldEdits(fields: SkillField[], replacement: SkillReplacement): SkillField[] {
+    const removed = new Set(replacement.移除字段 ?? [])
+    const rewrites = replacement.字段改写 ?? {}
+    const result = fields
+        .filter(field => !removed.has(field.名称))
+        .map(field => {
+            const patch = rewrites[field.名称]
+            return patch ? { ...field, ...patch, 名称: field.名称 } : field
+        })
+    const existing = new Set(result.map(field => field.名称))
+    for (const [name, patch] of Object.entries(rewrites)) {
+        if (existing.has(name) || patch.值 === undefined) continue
+        result.push({ ...patch, 名称: name } as SkillField)
+    }
+    return result
+}

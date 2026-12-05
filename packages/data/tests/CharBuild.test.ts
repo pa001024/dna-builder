@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { CharBuild } from "../CharBuild"
+import { CharBuild, HP_TYPE_COEFFICIENTS, resetSkillReplacementWarnings } from "../CharBuild"
 import {
     createBuffFromSettings,
     createCharBuildFromSettings,
@@ -11,19 +11,22 @@ import { createDefaultAssistSideSettings, createDefaultCharSettings, normalizeCh
 import { buffMap, charMap } from "../d"
 import type { Mod, Weapon } from "../data-types"
 import { LeveledModHelper, weaponData } from "../index"
-import { LeveledBuff, LeveledChar, LeveledMod, LeveledSkill, type LeveledSkillWeapon, LeveledWeapon } from "../leveled"
+import {
+    applySkillReplacement,
+    LeveledBuff,
+    LeveledChar,
+    LeveledMod,
+    LeveledSkill,
+    type LeveledSkillWeapon,
+    LeveledWeapon,
+    mergeSkillReplacement,
+} from "../leveled"
 import { ADDITIONAL_DAMAGE_KEYS, LEGACY_ADDITIONAL_DAMAGE_KEY, resetAdditionalDamageWarnings } from "../leveled/additionalDamage"
 import { LeveledModWithCount } from "../leveled/LeveledMod"
 import { isTranscendBuffAllowed, resolveGearEffects } from "../transcend"
-import { TRANSCEND_BUFF_MAP } from "../transcendBuffs"
+import { getAffixSkillReplacements, TRANSCEND_BUFF_MAP } from "../transcendBuffs"
 import { flattenEquippedGear } from "../transcendGear"
 import type { TranscendGearAffixRoll, TranscendGearEntry, TranscendGearItemConfig } from "../transcendSettings"
-import {
-    applyTranscendSkillReplacement,
-    mergeTranscendSkillReplacement,
-    resetSkillReplacementWarnings,
-    TRANSCEND_SKILL_REPLACEMENTS,
-} from "../transcendSkills"
 import { createShardBuild1, shardBuild1 } from "./fixtures/shardBuild1"
 
 const gear = (patch: Partial<TranscendGearEntry> & Pick<TranscendGearEntry, "slotId" | "affixId">): TranscendGearEntry => ({
@@ -922,7 +925,7 @@ describe("CharBuild类测试", () => {
         expect(meleeWeaponAttrs2!.暴击).toBeCloseTo(基础暴击 * 3, 1)
     })
 
-    it("同律武器精通倍率为 1.4，普通武器保持 1.2，未命中精通为 1", () => {
+    it("武器精通倍率统一为 1.2，未命中为 1（同律不例外）", () => {
         // 贝蕾妮卡精通：单手剑 / 突击枪，拥有同律近战武器「伊弥尔」（单手剑）
         const charBuild = new CharBuild({
             char: new LeveledChar("贝蕾妮卡"),
@@ -951,9 +954,9 @@ describe("CharBuild类测试", () => {
         const rangedWeaponAttrs = charBuild.calculateWeaponAttributes(charBuild.rangedWeapon).weapon
         expect(rangedWeaponAttrs!.攻击).toBeCloseTo(charBuild.rangedWeapon.基础攻击 * 1.2, 2)
 
-        // 同律武器命中精通：1.4 倍
+        // 同律武器命中精通：1.2 倍（与普通武器相同）
         const skillWeaponAttrs = charBuild.calculateWeaponAttributes(charBuild.skillWeapon!).weapon
-        expect(skillWeaponAttrs!.攻击).toBeCloseTo(charBuild.skillWeapon!.基础攻击 * 1.4, 2)
+        expect(skillWeaponAttrs!.攻击).toBeCloseTo(charBuild.skillWeapon!.基础攻击 * 1.2, 2)
     })
 
     it("应该将近战武器普通攻击替换为技能替换MOD中的字段", () => {
@@ -1092,6 +1095,38 @@ describe("CharBuild类测试", () => {
         expect(charBuild.calculateDefenseMultiplier(attrs)).toBeCloseTo(0.69, 1)
     })
 
+    it("防御按 K/(K+DefEff) 结算，LevelReduce 是独立 stage#9", () => {
+        const charBuild = createCharBuild()
+        const attrs = charBuild.calculateAttributes()
+        charBuild.char.等级 = 80
+        charBuild.enemyLevel = 80
+        expect(charBuild.calculateDefenseMultiplier(attrs, 200)).toBeCloseTo(0.6, 12)
+        charBuild.char.等级 = 20
+        charBuild.enemyLevel = 40
+        expect(charBuild.calculateDefenseMultiplier(attrs, 200)).toBeCloseTo(1 / 3, 12)
+        charBuild.char.等级 = 80
+        charBuild.enemyLevel = 1
+        expect(charBuild.calculateDefenseMultiplier(attrs, 200)).toBeCloseTo(0.6, 12)
+        charBuild.enemyLevel = 240
+        expect(charBuild.calculateLevelReduceRate(240)).toBeCloseTo(1 / 3.5, 12)
+        expect(charBuild.calculateDefenseMultiplier(attrs, 200)).toBeCloseTo(0.6 / 3.5, 12)
+    })
+
+    it("暴击期望保留 Rate 段精度，低/高倍率不为负", () => {
+        const charBuild = createCharBuild()
+        charBuild.baseName = "普通攻击"
+        const attrs = charBuild.calculateWeaponAttributes(charBuild.meleeWeapon)
+        const weapon = attrs.weapon!
+        const precise = { ...attrs, weapon: { ...weapon, 暴击: 0.235, 暴伤: 0.2 } }
+        const rounded = { ...attrs, weapon: { ...weapon, 暴击: 0.24, 暴伤: 0.2 } }
+        const damage = charBuild.calculateWeaponDamage(precise, charBuild.meleeWeapon)
+        const roundedDamage = charBuild.calculateWeaponDamage(rounded, charBuild.meleeWeapon)
+        expect(damage.expectedDamage).toBeGreaterThan(0)
+        expect(damage.lowerCritNoTrigger).toBeGreaterThanOrEqual(0)
+        expect(damage.higherCritNoTrigger).toBeGreaterThanOrEqual(0)
+        expect(damage.expectedDamage).not.toBeCloseTo(roundedDamage.expectedDamage, 6)
+    })
+
     // 无视防御超过 100% 时的钳制
     it("无视防御超过100%时防御乘区应保持为1，不出现负收益", () => {
         const charBuild = createCharBuild()
@@ -1130,6 +1165,71 @@ describe("CharBuild类测试", () => {
         const level200Rate = 1 / (1 + (200 - 190) * 0.05)
         const level201Rate = 1 / (1 + (201 - 190) * 0.05)
         expect(level201Multiplier).toBeCloseTo(level200Multiplier * (level201Rate / level200Rate), 6)
+    })
+
+    it("破盾一击返回值包含清零前的护盾伤害", () => {
+        const charBuild = createCharBuild()
+        const attrs = charBuild.calculateWeaponAttributes()
+        charBuild.enemy.currentShield = 100
+        charBuild.enemy.currentHP = 1000
+        const final = charBuild.calculateTargetFunction(attrs)
+        charBuild.enemy.currentShield = 0
+        const after = charBuild.calculateTargetFunction(attrs)
+        charBuild.enemy.currentShield = 100
+        const result = charBuild.calculateOneTime(attrs)
+        expect(result).toBeCloseTo(100 + (final - 100) * (final > 0 ? after / final : 0), 8)
+        expect(charBuild.enemy.currentShield).toBe(0)
+        expect(charBuild.enemy.currentHP).toBeLessThan(1000)
+    })
+
+    it("随机伤害不再对已含防御的目标函数重复乘防御", () => {
+        const charBuild = createCharBuild()
+        const attrs = charBuild.calculateWeaponAttributes()
+        const final = charBuild.calculateTargetFunction(attrs)
+        const originalRandom = Math.random
+        Math.random = () => 0.5
+        try {
+            const randomDamage = charBuild.calculateRandomDamage("快速出击")
+            expect(randomDamage).toBeCloseTo(final, 6)
+            expect(randomDamage).toBeGreaterThan(final * 0.8)
+        } finally {
+            Math.random = originalRandom
+        }
+    })
+
+    it("随机伤害破盾时只对 HP 溢出份额套用破盾后比率", () => {
+        const charBuild = createCharBuild()
+        charBuild.baseName = "快速出击"
+        charBuild.enemy.currentShield = 50
+        charBuild.enemy.currentHP = 1000
+        const [attrs, damage] = charBuild.calculateByBasename("快速出击")
+        const cc = (attrs.weapon?.暴击 || 0) % 1
+        const critRoll =
+            cc > 0 && damage.higherCritExpectedTrigger && damage.lowerCritExpectedTrigger
+                ? (0.5 < cc ? damage.higherCritExpectedTrigger : damage.lowerCritExpectedTrigger) / damage.expectedDamage
+                : 1
+        const floating = 1
+        const final = charBuild.calculateTargetFunction(attrs, "伤害")
+        charBuild.enemy.currentShield = 0
+        const after = charBuild.calculateTargetFunction(attrs, "伤害")
+        charBuild.enemy.currentShield = 50
+        const dmg = final * critRoll * floating
+        const expected = 50 + (dmg - 50) * (final > 0 ? after / final : 0)
+        const originalRandom = Math.random
+        Math.random = () => 0.5
+        try {
+            const randomDamage = charBuild.calculateRandomDamage("快速出击")
+            expect(randomDamage).toBeCloseTo(expected, 6)
+            expect(charBuild.enemy.currentShield).toBe(0)
+        } finally {
+            Math.random = originalRandom
+        }
+    })
+
+    it("战姿只提高削韧，不再给震荡伤害 +1 触发系数", () => {
+        expect(HP_TYPE_COEFFICIENTS.战姿).toBe(0)
+        expect(HP_TYPE_COEFFICIENTS.生命).toBe(0.5)
+        expect(HP_TYPE_COEFFICIENTS.护盾).toBe(1)
     })
 
     // 测试主要计算方法
@@ -4659,6 +4759,46 @@ describe("普通近战/远程前缀作用域（U16）", () => {
         expect(panelOf(buffed, buffed.rangedWeapon).攻击).toBe(panelOf(baseline, baseline.rangedWeapon).攻击)
     })
 
+    it("基础攻击词缀与分型键同桶1 加算稀释（乘法口径被推翻）", () => {
+        const baseline = createBuild("贝蕾妮卡")
+        const typedOnly = createBuild("贝蕾妮卡", { buffs: [["切割攻击", 0.2]] })
+        const affixOnly = createBuild("贝蕾妮卡", { buffs: [["近战基础攻击", 0.1]] })
+        const both = createBuild("贝蕾妮卡", {
+            buffs: [
+                ["切割攻击", 0.2],
+                ["近战基础攻击", 0.1],
+            ],
+        })
+
+        const baseMelee = panelOf(baseline, baseline.meleeWeapon).攻击
+        // 铸铁者为切割：分型键与词缀键同桶加算，(1+0.2+0.1)/(1+0.2)=1.3/1.2 而非乘法 1.1
+        // （面板两位取整引入 ~1e-5 噪声，精度 3 仍远小于与乘法口径 1.1 的 1.7% 分歧）
+        expect(panelOf(both, both.meleeWeapon).攻击 / panelOf(typedOnly, typedOnly.meleeWeapon).攻击).toBeCloseTo(1.3 / 1.2, 3)
+        expect(panelOf(both, both.meleeWeapon).攻击 / baseMelee).toBeCloseTo(1.3, 3)
+        expect(panelOf(affixOnly, affixOnly.meleeWeapon).攻击 / baseMelee).toBeCloseTo(1.1, 3)
+    })
+
+    it("基础攻击词缀与精确 ATK 键（近战攻击）异桶连乘", () => {
+        const affixOnly = createBuild("贝蕾妮卡", { buffs: [["近战基础攻击", 0.1]] })
+        const exactOnly = createBuild("贝蕾妮卡", { buffs: [["近战攻击", 0.1]] })
+        const both = createBuild("贝蕾妮卡", {
+            buffs: [
+                ["近战基础攻击", 0.1],
+                ["近战攻击", 0.1],
+            ],
+        })
+
+        // 词缀桶1 × 精确 ATK 桶2 独立连乘：叠加精确 ATK 后的比率是完整 1.1
+        expect(panelOf(both, both.meleeWeapon).攻击 / panelOf(affixOnly, affixOnly.meleeWeapon).攻击).toBeCloseTo(1.1, 3)
+        expect(panelOf(both, both.meleeWeapon).攻击 / panelOf(exactOnly, exactOnly.meleeWeapon).攻击).toBeCloseTo(1.1, 3)
+    })
+
+    it("裸「基础攻击」键不作加成：武器平值同名键不读入桶1", () => {
+        const baseline = createBuild("贝蕾妮卡")
+        const buffed = createBuild("贝蕾妮卡", { buffs: [["基础攻击", 0.5]] })
+        expect(panelOf(buffed, buffed.meleeWeapon).攻击).toBeCloseTo(panelOf(baseline, baseline.meleeWeapon).攻击, 6)
+    })
+
     it("「普通近战」只作用于普通近战面板（通用 base），同律近战面板不变", () => {
         const baseline = createBuild("贝蕾妮卡")
         const buffed = createBuild("贝蕾妮卡", {
@@ -5732,8 +5872,8 @@ describe("升华技能替换（U83b）", () => {
     })
 
     it("元素限定词条的替换与手写 BUFF 同门控", () => {
-        const table = TRANSCEND_SKILL_REPLACEMENTS as Record<number, Record<string, { id: number; 名称: string; 类型: string }>>
-        table[2008] = { "310201": { id: 310212, 名称: "高温清扫", 类型: "伤害" } }
+        const buff = TRANSCEND_BUFF_MAP.get("升华·火属性弱点")!
+        buff.技能替换 = { "310201": { id: 310212, 名称: "高温清扫", 类型: "伤害" } }
         try {
             // 2008 的手写 BUFF 属性范围「火」：水元素下 BUFF 与替换同时被排除
             const blocked = resolveGearEffects([gear({ slotId: 8, affixId: 2008 })], "main", { charElement: "水", charId: 3102 })
@@ -5742,7 +5882,7 @@ describe("升华技能替换（U83b）", () => {
             const allowed = resolveGearEffects([gear({ slotId: 8, affixId: 2008 })], "main", { charElement: "火", charId: 3102 })
             expect(allowed.skillReplacements[310201]).toMatchObject({ id: 310212 })
         } finally {
-            delete table[2008]
+            delete buff.技能替换
         }
     })
 
@@ -5777,12 +5917,16 @@ describe("升华技能替换（U83b）", () => {
     })
 
     it("2040601 导出字段被保留源字段抑制（merge 分支）", () => {
-        const merged = mergeTranscendSkillReplacement(2040601, "2040601", {
-            id: 2040603,
-            名称: "射击",
-            类型: "射击",
-            字段: [{ 名称: "射击伤害", 值: 0.06 }],
-        })
+        // 手写载荷来自 `升华·切割齿轮` BUFF 的通用 `技能替换` 字段
+        const merged = mergeSkillReplacement(
+            {
+                id: 2040603,
+                名称: "射击",
+                类型: "射击",
+                字段: [{ 名称: "射击伤害", 值: 0.06 }],
+            },
+            getAffixSkillReplacements(2040601)["2040601"]
+        )
         expect(merged).toMatchObject({ id: 2040603, 名称: "射击" })
         expect(merged?.字段).toBeUndefined()
     })
@@ -5802,21 +5946,30 @@ describe("升华技能替换（U83b）", () => {
         expect(replaced.calculate()).toBeCloseTo(plain.calculate(), 9)
     })
 
-    it("310201 目标伤害按 9.03552 结算（10 级原值 8.72）", () => {
+    it("310201 技能替换改写终结技[清扫机]射击倍率，战技伤害不变", () => {
         const make = () => ({ ...fillers(), char: new LeveledChar("希尔妲") })
         const plain = new CharBuild(make())
         const replaced = new CharBuild({
             ...make(),
-            skillReplacements: { 310201: { id: 310212, 名称: "高温清扫", 类型: "伤害", 字段改写: { 伤害: { 值: 9.03552 } } } },
+            skillReplacements: {
+                310201: { id: 310212, 名称: "高温清扫", 类型: "伤害" },
+                310202: {
+                    字段改写: { "[轻型清扫机]伤害": { 值: 135.5328 }, "[重型清扫机]伤害": { 值: 135.5328 } },
+                },
+            },
         })
-        expect(replaced.calculate()).toBeCloseTo(plain.calculate() * (9.03552 / 8.72), 8)
+        // 战技[高温清扫]只做身份替换，伤害字段保持原值
+        expect(replaced.calculate()).toBeCloseTo(plain.calculate(), 9)
+        const ultimate = replaced.charSkills.find(item => item.名称 === "倾情服务")!
+        expect(ultimate.字段.find(field => field.名称 === "[轻型清扫机]伤害")?.值).toBeCloseTo(135.5328, 9)
+        expect(ultimate.字段.find(field => field.名称 === "[重型清扫机]伤害")?.值).toBeCloseTo(135.5328, 9)
     })
 
     it("字段完整替换 / 移除字段 + 字段改写两条路径", () => {
         const source = new LeveledChar("希尔妲").技能[0].skillData
-        const full = applyTranscendSkillReplacement(source, { 字段: [{ 名称: "新字段", 值: 2 }] })
+        const full = applySkillReplacement(source, { 字段: [{ 名称: "新字段", 值: 2 }] })
         expect(full.字段).toEqual([{ 名称: "新字段", 值: 2 }])
-        const edited = applyTranscendSkillReplacement(source, { 移除字段: ["[高温祛污焰束]长度"], 字段改写: { 伤害: { 值: 1 } } })
+        const edited = applySkillReplacement(source, { 移除字段: ["[高温祛污焰束]长度"], 字段改写: { 伤害: { 值: 1 } } })
         expect(edited.字段?.map(field => field.名称)).toEqual(["神智消耗", "每秒神智消耗", "伤害"])
         expect(edited.字段?.find(field => field.名称 === "伤害")?.值).toBe(1)
     })

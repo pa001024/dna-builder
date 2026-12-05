@@ -5184,7 +5184,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         plan: 2,
         addAttrs: [
             {
-                attr: "普通近战攻击",
+                attr: "普通近战基础攻击",
                 addType: "Value",
                 type: "CMelee",
                 isPercent: true,
@@ -5296,7 +5296,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         plan: 2,
         addAttrs: [
             {
-                attr: "普通远程攻击",
+                attr: "普通远程基础攻击",
                 addType: "Value",
                 type: "CRanged",
                 isPercent: true,
@@ -5408,7 +5408,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         plan: 2,
         addAttrs: [
             {
-                attr: "同律近战攻击",
+                attr: "同律近战基础攻击",
                 addType: "Value",
                 type: "UMelee",
                 isPercent: true,
@@ -5520,7 +5520,7 @@ const rawAffixes: DnaSeasonAffix[] = [
         plan: 2,
         addAttrs: [
             {
-                attr: "同律远程攻击",
+                attr: "同律远程基础攻击",
                 addType: "Value",
                 type: "URanged",
                 isPercent: true,

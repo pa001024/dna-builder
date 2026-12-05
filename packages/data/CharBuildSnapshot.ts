@@ -1,6 +1,6 @@
 import { CharBuild, type CharBuildOptions, type DotFrequencySettings } from "./CharBuild"
 import { type CharSettings, type CharSkillLevels, normalizeCharSkillLevels, normalizeEffectiveSkillLevels } from "./charSettings"
-import type { Buff, Char, Mod, Weapon } from "./data-types"
+import type { Buff, Char, Mod, SkillReplacement, Weapon } from "./data-types"
 import { LeveledBuff } from "./leveled/LeveledBuff"
 import { LeveledChar } from "./leveled/LeveledChar"
 import { LeveledMod } from "./leveled/LeveledMod"
@@ -10,7 +10,6 @@ import { LeveledWeapon } from "./leveled/LeveledWeapon"
 import { normalizeSkillLevelBonus, SKILL_LEVEL_ATTR_KEYS } from "./skillLevels"
 import { normalizeTraceStacks, resolveTraceOffRoots } from "./traceEffects"
 import { normalizeTranscendSettings } from "./transcendSettings"
-import type { TranscendSkillReplacement } from "./transcendSkills"
 
 /** 旧快照技能等级加成迁移 BUFF 名称（不与数据 BUFF / 用户可选名称冲突） */
 const LEGACY_SKILL_LEVEL_BUFF = "旧快照技能等级加成"
@@ -81,7 +80,7 @@ export interface CharBuildWorkerSnapshot {
     /** 生成构筑的原始配置：收益 / 目标值请求据此走 wasm（缺失时回退 TS 快照） */
     settings?: CharSettings
     /** 升华词条技能替换（原技能 id → 载荷）：收益 worker 重建构筑时必须保留 */
-    skillReplacements?: Record<number, TranscendSkillReplacement>
+    skillReplacements?: Record<number, SkillReplacement>
 }
 
 /**

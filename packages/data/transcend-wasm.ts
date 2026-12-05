@@ -3,11 +3,10 @@ import { type ResolvedCharEffects, resolveBuffSkillLevel, resolveSideEffectiveSk
 import type { CharSettings, CharSkillLevels } from "./charSettings"
 import { normalizeTeamCharId } from "./charSettings"
 import { buffMap, charMap } from "./d"
-import type { Buff } from "./data-types"
+import type { Buff, SkillReplacement } from "./data-types"
 import { collectTraceEffects, isTeamLegacyTraceBuff } from "./traceEffects"
 import { buildTranscendTeamSides, collectTranscendEffects, type TranscendGearSuppress, type TranscendTeamSideContext } from "./transcend"
 import type { TranscendSlotGroup } from "./transcendSettings"
-import type { TranscendSkillReplacement } from "./transcendSkills"
 
 /**
  * 升华效果的 wasm 载荷：映射仍由 TS `collectTranscendEffects` 单一实现，
@@ -29,7 +28,7 @@ export interface WasmTranscendEffectSet {
      */
     buffs: WasmTranscendBuff[]
     /** 技能替换（源技能 id → 载荷）：角色技能与武器技能共用 */
-    skillReplacements: Record<number, TranscendSkillReplacement>
+    skillReplacements: Record<number, SkillReplacement>
 }
 
 /** 三侧载荷：随 settings 进入 wasm 请求，不写入持久化 `CharSettings` */

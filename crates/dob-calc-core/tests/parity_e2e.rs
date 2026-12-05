@@ -40,15 +40,20 @@ fn dobapp_second_corpus_archived() {
     // 按当前 TS 复算重采（dobapp_vy 不变；旧引用 `菲娜被动+1溯` 双端宽容丢弃后口径一致）。
     // 2026-12-01（属性增伤/物理子类增伤独立乘区）：`<元素>属性增伤` 由增伤池加算改为
     // 区内累加的独立乘区；含元素乘区 BUFF 的 dobapp_vy 按新 TS 基准重采。
+    // 2026-12-05（CRI 保留 Rate 段精度）：武器面板 `暴击` 不再先取两位小数，
+    // 含武器暴击位的 shardBuild1 / lieseBathfire1 按当前 TS 重采。
+    // 2026-12-05（菲娜 1 溯穿透动态化）：穿透按面板实际追伤种数结算（菲娜Q 目标 5 种 → 0.30），
+    // 含菲娜Q 的 shardBuild1 / OkdnBN3OlC 按当前 TS 重采。
+    // 2026-12-05（武器精通统一 1.2）：同律 1.4 分支移除，含同律武器的 shardBuild1 按当前 TS 重采。
     let cases = [
-        ("dobapp_shardBuild1", 5823675267.58358, 2182469549.2038455),
+        ("dobapp_shardBuild1", 5823675267.58358, 2252294543.303276),
         ("dobapp_vy", 1767082952.0447142, 456183403.0416841),
         (
             "dobapp_lieseBathfire1",
             27281810428.826473,
-            3567649128.1320386,
+            3565736564.967928,
         ),
-        ("dobapp_OkdnBN3OlC", 1123660945.245696, 659615976.6538181),
+        ("dobapp_OkdnBN3OlC", 1123660945.245696, 683012763.219961),
     ];
     for (name, dob_total, ts_calculate) in cases {
         let fixture = load_fixture(name);

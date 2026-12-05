@@ -75,9 +75,14 @@ fn e2e_shard_anchors() {
     // 黄金构筑总量：U112 追伤分池后 `菲娜Q` 四元素追伤只进武器池 Σ 因子
     // （旧逐元素结算 10472063943.883034 → 5634866373.328682）。
     // 2026-11-28 条件型 BUFF / 装备自动提供重构后按当前 TS 重采。
+    // 2026-12-05 CRI 保留 Rate 段精度（不再先按两位小数取整）后按当前 TS 重采：
+    // 2600063421.2859397 → 2593956370.0390286。
+    // 2026-12-05 菲娜 1 溯穿透动态化：目标携带 5 种追伤（菲娜Q 四元素 + 光），
+    // 穿透 0.24 → 0.30，2593956370.0390286 → 2685977617.727837。
+    // 2026-12-05 武器精通统一 1.2（同律 1.4 证伪）：2685977617.727837 → 2683281179.370173。
     assert_close(
         expected["calculate"].as_f64().unwrap_or(-1.0),
-        2600063421.2859397,
+        2683281179.370173,
         "shard总量",
     );
     // 全链路输出有限。
@@ -171,10 +176,11 @@ fn season_request(
 /// 2026-11-29 载荷补 `excludesCarried/excludesTrace` 后按当前 TS 重录）。
 #[test]
 fn season_damage_zone() {
-    const TS_DAMAGE_BASE: f64 = 148_729_230.962_435_04;
-    const TS_DAMAGE_SEASON_03: f64 = 193_348_000.251_165_57;
-    const TS_DAMAGE_NORMAL_03: f64 = 167_054_666.024_341_76;
-    const TS_DAMAGE_TWO_SOURCES: f64 = 178_475_077.154_922_04;
+    // 2026-12-05 菲娜 1 溯穿透动态化（目标 5 种追伤 → 穿透 0.30）后按当前 TS 重采
+    const TS_DAMAGE_BASE: f64 = 154_009_558.688_912_03;
+    const TS_DAMAGE_SEASON_03: f64 = 200_212_426.295_585_63;
+    const TS_DAMAGE_NORMAL_03: f64 = 172_985_600.912_779_96;
+    const TS_DAMAGE_TWO_SOURCES: f64 = 184_811_470.426_694_45;
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
     // 单次伤害口径：DPS 宏含整数除法，不适合断言线性
     let evaluate = |custom: serde_json::Value, extra: usize| {
@@ -255,9 +261,10 @@ fn season_damage_zone() {
 /// U44-fix：DOT 与单次伤害同口径（TS 黄金锚点 + ×1.3 + 多来源累加）。
 #[test]
 fn season_damage_dot_zone() {
-    const TS_DOT_BASE: f64 = 13_182_819.221_771_717;
-    const TS_DOT_SEASON_03: f64 = 17_137_664.988_303_233;
-    const TS_DOT_TWO_SOURCES: f64 = 15_819_383.066_126_06;
+    // 2026-12-05 菲娜 1 溯穿透动态化后按当前 TS 重采
+    const TS_DOT_BASE: f64 = 13_650_848.306_568_349;
+    const TS_DOT_SEASON_03: f64 = 17_746_102.798_538_852;
+    const TS_DOT_TWO_SOURCES: f64 = 16_381_017.967_882_019;
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
     let dot = r#"{"skill":0,"melee":1,"ranged":0,"skillweapon":0}"#;
     let evaluate = |custom: serde_json::Value, extra: usize| {
@@ -324,35 +331,36 @@ fn element_damage_zone() {
         ("暗", 1101),
     ];
     // TS 锚点：[远程] 武器池（U112：`菲娜Q` 追伤只进 Σ 因子）
+    // 2026-12-05 菲娜 1 溯穿透动态化（目标 5 种追伤 → 穿透 0.30）后按当前 TS 重采
     const TS_REMOTE_BASE: [f64; 6] = [
-        206_681.760_685_520_68,
-        488_626.258_944_108_03,
-        197_858.979_722_284_77,
-        141_612.620_203_677_16,
-        456_284.588_174_995_73,
-        314_639.815_142_458_71,
+        214_019.574_674_355_74,
+        505_973.936_776_443_21,
+        204_883.558_884_022_67,
+        146_640.287_193_156_84,
+        472_484.041_009_610_93,
+        323_260.084_050_471_37,
     ];
     const TS_REMOTE_HIT: [f64; 6] = [
-        267_568.736_635_833_7,
-        633_322.834_919_023_8,
-        256_099.121_383_626_97,
-        182_627.879_944_026_85,
-        591_893.441_929_658_5,
-        407_188.610_026_841_2,
+        277_068.218_409_886_93,
+        655_807.669_294_847_18,
+        265_191.397_882_453_92,
+        189_111.710_001_211_21,
+        612_907.410_282_190_77,
+        418_344.462_356_343_75,
     ];
     // TS 锚点：1504/光（物理子类 / 转换 / 多来源）
-    const TS_REMOTE_BASE_LIGHT: f64 = 456_284.588_174_995_73;
-    const TS_REMOTE_MULTI: f64 = 591_893.441_929_658_5;
-    const TS_REMOTE_CUT_HIT: f64 = 457_561.110_872_831_84;
-    const TS_REMOTE_CONVERT_BASE: f64 = 684_426.882_262_493_8;
-    const TS_REMOTE_CONVERT_HIT: f64 = 889_754.946_941_241_9;
+    const TS_REMOTE_BASE_LIGHT: f64 = 472_484.041_009_610_93;
+    const TS_REMOTE_MULTI: f64 = 612_907.410_282_190_77;
+    const TS_REMOTE_CUT_HIT: f64 = 473_805.884_039_914_53;
+    const TS_REMOTE_CONVERT_BASE: f64 = 708_726.061_514_416_48;
+    const TS_REMOTE_CONVERT_HIT: f64 = 921_343.879_968_741_44;
     // TS 锚点：技能池 `伤害`
-    const TS_DAMAGE_BASE: f64 = 148_729_230.962_435_04;
-    const TS_DAMAGE_HIT: f64 = 193_348_000.251_165_6;
-    const TS_DAMAGE_CONVERT_BASE: f64 = 29_745_846.192_487_01;
-    const TS_DAMAGE_CONVERT_HIT: f64 = 38_669_600.050_233_12;
+    const TS_DAMAGE_BASE: f64 = 154_009_558.688_912_03;
+    const TS_DAMAGE_HIT: f64 = 200_212_426.295_585_69;
+    const TS_DAMAGE_CONVERT_BASE: f64 = 30_801_911.737_782_411;
+    const TS_DAMAGE_CONVERT_HIT: f64 = 40_042_485.259_117_134;
     // TS 锚点：DOT
-    const TS_DOT_BASE: f64 = 13_182_819.221_771_717;
+    const TS_DOT_BASE: f64 = 13_650_848.306_568_349;
 
     let fixture = load_fixture("dobapp_OkdnBN3OlC");
     let evaluate = |char_id: i64, custom: serde_json::Value, target: &str, extra: usize| {
@@ -761,16 +769,17 @@ fn u62_request(
 #[test]
 fn element_damage_mod_weight() {
     // A 组 TS 锚点（`[远程]`；独立乘区版）
-    const TS_REMOTE_BASE: f64 = 54_501.855_371_758_553;
-    const TS_REMOTE_HIT: f64 = 78_102.568_269_960_786;
-    const TS_REMOTE_STACK: f64 = 93_836.376_868_762_294;
-    const TS_REMOTE_CUT_HIT: f64 = 55_426.977_390_847_678;
-    const TS_REMOTE_MULTI_ZONE: f64 = 71_160.785_989_649_172;
-    const TS_REMOTE_BUFF_STACK: f64 = 65_607.809_117_018_958;
-    const TS_DOT_BASE: f64 = 3_377_934.243_654_297_2;
+    // 2026-12-05 菲娜 1 溯穿透动态化（目标 5 种追伤 → 穿透 0.30）后按当前 TS 重采
+    const TS_REMOTE_BASE: f64 = 56_436.832_485_548_803;
+    const TS_REMOTE_HIT: f64 = 80_875.440_516_231_582;
+    const TS_REMOTE_STACK: f64 = 97_167.845_870_020_130;
+    const TS_REMOTE_CUT_HIT: f64 = 57_394.799_073_362_992;
+    const TS_REMOTE_MULTI_ZONE: f64 = 73_687.204_427_151_519;
+    const TS_REMOTE_BUFF_STACK: f64 = 67_937.080_446_617_270;
+    const TS_DOT_BASE: f64 = 3_497_860.903_192_319_9;
     // B 组 TS 锚点（`伤害` 技能池）
-    const TS_DAMAGE_BASE: f64 = 11_230_770.426_864_643;
-    const TS_DAMAGE_HIT: f64 = 16_527_201.760_174_01;
+    const TS_DAMAGE_BASE: f64 = 11_629_496.004_149_780;
+    const TS_DAMAGE_HIT: f64 = 17_113_966.319_706_816;
 
     let tables = u62_tables();
     let fixture = load_fixture("dobapp_OkdnBN3OlC");

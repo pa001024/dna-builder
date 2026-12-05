@@ -11,6 +11,6 @@ export { formatModName, isSeriesPostposed, LeveledMod, LeveledModWithCount, setM
 export { LeveledMonster } from "./LeveledMonster"
 export { LeveledPet } from "./LeveledPet"
 export type { LeveledSkillField } from "./LeveledSkill"
-export { LeveledSkill } from "./LeveledSkill"
+export { applySkillReplacement, LeveledSkill, mergeSkillReplacement } from "./LeveledSkill"
 export { LeveledSkillWeapon } from "./LeveledSkillWeapon"
 export { LeveledWeapon } from "./LeveledWeapon"

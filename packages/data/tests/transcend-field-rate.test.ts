@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
-import type { CharAttr } from "../CharBuild"
+import { type CharAttr, CharBuild } from "../CharBuild"
+import { LeveledBuff, LeveledChar, LeveledWeapon } from "../leveled"
 import { type BuffFieldConditional, LeveledSkill } from "../leveled/LeveledSkill"
+import { TRANSCEND_BUFF_MAP } from "../transcendBuffs"
 import { createDefaultTranscendBuildSettings, createTranscendBuild } from "../transcendBuild"
 import type { TranscendGearItemConfig } from "../transcendGear"
 
@@ -212,5 +214,52 @@ describe("无影响武器字段的条件倍率改写", () => {
         ]
         const [bullet] = new LeveledSkill(skillData, 1).getFieldsWithAttr(undefined, add)
         expect(bullet.值).toBeCloseTo(0.27, 10)
+    })
+})
+
+describe("320302 火紊乱追击：加数按最终充盈威力求值", () => {
+    /** 卡嘉 + 近战触发溢出：基础触发 0.22 × (1 + 4) = 1.1 → 武器转化 +0.1 */
+    function createBuild(triggerBonus: number) {
+        const trigger = new LeveledBuff({ 名称: "测试·近战触发", 描述: "", attr: { 近战触发: triggerBonus } })
+        const affix = new LeveledBuff(TRANSCEND_BUFF_MAP.get("升华·火紊乱追击")!)
+        const build = new CharBuild({
+            char: new LeveledChar("卡嘉", 80),
+            hpPercent: 1,
+            resonanceGain: 0,
+            skillLevel: 10,
+            baseName: "猫猫头出击！",
+            melee: new LeveledWeapon(10199, 0, 80),
+            ranged: new LeveledWeapon(20512, 0, 80),
+            buffs: [trigger, affix],
+        })
+        return { build, affix }
+    }
+
+    it("700% 加数 = 7 × calculateWeaponAttributes().充盈威力（含武器触发溢出转化）", () => {
+        const { build, affix } = createBuild(4)
+        const charFullness = build.calculateAttributes(true).充盈威力
+        const finalFullness = build.calculateWeaponAttributes().充盈威力
+        expect(charFullness).toBeCloseTo(1, 10)
+        expect(finalFullness).toBeCloseTo(1.1, 10)
+        expect(affix.getAttrValue("技能倍率加数")).toBeCloseTo(7 * finalFullness, 10)
+    })
+
+    it("字段倍率按加数 × 技能威力结算", () => {
+        const { build } = createBuild(4)
+        const attrs = build.calculateWeaponAttributes()
+        const conditional = build.getConditionalBuffPropsList()
+        const skill = build.selectedSkill!
+        const fields = skill.getFieldsWithAttr(attrs, conditional, build.getRangedMulti())
+        const field = fields.find(item => item.名称 === "[速射模式]伤害")!
+        const raw = skill.字段.find(item => item.名称 === "[速射模式]伤害")!.值
+        expect(field.值).toBeCloseTo((raw + 7 * attrs.充盈威力) * attrs.技能威力, 8)
+    })
+
+    it("无武器触发溢出时等于角色侧充盈威力", () => {
+        const { build, affix } = createBuild(0)
+        const charFullness = build.calculateAttributes(true).充盈威力
+        const finalFullness = build.calculateWeaponAttributes().充盈威力
+        expect(finalFullness).toBeCloseTo(charFullness, 10)
+        expect(affix.getAttrValue("技能倍率加数")).toBeCloseTo(7 * charFullness, 10)
     })
 })
