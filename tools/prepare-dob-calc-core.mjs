@@ -7,7 +7,12 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const release = resolve(root, "crates/dob-calc-core/target/wasm32-unknown-unknown/release")
 const source = resolve(release, "dob_calc_core.wasm")
 const optimized = resolve(release, "dob_calc_core.opt.wasm")
-const target = resolve(root, "apps", "web", "public", "wasm", "dob_calc_core.wasm")
+// 三处产物必须同哈希：web / Go SDK / Python SDK
+const targets = [
+    resolve(root, "apps", "web", "public", "wasm", "dob_calc_core.wasm"),
+    resolve(root, "sdk", "go", "_wasm", "dob_calc_core.wasm"),
+    resolve(root, "sdk", "python", "src", "dna_builder_sdk", "_wasm", "dob_calc_core.wasm"),
+]
 
 // -Oz 只做体积收缩（已验证求值耗时在噪声内）；--all-features 供校验 Rust 默认启用的
 // bulk-memory / nontrapping-float-to-int 等指令，输出不会新增宿主需要的特性。
@@ -17,7 +22,9 @@ execFileSync(process.execPath, [resolve(root, "node_modules/wasm-opt/dist/cli.js
     stdio: "inherit",
 })
 
-await mkdir(dirname(target), { recursive: true })
-await copyFile(optimized, target)
+for (const target of targets) {
+    await mkdir(dirname(target), { recursive: true })
+    await copyFile(optimized, target)
+    console.log(`optimized ${source} -> ${target}`)
+}
 await rm(optimized)
-console.log(`optimized ${source} -> ${target}`)
