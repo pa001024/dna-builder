@@ -41,6 +41,8 @@ const inv = useInvStore()
 onMounted(() => warmCalcWorker())
 
 const MOD_TYPE_KEYS: ModTypeKey[] = ["charMods", "meleeMods", "rangedMods", "skillMods"]
+/** skillMods 的 i18n 键沿用历史命名 skillWeaponMods，其余与字段名一致 */
+const modTypeI18nKey = (key: ModTypeKey) => `autobuild.${key === "skillMods" ? "skillWeaponMods" : key}`
 const autoBuildSetting = useLocalStorage("autobuild.setting", {
     useInv: true, // 使用用户库存
     includeTypes: [] as ModTypeKey[], // 包含的MOD类型
@@ -256,20 +258,23 @@ function createWeaponOptionSnapshot(weapon: LeveledWeapon) {
     }
 }
 /**
- * 逐件保留 → 底层整组保留的适配：勾选非空的槽位传 preserve，未勾选槽位从快照与设置中裁掉。
- * 底层只认整组开关，不动；种子=裁剪后的当前槽位，等价于逐件保留。
- * @returns 裁剪后的快照、设置与派生的 preserveTypes
+ * 逐件保留的请求组装：wasm 路径由内核按 preserveSlots 逐件压紧保留（未选中件视为可消耗），
+ * TS 回退路径只认整组开关——勾选非空的类型整组压紧，未勾选槽位从快照裁掉（与旧行为一致）。
+ * 两条路径的起始构筑都含完整原始槽位，回退语义不丢未保留件。
+ * @returns 裁剪后的快照、派生的整组 preserveTypes 与逐件 preserveSlots
  */
 function buildPreservedRequest() {
     const snapshot = createWorkerSnapshot(props.charBuild)
     const preserveTypes: ModTypeKey[] = []
+    const preserveSlots: Partial<Record<ModTypeKey, number[]>> = {}
     for (const key of MOD_TYPE_KEYS) {
         const selected = new Set(preservedSlots(key))
         if (selected.size === 0) continue
         preserveTypes.push(key)
+        preserveSlots[key] = [...selected]
         snapshot[key] = snapshot[key].map((mod, index) => (mod && selected.has(index) ? mod : null))
     }
-    return { snapshot, preserveTypes }
+    return { snapshot, preserveTypes, preserveSlots }
 }
 
 /** 自动构筑请求体（生成装备 / 回溯时复用同一份搜索参数） */
@@ -280,6 +285,7 @@ function autobuildPayload(settings: unknown): Omit<CalcAutobuildRequest, "id"> {
         build: preserved.snapshot,
         includeTypes: [...effectiveIncludeTypes.value],
         preserveTypes: preserved.preserveTypes,
+        preserveSlots: preserved.preserveSlots,
         fixedMelee: !autoBuildSetting.value.includeMelee,
         fixedRanged: !autoBuildSetting.value.includeRanged,
         modOptions: inv
@@ -641,7 +647,7 @@ async function copyDiagnostics() {
                 </div>
                 <div v-for="key in preserveKeys" :key="key">
                     <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span class="shrink-0 text-sm font-medium">{{ t(`autobuild.${key === "skillMods" ? "skillWeaponMods" : key}`) }}</span>
+                        <span class="shrink-0 text-sm font-medium">{{ t(modTypeI18nKey(key)) }}</span>
                         <span class="text-[0.6875rem] text-base-content/40 tabular-nums">{{ preservedSlots(key).length }}/{{ equippedCount(key) }}</span>
                         <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
                         <button
@@ -692,7 +698,7 @@ async function copyDiagnostics() {
             :key="key"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
-            <SectionHeader no-animate compact kicker="MODS" :title="t(`autobuild.${key}`)" :count="modCount(key)" />
+            <SectionHeader no-animate compact kicker="MODS" :title="t(modTypeI18nKey(key))" :count="modCount(key)" />
             <div class="grid grid-cols-4 gap-2 lg:grid-cols-8">
                 <ModItem
                     v-for="(mod, index) in autoBuild.newBuild[key]"

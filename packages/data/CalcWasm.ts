@@ -51,6 +51,8 @@ export interface WasmAutobuildInput {
     settings: CharSettings
     includeTypes: ModTypeKey[]
     preserveTypes: ModTypeKey[]
+    /** 逐件保留：槽位类型 → 激活变体槽位数组下标（与 charBuild 槽位数组同下标空间） */
+    preserveSlots?: Partial<Record<ModTypeKey, number[]>>
     fixedMelee: boolean
     fixedRanged: boolean
     modOptions: WasmModOption[]
@@ -380,6 +382,7 @@ export function buildWasmAutobuildRequest(input: WasmAutobuildInput): string {
         options: {
             includeTypes: input.includeTypes,
             preserveTypes: input.preserveTypes,
+            ...(input.preserveSlots && Object.keys(input.preserveSlots).length ? { preserveSlots: input.preserveSlots } : {}),
             fixedMelee: input.fixedMelee,
             fixedRanged: input.fixedRanged,
         },
@@ -403,10 +406,52 @@ function callDobcc<T>(wasm: DobccExports, invoke: (reqPtr: number, reqLen: numbe
     return envelope.result
 }
 
+/**
+ * 自动配装搜索结果实际改写的配置字段（MOD 槽位 / 武器 / 特效等级）。
+ * 回填时只认这些键，其余一律以调用方原始配置为真源。
+ */
+const AUTOBUILD_MANAGED_KEYS = [
+    "meleeWeapon",
+    "meleeWeaponLevel",
+    "meleeWeaponRefine",
+    "rangedWeapon",
+    "rangedWeaponLevel",
+    "rangedWeaponRefine",
+    "auraMod",
+    "charMods",
+    "meleeMods",
+    "rangedMods",
+    "skillWeaponMods",
+    "modVariants",
+    "effectConfig",
+] as const
+
+/**
+ * 把 wasm 自动配装结果合并回调用方原始配置上：只回填搜索管理的字段。
+ *
+ * 内核输入是经 `withWasmTranscendPayload` 变换的请求副本——被溯源规则覆盖的手动 BUFF
+ * （如 `菲娜被动(团队)`）与装备自动派生条目在副本中被剔除（其数值由载荷 / Rust 派生承担），
+ * 而内核序列化（`CharSettings::to_json_value`）原样回吐这份剔除后的列表；
+ * 同时内核不认识的字段（`mainTargetEnabled` / `teamNBuild*` / `actions` …）在序列化回程全部丢失。
+ * 若把结果 settings 整体落盘，即使「搜索结果不如起始构筑」触发回退，
+ * 构筑也会永久丢失这些 BUFF 与配置（菲娜被动(团队) 一条即 -3.9%）。
+ * @param input 调用方原始配置（变换前）
+ * @param result 内核序列化的结果配置
+ * @returns 合并后的配置
+ */
+export function mergeAutobuildResultSettings(input: CharSettings, result: CharSettings): CharSettings {
+    const merged = { ...input } as Record<string, unknown>
+    const source = result as Record<string, unknown>
+    for (const key of AUTOBUILD_MANAGED_KEYS) {
+        if (key in source) merged[key] = source[key]
+    }
+    return merged as CharSettings
+}
+
 export async function runWasmAutobuild(input: WasmAutobuildInput, onLog?: WasmLogSink): Promise<WasmCallResult<WasmAutobuildResult>> {
     const ready = await getSession()
     if (!ready) throw new WasmUnavailableError()
-    return callTimed(() =>
+    const call = callTimed(() =>
         withLogSink(onLog, () =>
             callDobcc<WasmAutobuildResult>(
                 ready.exports,
@@ -415,6 +460,11 @@ export async function runWasmAutobuild(input: WasmAutobuildInput, onLog?: WasmLo
             )
         )
     )
+    // 内核序列化是变换后副本的回吐：受管字段回填到原始配置上，杜绝请求期变换泄漏进存档
+    return {
+        value: { ...call.value, settings: mergeAutobuildResultSettings(input.settings, call.value.settings) },
+        elapsedMs: call.elapsedMs,
+    }
 }
 
 /**

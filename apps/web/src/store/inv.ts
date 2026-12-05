@@ -86,7 +86,7 @@ export const useInvStore = defineStore("inv", {
                 ? (Object.entries(this.mods)
                       .map(([modId, [lv, count]]) => {
                           try {
-                              const mc = LeveledModHelper.withCountFromId(Number(modId), lv, this.getBuffLv(Number(modId)), count)
+                              const mc = LeveledModHelper.withCountFromId(Number(modId), lv, this.buffLv[Number(modId)], count)
                               return mc
                           } catch {
                               return undefined
@@ -97,7 +97,9 @@ export const useInvStore = defineStore("inv", {
                   >[])
                 : []
 
-            return [...noInv.map(mod => LeveledModHelper.withCount(mod, undefined, this.getBuffLv(mod.id), 8)), ...invMods]
+            // 特效等级只传用户显式配置值；未配置（undefined）由搜索按构筑 effectConfig / 满级默认口径回落——
+            // 传 0 会把全部候选特效关掉，搜索永远追不上「手动装配默认满级」的起始构筑，触发无谓回退
+            return [...noInv.map(mod => LeveledModHelper.withCount(mod, undefined, this.buffLv[mod.id], 8)), ...invMods]
         },
         getMeleeWeapons(useInv: boolean, elm: string) {
             return useInv && this.enableWeapons.近战

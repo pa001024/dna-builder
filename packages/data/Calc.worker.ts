@@ -127,6 +127,8 @@ export type CalcAutobuildRequest = CalcWasmSource & {
     build: CharBuildWorkerSnapshot
     includeTypes: ModTypeKey[]
     preserveTypes: ModTypeKey[]
+    /** 逐件保留：槽位类型 → 激活变体槽位数组下标（wasm 路径由内核按原顺序压紧保留） */
+    preserveSlots?: Partial<Record<ModTypeKey, number[]>>
     fixedMelee: boolean
     fixedRanged: boolean
     modOptions: CalcModOption[]
@@ -622,6 +624,7 @@ async function handleAutobuildWasm(request: CalcAutobuildRequest & { charId: num
                 settings: request.settings,
                 includeTypes: request.includeTypes,
                 preserveTypes: request.preserveTypes,
+                preserveSlots: request.preserveSlots,
                 fixedMelee: request.fixedMelee,
                 fixedRanged: request.fixedRanged,
                 modOptions: request.modOptions,

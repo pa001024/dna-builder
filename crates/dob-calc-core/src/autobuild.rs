@@ -112,9 +112,28 @@ impl AutobuildOptions {
                 })
                 .unwrap_or_default()
         };
+        let preserve_slots = value
+            .get("preserveSlots")
+            .and_then(serde_json::Value::as_object)
+            .map(|map| {
+                map.iter()
+                    .filter_map(|(name, indices)| {
+                        let key = ModSlotKey::from_json_value(&serde_json::Value::String(name.clone()))?;
+                        let mut list: Vec<usize> = indices
+                            .as_array()
+                            .map(|items| items.iter().filter_map(serde_json::Value::as_u64).map(|index| index as usize).collect())
+                            .unwrap_or_default();
+                        list.sort_unstable();
+                        list.dedup();
+                        Some((key, list))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
         Self {
             include_types: types("includeTypes"),
             preserve_types: types("preserveTypes"),
+            preserve_slots,
             fixed_melee: value
                 .get("fixedMelee")
                 .and_then(serde_json::Value::as_bool)
@@ -197,6 +216,10 @@ pub struct AutobuildOptions {
     pub include_types: Vec<ModSlotKey>,
     /// 保留已装（压紧而非清空；`preserveTypes`，`5122`）。
     pub preserve_types: Vec<ModSlotKey>,
+    /// 逐件保留（`preserveSlots`）：槽位类型 → 激活变体槽位数组下标。
+    /// 只保留选中下标的非空槽（按原顺序压紧），未选中的槽位视作可消耗；
+    /// 与类型级 `preserve_types` 同时命中时逐件口径优先（更具体的勾选意图）。
+    pub preserve_slots: Vec<(ModSlotKey, Vec<usize>)>,
     /// 固定近战/远程武器（`fixedMelee/fixedRanged`，跳过武器轮换）。
     pub fixed_melee: bool,
     pub fixed_ranged: bool,
@@ -522,13 +545,31 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
     let mut settings = request.base.settings.clone();
     let mut log = LogSink::with_line("开始自动构筑");
 
-    // 保留槽压紧（`5121-5128`）：preserve → 过滤空槽；否则清空。
+    // 保留槽压紧（`5121-5128` 的逐件扩展）：逐件 preserve 命中 → 只留选中下标的非空槽
+    // （原顺序压紧，未选中槽位视为可消耗）；类型级 preserve → 过滤空槽整组保留；否则清空。
+    // 起始总值（上方）在压紧前按完整原始构筑求出，搜索走偏时回退的也是完整构筑。
     for key in request.options.include_types.iter().copied() {
         let slots = slots_of_mut(&mut settings, key);
-        if request.options.preserve_types.contains(&key) {
-            slots.retain(|slot| slot.is_some());
-        } else {
-            slots.clear();
+        let indices = request
+            .options
+            .preserve_slots
+            .iter()
+            .find(|(slot_key, _)| *slot_key == key)
+            .map(|(_, indices)| indices.clone())
+            .unwrap_or_default();
+        if indices.is_empty() {
+            if request.options.preserve_types.contains(&key) {
+                slots.retain(|slot| slot.is_some());
+            } else {
+                slots.clear();
+            }
+            continue;
+        }
+        let original = std::mem::take(slots);
+        for index in indices {
+            if let Some(Some(slot)) = original.get(index).copied() {
+                slots.push(Some(slot));
+            }
         }
     }
     let Some(mut context) = BuildContext::new(tables, char_id, &settings) else {

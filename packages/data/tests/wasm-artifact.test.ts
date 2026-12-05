@@ -25,6 +25,7 @@ interface WasmExports {
     dobcc_dealloc(ptr: number, size: number): void
     dobcc_open_session(ptr: number, len: number): bigint | number
     dobcc_evaluate(session: bigint | number, reqPtr: number, reqLen: number, outLenPtr: number): number
+    dobcc_autobuild(session: bigint | number, reqPtr: number, reqLen: number, outLenPtr: number): number
     dobcc_close_session(session: bigint | number): void
 }
 
@@ -438,5 +439,206 @@ describe("wasm 产物（梦乡变种敌人）", () => {
         const wasmValue = envelope.result?.targetValue ?? Number.NaN
         const tolerance = Math.max(Math.abs(tsValue) * 1e-9, 1e-9)
         expect(Math.abs(wasmValue - tsValue), `wasm ${wasmValue} vs TS ${tsValue}`).toBeLessThanOrEqual(tolerance)
+    }, 120_000)
+})
+
+describe("wasm 产物（320302 追加伤害的充盈威力口径）", () => {
+    it("武器触发溢出转化计入 7*充盈威力，wasm 与 TS 同值", async () => {
+        const charId = charMap.get("卡嘉")!.id
+        const expression = "猫猫头出击::[速射模式]伤害"
+        const settings = normalizeCharSettings({
+            ...createDefaultCharSettings(),
+            baseName: "猫猫头出击！",
+            traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
+            meleeWeapon: 10199,
+            rangedWeapon: 20512,
+            // 近战触发 0.22 × (1 + 4) = 1.1：制造 0.1 的武器充盈转化，区分角色侧与最终充盈威力
+            buffs: [["自定义BUFF", 1]],
+            customBuff: [["近战触发", 4]],
+            transcend: {
+                ...createDefaultCharSettings().transcend,
+                enabled: true,
+                mainGear: [gear(6, 320302)],
+            },
+            targetFunction: expression,
+        })
+        const build = createCharBuildFromSettings(charId, settings)!
+        const tsValue = build.calculateTargetFunction(undefined, expression)
+        expect(build.calculateWeaponAttributes().充盈威力).toBeCloseTo(1.1, 10)
+        expect(build.buffs.find(buff => buff.名称 === "升华·火紊乱追击")?.getAttrValue("技能倍率加数")).toBeCloseTo(7.7, 10)
+
+        const [envelope] = await evaluateWithWasm([{ charId, settings: withWasmTranscendPayload(charId, settings) }])
+        expect(envelope.ok, envelope.error).toBe(true)
+        expect(envelope.result?.error ?? "", "求值错误").toBe("")
+        const wasmValue = envelope.result?.targetValue ?? Number.NaN
+        const tolerance = Math.max(Math.abs(tsValue) * 1e-9, 1e-9)
+        expect(Math.abs(wasmValue - tsValue), `wasm ${wasmValue} vs TS ${tsValue}`).toBeLessThanOrEqual(tolerance)
+    }, 120_000)
+})
+
+describe("wasm 产物（自动配装结果落盘的请求期变换泄漏）", () => {
+    /**
+     * 在真实 wasm 上跑一次自动配装，返回结果信封。
+     * @param request 自动配装请求（`{base, modCandidates, options}`）
+     * @returns 响应信封
+     */
+    async function autobuildWithWasm(
+        request: Record<string, unknown>
+    ): Promise<{ ok: boolean; error?: string; result?: { settings?: Record<string, unknown>; log?: string[] } }> {
+        const { instance } = await WebAssembly.instantiate(await readFile(WASM_URL), { env: { dobcc_log: () => {} } })
+        const wasm = instance.exports as unknown as WasmExports
+        const encoder = new TextEncoder()
+        const decoder = new TextDecoder()
+        const copyIn = (bytes: Uint8Array) => {
+            const ptr = wasm.dobcc_alloc(bytes.length)
+            new Uint8Array(wasm.memory.buffer).set(bytes, ptr)
+            return ptr
+        }
+        const modulesBytes = await readFile(MODULES_URL)
+        const modulesPtr = copyIn(modulesBytes)
+        const session = wasm.dobcc_open_session(modulesPtr, modulesBytes.length)
+        wasm.dobcc_dealloc(modulesPtr, modulesBytes.length)
+        expect(session).toBeTruthy()
+        try {
+            const bytes = encoder.encode(JSON.stringify(request))
+            const reqPtr = copyIn(bytes)
+            const lenPtr = wasm.dobcc_alloc(8)
+            new Uint8Array(wasm.memory.buffer).fill(0, lenPtr, lenPtr + 8)
+            const outPtr = wasm.dobcc_autobuild(session, reqPtr, bytes.length, lenPtr)
+            const outLen = new DataView(wasm.memory.buffer).getUint32(lenPtr, true)
+            const outBytes = new Uint8Array(wasm.memory.buffer).slice(outPtr, outPtr + outLen)
+            wasm.dobcc_dealloc(reqPtr, bytes.length)
+            wasm.dobcc_dealloc(lenPtr, 8)
+            if (outPtr) wasm.dobcc_dealloc(outPtr, outLen)
+            return JSON.parse(decoder.decode(outBytes))
+        } finally {
+            wasm.dobcc_close_session(session)
+        }
+    }
+
+    it("内核结果回吐的是变换后副本：覆盖目标 BUFF 缺席，合并后以原始配置为真源", async () => {
+        const { mergeAutobuildResultSettings } = await import("../CalcWasm")
+        const mainId = charMap.get("贝蕾妮卡")!.id
+        const feinaId = charMap.get("菲娜")!.id
+        const input = normalizeCharSettings({
+            ...createDefaultCharSettings(),
+            baseName: skillName(mainId, 1),
+            team1: feinaId,
+            team1Weapon: 10302,
+            buffs: [["菲娜被动(团队)", 1]],
+            assist1: {
+                ...createDefaultCharSettings().assist1,
+                charLevel: 80,
+                charSkillLevel: [10, 10, 10],
+                baseName: skillName(feinaId, 1),
+            },
+        } as unknown as CharSettings)
+
+        // 请求期变换必须把覆盖目标 BUFF 移出列表（其数值由载荷 / Rust 派生承担）——这是泄漏的源头
+        const transformed = withWasmTranscendPayload(mainId, input)
+        expect(transformed.buffs.some(entry => entry[0] === "菲娜被动(团队)")).toBe(false)
+
+        const envelope = await autobuildWithWasm({
+            base: { charId: mainId, settings: transformed },
+            modCandidates: [],
+            meleeCandidates: [],
+            rangedCandidates: [],
+            options: { includeTypes: [], preserveTypes: [], fixedMelee: true, fixedRanged: true },
+        })
+        expect(envelope.ok, envelope.error).toBe(true)
+        const kernel = envelope.result?.settings as Record<string, unknown> | undefined
+        expect(kernel).toBeTruthy()
+        // 内核序列化是请求副本的回吐：buffs 缺覆盖目标，未知字段缺席（bug 的实证，不是期望语义）
+        const kernelBuffs = (kernel?.buffs as [string, number][] | undefined) ?? []
+        expect(kernelBuffs.some(entry => entry[0] === "菲娜被动(团队)")).toBe(false)
+        expect(kernel).not.toHaveProperty("mainTargetEnabled")
+
+        // 合并后的落盘配置：BUFF 与未知字段全部存活，除托管键外与输入逐项一致
+        const merged = mergeAutobuildResultSettings(input, kernel as unknown as CharSettings)
+        expect(merged.buffs.some(entry => entry[0] === "菲娜被动(团队)")).toBe(true)
+        const MANAGED = new Set([
+            "meleeWeapon",
+            "meleeWeaponLevel",
+            "meleeWeaponRefine",
+            "rangedWeapon",
+            "rangedWeaponLevel",
+            "rangedWeaponRefine",
+            "auraMod",
+            "charMods",
+            "meleeMods",
+            "rangedMods",
+            "skillWeaponMods",
+            "modVariants",
+            "effectConfig",
+        ])
+        const stripManaged = (value: Record<string, unknown>) =>
+            Object.fromEntries(
+                Object.entries(JSON.parse(JSON.stringify(value)) as Record<string, unknown>)
+                    .filter(([key]) => !MANAGED.has(key))
+                    .sort(([a], [b]) => a.localeCompare(b))
+            )
+        expect(stripManaged(merged as unknown as Record<string, unknown>)).toEqual(
+            stripManaged(input as unknown as Record<string, unknown>)
+        )
+
+        // 合并结果求值与输入同值（菲娜被动(团队) 的增伤不丢失）
+        const mergedValue = createCharBuildFromSettings(mainId, merged)!.calculate()
+        const inputValue = createCharBuildFromSettings(mainId, input)!.calculate()
+        const tolerance = Math.max(Math.abs(inputValue) * 1e-9, 1e-9)
+        expect(Math.abs(mergedValue - inputValue), `merged ${mergedValue} vs input ${inputValue}`).toBeLessThanOrEqual(tolerance)
+    }, 120_000)
+
+    it("逐件保留：全量下标不回退（种子 = 完整构筑），部分下标回退且保留件存活", async () => {
+        const { mergeAutobuildResultSettings } = await import("../CalcWasm")
+        const charId = charMap.get("贝蕾妮卡")!.id
+        // 从数据表挑该角色近战武器兼容的三件近战 MOD
+        const { default: modData } = await import("../d/mod.data")
+        const { weaponMap } = await import("../d")
+        const meleeId = 10302
+        const weapon = weaponMap.get(meleeId)!
+        const compatible = modData
+            .filter(mod => {
+                if (mod.类型 !== "近战") return false
+                if (mod.系列 === "羽蛇") return false
+                if (mod.限定 !== undefined && mod.限定 !== null && ![weapon.类型[1], weapon.伤害类型].includes(mod.限定 as string))
+                    return false
+                return true
+            })
+            .slice(0, 8)
+        expect(compatible.length).toBeGreaterThanOrEqual(3)
+        const ids = compatible.slice(0, 3).map(mod => mod.id)
+        const input = normalizeCharSettings({
+            ...createDefaultCharSettings(),
+            baseName: skillName(charId, 1),
+            traceOffRoots: [1, 2, 3, 4, 5, 6, 7],
+            meleeWeapon: meleeId,
+            meleeMods: [[ids[0], 10], [ids[1], 10], [ids[2], 10], null, null, null, null, null],
+        } as unknown as CharSettings)
+        const runOnce = async (preserveSlots: Record<string, number[]>) => {
+            const envelope = await autobuildWithWasm({
+                base: { charId, settings: withWasmTranscendPayload(charId, input) },
+                modCandidates: [],
+                meleeCandidates: [],
+                rangedCandidates: [],
+                options: { includeTypes: ["meleeMods"], preserveTypes: ["meleeMods"], preserveSlots, fixedMelee: true, fixedRanged: true },
+            })
+            expect(envelope.ok, envelope.error).toBe(true)
+            return envelope.result!
+        }
+
+        // 全量下标选中：种子即完整构筑，无可添加候选 → best == start，不回退
+        const full = await runOnce({ meleeMods: [0, 1, 2] })
+        expect((full.log ?? []).join("\n")).not.toContain("已回退")
+        // 部分下标选中：种子只剩保留件，搜索达不到原构筑 → 回退；
+        // 回退返回完整原始 settings，叠加合并后三件 MOD 全部存活
+        const partial = await runOnce({ meleeMods: [1] })
+        expect((partial.log ?? []).join("\n")).toContain("已回退")
+        const merged = mergeAutobuildResultSettings(input, partial.settings as unknown as CharSettings)
+        expect(
+            merged.meleeMods
+                .filter(Boolean)
+                .map(slot => slot![0])
+                .sort((a, b) => a - b)
+        ).toEqual([...ids].sort((a, b) => a - b))
     }, 120_000)
 })

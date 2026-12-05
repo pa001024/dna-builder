@@ -68,6 +68,7 @@ fn autobuild_matches_ts_baseline() {
         options: AutobuildOptions {
             include_types: vec![ModSlotKey::Char, ModSlotKey::Melee, ModSlotKey::Ranged],
             preserve_types: Vec::new(),
+            preserve_slots: Vec::new(),
             fixed_melee: true,
             fixed_ranged: true,
         },
@@ -84,8 +85,8 @@ fn autobuild_matches_ts_baseline() {
     let target = evaluated.target_value;
     assert_eq!(
         target.to_bits(),
-        11530284310.56658f64.to_bits(),
-        "autobuild 目标值与 TS 基线逐位一致（2026-12-01 属性增伤/物理子类增伤独立乘区后重采，原 9034861100.501917）"
+        11524857152.594965f64.to_bits(),
+        "autobuild 目标值与 TS 基线逐位一致（2026-12-05 CRI 保留 Rate 段精度后重采，原 11530284310.56658）"
     );
     assert_eq!(
         sorted_ids(&result.settings.char_mods),
