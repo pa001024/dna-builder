@@ -402,3 +402,56 @@ fn income_fast_path_matches_with_sparse_slots() {
     ];
     compare_fast(&tables, session, char_id, &settings_value, &items);
 }
+
+/// 批内顺序无关性回归：replace-self 收益必须恒为 0，与批内前序条目无关。
+///
+/// 回归背景：探针回滚曾把 `memo.version` 计数器回退到快照值，版本号被重用；
+/// `dot_cache` / `mod_maps_cache` 以版本号为键且命中即信，后续探针在重用到的
+/// 版本号上读到前一探针不同内容下的缓存，self-replace 收益出现 ±1.x% 的漂移
+/// （本用例 焚炎紊乱 在 不息 探针之后读数 -1.37%）。
+#[test]
+fn income_batch_order_independent() {
+    let session = open_session();
+    let settings = fixture("income_order_settings");
+    let self_item = json!({
+        "key": "self", "kind": "mod_replace", "slot": "charMods", "index": 2,
+        "id": 51932, "level": 10, "buffLevel": 5,
+    });
+    let polluter = json!({
+        "key": "polluter", "kind": "mod_replace", "slot": "charMods", "index": 2,
+        "id": 51316, "level": 10, "buffLevel": 3,
+    });
+    let base = json!({ "charId": 3104, "settings": settings });
+
+    let solo = run_income(session, &json!({ "base": base.clone(), "items": [self_item.clone()] }));
+    assert_eq!(
+        solo["values"]["self"].as_f64().expect("self 值"),
+        0.0,
+        "单项 self-replace 应为 0"
+    );
+
+    let batch = run_income(
+        session,
+        &json!({ "base": base.clone(), "items": [polluter.clone(), self_item.clone()] }),
+    );
+    assert_eq!(
+        batch["values"]["self"].as_f64().expect("self 值"),
+        0.0,
+        "污染者在前时 self-replace 仍应为 0"
+    );
+
+    let reversed = run_income(
+        session,
+        &json!({ "base": base.clone(), "items": [self_item.clone(), polluter.clone()] }),
+    );
+    assert_eq!(
+        reversed["values"]["self"].as_f64().expect("self 值"),
+        0.0,
+        "self 在前时收益应为 0"
+    );
+    assert_eq!(
+        batch["values"]["polluter"].as_f64().expect("polluter 值"),
+        reversed["values"]["polluter"].as_f64().expect("polluter 值"),
+        "同一候选在批内不同位置应同值"
+    );
+}

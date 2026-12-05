@@ -2697,9 +2697,14 @@ impl<'a> BuildContext<'a> {
             item.props = props;
         }
         self.source_table = snapshot.source_table;
+        // 版本号必须单调不回退：dot_cache / mod_maps_cache 以版本号为键命中即信，
+        // 回退会让后续探针在重用到的版本号上读到上一探针不同内容下的缓存（跨条目污染）。
+        // 当前计数已是探针求值期间到达过的最大值，+1 后是一个从未用过的新版本。
+        let version = self.memo.version + 1;
+        let source_fresh = snapshot.source_version == Some(snapshot.version);
         self.memo = EvalMemo::default();
-        self.memo.version = snapshot.version;
-        self.memo.source_version = snapshot.source_version;
+        self.memo.version = version;
+        self.memo.source_version = if source_fresh { Some(version) } else { None };
         self.buff_active = snapshot.buff_active;
         self.char = snapshot.char;
         self.char_skill_levels = snapshot.char_skill_levels;

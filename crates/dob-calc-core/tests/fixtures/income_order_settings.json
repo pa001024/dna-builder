@@ -1,0 +1,2739 @@
+{
+    "charLevel": 80,
+    "baseName": "觉醒",
+    "hpPercent": 0.3,
+    "resonanceGain": 3,
+    "enemyId": 1000,
+    "enemyLevel": 80,
+    "enemyResistance": 0,
+    "isRouge": false,
+    "targetFunction": "综合DPS",
+    "mainTargetEnabled": true,
+    "customVariables": [
+        ["[松露]HPS", "900"],
+        ["[暗影奔袭及被动]伤害", "潜入夜色::[暗影奔袭]伤害*(1+2219/740)+6.6*角色::[生命]*角色::技能威力!"],
+        ["[暗影奔袭]用时", "1.2333/(角色::技能速度)"],
+        ["[4a及附伤]伤害", "8*坠入黑渊::附加伤害+普通攻击::一段伤害+普通攻击::二段伤害+普通攻击::三段伤害+普通攻击::四段伤害"],
+        ["[4a]用时", "2.6333/melee::攻速"],
+        ["[4a]次数", "1"],
+        ["[2a及附伤]伤害", "4*坠入黑渊::附加伤害+普通攻击::一段伤害+普通攻击::二段伤害"],
+        ["[2a]用时", "1.0333/melee::攻速"],
+        ["[2a]次数", "1"],
+        ["循环用时", "[4a]用时*[4a]次数+[2a]用时*[2a]次数+[暗影奔袭]用时"],
+        ["[非灾厄]DPS", "([4a及附伤]伤害*[4a]次数+[2a及附伤]伤害*[2a]次数+[暗影奔袭及被动]伤害)/循环用时"],
+        ["[衰朽]系数", "1"],
+        [
+            "每秒掉血百分比",
+            "min(0.14, ([4a]次数*4+[2a]次数*2)*0.05/循环用时)+[衰朽]系数*0.1*[趋光]平均衰朽触发次数/[趋光]触发周期+环境流血百分比速率"
+        ],
+        ["[趋光]触发周期", "ceil(2.7/循环用时)*循环用时"],
+        ["[趋光]平均衰朽触发次数", "min(3, 1+(8-ceil((3.4-[趋光]触发周期)/0.3))/ceil(1/0.3))"],
+        ["[羽化]伤害", "羽化::[羽化]伤害+羽化::[羽化]额外伤害"],
+        [
+            "[羽化]有效生成频率",
+            "min( (min( ([4a]次数*4+[2a]次数*2), 5+[松露]HPS/角色::生命!*循环用时, 7+[趋光]平均衰朽触发次数/[趋光]触发周期*循环用时, 每秒掉血百分比*10*循环用时 )/循环用时+3*4/100/循环用时+9*ranged::多重!/[趋光]触发周期/100), 9*ranged::多重!/[趋光]触发周期)"
+        ],
+        ["[羽化]DPS", "[羽化]伤害*[羽化]有效生成频率"],
+        ["[DOT]DPS", "角色::DOT伤害+近战::DOT伤害+远程::DOT伤害"],
+        ["综合DPS", "[非灾厄]DPS+[羽化]DPS+[DOT]DPS"],
+        ["魔灵主动综合提升", "1+0.0*0.6"],
+        ["灾厄伤害占比", "[羽化]DPS/综合DPS"],
+        ["环境流血百分比速率", "0"],
+        ["测试变量", "9*ranged::多重!/[趋光]触发周期"],
+        ["测试变量2", "([4a]次数*4+[2a]次数*2)*0.05/循环用时"]
+    ],
+    "charSkillLevel": [10, 10, 10],
+    "traceOffRoots": [],
+    "traceStacks": [],
+    "extraMastery": "突击枪",
+    "meleeWeapon": 10405,
+    "meleeWeaponLevel": 80,
+    "meleeWeaponRefine": 5,
+    "rangedWeapon": 20298,
+    "rangedWeaponLevel": 80,
+    "rangedWeaponRefine": 0,
+    "auraMod": 51735,
+    "imbalance": false,
+    "charMods": [[51433, 10], [51732, 10], [51932, 10], [51738, 10], [51317, 10], [56134, 10], [51738, 10], [51738, 10]],
+    "meleeMods": [[52008, 10], [52112, 10], [32302, 5], [42006, 5], [52010, 10], [52004, 10], [52801, 10], [52203, 10]],
+    "rangedMods": [[53801, 10], [53007, 10], [53009, 10], [53001, 10], [53010, 10], [53008, 10], [43343, 10], [43002, 5]],
+    "skillWeaponMods": [null, null, null, null],
+    "modVariantIndex": 0,
+    "modVariants": [],
+    "buffs": [
+        ["自定义BUFF", 1],
+        ["松露与榛子E", 12],
+        ["羽翼·鼓舞·背水(风)", 10],
+        ["菲娜助战", 1],
+        ["菲娜被动+1溯", 1],
+        ["菲娜Q", 12],
+        ["羽翼·鼓舞·专注(光)", 10],
+        ["色散成霓", 10],
+        ["织梦的白羽(队友)", 5],
+        ["法露茜Q", 12],
+        ["法露茜6溯", 1],
+        ["法露茜4溯", 1],
+        ["法露茜2溯", 1],
+        ["紊乱气旋", 10],
+        ["榛子大冲击", 10],
+        ["菲娜被动(团队)", 1]
+    ],
+    "customBuff": [],
+    "petId": 4231,
+    "petLevel": 3,
+    "petCoverage": 0.6,
+    "petAutoCoverage": true,
+    "traits": [[1026, 3], [1025, 3], [1024, 3], [1030, 3]],
+    "team1": 1801,
+    "team1Weapon": 20509,
+    "team1Build": "aFefJHSzOl",
+    "team1BuildVariant": "A",
+    "team2": 5101,
+    "team2Weapon": 10501,
+    "team2Build": "tMThmbSR_f",
+    "team2BuildVariant": "A",
+    "assist1": {
+        "charLevel": 80,
+        "charSkillLevel": [10, 10, 10],
+        "traceOffRoots": [],
+        "baseName": "“在一个暖和的午后”",
+        "extraMastery": "",
+        "weaponLevel": 80,
+        "weaponRefine": 5,
+        "targetFunction": "弹药耗尽用时",
+        "customVariables": [
+            [
+                "弹药耗尽用时",
+                "ranged::弹药!/(1-0.3*ranged::触发!)//ranged::弹匣!*ranged::装填!+ranged::弹药!/(1-0.3*ranged::触发!)/ranged::攻速!"
+            ]
+        ],
+        "dotSettings": {
+            "skill": 0,
+            "melee": 0,
+            "ranged": 0,
+            "skillweapon": 0,
+            "forceOwnAdditionalDamage": false
+        },
+        "enabled": true,
+        "auraMod": 31526,
+        "charMods": [[51464, 10], [51336, 10], [51763, 10], null, [56164, 10], [51961, 10], [51315, 10], null],
+        "meleeMods": [null, null, null, null, null, null, null, null],
+        "rangedMods": [[53013, 10], [43601, 10], [53111, 10], [53008, 10], [43603, 10], [33332, 10], [43006, 10], [53801, 10]],
+        "skillWeaponMods": [null, null, null, null],
+        "modVariantIndex": 0,
+        "modVariants": [],
+        "buffs": [],
+        "customBuff": [],
+        "useGlobal": false,
+        "effectConfig": {}
+    },
+    "assist2": {
+        "charLevel": 80,
+        "charSkillLevel": [10, 10, 10],
+        "traceOffRoots": [],
+        "baseName": "蹄蹄小跑",
+        "extraMastery": "",
+        "weaponLevel": 80,
+        "weaponRefine": 5,
+        "targetFunction": "e::[蹄蹄小跑]治疗",
+        "customVariables": [],
+        "dotSettings": {
+            "skill": 0,
+            "melee": 0,
+            "ranged": 0,
+            "skillweapon": 0,
+            "forceOwnAdditionalDamage": false
+        },
+        "enabled": true,
+        "auraMod": 31523,
+        "charMods": [[51455, 10], [510101, 10], [51757, 10], [51757, 10], [56154, 10], [51002, 10], [51757, 10], [51757, 10]],
+        "meleeMods": [null, null, null, null, null, null, null, null],
+        "rangedMods": [null, null, null, null, null, null, null, null],
+        "skillWeaponMods": [null, null, null, null],
+        "modVariantIndex": 0,
+        "modVariants": [
+            {
+                "中枢": 51756,
+                "角色": [[51455, 10], [510101, 10], [31217, 10], [31215, 10], [56154, 10], [41214, 10], [51312, 10], [51315, 10]],
+                "近战": [null, null, null, null, null, null, null, null],
+                "远程": [null, null, null, null, null, null, null, null],
+                "同律": [null, null, null, null]
+            },
+            {
+                "中枢": 51756,
+                "角色": [[51455, 10], [510101, 10], [51754, 10], [51754, 10], [56154, 10], [51002, 10], [51315, 10], [51754, 10]],
+                "近战": [null, null, null, null, null, null, null, null],
+                "远程": [null, null, null, null, null, null, null, null],
+                "同律": [null, null, null, null]
+            }
+        ],
+        "buffs": [["自定义BUFF", 1]],
+        "customBuff": [["技能威力", 1.08]],
+        "useGlobal": false,
+        "effectConfig": {
+            "m:51312": 0
+        }
+    },
+    "timelineDPS": false,
+    "transcend": {
+        "enabled": true,
+        "talentLevels": [
+            [100001, 1],
+            [100002, 1],
+            [100003, 1],
+            [100004, 1],
+            [100005, 1],
+            [100006, 1],
+            [100007, 1],
+            [100008, 1],
+            [100009, 1],
+            [100010, 30],
+            [100011, 1],
+            [100012, 1],
+            [100013, 1],
+            [100014, 1],
+            [100015, 1],
+            [100016, 1],
+            [100017, 1],
+            [100018, 1],
+            [100019, 1],
+            [100020, 30],
+            [100021, 1],
+            [100022, 1],
+            [100023, 1],
+            [100024, 1],
+            [100025, 1],
+            [100026, 1],
+            [100027, 1],
+            [100028, 1],
+            [100029, 1],
+            [100030, 30],
+            [100031, 1],
+            [100032, 1],
+            [100033, 1],
+            [100034, 1],
+            [100035, 1],
+            [100036, 1],
+            [100037, 1],
+            [100038, 1],
+            [100039, 1],
+            [100040, 30],
+            [100041, 1],
+            [100042, 1],
+            [100043, 1],
+            [100044, 1],
+            [100045, 1],
+            [100046, 1],
+            [100047, 1],
+            [100048, 1],
+            [100049, 1],
+            [100050, 30],
+            [100051, 1],
+            [100052, 1],
+            [100053, 1],
+            [100054, 1],
+            [100055, 1],
+            [100056, 1],
+            [100057, 1],
+            [100058, 1],
+            [100059, 1],
+            [100060, 30],
+            [100061, 1],
+            [100062, 1],
+            [100063, 1],
+            [100064, 1],
+            [100065, 1],
+            [100066, 1],
+            [100067, 1],
+            [100068, 1],
+            [100069, 1],
+            [100070, 30],
+            [100071, 1],
+            [100072, 1],
+            [100073, 1],
+            [100074, 1],
+            [100075, 1],
+            [100076, 1],
+            [100077, 1],
+            [100078, 1],
+            [100079, 1],
+            [100080, 30],
+            [100081, 1],
+            [100082, 1],
+            [100083, 1],
+            [100084, 1],
+            [100085, 1],
+            [100086, 1],
+            [100087, 1],
+            [100088, 1],
+            [100089, 1],
+            [100090, 30],
+            [100091, 1],
+            [100092, 1],
+            [100093, 1],
+            [100094, 1],
+            [100095, 1],
+            [100096, 1],
+            [100097, 1],
+            [100098, 1],
+            [100099, 1],
+            [100100, 30]
+        ],
+        "mainGear": [
+            {
+                "slotId": 1,
+                "item": {
+                    "kind": "unique",
+                    "slotType": 1,
+                    "affixes": [
+                        {
+                            "affixId": 102,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1047,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1048,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1018,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1046,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1028,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 10,
+                    "equipBaseScore": 50,
+                    "seasonId": 1,
+                    "uniqueId": 110004,
+                    "uniqueAffix": {
+                        "affixId": 2002,
+                        "rollLevel": 1,
+                        "masterworkLevel": 0,
+                        "ancient": false,
+                        "finalMasterwork": false,
+                        "source": "unique"
+                    },
+                    "sockets": [
+                        {
+                            "socketIndex": 0,
+                            "gemId": 7001105
+                        },
+                        {
+                            "socketIndex": 1,
+                            "gemId": 7001105
+                        }
+                    ],
+                    "socketCount": 2
+                }
+            },
+            {
+                "slotId": 2,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 2,
+                    "affixes": [
+                        {
+                            "affixId": 103,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1018,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1017,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1014,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1003,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1024,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 5,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1004,
+                    "nameId": 1002,
+                    "seasonId": 1,
+                    "sockets": [
+                        {
+                            "socketIndex": 0,
+                            "gemId": 7001105
+                        },
+                        {
+                            "socketIndex": 1,
+                            "gemId": 7001105
+                        }
+                    ],
+                    "socketCount": 2
+                }
+            },
+            {
+                "slotId": 3,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 3,
+                    "affixes": [
+                        {
+                            "affixId": 101,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1048,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1047,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1046,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1020,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1048,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 2,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1007,
+                    "nameId": 1003,
+                    "seasonId": 1,
+                    "sockets": [
+                        {
+                            "socketIndex": 0,
+                            "gemId": 7001105
+                        },
+                        {
+                            "socketIndex": 1,
+                            "gemId": 7001105
+                        }
+                    ],
+                    "socketCount": 2
+                }
+            },
+            {
+                "slotId": 4,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 4,
+                    "affixes": [
+                        {
+                            "affixId": 105,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1030,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1026,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1048,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1018,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1041,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1010,
+                    "nameId": 1004,
+                    "seasonId": 1,
+                    "sockets": [
+                        {
+                            "socketIndex": 0,
+                            "gemId": 7001105
+                        },
+                        {
+                            "socketIndex": 1,
+                            "gemId": 7001105
+                        }
+                    ],
+                    "socketCount": 2
+                }
+            },
+            {
+                "slotId": 5,
+                "item": {
+                    "kind": "unique",
+                    "slotType": 5,
+                    "affixes": [
+                        {
+                            "affixId": 104,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1018,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1041,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1046,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1017,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1048,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 10,
+                    "equipBaseScore": 50,
+                    "seasonId": 1,
+                    "uniqueId": 150004,
+                    "uniqueAffix": {
+                        "affixId": 2006,
+                        "rollLevel": 1,
+                        "masterworkLevel": 0,
+                        "ancient": false,
+                        "finalMasterwork": false,
+                        "source": "unique"
+                    },
+                    "sockets": [
+                        {
+                            "socketIndex": 0,
+                            "gemId": 7001305
+                        }
+                    ],
+                    "socketCount": 1
+                }
+            },
+            {
+                "slotId": 6,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 6,
+                    "affixes": [
+                        {
+                            "affixId": 111,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1030,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1029,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1041,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1020,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1018,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1016,
+                    "nameId": 1006,
+                    "seasonId": 1,
+                    "sockets": [
+                        {
+                            "socketIndex": 0,
+                            "gemId": 7001105
+                        }
+                    ],
+                    "socketCount": 1
+                }
+            },
+            {
+                "slotId": 7,
+                "item": {
+                    "kind": "unique",
+                    "slotType": 7,
+                    "affixes": [
+                        {
+                            "affixId": 106,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1030,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1031,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1048,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1041,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1024,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 10,
+                    "equipBaseScore": 50,
+                    "seasonId": 1,
+                    "uniqueId": 170004,
+                    "uniqueAffix": {
+                        "affixId": 2008,
+                        "rollLevel": 1,
+                        "masterworkLevel": 0,
+                        "ancient": false,
+                        "finalMasterwork": false,
+                        "source": "unique"
+                    },
+                    "sockets": [
+                        {
+                            "socketIndex": 0,
+                            "gemId": 7001105
+                        }
+                    ],
+                    "socketCount": 1
+                }
+            },
+            {
+                "slotId": 8,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 7,
+                    "affixes": [
+                        {
+                            "affixId": 106,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1030,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1031,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1047,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1048,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1024,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1019,
+                    "nameId": 1007,
+                    "seasonId": 1,
+                    "sockets": [
+                        {
+                            "socketIndex": 0,
+                            "gemId": 7001305
+                        }
+                    ],
+                    "socketCount": 1
+                }
+            }
+        ],
+        "assist1Gear": [
+            {
+                "slotId": 9,
+                "item": {
+                    "kind": "unique",
+                    "slotType": 8,
+                    "affixes": [
+                        {
+                            "affixId": 107,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1502,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1501,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1503,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 10,
+                    "equipBaseScore": 50,
+                    "seasonId": 1,
+                    "uniqueId": 210003,
+                    "uniqueAffix": {
+                        "affixId": 2015,
+                        "rollLevel": 1,
+                        "masterworkLevel": 0,
+                        "ancient": false,
+                        "finalMasterwork": false,
+                        "source": "unique"
+                    }
+                }
+            },
+            {
+                "slotId": 10,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 9,
+                    "affixes": [
+                        {
+                            "affixId": 108,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1511,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 5,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1502,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1501,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1025,
+                    "nameId": 1009,
+                    "seasonId": 1
+                }
+            },
+            {
+                "slotId": 11,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 10,
+                    "affixes": [
+                        {
+                            "affixId": 109,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1502,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1501,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1503,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1028,
+                    "nameId": 1010,
+                    "seasonId": 1
+                }
+            },
+            {
+                "slotId": 12,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 11,
+                    "affixes": [
+                        {
+                            "affixId": 110,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1502,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1501,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1503,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1031,
+                    "nameId": 1011,
+                    "seasonId": 1
+                }
+            }
+        ],
+        "assist2Gear": [
+            {
+                "slotId": 13,
+                "item": {
+                    "kind": "unique",
+                    "slotType": 8,
+                    "affixes": [
+                        {
+                            "affixId": 107,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1510,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 5,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1506,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1502,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1506,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 10,
+                    "equipBaseScore": 50,
+                    "seasonId": 1,
+                    "uniqueId": 210003,
+                    "uniqueAffix": {
+                        "affixId": 2015,
+                        "rollLevel": 1,
+                        "masterworkLevel": 0,
+                        "ancient": false,
+                        "finalMasterwork": false,
+                        "source": "unique"
+                    }
+                }
+            },
+            {
+                "slotId": 14,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 9,
+                    "affixes": [
+                        {
+                            "affixId": 108,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1506,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1502,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1501,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1506,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1025,
+                    "nameId": 1009,
+                    "seasonId": 1
+                }
+            },
+            {
+                "slotId": 15,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 10,
+                    "affixes": [
+                        {
+                            "affixId": 109,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1506,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1502,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1501,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1506,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1028,
+                    "nameId": 1010,
+                    "seasonId": 1
+                }
+            },
+            {
+                "slotId": 16,
+                "item": {
+                    "kind": "normal",
+                    "slotType": 11,
+                    "affixes": [
+                        {
+                            "affixId": 110,
+                            "masterworkLevel": 10,
+                            "source": "base",
+                            "rollLevel": 50,
+                            "ancient": false,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1506,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": true
+                        },
+                        {
+                            "affixId": 1502,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1517,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1501,
+                            "masterworkLevel": 10,
+                            "source": "random",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        },
+                        {
+                            "affixId": 1506,
+                            "masterworkLevel": 10,
+                            "source": "tempering",
+                            "rollLevel": 500,
+                            "ancient": true,
+                            "finalMasterwork": false
+                        }
+                    ],
+                    "craft": {
+                        "masterworkLevel": 10,
+                        "temperingCount": 0,
+                        "enchantCount": 0,
+                        "finalMasterworkAffixIndex": 1,
+                        "temperingAffixIndex": 5
+                    },
+                    "rarityId": 5,
+                    "equipBaseScore": 50,
+                    "iconId": 1031,
+                    "nameId": 1011,
+                    "seasonId": 1
+                }
+            }
+        ],
+        "gearVariants": [
+            {
+                "id": "A",
+                "mainGear": [
+                    {
+                        "slotId": 1,
+                        "item": {
+                            "kind": "unique",
+                            "slotType": 1,
+                            "affixes": [
+                                {
+                                    "affixId": 102,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1047,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1048,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1018,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1046,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1028,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 10,
+                            "equipBaseScore": 50,
+                            "seasonId": 1,
+                            "uniqueId": 110004,
+                            "uniqueAffix": {
+                                "affixId": 2002,
+                                "rollLevel": 1,
+                                "masterworkLevel": 0,
+                                "ancient": false,
+                                "finalMasterwork": false,
+                                "source": "unique"
+                            },
+                            "sockets": [
+                                {
+                                    "socketIndex": 0,
+                                    "gemId": 7001105
+                                },
+                                {
+                                    "socketIndex": 1,
+                                    "gemId": 7001105
+                                }
+                            ],
+                            "socketCount": 2
+                        }
+                    },
+                    {
+                        "slotId": 2,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 2,
+                            "affixes": [
+                                {
+                                    "affixId": 103,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1018,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1017,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1014,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1003,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1024,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 5,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1004,
+                            "nameId": 1002,
+                            "seasonId": 1,
+                            "sockets": [
+                                {
+                                    "socketIndex": 0,
+                                    "gemId": 7001105
+                                },
+                                {
+                                    "socketIndex": 1,
+                                    "gemId": 7001105
+                                }
+                            ],
+                            "socketCount": 2
+                        }
+                    },
+                    {
+                        "slotId": 3,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 3,
+                            "affixes": [
+                                {
+                                    "affixId": 101,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1048,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1047,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1046,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1020,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1048,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 2,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1007,
+                            "nameId": 1003,
+                            "seasonId": 1,
+                            "sockets": [
+                                {
+                                    "socketIndex": 0,
+                                    "gemId": 7001105
+                                },
+                                {
+                                    "socketIndex": 1,
+                                    "gemId": 7001105
+                                }
+                            ],
+                            "socketCount": 2
+                        }
+                    },
+                    {
+                        "slotId": 4,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 4,
+                            "affixes": [
+                                {
+                                    "affixId": 105,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1030,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1026,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1048,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1018,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1041,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1010,
+                            "nameId": 1004,
+                            "seasonId": 1,
+                            "sockets": [
+                                {
+                                    "socketIndex": 0,
+                                    "gemId": 7001105
+                                },
+                                {
+                                    "socketIndex": 1,
+                                    "gemId": 7001105
+                                }
+                            ],
+                            "socketCount": 2
+                        }
+                    },
+                    {
+                        "slotId": 5,
+                        "item": {
+                            "kind": "unique",
+                            "slotType": 5,
+                            "affixes": [
+                                {
+                                    "affixId": 104,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1018,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1041,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1046,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1017,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1048,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 10,
+                            "equipBaseScore": 50,
+                            "seasonId": 1,
+                            "uniqueId": 150004,
+                            "uniqueAffix": {
+                                "affixId": 2006,
+                                "rollLevel": 1,
+                                "masterworkLevel": 0,
+                                "ancient": false,
+                                "finalMasterwork": false,
+                                "source": "unique"
+                            },
+                            "sockets": [
+                                {
+                                    "socketIndex": 0,
+                                    "gemId": 7001305
+                                }
+                            ],
+                            "socketCount": 1
+                        }
+                    },
+                    {
+                        "slotId": 6,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 6,
+                            "affixes": [
+                                {
+                                    "affixId": 111,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1030,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1029,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1041,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1020,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1018,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1016,
+                            "nameId": 1006,
+                            "seasonId": 1,
+                            "sockets": [
+                                {
+                                    "socketIndex": 0,
+                                    "gemId": 7001105
+                                }
+                            ],
+                            "socketCount": 1
+                        }
+                    },
+                    {
+                        "slotId": 7,
+                        "item": {
+                            "kind": "unique",
+                            "slotType": 7,
+                            "affixes": [
+                                {
+                                    "affixId": 106,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1030,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1031,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1048,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1041,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1024,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 10,
+                            "equipBaseScore": 50,
+                            "seasonId": 1,
+                            "uniqueId": 170004,
+                            "uniqueAffix": {
+                                "affixId": 2008,
+                                "rollLevel": 1,
+                                "masterworkLevel": 0,
+                                "ancient": false,
+                                "finalMasterwork": false,
+                                "source": "unique"
+                            },
+                            "sockets": [
+                                {
+                                    "socketIndex": 0,
+                                    "gemId": 7001105
+                                }
+                            ],
+                            "socketCount": 1
+                        }
+                    },
+                    {
+                        "slotId": 8,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 7,
+                            "affixes": [
+                                {
+                                    "affixId": 106,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1030,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1031,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1047,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1048,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1024,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1019,
+                            "nameId": 1007,
+                            "seasonId": 1,
+                            "sockets": [
+                                {
+                                    "socketIndex": 0,
+                                    "gemId": 7001305
+                                }
+                            ],
+                            "socketCount": 1
+                        }
+                    }
+                ],
+                "assist1Gear": [
+                    {
+                        "slotId": 9,
+                        "item": {
+                            "kind": "unique",
+                            "slotType": 8,
+                            "affixes": [
+                                {
+                                    "affixId": 107,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1502,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1501,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1503,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 10,
+                            "equipBaseScore": 50,
+                            "seasonId": 1,
+                            "uniqueId": 210003,
+                            "uniqueAffix": {
+                                "affixId": 2015,
+                                "rollLevel": 1,
+                                "masterworkLevel": 0,
+                                "ancient": false,
+                                "finalMasterwork": false,
+                                "source": "unique"
+                            }
+                        }
+                    },
+                    {
+                        "slotId": 10,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 9,
+                            "affixes": [
+                                {
+                                    "affixId": 108,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1511,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 5,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1502,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1501,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1025,
+                            "nameId": 1009,
+                            "seasonId": 1
+                        }
+                    },
+                    {
+                        "slotId": 11,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 10,
+                            "affixes": [
+                                {
+                                    "affixId": 109,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1502,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1501,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1503,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1028,
+                            "nameId": 1010,
+                            "seasonId": 1
+                        }
+                    },
+                    {
+                        "slotId": 12,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 11,
+                            "affixes": [
+                                {
+                                    "affixId": 110,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1502,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1501,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1503,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1031,
+                            "nameId": 1011,
+                            "seasonId": 1
+                        }
+                    }
+                ],
+                "assist2Gear": [
+                    {
+                        "slotId": 13,
+                        "item": {
+                            "kind": "unique",
+                            "slotType": 8,
+                            "affixes": [
+                                {
+                                    "affixId": 107,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1510,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 5,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1506,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1502,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1506,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 10,
+                            "equipBaseScore": 50,
+                            "seasonId": 1,
+                            "uniqueId": 210003,
+                            "uniqueAffix": {
+                                "affixId": 2015,
+                                "rollLevel": 1,
+                                "masterworkLevel": 0,
+                                "ancient": false,
+                                "finalMasterwork": false,
+                                "source": "unique"
+                            }
+                        }
+                    },
+                    {
+                        "slotId": 14,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 9,
+                            "affixes": [
+                                {
+                                    "affixId": 108,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1506,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1502,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1501,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1506,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1025,
+                            "nameId": 1009,
+                            "seasonId": 1
+                        }
+                    },
+                    {
+                        "slotId": 15,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 10,
+                            "affixes": [
+                                {
+                                    "affixId": 109,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1506,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1502,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1501,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1506,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1028,
+                            "nameId": 1010,
+                            "seasonId": 1
+                        }
+                    },
+                    {
+                        "slotId": 16,
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 11,
+                            "affixes": [
+                                {
+                                    "affixId": 110,
+                                    "masterworkLevel": 10,
+                                    "source": "base",
+                                    "rollLevel": 50,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1506,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": true
+                                },
+                                {
+                                    "affixId": 1502,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1517,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1501,
+                                    "masterworkLevel": 10,
+                                    "source": "random",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1506,
+                                    "masterworkLevel": 10,
+                                    "source": "tempering",
+                                    "rollLevel": 500,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "temperingCount": 0,
+                                "enchantCount": 0,
+                                "finalMasterworkAffixIndex": 1,
+                                "temperingAffixIndex": 5
+                            },
+                            "rarityId": 5,
+                            "equipBaseScore": 50,
+                            "iconId": 1031,
+                            "nameId": 1011,
+                            "seasonId": 1
+                        }
+                    }
+                ]
+            }
+        ],
+        "activeGearVariant": "A"
+    },
+    "useGlobal": false,
+    "effectConfig": {},
+    "dotSettings": {
+        "skill": 6.6,
+        "melee": 11.7,
+        "ranged": 2.1,
+        "skillweapon": 0,
+        "forceOwnAdditionalDamage": false
+    },
+    "actions": {
+        "enable": false,
+        "i": [],
+        "b": [],
+        "hp": [],
+        "bgs": []
+    }
+}
