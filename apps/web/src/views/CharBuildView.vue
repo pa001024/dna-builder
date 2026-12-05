@@ -151,8 +151,8 @@ import { collectGearEffectConditions } from "@/utils/transcendence-gear"
 // 首屏外组件异步化：弹窗类与次级章节（07-11）内容不进首屏 chunk。
 // DOBBuildShow（模板 ref 调方法）、简洁视图与 01-04 章节组件保持同步引入。
 const loadAutoBuild = () => import("@/components/AutoBuild.vue")
-const loadWeaponListView = () => import("@/components/WeaponListView.vue")
-const loadMonsterListView = () => import("@/components/MonsterListView.vue")
+const loadWeaponPickerDialog = () => import("@/components/WeaponPickerDialog.vue")
+const loadMonsterPickerDialog = () => import("@/components/MonsterPickerDialog.vue")
 const loadAIChatDialog = () => import("@/components/AIChatDialog.vue")
 const loadCharActionEditor = () => import("@/components/CharActionEditor.vue")
 const loadCharAssistImportDialog = () => import("@/components/char-build/CharAssistImportDialog.vue")
@@ -164,8 +164,8 @@ const loadTranscendAffixIncomeSection = () => import("@/components/transcend-bui
 const AutoBuild = defineAsyncComponent(loadAutoBuild)
 // 显式绑定（模板 ref 需要组件实例类型）：运行时仍走同一异步分包
 const DOBBuildShow = defineAsyncComponent(() => import("@/components/DOBBuildShow.vue"))
-const WeaponListView = defineAsyncComponent(loadWeaponListView)
-const MonsterListView = defineAsyncComponent(loadMonsterListView)
+const WeaponPickerDialog = defineAsyncComponent(loadWeaponPickerDialog)
+const MonsterPickerDialog = defineAsyncComponent(loadMonsterPickerDialog)
 const AIChatDialog = defineAsyncComponent(loadAIChatDialog)
 const CharActionEditor = defineAsyncComponent(loadCharActionEditor)
 const CharAssistImportDialog = defineAsyncComponent(loadCharAssistImportDialog)
@@ -192,6 +192,16 @@ const isCharBuildReady = computed(() => {
     // 此时同样有数据，绝不能落到占位对象上。
     return isDataAvailable() && !!charMap.get(+route.params.charId)
 })
+/** 角色 id 不存在（数据已可用但查不到）：与「数据包未就绪」分开提示，避免误导用户去装数据包 */
+const isCharMissing = computed(() => {
+    dataPackTick.value
+    return isDataAvailable() && !charMap.get(+route.params.charId)
+})
+/** 未就绪页的提示文案：角色缺失 / 水合中 / 未装数据包三分 */
+const notReadyHint = computed(() => {
+    if (isCharMissing.value) return t("char-build.char_not_found")
+    return dataPackBootstrapLoading.value ? t("ai.loading") : t("startup-modal.pack_install_hint")
+})
 
 /**
  * 创建数据包未就绪时使用的空构筑占位对象。
@@ -216,6 +226,7 @@ function createEmptyCharBuild() {
         selectedSkill: undefined,
         skills: [],
         charSkills: [],
+        buffs: [],
         targetFunction: "",
         isWeaponForgeEffective: () => true,
         validateAST: () => "",
@@ -1440,7 +1451,7 @@ onMounted(async () => {
         // 弹窗类 chunk 空闲预取：首次打开弹窗不再现场加载
         idle(
             () => {
-                for (const load of [loadAutoBuild, loadWeaponListView, loadMonsterListView, loadAIChatDialog]) void load().catch(() => {})
+                for (const load of [loadAutoBuild, loadWeaponPickerDialog, loadMonsterPickerDialog, loadAIChatDialog]) void load().catch(() => {})
             },
             { timeout: 3000 }
         )
@@ -2662,7 +2673,6 @@ const weapon_select_model_show = ref(false)
 const weaponDefaultTab = ref("近战")
 const monster_select_model_show = ref(false)
 const enemyName = computed(() => monsterMap.get(charSettings.value.enemyId)?.n || "")
-const newWeaponSelection = ref({ melee: 0, ranged: 0 })
 
 /**
  * 近战/远程武器槽位是否为“未装备”空态（空武器 id 为 0）。
@@ -2693,9 +2703,8 @@ const skillWeaponInheritBaseEmpty = computed(() => {
  * 3. 若当前技能属于被卸下的武器，回退到角色主技能，避免残留失效技能。
  * @param melee 近战武器 id（0 表示卸下）
  * @param ranged 远程武器 id（0 表示卸下）
- * @param closeModal 是否同时关闭武器选择弹窗
  */
-function commitWeaponSelection(melee: number, ranged: number, closeModal = true) {
+function commitWeaponSelection(melee: number, ranged: number) {
     const prevMelee = charSettings.value.meleeWeapon
     const prevRanged = charSettings.value.rangedWeapon
     const prevBaseName = charSettings.value.baseName
@@ -2705,7 +2714,6 @@ function commitWeaponSelection(melee: number, ranged: number, closeModal = true)
     const switchingMelee = melee !== prevMelee && !droppingMelee
     const switchingRanged = ranged !== prevRanged && !droppingRanged
 
-    newWeaponSelection.value = { melee, ranged }
     charSettings.value.meleeWeapon = melee
     charSettings.value.rangedWeapon = ranged
 
@@ -2734,16 +2742,10 @@ function commitWeaponSelection(melee: number, ranged: number, closeModal = true)
         stripIncompatibleMods(reasonKey)
     }
     updateCharBuild()
-    if (closeModal) {
-        weapon_select_model_show.value = false
-    }
 }
 
 function handleWeaponSelection(melee: number, ranged: number) {
     commitWeaponSelection(melee, ranged)
-}
-function applyWeaponSelection() {
-    commitWeaponSelection(newWeaponSelection.value.melee, newWeaponSelection.value.ranged)
 }
 
 /**
@@ -2758,7 +2760,6 @@ function openWeaponSelectForSlot(tab: "近战" | "远程") {
 function selectEnemy(id: number) {
     charSettings.value.enemyId = id
     updateCharBuild()
-    monster_select_model_show.value = false
 }
 
 async function shareCharBuild(title: string, desc: string = "") {
@@ -2954,10 +2955,8 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
          isCharBuildReady 门后，所有构筑 API 消费只在门后发生。真无数据形态（未安装数据包）
          落到 fallback；DD2 直读形态与已水合形态都有数据，不会进这里。 -->
     <div v-if="!isCharBuildReady" class="flex h-full flex-col items-center justify-center gap-2">
-        <span class="loading loading-spinner loading-md" />
-        <span class="text-sm text-base-content/60">{{
-            dataPackBootstrapLoading ? t("ai.loading") : t("startup-modal.pack_install_hint")
-        }}</span>
+        <span v-if="!isCharMissing" class="loading loading-spinner loading-md" />
+        <span class="text-sm text-base-content/60">{{ notReadyHint }}</span>
     </div>
     <template v-else>
         <!-- Tour 组件 -->
@@ -3017,45 +3016,22 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             </div>
             <div class="modal-backdrop" @click="autobuild_model_show = false" />
         </dialog>
-        <dialog class="modal" :class="{ 'modal-open': weapon_select_model_show }">
-            <div class="modal-box w-11/12 max-w-6xl border border-base-content/15 bg-base-100/90 backdrop-blur-md p-0">
-                <WeaponListView
-                    v-if="weapon_select_model_show"
-                    :char-build="charBuild"
-                    :default-tab="weaponDefaultTab"
-                    :melee="charSettings.meleeWeapon"
-                    :ranged="charSettings.rangedWeapon"
-                    :use-global="charSettings.useGlobal"
-                    :char-settings="charSettings"
-                    @change="handleWeaponSelection"
-                />
-                <div class="modal-action">
-                    <form class="flex justify-end gap-2" method="dialog">
-                        <button class="btn btn-primary" @click="applyWeaponSelection">
-                            {{ t("应用") }}
-                        </button>
-                        <button class="btn" @click="weapon_select_model_show = false">
-                            {{ t("取消") }}
-                        </button>
-                    </form>
-                </div>
-            </div>
-            <div class="modal-backdrop" @click="weapon_select_model_show = false" />
-        </dialog>
-        <dialog class="modal" :class="{ 'modal-open': monster_select_model_show }">
-            <div class="modal-box w-11/12 max-w-6xl border border-base-content/15 bg-base-100/90 backdrop-blur-md p-0">
-                <MonsterListView
-                    v-if="monster_select_model_show"
-                    :selected-id="charSettings.enemyId"
-                    :level="charSettings.enemyLevel"
-                    @select="selectEnemy"
-                />
-                <div class="modal-action">
-                    <button class="btn" @click="monster_select_model_show = false">{{ t("common.close") }}</button>
-                </div>
-            </div>
-            <div class="modal-backdrop" @click="monster_select_model_show = false" />
-        </dialog>
+        <WeaponPickerDialog
+            v-model="weapon_select_model_show"
+            :char-build="charBuild"
+            :default-tab="weaponDefaultTab"
+            :melee="charSettings.meleeWeapon"
+            :ranged="charSettings.rangedWeapon"
+            :use-global="charSettings.useGlobal"
+            :char-settings="charSettings"
+            @change="handleWeaponSelection"
+        />
+        <MonsterPickerDialog
+            v-model="monster_select_model_show"
+            :selected-id="charSettings.enemyId"
+            :level="charSettings.enemyLevel"
+            @select="selectEnemy"
+        />
         <!-- 配装分享弹窗 -->
         <DialogModel v-model="share_model_show" @submit="confirmShare">
             <div class="space-y-4">

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useTranslation } from "i18next-vue"
-import { computed, ref } from "vue"
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue"
 import type { CharSettings } from "@/composables/useCharSettings"
 import { useGameText } from "@/composables/useGameText"
 import { CharBuild, LeveledWeapon, weaponData, weaponMap } from "@/data"
-import { calcWeaponReplacementIncomes } from "@/data/CharBuildHelper"
+import { iterWeaponReplacementIncomes } from "@/data/CharBuildHelper"
 import type { Weapon } from "@/data/data-types"
 import { getWBuffLvFromSetting } from "@/data/effectLv"
 import { useInvStore } from "@/store/inv"
@@ -26,6 +26,18 @@ const { t } = useTranslation()
 
 const inv = useInvStore()
 const ui = useUIStore()
+
+/**
+ * 武器卡片高度的估算下界（px）：卡高随列宽浮动（立绘 aspect-square），
+ * 首帧后由 VirtualList 按实测值校正，估值只需低于最窄列宽下的实测卡高。
+ */
+const WEAPON_CARD_HEIGHT = 290
+
+/**
+ * 收益分片计算的单片主线程预算（ms）：
+ * 每片结束后让出主线程渲染，几十上百次全量构筑重算不再堵住弹窗首帧。
+ */
+const INCOME_CHUNK_BUDGET_MS = 8
 
 /**
  * 获取武器效果等级：无配装上下文时取全局背包配置，否则取角色配装配置。
@@ -93,12 +105,6 @@ const elementColors: Record<string, string> = {
     远程: "from-blue-400 to-blue-600",
 }
 
-// 武器大类悬停边框颜色（卡片悬停时以类别色强调）
-const elementHoverBorders: Record<string, string> = {
-    近战: "hover:border-yellow-500/70",
-    远程: "hover:border-blue-500/70",
-}
-
 // 武器大类英文徽记（纯装饰，配合等宽大写徽记的造型语言）
 const weaponTypeNames: Record<string, string> = {
     近战: "Melee",
@@ -115,13 +121,13 @@ const filteredWeapons = computed(() => {
         const query = searchQuery.value
         filtered = filtered.filter(w => {
             // 直接中文匹配
-            if (w.名称.includes(query) || w.类型.some(t => t.includes(query))) {
+            if (w.名称.includes(query) || w.类型.some(tab => tab.includes(query))) {
                 return true
             }
             // 拼音匹配（全拼/首字母）
             const nameMatch = matchPinyin(w.名称, query)
             if (nameMatch.match) return true
-            const typeMatch = w.类型.some(t => matchPinyin(t, query).match)
+            const typeMatch = w.类型.some(tab => matchPinyin(tab, query).match)
             if (typeMatch) return true
             return false
         })
@@ -130,25 +136,96 @@ const filteredWeapons = computed(() => {
     return filtered
 })
 
+// —— 收益计算：分片异步 + 按构筑实例缓存 ——
+
 /**
- * 各武器的真实替换收益：在克隆构筑上把对应槽位替换为目标武器后重算，
- * 以「替换后总伤害 / 当前总伤害 - 1」度量实际更换武器带来的收益变化，
- * 候选武器由 `calcWeaponReplacementIncomes` 按目标特效等级完整构造（含武器特效），
- * 避免漏配特效导致已装备武器收益为负。
- * 收益只依赖配装上下文与武器数据，不随筛选变化，故一次性缓存供排序与展示复用。
+ * 收益结果缓存：按构筑实例记忆。弹窗每次打开都会重挂载本组件，
+ * 而构筑实例在配置未变时保持稳定，重开弹窗直接命中缓存、首帧即已排序；
+ * 特效等级向量作为签名，背包 / 配装的特效等级改动会使缓存失效。
  */
-const weaponIncomes = computed(() => {
+const incomeCache = new WeakMap<CharBuild, { signature: string; incomes: Map<number, number> }>()
+
+const weaponIncomes = shallowRef<Map<number, number>>(new Map())
+/** 收益是否已完整就绪：就绪后列表才按收益排序，避免分片流入时多次洗牌 */
+const incomesReady = ref(true)
+/** 收益计算运行号：组件卸载 / 构筑变更后作废旧的分片任务 */
+let incomeRunId = 0
+
+/**
+ * 收益签名：同一构筑实例下只有各武器特效等级会影响收益结果，
+ * 构筑的其余输入（装备 / 魔之楔 / BUFF）变化必然伴随构筑实例重建。
+ * @param charBuild 当前构筑
+ * @returns 特效等级向量签名
+ */
+function computeIncomeSignature(charBuild: CharBuild): string {
+    return weaponData.map(weapon => getWBuffLv(weapon.id, charBuild.char.属性)).join(",")
+}
+
+/**
+ * 启动（或重启）收益分片计算：
+ * 命中缓存时同步填充，重开弹窗零等待；未命中时按时间预算切片推进，
+ * 中途每个分片结束让出主线程，收益数字流式落到卡片上。
+ */
+function startIncomeComputation(): void {
+    incomeRunId++
     const charBuild = props.charBuild
-    if (!charBuild) return new Map<number, number>()
-    return calcWeaponReplacementIncomes(charBuild, weaponData, weapon => getWBuffLv(weapon.id, charBuild.char.属性))
+    if (!charBuild) {
+        weaponIncomes.value = new Map()
+        incomesReady.value = true
+        return
+    }
+    const signature = computeIncomeSignature(charBuild)
+    const cached = incomeCache.get(charBuild)
+    if (cached && cached.signature === signature) {
+        weaponIncomes.value = cached.incomes
+        incomesReady.value = true
+        return
+    }
+
+    const runId = incomeRunId
+    const incomes = new Map<number, number>()
+    weaponIncomes.value = incomes
+    incomesReady.value = false
+    const iterator = iterWeaponReplacementIncomes(charBuild, weaponData, weapon => getWBuffLv(weapon.id, charBuild.char.属性))
+
+    const finish = () => {
+        weaponIncomes.value = new Map(incomes)
+        incomesReady.value = true
+        incomeCache.set(charBuild, { signature, incomes: new Map(incomes) })
+    }
+
+    const step = () => {
+        if (runId !== incomeRunId) return
+        const start = performance.now()
+        for (;;) {
+            const next = iterator.next()
+            if (next.done) {
+                finish()
+                return
+            }
+            incomes.set(next.value[0], next.value[1])
+            if (performance.now() - start >= INCOME_CHUNK_BUDGET_MS) break
+        }
+        // 流式发布中间结果：卡片收益数字随到随显（排序仍等就绪后一次性应用）
+        weaponIncomes.value = new Map(incomes)
+        setTimeout(step, 0)
+    }
+    setTimeout(step, 0)
+}
+
+startIncomeComputation()
+watch(() => props.charBuild, startIncomeComputation)
+onBeforeUnmount(() => {
+    incomeRunId++
 })
 
 /**
- * 按收益排序后的展示列表；无配装上下文或未开启收益排序时保持原顺序。
+ * 按收益排序后的展示列表；无配装上下文、未开启收益排序或收益未就绪时保持原顺序。
+ * 就绪前不排序：分片流入期间多次洗牌会让用户找不到刚才在看的卡片。
  */
 const displayedWeapons = computed(() => {
     const charBuild = props.charBuild
-    if (!charBuild || !sortByIncome.value) {
+    if (!charBuild || !sortByIncome.value || !incomesReady.value) {
         return filteredWeapons.value
     }
 
@@ -156,13 +233,23 @@ const displayedWeapons = computed(() => {
 })
 
 /**
- * 计算卡片入场动画的延迟时间，按序错开浮现。
- * @param index 武器下标
- * @returns 延迟毫秒数（封顶 500ms）
+ * 已装备武器在展示列表中的下标：优先当前浏览槽位，全部页签取近战。
+ * 虚拟滚动下选中项不一定在 DOM 中，靠下标滚入视口。
  */
-const getAnimationDelay = (index: number) => {
-    return Math.min(index * 50, 500)
-}
+const activeWeaponIndex = computed(() => {
+    const ids =
+        currentSlot.value === "melee"
+            ? [selectedMelee.value]
+            : currentSlot.value === "ranged"
+              ? [selectedRanged.value]
+              : [selectedMelee.value, selectedRanged.value]
+    for (const id of ids) {
+        if (id <= 0) continue
+        const index = displayedWeapons.value.findIndex(weapon => weapon.id === id)
+        if (index !== -1) return index
+    }
+    return null
+})
 
 /**
  * 判断武器是否处于选中状态（近战/远程分别对照对应武器槽位）。
@@ -182,6 +269,24 @@ function isCalamityBlocked(weapon: Weapon) {
     if (!isCalamityWeapon(weapon.id) || isSelected(weapon)) return false
     const otherSlotWeaponId = weapon.类型[0] === "近战" ? selectedRanged.value : selectedMelee.value
     return isCalamityWeapon(otherSlotWeaponId)
+}
+
+/**
+ * 卡片类名：选中态 / 灾厄禁用态 / 悬停反馈。卡片含 backdrop-blur 徽记，
+ * 不能挂 animate-ef-rise 入场动画（动画祖先会杀死 blur 后代），故不在这里返回动画类。
+ * @param weapon 武器数据
+ * @returns 卡片动态类名
+ */
+function getCardClass(weapon: Weapon): string {
+    if (isCalamityBlocked(weapon)) {
+        return "cursor-not-allowed opacity-60 border-base-content/15 bg-base-100/50"
+    }
+    const hover = "cursor-pointer hover:-translate-y-0.5 active:scale-[0.985]"
+    if (isSelected(weapon)) {
+        return `${hover} border-primary/70 bg-primary/10`
+    }
+    const typeHover = weapon.类型[0] === "近战" ? "hover:border-yellow-500/70" : "hover:border-blue-500/70"
+    return `${hover} ${typeHover} border-base-content/15 bg-base-100/50 hover:border-primary/50`
 }
 
 const emits = defineEmits<{
@@ -233,243 +338,186 @@ function unequipCurrentWeapon() {
 
 <template>
     <div class="flex h-full flex-col overflow-hidden">
-        <ScrollArea class="flex-1">
-            <div class="mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 md:px-6 lg:px-8">
-                <!-- 检索带：下划线搜索 + 计数 + 排序开关 + 分类方章 -->
-                <section
-                    class="animate-ef-rise border-b border-base-content/15 py-6 motion-reduce:animate-none"
-                    style="animation-delay: 0.06s"
+        <!-- 检索带：下划线搜索 + 计数 + 排序/卸下方章 + 分类方章 -->
+        <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative min-w-0 flex-1">
+                    <Icon icon="ri:search-line" class="absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-base-content/35" />
+                    <input
+                        v-model="searchQuery"
+                        type="text"
+                        :placeholder="t('weapon-list.searchPlaceholder')"
+                        class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-7 pr-12 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
+                    />
+                    <span class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875rem] tabular-nums text-base-content/40">
+                        {{ filteredWeapons.length }}
+                    </span>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn btn-xs gap-1.5 whitespace-nowrap"
+                    :class="sortByIncome ? 'btn-primary' : ''"
+                    @click="sortByIncome = !sortByIncome"
                 >
-                    <div class="flex flex-col gap-4">
-                        <div class="flex flex-wrap items-center gap-3">
-                            <!-- 下划线搜索框 -->
-                            <div class="relative min-w-0 flex-1">
-                                <Icon icon="ri:search-line" class="absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-base-content/35" />
-                                <input
-                                    v-model="searchQuery"
-                                    type="text"
-                                    :placeholder="t('weapon-list.searchPlaceholder')"
-                                    class="w-full rounded-none border-b border-base-content/25 bg-transparent py-1.5 pl-7 pr-12 text-sm outline-none transition-colors duration-200 placeholder:text-base-content/35 focus:border-primary"
-                                />
-                                <span
-                                    class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 font-mono text-[0.6875rem] tabular-nums text-base-content/40"
-                                >
-                                    {{ filteredWeapons.length }}
-                                </span>
-                            </div>
+                    <Icon icon="ri:sort-number-asc" class="h-3.5 w-3.5" />
+                    {{ sortByIncome ? t("weapon-list.sortByIncome") : t("weapon-list.defaultOrder") }}
+                </button>
 
-                            <!-- 收益排序开关方章 -->
-                            <button
-                                type="button"
-                                class="btn btn-xs gap-1.5"
-                                :class="
-                                    sortByIncome
-                                        ? 'border-primary bg-primary/10 font-semibold text-primary'
-                                        : ''
-                                "
-                                @click="sortByIncome = !sortByIncome"
-                            >
-                                <Icon icon="ri:sort-number-asc" class="h-3.5 w-3.5" />
-                                {{ sortByIncome ? t("weapon-list.sortByIncome") : t("weapon-list.defaultOrder") }}
-                            </button>
-
-                            <!-- 卸下当前浏览槽位已装备的武器（单一入口，无附加说明） -->
-                            <button
-                                v-if="canUnequipCurrentWeapon"
-                                type="button"
-                                class="btn btn-xs gap-1.5 border-base-content/20 text-base-content/55 hover:border-error/60 hover:bg-error/10 hover:text-error"
-                                @click="unequipCurrentWeapon"
-                            >
-                                <Icon icon="ri:close-line" class="h-3.5 w-3.5" />
-                                {{ t("weapon-list.unequipSlot") }}
-                            </button>
-                        </div>
-
-                        <!-- 分类方章 -->
-                        <ScrollArea :vertical="false" horizontal>
-                            <div class="flex gap-2 pb-1">
-                                <button
-                                    v-for="tab in tabs"
-                                    :key="tab"
-                                    type="button"
-                                    class="shrink-0 cursor-pointer whitespace-nowrap border px-3.5 py-1.5 text-xs transition-colors duration-200 active:scale-[0.97]"
-                                    :class="
-                                        activeTab === tab
-                                            ? 'border-primary bg-primary font-semibold text-primary-content'
-                                            : 'border-base-content/20 text-base-content/60 hover:border-primary/60 hover:text-primary'
-                                    "
-                                    @click="activeTab = tab"
-                                >
-                                    {{ t(tab) }}
-                                </button>
-                            </div>
-                        </ScrollArea>
-                    </div>
-                </section>
-
-                <!-- 武器索引 -->
-                <main class="flex-1 py-6 md:py-8">
-                    <div
-                        v-if="displayedWeapons.length === 0"
-                        class="flex flex-col items-center justify-center py-24 text-base-content/50 animate-ef-rise motion-reduce:animate-none"
-                        style="animation-delay: 0.12s"
-                    >
-                        <Icon icon="ri:emotion-sad-line" class="mb-5 h-14 w-14 opacity-40" />
-                        <p class="text-base">{{ t("weapon-list.noResults") }}</p>
-                    </div>
-
-                    <div
-                        v-else
-                        class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,140px),1fr))] gap-4 md:grid-cols-[repeat(auto-fill,minmax(min(100%,170px),1fr))]"
-                    >
-                        <div
-                            v-for="(weapon, index) in displayedWeapons"
-                            :key="weapon.id"
-                            class="animate-ef-rise group relative flex flex-col overflow-hidden border backdrop-blur-sm [transition:transform_0.3s_cubic-bezier(0.22,1,0.36,1),box-shadow_0.3s_ease,border-color_0.2s_ease] motion-reduce:animate-none"
-                            :class="[
-                                isSelected(weapon) ? 'border-primary/70 bg-primary/10' : 'border-base-content/15 bg-base-100/50',
-                                isSelected(weapon) ? '' : elementHoverBorders[weapon.类型[0]] || '',
-                                // 被灾厄唯一限制挡住时整卡沉为禁用态，连悬停抬升一并撤掉，避免看起来仍可点击
-                                isCalamityBlocked(weapon as Weapon)
-                                    ? 'cursor-not-allowed opacity-60'
-                                    : 'cursor-pointer hover:-translate-y-1 hover:[box-shadow:0_16px_40px_-16px_color-mix(in_srgb,var(--color-base-content)_22%,transparent)] active:scale-[0.985]',
-                            ]"
-                            :style="{ animationDelay: `${getAnimationDelay(index)}ms` }"
-                            :title="isCalamityBlocked(weapon as Weapon) ? t('weapon-list.calamityConflictHint') : undefined"
-                            @click="selectWeapon(weapon as Weapon)"
-                        >
-                            <!-- 武器类型色条：悬停时显现 -->
-                            <div
-                                class="absolute inset-x-0 top-0 z-10 h-0.5 bg-linear-to-r opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                                :class="elementColors[weapon.类型[0]] || 'from-gray-400 to-gray-600'"
-                            />
-
-                            <!-- 武器立绘 -->
-                            <div class="relative aspect-square overflow-hidden bg-base-200">
-                                <ImageFallback
-                                    :src="LeveledWeapon.url(weapon.icon)"
-                                    :alt="weapon.名称"
-                                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                                    loading="lazy"
-                                >
-                                    <Icon icon="ri:sword-line" class="h-full w-full opacity-50" />
-                                </ImageFallback>
-
-                                <!-- 幽灵序号 + 类型徽记 -->
-                                <span
-                                    class="absolute left-2 top-2 z-10 bg-base-100/55 px-[0.35rem] py-[0.15rem] text-2xl font-black leading-none tracking-[-0.02em] tabular-nums text-base-content/60 backdrop-blur-[2px] transition-colors duration-200 group-hover:text-primary/75"
-                                >
-                                    {{ String(index + 1).padStart(2, "0") }}
-                                </span>
-                                <span
-                                    v-if="weaponTypeNames[weapon.类型[0]]"
-                                    class="absolute right-2 top-2 z-10 bg-base-100/55 px-[0.45rem] py-[0.2rem] font-mono text-[0.5625rem] uppercase tracking-[0.25em] text-base-content/55 backdrop-blur-[2px] transition-colors duration-200 group-hover:text-primary"
-                                >
-                                    {{ weaponTypeNames[weapon.类型[0]] }}
-                                </span>
-
-                                <!-- 悬停遮罩 -->
-                                <div class="absolute inset-0 bg-black/0 transition-all duration-300 group-hover:bg-black/20" />
-
-                                <!-- 灾厄唯一锁：另一槽位已装备灾厄武器时，本卡不可再装备 -->
-                                <div
-                                    v-if="isCalamityBlocked(weapon as Weapon)"
-                                    class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 bg-base-300/70 backdrop-blur-[1px]"
-                                >
-                                    <Icon icon="ri:lock-line" class="h-5 w-5 text-error" />
-                                    <span class="px-2 text-center text-[0.625rem] leading-tight text-base-content/70">
-                                        {{ t("weapon-list.calamityConflictHint") }}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <!-- 武器信息 -->
-                            <div class="flex flex-1 flex-col gap-2 p-3.5">
-                                <!-- 名称 -->
-                                <h3
-                                    class="flex items-center gap-2 text-base font-bold transition-colors duration-200 group-hover:text-primary"
-                                >
-                                    <img
-                                        :src="LeveledWeapon.typeUrl(weapon.类型[1])"
-                                        :alt="weapon.类型[1]"
-                                        class="h-8 w-4 shrink-0 object-cover pointer-events-none"
-                                    />
-                                    <span class="truncate">{{ t(weapon.名称) }}</span>
-                                </h3>
-
-                                <!-- 伤害类型 + 熔炼：元信息行；伤害类型固定占位，熔炼文案过长时省略 -->
-                                <p class="flex min-h-5 items-center gap-2 text-[0.625rem] tracking-wide text-base-content/40">
-                                    <span v-if="weapon.伤害类型" class="shrink-0">{{ t(weapon.伤害类型) }}</span>
-                                    <span v-if="weapon.熔炼" class="min-w-0 truncate">{{ gpt(weapon.熔炼, 5) }}</span>
-                                </p>
-
-                                <!-- 配装收益 -->
-                                <div v-if="charBuild" class="flex items-center gap-1.5 text-xs">
-                                    <Icon icon="ri:bar-chart-line" class="h-3.5 w-3.5 shrink-0 text-primary/80" />
-                                    <span class="text-base-content/50">{{ t("weapon-list.income") }}:</span>
-                                    <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">
-                                        {{ format100r(weaponIncomes.get(weapon.id) || 0) }}
-                                    </span>
-                                </div>
-
-                                <!-- 底部属性条 -->
-                                <div class="mt-auto grid grid-cols-3 gap-1 border-t border-base-content/10 pt-2">
-                                    <div
-                                        class="flex min-w-0 items-center gap-1.5 text-xs text-base-content/70 transition-colors duration-200 group-hover:text-warning"
-                                    >
-                                        <Icon icon="ri:crosshair-line" class="h-3.5 w-3.5 shrink-0" />
-                                        <span class="truncate tabular-nums">{{ format100(weapon.暴击) }}</span>
-                                    </div>
-                                    <div
-                                        class="flex min-w-0 items-center gap-1.5 text-xs text-base-content/70 transition-colors duration-200 group-hover:text-success"
-                                    >
-                                        <Icon icon="ri:flashlight-line" class="h-3.5 w-3.5 shrink-0" />
-                                        <span class="truncate tabular-nums">{{ format100(weapon.暴伤) }}</span>
-                                    </div>
-                                    <div
-                                        class="flex min-w-0 items-center gap-1.5 text-xs text-base-content/70 transition-colors duration-200 group-hover:text-primary"
-                                    >
-                                        <Icon icon="ri:fire-line" class="h-3.5 w-3.5 shrink-0" />
-                                        <span class="truncate tabular-nums">{{ format100(weapon.触发) }}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- 选中主色竖条 -->
-                            <div
-                                class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
-                                :class="isSelected(weapon) ? 'opacity-100' : 'opacity-0'"
-                            />
-                        </div>
-                    </div>
-                </main>
-
-                <!-- 统计页脚：幽灵大数字 + 分类徽记 -->
-                <footer
-                    class="animate-ef-rise flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-t border-base-content/15 py-5 motion-reduce:animate-none"
-                    style="animation-delay: 0.3s"
+                <button
+                    v-if="canUnequipCurrentWeapon"
+                    type="button"
+                    class="btn btn-xs gap-1.5 whitespace-nowrap border-base-content/20 text-base-content/55 hover:border-error/60 hover:bg-error/10 hover:text-error"
+                    @click="unequipCurrentWeapon"
                 >
-                    <div class="flex items-baseline gap-3">
-                        <span
-                            class="text-[clamp(2rem,4vw,2.75rem)] font-black leading-[0.95] tracking-[-0.03em] tabular-nums text-base-content/18"
-                        >
-                            {{ displayedWeapons.length }}
-                        </span>
-                        <span class="text-xs text-base-content/45">{{ t("weapon-list.title") }}</span>
-                    </div>
-                    <div class="flex flex-col items-end gap-1.5">
-                        <span
-                            v-if="activeTab !== '全部'"
-                            class="border border-primary/60 px-2 py-[0.15rem] text-[0.625rem] tracking-[0.2em] text-primary"
-                        >
-                            {{ t(activeTab) }}
-                        </span>
-                        <p v-if="charBuild" class="text-[0.625rem] tracking-wide text-base-content/40">
-                            {{ sortByIncome ? t("weapon-list.sortByIncome") : t("weapon-list.defaultOrder") }}
-                        </p>
-                    </div>
-                </footer>
+                    <Icon icon="ri:close-line" class="h-3.5 w-3.5" />
+                    {{ t("weapon-list.unequipSlot") }}
+                </button>
             </div>
-        </ScrollArea>
+
+            <div class="mt-3 flex flex-wrap gap-1.5">
+                <button
+                    v-for="tab in tabs"
+                    :key="tab"
+                    type="button"
+                    class="btn btn-xs whitespace-nowrap"
+                    :class="activeTab === tab ? 'btn-primary' : ''"
+                    @click="activeTab = tab"
+                >
+                    {{ t(tab) }}
+                </button>
+            </div>
+        </div>
+
+        <!-- 武器网格：虚拟滚动，DOM 只保留可视区内的卡片 -->
+        <div v-if="displayedWeapons.length === 0" class="flex flex-1 flex-col items-center justify-center py-24 text-base-content/50">
+            <Icon icon="ri:emotion-sad-line" class="mb-5 h-14 w-14 opacity-40" />
+            <p class="text-base">{{ t("weapon-list.noResults") }}</p>
+        </div>
+        <VirtualList
+            v-else
+            class="flex-1 min-h-0"
+            :items="displayedWeapons"
+            :item-height="WEAPON_CARD_HEIGHT"
+            :item-key="weapon => weapon.id"
+            :min-column-width="170"
+            :active-index="activeWeaponIndex"
+            :gap="12"
+            columns="auto"
+            v-slot="{ item: weapon, index, rowHeight }"
+        >
+            <button
+                type="button"
+                class="group relative flex flex-col overflow-hidden rounded-xs border text-left transition-all duration-200"
+                :class="getCardClass(weapon as Weapon)"
+                :style="{ minHeight: `${rowHeight}px` }"
+                :title="isCalamityBlocked(weapon as Weapon) ? t('weapon-list.calamityConflictHint') : undefined"
+                @click="selectWeapon(weapon as Weapon)"
+            >
+                <!-- 武器类型色条：悬停时显现 -->
+                <div
+                    class="absolute inset-x-0 top-0 z-10 h-0.5 bg-linear-to-r opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    :class="elementColors[(weapon as Weapon).类型[0]] || 'from-gray-400 to-gray-600'"
+                />
+
+                <!-- 武器立绘 -->
+                <div class="relative aspect-square overflow-hidden bg-base-200">
+                    <ImageFallback
+                        :src="LeveledWeapon.url((weapon as Weapon).icon)"
+                        :alt="(weapon as Weapon).名称"
+                        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                    >
+                        <Icon icon="ri:sword-line" class="h-full w-full opacity-50" />
+                    </ImageFallback>
+
+                    <!-- 幽灵序号 + 类型徽记 -->
+                    <span
+                        class="absolute left-1.5 top-1.5 z-10 bg-base-100/55 px-[0.35rem] py-[0.15rem] text-xl font-black leading-none tracking-[-0.02em] tabular-nums text-base-content/60 backdrop-blur-[2px] transition-colors duration-200 group-hover:text-primary/75"
+                    >
+                        {{ String(index + 1).padStart(2, "0") }}
+                    </span>
+                    <span
+                        v-if="weaponTypeNames[(weapon as Weapon).类型[0]]"
+                        class="absolute right-1.5 top-1.5 z-10 bg-base-100/55 px-[0.45rem] py-[0.2rem] font-mono text-[0.5625rem] uppercase tracking-[0.25em] text-base-content/55 backdrop-blur-[2px] transition-colors duration-200 group-hover:text-primary"
+                    >
+                        {{ weaponTypeNames[(weapon as Weapon).类型[0]] }}
+                    </span>
+
+                    <!-- 悬停遮罩 -->
+                    <div class="absolute inset-0 bg-black/0 transition-all duration-300 group-hover:bg-black/20" />
+
+                    <!-- 灾厄唯一锁：另一槽位已装备灾厄武器时，本卡不可再装备 -->
+                    <div
+                        v-if="isCalamityBlocked(weapon as Weapon)"
+                        class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 bg-base-300/70 backdrop-blur-[1px]"
+                    >
+                        <Icon icon="ri:lock-line" class="h-5 w-5 text-error" />
+                        <span class="px-2 text-center text-[0.625rem] leading-tight text-base-content/70">
+                            {{ t("weapon-list.calamityConflictHint") }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 武器信息 -->
+                <div class="flex flex-1 flex-col gap-1.5 p-2.5">
+                    <h3 class="flex items-center gap-2 text-sm font-bold transition-colors duration-200 group-hover:text-primary">
+                        <img
+                            :src="LeveledWeapon.typeUrl((weapon as Weapon).类型[1])"
+                            :alt="(weapon as Weapon).类型[1]"
+                            class="h-7 w-3.5 shrink-0 object-cover pointer-events-none"
+                        />
+                        <span class="truncate">{{ t((weapon as Weapon).名称) }}</span>
+                    </h3>
+
+                    <!-- 伤害类型 + 熔炼：元信息行；伤害类型固定占位，熔炼文案过长时省略 -->
+                    <p class="flex min-h-4 items-center gap-2 text-[0.625rem] tracking-wide text-base-content/40">
+                        <span v-if="(weapon as Weapon).伤害类型" class="shrink-0">{{ t((weapon as Weapon).伤害类型) }}</span>
+                        <span v-if="(weapon as Weapon).熔炼" class="min-w-0 truncate">{{ gpt((weapon as Weapon).熔炼, 5) }}</span>
+                    </p>
+
+                    <!-- 配装收益：分片计算途中显示占位，就绪后显示真实收益 -->
+                    <div v-if="charBuild" class="flex items-center gap-1.5 text-xs">
+                        <Icon icon="ri:bar-chart-line" class="h-3.5 w-3.5 shrink-0 text-primary/80" />
+                        <span class="text-base-content/50">{{ t("weapon-list.income") }}:</span>
+                        <span v-if="weaponIncomes.has((weapon as Weapon).id)" class="font-orbitron text-[0.8125rem] font-semibold text-primary">
+                            {{ format100r(weaponIncomes.get((weapon as Weapon).id) || 0) }}
+                        </span>
+                        <span v-else class="font-orbitron text-[0.8125rem] font-semibold text-base-content/25">…</span>
+                    </div>
+
+                    <!-- 底部属性条：标签 + 数值纵排（与怪物卡片同构），数值占满格宽不挤图标 -->
+                    <div class="mt-auto grid grid-cols-3 gap-1 border-t border-base-content/10 pt-1.5">
+                        <div class="flex min-w-0 flex-col gap-0.5" :title="t('暴击')">
+                            <span class="truncate text-[0.625rem] text-base-content/50">{{ t("暴击") }}</span>
+                            <span class="truncate font-orbitron text-[0.6875rem] font-semibold text-warning">{{ format100((weapon as Weapon).暴击) }}</span>
+                        </div>
+                        <div class="flex min-w-0 flex-col gap-0.5" :title="t('暴伤')">
+                            <span class="truncate text-[0.625rem] text-base-content/50">{{ t("暴伤") }}</span>
+                            <span class="truncate font-orbitron text-[0.6875rem] font-semibold text-success">{{ format100((weapon as Weapon).暴伤) }}</span>
+                        </div>
+                        <div class="flex min-w-0 flex-col gap-0.5" :title="t('触发')">
+                            <span class="truncate text-[0.625rem] text-base-content/50">{{ t("触发") }}</span>
+                            <span class="truncate font-orbitron text-[0.6875rem] font-semibold text-primary">{{ format100((weapon as Weapon).触发) }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 选中主色竖条 -->
+                <div
+                    class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
+                    :class="isSelected(weapon as Weapon) ? 'opacity-100' : 'opacity-0'"
+                />
+            </button>
+        </VirtualList>
+
+        <!-- 底部统计条 -->
+        <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
+            <p class="text-[0.6875rem] tracking-wide text-base-content/50">
+                共
+                <b class="font-orbitron text-sm font-semibold text-primary">{{ displayedWeapons.length }}</b>
+                件武器
+            </p>
+        </div>
     </div>
 </template>

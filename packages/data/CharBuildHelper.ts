@@ -385,15 +385,31 @@ export function calcWeaponReplacementIncomes(
     weapons: Weapon[],
     getEffectLv: (weapon: Weapon) => number
 ): Map<number, number> {
-    const incomes = new Map<number, number>()
-    if (!weapons.length) return incomes
+    return new Map(iterWeaponReplacementIncomes(charBuild, weapons, getEffectLv))
+}
+
+/**
+ * `calcWeaponReplacementIncomes` 的生成器版本：克隆构筑与当前总伤害只准备一次，
+ * 之后每把武器 yield 一条收益，调用方可在 yield 间隙让出主线程，
+ * 供选择弹窗分片计算（几十上百次全量构筑重算同步跑完会卡住弹窗首帧）。
+ * @param charBuild 当前构筑（不会被修改）
+ * @param weapons 候选武器数据列表
+ * @param getEffectLv 读取单把武器特效等级的回调
+ * @returns 逐把产出 [武器 id, 收益]
+ */
+export function* iterWeaponReplacementIncomes(
+    charBuild: CharBuild,
+    weapons: Weapon[],
+    getEffectLv: (weapon: Weapon) => number
+): Generator<[number, number]> {
+    if (!weapons.length) return
 
     // 全程在克隆构筑上替换并重算，避免污染实时构筑
     const clone = charBuild.clone()
     const currentTotal = clone.calculate()
     if (!currentTotal) {
-        weapons.forEach(weapon => incomes.set(weapon.id, 0))
-        return incomes
+        for (const weapon of weapons) yield [weapon.id, 0]
+        return
     }
 
     for (const weapon of weapons) {
@@ -407,9 +423,8 @@ export function calcWeaponReplacementIncomes(
         const newTotal = clone.calculate()
         if (isMelee) clone.meleeWeapon = previous
         else clone.rangedWeapon = previous
-        incomes.set(weapon.id, newTotal / currentTotal - 1)
+        yield [weapon.id, newTotal / currentTotal - 1]
     }
-    return incomes
 }
 
 /**

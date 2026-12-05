@@ -151,12 +151,8 @@ const weaponName = computed(() => {
 
 // —— 换装 ——
 
-const WeaponListView = defineAsyncComponent(() => import("@/components/WeaponListView.vue"))
+const WeaponPickerDialog = defineAsyncComponent(() => import("@/components/WeaponPickerDialog.vue"))
 const weaponPickerOpen = ref(false)
-const pendingMelee = ref(0)
-const pendingRanged = ref(0)
-/** 协战单槽：弹窗内最后一次改动的槽位（决定「应用」写入哪一个） */
-const lastChangedSlot = ref<"" | "melee" | "ranged">("")
 
 function openWeaponPicker(): void {
     if (!props.loadout) {
@@ -164,34 +160,23 @@ function openWeaponPicker(): void {
         if (model.value !== undefined) model.value = true
         return
     }
-    pendingMelee.value = props.loadout.meleeWeapon
-    pendingRanged.value = props.loadout.rangedWeapon
-    lastChangedSlot.value = ""
     weaponPickerOpen.value = true
 }
 
 /**
- * 协战武器弹窗回传：只记录本次草稿，点击「应用」时才写回设置。
+ * 协战武器弹窗回传：与主控同一口径，选中即提交并关闭弹窗。
+ * 单槽模式按本次改动的槽位解析类型归属（近战武器写近战槽、远程写远程槽，另一槽清空）。
  * @param melee 近战武器 id
  * @param ranged 远程武器 id
  */
 function onWeaponChange(melee: number, ranged: number): void {
+    if (!props.loadout) return
     if (props.single) {
-        if (melee !== pendingMelee.value) lastChangedSlot.value = "melee"
-        else if (ranged !== pendingRanged.value) lastChangedSlot.value = "ranged"
-    }
-    pendingMelee.value = melee
-    pendingRanged.value = ranged
-}
-
-/** 应用协战武器选择并关闭弹窗 */
-function applyWeaponSelection(): void {
-    if (props.single) {
-        emit("update", resolveSingleWeaponSelection(lastChangedSlot.value, pendingMelee.value, pendingRanged.value))
+        const lastChangedSlot = melee !== props.loadout.meleeWeapon ? "melee" : ranged !== props.loadout.rangedWeapon ? "ranged" : ""
+        emit("update", resolveSingleWeaponSelection(lastChangedSlot, melee, ranged))
     } else {
-        emit("update", { meleeWeapon: pendingMelee.value, rangedWeapon: pendingRanged.value })
+        emit("update", { meleeWeapon: melee, rangedWeapon: ranged })
     }
-    weaponPickerOpen.value = false
 }
 
 /** 卸下当前槽位武器（仅协战展示该按钮） */
@@ -348,26 +333,14 @@ const model = defineModel<boolean>("modelShow")
         </template>
 
         <!-- 协战武器选择弹窗（主控走宿主共享弹窗） -->
-        <Teleport v-if="isAssist" to="body">
-            <dialog class="modal" :class="{ 'modal-open': weaponPickerOpen }" data-transcend-weapon-picker>
-                <div class="modal-box flex h-11/12 w-11/12 max-w-6xl flex-col bg-base-300 p-0">
-                    <div class="min-w-0 flex-1">
-                        <WeaponListView
-                            v-if="weaponPickerOpen"
-                            :char-build="charBuild ?? undefined"
-                            :default-tab="effectiveWkey === 'ranged' ? '远程' : '近战'"
-                            :melee="loadout?.meleeWeapon ?? 0"
-                            :ranged="loadout?.rangedWeapon ?? 0"
-                            @change="onWeaponChange"
-                        />
-                    </div>
-                    <div class="modal-action shrink-0 px-4 pb-3">
-                        <button type="button" class="btn btn-primary" @click="applyWeaponSelection">{{ t("transcend-build.craft_apply") }}</button>
-                        <button type="button" class="btn" @click="weaponPickerOpen = false">{{ t("transcend-build.craft_cancel") }}</button>
-                    </div>
-                </div>
-                <div class="modal-backdrop" @click="weaponPickerOpen = false" />
-            </dialog>
-        </Teleport>
+        <WeaponPickerDialog
+            v-if="isAssist"
+            v-model="weaponPickerOpen"
+            :char-build="charBuild ?? undefined"
+            :default-tab="effectiveWkey === 'ranged' ? '远程' : '近战'"
+            :melee="loadout?.meleeWeapon ?? 0"
+            :ranged="loadout?.rangedWeapon ?? 0"
+            @change="onWeaponChange"
+        />
     </div>
 </template>

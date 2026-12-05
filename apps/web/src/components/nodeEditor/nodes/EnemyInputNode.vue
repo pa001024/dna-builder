@@ -58,7 +58,6 @@ function commit() {
 
 function selectEnemy(id: number) {
     enemyId.value = id
-    monsterDialogShow.value = false
     commit()
 }
 </script>
@@ -116,16 +115,6 @@ function selectEnemy(id: number) {
             </div>
         </div>
 
-        <Teleport to="body">
-            <dialog class="modal" :class="{ 'modal-open': monsterDialogShow }">
-                <div class="modal-box bg-base-300 w-11/12 max-w-6xl p-0">
-                    <MonsterListView v-if="monsterDialogShow" :selected-id="enemyId" :level="enemyLevel" @select="selectEnemy" />
-                    <div class="modal-action">
-                        <button class="btn" @click="monsterDialogShow = false">{{ t("common.close") }}</button>
-                    </div>
-                </div>
-                <div class="modal-backdrop" @click="monsterDialogShow = false" />
-            </dialog>
-        </Teleport>
+        <MonsterPickerDialog v-model="monsterDialogShow" :selected-id="enemyId" :level="enemyLevel" @select="selectEnemy" />
     </BaseNode>
 </template>

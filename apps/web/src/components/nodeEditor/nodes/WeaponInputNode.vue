@@ -102,13 +102,12 @@ function commit() {
 }
 
 /**
- * 武器列表选择：只提交当前节点对应的槽位，另一槽位由各自节点维护。
+ * 武器列表选择：只提交当前节点对应的槽位，另一槽位由各自节点维护（弹窗选中即自行关闭）。
  * @param melee 近战武器 id
  * @param ranged 远程武器 id
  */
 function handleWeaponSelection(melee: number, ranged: number) {
     weaponId.value = isMelee.value ? melee : ranged
-    weaponDialogShow.value = false
     commit()
 }
 </script>
@@ -182,25 +181,15 @@ function handleWeaponSelection(melee: number, ranged: number) {
             </template>
         </div>
 
-        <Teleport to="body">
-            <dialog class="modal" :class="{ 'modal-open': weaponDialogShow }">
-                <div class="modal-box bg-base-300 w-11/12 max-w-6xl p-0">
-                    <WeaponListView
-                        v-if="weaponDialogShow"
-                        :char-build="charBuild"
-                        :default-tab="isMelee ? '近战' : '远程'"
-                        :melee="meleeWeapon"
-                        :ranged="rangedWeapon"
-                        :use-global="settings?.useGlobal ?? true"
-                        :char-settings="settings"
-                        @change="handleWeaponSelection"
-                    />
-                    <div class="modal-action">
-                        <button class="btn" @click="weaponDialogShow = false">{{ t("common.close") }}</button>
-                    </div>
-                </div>
-                <div class="modal-backdrop" @click="weaponDialogShow = false" />
-            </dialog>
-        </Teleport>
+        <WeaponPickerDialog
+            v-model="weaponDialogShow"
+            :char-build="charBuild"
+            :default-tab="isMelee ? '近战' : '远程'"
+            :melee="meleeWeapon"
+            :ranged="rangedWeapon"
+            :use-global="settings?.useGlobal ?? true"
+            :char-settings="settings"
+            @change="handleWeaponSelection"
+        />
     </BaseNode>
 </template>
