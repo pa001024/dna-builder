@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { useTranslation } from "i18next-vue"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { recognizeOcrLines } from "@/api/ocr"
 import { useGameText } from "@/composables/useGameText"
 import { getTranscendSideGearGroup, serializeTranscendBuildSettings, type TranscendBuildSettings, type TranscendGearItemConfig, type TranscendSlotGroup } from "@/data"
+import { env } from "@/env"
 import { useUIStore } from "@/store/ui"
+import { fileToChatImage } from "@/utils/chat-image"
+import { pasteImageFile } from "@/utils/clipboard-image"
 import { dataPackHydrationKey } from "@/utils/data-pack/data-pack-bridge"
 import { matchPinyin } from "@/utils/pinyin-utils"
 import type { TranscendGearSlot } from "@/utils/transcend-build"
@@ -14,6 +18,8 @@ import { createRelativeGainCache, gearItemKey, relativeGain } from "@/utils/tran
 import { normalizeGearForEquipFallback } from "@/utils/transcend-gear/generation"
 import { isSameGearItem } from "@/utils/transcend-gear/hash"
 import { type GearAffixIncomeSource, type GearGainContext, requestGearIncomes } from "@/utils/transcend-gear/income"
+import { type GearOcrWarning, parseGearOcrCards } from "@/utils/transcend-gear/ocr-import"
+import { formatGearOcrWarning } from "@/utils/transcend-gear/ocr-warnings"
 import type { TranscendGearStockRow } from "@/utils/transcend-gear/repo"
 import { transcendGearStock } from "@/utils/transcend-gear/stock"
 import TranscendGearCreate from "./TranscendGearCreate.vue"
@@ -75,10 +81,89 @@ const incomeCache = createRelativeGainCache()
 
 const stock = transcendGearStock
 
+//#region OCR 剪贴板识别填入新建
+
+/** OCR 填入新建表单的种子物品；null 表示新建表单用默认初始值 */
+const ocrSeedItem = ref<TranscendGearItemConfig | null>(null)
+/** OCR 解析的警告（提示条折叠展示；detail 已在文案内） */
+const ocrWarnings = ref<GearOcrWarning[]>([])
+/** 新建表单实例代数：OCR 填入 / 重置时强制重建，让 initial 重新生效 */
+const createGeneration = ref(0)
+const ocrRunning = ref(false)
+/** OCR 在途请求令牌：弹窗关闭 / 重新点击后迟到的结果不得写回 */
+let ocrToken = 0
+
+/** 当前卡含池外词缀时放宽提交校验（与 OCR 导入弹窗同口径） */
+const ocrAllowOutOfPool = computed(() => ocrWarnings.value.some(warning => warning.code === "affix_out_of_pool"))
+
+/** 清空 OCR 填入状态（重新打开弹窗 / 未填入时切回新建 tab） */
+function resetOcrFill(): void {
+    ocrToken += 1
+    ocrSeedItem.value = null
+    ocrWarnings.value = []
+    ocrRunning.value = false
+}
+
+/**
+ * 读取剪贴板截图 → 本地 OCR → 按卡解析 → 取首个部位匹配的卡填入新建表单。
+ * 一张截图含多张装备卡时只有与当前槽位一致的卡可用；无法解析 / 部位不符 / 非桌面端都明确提示。
+ */
+async function runClipboardOcr(): Promise<void> {
+    if (ocrRunning.value || !env.isApp) return
+    const token = ++ocrToken
+    ocrRunning.value = true
+    /** 结果是否仍属于当前请求 */
+    const isCurrent = (): boolean => token === ocrToken && props.open
+    try {
+        const file = await pasteImageFile()
+        if (!file) {
+            if (!isCurrent()) return
+            ui.showErrorMessage(t("transcend-build.gear_ocr_clipboard_empty"))
+            return
+        }
+        const image = await fileToChatImage(file)
+        if (!isCurrent()) return
+        const lines = await recognizeOcrLines(image.data)
+        if (!isCurrent()) return
+        const parsed = parseGearOcrCards(lines, { charId: charId.value, translate: gt })
+        const match = parsed.find(result => result.item !== null && result.slotType === props.slot.slotType) ?? null
+        if (!match?.item) {
+            if (parsed.some(result => result.item !== null)) ui.showErrorMessage(t("transcend-build.gear_ocr_slot_mismatch"))
+            else ui.showErrorMessage(t("transcend-build.gear_ocr_parse_failed"))
+            return
+        }
+        ocrSeedItem.value = match.item
+        ocrWarnings.value = match.warnings
+        createGeneration.value += 1
+        activeTab.value = "create"
+    } catch (cause) {
+        console.error("OCR 识别失败:", cause)
+        if (!isCurrent()) return
+        ui.showErrorMessage(t("transcend-build.gear_ocr_failed", { message: cause instanceof Error ? cause.message : String(cause) }))
+    } finally {
+        if (token === ocrToken) ocrRunning.value = false
+    }
+}
+
+/**
+ * OCR 警告文案。
+ * @param warning 结构化警告
+ * @returns 当前语言文案
+ */
+function ocrWarningText(warning: GearOcrWarning): string {
+    return formatGearOcrWarning(warning, t)
+}
+
+//#endregion OCR 剪贴板识别填入新建
+
 watch(
     () => props.open,
     value => {
-        if (!value) return
+        if (!value) {
+            resetOcrFill()
+            return
+        }
+        resetOcrFill()
         search.value = ""
         kindFilter.value = "all"
         activeTab.value = "inventory"
@@ -86,6 +171,11 @@ watch(
     },
     { immediate: true }
 )
+
+/** 切回库存 tab 视为放弃本次 OCR 草稿：取消在途请求并清空种子，手动新建不再顶着旧识别结果 */
+watch(activeTab, value => {
+    if (value === "inventory") resetOcrFill()
+})
 
 /** 该槽型的库存行 */
 const slotRows = computed(() => stock.rows.value.filter(row => row.slotType === props.slot.slotType))
@@ -376,7 +466,7 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                 </SectionHeader>
 
                 <div class="flex flex-wrap items-center gap-3 border-b border-base-content/10 pb-2">
-                    <div class="tabs tabs-box bg-transparent">
+                    <div class="tabs tabs-box tabs-sm bg-transparent">
                         <label class="tab">
                             <input v-model="activeTab" type="radio" :name="`transcend-gear-tab-${slot.slotId}`" value="inventory" />
                             <span>{{ t("transcend-build.gear_inventory") }}</span>
@@ -386,6 +476,20 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                             <span>{{ t("transcend-build.gear_create") }}</span>
                         </label>
                     </div>
+
+                    <button
+                        v-if="env.isApp"
+                        type="button"
+                        class="btn btn-sm btn-secondary"
+                        :disabled="!dataReady || ocrRunning"
+                        :title="t('transcend-build.gear_ocr_clipboard_hint')"
+                        data-gear-ocr-clipboard
+                        @click="runClipboardOcr"
+                    >
+                        <span v-if="ocrRunning" class="loading loading-spinner loading-xs" />
+                        <Icon v-else icon="ri:screenshot-line" class="size-3.5" />
+                        {{ ocrRunning ? t("transcend-build.gear_ocr_recognizing") : t("transcend-build.gear_ocr_clipboard") }}
+                    </button>
 
                     <template v-if="activeTab === 'inventory'">
                         <input
@@ -407,7 +511,7 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                                 {{ t(option.key) }}
                             </button>
                         </div>
-                        <button class="btn btn-sm" :class="sortByIncome ? 'btn-secondary' : 'btn-outline'" @click="sortByIncome = !sortByIncome">
+                        <button class="btn btn-xs" :class="sortByIncome ? 'btn-secondary' : 'btn-outline'" @click="sortByIncome = !sortByIncome">
                             {{ sortByIncome ? t("transcend-build.gear_sort_income") : t("transcend-build.gear_sort_default") }}
                         </button>
                     </template>
@@ -444,7 +548,7 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
                                         />
                                     </div>
                                     <div class="flex min-w-0 flex-1 flex-wrap items-start gap-2">
-                                        <button type="button" class="btn btn-sm btn-outline" data-gear-unequip @click="unequip">
+                                        <button type="button" class="btn btn-sm btn-ghost" data-gear-unequip @click="unequip">
                                             {{ t("transcend-build.gear_unequip") }}
                                         </button>
                                         <button v-if="!currentOwned" type="button" class="btn btn-sm btn-primary" data-gear-add-to-stock @click="addCurrentToStock">
@@ -512,16 +616,33 @@ async function onCreate(item: TranscendGearItemConfig): Promise<void> {
 
                 <div v-else class="pt-3" data-gear-picker-tab="create">
                     <div v-if="!dataReady" class="py-12 text-center text-xs text-warning/80">{{ t("transcend-build.gear_data_missing") }}</div>
-                    <TranscendGearCreate
-                        v-else
-                        :slot-type="slot.slotType"
-                        :slot-id="slot.slotId"
-                        :char-id="charId"
-                        :affix-income-source="affixIncomeSource"
-                        :dynamic-values="dynamicValues"
-                        mode="create"
-                        @submit="onCreate"
-                    />
+                    <template v-else>
+                        <div v-if="ocrSeedItem" class="mb-2 space-y-1" data-gear-ocr-fill>
+                            <p class="border border-info/30 bg-info/5 px-2 py-1 text-[0.625rem] text-info/80">{{ t("transcend-build.gear_ocr_filled") }}</p>
+                            <details v-if="ocrWarnings.length" class="border border-base-content/10">
+                                <summary class="cursor-pointer px-2 py-1 text-[0.625rem] font-semibold text-base-content/60">
+                                    {{ t("transcend-build.gear_ocr_warnings") }} ({{ ocrWarnings.length }})
+                                </summary>
+                                <div class="max-h-24 overflow-auto px-2 py-1" data-gear-ocr-fill-warnings>
+                                    <p v-for="(warning, index) in ocrWarnings" :key="index" class="text-[0.625rem] leading-relaxed text-base-content/55" :data-gear-ocr-warning="warning.code">
+                                        {{ ocrWarningText(warning) }}
+                                    </p>
+                                </div>
+                            </details>
+                        </div>
+                        <TranscendGearCreate
+                            :key="createGeneration"
+                            :slot-type="slot.slotType"
+                            :slot-id="slot.slotId"
+                            :char-id="charId"
+                            :affix-income-source="affixIncomeSource"
+                            :dynamic-values="dynamicValues"
+                            mode="create"
+                            :initial="ocrSeedItem"
+                            :allow-out-of-pool-affixes="ocrAllowOutOfPool"
+                            @submit="onCreate"
+                        />
+                    </template>
                 </div>
 
                 <div class="mt-2 flex items-center justify-between border-t border-base-content/10 pt-2 text-[0.625rem] text-base-content/40">

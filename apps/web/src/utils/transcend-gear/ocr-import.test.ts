@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { affixes, resolveAffixValue, type TranscendGearAffixRoll } from "@/data"
-import { quantizeAffixDisplayValue } from "@/utils/transcendence-gear"
+import { isPercentAttr, quantizeAffixDisplayValue, quantizeAffixRangeValues } from "@/utils/transcendence-gear"
 import { getItemAffixLines } from "./display"
-import { getRandomAffixPool } from "./generation"
+import { getAffixRollRange, getRandomAffixPool } from "./generation"
 import { type GearOcrLine, type GearOcrParseResult, parseGearOcrCards, parseGearOcrLines } from "./ocr-import"
 
 const LEFT_CARD = [
@@ -311,6 +311,320 @@ describe("parseGearOcrLines — 实拍 21 行（按 x 拆成左右两卡）", ()
         expect(warningCodes(results[1])).not.toContain("affix_out_of_pool")
         expect(results[0].unmatchedLines).toEqual(["8000", "装备中"])
         expect(results[1].unmatchedLines).toEqual(["福8000"])
+    })
+})
+
+describe("parseGearOcrLines — 宝石孔位", () => {
+    it("头盔两颗属性攻击宝石：按行序分配孔位并写入 sockets", () => {
+        const texts = [
+            "海雾头盔",
+            "强度 50",
+            "升华装备·头盔",
+            "防御 +262%",
+            "昂扬 +53.5% [53-53.5]%",
+            "技能耐久 +114.5% [113-114.5]%",
+            "火属性攻击 +3%",
+            "雷属性攻击 +5%",
+        ]
+        const result = parseGearOcrLines(makeCard(texts))
+        expect(result.item).not.toBeNull()
+        expect(result.socketCount).toBe(2)
+        expect(result.gems).toHaveLength(2)
+        // 火属性攻击 +3% = 词缀 3121（宝石 7001103 三阶）；雷属性攻击 +5% = 词缀 3441（宝石 7001405 五阶）
+        expect(result.gems.map(gem => [gem.affixId, gem.gemId, gem.socketIndex])).toEqual([
+            [3121, 7001103, 0],
+            [3441, 7001405, 1],
+        ])
+        expect(result.item?.socketCount).toBe(2)
+        expect(result.item?.sockets).toMatchObject([
+            { socketIndex: 0, gemId: 7001103 },
+            { socketIndex: 1, gemId: 7001405 },
+        ])
+        expect(result.affixes.filter(affix => affix.source === "gem")).toHaveLength(2)
+        expect(randomAffixes(result)).toHaveLength(2)
+        expect(warningCodes(result)).not.toContain("affix_unmatched")
+        expect(result.unmatchedLines).toEqual([])
+    })
+
+    it("空孔「镶孔」行计入 socketCount 且影响宝石孔位下标", () => {
+        const texts = ["海雾头盔", "强度 50", "升华装备·头盔", "防御 +262%", "镶孔", "火属性攻击 +3%"]
+        const result = parseGearOcrLines(makeCard(texts))
+        expect(result.socketCount).toBe(2)
+        expect(result.gems).toHaveLength(1)
+        expect(result.gems[0]).toMatchObject({ gemId: 7001103, socketIndex: 1 })
+        expect(result.item?.sockets).toMatchObject([{ socketIndex: 1, gemId: 7001103 }])
+        expect(result.item?.socketCount).toBe(2)
+        expect(result.unmatchedLines).toEqual([])
+    })
+
+    it("宝石行不挤占随机词条条数（品质推断不受影响）", () => {
+        const texts = [
+            "海雾头盔",
+            "强度 50",
+            "升华装备·头盔",
+            "防御 +262%",
+            "昂扬 +53.5% [53-53.5]%",
+            "技能耐久 +114.5% [113-114.5]%",
+            "火属性攻击 +3%",
+        ]
+        const result = parseGearOcrLines(makeCard(texts))
+        // 2 条随机 → 品质 3（2 条）；宝石行不计入随机条数
+        expect(randomAffixes(result)).toHaveLength(2)
+        expect(result.rarityId).toBe(3)
+        expect(result.item?.affixes.some(roll => roll.affixId === 3121)).toBe(false)
+    })
+
+    it("护胸「生命 +12%」归宝石，随机「生命 +87% [86-87]%」仍归随机", () => {
+        const texts = ["精致海蚀护胸", "强度 50", "升华装备·护胸", "生命 +262%", "生命 +87% [86-87]%", "生命 +12%"]
+        const result = parseGearOcrLines(makeCard(texts))
+        const lifeRandom = randomAffixes(result).find(affix => affix.affixId === 1003)
+        expect(lifeRandom).toBeDefined()
+        expect(lifeRandom?.displayValue).toBe(87)
+        // 生命 +12% = 词缀 3102（宝石 7001101 一阶，护胸 / 靴子）
+        expect(result.gems).toHaveLength(1)
+        expect(result.gems[0]).toMatchObject({ affixId: 3102, gemId: 7001101, socketIndex: 0 })
+        expect(result.item?.sockets).toMatchObject([{ socketIndex: 0, gemId: 7001101 }])
+    })
+
+    it("固定值宝石「神智回复 +3」按原值解析（不带 %）", () => {
+        const texts = ["精致海蚀护胸", "强度 50", "升华装备·护胸", "生命 +262%", "神智回复 +3"]
+        const result = parseGearOcrLines(makeCard(texts))
+        // 神智回复 +3 = 词缀 3322（宝石 7001303 三阶，护胸 / 靴子）
+        expect(result.gems).toHaveLength(1)
+        expect(result.gems[0]).toMatchObject({ affixId: 3322, gemId: 7001303 })
+    })
+
+    it("数值偏离宝石档位时不得归孔位（bracket 丢失的随机行回到随机侧）", () => {
+        const texts = ["精致海蚀护胸", "强度 50", "升华装备·护胸", "生命 +262%", "生命 +86%"]
+        const result = parseGearOcrLines(makeCard(texts))
+        expect(result.gems).toHaveLength(0)
+        expect(randomAffixes(result).some(affix => affix.affixId === 1003)).toBe(true)
+    })
+
+    it("同名双命中同分时按宝石处理：随机与宝石档位精确同值时归孔位", () => {
+        // 强度 5 时护胸随机「生命」roll 49-50 显示 36%，与三阶宝石 3122 精确同值：
+        // 无区间的该行两侧满分平手，按孔位行（宝石）处理并告警交给用户核对
+        const texts = ["精致海蚀护胸", "强度 5", "升华装备·护胸", "生命 +105.5%", "生命 +36%"]
+        const result = parseGearOcrLines(makeCard(texts))
+        expect(result.gems).toHaveLength(1)
+        expect(result.gems[0]).toMatchObject({ affixId: 3122, gemId: 7001103, socketIndex: 0 })
+        expect(randomAffixes(result).filter(affix => affix.affixId === 1003)).toHaveLength(0)
+    })
+
+    it("护符等无孔位槽型的宝石样式行仍按原逻辑告警，不误判孔位", () => {
+        const texts = ["厚重海雾护符", "强度 50", "升华装备·印章", "生命 +306%", "火属性攻击 +3%"]
+        const result = parseGearOcrLines(makeCard(texts))
+        expect(result.slotType).toBe(9)
+        expect(result.gems).toHaveLength(0)
+        expect(result.socketCount).toBe(0)
+    })
+
+    it("用户实测头盔：两颗暗属性攻击宝石不再被当成池外随机词条", () => {
+        const texts = [
+            "强力海雾头盔",
+            "强度 50",
+            "升华装备·头盔",
+            "防御 +262%",
+            "同伴近战武器暴击伤害 +70.5% [69.5-70.5]%",
+            "技能范围 +78%",
+            "昂扬 +59% [58.5-59]%",
+            "技能耐久 +125.5% [125-126.5]%",
+            "暗属性攻击 +3%",
+            "暗属性攻击 +4%",
+        ]
+        const result = parseGearOcrLines(makeCard(texts))
+        expect(result.item).not.toBeNull()
+        expect(result.gems).toHaveLength(2)
+        // 暗属性攻击 +3% / +4% = 词缀 3621 / 3631（宝石 7001603 / 7001604，头盔 / 手套）
+        expect(result.gems.map(gem => [gem.affixId, gem.gemId, gem.socketIndex])).toEqual([
+            [3621, 7001603, 0],
+            [3631, 7001604, 1],
+        ])
+        expect(result.item?.socketCount).toBe(2)
+        expect(result.item?.sockets).toMatchObject([
+            { socketIndex: 0, gemId: 7001603 },
+            { socketIndex: 1, gemId: 7001604 },
+        ])
+        // 两颗宝石不再计入随机词条：随机只保留 4 条装备词条，品质推断不被污染
+        expect(randomAffixes(result)).toHaveLength(4)
+        expect(result.affixes.filter(affix => affix.source === "gem")).toHaveLength(2)
+        expect(warningCodes(result).filter(code => code === "affix_out_of_pool" || code === "affix_unmatched")).not.toContain(
+            "affix_unmatched"
+        )
+    })
+})
+
+/** 按上游详情卡口径渲染一条随机 / 基础词条行（精锻 / 最终精锻放大后的显示值与区间） */
+const renderAffixLine = (
+    affixId: number,
+    strength: number,
+    rollLevel: number,
+    options: { masterworkLevel?: number; finalMasterwork?: boolean; ancient?: boolean; withRange?: boolean } = {}
+): string => {
+    const affix = affixes.find(item => item.id === affixId)
+    if (!affix) throw new Error(`missing affix ${affixId}`)
+    const attr = affix.addAttrs?.[0]
+    if (!attr) throw new Error(`affix ${affixId} has no attrs`)
+    const ancient = options.ancient === true
+    const masterworkLevel = options.masterworkLevel ?? 0
+    const finalMasterwork = options.finalMasterwork === true
+    const percent = isPercentAttr(attr)
+    const entry = { affixId, slotId: 0, masterworkLevel, ancient, finalMasterwork }
+    const suffix = percent ? "%" : ""
+    const formatNumber = (value: number): string => {
+        const rounded = Math.round(value * 100) / 100
+        return Number.isInteger(rounded) ? `${rounded}` : `${rounded}`
+    }
+    const withRange = options.withRange !== false && !ancient
+    let fine = false
+    let rangePart = ""
+    if (withRange) {
+        const range = getAffixRollRange(affix, strength)
+        const endpoints = quantizeAffixRangeValues(
+            attr,
+            resolveAffixValue(affix, { ...entry, rollLevel: range.min, ancient: false }).final,
+            resolveAffixValue(affix, { ...entry, rollLevel: range.max, ancient: false }).final
+        )
+        fine = endpoints.fine
+        rangePart = ` [${formatNumber(endpoints.lower)}-${formatNumber(endpoints.upper)}]${suffix}`
+    }
+    const display = quantizeAffixDisplayValue(attr, resolveAffixValue(affix, { ...entry, rollLevel }).final, { fine })
+    return `${attr.attr} +${formatNumber(display)}${suffix}${rangePart}`
+}
+
+describe("parseGearOcrLines — 精锻", () => {
+    it("「精锻 N级」行被识别：随机词条显示值与区间按精锻放大拟合", () => {
+        // 护胸 1044 强度 50（roll 492-500）：精锻 3 级 ×1.01³ 后整档超出未精锻顶端
+        const texts = [
+            "精致海蚀护胸",
+            "强度 50",
+            "升华装备·护胸",
+            "精锻 3级",
+            renderAffixLine(103, 50, 50, { masterworkLevel: 3, withRange: false }),
+            renderAffixLine(1044, 50, 495, { masterworkLevel: 3 }),
+            renderAffixLine(1013, 50, 496, { masterworkLevel: 3 }),
+        ]
+        const result = parseGearOcrLines(makeCard(texts))
+        expect(result.item).not.toBeNull()
+        expect(result.masterworkLevel).toBe(3)
+        const crit = randomAffixes(result).find(affix => affix.affixId === 1044)
+        expect(crit).toBeDefined()
+        expect(crit?.error).toBeLessThanOrEqual(0.06)
+        expect(crit?.finalMasterwork).toBe(false)
+        expect(randomAffixes(result).find(affix => affix.affixId === 1013)?.error).toBeLessThanOrEqual(0.06)
+        expect(warningCodes(result)).not.toContain("affix_unmatched")
+        expect(warningCodes(result)).not.toContain("affix_value_uncertain")
+        expect(warningCodes(result)).not.toContain("final_masterwork_inferred")
+        expect(result.item?.craft?.masterworkLevel).toBe(3)
+    })
+
+    it("基础词条「生命」按精锻放大后的显示值命中（非精锻件取值会失配）", () => {
+        const baseLine = renderAffixLine(103, 50, 50, { masterworkLevel: 5, withRange: false })
+        const result = parseGearOcrLines(
+            makeCard([
+                "精致海蚀护胸",
+                "强度 50",
+                "升华装备·护胸",
+                "精锻 5级",
+                baseLine,
+                renderAffixLine(1044, 50, 495, { masterworkLevel: 5 }),
+            ])
+        )
+        expect(result.masterworkLevel).toBe(5)
+        const base = result.affixes.find(affix => affix.source === "base")
+        expect(base?.affixId).toBe(103)
+        expect(base?.error).toBeLessThanOrEqual(0.6)
+        expect(warningCodes(result)).not.toContain("base_affix_missing")
+    })
+
+    it("满级精锻：被放大的目标词条按最终精锻反推，告警并写入 craft", () => {
+        const finalLine = renderAffixLine(1044, 50, 495, { masterworkLevel: 10, finalMasterwork: true })
+        const texts = [
+            "精致海蚀护胸",
+            "强度 50",
+            "升华装备·护胸",
+            "精锻 10级",
+            renderAffixLine(103, 50, 50, { masterworkLevel: 10, withRange: false }),
+            finalLine,
+            renderAffixLine(1013, 50, 496, { masterworkLevel: 10 }),
+        ]
+        const result = parseGearOcrLines(makeCard(texts))
+        expect(result.masterworkLevel).toBe(10)
+        const crit = randomAffixes(result).find(affix => affix.affixId === 1044)
+        expect(crit).toBeDefined()
+        expect(crit?.finalMasterwork).toBe(true)
+        expect(crit?.rollLevel).toBe(495)
+        expect(warningCodes(result)).toContain("final_masterwork_inferred")
+        // 非目标词条不得误标最终精锻
+        expect(randomAffixes(result).find(affix => affix.affixId === 1013)?.finalMasterwork).toBe(false)
+        const roll = randomRollOf(result, 1044)
+        expect(roll.finalMasterwork).toBe(true)
+        expect(roll.masterworkLevel).toBe(10)
+        // craft 状态按装备级落地：最终目标指向该词条
+        expect(result.item?.craft?.masterworkLevel).toBe(10)
+        expect(result.item?.craft?.finalMasterworkAffixIndex).not.toBeUndefined()
+    })
+
+    it("最终精锻显示值恰好等于非最终更高档时不误标（同分偏向非最终）", () => {
+        // 目标词条按非最终更高档渲染：整条拟合应为非最终、更高 roll，不得推断最终精锻
+        const texts = [
+            "精致海蚀护胸",
+            "强度 50",
+            "升华装备·护胸",
+            "精锻 10级",
+            renderAffixLine(103, 50, 50, { masterworkLevel: 10, withRange: false }),
+            renderAffixLine(1044, 50, 500, { masterworkLevel: 10 }),
+        ]
+        const result = parseGearOcrLines(makeCard(texts))
+        const crit = randomAffixes(result).find(affix => affix.affixId === 1044)
+        expect(crit).toBeDefined()
+        expect(crit?.finalMasterwork).toBe(false)
+        expect(crit?.error).toBeLessThanOrEqual(0.06)
+    })
+
+    it("太古词条在精锻件上按太古终值 ×精锻 命中（不再误报 uncertain）", () => {
+        const ancientLine = renderAffixLine(1043, 50, 500, { masterworkLevel: 2, ancient: true, withRange: false })
+        const result = parseGearOcrLines(
+            makeCard([
+                "精致海蚀护胸",
+                "强度 50",
+                "升华装备·护胸",
+                "精锻 2级",
+                renderAffixLine(103, 50, 50, { masterworkLevel: 2, withRange: false }),
+                ancientLine,
+            ])
+        )
+        const ancient = result.affixes.find(affix => affix.affixId === 1043)
+        expect(ancient?.ancient).toBe(true)
+        expect(ancient?.error).toBe(0)
+        expect(warningCodes(result)).toContain("ancient_inferred")
+        expect(warningCodes(result)).not.toContain("affix_value_uncertain")
+    })
+
+    it("宝石行在精锻件上不受精锻影响：数值不变仍归孔位", () => {
+        const texts = [
+            "海雾头盔",
+            "强度 50",
+            "升华装备·头盔",
+            "精锻 4级",
+            renderAffixLine(102, 50, 50, { masterworkLevel: 4, withRange: false }),
+            renderAffixLine(1017, 50, 495, { masterworkLevel: 4 }),
+            "火属性攻击 +3%",
+        ]
+        const result = parseGearOcrLines(makeCard(texts))
+        expect(result.masterworkLevel).toBe(4)
+        expect(result.gems).toHaveLength(1)
+        expect(result.gems[0]).toMatchObject({ affixId: 3121, gemId: 7001103, socketIndex: 0 })
+        expect(result.affixes.find(affix => affix.source === "gem")?.finalMasterwork).toBe(false)
+    })
+
+    it("无「精锻 N级」行时精锻等级为 0（兼容未精锻截图）", () => {
+        const result = parseGearOcrLines(makeCard(LEFT_CARD))
+        expect(result.masterworkLevel).toBe(0)
+        for (const roll of result.item?.affixes ?? []) {
+            expect(roll.masterworkLevel).toBe(0)
+        }
+        expect(result.item?.craft?.masterworkLevel ?? 0).toBe(0)
     })
 })
 

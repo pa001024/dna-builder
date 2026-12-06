@@ -8,12 +8,8 @@ import { env } from "@/env"
 import { useUIStore } from "@/store/ui"
 import { type ChatImage, chatImageDataUrl, fileToChatImage, isImageFile } from "@/utils/chat-image"
 import { getGearDisplayName } from "@/utils/transcend-gear/catalog"
-import {
-    type GearOcrParseResult,
-    type GearOcrWarning,
-    type GearOcrWarningCode,
-    parseGearOcrCards,
-} from "@/utils/transcend-gear/ocr-import"
+import { type GearOcrParseResult, type GearOcrWarning, parseGearOcrCards } from "@/utils/transcend-gear/ocr-import"
+import { formatGearOcrWarning } from "@/utils/transcend-gear/ocr-warnings"
 import type { TranscendGearStockRow } from "@/utils/transcend-gear/repo"
 import { transcendGearStock } from "@/utils/transcend-gear/stock"
 import TranscendGearCreate from "./TranscendGearCreate.vue"
@@ -43,22 +39,6 @@ const stock = transcendGearStock
 interface GearOcrCard {
     result: GearOcrParseResult
     added: boolean
-}
-
-/** 警告 code → 六语言文案键（detail 只作参数） */
-const WARNING_KEYS: Record<GearOcrWarningCode, string> = {
-    slot_missing: "transcend-build.gear_ocr_warn_slot_missing",
-    strength_missing: "transcend-build.gear_ocr_warn_strength_missing",
-    name_missing: "transcend-build.gear_ocr_warn_name_missing",
-    base_affix_missing: "transcend-build.gear_ocr_warn_base_affix_missing",
-    unique_affix_missing: "transcend-build.gear_ocr_warn_unique_affix_missing",
-    affix_unmatched: "transcend-build.gear_ocr_warn_affix_unmatched",
-    affix_duplicate: "transcend-build.gear_ocr_warn_affix_duplicate",
-    affix_out_of_pool: "transcend-build.gear_ocr_warn_affix_out_of_pool",
-    affix_value_uncertain: "transcend-build.gear_ocr_warn_affix_value_uncertain",
-    ancient_inferred: "transcend-build.gear_ocr_warn_ancient_inferred",
-    rarity_inferred: "transcend-build.gear_ocr_warn_rarity_inferred",
-    text_unparsed: "transcend-build.gear_ocr_warn_text_unparsed",
 }
 
 const image = ref<ChatImage | null>(null)
@@ -237,14 +217,12 @@ async function addItem(item: TranscendGearItemConfig): Promise<void> {
 }
 
 /**
- * 警告文案：按 code 映射 i18n，detail 只作参数；无 detail 时去掉模板尾部的冒号。
+ * 警告文案：按 code 映射 i18n，detail 只作参数。
  * @param warning 结构化警告
  * @returns 当前语言文案
  */
 function warningText(warning: GearOcrWarning): string {
-    const key = WARNING_KEYS[warning.code] ?? "transcend-build.gear_ocr_warnings"
-    const text = t(key, { detail: warning.detail ?? "" })
-    return warning.detail ? text : text.replace(/[\s:：]+$/, "")
+    return formatGearOcrWarning(warning, t)
 }
 
 /** 关闭并归还焦点；写入库存期间禁止关闭（写入不可取消，避免关闭后仍 emit / toast） */

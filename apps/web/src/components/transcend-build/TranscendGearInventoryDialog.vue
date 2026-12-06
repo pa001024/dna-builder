@@ -244,11 +244,11 @@ function closeInventory(): void {
                     >
                         {{ t(option.key) }}
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline" @click="exportStock">{{ t("transcend-build.gear_stock_export") }}</button>
-                    <button type="button" class="btn btn-sm btn-outline" :disabled="importing" @click="pickImport">
+                    <button type="button" class="btn btn-xs" @click="exportStock">{{ t("transcend-build.gear_stock_export") }}</button>
+                    <button type="button" class="btn btn-xs" :disabled="importing" @click="pickImport">
                         {{ t("transcend-build.gear_stock_import") }}
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline" data-gear-ocr-open @click="openOcr">
+                    <button type="button" class="btn btn-xs btn-secondary" data-gear-ocr-open @click="openOcr">
                         {{ t("transcend-build.gear_ocr_import") }}
                     </button>
                     <input ref="importInput" type="file" accept=".json,application/json" class="hidden" @change="onImportFile" />

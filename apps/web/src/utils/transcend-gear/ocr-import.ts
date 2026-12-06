@@ -2,10 +2,14 @@ import {
     affixes,
     type DnaSeasonAffix,
     type DnaSeasonAffixAttr,
+    getMasterworkMax,
+    getSlotMaxInlayCount,
+    inlays,
     resolveAffixValue,
     slots,
     type TranscendGearAffixRoll,
     type TranscendGearItemConfig,
+    type TranscendGearSocket,
     uniqueEquips,
 } from "@/data"
 import { quantizeAffixDisplayValue, quantizeAffixRangeValues } from "@/utils/transcendence-gear"
@@ -23,7 +27,10 @@ import {
 /**
  * 升华装备单件详情截图 → `TranscendGearItemConfig` 草稿。
  * OCR 行按 y 分组后做「名称模糊分 + 数值/区间分」双重打分；太古只在无区间且数值命中太古终值时推断，
- * 品质按随机词条条数反推。单件详情卡看不到孔位 / 精锻 / 淬炼 / 附魔，一律 0，由编辑器二次确认。
+ * 品质按随机词条条数反推。详情卡会显示精锻等级（`UI_DNASeasonEquip_Masterwork`），且词条数值 / 区间
+ * 已被精锻（基础 / 随机 / 专属词条；宝石恒 0）与最终精锻放大——打分必须带装备级精锻等级，
+ * 否则满级精锻件的词条会高出未精锻档位顶端而整条失配。淬炼 / 附魔行在卡里与普通词条同构，
+ * 按随机词条解析（来源不可分辨）；最终精锻只在满级精锻时按数值反推。
  */
 
 /** 一行 OCR 结果（与 Tauri ocr_recognize_lines 的 DTO 对齐） */
@@ -48,6 +55,7 @@ export type GearOcrWarningCode =
     | "affix_out_of_pool"
     | "affix_value_uncertain"
     | "ancient_inferred"
+    | "final_masterwork_inferred"
     | "rarity_inferred"
     | "text_unparsed"
 
@@ -59,7 +67,7 @@ export interface GearOcrWarning {
 
 export interface GearOcrParsedAffix {
     affixId: number
-    source: "base" | "random" | "unique"
+    source: "base" | "random" | "unique" | "gem"
     rollLevel: number
     ancient: boolean
     /** 解析出的显示值：百分比按数值本身（76 表示 76%），固定值按原值 */
@@ -67,6 +75,17 @@ export interface GearOcrParsedAffix {
     /** 与模型最优档位的误差（百分比点 / 原值单位） */
     error: number
     /** 0..1，名称分与数值分综合 */
+    confidence: number
+    /** 按数值反推为最终精锻目标（仅满级精锻时可能命中） */
+    finalMasterwork: boolean
+    text: string
+}
+
+/** 一颗识别出的已镶嵌宝石 */
+export interface GearOcrParsedGem {
+    gemId: number
+    affixId: number
+    socketIndex: number
     confidence: number
     text: string
 }
@@ -79,6 +98,12 @@ export interface GearOcrParseResult {
     iconId: number | null
     uniqueId: number | null
     affixes: GearOcrParsedAffix[]
+    /** 已镶嵌宝石（socketIndex 按截图孔位行序分配；空孔只抬高 socketCount） */
+    gems: GearOcrParsedGem[]
+    /** 识别到的已开孔数（含未镶嵌的空孔；无孔位行时 0） */
+    socketCount: number
+    /** 识别到的装备级精锻等级（无「精锻 N级」行时 0） */
+    masterworkLevel: number
     warnings: GearOcrWarning[]
     unmatchedLines: string[]
     /** 本图总卡数（单卡解析恒为 1；多卡结果由 parseGearOcrCards 写入） */
@@ -111,6 +136,8 @@ interface OcrAffixText {
     /** 行首 `*` = 游戏红刺星（太古）的 OCR 痕迹；缺失时不排除太古 */
     starred: boolean
     text: string
+    /** 归并行下标：孔位行恒排在词条行之后，位置是宝石 / 随机词条的决胜信号 */
+    rowIndex: number
 }
 
 /** 按 x 切出的装备卡列 */
@@ -123,13 +150,15 @@ interface OcrColumn {
 /** 词条候选的打分结果 */
 interface AffixCandidateScore {
     affix: DnaSeasonAffix
-    source: "base" | "random" | "unique"
+    source: "base" | "random" | "unique" | "gem"
     /** 是否在槽位随机词缀池内（池外只作同分惩罚，不排除） */
     inPool: boolean
     nameScore: number
     valueScore: number
     combined: number
     ancient: boolean
+    /** 数值假定为最终精锻目标（×MaxAffixUpdateFunc）时拟合更优 */
+    finalMasterwork: boolean
     rollLevel: number
     error: number
 }
@@ -163,6 +192,8 @@ const UNCERTAIN_FIXED_EPS = 0.01
 const BASE_UNCERTAIN_EPS = 0.6
 /** 池外词条只作同分惩罚，不得压过明显更优的名称 / 数值 */
 const OUT_OF_POOL_PENALTY = 0.02
+/** 宝石词缀显示值是恒定精确档位：允许的最大 OCR 噪声误差（0.5 步进桶内） */
+const GEM_VALUE_EPS = 0.3
 
 const NUMBER_TOKEN = "[0-9OolI][0-9OolI.,]*"
 const AFFIX_PATTERN = new RegExp(
@@ -171,6 +202,24 @@ const AFFIX_PATTERN = new RegExp(
 const RANGE_PATTERN = new RegExp(`^[\\[(]?\\s*(${NUMBER_TOKEN})\\s*[-~]\\s*(${NUMBER_TOKEN})\\s*[\\])]?\\s*%?$`)
 const STRENGTH_PATTERN = /强度\s*[:：]?\s*([0-9OolI]{1,3})/
 const SLOT_PATTERN = /^升华装备\s*[·•・.-]?\s*(.+)$/
+const REGEX_META_PATTERN = /[.*+?^${}()|[\]\\]/g
+
+/**
+ * 由含 `%d` 的上游文案模板构造 OCR 匹配正则：模板原文逐字转义，空白容忍缺失 / 多余，
+ * `%d` 替换为数字捕获组（OCR 混淆字符沿用数字 token 口径）。
+ * @param template 上游文案模板（如「精锻 %d级」）
+ * @returns 行内查找用正则；模板没有 `%d` 时 null
+ */
+function buildNumberedTextPattern(template: string): RegExp | null {
+    const parts = template.split("%d").map(part =>
+        part
+            .replace(REGEX_META_PATTERN, "\\$&")
+            .replace(/\s+/g, "\\s*")
+            .replace(/^\\s\*|\\s\*$/g, "")
+    )
+    if (parts.length < 2) return null
+    return new RegExp(parts.join(`\\s*(${NUMBER_TOKEN})\\s*`))
+}
 const ANCIENT_MARK_PATTERN = /^[*＊✻✽✳✦★]/
 const SYMBOL_PATTERN = /[^\p{L}\p{N}]+/gu
 const LEADING_SYMBOL_PATTERN = /^[^\p{L}\p{N}]+/u
@@ -384,22 +433,33 @@ function getAffixPoolLabel(affix: DnaSeasonAffix): string {
 }
 
 /**
- * 词条在指定档位 / 太古下的显示值（上游 `FormatAffixAttrUnsignedValue`）：
+ * 词条在指定档位 / 太古 / 精锻状态下的显示值（上游 `FormatAffixAttrUnsignedValue`）：
  * 百分比 0.5 步进（`fine` 时 0.05，对应上游 `NeedsFineAffixPrecision`），固定值保留 2 位。
+ * 详情卡里的数值与区间端点都已被装备级精锻 / 最终精锻放大（`ResolveEquipmentAffixInstancePowerRange`），
+ * 打分必须按同一口径复算，否则精锻件必定失配。
  * @param affix 词缀
  * @param rollLevel 档位
  * @param ancient 是否太古（太古无区间，恒 coarse）
  * @param fine 是否启用 0.05 细精度
+ * @param masterworkLevel 装备级精锻等级
+ * @param finalMasterwork 是否最终精锻目标
  * @returns 显示值
  */
-function getDisplayValue(affix: DnaSeasonAffix, rollLevel: number, ancient: boolean, fine = false): number {
+function getDisplayValue(
+    affix: DnaSeasonAffix,
+    rollLevel: number,
+    ancient: boolean,
+    fine = false,
+    masterworkLevel = 0,
+    finalMasterwork = false
+): number {
     const result = resolveAffixValue(affix, {
         affixId: affix.id,
         slotId: 0,
         rollLevel,
-        masterworkLevel: 0,
+        masterworkLevel,
         ancient,
-        finalMasterwork: false,
+        finalMasterwork,
     })
     const attr = getPrimaryAttr(affix)
     if (!attr) return Math.round(result.final)
@@ -408,17 +468,20 @@ function getDisplayValue(affix: DnaSeasonAffix, rollLevel: number, ancient: bool
 }
 
 /**
- * 该词条在当前强度下的区间两端是否需要 0.05 细精度（上游 `NeedsFineAffixPrecision`）：
+ * 该词条在当前强度 / 精锻状态下的区间两端是否需要 0.05 细精度（上游 `NeedsFineAffixPrecision`）：
  * 仅百分比且两端 coarse 文本相同；命中时当前值同样按细精度显示（`FormatAffixAddAttrs`）。
+ * 区间端点与词条值一样被精锻 / 最终精锻放大，判定必须使用同一状态的端点。
  * @param affix 词缀
  * @param strength 强度
+ * @param masterworkLevel 装备级精锻等级
+ * @param finalMasterwork 是否最终精锻目标
  * @returns 需要细精度为 true
  */
-function needsFineDisplay(affix: DnaSeasonAffix, strength: number): boolean {
+function needsFineDisplay(affix: DnaSeasonAffix, strength: number, masterworkLevel = 0, finalMasterwork = false): boolean {
     const attr = getPrimaryAttr(affix)
     if (!attr) return false
     const range = getAffixRollRange(affix, strength)
-    const entry = { affixId: affix.id, slotId: 0, masterworkLevel: 0, ancient: false, finalMasterwork: false }
+    const entry = { affixId: affix.id, slotId: 0, masterworkLevel, ancient: false, finalMasterwork }
     const lower = resolveAffixValue(affix, { ...entry, rollLevel: range.min }).final
     const upper = resolveAffixValue(affix, { ...entry, rollLevel: range.max }).final
 
@@ -525,20 +588,24 @@ function matchGearName(rows: readonly OcrRow[], options: readonly NameAliasOptio
 
 /**
  * 计算词条候选的综合打分（名称分 + 显示值 / 区间分）。
+ * 精锻件：显示值 / 区间端点都按装备级精锻等级复算；满级精锻时最终精锻目标词条还被放大一次，
+ * OCR 看不到黄星，按「非最终 / 最终」两个数值假设拟合取更优（同误差偏向非最终，避免虚增最终标记）。
  * @param affix 词缀
  * @param source 来源
  * @param entry OCR 词条文本
  * @param strength 强度
  * @param translate 译文函数
+ * @param masterworkLevel 装备级精锻等级
  * @returns 打分；数值不可解析时 null
  */
 function scoreAffixCandidate(
     affix: DnaSeasonAffix,
-    source: "base" | "random" | "unique",
+    source: "base" | "random" | "unique" | "gem",
     inPool: boolean,
     entry: OcrAffixText,
     strength: number,
-    translate: (text: string) => string
+    translate: (text: string) => string,
+    masterworkLevel = 0
 ): AffixCandidateScore | null {
     const key = nameKey(entry.name)
     let nameScore = 0
@@ -546,54 +613,79 @@ function scoreAffixCandidate(
     const percent = isPercentAffix(affix)
     const tolerance = percent ? ANCIENT_PERCENT_TOLERANCE : ANCIENT_FIXED_TOLERANCE
     const range = getAffixRollRange(affix, strength)
-    // 随机词条在游戏中带强度区间：两端同桶时当前值也走 0.05 细精度；基础 / 专属 / 太古无区间
-    const fine = source === "random" && needsFineDisplay(affix, strength)
-    let bestRoll = range.min
-    let bestError = Number.POSITIVE_INFINITY
-    if (source === "base") {
-        bestRoll = Math.max(1, Math.min(Math.round(strength), Math.max(1, affix.totalValueLevel || 1)))
-        bestError = Math.abs(getDisplayValue(affix, bestRoll, false) - entry.value)
-    } else {
-        for (let roll = range.min; roll <= range.max; roll++) {
-            const error = Math.abs(getDisplayValue(affix, roll, false, fine) - entry.value)
-            if (error < bestError) {
-                bestError = error
-                bestRoll = roll
+
+    /** 按指定的精锻状态拟合一条数值假设（含太古判定与区间分） */
+    const evaluate = (masterwork: number, finalMasterwork: boolean) => {
+        // 随机词条在游戏中带强度区间：两端同桶时当前值也走 0.05 细精度；基础 / 专属 / 宝石 / 太古无区间
+        const fine = source === "random" && needsFineDisplay(affix, strength, masterwork, finalMasterwork)
+        let bestRoll = range.min
+        let bestError = Number.POSITIVE_INFINITY
+        if (source === "base") {
+            bestRoll = Math.max(1, Math.min(Math.round(strength), Math.max(1, affix.totalValueLevel || 1)))
+            bestError = Math.abs(getDisplayValue(affix, bestRoll, false, false, masterwork) - entry.value)
+        } else if (source === "gem") {
+            // 宝石词缀固定单档且不受精锻影响（上游 CalcValue 恒 MasterworkLevel=0）：显示值恒定，rollLevel 恒为 1
+            bestRoll = 1
+            bestError = Math.abs(getDisplayValue(affix, 1, false) - entry.value)
+        } else {
+            for (let roll = range.min; roll <= range.max; roll++) {
+                const error = Math.abs(getDisplayValue(affix, roll, false, fine, masterwork, finalMasterwork) - entry.value)
+                if (error < bestError) {
+                    bestError = error
+                    bestRoll = roll
+                }
             }
         }
-    }
-    let ancient = false
-    let error = bestError
-    if (source === "random" && !entry.range && affix.ancientFunc) {
-        const ancientError = Math.abs(getDisplayValue(affix, range.max, true) - entry.value)
-        const displayEps = percent ? UNCERTAIN_PERCENT_EPS : UNCERTAIN_FIXED_EPS
-        // `*` 只在太古误差与非太古最优误差打平（显示精度内）时作 tie-break，不得绕过数值门槛
-        const tied = Math.abs(ancientError - bestError) <= displayEps
-        if (ancientError <= bestError || (entry.starred && tied)) {
-            ancient = true
-            error = ancientError
-            bestRoll = range.max
+        let ancient = false
+        let error = bestError
+        if (source === "random" && !entry.range && affix.ancientFunc) {
+            const ancientError = Math.abs(getDisplayValue(affix, range.max, true, false, masterwork, finalMasterwork) - entry.value)
+            const displayEps = percent ? UNCERTAIN_PERCENT_EPS : UNCERTAIN_FIXED_EPS
+            // `*` 只在太古误差与非太古最优误差打平（显示精度内）时作 tie-break，不得绕过数值门槛
+            const tied = Math.abs(ancientError - bestError) <= displayEps
+            if (ancientError <= bestError || (entry.starred && tied)) {
+                ancient = true
+                error = ancientError
+                bestRoll = range.max
+            }
         }
+        const displayScore = 1 / (1 + (error / tolerance) ** 2)
+        let valueScore = displayScore
+        if (entry.range && source !== "base" && range.max > range.min) {
+            const lower = getDisplayValue(affix, range.min, false, fine, masterwork, finalMasterwork)
+            const upper = getDisplayValue(affix, range.max, false, fine, masterwork, finalMasterwork)
+            const rangeError = (Math.abs(lower - entry.range.lower) + Math.abs(upper - entry.range.upper)) / 2
+            const rangeScore = 1 / (1 + (rangeError / (tolerance * 1.5)) ** 2)
+            valueScore = displayScore * 0.5 + rangeScore * 0.5
+        }
+        return { rollLevel: bestRoll, error, valueScore, ancient }
     }
-    const displayScore = 1 / (1 + (error / tolerance) ** 2)
-    let valueScore = displayScore
-    if (entry.range && source !== "base" && range.max > range.min) {
-        const lower = getDisplayValue(affix, range.min, false, fine)
-        const upper = getDisplayValue(affix, range.max, false, fine)
-        const rangeError = (Math.abs(lower - entry.range.lower) + Math.abs(upper - entry.range.upper)) / 2
-        const rangeScore = 1 / (1 + (rangeError / (tolerance * 1.5)) ** 2)
-        valueScore = displayScore * 0.5 + rangeScore * 0.5
+
+    // 宝石不受精锻 / 最终精锻影响；基础 / 专属词条不可能是最终精锻目标（无 MaxAffixUpdateFunc / 规则排除）
+    const mw = source === "gem" ? 0 : masterworkLevel
+    const canBeFinal = source === "random" && mw >= getMasterworkMax() && Boolean(affix.maxAffixUpdateFunc)
+    const nonFinal = evaluate(mw, false)
+    let hypothesis = nonFinal
+    let finalMasterwork = false
+    if (canBeFinal) {
+        const finalFit = evaluate(mw, true)
+        // 最终假设必须在数值 / 区间综合证据上严格更优才采纳，打平保持非最终
+        if (finalFit.valueScore > nonFinal.valueScore) {
+            hypothesis = finalFit
+            finalMasterwork = true
+        }
     }
     return {
         affix,
         source,
         inPool,
         nameScore,
-        valueScore,
-        combined: NAME_WEIGHT * nameScore + VALUE_WEIGHT * valueScore - (inPool ? 0 : OUT_OF_POOL_PENALTY),
-        ancient,
-        rollLevel: bestRoll,
-        error,
+        valueScore: hypothesis.valueScore,
+        combined: NAME_WEIGHT * nameScore + VALUE_WEIGHT * hypothesis.valueScore - (inPool ? 0 : OUT_OF_POOL_PENALTY),
+        ancient: hypothesis.ancient,
+        finalMasterwork,
+        rollLevel: hypothesis.rollLevel,
+        error: hypothesis.error,
     }
 }
 
@@ -603,17 +695,19 @@ function scoreAffixCandidate(
  * @param candidates 候选池
  * @param strength 强度
  * @param translate 译文函数
+ * @param masterworkLevel 装备级精锻等级
  * @returns 按综合分降序的候选
  */
 function rankAffixCandidates(
     entry: OcrAffixText,
-    candidates: ReadonlyArray<{ affix: DnaSeasonAffix; source: "base" | "random" | "unique"; inPool: boolean }>,
+    candidates: ReadonlyArray<{ affix: DnaSeasonAffix; source: "base" | "random" | "unique" | "gem"; inPool: boolean }>,
     strength: number,
-    translate: (text: string) => string
+    translate: (text: string) => string,
+    masterworkLevel = 0
 ): AffixCandidateScore[] {
     const scores: AffixCandidateScore[] = []
     for (const candidate of candidates) {
-        const score = scoreAffixCandidate(candidate.affix, candidate.source, candidate.inPool, entry, strength, translate)
+        const score = scoreAffixCandidate(candidate.affix, candidate.source, candidate.inPool, entry, strength, translate, masterworkLevel)
         if (score) scores.push(score)
     }
     return scores.sort(
@@ -662,6 +756,14 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
     let strength: number | null = null
     let slotLineValue: number | null = null
     let slotLineRow = -1
+    /** 「精锻 N级」行（`UI_DNASeasonEquip_Masterwork`）：装备级精锻等级；原文与译文模板各自生成正则 */
+    const masterworkPatterns: RegExp[] = []
+    for (const template of new Set(["精锻 %d级", translate("精锻 %d级")])) {
+        const pattern = buildNumberedTextPattern(template)
+        if (pattern) masterworkPatterns.push(pattern)
+    }
+    const maxMasterwork = getMasterworkMax()
+    let masterworkLevel = 0
     for (const [index, row] of rows.entries()) {
         const strengthMatch = STRENGTH_PATTERN.exec(row.text)
         if (strengthMatch && strength === null) {
@@ -679,6 +781,18 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
                 slotLineValue = slot.id
                 slotLineRow = index
                 consumedRows.add(index)
+            }
+        }
+        if (masterworkLevel === 0) {
+            for (const pattern of masterworkPatterns) {
+                const masterworkMatch = pattern.exec(row.text)
+                if (!masterworkMatch) continue
+                const value = Math.round(parseNumberToken(masterworkMatch[1]))
+                if (Number.isFinite(value) && value >= 1 && value <= maxMasterwork) {
+                    masterworkLevel = value
+                    consumedRows.add(index)
+                    break
+                }
             }
         }
     }
@@ -708,6 +822,9 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
             iconId: null,
             uniqueId: nameMatch?.uniqueId ?? null,
             affixes: [],
+            gems: [],
+            socketCount: 0,
+            masterworkLevel,
             warnings,
             unmatchedLines,
             cardCount,
@@ -719,7 +836,7 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
     const baseAffix = getBaseAffix(slot)
     const unique = nameMatch.kind === "unique" ? uniqueEquips.find(item => item.id === nameMatch.uniqueId) : undefined
     const uniqueAffix = unique ? affixes.find(item => item.id === unique.affixId) : undefined
-    const candidateMap = new Map<number, { affix: DnaSeasonAffix; source: "base" | "random" | "unique"; inPool: boolean }>()
+    const candidateMap = new Map<number, { affix: DnaSeasonAffix; source: "base" | "random" | "unique" | "gem"; inPool: boolean }>()
     const inPoolAffixes = getRandomAffixPool(slot)
     for (const affix of inPoolAffixes) {
         if (!isAffixAllowedForChar(affix, options.charId ?? 0)) continue
@@ -729,6 +846,30 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
     if (baseAffix) candidateMap.set(baseAffix.id, { affix: baseAffix, source: "base", inPool: true })
     if (uniqueAffix) candidateMap.set(uniqueAffix.id, { affix: uniqueAffix, source: "unique", inPool: true })
     const candidates = [...candidateMap.values()]
+
+    // 宝石候选：详情卡孔位行只渲染词缀效果文本（上游 FormatInlayEffectText），
+    // 由「词缀 id + 槽型」反查宝石 id；同一词缀与宝石一一对应，数值恒定单档
+    const gemAffixById = new Map<number, { affix: DnaSeasonAffix; gemId: number }>()
+    const maxInlay = getSlotMaxInlayCount(slot)
+    if (maxInlay > 0) {
+        for (const inlay of inlays) {
+            for (const [affixIdText, slotTypes] of Object.entries(inlay.affixIdsBySlot)) {
+                if (!slotTypes.includes(slot)) continue
+                const affixId = Number(affixIdText)
+                if (gemAffixById.has(affixId)) continue
+                const affix = affixes.find(item => item.id === affixId)
+                if (affix) gemAffixById.set(affixId, { affix, gemId: inlay.id })
+            }
+        }
+    }
+    const gemCandidates = [...gemAffixById.values()].map(entry => ({ affix: entry.affix, source: "gem" as const, inPool: true }))
+
+    /** 空孔行别名：上游 `UI_DNASeasonEquip_EmptyGroove` 原文「镶孔」及译文 */
+    const emptySocketKeys = new Set<string>()
+    for (const alias of new Set(["镶孔", translate("镶孔")])) {
+        const key = nameKey(alias)
+        if (key) emptySocketKeys.add(key)
+    }
     // 单件详情卡的实测词条仍可能跨出本地随机池（实测表未收录的组合）；
     // 仅在主候选池无法可信匹配时，回退到全部有池的 Plan 2 词条再试一次，避免静默丢词条。
     // 技能等级词条按已知部位映射（手套/护符=战技、耳环/印章=终结技、项链/典籍=被动），
@@ -749,6 +890,8 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
         .map(affix => ({ affix, source: "random" as const, inPool: false }))
 
     const affixEntries: OcrAffixText[] = []
+    /** 空孔行（「镶孔」）的行下标：只计入孔位行序，不产出词条 */
+    const emptySocketRows: number[] = []
     let pendingEntry: OcrAffixText | null = null
     for (const [index, row] of rows.entries()) {
         if (consumedRows.has(index)) continue
@@ -766,6 +909,10 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
         const match = AFFIX_PATTERN.exec(row.text)
         if (!match) {
             pendingEntry = null
+            if (maxInlay > 0 && emptySocketKeys.has(nameKey(row.text.replace(LEADING_SYMBOL_PATTERN, "")))) {
+                emptySocketRows.push(index)
+                consumedRows.add(index)
+            }
             continue
         }
         const sign = match[2] === "-" ? -1 : 1
@@ -781,22 +928,94 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
             range: Number.isFinite(lower) && Number.isFinite(upper) ? { lower, upper } : undefined,
             starred: ANCIENT_MARK_PATTERN.test(row.raw.trimStart()),
             text: row.raw,
+            rowIndex: index,
         }
         affixEntries.push(entry)
         consumedRows.add(index)
         pendingEntry = entry.range ? null : entry
     }
 
+    // 词条行打分：普通候选（基础 / 随机 / 专属 + fallback）与宝石候选各自独立打分；
+    // 宝石行在游戏详情卡里恒排在全部词条行之后（SocketRows 追加在 AffixRows 之后），
+    // 且无强度区间——带区间的行一票否决宝石归属。
+    interface EntryVerdict {
+        entry: OcrAffixText
+        scores: AffixCandidateScore[]
+        nonGemConfident: boolean
+        gemScore: AffixCandidateScore | null
+        gemConfident: boolean
+        gem: boolean
+    }
+    const verdicts: EntryVerdict[] = affixEntries.map(entry => {
+        let scores = rankAffixCandidates(entry, candidates, strength, translate, masterworkLevel)
+        if (!isConfidentAffixMatch(scores) && fallbackCandidates.length) {
+            scores = rankAffixCandidates(entry, [...candidates, ...fallbackCandidates], strength, translate, masterworkLevel)
+        }
+        const nonGemConfident = isConfidentAffixMatch(scores)
+        let gemScore: AffixCandidateScore | null = null
+        if (!entry.range && gemCandidates.length) {
+            gemScore = rankAffixCandidates(entry, gemCandidates, strength, translate)[0] ?? null
+        }
+        // 宝石词缀是恒定单档精确值：误差超出显示噪声即不成立（同名随机词条 bracket 丢失时误差巨大，靠此挡回随机侧）
+        const gemConfident = Boolean(
+            gemScore && gemScore.nameScore >= NAME_MIN_SCORE && gemScore.combined >= MIN_COMBINED_SCORE && gemScore.error <= GEM_VALUE_EPS
+        )
+        return { entry, scores, nonGemConfident, gemScore, gemConfident, gem: false }
+    })
+    for (const [verdictIndex, verdict] of verdicts.entries()) {
+        if (!verdict.gemConfident || !verdict.gemScore) continue
+        if (!verdict.nonGemConfident) {
+            // 无区间行只命中宝石词缀：直接归孔位（同名随机词条无区间即太古，太古显示值恒高于宝石档位）
+            verdict.gem = true
+            continue
+        }
+        // 双命中（低强度下同档数值碰撞 / 同名基础词条）：先按综合分差决胜，
+        // 分差不足时位置决胜——其后还有确定归属装备词条的行则本行不是孔位行（孔位行恒为最末）。
+        const margin = verdict.gemScore.combined - verdict.scores[0].combined
+        if (margin >= MIN_SCORE_MARGIN) {
+            verdict.gem = true
+            continue
+        }
+        if (margin <= -MIN_SCORE_MARGIN) continue
+        const followedByGearAffix = verdicts
+            .slice(verdictIndex + 1)
+            .some(later => later.entry.rowIndex > verdict.entry.rowIndex && later.nonGemConfident && !later.gem)
+        verdict.gem = !followedByGearAffix
+    }
+
     const usedAffixIds = new Set<number>()
     const randomRolls: TranscendGearAffixRoll[] = []
+    const parsedGems: Array<{ gemId: number; affixId: number; rowIndex: number; confidence: number; text: string }> = []
     let baseParsed = false
     let uniqueParsed = false
-    for (const entry of affixEntries) {
-        let scores = rankAffixCandidates(entry, candidates, strength, translate)
-        if (!isConfidentAffixMatch(scores) && fallbackCandidates.length) {
-            scores = rankAffixCandidates(entry, [...candidates, ...fallbackCandidates], strength, translate)
+    let finalMasterworkAffixId: number | undefined
+    for (const verdict of verdicts) {
+        const entry = verdict.entry
+        if (verdict.gem && verdict.gemScore) {
+            const gemScore = verdict.gemScore
+            const gem = gemAffixById.get(gemScore.affix.id)
+            parsedGems.push({
+                gemId: gem?.gemId ?? 0,
+                affixId: gemScore.affix.id,
+                rowIndex: entry.rowIndex,
+                confidence: gemScore.combined,
+                text: entry.text,
+            })
+            parsedAffixes.push({
+                affixId: gemScore.affix.id,
+                source: "gem",
+                rollLevel: 1,
+                ancient: false,
+                displayValue: entry.value,
+                error: gemScore.error,
+                confidence: gemScore.combined,
+                finalMasterwork: false,
+                text: entry.text,
+            })
+            continue
         }
-        if (!isConfidentAffixMatch(scores)) {
+        const scores = verdict.scores
+        if (!verdict.nonGemConfident) {
             warnings.push({ code: "affix_unmatched", detail: entry.text })
             unmatchedLines.push(entry.text)
             continue
@@ -815,6 +1034,7 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
         const uncertainEps = integerPercentBase ? BASE_UNCERTAIN_EPS : percent ? UNCERTAIN_PERCENT_EPS : UNCERTAIN_FIXED_EPS
         if (best.error > uncertainEps) warnings.push({ code: "affix_value_uncertain", detail: `${entry.text} -> ${best.affix.id}` })
         if (best.ancient) warnings.push({ code: "ancient_inferred", detail: entry.text })
+        if (best.finalMasterwork) warnings.push({ code: "final_masterwork_inferred", detail: entry.text })
         parsedAffixes.push({
             affixId: best.affix.id,
             source: best.source,
@@ -823,6 +1043,7 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
             displayValue: entry.value,
             error: best.error,
             confidence: best.combined,
+            finalMasterwork: best.finalMasterwork,
             text: entry.text,
         })
         if (best.source === "base") {
@@ -830,13 +1051,46 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
         } else if (best.source === "unique") {
             uniqueParsed = true
         } else {
+            // 最终精锻目标只有一条：首个按数值反推命中的随机词条
+            const isFinal = best.finalMasterwork && finalMasterworkAffixId === undefined
+            if (isFinal) finalMasterworkAffixId = best.affix.id
             randomRolls.push({
                 affixId: best.affix.id,
                 rollLevel: best.rollLevel,
-                masterworkLevel: 0,
+                masterworkLevel,
                 ancient: best.ancient,
-                finalMasterwork: false,
+                finalMasterwork: isFinal,
                 source: "random",
+            })
+        }
+    }
+
+    // 孔位行序合并（宝石行 + 空孔行，按截图行序）：逐序分配孔位下标；
+    // 超出槽位上限的行按未解析噪声回收（真实截图不可能越界，越界只来自 OCR 噪声）
+    const socketEvents = [
+        ...parsedGems.map(gem => ({ rowIndex: gem.rowIndex, gem })),
+        ...emptySocketRows.map(rowIndex => ({ rowIndex, gem: null as null })),
+    ].sort((left, right) => left.rowIndex - right.rowIndex)
+    const sockets: TranscendGearSocket[] = []
+    const gems: GearOcrParsedGem[] = []
+    let socketCount = 0
+    for (const event of socketEvents) {
+        if (socketCount >= maxInlay) {
+            const text = event.gem ? event.gem.text : rows[event.rowIndex]?.raw
+            if (text) unmatchedLines.push(text)
+            continue
+        }
+        const socketIndex = socketCount
+        socketCount += 1
+        if (!event.gem) continue
+        if (event.gem.gemId > 0) {
+            sockets.push({ socketIndex, gemId: event.gem.gemId })
+            gems.push({
+                gemId: event.gem.gemId,
+                affixId: event.gem.affixId,
+                socketIndex,
+                confidence: event.gem.confidence,
+                text: event.gem.text,
             })
         }
     }
@@ -874,6 +1128,10 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
         iconId: nameMatch.baseNameId,
         uniqueId: nameMatch.uniqueId,
         randomAffixes: randomRolls,
+        masterworkLevel,
+        finalMasterworkAffixId,
+        sockets,
+        socketCount,
         seasonId: getCurrentSeasonId(),
     })
     return {
@@ -884,6 +1142,9 @@ function parseCard(rows: readonly OcrRow[], options: GearOcrParseOptions, cardCo
         iconId: item.iconId ?? null,
         uniqueId: item.uniqueId ?? null,
         affixes: parsedAffixes,
+        gems,
+        socketCount,
+        masterworkLevel,
         warnings,
         unmatchedLines,
         cardCount,
