@@ -76,24 +76,27 @@ describe("装备来源 BUFF 自动联动", () => {
         expect(attrDiff(baseline, withWeapon, "菲娜", "技能伤害")).toBeCloseTo(0.34, 6)
     })
 
-    it("5熔武器条目按精炼与精通自动生效", () => {
-        // 20599 棘刺绝响（突击枪）：5 熔提供近战蓄力增伤 3
-        const refine4 = makeSettings("菲娜", "扶疏", settings => {
-            settings.rangedWeapon = 20599
-            settings.rangedWeaponRefine = 4
-            settings.rangedWeaponLevel = 80
+    it("5熔节点条目按武器与精通自动生效", () => {
+        // 20599 棘刺绝响（突击枪，熔炉武器）：5 熔节点提供近战蓄力增伤 3。
+        // 熔炉武器恒按满熔炼建模，节点条目不设精炼门槛。
+        const settings = makeSettings("菲娜", "扶疏", value => {
+            value.rangedWeapon = 20599
+            value.rangedWeaponLevel = 80
         })
-        const refine5 = makeSettings("菲娜", "扶疏", settings => {
-            settings.rangedWeapon = 20599
-            settings.rangedWeaponRefine = 5
-            settings.rangedWeaponLevel = 80
-        })
-        const build4 = createCharBuildFromSettings(charId("菲娜"), refine4)!
-        const build5 = createCharBuildFromSettings(charId("菲娜"), refine5)!
-        expect(build4.buffs.some(buff => buff.名称 === "棘刺绝响5熔")).toBe(false)
-        const carried = build5.buffs.find(buff => buff.名称 === "棘刺绝响5熔")
+        const build = createCharBuildFromSettings(charId("菲娜"), settings)!
+        const carried = build.buffs.find(buff => buff.名称 === "棘刺绝响5熔")
         expect(carried?.values.近战蓄力增伤).toBeCloseTo(3, 6)
         expect(carried?.source).toMatchObject({ kind: "weapon", id: 20599, ownerSide: "main" })
+    })
+
+    it("精通不满足时熔炉武器条目不注入", () => {
+        // 菲娜原生精通单手剑/突击枪；换用她不精通的 10699 限界无明（太刀）时不注入
+        const settings = makeSettings("菲娜", "扶疏", value => {
+            value.meleeWeapon = 10699
+            value.meleeWeaponLevel = 80
+        })
+        const build = createCharBuildFromSettings(charId("菲娜"), settings)!
+        expect(build.allBuffs.some(buff => buff.名称 === "限界无明5熔")).toBe(false)
     })
 
     it("MOD 510101 榛子大冲击：装备者自身与队友都获得背水", () => {

@@ -245,7 +245,7 @@ describe("官方译名与同概念统一", () => {
 
 describe("精确缺口 token 与展示键", () => {
     /** 精确缺口 token（180101 为 tag「战技」字段限定，无「Skill1 限定」缺口） */
-    const TOKENS = ["武器命中覆盖率", "召唤物攻击频率覆盖率", "12000% 水属性伤害", "700% 追加伤害"] as const
+    const TOKENS = ["武器命中覆盖率", "召唤物攻击频率覆盖率", "12000% 水属性伤害", "700% 追加伤害", "叠层递增"] as const
     /** 触发文案键 */
     const TRIGGER_KEYS = [
         "trigger_ultimate",
@@ -264,7 +264,7 @@ describe("精确缺口 token 与展示键", () => {
         expect(UNIQUE_AFFIX_MAP[2012].excluded).toEqual(["武器命中覆盖率"])
         expect(UNIQUE_AFFIX_MAP[210101].included).toEqual(["12000% 水属性伤害", "召唤物攻击频率覆盖率"])
         expect(UNIQUE_AFFIX_MAP[210101].excluded).toBeUndefined()
-        expect(UNIQUE_AFFIX_MAP[180101].excluded).toEqual(["弹药消耗", "夜莺重复"])
+        expect(UNIQUE_AFFIX_MAP[180101].excluded).toEqual(["弹药消耗", "叠层递增", "夜莺重复"])
 
         for (const token of TOKENS) {
             expect(getCoverageTokenKey(token), token).toBeTruthy()

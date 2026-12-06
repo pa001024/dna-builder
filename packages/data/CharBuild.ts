@@ -924,6 +924,21 @@ export class CharBuild {
     public skillMods: (LeveledMod | null)[]
     public buffs: LeveledBuff[]
     public dynamicBuffs: LeveledBuff[]
+
+    /** 装配顺序（实例 → 注入下标）：分槽后原始顺序丢失，全量视图按它还原 */
+    private buffOrderIndex = new WeakMap<LeveledBuff, number>()
+    private buffOrderCounter = 0
+
+    /**
+     * 构筑装配的全部 BUFF（`buffs` 按引用去重合并 `dynamicBuffs`），按注入顺序排列。
+     * 纯 code BUFF（如「限界无明5熔」）只落在 `dynamicBuffs`，派生展示 / 克隆等「全量」口径必须走本视图；
+     * 展示顺序不得依赖实现形态（attr / code），否则纯 code 条目会被挤到末尾。
+     */
+    public get allBuffs(): LeveledBuff[] {
+        const orderOf = (buff: LeveledBuff) => this.buffOrderIndex.get(buff) ?? Number.MAX_SAFE_INTEGER
+        return [...new Set([...this.buffs, ...this.dynamicBuffs])].sort((a, b) => orderOf(a) - orderOf(b))
+    }
+
     private _meleeWeapon!: LeveledWeapon
     private _rangedWeapon!: LeveledWeapon
     get meleeWeapon() {
@@ -1057,6 +1072,11 @@ export class CharBuild {
         // 普通属性部分先进属性链汇总，code部分在其后基于完整属性计算（普通buff优先于code）
         this.buffs = options.buffs?.filter(v => !v.code || v.properties.length > 0) || []
         this.dynamicBuffs = options.buffs?.filter(v => v.code) || []
+        // 注入顺序只存在于入参数组：分槽后丢失，这里按实例记录，供 allBuffs 还原装配顺序
+        options.buffs?.forEach((buff, index) => {
+            if (!this.buffOrderIndex.has(buff)) this.buffOrderIndex.set(buff, index)
+        })
+        this.buffOrderCounter = options.buffs?.length ?? 0
         this.imbalance = options.imbalance || false
         this.meleeWeapon = options.melee
         this.rangedWeapon = options.ranged
@@ -5296,6 +5316,7 @@ export class CharBuild {
      * @param buff 目标BUFF
      */
     public pushBuffToSlots(buff: LeveledBuff) {
+        if (!this.buffOrderIndex.has(buff)) this.buffOrderIndex.set(buff, this.buffOrderCounter++)
         if (buff.code) this.dynamicBuffs.push(buff)
         if (!buff.code || buff.properties.length > 0) this.buffs.push(buff)
     }
@@ -5513,8 +5534,7 @@ export class CharBuild {
             meleeMods: this.meleeMods.map(m => (m ? m.clone() : null)),
             rangedMods: this.rangedMods.map(m => (m ? m.clone() : null)),
             skillMods: this.skillMods.map(m => (m ? m.clone() : null)),
-            // 复合BUFF同一实例同时位于普通槽位与code槽位，按引用去重后再克隆，避免重复生效
-            buffs: [...new Set([...this.buffs, ...this.dynamicBuffs])].map(b => b.clone()),
+            buffs: this.allBuffs.map(b => b.clone()),
             melee: this.meleeWeapon.clone(),
             ranged: this.rangedWeapon.clone(),
             baseName: this.baseName,

@@ -114,3 +114,44 @@ describe("DBTranscendenceGearDetailItem 技能等级：标准属性", () => {
         expect(html).not.toContain("data-skill-level-value")
     })
 })
+
+describe("DBTranscendenceGearDetailItem 适用部位：随机 / 淬炼分组", () => {
+    /** SLOTS 区块内指定来源组的槽位行数（按 data-slot-group 计数） */
+    function slotGroupCount(html: string, group: string): number {
+        return [...sectionOf(html, "SLOTS").matchAll(new RegExp(`data-slot-group="${group}"`, "g"))].length
+    }
+
+    it("1009（雷属性攻击）：随机组 2 部位、淬炼组 4 部位分行展示，不再杂糅", async () => {
+        const html = await renderAffix(1009)
+        const slots = sectionOf(html, "SLOTS")
+
+        expect(slotGroupCount(html, "random")).toBe(2)
+        expect(slotGroupCount(html, "temper")).toBe(4)
+        expect(slots).toContain("随机")
+        expect(slots).toContain("淬炼")
+        expect(slots).toContain("手套")
+        expect(slots).toContain("戒指")
+        expect(slots).toContain("靴子")
+        expect(slots).toContain("耳环")
+        expect(slots).toContain("项链")
+        expect(slots).not.toContain("头盔")
+    })
+
+    it("1038（无池随机词缀）：只有随机组，不出现淬炼组", async () => {
+        const html = await renderAffix(1038)
+
+        expect(slotGroupCount(html, "random")).toBe(1)
+        expect(slotGroupCount(html, "temper")).toBe(0)
+    })
+
+    it("2001（暗金词缀）：只有无标号单组，不出现随机 / 淬炼标号", async () => {
+        const html = await renderAffix(2001)
+        const slots = sectionOf(html, "SLOTS")
+
+        expect(slotGroupCount(html, "random")).toBe(0)
+        expect(slotGroupCount(html, "temper")).toBe(0)
+        expect(slotGroupCount(html, "other")).toBe(1)
+        expect(slots).not.toContain(">随机<")
+        expect(slots).not.toContain(">淬炼<")
+    })
+})

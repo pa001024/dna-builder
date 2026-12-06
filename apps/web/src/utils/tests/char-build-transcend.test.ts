@@ -597,6 +597,32 @@ describe("buff 栏只读派生条目", () => {
         })
     })
 
+    it("纯 code 的装备来源条目出现在派生列表（限界无明5熔）", () => {
+        // 「限界无明5熔」只有 code 没有 attr：构筑把它只放进 dynamicBuffs，派生扫描必须走 allBuffs
+        const settings = createTeamSettings()
+        settings.meleeWeapon = 10699
+        settings.meleeWeaponRefine = 5
+        settings.meleeWeaponLevel = 80
+        settings.extraMastery = "太刀"
+
+        const build = createCharBuildFromSettings(MAIN_ID, settings)!
+        expect(build.buffs.some(buff => buff.名称 === "限界无明5熔")).toBe(false)
+        const injected = build.dynamicBuffs.find(buff => buff.名称 === "限界无明5熔" && buff.pt === TRANSCEND_BUFF_SOURCE)
+        expect(injected?.source).toMatchObject({ kind: "weapon", id: 10699, ownerSide: "main" })
+
+        const entries = collectDerivedBuffEntries(
+            build.allBuffs,
+            settings.buffs.map(buff => buff[0])
+        )
+        expect(entries.filter(entry => entry.name === "限界无明5熔")).toHaveLength(1)
+        expect(entries.find(entry => entry.name === "限界无明5熔")).toMatchObject({
+            sourceKind: "weapon",
+            sourceId: 10699,
+            sourceSide: "main",
+            stacks: 1,
+        })
+    })
+
     it("resolveDisplayName 只改展示名，分组与份数仍按数据层名称", () => {
         const [entry] = collectDerivedBuffEntries([derivedBuff(), derivedBuff()], [], {
             resolveDisplayName: buff => `本地化·${buff.名称}`,

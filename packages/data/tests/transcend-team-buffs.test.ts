@@ -374,38 +374,6 @@ describe("队友限定升华 BUFF（2015 跨侧注入）", () => {
     })
 })
 
-describe("180102 下午茶追伤：自身与队友各一份（all）", () => {
-    const FEINA_ID = charMap.get("菲娜")!.id
-
-    it("main 装备 → main 本地 1 份 + 协战一 / 协战二各 1 份（owner=main），不重复计数", () => {
-        const settings = enableGear(createTeamSettings(FEINA_ID), { mainGear: [equipped(5, 180102)] })
-        const teamSides = buildTranscendTeamSides(settings, FEINA_ID)
-        const context = (side: TranscendSlotGroup, charId: number) =>
-            collectTranscendEffects(settings.transcend, side, { charId, charElement: "光", teamSides })
-        const chaseBuffs = (side: TranscendSlotGroup, charId: number) =>
-            context(side, charId).buffs.filter(buff => buff.名称 === "升华·下午茶追伤")
-
-        expect(TRANSCEND_BUFF_MAP.get("升华·下午茶追伤")?.条件).toEqual({ 队友: "all", 属性: "all" })
-
-        // 来源侧只保留本地一份（不被跨侧自注入），四属性各 20%
-        const main = chaseBuffs("main", FEINA_ID)
-        expect(main).toHaveLength(1)
-        expect(main[0].source?.ownerSide).toBeUndefined()
-        expect(main[0].source?.stackKey).toBeUndefined()
-        expect(main[0].values).toEqual({ 水属性追伤: 0.2, 火属性追伤: 0.2, 雷属性追伤: 0.2, 风属性追伤: 0.2 })
-
-        for (const [side, charId] of [
-            ["assist1", ASSIST1_ID],
-            ["assist2", ASSIST2_ID],
-        ] as const) {
-            const buffs = chaseBuffs(side, charId)
-            expect(buffs, side).toHaveLength(1)
-            expect(buffs[0].values, side).toEqual({ 水属性追伤: 0.2, 火属性追伤: 0.2, 雷属性追伤: 0.2, 风属性追伤: 0.2 })
-            expect(buffs[0].source, side).toMatchObject({ ownerSide: "main", stackKey: "team:main:gear:5:-:180102:other:0" })
-        }
-    })
-})
-
 describe("收益快照 suppress 透传到跨侧来源", () => {
     it("2015 昂扬：suppress 只去掉昂扬，技能速度仍注入", () => {
         const settings = enableGear(createTeamSettings(), { assist1Gear: [equipped(9)] })

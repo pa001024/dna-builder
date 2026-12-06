@@ -17,6 +17,7 @@ import {
     getAffixModeledSummary,
     getAffixModeledValues,
     getAffixSearchText,
+    getAffixSlotGroups,
     getAffixSlotIds,
     getAffixSummary,
     getAffixSummaryParts,
@@ -695,6 +696,50 @@ describe("唯一装所属反查（1.8 前遗留行已过滤）", () => {
         expect(getAffixSlotIds(affixes.find(affix => affix.id === 1510)!)).toEqual([8])
         expect(getAffixSlotIds(affixes.find(affix => affix.id === 1511)!)).toEqual([9])
         expect(getAffixSlotIds(affixes.find(affix => affix.id === 1512)!)).toEqual([10])
+    })
+
+    it("词缀 1009（雷属性攻击）随机 / 淬炼两途径拆开：随机 [3,7]，淬炼池 201 → [3,4,5,6]", () => {
+        const groups = getAffixSlotGroups(affixes.find(affix => affix.id === 1009)!)
+        expect(groups.random).toEqual([3, 7])
+        expect(groups.temper).toEqual([3, 4, 5, 6])
+        expect(groups.other).toEqual([])
+        expect(getAffixSlotIds(affixes.find(affix => affix.id === 1009)!)).toEqual([3, 4, 5, 6, 7])
+    })
+
+    it("词缀 1017（昂扬，池 201）随机 [1,2,4,5] 与淬炼 [3,4,5,6] 真分裂：两途径部分交叠互不包含", () => {
+        const groups = getAffixSlotGroups(affixes.find(affix => affix.id === 1017)!)
+        expect(groups.random).toEqual([1, 2, 4, 5])
+        expect(groups.temper).toEqual([3, 4, 5, 6])
+        expect(getAffixSlotIds(affixes.find(affix => affix.id === 1017)!)).toEqual([1, 2, 3, 4, 5, 6])
+    })
+
+    it("词缀 1012（池 204）随机 [4,6] 是淬炼 [1,2,4,6,7] 的子集：槽位 4/6 同时携带池 204", () => {
+        const groups = getAffixSlotGroups(affixes.find(affix => affix.id === 1012)!)
+        expect(groups.random).toEqual([4, 6])
+        expect(groups.temper).toEqual([1, 2, 4, 6, 7])
+        expect(getAffixSlotIds(affixes.find(affix => affix.id === 1012)!)).toEqual([1, 2, 4, 6, 7])
+    })
+
+    it("协战淬炼池词缀 1501：未实测部位按淬炼池回退，随机与淬炼同为 [8,9,10,11]", () => {
+        const groups = getAffixSlotGroups(affixes.find(affix => affix.id === 1501)!)
+        expect(groups.random).toEqual([8, 9, 10, 11])
+        expect(groups.temper).toEqual([8, 9, 10, 11])
+    })
+
+    it("无池随机词缀淬炼途径为空；Plan 1 / Plan 4 归 other 组且随机 / 淬炼为空", () => {
+        const noPool = getAffixSlotGroups(affixes.find(affix => affix.id === 1030)!)
+        expect(noPool.temper).toEqual([])
+        expect(noPool.random).toEqual([4, 6, 7])
+
+        const plan1 = getAffixSlotGroups(affixes.find(affix => affix.id === 101)!)
+        expect(plan1.random).toEqual([])
+        expect(plan1.temper).toEqual([])
+        expect(plan1.other).toEqual([3])
+
+        const unique = getAffixSlotGroups(affixes.find(affix => affix.id === 2001)!)
+        expect(unique.random).toEqual([])
+        expect(unique.temper).toEqual([])
+        expect(unique.other).toEqual([4])
     })
 
     it("词缀 240101 的唯一装只有 210001", () => {

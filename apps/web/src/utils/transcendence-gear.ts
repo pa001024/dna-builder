@@ -23,6 +23,7 @@ import { deriveTranscendDisplayValues, TRANSCEND_BUFF_MAP, UNIQUE_AFFIX_MAP } fr
 import type { TranscendGearEntry } from "@/data/transcendGear"
 import { flattenEquippedGear, getTranscendSideGearGroup, type TranscendSlotGroup } from "@/data/transcendGear"
 import type { TranscendSettings } from "@/data/transcendSettings"
+import { getRandomAffixPool } from "@/utils/transcend-gear/generation"
 import { cleanGameMarkup } from "@/utils/transcendence-display"
 
 /** 词缀分类 id → 界面文案键（数据只存 plan id，文案走 i18n） */
@@ -450,6 +451,10 @@ const COVERAGE_TOKEN_KEYS: Record<string, string> = {
     四属性追伤: "db-transcendence.gear.coverage.four_element_chase",
     多重射击机制: "db-transcendence.gear.coverage.multishot_mechanic",
     夜莺重复: "db-transcendence.gear.coverage.nightingale_repeat",
+    叠层递增: "db-transcendence.gear.coverage.stacking_ramp",
+    领域切换取消: "db-transcendence.gear.coverage.field_switch_cancel",
+    受击僵直免疫: "db-transcendence.gear.coverage.hit_stun_immunity",
+    故事还没有结束联动: "db-transcendence.gear.coverage.story_not_over_link",
     弹药消耗: "db-transcendence.gear.coverage.ammo_consumption",
     弹药补给箱: "db-transcendence.gear.coverage.ammo_supply",
     形与神俱攻速条件: "db-transcendence.gear.coverage.form_spirit_atk_speed",
@@ -833,32 +838,48 @@ export function calculateAffixValue(affix: DnaSeasonAffix, options: AffixCalcOpt
     return { rollLevel, masterworkLevel, rolled, ancientApplied, afterAncient, afterMasterwork, finalApplied, final }
 }
 
-/**
- * 词条可出现的槽型：显式 `slotTypes`（导入期本地建模，技能等级 / 无池随机词条按已知部位映射）优先；
- * 其余按 Plan 1 槽位基础词条、Plan 2/3 淬炼池、Plan 4 唯一装与镶嵌物的引用推导。
- * @param affix 词条
- * @returns 升序槽型 id
- */
-export function getAffixSlotIds(affix: DnaSeasonAffix): number[] {
-    if (affix.slotTypes?.length) {
-        return [...new Set(affix.slotTypes.map(item => Math.round(item)))].sort((left, right) => left - right)
-    }
+/** 词条适用槽型按来源拆分：随机词缀与淬炼途径相互独立，其余（基础 / 暗金 / 镶嵌）归入 other */
+export interface AffixSlotGroups {
+    /** 随机掉落 / 附魔候选的槽型：`randomSlotTypes` 实测表优先，协战槽按淬炼池回退（与 `getRandomAffixPool` 同口径） */
+    random: number[]
+    /** 淬炼途径的槽型：词条所属池被槽位 `temperAffixPoolIds` 引用 */
+    temper: number[]
+    /** 基础词条（Plan 1）、暗金与镶嵌引用推导出的槽型 */
+    other: number[]
+}
 
-    const ids = new Set<number>()
+/**
+ * 词条适用槽型按来源分组：Plan 2/3 随机与淬炼两途径各自独立求解（同 id 可并存，槽位可交叠）；
+ * `slotTypes` 只刻画随机途径（导入期本地建模），不再吞掉淬炼池推导。
+ * @param affix 词条
+ * @returns 分组后的升序槽型 id；组间互不相交（other 剔除前两组）
+ */
+export function getAffixSlotGroups(affix: DnaSeasonAffix): AffixSlotGroups {
+    const random = new Set<number>()
+    const temper = new Set<number>()
+    const other = new Set<number>()
+
+    if (affix.plan === 2 || affix.plan === 3) {
+        for (const slot of slots) {
+            if (getRandomAffixPool(slot.id).some(item => item.id === affix.id)) {
+                random.add(slot.id)
+            }
+
+            if (affix.pool && slot.temperAffixPoolIds?.includes(affix.pool)) {
+                temper.add(slot.id)
+            }
+        }
+    }
 
     for (const slot of slots) {
         if (affix.plan === 1 && slot.baseAffixId === affix.id) {
-            ids.add(slot.id)
-        }
-
-        if (affix.pool && slot.temperAffixPoolIds?.includes(affix.pool)) {
-            ids.add(slot.id)
+            other.add(slot.id)
         }
     }
 
     for (const equip of uniqueEquips) {
         if (equip.affixId === affix.id) {
-            ids.add(equip.slot)
+            other.add(equip.slot)
         }
     }
 
@@ -866,13 +887,34 @@ export function getAffixSlotIds(affix: DnaSeasonAffix): number[] {
         for (const [affixId, slotIds] of Object.entries(inlay.affixIdsBySlot)) {
             if (Number(affixId) === affix.id) {
                 for (const slotId of slotIds) {
-                    ids.add(slotId)
+                    other.add(slotId)
                 }
             }
         }
     }
 
-    return [...ids].sort((left, right) => left - right)
+    for (const slotId of random) {
+        other.delete(slotId)
+    }
+
+    for (const slotId of temper) {
+        other.delete(slotId)
+    }
+
+    const sorted = (set: Set<number>) => [...set].sort((left, right) => left - right)
+
+    return { random: sorted(random), temper: sorted(temper), other: sorted(other) }
+}
+
+/**
+ * 词条可出现的槽型（全部途径的并集）：筛选 / 计数口径。
+ * @param affix 词条
+ * @returns 升序槽型 id
+ */
+export function getAffixSlotIds(affix: DnaSeasonAffix): number[] {
+    const groups = getAffixSlotGroups(affix)
+
+    return [...new Set([...groups.random, ...groups.temper, ...groups.other])].sort((left, right) => left - right)
 }
 
 /**

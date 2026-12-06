@@ -25,7 +25,7 @@ import {
     getAffixModeledValues,
     getAffixModeling,
     getAffixNote,
-    getAffixSlotIds,
+    getAffixSlotGroups,
     getAffixTargetLabelKey,
     getAffixTeammateMeta,
     getAffixTriggerLabelKey,
@@ -381,13 +381,39 @@ const effectRows = computed(() => {
 })
 
 /** 槽型：名称与是否协战升华装备（装备位编号只在基础页展示） */
-const slotRows = computed(() =>
-    getAffixSlotIds(props.affix).map(slotId => ({
+function slotRowOf(slotId: number) {
+    return {
         id: slotId,
         name: gt(getSlotName(slotId)),
         assist: ASSIST_SLOT_IDS.has(slotId),
-    }))
-)
+    }
+}
+
+/** 适用部位按来源分组：随机 / 淬炼两途径独立展示；基础 / 暗金 / 镶嵌推导归入无标号单组 */
+const slotGroups = computed(() => {
+    const groups = getAffixSlotGroups(props.affix)
+    const rows: { key: string; labelKey: string; slots: ReturnType<typeof slotRowOf>[] }[] = []
+
+    if (groups.random.length) {
+        rows.push({ key: "random", labelKey: "transcend-build.gear_source_random", slots: groups.random.map(slotRowOf) })
+    }
+
+    if (groups.temper.length) {
+        rows.push({ key: "temper", labelKey: "transcend-build.gear_source_tempering", slots: groups.temper.map(slotRowOf) })
+    }
+
+    if (groups.other.length) {
+        rows.push({ key: "other", labelKey: "", slots: groups.other.map(slotRowOf) })
+    }
+
+    return rows
+})
+
+/** 单组且非随机 / 淬炼混排时不显示分途径小标 */
+const showSlotGroupLabels = computed(() => slotGroups.value.filter(group => group.labelKey).length > 0)
+
+/** 部位计数：随机 / 淬炼组可交叠（同 id 双途径），计数按并集去重与列表卡片同口径 */
+const slotCount = computed(() => new Set(slotGroups.value.flatMap(group => group.slots.map(slot => slot.id))).size)
 
 /** 关联来源：当前 unique 路由的装备不重复列，其余承载装备始终展示 */
 const uniqueOwners = computed(() =>
@@ -706,18 +732,24 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             </div>
         </section>
 
-        <section v-if="slotRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-            <SectionHeader no-animate compact kicker="SLOTS" :title="t('db-transcendence.gear.applicable_slots')" :count="slotRows.length" />
-            <div class="flex flex-wrap gap-1.5">
-                <span
-                    v-for="slot in slotRows"
-                    :key="slot.id"
-                    class="inline-flex items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-content/3 px-2 py-1 text-[0.6875rem] text-base-content/70"
-                >
-                    <template v-if="slot.name">{{ slot.name }}</template>
-                    <CopyID v-else :id="slot.id" />
-                    <span v-if="slot.assist" class="rounded-xs border border-warning/30 px-1 text-[0.625rem] text-warning/80">{{ t("db-transcendence.gear.assist_only") }}</span>
-                </span>
+        <section v-if="slotGroups.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
+            <SectionHeader no-animate compact kicker="SLOTS" :title="t('db-transcendence.gear.applicable_slots')" :count="slotCount" />
+            <div class="space-y-2">
+                <div v-for="group in slotGroups" :key="group.key">
+                    <p v-if="group.labelKey && showSlotGroupLabels" class="mb-1.5 text-[0.6875rem] text-base-content/50">{{ t(group.labelKey) }}</p>
+                    <div class="flex flex-wrap gap-1.5">
+                        <span
+                            v-for="slot in group.slots"
+                            :key="slot.id"
+                            class="inline-flex items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-content/3 px-2 py-1 text-[0.6875rem] text-base-content/70"
+                            :data-slot-group="group.key"
+                        >
+                            <template v-if="slot.name">{{ slot.name }}</template>
+                            <CopyID v-else :id="slot.id" />
+                            <span v-if="slot.assist" class="rounded-xs border border-warning/30 px-1 text-[0.625rem] text-warning/80">{{ t("db-transcendence.gear.assist_only") }}</span>
+                        </span>
+                    </div>
+                </div>
             </div>
         </section>
 

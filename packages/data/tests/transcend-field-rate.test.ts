@@ -120,35 +120,6 @@ describe("320301 爆破天才战靴：三模式倍率按字段条件计入", () 
     })
 })
 
-describe("180102 晦月契约耳环：四召唤兽领域 267% 每跳计入", () => {
-    it("领域每 2 秒 4×267% 按持续伤害字段加数计入", () => {
-        const settings = createDefaultTranscendBuildSettings(1801)
-        settings.main.baseName = "“下午茶开始了！”"
-        settings.main.targetFunction = "持续伤害"
-        settings.main.charSkillLevel = [10, 10, 10]
-        settings.transcend.enabled = true
-        settings.transcend.mainGear = []
-
-        settings.transcend.mainGear = [
-            {
-                slotId: 5,
-                item: {
-                    kind: "unique",
-                    slotType: 5,
-                    uniqueId: 150001,
-                    uniqueAffix: { affixId: 180102, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false },
-                    affixes: [],
-                },
-            },
-        ]
-        const geared = createTranscendBuild(settings, "main")!.build
-        const levelOnly = createTranscendBuild(settings, "main")!.build
-        levelOnly.buffs = levelOnly.buffs.filter(buff => buff.名称 !== "升华·下午茶领域")
-        const raw = geared.selectedSkill!.字段.find(field => field.名称 === "持续伤害")!.值 as number
-        expect(geared.calculate() / levelOnly.calculate() - 1).toBeCloseTo(10.68 / raw, 10)
-    })
-})
-
 describe("条件 技能倍率加数 的字段级折算", () => {
     const conditional: BuffFieldConditional[] = [{ tag: ["召唤物"], props: { 技能倍率加数: 36 } }]
 

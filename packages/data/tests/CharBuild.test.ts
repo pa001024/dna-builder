@@ -3788,17 +3788,15 @@ describe("条件BUFF（tag 战技限定）- 升华·午后独立（180101）", (
     }
 
     /**
-     * 构造菲娜构筑：buffs 只来自 180101 的手写映射（不叠加技能等级增量，倍率差异只反映 BUFF 口径）。
-     * @param withAffix 是否装配 180101 专属词条
+     * 构造菲娜构筑：技能替换恒经词条管线注入（对照组也需要替换后字段才能结算），
+     * buffs 只来自 180101 的手写映射（不叠加技能等级增量，倍率差异只反映 BUFF 口径）。
+     * @param withBuff 是否挂载手写条件 BUFF
      * @returns 构筑实例
      */
-    function createFeinaBuild(withAffix: boolean) {
+    function createFeinaBuild(withBuff: boolean) {
+        const resolved = resolveGearEffects([gear({ slotId: 1, affixId: 180101 })], "main", { charId: 1801 })
         // 只取手写映射 BUFF：技能等级三键会驱动 E 等级，干扰「只比较条件增伤」的口径
-        const sourced = withAffix
-            ? resolveGearEffects([gear({ slotId: 1, affixId: 180101 })], "main", { charId: 1801 }).buffs.filter(
-                  item => !item.buff.名称.endsWith("技能等级")
-              )
-            : []
+        const sourced = withBuff ? resolved.buffs.filter(item => !item.buff.名称.endsWith("技能等级")) : []
         return new CharBuild({
             char: new LeveledChar("菲娜"),
             skillLevel: 10,
@@ -3812,16 +3810,36 @@ describe("条件BUFF（tag 战技限定）- 升华·午后独立（180101）", (
             enemyLevel: 80,
             enemyResistance: 0.5,
             targetFunction: "E::伤害",
+            skillReplacements: resolved.skillReplacements,
         })
     }
 
-    it("手写 BUFF 按 tag「战技」限定，映射不再声明 Skill1 限定 / 全技能上界", () => {
-        expect(TRANSCEND_BUFF_MAP.get("升华·午后独立")?.tag).toEqual(["战技"])
+    it("手写 BUFF 按 tag「战技」限定并携带技能替换载荷，走武器伤害池口径", () => {
+        const buff = TRANSCEND_BUFF_MAP.get("升华·午后独立")!
+        expect(buff.tag).toEqual(["战技"])
+        expect(buff.技能替换?.["180101"]?.字段?.find(field => field.名称 === "伤害")).toMatchObject({
+            值: 1.7,
+            tag: ["远程", "武器", "战技"],
+        })
         const mapped = resolveGearEffects([gear({ slotId: 1, affixId: 180101 })], "main", { charId: 1801 })
         expect(mapped.entries[0].excluded).not.toContain("Skill1 限定")
-        expect(mapped.entries[0].note).toContain("仅战技字段")
-        expect(mapped.entries[0].note).not.toMatch(/上界|全技能/)
+        expect(mapped.entries[0].note).toContain("武器伤害池")
         expect(mapped.buffs.find(item => item.buff.名称 === "升华·午后独立")!.buff.tag).toEqual(["战技"])
+        // 手写载荷与导出身份合并后进入词条解析结果
+        expect(mapped.skillReplacements[180101]).toMatchObject({ id: 180112 })
+        expect(mapped.skillReplacements[180101].字段?.map(field => field.名称)).toEqual(["神智消耗", "伤害", "伤害半径"])
+    })
+
+    it("替换后战技字段为夜莺炮塔伤害（tag 远程/武器/战技），原版字段不再保留", () => {
+        const skill = createFeinaBuild(false).charSkills[0]
+        expect(skill.id).toBe(180112)
+        expect(skill.字段.map(field => field.名称)).toEqual(["神智消耗", "伤害", "伤害半径"])
+        const damage = skill.字段.find(field => field.名称 === "伤害")!
+        expect(damage.值).toBe(1.7)
+        expect(damage.tag).toEqual(["远程", "武器", "战技"])
+        // 原版「[喧闹下午茶]内伤害」「移动速度降低持续时间」随字段整体替换移除
+        expect(skill.字段.some(field => field.名称 === "[喧闹下午茶]内伤害")).toBe(false)
+        expect(skill.字段.some(field => field.名称 === "移动速度降低持续时间")).toBe(false)
     })
 
     it("条件 BUFF 不参与全局属性汇总，只进入字段级条件列表", () => {
@@ -3830,31 +3848,39 @@ describe("条件BUFF（tag 战技限定）- 升华·午后独立（180101）", (
         const conditional = build.getConditionalBuffPropsList()
         expect(conditional).toHaveLength(1)
         expect(conditional[0].tag).toEqual(["战技"])
-        expect(conditional[0].props.技能独立增伤).toBeCloseTo(0.3, 6)
+        expect(conditional[0].props.独立增伤).toBeCloseTo(0.3, 6)
     })
 
-    it("战技字段命中（×1.3）；终结技 / 被动字段不命中", () => {
-        // 真实字段取样：战技伤害字段带 tag ["技能","战技"]，终结技 / 被动字段不带 tag
-        const battle = fieldOf(0, "伤害")
+    it("替换后战技伤害字段命中（×1.3）；终结技 / 被动字段不命中", () => {
+        // 原版字段取样：终结技 / 被动字段不带战技 tag（替换后战技字段在专用用例断言）
         const ultimate = fieldOf(1, "持续伤害")
         const passive = fieldOf(2, "永续追加伤害倍率")
-        expect(battle.tag).toEqual(["技能", "战技"])
         expect(ultimate.tag).toBeUndefined()
         expect(passive.tag).toBeUndefined()
 
         const conditional = createFeinaBuild(true).getConditionalBuffPropsList()
-        expect(LeveledSkill.matchesFieldConditional(conditional[0], battle.名称, battle.tag)).toBe(true)
+        const replacedTag = createFeinaBuild(false).charSkills[0].字段.find(field => field.名称 === "伤害")!.tag
+        expect(LeveledSkill.matchesFieldConditional(conditional[0], "伤害", replacedTag)).toBe(true)
         expect(LeveledSkill.matchesFieldConditional(conditional[0], ultimate.名称, ultimate.tag)).toBe(false)
         expect(LeveledSkill.matchesFieldConditional(conditional[0], passive.名称, passive.tag)).toBe(false)
 
         const without = createFeinaBuild(false)
-        const withAffix = createFeinaBuild(true)
-        const ratio = (expr: string) =>
-            withAffix.calculateTargetFunction(undefined, expr) / without.calculateTargetFunction(undefined, expr)
-        // 战技（Skill1）伤害字段命中 tag → 技能独立增伤 3% × 10 层 = 30%
+        const withBuff = createFeinaBuild(true)
+        const ratio = (expr: string) => withBuff.calculateTargetFunction(undefined, expr) / without.calculateTargetFunction(undefined, expr)
+        // 替换后战技伤害字段命中 tag → 独立增伤 3% × 10 层 = 30%（武器池同样吃全池独立增伤）
         expect(ratio("E::伤害")).toBeCloseTo(1.3, 6)
         // 终结技 180102「持续伤害」不命中 tag，保持原值
         expect(ratio("Q::持续伤害")).toBeCloseTo(1, 6)
+    })
+
+    it("夜莺伤害走武器伤害池：武器伤害加成生效，技能伤害加成不生效", () => {
+        const base = createFeinaBuild(false)
+        const target = (build: CharBuild) => build.calculateTargetFunction(undefined, "E::伤害")
+        const plain = target(base)
+        const withWeaponBonus = target(base.clone().applyBuffs([new LeveledBuff({ 名称: "测试·武器伤害", attr: { 武器伤害: 1 } }, 1)]))
+        const withSkillBonus = target(base.clone().applyBuffs([new LeveledBuff({ 名称: "测试·技能伤害", attr: { 技能伤害: 1 } }, 1)]))
+        expect(withWeaponBonus / plain).toBeGreaterThan(1.5)
+        expect(withSkillBonus / plain).toBeCloseTo(1, 6)
     })
 })
 
@@ -5582,11 +5608,6 @@ describe("追伤分池（§135：武器池 / 技能池不交叉）", () => {
                 expect(panel[key], `Q=${qLevel} ${key}`).toBeCloseTo(expected, 9)
             }
             expect(panel.追加伤害).toBeCloseTo(expected * 4, 9)
-        }
-
-        const tea = new LeveledBuff(TRANSCEND_BUFF_MAP.get("升华·下午茶追伤")!)
-        for (const key of ["水属性追伤", "火属性追伤", "雷属性追伤", "风属性追伤"]) {
-            expect(tea.getAttrValue(key), key).toBeCloseTo(0.2, 9)
         }
 
         const random = new LeveledBuff(TRANSCEND_BUFF_MAP.get("升华·随机属性追伤")!)

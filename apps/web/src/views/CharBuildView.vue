@@ -620,7 +620,7 @@ const sourceSideNames = computed<BuffSourceSideNames>(() => {
 /** buff 栏只读派生条目（升华装备 / 天赋 / 队友来源）：不写入 settings.buffs，随构筑重建自动增删 */
 const derivedBuffItems = computed(() =>
     collectDerivedBuffEntries(
-        charBuild.value.buffs,
+        charBuild.value.allBuffs,
         charSettings.value.buffs.map(buff => buff[0]),
         {
             resolveSourceName: createDerivedBuffSourceResolver(charSettings.value, gt, i18next.language),
