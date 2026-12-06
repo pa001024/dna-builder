@@ -655,7 +655,6 @@ function openQuestReader(): void {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 搜索命中导航浮窗 -->
         <div
             v-if="matchedQuestTargets.length"
             class="fixed bottom-6 right-6 z-1200 flex items-center gap-2 rounded-xs border border-base-content/15 bg-base-100/95 p-2 shadow-lg backdrop-blur-sm"
@@ -671,9 +670,7 @@ function openQuestReader(): void {
             </button>
         </div>
 
-        <!-- 任务链档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative z-10 border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -685,7 +682,6 @@ function openQuestReader(): void {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -713,7 +709,6 @@ function openQuestReader(): void {
                         <CopyID :id="questChain.id" />
                     </div>
 
-                    <!-- 元信息行：类型 / 版本 / 集数 / 章节 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <img
                             :src="`/imgs/tp/${questChainTypeDisplay.icon}.webp`"
@@ -732,7 +727,6 @@ function openQuestReader(): void {
                         <span>{{ t(questChain.chapterName) }} {{ t(questChain.chapterNumber || "") }}</span>
                     </div>
 
-                    <!-- 时间行：开始 / 结束 -->
                     <div
                         v-if="questChain.startTime || questChain.endTime"
                         class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-base-content/50"
@@ -749,7 +743,6 @@ function openQuestReader(): void {
                     </div>
                 </div>
 
-                <!-- 剧情语音设置 -->
                 <div ref="voiceSettingsRef" class="relative shrink-0">
                     <button
                         type="button"
@@ -782,7 +775,6 @@ function openQuestReader(): void {
             </div>
         </header>
 
-        <!-- 任务链 AI 剧情总结（数据由 storySummary.json 导入，无摘要时隐藏） -->
         <section v-if="questChainAiSummary" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="AI" :title="t('questchain-detail.ai_summary')">
                 <template #trailing>
@@ -792,13 +784,11 @@ function openQuestReader(): void {
             <p class="text-sm leading-relaxed whitespace-pre-line text-base-content/75">{{ questChainAiSummary }}</p>
         </section>
 
-        <!-- 解锁条件 -->
         <section v-if="unlockCondition" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="UNLOCK" :title="t('questchain-detail.unlockCondition')" />
             <ConditionItem :condition="unlockCondition" />
         </section>
 
-        <!-- 奖励信息 -->
         <section v-if="questChain.reward?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="REWARD" :title="t('questchain-detail.rewards')" />
             <div class="space-y-3">
@@ -814,7 +804,6 @@ function openQuestReader(): void {
             </div>
         </section>
 
-        <!-- 任务列表 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="QUESTS" :title="t('questchain-detail.quest_list')" :count="questChain.quests.length">
                 <template #trailing>
@@ -887,7 +876,6 @@ function openQuestReader(): void {
                         :search-target-request="activeSearchQuestId === quest.id ? searchNavigationId : undefined"
                     />
 
-                    <!-- 任务奖励 -->
                     <div v-if="quest.reward">
                         <div class="mb-1 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("questchain-detail.quest_reward") }}</div>
                         <RewardItem :reward="quest.reward as RewardItemType" />
@@ -896,7 +884,6 @@ function openQuestReader(): void {
             </div>
         </section>
 
-        <!-- 阅读模式：整条任务链的剧情文本按任务分页连读 -->
         <ReaderModeOverlay
             v-model="readerOpen"
             v-model:active="readerQuestId"

@@ -45,7 +45,6 @@ watch(() => props.activeKey, revealActive)
 </script>
 
 <template>
-    <!-- 窄屏：内容区上方的横向标签条；md 起收成左侧竖排目录 -->
     <nav
         ref="navRef"
         class="scrollbar-hide flex shrink-0 gap-1 overflow-x-auto bg-base-300/50 backdrop-blur-sm border-b border-base-content/10 p-2 md:h-full md:w-56 md:flex-col md:gap-0.5 md:overflow-x-hidden md:overflow-y-auto md:border-r md:border-b-0 md:p-3"
@@ -68,7 +67,6 @@ watch(() => props.activeKey, revealActive)
             "
             @click="emit('select', item.key)"
         >
-            <!-- 高亮条只在竖排形态出现：横排靠底色区分，加条会让标签显得很重 -->
             <span
                 v-if="item.key === activeKey"
                 class="absolute top-1/2 left-0 hidden h-4 w-0.5 -translate-y-1/2 rounded-xs bg-primary md:block"

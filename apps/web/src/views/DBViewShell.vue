@@ -57,7 +57,6 @@ onBeforeUnmount(() => {
             <component :is="dbView" />
         </div>
 
-        <!-- 骨架屏始终垫在真实内容之上淡出：事件穿透，加载期间照常可交互 -->
         <Transition name="db-skeleton">
             <DBViewSkeleton v-if="!dbView" class="pointer-events-none absolute inset-0" />
         </Transition>

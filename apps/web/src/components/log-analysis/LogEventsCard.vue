@@ -75,7 +75,6 @@ function rarityTone(rarity: number): string {
 
         <div class="mt-2 space-y-2">
             <div class="grid gap-2 lg:grid-cols-2">
-                <!-- 任务栏状态流 -->
                 <div class="rounded-xs border border-base-content/8 bg-base-content/2 p-2">
                     <div class="mb-1.5 flex items-center gap-1.5 text-[0.625rem] tracking-wide text-base-content/50">
                         <Icon icon="ri:task-line" class="size-3" />
@@ -94,7 +93,6 @@ function rarityTone(rarity: number): string {
                     <p v-else class="py-2 text-[0.6875rem] text-base-content/40">{{ t("log-analysis.events_section_empty") }}</p>
                 </div>
 
-                <!-- 区域切换 -->
                 <div class="rounded-xs border border-base-content/8 bg-base-content/2 p-2">
                     <div class="mb-1.5 flex items-center gap-1.5 text-[0.625rem] tracking-wide text-base-content/50">
                         <Icon icon="ri:map-2-line" class="size-3" />
@@ -110,7 +108,6 @@ function rarityTone(rarity: number): string {
                     <p v-else class="py-2 text-[0.6875rem] text-base-content/40">{{ t("log-analysis.events_section_empty") }}</p>
                 </div>
 
-                <!-- 预加载资源 -->
                 <div class="rounded-xs border border-base-content/8 bg-base-content/2 p-2">
                     <div class="mb-1.5 flex items-center gap-1.5 text-[0.625rem] tracking-wide text-base-content/50">
                         <Icon icon="ri:download-2-line" class="size-3" />
@@ -131,7 +128,6 @@ function rarityTone(rarity: number): string {
                     </p>
                 </div>
 
-                <!-- 刷怪配额 -->
                 <div class="rounded-xs border border-base-content/8 bg-base-content/2 p-2">
                     <div class="mb-1.5 flex items-center gap-1.5 text-[0.625rem] tracking-wide text-base-content/50">
                         <Icon icon="ri:equalizer-line" class="size-3" />
@@ -150,7 +146,6 @@ function rarityTone(rarity: number): string {
                 </div>
             </div>
 
-            <!-- 战利品 -->
             <div class="rounded-xs border border-base-content/8 bg-base-content/2 p-2">
                 <div class="mb-1.5 flex items-center gap-1.5 text-[0.625rem] tracking-wide text-base-content/50">
                     <Icon icon="ri:gift-line" class="size-3" />
@@ -171,7 +166,6 @@ function rarityTone(rarity: number): string {
                 <p v-else class="py-1 text-[0.6875rem] text-base-content/40">{{ t("log-analysis.events_section_empty") }}</p>
             </div>
 
-            <!-- 进本 / BOSS / 刷怪组 / 秘境 / 结算时间线 -->
             <details v-if="timeline.length" class="rounded-xs border border-base-content/8 bg-base-content/2 p-2">
                 <summary class="flex cursor-pointer list-none items-center gap-1.5 text-[0.625rem] tracking-wide text-base-content/50">
                     <Icon icon="ri:history-line" class="size-3" />

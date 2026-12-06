@@ -35,7 +35,7 @@ async function renderBadge(buildType?: "normal" | "transcend"): Promise<string> 
     return renderToString(app)
 }
 
-describe("U140 构筑类型徽章", () => {
+describe("构筑类型徽章", () => {
     it("普通构筑不渲染标记", async () => {
         const html = await renderBadge("normal")
 
@@ -61,7 +61,7 @@ describe("U140 构筑类型徽章", () => {
     })
 })
 
-describe("U140 六语言键", () => {
+describe("构筑类型徽章六语言键", () => {
     it("build-info 的类型与筛选文案在 6 种语言下齐全", () => {
         const expected: Record<(typeof LOCALES)[number], { normal: string; transcend: string; all: string }> = {
             en: { normal: "Normal", transcend: "Transcendence", all: "All" },
@@ -80,7 +80,7 @@ describe("U140 六语言键", () => {
     })
 })
 
-describe("U140 DOBBuildShow 接线", () => {
+describe("构筑列表卡片类型徽章接线", () => {
     const source = readFileSync(fileURLToPath(new URL("../../components/DOBBuildShow.vue", import.meta.url)), "utf8")
 
     it("卡片渲染 BuildTypeBadge，并优先取后端 info（本地配置相反时仍以后端为准）", () => {
@@ -110,7 +110,7 @@ describe("U140 DOBBuildShow 接线", () => {
     })
 })
 
-describe("U140-fix5 查询文档", () => {
+describe("构筑类型筛选查询文档", () => {
     /** 截取两个导出之间的内容（生成文档是按导出名排列的） */
     function blockOf(source: string, startName: string, endName: string): string {
         const start = source.indexOf(`export const ${startName}`)

@@ -1,7 +1,7 @@
 /**
  * 技能清单段（资料检索与配装两个 Agent 共用）。
  *
- * 格式对齐 ZCode 的 buildSkillsContent：首行固定提示、一行一个技能、按名称排序、
+ * 格式：首行固定提示、一行一个技能、按名称排序、
  * 单条描述截断、整段超预算降级为只列名字与路径。内容由装配层交给内核的 `metaUserPrefix`，
  * 经 `<system-reminder>` 包裹后作为置于对话最前的 user 消息随每轮请求下发——不进系统提示词本体。
  */
@@ -13,10 +13,10 @@ export interface AgentSkillPromptEntry {
     whenToUse?: string
 }
 
-/** 单条描述截断阈值（与 ZCode 相同：超长取前 249 字 + `...`） */
+/** 单条描述截断阈值（超长取前 249 字 + `...`） */
 const MAX_DESCRIPTION_CHARS = 250
 
-/** 整段字符预算，超出后降级为只列名字与路径（与 ZCode 相同） */
+/** 整段字符预算，超出后降级为只列名字与路径 */
 const METADATA_BUDGET_CHARS = 20_000
 
 /** 渲染技能清单内容；清单为空时返回空串（调用方整段省略）。 */

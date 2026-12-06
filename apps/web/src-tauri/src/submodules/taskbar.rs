@@ -1,21 +1,20 @@
 //! 屏幕信息条与 Windows 任务栏的原生集成(任务栏显示模式)。
 //!
-//! 分两种情况,与 TrafficMonitor / TrayS 的处理一致:
+//! 分两种情况:
 //! - **Win10 风格任务栏**(Shell_TrayWnd 下没有 XAML 桥):把浮窗 `SetParent` 到
 //!   `ReBarWindow32`(任务按钮区),成为任务栏的真子窗口,视觉与生命周期都"长在任务栏里"。
 //! - **Win11 XAML 任务栏**(存在 `Windows.UI.Composition.DesktopWindowContentBridge`):
 //!   微软已砍掉任务栏嵌入 API,所有"真嵌入"路线均不可行(原生 smoke 逐条实证):
 //!   ① 普通子窗口挂在任务栏下(ReBar 遗留窗口 / Shell_TrayWnd 本体 / XAML 桥)不被 DWM 合成;
-//!   ② 分层子窗口(`WS_EX_LAYERED` + 色键,TrayS 秒针时钟的做法)同样不合成;
+//!   ② 分层子窗口(`WS_EX_LAYERED` + 色键)同样不合成;
 //!   ③ DWM 缩略图以任务栏为目标被 `E_INVALIDARG` 拒绝(目标是 DComp 合成窗口);
 //!   ④ `SetWindowBand` 与任务栏同带(ZBID_DESKTOP)插入无法免疫真实点击带来的抬升。
 //!   因此退化为**覆盖模式**:浮窗保持顶层窗口并置顶,定位到任务栏区域内、托盘时钟左侧,
 //!   视觉上覆盖在任务栏上。覆盖模式由后端看护线程负责两件事(放在后端是为了不给前端
 //!   IPC 增加周期性调用):
 //!   - 周期性把窗口压回 topmost 波段最上层——点击任务栏会把任务栏自己抬到信息条上面,
-//!     靠 `SetWindowPos(HWND_TOPMOST)` 定时压回(TrafficMonitor 同思路);
-//!   - 前台出现铺满显示器的全屏应用时隐藏信息条、退出全屏后恢复(TrayS 走 APPBAR
-//!     回调,这里用同节拍轮询前台窗口矩形实现,效果一致)。
+//!     靠 `SetWindowPos(HWND_TOPMOST)` 定时压回;
+//!   - 前台出现铺满显示器的全屏应用时隐藏信息条、退出全屏后恢复(轮询前台窗口矩形判定)。
 //!
 //! explorer 重启在 Win10 嵌入模式下会连带销毁子窗口,自愈重建由前端看门狗负责(见 useScreenBar)。
 
@@ -174,7 +173,7 @@ fn keep_top_loop(hwnd_id: isize, stop: Arc<AtomicBool>) {
                 return;
             }
             if is_foreground_fullscreen(hwnd) {
-                // 全屏应用在前台:隐藏信息条避免盖住内容(与 TrayS/TrafficMonitor 行为一致);
+                // 全屏应用在前台:隐藏信息条避免盖住内容;
                 // IsWindowVisible 守卫保证只在状态翻转时调用一次,不重复发 ShowWindow
                 if IsWindowVisible(hwnd).as_bool() {
                     let _ = ShowWindow(hwnd, SW_HIDE);

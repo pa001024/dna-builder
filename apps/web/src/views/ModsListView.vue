@@ -6,9 +6,7 @@ const { t } = useTranslation()
 
 <template>
     <div class="h-full flex flex-col min-h-0">
-        <!-- 页头（首页设计语言：纸面 + 主色强调线 + 引导网格 + 斜切楔形） -->
         <header class="relative flex-none overflow-hidden border-b-2 border-primary bg-base-100">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -20,7 +18,6 @@ const { t } = useTranslation()
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-12 w-12 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"

@@ -147,7 +147,7 @@ type SettingsBuffEntry = readonly [string, number, number?]
 
 /**
  * 手动 / 自定义 BUFF 的静态技能等级三键（预解析用）：只合并非条件 BUFF
- * （无 `技能` / `tag` 字段限定）的数值三键，字符串表达式不驱动等级（与引擎同口径）。
+ * （无 `技能` / `tag` 字段限定）的数值三键，字符串表达式不驱动等级。
  * 数值按 `LeveledBuff` 的等级公式物化（a / b / lx / mx / 覆盖率）。边界：引擎还会按已装配 MOD
  * 跳过 `禁用` BUFF，本预解析不建模该层（现有数据无三键条目，MOD / 武器效果层表达式三键同理）。
  * @param buffs 该侧手动 BUFF 列表
@@ -165,7 +165,7 @@ function collectSettingsBuffSkillLevelAttrs(
         const [name, storedLevel, storedCoverage] = entry
         const data: Buff | undefined = name === "自定义BUFF" && customAttr ? { 名称: name, attr: customAttr } : buffMap.get(name)
         if (!data?.attr) continue
-        // 条件 BUFF 只作用于命中字段的上下文，不进入全局属性池（引擎同口径）
+        // 条件 BUFF 只作用于命中字段的上下文，不进入全局属性池
         if (typeof data.技能 === "string" || (Array.isArray(data.tag) && data.tag.length > 0)) continue
         const coverage = typeof storedCoverage === "number" ? storedCoverage : 1
         const level = typeof storedLevel === "number" && Number.isFinite(storedLevel) ? storedLevel : 1
@@ -264,7 +264,7 @@ export function createCharBuildFromSettings(
     // 引擎只收基础等级，三键加成随 `transcendEffects.buffs` 注入后由 CharBuild 二次解析
     const baseSkillLevel = normalizeCharSkillLevels(charSettings.charSkillLevel)
     // 等级来源 BUFF：等级取来源侧（本侧技能或表达式引用的队友技能）的有效等级；数值仍由表达式按技能等级求值。
-    // 预解析 = 本侧升华 / 溯源效果 BUFF + 手动 / 自定义 BUFF 的静态三键（与引擎聚合同口径）
+    // 预解析 = 本侧升华 / 溯源效果 BUFF + 手动 / 自定义 BUFF 的静态三键
     const resolveBuffLevel = createBuffLevelResolver(
         charSettings,
         teamRole ?? "main",
@@ -510,7 +510,7 @@ function matchCharacterSkillIndex(charId: number | undefined, namespace: string)
  * 解析某构筑位的有效技能等级：基础等级 + 该侧装备三键 attrs + 该侧溯源预解析（3/5 溯 +2/+1）
  * + 该侧手动 / 自定义 BUFF 的静态三键，钳制 1-30。
  * 只读设置与 attrs（不构建 BUFF、不走引擎通道），供 `等级来源` 与跨侧引用预解析。
- * 边界：条件 BUFF（`技能` / `tag` 限定）不计；字符串表达式三键不驱动等级（与引擎一致）；
+ * 边界：条件 BUFF（`技能` / `tag` 限定）不计；字符串表达式三键不驱动等级；
  * 引擎按已装配 MOD 跳过的 `禁用` BUFF 与 MOD / 武器效果层表达式三键不在预解析建模（现有数据无此条目）。
  * @param settings 角色配置（主控完整配置；协战位读 `assistN`）
  * @param side 构筑位

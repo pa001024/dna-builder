@@ -162,7 +162,6 @@ function updateLevels(newLevels: CharSkillLevels): void {
                     @change="commitLevel"
                 />
             </div>
-            <!-- 词条：collapse-content 自带 overflow: clip，会裁掉高亮行的 outline/阴影；用 overflow-clip-margin 外扩裁剪边界（负 margin 会让透明盒压住上方滑条与下方箭头的点击区） -->
             <div class="collapse" :class="{ 'collapse-open': attrExpend }">
                 <div class="collapse-content p-0 [overflow-clip-margin:12px]">
                     <BuildAttrPanel
@@ -186,7 +185,6 @@ function updateLevels(newLevels: CharSkillLevels): void {
                 {{ attrExpend ? t("view.collapse") : t("view.expand") }}
                 <Icon icon="ri:arrow-down-s-line" class="size-4 transition-transform duration-200" :class="{ 'rotate-180': attrExpend }" />
             </button>
-            <!-- 技能选择 -->
             <SkillChooser
                 :skills="skills"
                 :selected-skill-name="selectedSkillName"

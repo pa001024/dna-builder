@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { getRarityColor, getRarityGradientClass, getRarityName, getRaritySwatchClass, getRarityValue } from "@/utils/rarity-utils"
 
-describe("rarity-utils：rarity 10 与 6 同样式（U80 / §97）", () => {
+describe("rarity-utils：稀有度 10 与 6 同样式", () => {
     it("getRarityName(10) 与 6 一致，均为「红」", () => {
         expect(getRarityName(10)).toBe(getRarityName(6))
         expect(getRarityName(10)).toBe("红")

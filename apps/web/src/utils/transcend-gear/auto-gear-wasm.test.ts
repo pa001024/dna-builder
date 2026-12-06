@@ -8,7 +8,7 @@ import { buildAutoGearNativeRequest } from "./auto-gear-native"
 /**
  * 原生自动配装 wasm 冒烟：fetch-stub 喂仓库内 wasm 字节，完整走一遍
  * 请求准备 → `dobcc_autogear`（真实 wasm 会话，含三个升华数据模块）→ 选择物化。
- * 只验证链路与产物形状；与 TS 的算法等价由 `crates/dob-calc-core/tests/autogear.rs` 与夹具保证。
+ * 只验证链路与产物形状。
  */
 
 const WASM_URL = new URL("../../../public/wasm/dob_calc_core.wasm", import.meta.url)

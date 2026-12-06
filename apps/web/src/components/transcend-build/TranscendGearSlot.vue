@@ -2,7 +2,7 @@
 import { useTranslation } from "i18next-vue"
 import { computed, ref, watch } from "vue"
 import { useGameText } from "@/composables/useGameText"
-import { type TranscendGearEntry, type TranscendGearItemConfig } from "@/data"
+import type { TranscendGearItemConfig } from "@/data"
 import type { TranscendGearSlot } from "@/utils/transcend-build"
 import { getGearDisplayName, getGearIconSrc, getGearShowRarityId, getShowRarityColorClass } from "@/utils/transcend-gear/catalog"
 import { getGearCraftSummary, getItemAffixCounts, getItemAffixLines, getItemSocketLines, isAncientGearIconLine } from "@/utils/transcend-gear/display"
@@ -22,10 +22,8 @@ import TranscendGearSlotIcon from "./TranscendGearSlotIcon.vue"
 
 const props = defineProps<{
     slot: TranscendGearSlot
-    /** v2 完整物品；为空且无旧版词条时是空槽 */
+    /** 完整物品；为空时是空槽 */
     item: TranscendGearItemConfig | null
-    /** 安全模式 / 缺包时尚未迁移的 v1 词条 */
-    legacyEntries?: TranscendGearEntry[]
     /** 是否已在库存中（未拥有仍参与计算） */
     owned?: boolean
     /** 库存中的份数 */
@@ -120,11 +118,11 @@ watch(
     }
 )
 
-const legacyCount = computed(() => props.legacyEntries?.length ?? 0)
-const isEmpty = computed(() => !props.item && legacyCount.value === 0)
+const isEmpty = computed(() => !props.item)
 const name = computed(() => (props.item ? getGearDisplayName(props.item, gt, i18next.language) : ""))
 const iconSrc = computed(() => (props.item ? getGearIconSrc(props.item) : ""))
 const showRarityId = computed(() => (props.item ? getGearShowRarityId(props.item.rarityId) : 0))
+const equipBaseScore = computed(() => props.item?.equipBaseScore ?? 0)
 const affixCounts = computed(() => (props.item ? getItemAffixCounts(props.item) : { base: 0, random: 0, unique: 0 }))
 const affixTotal = computed(() => affixCounts.value.base + affixCounts.value.random + affixCounts.value.unique)
 const socketState = computed(() => (props.item ? getGearSocketState(props.item, props.item.slotType) : { opened: 0, used: 0, max: 0 }))
@@ -143,19 +141,9 @@ const craftSummary = computed(() => (props.item ? getGearCraftSummary(props.item
 /** 相对收益文本（比例 → 带符号百分比；null 显示 —） */
 const gainText = computed(() => formatRelativeGain(props.gain))
 
-/** 旧版条目的稀有度近似：按普通词条数（仅数据缺失时使用） */
-const legacyRarity = computed<"empty" | "blue" | "gold">(() => {
-    if (legacyCount.value === 0) return "empty"
-    return legacyCount.value >= 3 ? "gold" : "blue"
-})
-
-/** 右上楔形颜色：v2 按品质，旧版按词条数 */
 const wedgeClass = computed(() => {
-    if (props.item) {
-        if (!showRarityId.value) return "bg-gray-300"
-        return getShowRarityColorClass(showRarityId.value)
-    }
-    return legacyRarity.value === "gold" ? "bg-yellow-400" : "bg-blue-500"
+    if (!showRarityId.value) return "bg-gray-300"
+    return getShowRarityColorClass(showRarityId.value)
 })
 </script>
 
@@ -170,7 +158,7 @@ const wedgeClass = computed(() => {
             class="group/gear relative flex aspect-square w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xs border bg-base-200/60 backdrop-blur-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             :class="isEmpty ? 'border-dashed border-base-content/25 hover:border-primary/60' : 'border-base-content/15 hover:border-primary/60'"
             :data-gear-slot="slot.slotId"
-            :data-rarity="item ? showRarityId : legacyRarity"
+            :data-rarity="item ? showRarityId : 'empty'"
             :data-owned="item ? (owned ? '1' : '0') : ''"
             :data-empty="isEmpty ? '1' : ''"
             role="button"
@@ -190,13 +178,9 @@ const wedgeClass = computed(() => {
                 </div>
             </template>
             <template v-else>
-                <ImageFallback v-if="item" :src="iconSrc" :alt="name" class="h-full w-full object-cover">
+                <ImageFallback :src="iconSrc" :alt="name" class="h-full w-full object-cover">
                     <TranscendGearSlotIcon :slot-type="slot.slotType" class="size-8 text-base-content/45" />
                 </ImageFallback>
-                <div v-else class="flex h-full w-full flex-col items-center justify-center gap-1 text-base-content/40">
-                    <TranscendGearSlotIcon :slot-type="slot.slotType" class="size-8" />
-                    <span class="text-xs">{{ t("transcend-build.gear_legacy_entry", { count: legacyCount }) }}</span>
-                </div>
 
                 <span
                     class="pointer-events-none absolute top-0 right-0 z-10 h-6 w-6 [clip-path:polygon(100%_0,100%_100%,0_0)]"
@@ -223,7 +207,6 @@ const wedgeClass = computed(() => {
                     ×{{ ownedCount }}
                 </span>
 
-                <!-- 悬浮操作：加入库存 / 装备改造 / 卸下；隐藏时 inert，不进 Tab 序（可见性由指针 / 焦点驱动） -->
                 <div
                     class="absolute inset-x-0 top-0 z-20 flex items-center justify-center gap-1 bg-base-100/70 py-0.5 backdrop-blur-sm transition-opacity duration-150"
                     :class="actionsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'"
@@ -272,15 +255,15 @@ const wedgeClass = computed(() => {
                     </div>
                     <div class="relative h-6 text-xs leading-8 text-base-content/80">
                         <div class="absolute inset-0 flex items-center justify-between gap-1">
-                            <span v-if="item" class="flex min-w-0 items-center gap-x-1 truncate tabular-nums">
+                            <span class="flex min-w-0 items-center gap-x-1 truncate tabular-nums">
                                 <span
-                                    v-if="item.equipBaseScore"
+                                    v-if="equipBaseScore"
                                     class="shrink-0"
                                     :title="t('transcend-build.gear_strength')"
-                                    :aria-label="`${t('transcend-build.gear_strength')} ${item.equipBaseScore}`"
+                                    :aria-label="`${t('transcend-build.gear_strength')} ${equipBaseScore}`"
                                     data-gear-strength
                                 >
-                                    T{{ item.equipBaseScore }}
+                                    T{{ equipBaseScore }}
                                 </span>
                                 <span
                                     class="shrink-0"
@@ -300,7 +283,6 @@ const wedgeClass = computed(() => {
                                     +{{ craftSummary.masterworkLevel }}F
                                 </span>
                             </span>
-                            <span v-else class="min-w-0 truncate">{{ t("transcend-build.gear_legacy_readonly") }}</span>
                             <span
                                 v-if="gain !== undefined"
                                 class="shrink-0"

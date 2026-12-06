@@ -737,9 +737,7 @@ function getRewardTypeColor(index: number): string {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 密函档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -751,13 +749,11 @@ function getRewardTypeColor(index: number): string {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
             />
             <div class="relative flex items-start gap-3.5">
-                <!-- 成品图标（成品品质渐变底，同魔之楔详情） -->
                 <div
                     class="size-20 shrink-0 overflow-hidden rounded-xs bg-linear-15 sm:size-24"
                     :class="product.bg"
@@ -778,7 +774,6 @@ function getRewardTypeColor(index: number): string {
                         <span class="truncate font-orbitron text-xl font-bold leading-tight tracking-tight text-base-content sm:text-2xl">{{ t(walnut.名称) }}</span>
                         <CopyID :id="walnut.id" />
                     </div>
-                    <!-- 元信息行：类型 / 模式 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span>{{ t(getWalnutTypeName(walnut.类型)) }}</span>
                         <template v-if="walnut.模式">
@@ -790,7 +785,6 @@ function getRewardTypeColor(index: number): string {
             </div>
         </header>
 
-        <!-- 获取途径 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SOURCE" :title="t('db-walnut-detail.source_section')" />
             <div class="flex flex-wrap gap-1.5">
@@ -804,10 +798,8 @@ function getRewardTypeColor(index: number): string {
             </div>
         </section>
 
-        <!-- 成品属性：首个奖励对应的角色 / 武器 / 魔之楔，同魔之楔详情的属性格 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="PRODUCT" title="成品属性" />
-            <!-- 魔之楔成品 -->
             <template v-if="product.mod">
                 <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <SRouterLink
@@ -850,7 +842,6 @@ function getRewardTypeColor(index: number): string {
                     </div>
                 </template>
             </template>
-            <!-- 武器成品 -->
             <template v-else-if="product.weapon">
                 <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <SRouterLink
@@ -905,7 +896,6 @@ function getRewardTypeColor(index: number): string {
                     </div>
                 </template>
             </template>
-            <!-- 角色成品 -->
             <template v-else-if="product.char">
                 <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <SRouterLink
@@ -941,7 +931,6 @@ function getRewardTypeColor(index: number): string {
                     </div>
                 </div>
             </template>
-            <!-- 资源兜底 -->
             <template v-else-if="product.resource && product.link">
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <SRouterLink :to="product.link" class="text-sm font-semibold text-primary transition-colors duration-150 hover:underline">
@@ -952,7 +941,6 @@ function getRewardTypeColor(index: number): string {
             </template>
         </section>
 
-        <!-- 奖励列表 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="REWARDS" :title="t('db-walnut-detail.reward_list')" />
             <div class="overflow-x-auto">
@@ -1014,16 +1002,13 @@ function getRewardTypeColor(index: number): string {
             </p>
         </section>
 
-        <!-- 设计稿 -->
         <div v-if="draft" class="overflow-hidden rounded-xs border border-base-content/10 bg-base-100/60 backdrop-blur-sm">
             <DBDraftDetailItem embedded :draft="draft" />
         </div>
 
-        <!-- 模拟开函 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SIMULATOR" :title="t('db-walnut-detail.simulator')" />
 
-            <!-- 统计信息 -->
             <div class="mb-3 grid grid-cols-3 gap-1.5">
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                     <div class="mb-0.5 text-[0.6875rem] text-base-content/55">{{ t("db-walnut-detail.total_opens") }}</div>
@@ -1041,7 +1026,6 @@ function getRewardTypeColor(index: number): string {
                 </div>
             </div>
 
-            <!-- 操作按钮 -->
             <div class="mb-3 flex flex-wrap justify-center gap-2">
                 <button
                     type="button"
@@ -1091,7 +1075,6 @@ function getRewardTypeColor(index: number): string {
                 </button>
             </div>
 
-            <!-- 当前抽卡池剩余序列点阵图：队首在最左，单次开函时前三个点飞到当前奖励行 -->
             <div class="mb-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                 <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] tracking-wide text-base-content/55">
                     <span>{{ t("db-walnut-detail.pool_sequence") }}</span>
@@ -1100,7 +1083,6 @@ function getRewardTypeColor(index: number): string {
                     <span>{{ t("db-walnut-detail.pool_opens_to_gold", { n: opensToGold }) }}</span>
                 </div>
                 <div ref="poolMatrixEl" class="max-h-32 overflow-y-auto p-px">
-                    <!-- 每格恰是一次开函取走的三个点，格宽固定（3 点 + 2 内间隙），换行后各行列距始终一致 -->
                     <TransitionGroup
                         :key="poolEpoch"
                         tag="div"
@@ -1137,7 +1119,6 @@ function getRewardTypeColor(index: number): string {
                 </div>
             </div>
 
-            <!-- 开函结果 -->
             <div class="mb-3">
                 <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("db-walnut-detail.open_results") }}</div>
                 <div ref="openResultsEl" class="max-h-48 overflow-y-auto rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
@@ -1152,7 +1133,6 @@ function getRewardTypeColor(index: number): string {
                             class="flex items-center gap-2 rounded-xs p-1 text-xs transition-colors duration-150 hover:bg-base-content/4"
                         >
                             <span class="w-8 shrink-0 font-mono tabular-nums text-base-content/40">{{ totalOpens - index }}</span>
-                            <!-- 飞行落地前先留出三格位置（opacity-0 不影响布局），点飞进来后再显字 -->
                             <div class="flex flex-1 gap-0.5 transition-opacity duration-150" :class="record.pending ? 'opacity-0' : ''">
                                 <span
                                     v-for="(reward, rIndex) in record.indices.map(v => getRewardInfo(v))"
@@ -1171,7 +1151,6 @@ function getRewardTypeColor(index: number): string {
                 </div>
             </div>
 
-            <!-- 奖励数量统计 -->
             <div class="mb-3">
                 <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("db-walnut-detail.reward_stats") }}</div>
                 <div class="max-h-40 overflow-y-auto rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">

@@ -68,7 +68,7 @@ function renderSkillShow(options: { modelValue?: number; max?: number } = {}): P
     return renderToString(app)
 }
 
-describe("U132 角色详情技能等级滑杆（数据预览 1–30 / 构筑基础 1–10）", () => {
+describe("角色详情技能等级滑杆（数据预览 1–30 / 构筑基础 1–10）", () => {
     it("有效等级上限 30；构筑设置基础等级上限 10；构筑页界面上限 10", () => {
         expect(CHAR_SKILL_LEVEL_MIN).toBe(1)
         expect(CHAR_SKILL_LEVEL_BASE_MAX).toBe(10)

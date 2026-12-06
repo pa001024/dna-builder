@@ -24,7 +24,7 @@ pub struct AfkEvent {
     pub kind: AfkEventKind,
 }
 
-/// 协议内的事件类型。字段与官方 `HandlePipeMessage` 的分支逐条对齐。
+/// 协议内的事件类型。
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum AfkEventKind {
@@ -67,9 +67,9 @@ pub enum AfkEventKind {
     Chat { team: i64, world: i64, party: i64 },
     /// 游戏语言
     Language { lang: String },
-    /// 当前登录账号 UID（2026-12-01 协议新增）
+    /// 当前登录账号 UID
     Account { uid: i64 },
-    /// 账号已拥有角色 ID 列表（2026-12-01 协议新增；官方用于浮窗角色选择校验）
+    /// 账号已拥有角色 ID 列表
     Charlist { ids: Vec<i64> },
     /// 官方工具 UI 指令（游戏 → 工具）。DNA Builder 只记录不执行。
     Control {
@@ -122,7 +122,7 @@ fn int_field(root: &Value, key: &str, default: i64) -> i64 {
     }
 }
 
-/// 读取浮点字段，语义对齐官方对 `ValueKind::Number` 的显式判断：非数字即 `None`。
+/// 读取浮点字段：非数字即 `None`。
 fn num_field(root: &Value, key: &str) -> Option<f64> {
     root.get(key).and_then(Value::as_f64)
 }
@@ -142,10 +142,9 @@ fn opt_str_field(root: &Value, key: &str) -> Option<String> {
 
 /// 解析一条协议帧（已剥掉行尾分隔符）。
 ///
-/// 分支顺序与官方 `MainWindow.HandlePipeMessage` 完全一致（2026-12-01 版新增
-/// `charpanel`/`charlist`/`account` 三个精确匹配分支）：
-/// `type` 缺省为 `reward` → 精确匹配控制类与角色/账号类 → 大小写不敏感匹配
-/// `craft`/`dungeon`/`chat` → 兜底当 `reward`（无 `name` 则丢弃）。
+/// 分支顺序：`type` 缺省为 `reward` → 精确匹配控制类与角色/账号类（含
+/// `charpanel`/`charlist`/`account`）→ 大小写不敏感匹配 `craft`/`dungeon`/`chat`
+/// → 兜底当 `reward`（无 `name` 则丢弃）。
 ///
 /// @param raw 一行 JSON 文本
 /// @returns 归一化事件，或该帧被丢弃的原因
@@ -221,7 +220,7 @@ pub fn parse_event(raw: &str) -> Result<AfkEventKind, AfkParseError> {
             return Ok(AfkEventKind::Charlist { ids });
         }
         "account" => {
-            // 官方语义对齐 TryGetInt32：字段缺失或非数字都是 0（widget 侧 uid<=0 忽略）
+            // 字段缺失或非数字都是 0（widget 侧 uid<=0 忽略）
             return Ok(AfkEventKind::Account {
                 uid: int_field(&root, "uid", 0),
             });
@@ -354,7 +353,7 @@ pub fn parse_event(raw: &str) -> Result<AfkEventKind, AfkParseError> {
 
 /// 行切分器。
 ///
-/// 协议是字节流 + 换行分帧（官方 `StreamReader.ReadLine`），单次 `read` 的返回边界
+/// 协议是字节流 + 换行分帧，单次 `read` 的返回边界
 /// 与消息边界完全无关，因此必须自己缓冲并按 `\r\n` / `\n` / `\r` 切分。
 #[derive(Default)]
 pub struct LineSplitter {
@@ -410,7 +409,7 @@ impl LineSplitter {
         false
     }
 
-    /// 连接结束时的残留半行（官方 `ReadLine` 在 EOF 仍会返回它）。
+    /// 连接结束时的残留半行（EOF 时它仍算一帧）。
     pub fn finish(&mut self) -> Option<&[u8]> {
         if self.pending.is_empty() {
             None
@@ -420,7 +419,7 @@ impl LineSplitter {
     }
 }
 
-/// 真实帧样本：2026-10-22 08:01:37 会话里官方 `Read line:` 记录的原文（未做任何改写）。
+/// 真实帧样本原文（未做任何改写）。
 /// 放在模块级而非 tests 内，供 `afk_bridge` 的管道端到端测试共用。
 #[cfg(test)]
 pub const REAL_REWARD: &str = r#"{"type":"reward","id":51007,"name":"坚守","rarity":5,"count":1}"#;
@@ -430,7 +429,7 @@ pub const REAL_DUNGEON: &str =
 #[cfg(test)]
 pub const REAL_CHARACTER: &str =
     r#"{"type":"character","id":4103,"state":"combat","name":"黎瑟·浴火","scene":"BG06"}"#;
-/// 真实帧样本：2026-12-01 23:43 在 `AFKSupport_RewardPipe` 上抓到的原文（行尾确认是 `\n`）。
+/// 真实帧样本原文（行尾确认是 `\n`）。
 #[cfg(test)]
 pub const REAL_CHAT: &str = r#"{"type":"chat","team":0,"world":0,"party":1}"#;
 #[cfg(test)]
@@ -493,7 +492,7 @@ mod tests {
         );
     }
 
-    /// 2026-12-01 协议新增：account / charlist / charpanel 分支。
+    /// account / charlist / charpanel 分支。
     #[test]
     fn parses_new_2026_types() {
         assert_eq!(

@@ -194,13 +194,9 @@ watchEffect(() => {
 })
 </script>
 <template>
-    <!-- Root -->
     <div class="relative w-full h-full flex overflow-hidden bg-base-100/30 rounded-lg">
-        <!-- SideBar -->
         <Sidebar v-if="route && !route.meta.noSidebar" ref="sidebarRef" />
-        <!-- Header -->
         <div className="relative flex flex-col overflow-hidden w-full h-full">
-            <!-- ActionBar -->
             <div class="relative w-full h-10 pb-1 mt-1 flex items-center space-x-1 sm:space-x-2 pl-2 pr-1">
                 <div :data-tauri-drag-region="draggable" className="w-full h-full font-semibold text-2xl flex items-center space-x-2">
                     <button class="btn btn-sm btn-square btn-ghost hover:bg-base-100/30" @click="$router.back()">
@@ -212,24 +208,20 @@ watchEffect(() => {
                     <span className="max-[370px]:hidden text-sm min-w-20">{{ title }}</span>
                     <ResizeableWindowTimers />
                 </div>
-                <!-- fix resize shadow -->
                 <div class="pointer-events-none flex-none opacity-0 self-start transition-none">
                     <div class="flex items-center space-x-2">
                         <button class="btn btn-ghost btn-sm btn-square" type="button" :title="t('setting.lang')">
                             <Icon bold icon="ri:translate-2" />
                         </button>
                         <label v-if="darkable" class="btn btn-ghost btn-sm btn-square swap swap-rotate">
-                            <!-- this hidden checkbox controls the state -->
                             <input v-model="isDark" type="checkbox" class="theme-controller" value="dark" />
 
-                            <!-- sun icon -->
                             <svg class="swap-off fill-current w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path
                                     d="M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Zm0,9A3.5,3.5,0,1,1,15.5,12,3.5,3.5,0,0,1,12,15.5Z"
                                 />
                             </svg>
 
-                            <!-- moon icon -->
                             <svg class="swap-on fill-current w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path
                                     d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z"
@@ -244,24 +236,20 @@ watchEffect(() => {
                         </template>
                     </div>
                 </div>
-                <!-- fix resize: 语言/主题切换 App 与 Web 均显示，窗口控制仅 App 显示 -->
                 <div class="pointer-events-none fixed right-1 top-1">
                     <div class="flex pointer-events-auto items-center space-x-2">
                         <button class="btn btn-ghost btn-sm btn-square" type="button" :title="t('setting.lang')" @click="openLangDialog">
                             <Icon bold icon="ri:translate-2" />
                         </button>
                         <label v-if="darkable" class="btn btn-ghost btn-sm btn-square swap swap-rotate">
-                            <!-- this hidden checkbox controls the state -->
                             <input v-model="isDark" type="checkbox" class="theme-controller" value="dark" />
 
-                            <!-- sun icon -->
                             <svg class="swap-off fill-current w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path
                                     d="M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Zm0,9A3.5,3.5,0,1,1,15.5,12,3.5,3.5,0,0,1,12,15.5Z"
                                 />
                             </svg>
 
-                            <!-- moon icon -->
                             <svg class="swap-on fill-current w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                 <path
                                     d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z"
@@ -328,7 +316,6 @@ watchEffect(() => {
                     </div>
                 </div>
             </dialog>
-            <!-- 主窗口关闭方式二次确认：最小化到托盘 / 退出程序 + 记住设置 -->
             <dialog
                 ref="closeDialogRef"
                 class="modal"
@@ -370,12 +357,10 @@ watchEffect(() => {
                     </label>
                 </div>
             </dialog>
-            <!-- Body -->
             <div :class="{ 'rounded-tl-box': !!$slots.sidebar }" class="w-full relative bg-base-200/50 flex-1 overflow-hidden shadow-inner">
                 <slot />
             </div>
 
-            <!-- 全局悬浮放大层 -->
             <div
                 v-show="ui.previewVisible || ui.isHoveringPreview"
                 id="preview-image"
@@ -387,7 +372,6 @@ watchEffect(() => {
                     <img :src="ui.previewImageUrl" alt="图片预览" class="max-w-full max-h-96 object-contain rounded" />
                 </div>
             </div>
-            <!-- 全局通用浮层 -->
             <dialog class="modal z-3000" :class="{ 'modal-open': ui.dialogVisible }">
                 <div class="modal-box bg-base-300">
                     <p class="text-lg font-bold">
@@ -405,10 +389,8 @@ watchEffect(() => {
                         </button>
                     </div>
                 </div>
-                <!-- 模态框背景 -->
                 <div class="modal-backdrop" @click="ui.cancelDialog" />
             </dialog>
-            <!-- 全局提示队列（ui store 的 toasts 驱动）：右下角堆叠，多条共存；TransitionGroup 接管退场动画 -->
             <div class="pointer-events-none absolute right-8 bottom-8 z-10000 flex flex-col items-end gap-2">
                 <TransitionGroup name="toast-slide">
                     <div

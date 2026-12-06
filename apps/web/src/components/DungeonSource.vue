@@ -104,7 +104,6 @@ const displayDungeonSources = computed(() => {
             </div>
         </div>
 
-        <!-- 副本详情弹窗（标题由 DBDungeonDetailItem 档案头承担） -->
         <SourceDetailDialog v-model="showDetailDialog">
             <DBDungeonDetailItem v-if="selectedSource" :dungeon="selectedSource.dungeon" />
         </SourceDetailDialog>

@@ -76,7 +76,7 @@ function copyIn(bytes: Uint8Array): number {
     return ptr
 }
 
-// 合成 MOD（狮鹫系列 / 角色槽），仅 `--elements` 注入，与 TS/Rust 测试同一记录。
+// 合成 MOD（狮鹫系列 / 角色槽），仅 `--elements` 注入。
 // `加成` 用单元素数组，取值与等级无关（TS/Rust 数组按下标取绝对值），避免浮点缩放误差。
 const U62_MODS: [number, Record<string, number[]>][] = [
     [990001, {}],
@@ -342,8 +342,7 @@ if (!elementMode && !teamMode && !incomeMode) {
         ["光", 1504],
         ["暗", 1101],
     ]
-    // TS 实跑值（smoke-elements-ts 逐位核对；`.tmp/u61-anchors.ts` 属性增伤并入元素池版；
-    // 2026-12-05 属性增伤与抗性/弱点同池加算后按当前 TS 重采）。
+    // TS 实跑值（smoke-elements-ts 逐位核对）。
     const TS_REMOTE_BASE = [
         214019.57467435574, 505973.93677644321, 204883.55888402267, 146640.28719315684, 472484.04100961093, 323260.08405047137,
     ]

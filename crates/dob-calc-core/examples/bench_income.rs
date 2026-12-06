@@ -1,5 +1,4 @@
 //! 收益批量基准：`dobcc_income` 快路径 vs 逐条全量装配（buff_add / mod_add 批量）。
-//!
 //! 运行：`cargo run --release --example bench_income --manifest-path crates/dob-calc-core/Cargo.toml`
 
 use std::path::PathBuf;

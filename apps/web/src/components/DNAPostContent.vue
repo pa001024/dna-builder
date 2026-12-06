@@ -10,10 +10,8 @@ defineProps<{
 </script>
 <template>
     <template v-for="(content, index) in contents" :key="index">
-        <!-- 文本内容 -->
         <EmojiContent v-if="content.contentType === PostContentType.TEXT" :content="content.content!" class="prose prose-base max-w-none" />
 
-        <!-- 图片内容 -->
         <div v-else-if="content.contentType === PostContentType.IMAGE" class="flex justify-center">
             <img
                 v-if="content.url"
@@ -23,7 +21,6 @@ defineProps<{
             />
         </div>
 
-        <!-- 视频内容 -->
         <div v-else-if="content.contentType === PostContentType.VIDEO" class="flex justify-center">
             <video
                 v-if="(content as DNAPostContentBean).contentVideo?.videoUrl"
@@ -41,7 +38,6 @@ defineProps<{
             />
         </div>
 
-        <!-- 其他内容类型 -->
         <div v-else class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm text-base-content/50">[不支持的内容类型: {{ content.contentType }}]</div>
     </template>
 </template>

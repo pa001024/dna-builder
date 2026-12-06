@@ -124,7 +124,6 @@ const targetPath = computed(() => {
 </script>
 
 <template>
-    <!-- 外层卡片语言：直角细边框 + 半透明毛玻璃底，hover 主色描边轻浮起 -->
     <button
         type="button"
         class="group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-xs border border-base-content/10 bg-base-100/60 text-left backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.98]"

@@ -1,7 +1,7 @@
 /**
  * 技能提及（canonical markdown `[$名称](/名称/SKILL.md)`）的纯逻辑层。
  *
- * 对齐 ZCode 的 `$` 提及格式：输入框（Lexical 富文本）里键入 `$` 唤起技能面板，选中后插入
+ * `$` 提及格式：输入框（Lexical 富文本）里键入 `$` 唤起技能面板，选中后插入
  * chip（token 原子节点），chip 直接序列化成 canonical markdown——编辑器输出即发往模型的形态。
  * 模型看到 `$名称` 就知道要先用 `skill` 工具加载该技能，不必在提示词里另立一套语法。
  */
@@ -163,7 +163,7 @@ export function stripSkillMentions(text: string): string {
         .join("")
 }
 
-/** 模糊匹配得分：命中前缀最优、其次子串、最后按字符顺序子序列；不匹配返回 null（口径对齐 ZCode） */
+/** 模糊匹配得分：命中前缀最优、其次子串、最后按字符顺序子序列；不匹配返回 null */
 function scoreFuzzyMatch(text: string, query: string): number | null {
     const target = text.trim().toLowerCase()
     const keyword = query.trim().toLowerCase()

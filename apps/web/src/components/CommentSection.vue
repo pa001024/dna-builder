@@ -123,7 +123,6 @@ onMounted(() => {
             </button>
         </div>
 
-        <!-- 未登录：评论需要账号，直接给出登录入口 -->
         <div v-if="!user.id" class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2">
             <Icon icon="ri:lock-line" class="size-4 shrink-0 text-base-content/40" />
             <span class="text-xs text-base-content/60">{{ t("login-dialog.need_login_hint") }}</span>

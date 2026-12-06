@@ -96,9 +96,7 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 详情头部：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -110,7 +108,6 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -132,7 +129,6 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
             </div>
         </header>
 
-        <!-- 潜质图标：底色按品质渐变 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <div class="flex justify-center items-center">
                 <img
@@ -144,7 +140,6 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 效果 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="EFFECT" :title="t('pet_detail.effect')" />
             <div class="mt-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-relaxed text-base-content/85">
@@ -152,7 +147,6 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 下一级 -->
         <section v-if="entry.upid" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="NEXT" :title="t('pet_detail.next_level')" />
             <div class="mt-2 flex items-center gap-2 text-sm">
@@ -163,7 +157,6 @@ const groupedEntryPetSources = computed<EntryPetSourceGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 对应失活魔灵 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SOURCE" :title="t('pet_detail.corresponding_inactive')" />
             <div v-if="entryPetSources.length" class="mt-2 space-y-2">

@@ -908,7 +908,7 @@ function normalizeScreenBarItem(raw: unknown): ScreenBarItem | null {
         case "zhouben":
             return { id, type: "zhouben" }
         case "afk": {
-            // 旧配置的 gold 已改为物品指标,读到即迁移,保证老条目不断档
+            // 存量配置的 gold 视作物品指标,读到即迁移
             const metric = record.metric === "runs" ? "runs" : record.metric === "item" || record.metric === "gold" ? "item" : "drops"
             return {
                 id,

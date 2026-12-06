@@ -17,7 +17,7 @@ import { AFK_WIDGET_CLICK_THROUGH_KEY, readAfkWidgetClickThrough, writeAfkWidget
 
 const { t } = useTranslation()
 
-/** 小窗逻辑画布：与官方窗口一致。 */
+/** 小窗逻辑画布尺寸。 */
 const CANVAS_WIDTH = 366
 const CANVAS_HEIGHT = 118
 
@@ -151,7 +151,6 @@ onBeforeUnmount(() => {
         @mouseleave="hovering = false"
     >
         <canvas ref="canvas" class="block w-full" />
-        <!-- 掉落悬停提示：不拦截鼠标，小窗按钮不受影响 -->
         <div
             v-if="hovered"
             class="pointer-events-none absolute z-10 max-w-[95%] -translate-x-1/2 -translate-y-full truncate rounded-xs bg-base-100/95 px-1.5 py-0.5 text-[0.625rem] whitespace-nowrap text-base-content shadow-md backdrop-blur-sm"
@@ -160,10 +159,8 @@ onBeforeUnmount(() => {
             {{ t(hovered.name) }}
         </div>
 
-        <!-- 没有游戏目录时的兜底底纹 -->
         <div v-if="!manifest" class="absolute inset-0 bg-linear-to-r from-base-content/10 via-base-content/5 to-base-content/10" />
 
-        <!-- 悬停操作条：4 个方形纯图标按钮（拖动 / 关闭 / 置顶 / 穿透），悬停才出现 -->
         <div
             class="absolute inset-x-0 top-0 flex items-center justify-end gap-1 p-1 transition-opacity duration-150"
             :class="hovering ? 'opacity-100' : 'pointer-events-none opacity-0'"
@@ -228,7 +225,6 @@ onBeforeUnmount(() => {
             {{ t("afk-widget.reset") }}
         </button>
 
-        <!-- 副本完成提示：顶部横幅，4 秒后消失 -->
         <div class="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-1 pt-1">
             <span
                 v-for="notice in notices"

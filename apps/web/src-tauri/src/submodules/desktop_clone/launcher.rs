@@ -168,7 +168,7 @@ pub fn launch(program: &CloneProgram, session_id: u32) -> Result<String, String>
         .unwrap_or_default();
     let elevated = program.elevated;
     // 提权条目绝不使用 TASK_RUNLEVEL_HIGHEST：那等于让配置文件里的任意 exe 静默提权。
-    // 改为 LUA 任务启动 PowerShell，由 `-Verb RunAs` 在子会话内弹出 UAC。
+    // 使用 LUA 任务启动 PowerShell，由 `-Verb RunAs` 在子会话内弹出 UAC。
     let (action_path, action_arguments) = if elevated {
         (powershell_path()?, elevated_arguments(&path, &arguments))
     } else {

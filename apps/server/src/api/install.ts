@@ -19,12 +19,12 @@ function isPowerShellUserAgent(userAgent?: string | null): boolean {
 
 /**
  * 安装引导落地页：浏览器 / 健康检查等非 PowerShell 客户端看到的页面。
- * 文案与样式对齐 bun 官方安装页（英文、暗色、带强调色、命令块可复制）。
+ * 文案与样式：英文、暗色、带强调色、命令块可复制。
  * @param host 服务主机（不含协议），用于展示一键安装命令。
  * @returns 落地页 HTML 字符串。
  */
 function renderLandingPage(host: string): string {
-    // 主推命令对齐 bun 官方：powershell -c "irm <host> | iex"
+    // 主推命令：powershell -c "irm <host> | iex"
     // iex 走管道不受文件执行策略限制，无需 Bypass；-c 即 -Command 简写
     const command = `powershell -c "irm ${host} | iex"`
     return `<!doctype html>

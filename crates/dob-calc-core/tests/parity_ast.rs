@@ -1,5 +1,4 @@
 //! P0：AST 单测向量（源 `packages/data/tests/evaluateAST.test.ts` + `ast_*.json` 22 向量 + `ast_test_attrs.json`）。
-//!
 //! 口径：整数语义精确比对 + testAttrs 全字段容差比对 + 宏/除零/循环引用口径锚点。
 //! 失败即 TS 求值语义漂移（舍入/宏/除零/循环引用任一口径变化都会炸）。
 
@@ -33,7 +32,7 @@ fn ast_integer_vectors_exact() {
         let value = fixture["expected"]["value"].as_f64().unwrap_or(f64::NAN);
         assert!(value == *expected, "{name}: {value} 应精确等于 {expected}");
     }
-    // 除零 → 0（TS evaluateAST 口径，除零不抛错）。
+    // 除零 → 0。
     let div0 = load_fixture("ast_008");
     assert_eq!(div0["expected"]["value"].as_f64(), Some(0.0));
 }
@@ -55,7 +54,7 @@ fn ast_float_and_macro_vectors() {
         .unwrap_or(-1.0);
     assert!(harm > 0.0 && dps > 0.0, "宏向量应为正");
     assert_close(harm, dps, "DPS宏=伤害");
-    // 循环引用 → 0（TS 递归返回 0，不死循环）：此处 [循环] 未定义按 0 处理，10+0=10。
+    // 循环引用 → 0：此处 [循环] 未定义按 0 处理，10+0=10。
     assert_eq!(
         load_fixture("ast_021")["expected"]["value"].as_f64(),
         Some(10.0)

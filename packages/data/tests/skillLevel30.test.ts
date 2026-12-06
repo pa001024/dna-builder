@@ -15,13 +15,7 @@ import { charMap } from "../d"
 import type { DnaSeasonAffix } from "../d/dnaseasonequip.data"
 import { LeveledBuff } from "../leveled/LeveledBuff"
 import { LeveledSkill } from "../leveled/LeveledSkill"
-import {
-    getSkillLevelName,
-    normalizeSkillLevelBonus,
-    resolveEffectiveSkillLevels,
-    SKILL_LEVEL_ATTR_KEYS,
-    SKILL_TYPE_LEVEL_NAMES,
-} from "../skillLevels"
+import { getSkillLevelName, resolveEffectiveSkillLevels, SKILL_LEVEL_ATTR_KEYS, SKILL_TYPE_LEVEL_NAMES } from "../skillLevels"
 import {
     addTranscendSkillLevels,
     collectTranscendEffects,
@@ -31,7 +25,7 @@ import {
     type TranscendEffects,
 } from "../transcend"
 import { createDefaultTranscendBuildSettings, createTranscendBuild } from "../transcendBuild"
-import type { TranscendGearEntry } from "../transcendGear"
+import { getTranscendSlotType, type TranscendEquippedGear, type TranscendGearEntry } from "../transcendGear"
 
 /** 苏乙被动 [蓄势待发]：上游 Char.json 提供 1–30 级真实曲线（值数组第 13–30 项） */
 const char = charMap.get(1504)!
@@ -51,12 +45,26 @@ const gear = (patch: Partial<TranscendGearEntry> & Pick<TranscendGearEntry, "slo
     ...patch,
 })
 
+/** 物品化装备：精锻满级并把目标词条设为最终精锻，产出与满配一致的读数 */
+const equippedFinal = (slotId: number, affixes: readonly { affixId: number; ancient?: boolean }[]): TranscendEquippedGear => ({
+    slotId,
+    item: {
+        kind: "normal",
+        slotType: getTranscendSlotType(slotId),
+        rarityId: 5,
+        affixes: affixes.map(affix => ({
+            affixId: affix.affixId,
+            rollLevel: 1,
+            masterworkLevel: 0,
+            ancient: affix.ancient === true,
+            finalMasterwork: false,
+        })),
+        craft: { masterworkLevel: 10, finalMasterworkAffixIndex: 0, temperingCount: 0, enchantCount: 0 },
+    },
+})
+
 /** 1512「被动技能等级」满值（按部位映射：协战典籍 = 装备位 11/15）：roll 1 + 太古 +2 + 最终精锻 +1 = 8 */
 const maxSkillLevelAffix = (slotId: number) => gear({ slotId, affixId: 1512, rollLevel: 1, ancient: true, finalMasterwork: true })
-
-/** 主控家族技能等级满值：1038=E（手套 3）/ 1039=Q（耳环 5）/ 1040=P（项链 6） */
-const maxMainSkillLevelAffix = (slotId: number, affixId = 1040) =>
-    gear({ slotId, affixId, rollLevel: 1, ancient: true, finalMasterwork: true })
 
 /** 词条解析结果的三键技能等级加成 */
 function skillAttrsOf(result: ReturnType<typeof resolveGearEffects>): CharSkillLevels {
@@ -72,7 +80,7 @@ function effectsSkillAttrs(effects: TranscendEffects): CharSkillLevels {
     return attrs
 }
 
-describe("技能等级规范名（U123）", () => {
+describe("技能等级规范名", () => {
     it("Skill1 / Skill2 / Passive → 官方 TextMap 键，未知类型回退空串", () => {
         expect(SKILL_TYPE_LEVEL_NAMES).toEqual({
             Skill1: "战技技能等级",
@@ -198,7 +206,7 @@ describe("技能等级词条叠加", () => {
         const settings = createDefaultTranscendBuildSettings(1504)
         settings.assist1 = { ...settings.main, charId: 1504, charSkillLevel: [22, 22, 22], baseName: "蓄势待发", enabled: true }
         settings.transcend.enabled = true
-        settings.transcend.assist1Gear = [maxSkillLevelAffix(11)]
+        settings.transcend.assist1Gear = [equippedFinal(11, [{ affixId: 1512, ancient: true }])]
 
         const side = createTranscendBuild(settings, "assist1")!
         expect(side).not.toBeNull()
@@ -243,7 +251,7 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
 
     it("升华被动等级词条（主控家族 1040）：属性 P = +8，最终等级 = 基础 + 8", () => {
         const settings = createSettings([10, 10, 10])
-        settings.transcend = { ...settings.transcend, enabled: true, mainGear: [maxMainSkillLevelAffix(6)] }
+        settings.transcend = { ...settings.transcend, enabled: true, mainGear: [equippedFinal(6, [{ affixId: 1040, ancient: true }])] }
         const build = createCharBuildFromSettings(1504, settings)!
         // 词条产出三键属性与合成 BUFF（属性面板 / 引擎同源）
         expect(build.buffs.some(buff => buff.名称 === "升华装备·项链·P技能等级")).toBe(true)
@@ -260,7 +268,7 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
         settings.transcend = {
             ...settings.transcend,
             enabled: true,
-            mainGear: [maxMainSkillLevelAffix(6)],
+            mainGear: [equippedFinal(6, [{ affixId: 1040, ancient: true }])],
         }
         const build = createCharBuildFromSettings(1504, settings)!
         expect(build.skillLevel).toEqual([10, 10, 18])
@@ -290,7 +298,7 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
         settings.transcend = {
             ...settings.transcend,
             enabled: true,
-            assist1Gear: [gear({ slotId: 11, affixId: 1512, ancient: true, finalMasterwork: true })],
+            assist1Gear: [equippedFinal(11, [{ affixId: 1512, ancient: true }])],
         }
         const build = createCharBuildFromSettings(1504, settings)!
         // 主控不吃协战装备
@@ -305,8 +313,6 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
         expect(resolveEffectiveSkillLevels([10, 10, 10], [2, 0, 0], [0, 3, 0])).toEqual([12, 13, 10])
         expect(resolveEffectiveSkillLevels([28, 29, 1], [8, 8, -8])).toEqual([30, 30, 1])
         expect(resolveEffectiveSkillLevels([10, 10, 10], undefined, [0.4, 0.6, -0.6])).toEqual([10, 11, 9])
-        expect(normalizeSkillLevelBonus(undefined)).toEqual([0, 0, 0])
-        expect(normalizeSkillLevelBonus([1, Number.NaN, 2])).toEqual([1, 0, 2])
     })
 
     it("先加总后一次 round：逐源 round 会得到 12", () => {
@@ -329,12 +335,11 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
             ...settings.transcend,
             enabled: true,
             mainGear: [
-                gear({ slotId: 1, affixId: 310201 }),
-                gear({ slotId: 3, affixId: 1038, ancient: true, finalMasterwork: true }),
-                gear({ slotId: 3, affixId: 101 }),
-                gear({ slotId: 6, affixId: 1040, ancient: true, finalMasterwork: true }),
+                equippedFinal(1, [{ affixId: 310201 }]),
+                equippedFinal(3, [{ affixId: 1038, ancient: true }, { affixId: 101 }]),
+                equippedFinal(6, [{ affixId: 1040, ancient: true }]),
             ],
-            assist1Gear: [maxSkillLevelAffix(11)],
+            assist1Gear: [equippedFinal(11, [{ affixId: 1512, ancient: true }])],
         }
         const options = { charId: 3102, charElement: char3102.属性 }
         expect(effectsSkillAttrs(collectTranscendEffects(settings.transcend, "main", options))).toEqual([8, 10, 8])
@@ -376,7 +381,7 @@ describe("E/Q/P 技能等级加成属性（标准 attr）", () => {
     })
 })
 
-describe("属性化边界与预解析（U126a-fix）", () => {
+describe("属性化边界与预解析", () => {
     /** 苏乙（1504）基础配置：关闭溯源，避免默认满溯的等级增量干扰断言 */
     function createBaseSettings(skillLevels: [number, number, number] = [10, 10, 10]) {
         const settings = createDefaultCharSettings()
@@ -402,7 +407,7 @@ describe("属性化边界与预解析（U126a-fix）", () => {
 
     it("clone / 对比重建在已加成等级下不双计（只传基础等级 + 含三键 BUFF）", () => {
         const settings = createBaseSettings()
-        settings.transcend = { ...settings.transcend, enabled: true, mainGear: [maxMainSkillLevelAffix(6)] }
+        settings.transcend = { ...settings.transcend, enabled: true, mainGear: [equippedFinal(6, [{ affixId: 1040, ancient: true }])] }
         const build = createCharBuildFromSettings(1504, settings)!
         expect(build.baseSkillLevel).toEqual([10, 10, 10])
         expect(build.skillLevel).toEqual([10, 10, 18])

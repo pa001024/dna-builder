@@ -2,7 +2,7 @@
     "meta": {
         "sourceFile": "packages/data/tests/transcend-injection.test.ts",
         "caseName": "U91e 升华载荷 parity（天赋 + 主控装备 + 协战装备 + 技能等级 + 技能替换）；U147 生产形态载荷重生成",
-        "tsBaseline": "1.5.13",
+        "tsBaseline": "1.5.14",
         "kind": "transcend"
     },
     "request": {
@@ -118,56 +118,104 @@
                 "talentLevels": [[100001, 1]],
                 "mainGear": [
                     {
-                        "rollLevel": 1,
-                        "masterworkLevel": 0,
-                        "ancient": false,
-                        "finalMasterwork": false,
                         "slotId": 3,
-                        "affixId": 101
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 3,
+                            "rarityId": 5,
+                            "affixes": [
+                                {
+                                    "affixId": 101,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                },
+                                {
+                                    "affixId": 1038,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                }
+                            ]
+                        }
                     },
                     {
-                        "rollLevel": 1,
-                        "masterworkLevel": 0,
-                        "ancient": false,
-                        "finalMasterwork": false,
-                        "slotId": 3,
-                        "affixId": 1038
-                    },
-                    {
-                        "rollLevel": 1,
-                        "masterworkLevel": 0,
-                        "ancient": false,
-                        "finalMasterwork": false,
                         "slotId": 1,
-                        "affixId": 310201
+                        "item": {
+                            "kind": "unique",
+                            "slotType": 1,
+                            "uniqueId": 110001,
+                            "affixes": [],
+                            "uniqueAffix": {
+                                "affixId": 310201,
+                                "rollLevel": 1,
+                                "masterworkLevel": 0,
+                                "ancient": false,
+                                "finalMasterwork": false,
+                                "source": "unique"
+                            }
+                        }
                     }
                 ],
                 "assist1Gear": [
                     {
-                        "rollLevel": 1,
-                        "masterworkLevel": 0,
-                        "ancient": false,
-                        "finalMasterwork": false,
                         "slotId": 9,
-                        "affixId": 1506
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 8,
+                            "rarityId": 5,
+                            "affixes": [
+                                {
+                                    "affixId": 1506,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                }
+                            ]
+                        }
                     },
                     {
-                        "rollLevel": 1,
-                        "masterworkLevel": 0,
-                        "ancient": true,
-                        "finalMasterwork": true,
                         "slotId": 11,
-                        "affixId": 1512
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 10,
+                            "rarityId": 5,
+                            "affixes": [
+                                {
+                                    "affixId": 1512,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": true,
+                                    "finalMasterwork": false
+                                }
+                            ],
+                            "craft": {
+                                "masterworkLevel": 10,
+                                "finalMasterworkAffixIndex": 0
+                            }
+                        }
                     }
                 ],
                 "assist2Gear": [
                     {
-                        "rollLevel": 1,
-                        "masterworkLevel": 0,
-                        "ancient": false,
-                        "finalMasterwork": false,
                         "slotId": 13,
-                        "affixId": 1506
+                        "item": {
+                            "kind": "normal",
+                            "slotType": 8,
+                            "rarityId": 5,
+                            "affixes": [
+                                {
+                                    "affixId": 1506,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false
+                                }
+                            ]
+                        }
                     }
                 ],
                 "gearVariants": [],
@@ -564,48 +612,87 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 3,
-                            "affixId": 101
-                        },
-                        {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
-                            "slotId": 3,
-                            "affixId": 1038
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 3,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 101,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    },
+                                    {
+                                        "affixId": 1038,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -942,40 +1029,80 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 3,
-                            "affixId": 101
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 3,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 101,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -1295,56 +1422,104 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 3,
-                            "affixId": 101
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 3,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 101,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    },
+                                    {
+                                        "affixId": 1038,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
-                            "slotId": 3,
-                            "affixId": 1038
-                        },
-                        {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 1,
-                            "affixId": 310201
+                            "item": {
+                                "kind": "unique",
+                                "slotType": 1,
+                                "uniqueId": 110001,
+                                "affixes": [],
+                                "uniqueAffix": {
+                                    "affixId": 310201,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false,
+                                    "source": "unique"
+                                }
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -1742,56 +1917,104 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 3,
-                            "affixId": 101
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 3,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 101,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    },
+                                    {
+                                        "affixId": 1038,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
-                            "slotId": 3,
-                            "affixId": 1038
-                        },
-                        {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 1,
-                            "affixId": 310201
+                            "item": {
+                                "kind": "unique",
+                                "slotType": 1,
+                                "uniqueId": 110001,
+                                "affixes": [],
+                                "uniqueAffix": {
+                                    "affixId": 310201,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false,
+                                    "source": "unique"
+                                }
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -2189,56 +2412,104 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 3,
-                            "affixId": 101
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 3,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 101,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    },
+                                    {
+                                        "affixId": 1038,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
-                            "slotId": 3,
-                            "affixId": 1038
-                        },
-                        {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 1,
-                            "affixId": 310201
+                            "item": {
+                                "kind": "unique",
+                                "slotType": 1,
+                                "uniqueId": 110001,
+                                "affixes": [],
+                                "uniqueAffix": {
+                                    "affixId": 310201,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false,
+                                    "source": "unique"
+                                }
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -2454,56 +2725,104 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 3,
-                            "affixId": 101
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 3,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 101,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    },
+                                    {
+                                        "affixId": 1038,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
-                            "slotId": 3,
-                            "affixId": 1038
-                        },
-                        {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 1,
-                            "affixId": 310201
+                            "item": {
+                                "kind": "unique",
+                                "slotType": 1,
+                                "uniqueId": 110001,
+                                "affixes": [],
+                                "uniqueAffix": {
+                                    "affixId": 310201,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false,
+                                    "source": "unique"
+                                }
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -2827,40 +3146,80 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 6,
-                            "affixId": 2040601
+                            "item": {
+                                "kind": "unique",
+                                "slotType": 6,
+                                "uniqueId": 160006,
+                                "affixes": [],
+                                "uniqueAffix": {
+                                    "affixId": 2040601,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false,
+                                    "source": "unique"
+                                }
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -3194,56 +3553,104 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 3,
-                            "affixId": 101
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 3,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 101,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    },
+                                    {
+                                        "affixId": 1038,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
-                            "slotId": 3,
-                            "affixId": 1038
-                        },
-                        {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 1,
-                            "affixId": 310201
+                            "item": {
+                                "kind": "unique",
+                                "slotType": 1,
+                                "uniqueId": 110001,
+                                "affixes": [],
+                                "uniqueAffix": {
+                                    "affixId": 310201,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false,
+                                    "source": "unique"
+                                }
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -3642,40 +4049,80 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 8,
-                            "affixId": 2008
+                            "item": {
+                                "kind": "unique",
+                                "slotType": 7,
+                                "uniqueId": 170004,
+                                "affixes": [],
+                                "uniqueAffix": {
+                                    "affixId": 2008,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false,
+                                    "source": "unique"
+                                }
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -4001,30 +4448,61 @@
                     "mainGear": [],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -4327,40 +4805,80 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 8,
-                            "affixId": 2008
+                            "item": {
+                                "kind": "unique",
+                                "slotType": 7,
+                                "uniqueId": 170004,
+                                "affixes": [],
+                                "uniqueAffix": {
+                                    "affixId": 2008,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false,
+                                    "source": "unique"
+                                }
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -4686,30 +5204,61 @@
                     "mainGear": [],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -5012,40 +5561,80 @@
                     "talentLevels": [[100001, 1]],
                     "mainGear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 8,
-                            "affixId": 2008
+                            "item": {
+                                "kind": "unique",
+                                "slotType": 7,
+                                "uniqueId": 170004,
+                                "affixes": [],
+                                "uniqueAffix": {
+                                    "affixId": 2008,
+                                    "rollLevel": 1,
+                                    "masterworkLevel": 0,
+                                    "ancient": false,
+                                    "finalMasterwork": false,
+                                    "source": "unique"
+                                }
+                            }
                         }
                     ],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],
@@ -5371,30 +5960,61 @@
                     "mainGear": [],
                     "assist1Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 9,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         },
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": true,
-                            "finalMasterwork": true,
                             "slotId": 11,
-                            "affixId": 1512
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 10,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1512,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": true,
+                                        "finalMasterwork": false
+                                    }
+                                ],
+                                "craft": {
+                                    "masterworkLevel": 10,
+                                    "finalMasterworkAffixIndex": 0
+                                }
+                            }
                         }
                     ],
                     "assist2Gear": [
                         {
-                            "rollLevel": 1,
-                            "masterworkLevel": 0,
-                            "ancient": false,
-                            "finalMasterwork": false,
                             "slotId": 13,
-                            "affixId": 1506
+                            "item": {
+                                "kind": "normal",
+                                "slotType": 8,
+                                "rarityId": 5,
+                                "affixes": [
+                                    {
+                                        "affixId": 1506,
+                                        "rollLevel": 1,
+                                        "masterworkLevel": 0,
+                                        "ancient": false,
+                                        "finalMasterwork": false
+                                    }
+                                ]
+                            }
                         }
                     ],
                     "gearVariants": [],

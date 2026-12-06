@@ -53,7 +53,7 @@ describe("武器替换收益计算", () => {
         const charBuild = createWeaponIncomeBuild()
         const clone = charBuild.clone()
         const currentTotal = clone.calculate()
-        // 旧实现直接按武器数据构造候选武器，丢失 weaponEffectMap 中的特效
+        // 候选武器必须带上 weaponEffectMap 的特效：只按武器数据构造会丢失特效，收益被算成负
         const candidate = new LeveledWeapon(getWeapon(锥心黑曜镰), undefined, undefined, 25)
         expect(candidate.buff).toBeUndefined()
 

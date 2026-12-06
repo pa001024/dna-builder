@@ -537,9 +537,7 @@ function cancelReply() {
 
 <template>
     <div class="w-full h-full bg-base-200/50 flex">
-        <!-- 聊天窗口 -->
         <div v-if="isJoined && !loading" class="flex-1 flex flex-col">
-            <!-- 主内容区 -->
             <div class="flex-1 flex flex-col overflow-hidden relative">
                 <GQAutoPage
                     v-if="msgCount"
@@ -554,7 +552,6 @@ function cancelReply() {
                     request-policy="cache-first"
                     @loadref="r => (el = r)"
                 >
-                    <!-- 消息列表 -->
                     <div
                         v-for="item in msgs.filter(msg => !isUserBlocked(msg.user?.id))"
                         v-if="msgs"
@@ -727,7 +724,6 @@ function cancelReply() {
                 </div>
                 <ImagePreview ref="messageImagePreview" manual thumb-url="" full-url="" />
 
-                <!-- 在线用户 -->
                 <GQQuery v-slot="{ data: onlines }" :query="rtcClientsQuery" :variables="variables">
                     <div v-if="onlines" class="flex items-center p-1 gap-1 absolute bottom-0">
                         <div class="flex group bg-primary items-center rounded-full px-1">
@@ -753,14 +749,12 @@ function cancelReply() {
                     </div>
                 </GQQuery>
             </div>
-            <!-- 分割线 -->
             <div class="flex-none w-full relative">
                 <div
                     v-h-resize-for="{ el: inputForm, min: 120, max: 400 }"
                     class="w-full absolute -mt-0.75 h-1.5 cursor-ns-resize z-100"
                 ></div>
             </div>
-            <!-- 输入 -->
             <form ref="inputForm" class="h-44 flex flex-col relative border-t border-base-300/50" @submit="sendMessage">
                 <div v-if="replyingTo" class="flex-none px-3 pt-2">
                     <div class="flex items-center gap-2 rounded-lg bg-base-300/60 px-2 py-1.5 text-xs text-base-content/80">
@@ -773,9 +767,7 @@ function cancelReply() {
                         <button type="button" class="btn btn-ghost btn-xs" @click="cancelReply">{{ t("chat.cancelReply") }}</button>
                     </div>
                 </div>
-                <!-- 工具栏 -->
                 <div class="flex-none p-1 px-2 border-t border-base-300/50 flex items-center gap-2">
-                    <!-- 表情 -->
                     <Popover side="top">
                         <div class="btn btn-ghost btn-sm btn-square text-xl hover:text-primary">
                             <Icon icon="ri:chat-smile-line" />
@@ -799,7 +791,6 @@ function cancelReply() {
                         </div>
                     </Tooltip>
                 </div>
-                <!-- 输入框 -->
                 <RichInput
                     v-model="newMsgText"
                     mode="html"
@@ -809,7 +800,6 @@ function cancelReply() {
                     @loadref="(r: HTMLDivElement) => (input = r)"
                     @enter="sendMessage"
                 />
-                <!-- 操作栏 -->
                 <div class="flex p-2">
                     <div class="flex-1"></div>
                     <button class="btn btn-sm btn-primary px-6">{{ t("chat.send") }}</button>

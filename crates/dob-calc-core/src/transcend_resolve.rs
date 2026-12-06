@@ -1,10 +1,8 @@
-//! 升华原始配置 → wasm 载荷的 Rust 解析（TS `collectTranscendEffects` 的下沉实现）。
-//!
+//! 升华原始配置 → wasm 载荷的 Rust 解析。
 //! 背景：web 请求由 TS 生成 `transcendEffects` 载荷；SDK 直接吃线上 `charSettings`，
 //! 其中只有原始 `transcend` 配置。缺载荷时本模块按数据表（`dnaseasonequip.data` /
-//! `dnaseasonprogress.data` / `transcendbuff.data`）重建与 TS 同口径的合成 BUFF 与技能替换，
+//! `dnaseasonprogress.data` / `transcendbuff.data`）重建的合成 BUFF 与技能替换，
 //! 供 `BuildContext` 走标准属性管线。
-//!
 //! 只覆盖计算需要的部分：装备槽型 / 词缀数值 / 天赋 / 专属手写映射 / 队友限定 BUFF；
 //! 展示快照、告警文案、编辑语义不在这里出现。
 
@@ -19,7 +17,7 @@ use crate::models::js_round;
 use crate::record::Record;
 use crate::tables::BuildTables;
 
-/// 装备位 → 槽型（与 TS `SLOT_INDEX_TO_TYPE` 同口径）。
+/// 装备位 → 槽型。
 pub(crate) const SLOT_INDEX_TO_TYPE: [i64; 17] = [0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 10, 11, 8, 9, 10, 11];
 const SLOT_MIN: i64 = 1;
 const SLOT_MAX: i64 = 16;
@@ -32,14 +30,6 @@ const MAX_AFFIXES_PER_SLOT: usize = 4;
 const SKILL_LEVEL_ATTR_KEYS: [&str; 3] = ["E技能等级", "Q技能等级", "P技能等级"];
 const SKILL_TYPE_INDEX: [(&str, usize); 3] = [("Skill1", 0), ("Skill2", 1), ("Passive", 2)];
 
-const ELEMENT_NAMES: [(&str, &str); 6] = [
-    ("Fire", "火"),
-    ("Water", "水"),
-    ("Thunder", "雷"),
-    ("Wind", "风"),
-    ("Light", "光"),
-    ("Dark", "暗"),
-];
 const ELEMENT_NAMES_CN: [&str; 6] = ["火", "水", "雷", "风", "光", "暗"];
 const ELEMENT_DAMAGE_ATTRS: [&str; 6] = [
     "火属性增伤",
@@ -65,54 +55,17 @@ const ELEMENT_WEAKNESS_ATTRS: [&str; 6] = [
     "光属性弱点",
     "暗属性弱点",
 ];
-const SELF_ADDITIONAL_DAMAGE_KEY: &str = "自属性追伤";
-
-const WEAPON_SCOPE_PREFIX: [(&str, &str); 4] = [
-    ("CMelee", "普通近战"),
-    ("CRanged", "普通远程"),
-    ("UMelee", "同律近战"),
-    ("URanged", "同律远程"),
-];
-const WEAPON_ATTR_SUFFIX: [(&str, &str); 4] = [
-    // 官方名含「基础」（普通近战武器基础攻击力）：与精确 ATK（攻势）不是一个乘区，键必须带「基础」
-    ("WeaponATKModifierRate", "基础攻击"),
-    ("WeaponCRIModifierRate", "暴击"),
-    ("WeaponCRDModifierRate", "暴伤"),
-    ("TriggerProbModifierRate", "触发"),
-];
-const BASE_ATTR_KEYS: [(&str, &str); 12] = [
-    ("ATK", "攻击"),
-    ("MaxHp", "生命"),
-    ("MaxES", "护盾"),
-    ("DEF", "防御"),
-    ("MaxSp", "神智"),
-    ("SkillIntensity", "技能威力"),
-    ("SkillEfficiency", "技能效益"),
-    ("SkillSustain", "技能耐久"),
-    ("SkillRange", "技能范围"),
-    ("StrongValue", "昂扬"),
-    ("EnmityValue", "背水"),
-    ("HyperTriggerRate", "充盈威力"),
-];
-const DAMAGE_RATE_KEYS: [(&str, &str); 7] = [
-    ("DamageRate_Melee_Normal", "近战增伤"),
-    ("DamageRate_Ranged_Normal", "远程增伤"),
-    ("DamageRate_Skill_Normal", "技能伤害"),
-    ("DamageRate_Summon_Normal", "召唤物伤害"),
-    ("DamageRate_Almighty", "属性穿透"),
-    ("DamageRate_NoTag_S0DamageRate", "赛季增伤"),
-    ("DamageRate", "增伤"),
-];
+/// 武器作用域前缀（普通 / 同律 × 近战 / 远程）
+const WEAPON_SCOPE_PREFIXES: [&str; 4] = ["普通近战", "普通远程", "同律近战", "同律远程"];
+/// 武器作用域属性后缀（官方名含「基础」：普通近战武器基础攻击力与精确 ATK 不是一个乘区）
+const WEAPON_ATTR_SUFFIXES: [&str; 4] = ["基础攻击", "暴击", "暴伤", "触发"];
 const RATE_ZONE_ATTR_KEYS: [(&str, &str); 2] =
     [("S0DamageRate", "赛季增伤"), ("Almighty", "属性穿透")];
-const RATE_ZONE_OVERRIDABLE_ATTRS: [&str; 4] = ["增伤", "属性穿透", "赛季增伤", "DamageRate"];
-const DISPLAY_ONLY_ATTRS: [(&str, &str); 3] = [
-    ("HpRecoverValue", "生命回复"),
-    ("HpRecoverValueModifierRate", "生命恢复增幅"),
-    ("WalkSpeedModifier", "移动速度"),
-];
-/// 规范名集合（TS `CANONICAL_ATTR_KEYS` 的静态部分；武器作用域组合在 `is_canonical` 中补）。
-const CANONICAL_ATTRS: [&str; 31] = [
+const RATE_ZONE_OVERRIDABLE_ATTRS: [&str; 3] = ["增伤", "属性穿透", "赛季增伤"];
+const DISPLAY_ONLY_KEYS: [&str; 3] = ["生命回复", "生命恢复增幅", "移动速度"];
+/// 规范名集合。
+const CANONICAL_ATTRS: [&str; 32] = [
+    "自属性追伤",
     "攻击",
     "生命",
     "护盾",
@@ -344,34 +297,6 @@ fn text_of<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
     value.get(key).and_then(Value::as_str)
 }
 
-fn element_of_en(value: &str) -> Option<&'static str> {
-    ELEMENT_NAMES
-        .iter()
-        .find(|(key, _)| *key == value)
-        .map(|(_, name)| *name)
-}
-
-fn element_cn(value: &str) -> Option<&'static str> {
-    ELEMENT_NAMES
-        .iter()
-        .find(|(_, name)| *name == value)
-        .map(|(_, name)| *name)
-}
-
-/// 从元数据恢复元素：`element` → `elementType` → `type`。
-fn element_from_meta(meta: Option<&Map<String, Value>>) -> Option<String> {
-    let meta = meta?;
-    for key in ["element", "elementType", "type"] {
-        let Some(raw) = meta.get(key).and_then(Value::as_str) else {
-            continue;
-        };
-        if let Some(element) = element_of_en(raw).or_else(|| element_cn(raw)) {
-            return Some(element.to_string());
-        }
-    }
-    None
-}
-
 /// 对象按键排序（JS 整数键按数值升序枚举；serde_json 默认 BTreeMap 下键序是字典序）。
 fn sorted_numeric_entries(map: &Map<String, Value>) -> Vec<(i64, &Value)> {
     let mut entries: Vec<(i64, &Value)> = map
@@ -421,16 +346,6 @@ fn is_canonical(attr: &str) -> bool {
     if ELEMENT_WEAKNESS_ATTRS.contains(&attr) {
         return true;
     }
-    for (_, key) in BASE_ATTR_KEYS {
-        if key == attr {
-            return true;
-        }
-    }
-    for (_, key) in DAMAGE_RATE_KEYS {
-        if key == attr {
-            return true;
-        }
-    }
     if ELEMENT_DAMAGE_ATTRS.contains(&attr) {
         return true;
     }
@@ -442,8 +357,8 @@ fn is_canonical(attr: &str) -> bool {
     if SKILL_LEVEL_ATTR_KEYS.contains(&attr) {
         return true;
     }
-    for (_, prefix) in WEAPON_SCOPE_PREFIX {
-        for (_, suffix) in WEAPON_ATTR_SUFFIX {
+    for prefix in WEAPON_SCOPE_PREFIXES {
+        for suffix in WEAPON_ATTR_SUFFIXES {
             if format!("{prefix}{suffix}") == attr {
                 return true;
             }
@@ -452,7 +367,7 @@ fn is_canonical(attr: &str) -> bool {
     false
 }
 
-/// 把上游属性映射到 CharBuild 属性键（TS `mapTranscendAttr` 的计算相关子集）。
+/// 把上游属性映射到 CharBuild 属性键。
 fn map_attr(attr: &str, meta: Option<&Map<String, Value>>) -> Mapping {
     // rateZone：已知分区只覆盖纯伤害率属性；其余忽略分区声明。
     if let Some(zone) = meta
@@ -465,28 +380,15 @@ fn map_attr(attr: &str, meta: Option<&Map<String, Value>>) -> Mapping {
             }
         }
     }
-    if let Some((_, key)) = DISPLAY_ONLY_ATTRS.iter().find(|(name, _)| *name == attr) {
-        return Mapping::exact(key);
+    if DISPLAY_ONLY_KEYS.contains(&attr) {
+        return Mapping::exact(attr);
     }
-    if attr == "减伤" || attr == "DamagedRate" {
+    if attr == "减伤" {
         return Mapping {
             key: Some("减伤".to_string()),
             element: None,
             negate: true,
         };
-    }
-    if attr == "元素增伤" {
-        // 旧数据折叠形态：`<Element>DamageRate` 的字面值 + element 元数据，迁回 `<元素>属性增伤`
-        let Some(element) = element_from_meta(meta) else {
-            return Mapping::unmapped();
-        };
-        return Mapping::with_element(&format!("{element}属性增伤"), Some(element));
-    }
-    if attr == "追加伤害" {
-        let Some(element) = element_from_meta(meta) else {
-            return Mapping::exact(SELF_ADDITIONAL_DAMAGE_KEY);
-        };
-        return Mapping::with_element(&format!("{element}属性追伤"), Some(element));
     }
     if let Some(index) = ELEMENT_DAMAGE_ATTRS.iter().position(|key| *key == attr) {
         return Mapping::with_element(attr, Some(ELEMENT_NAMES_CN[index].to_string()));
@@ -499,58 +401,8 @@ fn map_attr(attr: &str, meta: Option<&Map<String, Value>>) -> Mapping {
             return Mapping::with_element(attr, Some(element.to_string()));
         }
     }
-    // 旧快照 / 旧包的错误规范名（缺「基础」）迁回正确键（TS LEGACY_WEAPON_ATTACK_ALIASES 同口径）：
-    // `<作用域>攻击` 在升华语境下只能来自 WeaponATKModifierRate 词缀 / 天赋
-    for (_, prefix) in WEAPON_SCOPE_PREFIX {
-        if format!("{prefix}攻击") == attr {
-            return Mapping::exact(&format!("{prefix}基础攻击"));
-        }
-    }
     if is_canonical(attr) {
         return Mapping::exact(attr);
-    }
-    if let Some((_, key)) = BASE_ATTR_KEYS.iter().find(|(raw, _)| *raw == attr) {
-        return Mapping::exact(key);
-    }
-    if let Some((_, key)) = DAMAGE_RATE_KEYS.iter().find(|(raw, _)| *raw == attr) {
-        return Mapping::exact(key);
-    }
-    if let Some((_, suffix)) = WEAPON_ATTR_SUFFIX.iter().find(|(raw, _)| *raw == attr) {
-        let scope = attr.split('_').nth(1);
-        if let Some(scope) = scope {
-            if let Some((_, prefix)) = WEAPON_SCOPE_PREFIX.iter().find(|(raw, _)| *raw == scope) {
-                return Mapping::exact(&format!("{prefix}{suffix}"));
-            }
-        }
-        return Mapping::unmapped();
-    }
-    for (raw, suffix) in WEAPON_ATTR_SUFFIX {
-        let Some(scope) = attr.strip_prefix(&format!("{raw}_")) else {
-            continue;
-        };
-        if let Some((_, prefix)) = WEAPON_SCOPE_PREFIX.iter().find(|(key, _)| *key == scope) {
-            return Mapping::exact(&format!("{prefix}{suffix}"));
-        }
-        return Mapping::unmapped();
-    }
-    if let Some(element) = attr.strip_prefix("ATK_").and_then(element_of_en) {
-        return Mapping::with_element(&format!("{element}属性攻击"), Some(element.to_string()));
-    }
-    if let Some(element) = attr.strip_suffix("DamagedRate").and_then(element_of_en) {
-        return Mapping::with_element(&format!("{element}属性弱点"), Some(element.to_string()));
-    }
-    if let Some(element) = attr.strip_suffix("DamageRate").and_then(element_of_en) {
-        return Mapping::with_element(&format!("{element}属性增伤"), Some(element.to_string()));
-    }
-    if attr == "BonusDamage" || attr.starts_with("BonusDamage_") {
-        let suffix = attr.strip_prefix("BonusDamage_").unwrap_or("");
-        if let Some(element) = element_of_en(suffix) {
-            return Mapping::with_element(&format!("{element}属性追伤"), Some(element.to_string()));
-        }
-        return Mapping::exact(SELF_ADDITIONAL_DAMAGE_KEY);
-    }
-    if attr == "SpRecoverValue" {
-        return Mapping::exact("神智回复");
     }
     Mapping::unmapped()
 }
@@ -590,7 +442,6 @@ struct GearItem {
 
 #[derive(Debug, Clone)]
 enum GearEntry {
-    Legacy { slot_id: i64, roll: AffixRoll },
     Item(GearItem),
 }
 
@@ -845,17 +696,6 @@ fn decode_group(value: &Value) -> Vec<GearEntry> {
                 entries.push(entry);
             }
             continue;
-        }
-        if object.contains_key("affixId") {
-            let Some(slot_id) = object.get("slotId").and_then(positive_id) else {
-                continue;
-            };
-            if group_of_slot(slot_id).is_none() {
-                continue;
-            }
-            if let Some(roll) = decode_affix_roll(raw) {
-                entries.push(GearEntry::Legacy { slot_id, roll });
-            }
         }
     }
     entries
@@ -1184,109 +1024,10 @@ fn normalize_item(mut item: GearItem, data: &TranscendData) -> Option<GearItem> 
     Some(item)
 }
 
-fn craft_from_affixes(rolls: &[AffixRoll], data: &TranscendData) -> CraftState {
-    let masterwork = rolls
-        .iter()
-        .map(|roll| roll.masterwork_level.clamp(0.0, MASTERWORK_MAX as f64))
-        .fold(0.0, f64::max);
-    let final_index = if masterwork >= MASTERWORK_MAX as f64 {
-        rolls.iter().position(|roll| {
-            roll.final_masterwork
-                && data
-                    .affixes
-                    .get(&roll.affix_id)
-                    .is_some_and(|affix| has_func(affix, "maxAffixUpdateFunc"))
-        })
-    } else {
-        None
-    };
-    CraftState {
-        masterwork_level: masterwork,
-        final_index,
-        tempering_index: rolls
-            .iter()
-            .position(|roll| roll.source.as_deref() == Some("tempering")),
-        enchant_index: rolls
-            .iter()
-            .position(|roll| roll.source.as_deref() == Some("enchant")),
-    }
-}
-
-fn migrate_legacy_group(slot_id: i64, entries: Vec<AffixRoll>, data: &TranscendData) -> GearItem {
-    let slot_type = slot_type_of(slot_id);
-    let base = base_affix_id(data, slot_type);
-    let mut by_id: Vec<AffixRoll> = Vec::new();
-    let mut positions: HashMap<i64, usize> = HashMap::new();
-    for roll in entries {
-        if let Some(index) = positions.get(&roll.affix_id) {
-            by_id[*index] = roll;
-        } else {
-            positions.insert(roll.affix_id, by_id.len());
-            by_id.push(roll);
-        }
-    }
-    let mut unique_affix: Option<AffixRoll> = None;
-    let mut remaining: Vec<AffixRoll> = Vec::new();
-    for roll in by_id {
-        let plan = data
-            .affixes
-            .get(&roll.affix_id)
-            .and_then(|affix| affix.num("plan"));
-        let has_candidate = plan == Some(4.0)
-            && data.unique_equips.iter().any(|equip| {
-                equip.id("affixId") == Some(roll.affix_id) && equip.id("slot") == Some(slot_type)
-            });
-        if unique_affix.is_none() && has_candidate {
-            unique_affix = Some(AffixRoll {
-                affix_id: roll.affix_id,
-                roll_level: 1.0,
-                masterwork_level: 0.0,
-                ancient: false,
-                final_masterwork: false,
-                source: Some("unique".to_string()),
-            });
-            continue;
-        }
-        remaining.push(roll);
-    }
-    let mut affixes = limit_affixes(remaining, base, data, None);
-    let craft = craft_from_affixes(&affixes, data);
-    for roll in affixes.iter_mut() {
-        roll.masterwork_level = craft.masterwork_level;
-        roll.final_masterwork = false;
-    }
-    if let Some(index) = craft.final_index {
-        if let Some(roll) = affixes.get_mut(index) {
-            roll.final_masterwork = true;
-        }
-    }
-    GearItem {
-        slot_id,
-        kind_unique: unique_affix.is_some(),
-        slot_type,
-        affixes,
-        unique_affix,
-        craft,
-        sockets: Vec::new(),
-    }
-}
-
 fn normalize_group(entries: Vec<GearEntry>, data: &TranscendData) -> Vec<GearItem> {
-    let mut legacy_by_slot: BTreeMap<i64, Vec<AffixRoll>> = BTreeMap::new();
-    let mut items: Vec<GearItem> = Vec::new();
-    for entry in entries {
-        match entry {
-            GearEntry::Item(item) => items.push(item),
-            GearEntry::Legacy { slot_id, roll } => {
-                legacy_by_slot.entry(slot_id).or_default().push(roll);
-            }
-        }
-    }
     let mut merged: BTreeMap<i64, GearItem> = BTreeMap::new();
-    for (slot_id, rolls) in legacy_by_slot {
-        merged.insert(slot_id, migrate_legacy_group(slot_id, rolls, data));
-    }
-    for item in items {
+    for entry in entries {
+        let GearEntry::Item(item) = entry;
         merged.insert(item.slot_id, item);
     }
     let mut result: Vec<GearItem> = merged
@@ -1505,8 +1246,7 @@ pub(crate) fn affix_attr_keys(affix: &Record) -> Option<Vec<String>> {
 }
 
 /// 词条按 roll 参数产生的纯数值属性（自动配装差量探针用）。
-///
-/// 与 `resolve_gear_effects` 的 `addAttrs` 合成同口径（元素过滤 / 取反 / 聚合）。
+/// 合成口径与词条效果一致（元素过滤 / 取反 / 聚合）。
 /// 专属 / 宝石手写效果、技能替换、技能等级词条返回 `None`：这些会改变装配结构，
 /// 调用方必须回退完整重建。
 pub(crate) fn affix_probe_attrs(
@@ -1845,7 +1585,7 @@ fn resolve_gear_effects(
         {
             continue;
         }
-        // 武器专属词条按手写表 weaponIds 准入（与 charIds 同口径）：整条词条（固定属性 / 手写 BUFF / 技能替换）不生效；
+        // 武器专属词条按手写表 weaponIds 准入：整条词条（固定属性 / 手写 BUFF / 技能替换）不生效；
         // 未提供该侧武器上下文时不做武器过滤（纯数据场景）
         let special_weapon_ids: Vec<f64> = special
             .and_then(|special| special.get("weaponIds"))
@@ -2468,7 +2208,7 @@ impl PayloadDeriver {
 // ---------------------------------------------------------------------------
 
 /// 该侧已装配武器 id（武器专属词条准入用）：主控 = 近战 + 远程双槽；协战 = `teamNWeapon` 单槽。
-/// 未装配 / id 非正数即空列表（词条不生效）；与 TS `readWeaponIdsRaw` 的数组语义一致。
+/// 未装配 / id 非正数即空列表（词条不生效）。
 fn side_weapon_ids(settings: &CharSettings, side: usize) -> Vec<i64> {
     let mut ids = Vec::new();
     let mut push = |id: i64| {

@@ -253,7 +253,6 @@ const dungeonTimeFields = [
 
 <template>
     <div class="rounded-xs border border-primary/25 bg-primary/5">
-        <!-- 头部：标题 + 一键跳转完整计算器 -->
         <div class="flex items-center gap-2 px-3 py-2.5">
             <div class="flex items-center gap-1.5 text-xs font-medium tracking-wide text-base-content/70">
                 <Icon icon="ri:calculator-line" class="text-primary" />
@@ -280,7 +279,6 @@ const dungeonTimeFields = [
             </div>
         </div>
 
-        <!-- 估算设置（可折叠，与完整计算器互通） -->
         <div v-if="isConfigOpen" class="border-t border-base-content/10 px-3 py-2.5">
             <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
                 <label
@@ -317,19 +315,16 @@ const dungeonTimeFields = [
             <p class="mt-2 text-[0.6875rem] text-base-content/40">{{ t("mini-cost-calculator.params_note") }}</p>
         </div>
 
-        <!-- 计算中 -->
         <div v-if="calculating" class="flex items-center justify-center gap-2 px-3 py-6">
             <span class="loading loading-spinner loading-sm text-primary"></span>
             <span class="text-xs text-base-content/50">{{ t("mini-cost-calculator.estimating") }}</span>
         </div>
 
-        <!-- 无魔之楔 -->
         <div v-else-if="mods.length === 0" class="flex items-center justify-center gap-2 px-3 py-6">
             <Icon icon="po-A" class="text-xl text-base-content/25" />
             <span class="text-xs text-base-content/50">{{ t("mini-cost-calculator.no_mod_equipped") }}</span>
         </div>
 
-        <!-- 估算结果 -->
         <template v-else-if="result?.timeEstimate">
             <div class="flex flex-wrap items-end gap-x-5 gap-y-2 px-3 pb-2.5">
                 <div class="flex items-baseline gap-2">
@@ -347,7 +342,6 @@ const dungeonTimeFields = [
                 </span>
             </div>
             <div class="p-2 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
-                <!-- 副本卡片：点击打开详情弹窗（对齐 DungeonSource），副本名可直达详情页 -->
                 <div
                     v-for="{ dungeon, times, reason } in dungeonRows"
                     :key="dungeon.id"
@@ -375,13 +369,11 @@ const dungeonTimeFields = [
                 </div>
             </div>
 
-            <!-- 副本详情弹窗（复用 DungeonSource 的 SourceDetailDialog 模式） -->
             <SourceDetailDialog v-model="showDungeonDialog">
                 <DBDungeonDetailItem v-if="selectedDungeon" :dungeon="selectedDungeon" />
             </SourceDetailDialog>
         </template>
 
-        <!-- 无可估算结果（数据未就绪） -->
         <div v-else class="flex items-center justify-center gap-2 px-3 py-6">
             <Icon icon="ri:time-line" class="text-xl text-base-content/25" />
             <span class="text-xs text-base-content/50">暂无估算结果</span>

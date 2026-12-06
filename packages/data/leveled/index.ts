@@ -1,9 +1,6 @@
 export { CommonLevelUp } from "./CommonLevelUp"
 
-// 导出各种映射表供其他模块使用
-
 export { LeveledBuff } from "./LeveledBuff"
-// 导出LeveledChar、LeveledMod、LeveledBuff、LeveledWeapon、LeveledSkill类
 export { LeveledChar } from "./LeveledChar"
 export * from "./LeveledHelpers"
 export type { ModI18nProvider, TranslateFunction } from "./LeveledMod"

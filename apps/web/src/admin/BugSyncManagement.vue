@@ -261,7 +261,6 @@ onMounted(() => load())
             </template>
         </AdminPageHeader>
 
-        <!-- 同步概况：只统计已载入的映射，outbox / inbox 深度待服务端聚合查询 -->
         <div class="flex flex-wrap border-b border-base-content/10">
             <div :class="[ADMIN_STAT_CELL, 'pl-0']">
                 <p :class="ADMIN_STAT_LABEL">Mapped</p>
@@ -301,7 +300,6 @@ onMounted(() => load())
             <span>映射较多，当前只载入最近 {{ MAX_PAGES * PAGE_LIMIT }} 条，更早的映射未统计。</span>
         </p>
 
-        <!-- 筛选 -->
         <div class="flex flex-wrap items-end gap-x-5 gap-y-3 border-b border-base-content/10 py-2.5">
             <label class="block w-64">
                 <span :class="ADMIN_LABEL">关键词</span>
@@ -341,7 +339,6 @@ onMounted(() => load())
             <span>{{ queryError }}</span>
         </p>
 
-        <!-- 映射表 -->
         <div class="relative min-w-0 flex-1">
             <div v-if="loading" :class="ADMIN_PROGRESS_TRACK">
                 <div class="h-full w-1/3 animate-pulse bg-primary" />

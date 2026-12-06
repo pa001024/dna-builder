@@ -585,9 +585,7 @@ onBeforeUnmount(() => {
 
 <template>
     <ScrollArea class="h-full">
-        <!-- Win10 磁贴画布：auto-fit 自动填充列，未占满宽度时整组居中（每行共享同一轨道偏移） -->
         <div class="mx-auto min-h-full w-full max-w-7xl px-4 py-8 md:px-6 lg:px-8">
-            <!-- 顶部工具行：右上角入口风格切换（磁贴 / Home 快捷入口） -->
             <div class="sticky top-0 z-10 mb-6 flex justify-end">
                 <label
                     class="flex cursor-pointer items-center gap-2 rounded-lg border border-base-content/15 bg-base-100/80 px-3 py-1.5 shadow-sm backdrop-blur-sm"
@@ -607,7 +605,6 @@ onBeforeUnmount(() => {
                     </span>
                 </label>
             </div>
-            <!-- TransitionGroup：拖拽交换时其余磁贴以 FLIP 平滑滑动让位（仿 Win10 开始屏幕） -->
             <TransitionGroup
                 v-if="!useQuickNavStyle"
                 tag="div"
@@ -642,7 +639,6 @@ onBeforeUnmount(() => {
                             :image="tileImageAt(index)"
                         />
                         <template #menu>
-                            <!-- 切换颜色：弹出调色板子菜单 -->
                             <ContextMenuSub>
                                 <ContextMenuSubTrigger class="po-tile-menu-item">
                                     <Icon class="size-4 mr-2" icon="ri:palette-line" />
@@ -663,7 +659,6 @@ onBeforeUnmount(() => {
                                         />
                                         {{ t(`more.contextMenu.color.${color.name}`) }}
                                     </ContextMenuItem>
-                                    <!-- 自定义颜色：弹出取色器弹窗 -->
                                     <ContextMenuItem class="po-tile-menu-item" @click="openCustomColor(item.name)">
                                         <span
                                             class="size-3 mr-2 rounded-full shrink-0"
@@ -676,7 +671,6 @@ onBeforeUnmount(() => {
                                     </ContextMenuItem>
                                 </ContextMenuSubContent>
                             </ContextMenuSub>
-                            <!-- 切换大小：弹出 小/宽/大 子菜单 -->
                             <ContextMenuSub>
                                 <ContextMenuSubTrigger class="po-tile-menu-item">
                                     <Icon class="size-4 mr-2" icon="ri:grid-line" />
@@ -700,7 +694,6 @@ onBeforeUnmount(() => {
                                     </ContextMenuItem>
                                 </ContextMenuSubContent>
                             </ContextMenuSub>
-                            <!-- 恢复默认（仅存在自定义覆盖时显示） -->
                             <ContextMenuItem v-if="hasOverride(item.name)" class="po-tile-menu-item" @click="resetTileOverride(item.name)">
                                 <Icon class="size-4 mr-2" icon="ri:restart-line" />
                                 {{ t("more.contextMenu.reset") }}
@@ -709,10 +702,8 @@ onBeforeUnmount(() => {
                     </ContextMenu>
                 </div>
             </TransitionGroup>
-            <!-- Home 快捷入口风格：复用首页快捷导航样式，auto-fill 自适应列数 -->
             <HomeQuickNav v-else autofill :items="quickNavItems" />
         </div>
-        <!-- 拖拽幽灵：Teleport 到 body，外层定位跟随指针，内层卡片做“浮起”缩放动画 -->
         <Teleport to="body">
             <div v-if="dragState.active && ghostTile" class="po-drag-ghost" :style="ghostStyle" aria-hidden="true">
                 <div class="po-drag-ghost__card">
@@ -732,25 +723,21 @@ onBeforeUnmount(() => {
         </Teleport>
     </ScrollArea>
 
-    <!-- 自定义颜色弹窗：原生取色器 + hex 输入，确定后应用为基础色 -->
     <dialog id="po-tile-color-modal" class="modal z-40">
         <div class="modal-box">
             <h3 class="text-lg font-bold">{{ t("more.contextMenu.customColor") }}</h3>
             <div class="mt-5 flex flex-col items-center gap-4">
-                <!-- 原生取色器：直接选取任意颜色 -->
                 <input
                     v-model="customColorState.hex"
                     type="color"
                     class="h-16 w-28 cursor-pointer rounded-lg border border-base-content/20 bg-transparent p-1"
                 />
-                <!-- 手动 hex 输入（非法输入自动回退） -->
                 <input
                     :value="customColorState.hex"
                     type="text"
                     class="w-36 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content text-center outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary font-mono tabular-nums"
                     @input="onCustomHexInput"
                 />
-                <!-- 预览：OKLCH 派生后的磁贴渐变 -->
                 <span class="h-8 w-36 rounded-lg" :style="{ background: makeTileTheme(customColorState.hex).gradient }" />
             </div>
             <div class="modal-action">

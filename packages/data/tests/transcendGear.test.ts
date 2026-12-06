@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { affixes, inlays, uniqueEquips } from "../d"
+import { affixes, inlays } from "../d"
 import { resolveGearEffects } from "../transcend"
 import { createDefaultTranscendBuildSettings, createTranscendBuildShare, parseTranscendBuildShare } from "../transcendBuild"
 import {
-    applyGearEntriesToGroup,
     canonicalGearString,
     flattenEquippedGear,
     getGearItemSocketCount,
@@ -11,7 +10,6 @@ import {
     getSlotMaxInlayCount,
     getTranscendGearGroupKeyOfSlot,
     getTranscendSlotType,
-    migrateV1GearToV2,
     normalizeGearItem,
     normalizeTranscendGearGroups,
     resolveEnchantSnapshot,
@@ -20,11 +18,9 @@ import {
     TRANSCEND_SLOT_MAX,
     type TranscendEquippedGear,
     type TranscendGearAffixRoll,
-    type TranscendGearDatasets,
     type TranscendGearEntry,
     type TranscendGearItemConfig,
 } from "../transcendGear"
-import { encodeTranscendGearCode } from "../transcendGearCode"
 import { normalizeTranscendSettings, type TranscendSettings } from "../transcendSettings"
 
 const roll = (affixId: number, patch: Partial<TranscendGearAffixRoll> = {}): TranscendGearAffixRoll => ({
@@ -103,11 +99,12 @@ describe("物品归一化", () => {
         expect(warnings.some(message => message.includes("105") && message.includes("重复"))).toBe(true)
     })
 
-    it("淬炼与随机词条同 id 共存：保两行与顺序，淬炼下标按来源定位", () => {
+    it("淬炼与随机词条同 id 共存：保两行与顺序，淬炼下标按 craft 定位", () => {
         const normalized = normalizeGearItem(
             item({
                 slotType: 3,
                 affixes: [roll(1001, { source: "random" }), roll(101), roll(1001, { source: "tempering", rollLevel: 9 })],
+                craft: { masterworkLevel: 0, temperingAffixIndex: 2, temperingCount: 1, enchantCount: 0 },
             })
         )!
         expect(normalized.affixes.map(entry => [entry.affixId, entry.source])).toEqual([
@@ -124,6 +121,7 @@ describe("物品归一化", () => {
             item({
                 slotType: 3,
                 affixes: [roll(1001), roll(101), roll(1006, { source: "tempering" })],
+                craft: { masterworkLevel: 0, temperingAffixIndex: 2, temperingCount: 1, enchantCount: 0 },
             })
         )!
         expect(normalized.affixes.map(entry => entry.affixId)).toEqual([1001, 101, 1006])
@@ -182,7 +180,7 @@ describe("物品归一化", () => {
         expect(warnings.some(message => message.includes("enchantSnapshot") && message.includes("不存在"))).toBe(true)
     })
 
-    it("旧版 affixId 升序数组：读取后顺序不变，craft 目标仍指向同一词条", () => {
+    it("词条数组按读取顺序不变，craft 目标仍指向同一词条", () => {
         const normalized = normalizeGearItem(
             item({
                 slotType: 3,
@@ -268,41 +266,6 @@ describe("物品归一化", () => {
         expect(normalizeGearItem(null)).toBeNull()
         expect(normalizeGearItem(item({ slotType: 1, affixes: [roll(999999)] }))!.affixes).toEqual([])
         expect(normalizeGearItem(item({ slotType: 1, affixes: [roll(999999)] }), { affixes: [] })!.affixes).toHaveLength(1)
-    })
-
-    it("legacyUnique 判定门槛：词条表与唯一装目录同时可用，现行暗金不误标", () => {
-        const current = uniqueEquips.find(equip => equip.slot === 1)!
-        const currentItem = item({ kind: "unique", slotType: 1, uniqueId: current.id, uniqueAffix: roll(current.affixId) })
-        expect(normalizeGearItem(currentItem)!.legacyUnique).toBeUndefined()
-
-        const legacyItem = item({
-            kind: "unique",
-            slotType: 1,
-            uniqueId: 1001,
-            uniqueAffix: roll(2001),
-            nameSnapshot: "泽被万物护符",
-            iconSnapshot: "T_BreakRes_Wind02",
-        })
-        // 安全模式（词条表为空）：无法判定，不新标但沿用已落盘标记
-        expect(normalizeGearItem(legacyItem, { affixes: [] })!.legacyUnique).toBeUndefined()
-        expect(normalizeGearItem({ ...legacyItem, legacyUnique: true }, { affixes: [] })!.legacyUnique).toBe(true)
-        // 旧包 / 空目录：词条表可用也不得误标
-        const emptyCatalog = normalizeGearItem(legacyItem, { uniqueEquips: [] })!
-        expect(emptyCatalog.kind).toBe("unique")
-        expect(emptyCatalog.legacyUnique).toBeUndefined()
-        // 两个数据源都可用才标记
-        expect(normalizeGearItem(legacyItem)!.legacyUnique).toBe(true)
-    })
-
-    it("legacyUnique 幂等：normal 条目的跨槽遗留词条在重入后仍标记", () => {
-        const once = normalizeGearItem(item({ slotType: 1, affixes: [roll(2001)] }))!
-        expect(once.legacyUnique).toBe(true)
-        expect(normalizeGearItem(JSON.parse(JSON.stringify(once)))!.legacyUnique).toBe(true)
-        // 安全模式无法重算：沿用已落盘标记
-        expect(normalizeGearItem(once, { affixes: [] })!.legacyUnique).toBe(true)
-        // 词条在当前槽型有现行暗金（非跨槽遗留）：不标记
-        const current = uniqueEquips.find(equip => equip.slot === 1)!
-        expect(normalizeGearItem(item({ slotType: 1, affixes: [roll(current.affixId)] }))!.legacyUnique).toBeUndefined()
     })
 
     it("孔位：按槽型孔数上限、允许同宝石多孔、同孔位去重", () => {
@@ -518,130 +481,18 @@ describe("展平适配器", () => {
         expect(entries).toEqual([])
         expect(warnings[0]).toContain("不一致")
     })
-
-    it("v1 平铺条目原样透传（安全模式）", () => {
-        const { entries } = flattenEquippedGear([entry(3, 101, { rollLevel: 7 })])
-        expect(entries).toEqual([entry(3, 101, { rollLevel: 7 })])
-    })
 })
 
-describe("v1 → v2 迁移", () => {
-    const uniqueEquip = uniqueEquips[0]
-    /** 暗金专属词条的装备位（槽型 1-7 与主控同号） */
-    const slotIdOfUnique = uniqueEquip.slot <= 7 ? uniqueEquip.slot : uniqueEquip.slot + 1
-
-    it("普通词条按装备位合成为物品，解析结果与 v1 等价", () => {
-        const entries = [entry(3, 101, { rollLevel: 25, masterworkLevel: 10 }), entry(7, 106, { rollLevel: 50 })]
-        const v1 = resolveGearEffects(entries, "main")
-        const migrated = migrateV1GearToV2(gearSettings({ mainGear: entries }))
-        const items = migrated.mainGear
-        expect(items).toHaveLength(2)
-        expect(items.map(item => item.slotId)).toEqual([3, 7])
-        const v2 = resolveGearEffects(flattenEquippedGear(items).entries, "main")
-        expect(v2.attrs).toEqual(v1.attrs)
-        expect(v2.buffs.map(buff => buff.buff.名称).sort()).toEqual(v1.buffs.map(buff => buff.buff.名称).sort())
-        expect(v2.entries.map(item => [item.slotId, item.affixId, item.value])).toEqual(
-            v1.entries.map(item => [item.slotId, item.affixId, item.value])
-        )
-    })
-
-    it("Plan 4 词条唯一命中转为暗金（带 uniqueId），专属词条固定档位", () => {
-        const migrated = migrateV1GearToV2(
-            gearSettings({ mainGear: [entry(slotIdOfUnique, uniqueEquip.affixId, { rollLevel: 50, masterworkLevel: 10 })] })
-        )
-        const result = migrated.mainGear[0] as TranscendEquippedGear
-        expect(result.slotId).toBe(slotIdOfUnique)
-        expect(result.item.kind).toBe("unique")
-        expect(result.item.uniqueId).toBe(uniqueEquip.id)
-        expect(result.item.uniqueAffix).toEqual({ ...roll(uniqueEquip.affixId), source: "unique" })
-        expect(result.item.affixes).toEqual([])
-        // 迁移回填暗金展示快照（安全模式 / 缺包时离线展示）
-        expect(result.item.nameSnapshot).toBe(uniqueEquip.name)
-        expect(result.item.iconSnapshot).toBe(uniqueEquip.icon)
-        expect(flattenEquippedGear(migrated.mainGear).entries).toEqual([
-            { ...entry(slotIdOfUnique, uniqueEquip.affixId), source: "unique" },
-        ])
-    })
-
-    it("重复专属词条先去重，迁移结果再归一化幂等", () => {
-        const migrated = migrateV1GearToV2(
-            gearSettings({
-                mainGear: [entry(slotIdOfUnique, uniqueEquip.affixId), entry(slotIdOfUnique, uniqueEquip.affixId)],
-            })
-        )
-        const result = migrated.mainGear[0] as TranscendEquippedGear
-        expect(result.item.uniqueAffix?.affixId).toBe(uniqueEquip.affixId)
-        expect(result.item.affixes).toEqual([])
-        const again = normalizeTranscendSettings(migrated)
-        expect(again.mainGear).toEqual(migrated.mainGear)
-    })
-
-    it("多命中取最小 id 并记录候选；无命中保留为普通词条", () => {
-        const datasets: TranscendGearDatasets = {
-            uniqueEquips: [
-                { id: 900, slot: 1, affixId: 2001 },
-                { id: 800, slot: 1, affixId: 2001 },
-            ],
-        }
-        const migrated = migrateV1GearToV2(gearSettings({ mainGear: [entry(1, 2001)] }), datasets)
-        const item = (migrated.mainGear[0] as TranscendEquippedGear).item
-        expect(item.kind).toBe("unique")
-        expect(item.uniqueId).toBe(800)
-        expect(item.legacyAmbiguousUnique).toEqual([800, 900])
-
-        const noMatch = migrateV1GearToV2(gearSettings({ mainGear: [entry(1, 101)] }), datasets)
-        const normal = (noMatch.mainGear[0] as TranscendEquippedGear).item
-        expect(normal.kind).toBe("normal")
-        expect(normal.affixes.map(roll => roll.affixId)).toEqual([101])
-    })
-
-    it("v1 遗留唯一装词条失去候选：保留词条并标记 legacy，不误配到别的槽型", () => {
-        const migrated = migrateV1GearToV2(gearSettings({ mainGear: [entry(1, 2001)] }))
-        const result = migrated.mainGear[0] as TranscendEquippedGear
-        expect(result.item.kind).toBe("normal")
-        expect(result.item.legacyUnique).toBe(true)
-        expect(result.item.uniqueId).toBeUndefined()
-        expect(flattenEquippedGear(migrated.mainGear).entries.map(entry => entry.affixId)).toEqual([2001])
-        // 归一化重入后标记仍成立
-        const again = normalizeTranscendGearGroups([migrated.mainGear]).mainGear[0] as TranscendEquippedGear
-        expect(again.item.legacyUnique).toBe(true)
-    })
-
-    it("v1 现行槽型命中当前唯一装：不误标 legacy，重入后仍无标记", () => {
-        const migrated = migrateV1GearToV2(gearSettings({ mainGear: [entry(slotIdOfUnique, uniqueEquip.affixId)] }))
-        const result = migrated.mainGear[0] as TranscendEquippedGear
-        expect(result.item.kind).toBe("unique")
-        expect(result.item.uniqueId).toBe(uniqueEquip.id)
-        expect(result.item.legacyUnique).toBeUndefined()
-        const again = normalizeTranscendGearGroups([migrated.mainGear]).mainGear[0] as TranscendEquippedGear
-        expect(again.item.legacyUnique).toBeUndefined()
-    })
-
-    it("同槽「遗留词条 + 现行暗金」：现行暗金不标 legacy（与词条顺序无关）", () => {
-        const current = uniqueEquips.find(equip => equip.slot === 1)!
-        for (const entries of [
-            [entry(1, current.affixId), entry(1, 2001)],
-            [entry(1, 2001), entry(1, current.affixId)],
-        ]) {
-            const migrated = migrateV1GearToV2(gearSettings({ mainGear: entries }))
-            const result = (migrated.mainGear[0] as TranscendEquippedGear).item
-            expect(result.kind).toBe("unique")
-            expect(result.uniqueId).toBe(current.id)
-            expect(result.affixes.map(roll => roll.affixId)).toContain(2001)
-            expect(result.legacyUnique).toBeUndefined()
-            const again = normalizeTranscendGearGroups([migrated.mainGear]).mainGear[0] as TranscendEquippedGear
-            expect(again.item.legacyUnique).toBeUndefined()
-        }
-    })
-
-    it("跨槽遗留词条进入 resolveGearEffects 照常计入（槽型准入只在 UI 层，计算层不过滤）", () => {
-        const migrated = migrateV1GearToV2(gearSettings({ mainGear: [entry(1, 2001)] }))
-        const resolved = resolveGearEffects(flattenEquippedGear(migrated.mainGear).entries, "main")
-        expect(resolved.entries.some(entry => entry.affixId === 2001)).toBe(true)
+describe("跨槽专属词条与未知暗金", () => {
+    it("跨槽专属词条进入 resolveGearEffects 照常计入（槽型准入只在 UI 层，计算层不过滤）", () => {
+        const entries = [entry(1, 2001)]
+        const resolved = resolveGearEffects(entries, "main")
+        expect(resolved.entries.some(item => item.affixId === 2001)).toBe(true)
         expect(resolved.warnings.filter(warning => warning.includes("不能装备在装备位"))).toEqual([])
     })
 
-    it("v2 遗留唯一装 id：保留条目与快照并标记 legacy，不抛错", () => {
+    it("未知 uniqueId 的暗金：保留条目与快照不抛错，归一化写告警", () => {
+        const warnings: string[] = []
         const legacyItem = item({
             kind: "unique",
             slotType: 1,
@@ -650,45 +501,16 @@ describe("v1 → v2 迁移", () => {
             nameSnapshot: "泽被万物护符",
             iconSnapshot: "T_BreakRes_Wind02",
         })
-        const normalized = normalizeGearItem(legacyItem, undefined, { preserveUnknown: true })!
+        const normalized = normalizeGearItem(legacyItem, undefined, { preserveUnknown: true, warnings })!
         expect(normalized).toMatchObject({
             kind: "unique",
             uniqueId: 1001,
-            legacyUnique: true,
             nameSnapshot: "泽被万物护符",
             iconSnapshot: "T_BreakRes_Wind02",
         })
         expect(normalized.uniqueAffix?.affixId).toBe(2001)
+        expect(warnings.some(message => message.includes("不在唯一装目录"))).toBe(true)
         expect(() => normalizeTranscendGearGroups([[{ slotId: 1, item: legacyItem }]])).not.toThrow()
-    })
-
-    it("数据表为空时不迁移并返回原样", () => {
-        const settings = gearSettings({ mainGear: [entry(3, 101)] })
-        const migrated = migrateV1GearToV2(settings, { affixes: [] })
-        expect(migrated).toBe(settings)
-        expect(migrated.mainGear).toEqual([entry(3, 101)])
-        expect(normalizeTranscendGearGroups([settings.mainGear], { affixes: [] }).mainGear).toEqual([entry(3, 101)])
-    })
-
-    it("幂等：重复迁移结果一致", () => {
-        const settings = gearSettings({ mainGear: [entry(slotIdOfUnique, uniqueEquip.affixId), entry(3, 101)] })
-        const once = migrateV1GearToV2(settings)
-        const twice = migrateV1GearToV2(once)
-        expect(twice).toBe(once)
-        expect(twice).toEqual(once)
-    })
-
-    it("跨组按装备位归组（1-8 主控、9-12 协战一、13-16 协战二）", () => {
-        const migrated = migrateV1GearToV2(
-            gearSettings({
-                mainGear: [entry(13, 1501)],
-                assist1Gear: [entry(3, 101), entry(9, 1502)],
-                assist2Gear: [entry(16, 1501)],
-            })
-        )
-        expect(migrated.mainGear.map(item => item.slotId)).toEqual([3])
-        expect(migrated.assist1Gear.map(item => item.slotId)).toEqual([9])
-        expect(migrated.assist2Gear.map(item => item.slotId)).toEqual([13, 16])
     })
 })
 
@@ -738,12 +560,6 @@ describe("规范化 hash 字符串", () => {
 
     it("展示快照不参与；暗金 uniqueId 参与（同 affixId 不同暗金可区分）", () => {
         expect(canonicalGearString(item({ ...base, nameSnapshot: "某某头盔", iconSnapshot: "icon_a" }))).toBe(canonicalGearString(base))
-        // 迁移候选 id 只作展示，不参与 hash
-        expect(canonicalGearString(item({ ...base, legacyAmbiguousUnique: [800, 900] }))).toBe(canonicalGearString(base))
-        // legacyUnique 同样只是展示标记：canonical 与装备短码都不应变化
-        expect(canonicalGearString({ ...base, legacyUnique: true })).toBe(canonicalGearString(base))
-        const group = (gearItem: TranscendGearItemConfig) => [{ slotId: 7, item: gearItem }]
-        expect(encodeTranscendGearCode(group({ ...base, legacyUnique: true }), [])).toBe(encodeTranscendGearCode(group(base), []))
 
         const uniqueA = item({ slotType: 1, kind: "unique", uniqueId: 1001, uniqueAffix: roll(2001) })
         const uniqueB = item({ slotType: 1, kind: "unique", uniqueId: 1002, uniqueAffix: roll(2001) })
@@ -758,15 +574,15 @@ describe("规范化 hash 字符串", () => {
         expect(getTranscendSlotType(7)).toBe(getTranscendSlotType(8))
     })
 
-    it("craft 为空数组按无 craft 处理（hash / 展平与旧物品一致）", () => {
-        const legacy = item({
+    it("craft 为空数组按无 craft 处理（hash / 展平与缺省一致）", () => {
+        const plain = item({
             slotType: 3,
             affixes: [roll(101, { masterworkLevel: 3 }), roll(1001, { masterworkLevel: 3, finalMasterwork: true })],
         })
-        const arrayCraft = { ...legacy, craft: [] as never }
-        expect(canonicalGearString(arrayCraft)).toBe(canonicalGearString(legacy))
+        const arrayCraft = { ...plain, craft: [] as never }
+        expect(canonicalGearString(arrayCraft)).toBe(canonicalGearString(plain))
         expect(flattenEquippedGear([{ slotId: 3, item: arrayCraft }]).entries).toEqual(
-            flattenEquippedGear([{ slotId: 3, item: legacy }]).entries
+            flattenEquippedGear([{ slotId: 3, item: plain }]).entries
         )
     })
 
@@ -798,70 +614,6 @@ describe("规范化 hash 字符串", () => {
     })
 })
 
-describe("v1 风格回写适配器（按槽位合并）", () => {
-    const ring: TranscendEquippedGear = equipped(7, {
-        kind: "unique",
-        uniqueId: 1001,
-        uniqueAffix: roll(2001),
-        affixes: [roll(106)],
-        sockets: [{ socketIndex: 0, gemId: HELMET_GEM }],
-        nameSnapshot: "暗金戒指快照",
-        iconSnapshot: "ring_icon",
-    })
-    const glove: TranscendEquippedGear = equipped(3, { affixes: [roll(101)] })
-
-    it("编辑一个槽不会破坏其它槽的暗金 / 孔位 / 快照", () => {
-        // 旧面板提交的是整侧展平结果：其它槽的专属 / 宝石条目同样在列表中
-        const entries = flattenEquippedGear([glove, ring]).entries
-        entries.push(entry(3, 102))
-        const next = applyGearEntriesToGroup([glove, ring], entries)
-        expect(next.map(item => item.slotId)).toEqual([3, 7])
-        const edited = next.find(item => item.slotId === 3) as TranscendEquippedGear
-        expect(edited.item.affixes.map(roll => roll.affixId)).toEqual([101, 102])
-        const kept = next.find(item => item.slotId === 7) as TranscendEquippedGear
-        expect(kept.item).toMatchObject({
-            kind: "unique",
-            uniqueId: 1001,
-            uniqueAffix: roll(2001),
-            sockets: [{ socketIndex: 0, gemId: HELMET_GEM }],
-            nameSnapshot: "暗金戒指快照",
-            iconSnapshot: "ring_icon",
-        })
-    })
-
-    it("零贡献物品（只有专属词条 / 只有孔位）不会被删除", () => {
-        const uniqueOnly = equipped(5, { kind: "unique", uniqueId: 1001, uniqueAffix: roll(2001) })
-        const socketOnly = equipped(1, { sockets: [{ socketIndex: 0, gemId: HELMET_GEM }] })
-        const next = applyGearEntriesToGroup([uniqueOnly, socketOnly], [])
-        expect(next.map(item => item.slotId)).toEqual([1, 5])
-    })
-
-    it("清空某槽全部词条则卸下该槽物品", () => {
-        const next = applyGearEntriesToGroup([glove, ring], flattenEquippedGear([ring]).entries)
-        expect(next.map(item => item.slotId)).toEqual([7])
-    })
-
-    it("新槽位由词条创建普通物品；宝石条目（gemId）不参与", () => {
-        const next = applyGearEntriesToGroup(
-            [],
-            [entry(4, 101, { rollLevel: 4 }), entry(4, 102), entry(4, 3101, { gemId: HELMET_GEM, socketIndex: 0 })]
-        )
-        expect(next).toHaveLength(1)
-        expect(next[0].slotId).toBe(4)
-        expect(next[0].item.affixes.map(roll => roll.affixId)).toEqual([101, 102])
-    })
-
-    it("新槽位保持提交顺序，craft 下标按该顺序计算", () => {
-        const next = applyGearEntriesToGroup(
-            [],
-            [entry(3, 1002, { masterworkLevel: 10, finalMasterwork: true }), entry(3, 101, { masterworkLevel: 10 }), entry(3, 1003)]
-        )
-        const created = next[0].item
-        expect(created.affixes.map(roll => roll.affixId)).toEqual([1002, 101, 1003])
-        expect(created.craft).toMatchObject({ masterworkLevel: 10, finalMasterworkAffixIndex: 0 })
-    })
-})
-
 describe("物品元数据扩展（品质 / 强度 / 名称 / 赛季）", () => {
     it("品质只接受 1/2/3/4/5/10；强度钳制到 1-50；名称 / 赛季保留正整数", () => {
         const full = normalizeGearItem(
@@ -888,10 +640,10 @@ describe("物品元数据扩展（品质 / 强度 / 名称 / 赛季）", () => {
         expect(normalizeGearItem(item({ slotType: 1, iconId: -3 }))!.iconId).toBeUndefined()
     })
 
-    it("旧物品（无新字段）归一化后不产生新字段，hash 保持不变", () => {
-        const legacy = item({ slotType: 3, affixes: [roll(101, { rollLevel: 12 }), roll(102)] })
-        const before = canonicalGearString(legacy)
-        const normalized = normalizeGearItem(legacy)!
+    it("无元数据字段的物品归一化后不产生新字段，hash 保持不变", () => {
+        const plain = item({ slotType: 3, affixes: [roll(101, { rollLevel: 12 }), roll(102)] })
+        const before = canonicalGearString(plain)
+        const normalized = normalizeGearItem(plain)!
         expect(normalized.rarityId).toBeUndefined()
         expect(normalized.equipBaseScore).toBeUndefined()
         expect(normalized.iconId).toBeUndefined()
@@ -900,7 +652,7 @@ describe("物品元数据扩展（品质 / 强度 / 名称 / 赛季）", () => {
         expect(canonicalGearString(normalized)).toBe(before)
     })
 
-    it("新元数据与词缀来源不参与 hash（旧存档 / 库存不失配）", () => {
+    it("新元数据与词缀来源不参与 hash", () => {
         const base = item({ slotType: 1, affixes: [roll(101), roll(102)] })
         const withMeta = item({
             slotType: 1,
@@ -978,7 +730,7 @@ describe("物品元数据扩展（品质 / 强度 / 名称 / 赛季）", () => {
         expect(getSlotBaseAffixId(99)).toBeNull()
     })
 
-    it("已开孔数读取：显式值优先，缺省按孔位下标推断（旧存档 / 分享）", () => {
+    it("已开孔数读取：显式值优先，缺省按孔位下标推断", () => {
         expect(getGearItemSocketCount(item({ slotType: 1 }))).toBe(0)
         expect(getGearItemSocketCount(item({ slotType: 1, socketCount: 2 }))).toBe(2)
         expect(getGearItemSocketCount(item({ slotType: 1, sockets: [{ socketIndex: 0, gemId: HELMET_GEM }] }))).toBe(1)

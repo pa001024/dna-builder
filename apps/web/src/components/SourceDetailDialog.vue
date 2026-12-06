@@ -11,7 +11,6 @@ const open = defineModel<boolean>({ default: false })
             <DialogContent
                 class="fixed top-1/2 left-1/2 z-100 flex max-h-[85vh] w-[90vw] max-w-3xl translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-xs border border-base-content/15 bg-base-100/70 shadow-lg backdrop-blur-md data-[state=open]:animate-contentShow"
             >
-                <!-- 内容区（半透明，透出底图/桌面） -->
                 <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
                     <slot />
                 </div>

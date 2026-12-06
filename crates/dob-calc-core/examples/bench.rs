@@ -1,7 +1,6 @@
 //! 端到端基准：`cargo run --release --example bench [-- eval|auto]`。
-//!
-//! eval：shardBuild1 / liseFire 单次 calculate best-of-9（TS 基线约 230µs）；
-//! auto：黎瑟·浴火全量候选 autobuild（TS 基线单轮十几秒，bestTarget≈33801M）。
+//! eval：shardBuild1 / liseFire 单次 calculate best-of-9；
+//! auto：黎瑟·浴火全量候选 autobuild。
 
 use std::path::PathBuf;
 use std::time::Instant;

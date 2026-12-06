@@ -198,7 +198,6 @@ watch(
 
 <template>
     <div class="flex h-full flex-col">
-        <!-- 顶部标题行：kicker + 标题 + 入口按钮 -->
         <div class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-base-content/15 px-4 py-3">
             <p class="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">My Reports</p>
             <h1 class="text-lg font-semibold text-base-content">{{ t("bug-mine.title") }}</h1>
@@ -224,7 +223,6 @@ watch(
             <LoginButton />
         </div>
         <div v-else class="flex min-h-0 flex-1">
-            <!-- 左侧：我的提交 / 投票 / 关注 / 本机回执 -->
             <aside class="flex w-full shrink-0 flex-col border-r border-base-content/10 lg:w-80 xl:w-96">
                 <ScrollArea class="min-h-0 flex-1">
                     <div class="space-y-4 p-3">
@@ -319,7 +317,6 @@ watch(
                 </ScrollArea>
             </aside>
 
-            <!-- 右侧：选中反馈的主要内容（桌面端） -->
             <div class="hidden min-w-0 flex-1 flex-col lg:flex">
                 <ScrollArea class="min-h-0 flex-1">
                     <div class="p-4">
@@ -337,7 +334,6 @@ watch(
                             <p class="text-[0.78125rem]">{{ t("bug-mine.select_hint") }}</p>
                         </div>
                         <div v-else class="space-y-4">
-                            <!-- 摘要头 -->
                             <header class="relative border-b-2 border-primary pb-3">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="badge badge-sm" :class="stateBadgeClass(detail.submission.state)">
@@ -356,7 +352,6 @@ watch(
                                 </p>
                             </header>
 
-                            <!-- 原始反馈：按版本倒序，最新补充在最上面 -->
                             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                                 <SectionHeader no-animate compact kicker="CONTENT" :title="t('bug-submission.original')" />
                                 <div class="space-y-2">
@@ -381,7 +376,6 @@ watch(
                                 </div>
                             </section>
 
-                            <!-- 图片 -->
                             <section
                                 v-if="detail.assets?.length"
                                 class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -413,7 +407,6 @@ watch(
                                 </div>
                             </section>
 
-                            <!-- 关联 BUG -->
                             <section
                                 v-if="detail.bugIds?.length"
                                 class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"

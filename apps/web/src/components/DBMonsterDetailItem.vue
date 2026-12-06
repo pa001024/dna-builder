@@ -443,9 +443,7 @@ function getFactionName(faction: number | undefined): string {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 魔物档案头：纸面直角 + 引导网格 + 斜切楔形 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -457,7 +455,6 @@ function getFactionName(faction: number | undefined): string {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -480,7 +477,6 @@ function getFactionName(faction: number | undefined): string {
                         </SRouterLink>
                         <CopyID :id="monster.id" />
                     </div>
-                    <!-- 元信息行：阵营方章 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span class="inline-flex items-center rounded-xs border border-base-content/15 px-2 py-0.5">
                             {{ t(getFactionName(monster.f)) }}
@@ -490,11 +486,9 @@ function getFactionName(faction: number | undefined): string {
             </div>
         </header>
 
-        <!-- 等级调整 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')">
                 <template #trailing>
-                    <!-- 统计口径开关（迷津 / 梦乡互斥，八倍生命独立） -->
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/60">
                         <label class="flex items-center gap-1">
                             <input v-model="showRougeStats" type="checkbox" class="toggle toggle-sm toggle-primary" />
@@ -514,7 +508,6 @@ function getFactionName(faction: number | undefined): string {
             <LevelSlider v-model="currentLevel" :max="MaxMonsterLevelLimit" />
         </section>
 
-        <!-- 基础属性 -->
         <section v-if="leveledMonster" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('基础属性')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1.5 text-sm">
@@ -578,7 +571,6 @@ function getFactionName(faction: number | undefined): string {
             </div>
         </section>
 
-        <!-- 标签信息 -->
         <section v-if="monsterTagGroups.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="TAGS" :title="t('monster-detail.monsterTagInfo')" />
             <div class="space-y-2">
@@ -613,13 +605,11 @@ function getFactionName(faction: number | undefined): string {
             </div>
         </section>
 
-        <!-- 成长预览 -->
         <section v-if="leveledMonster" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="GROWTH" :title="t('monster-detail.growthPreview')" />
             <div ref="levelTrendChartRef" class="h-72 w-full" />
         </section>
 
-        <!-- 掉落信息 -->
         <section v-if="soloTreasureDropEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DROP" :title="t('monster-detail.drop')" />
             <div class="space-y-2">
@@ -665,11 +655,9 @@ function getFactionName(faction: number | undefined): string {
             </div>
         </section>
 
-        <!-- 出现副本 -->
         <section v-if="dungeons.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DUNGEONS" :title="t('monster-detail.appearingDungeon')" />
 
-            <!-- 副本名称Tab筛选（方章） -->
             <div class="mb-3 overflow-x-auto">
                 <div class="flex gap-2 pb-2">
                     <button
@@ -688,7 +676,6 @@ function getFactionName(faction: number | undefined): string {
                 </div>
             </div>
 
-            <!-- 副本列表 -->
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
                 <div
                     v-for="dungeon in selectedDungeons"
@@ -710,14 +697,12 @@ function getFactionName(faction: number | undefined): string {
             </div>
         </section>
 
-        <!-- 出现深渊 -->
         <section
             v-if="abyssDungeonsFiltered.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
         >
             <SectionHeader no-animate compact kicker="ABYSS" :title="t('monster-detail.appearingAbyss')" />
 
-            <!-- 深渊列表 -->
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
                 <div
                     v-for="dungeon in abyssDungeonsFiltered"

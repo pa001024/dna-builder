@@ -84,7 +84,6 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 天赋节点档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
             <div
                 class="pointer-events-none absolute inset-0"
@@ -138,13 +137,11 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
             </div>
         </header>
 
-        <!-- 节点说明 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('common.description')" />
             <p class="text-sm leading-relaxed text-base-content/80">{{ gt(talent.desc) }}</p>
         </section>
 
-        <!-- 等级滑杆：maxLevel=1 的节点没有可调等级，直接隐藏 -->
         <section v-if="maxLevel > 1" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader
                 no-animate
@@ -166,7 +163,6 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
             </div>
         </section>
 
-        <!-- 效果：数值随节点等级实时变化 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader
                 no-animate
@@ -201,7 +197,6 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
             </div>
         </section>
 
-        <!-- 激活/升级成本 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="COST" :title="t('db-transcendence.talent.activate_cost')" />
             <div class="space-y-2">
@@ -219,7 +214,6 @@ const childRows = computed(() => (props.talent.unlockChildren ?? []).map(resolve
             </div>
         </section>
 
-        <!-- 前置/后续节点：资料页内切换选中，独立详情页跳路由 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LINK" :title="t('db-transcendence.talent.parents')" />
             <div class="flex flex-wrap gap-1.5">

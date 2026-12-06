@@ -118,7 +118,7 @@ export function useAgentChatCore<M extends AgentChatCoreMessage>(options: AgentC
     const contextUsage = ref<AgentContextUsageSnapshot | null>(null)
     /**
      * 主回合请求的缓存命中聚合：命中率 = ΣcacheRead / Σinput（分母是含缓存的输入总量），
-     * 与 ZCode 的口径一致。跨会话切换由 resetContextUsage 清零、seedContextCacheFromMessages 恢复。
+     * 跨会话切换由 resetContextUsage 清零、seedContextCacheFromMessages 恢复。
      */
     const cacheAggregate = { input: 0, cacheRead: 0, count: 0 }
     /** 最近一次真实请求的上下文占用（输入 + 输出）；null 表示尚无真实用量 */

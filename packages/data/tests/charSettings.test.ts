@@ -23,7 +23,6 @@ import {
     isEquippedGear,
     normalizeTranscendSettings,
     TRANSCEND_MAX_AFFIXES_PER_SLOT,
-    type TranscendGearEntry,
 } from "../transcendSettings"
 
 const CHAR_WITH_SKILLS = charData.find(char => (char.技能?.length ?? 0) > 1)!
@@ -90,7 +89,7 @@ function createFullSettings() {
     return settings
 }
 
-describe("CharSettings 协战 loadout（U88a）", () => {
+describe("CharSettings 协战 loadout 默认值", () => {
     it("默认值包含 mainTargetEnabled 与两套协战配置，且键顺序固定", () => {
         const settings = createDefaultCharSettings()
         const keys = Object.keys(settings)
@@ -127,7 +126,7 @@ describe("CharSettings 协战 loadout（U88a）", () => {
     })
 })
 
-describe("normalizeCharSettings 协战补齐（U88a）", () => {
+describe("normalizeCharSettings 协战补齐", () => {
     it("旧存档只有 team1/team1Weapon：assist1 补默认并启用，assist2 未配置不启用", () => {
         const settings = normalizeCharSettings({ team1: CHAR_WITH_SKILLS.id, team1Weapon: 10206 })
 
@@ -307,7 +306,7 @@ describe("normalizeCharSettings 协战补齐（U88a）", () => {
     })
 })
 
-describe("serializeCharSettings 协战往返（U88a）", () => {
+describe("serializeCharSettings 协战往返", () => {
     it("协战全字段保留，normalize(serialize(x)) 与 normalize(x) 深等", () => {
         const normalized = normalizeCharSettings(createFullSettings())
         const serialized = JSON.parse(serializeCharSettings(normalized))
@@ -364,18 +363,26 @@ describe("serializeCharSettings 协战往返（U88a）", () => {
     })
 })
 
-describe("CharSettings 升华配置（U91a）", () => {
+describe("CharSettings 升华配置", () => {
     /** 极端升华配置：当前版本可达天赋全满级 + 16 槽各满词条 + 3 份装备变体 */
     function createExtremeTranscendSettings() {
-        const perSlot = (slotId: number): TranscendGearEntry[] =>
-            affixes
-                .filter(affix => isAffixCompatibleWithSlot(affix.id, slotId))
-                .slice(0, TRANSCEND_MAX_AFFIXES_PER_SLOT)
-                .map(affix => ({ slotId, affixId: affix.id, rollLevel: 500, masterworkLevel: 10, ancient: true, finalMasterwork: true }))
+        const perSlot = (slotId: number): TranscendEquippedGear => ({
+            slotId,
+            item: {
+                kind: "normal",
+                slotType: getTranscendSlotType(slotId),
+                rarityId: 5,
+                affixes: affixes
+                    .filter(affix => isAffixCompatibleWithSlot(affix.id, slotId))
+                    .slice(0, TRANSCEND_MAX_AFFIXES_PER_SLOT)
+                    .map(affix => ({ affixId: affix.id, rollLevel: 500, masterworkLevel: 10, ancient: true, finalMasterwork: false })),
+                craft: { masterworkLevel: 10, temperingCount: 0, enchantCount: 0 },
+            },
+        })
         const slotIds = Array.from({ length: 16 }, (_, index) => index + 1)
-        const mainGear = slotIds.slice(0, 8).flatMap(perSlot)
-        const assist1Gear = slotIds.slice(8, 12).flatMap(perSlot)
-        const assist2Gear = slotIds.slice(12, 16).flatMap(perSlot)
+        const mainGear = slotIds.slice(0, 8).map(perSlot)
+        const assist1Gear = slotIds.slice(8, 12).map(perSlot)
+        const assist2Gear = slotIds.slice(12, 16).map(perSlot)
         const settings = createDefaultTranscendSettings()
         settings.enabled = true
         // 与界面「一键解锁」默认口径一致：只开当前版本可达阶段
@@ -401,8 +408,17 @@ describe("CharSettings 升华配置（U91a）", () => {
                 enabled: true,
                 talentLevels: [[100001, 99]],
                 mainGear: [
-                    { slotId: 1, affixId: 310201, rollLevel: 999, masterworkLevel: 99, ancient: true, finalMasterwork: true },
-                    { slotId: 1, affixId: 102, rollLevel: 999, masterworkLevel: 99, ancient: true, finalMasterwork: true },
+                    {
+                        slotId: 1,
+                        item: {
+                            kind: "unique",
+                            slotType: 1,
+                            uniqueId: 1001,
+                            uniqueAffix: { affixId: 310201, rollLevel: 999, masterworkLevel: 99, ancient: true, finalMasterwork: true },
+                            affixes: [{ affixId: 102, rollLevel: 999, masterworkLevel: 99, ancient: true, finalMasterwork: true }],
+                            craft: { masterworkLevel: 99, finalMasterworkAffixIndex: 0, temperingCount: 0, enchantCount: 0 },
+                        },
+                    },
                 ],
             },
         })
@@ -471,7 +487,7 @@ describe("CharSettings 升华配置（U91a）", () => {
         expect(localText.length).toBeGreaterThan(shareText.length)
     })
 
-    it("U96 压缩形状：全开天赋省略 talentLevels、顶层三组省略、装备为位置数组", () => {
+    it("压缩形状：全开天赋省略 talentLevels、顶层三组省略、装备为位置数组", () => {
         const settings = createFullSettings()
         settings.transcend = createExtremeTranscendSettings()
         const payload = JSON.parse(serializeCharSettings(settings)).transcend
@@ -501,7 +517,7 @@ describe("CharSettings 升华配置（U91a）", () => {
         expect(text).not.toContain("talentLevels")
     })
 
-    it("U96 天赋缺省语义：缺字段 = 默认全开（可达节点），显式 [] = 一个都不开，自定义等级写显式数组", () => {
+    it("天赋缺省语义：缺字段 = 默认全开（可达节点），显式 [] = 一个都不开，自定义等级写显式数组", () => {
         const reachable = createMaxedReachableTalentLevels()
         const implicit = normalizeCharSettings({ transcend: { enabled: true } })
         expect(implicit.transcend.talentLevels).toHaveLength(reachable.length)
@@ -536,7 +552,7 @@ describe("CharSettings 升华配置（U91a）", () => {
         expect(normalizeCharSettings(JSON.parse(allText)).transcend.talentLevels).toEqual(maxed)
     })
 
-    it("U96 旧 JSON 兼容：v2 对象装备与 v1 平铺条目都能归一化", () => {
+    it("升华装备对象归一化", () => {
         const v2 = normalizeCharSettings({
             transcend: {
                 enabled: true,
@@ -555,19 +571,9 @@ describe("CharSettings 升华配置（U91a）", () => {
             },
         })
         expect(v2.transcend.mainGear).toHaveLength(1)
-
-        const v1 = normalizeCharSettings({
-            transcend: {
-                enabled: true,
-                talentLevels: [],
-                mainGear: [{ slotId: 1, affixId: 102, rollLevel: 10, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
-            },
-        })
-        expect(v1.transcend.mainGear).toHaveLength(1)
-        expect(isEquippedGear(v1.transcend.mainGear[0])).toBe(true)
     })
 
-    it("U96 装备细节往返：太古 / 精锻 / 最终精锻 / 淬炼 / 附魔快照 / 宝石孔 / 暗金", () => {
+    it("装备细节往返：太古 / 精锻 / 最终精锻 / 淬炼 / 附魔快照 / 宝石孔 / 暗金", () => {
         const settings = createDefaultCharSettings()
         settings.transcend = {
             enabled: true,
@@ -654,7 +660,7 @@ describe("CharSettings 升华配置（U91a）", () => {
         expect(restored.transcend).toEqual(normalized.transcend)
     })
 
-    it("U96 极端 3 变体本地序列化 ≤ 12500，且压缩幂等", () => {
+    it("极端 3 变体本地序列化 ≤ 12500，且压缩幂等", () => {
         const settings = createFullSettings()
         settings.transcend = createExtremeTranscendSettings()
         const normalized = normalizeCharSettings(settings)
@@ -675,7 +681,7 @@ describe("CharSettings 升华配置（U91a）", () => {
         expect(serializeCharSettingsForShare(settings).length).toBeLessThan(20000)
     })
 
-    it("U96 未使用升华时不写 transcend 键", () => {
+    it("未使用升华时不写 transcend 键", () => {
         const text = serializeCharSettings(createDefaultCharSettings())
         const parsed = JSON.parse(text)
 
@@ -685,7 +691,7 @@ describe("CharSettings 升华配置（U91a）", () => {
     })
 })
 
-describe("U96 压缩格式收口（U96-fix）", () => {
+describe("升华压缩格式边界行为", () => {
     /** 更真实的极端装备：每槽基础 + 3 随机，精锻 10 / 最终精锻 / 淬炼 / 附魔快照，2 孔（受槽型上限约束） */
     function createRealisticGear(slotId: number): TranscendEquippedGear {
         const slotType = getTranscendSlotType(slotId)
@@ -774,7 +780,16 @@ describe("U96 压缩格式收口（U96-fix）", () => {
             ...createDefaultTranscendSettings(),
             enabled: true,
             talentLevels: [],
-            mainGear: [{ slotId: 1, affixId: 102, rollLevel: 10, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+            mainGear: [
+                {
+                    slotId: 1,
+                    item: {
+                        kind: "normal",
+                        slotType: 1,
+                        affixes: [{ affixId: 102, rollLevel: 10, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+                    },
+                },
+            ],
         }
         const payload = JSON.parse(serializeCharSettings(settings)).transcend
         // 压缩行 + 旧 v2 对象混排（槽位不同，避免互相覆盖）
@@ -801,7 +816,18 @@ describe("U96 压缩格式收口（U96-fix）", () => {
                 { id: "A", mainGear: [], assist1Gear: [], assist2Gear: [] },
                 {
                     id: "B",
-                    mainGear: [{ slotId: 3, affixId: 101, rollLevel: 10, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+                    mainGear: [
+                        {
+                            slotId: 3,
+                            item: {
+                                kind: "normal",
+                                slotType: 3,
+                                rarityId: 5,
+                                affixes: [{ affixId: 101, rollLevel: 10, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+                                craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+                            },
+                        },
+                    ],
                     assist1Gear: [],
                     assist2Gear: [],
                 },
@@ -841,7 +867,7 @@ describe("U96 压缩格式收口（U96-fix）", () => {
         expect(restored.transcend.mainGear).toEqual([])
     })
 
-    it("legacyUnique（未知 uniqueId）经压缩格式往返保持标记", () => {
+    it("未知 uniqueId 按快照保留并经压缩格式往返", () => {
         const settings = createDefaultCharSettings()
         settings.transcend = {
             ...createDefaultTranscendSettings(),
@@ -870,7 +896,8 @@ describe("U96 压缩格式收口（U96-fix）", () => {
         }
         const normalized = normalizeCharSettings(settings)
         const first = normalized.transcend.mainGear[0] as TranscendEquippedGear
-        expect(first.item.legacyUnique).toBe(true)
+        expect(first.item.uniqueId).toBe(999999)
+        expect(first.item.kind).toBe("unique")
 
         const restored = normalizeCharSettings(JSON.parse(serializeCharSettings(normalized)))
         expect(restored.transcend).toEqual(normalized.transcend)

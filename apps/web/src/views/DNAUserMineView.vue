@@ -75,7 +75,6 @@ async function loadRole() {
 </script>
 <template>
     <div class="w-full h-full flex flex-col">
-        <!-- 顶栏：返回 + 标题（hairline 分隔，无实底页头） -->
         <div class="flex flex-none items-center gap-2.5 border-b border-base-content/15 px-4 py-2.5">
             <button
                 type="button"
@@ -89,9 +88,7 @@ async function loadRole() {
 
         <ScrollArea class="flex-1" @loadref="r => (scrollContainer = r)">
             <div v-if="mineData" class="stagger-rise space-y-3 p-3 sm:p-4">
-                <!-- 用户档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
                 <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-                    <!-- 引导线网格（装饰性，随主题明暗） -->
                     <div
                         class="pointer-events-none absolute inset-0"
                         style="
@@ -103,7 +100,6 @@ async function loadRole() {
                         "
                         aria-hidden="true"
                     />
-                    <!-- 右上角斜切楔形 -->
                     <span
                         class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                         aria-hidden="true"
@@ -137,7 +133,6 @@ async function loadRole() {
                         </div>
                     </div>
                 </header>
-                <!-- 用户统计 -->
                 <div class="grid grid-cols-2 gap-1.5 md:grid-cols-4">
                     <div
                         class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
@@ -203,7 +198,6 @@ async function loadRole() {
                         { label: t('dna-user-mine.postTab'), value: '帖子' },
                     ]"
                 />
-                <!-- 游戏角色信息 -->
                 <DNAGameInfoShow v-if="roleInfo && activeTab === '游戏信息'" :roleInfo="roleInfo" />
 
                 <div v-if="activeTab === '帖子'">

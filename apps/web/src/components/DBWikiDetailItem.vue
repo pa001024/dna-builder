@@ -56,9 +56,7 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 百科档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -70,7 +68,6 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -94,7 +91,6 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
             </div>
         </header>
 
-        <!-- 条目配图：游戏内的宽幅横幅（4:1），锁幅居中、避免拉伸失真 -->
         <figure v-if="imageUrl" class="mx-auto w-full max-w-160">
             <div class="relative overflow-hidden rounded-xs border border-base-content/15 bg-base-100/60 p-1.5 backdrop-blur-sm">
                 <span
@@ -123,7 +119,6 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
             </div>
         </figure>
 
-        <!-- 归属信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SOURCE" :title="t('wiki-detail.sourceSection')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -142,7 +137,6 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
             </div>
         </section>
 
-        <!-- 关联条目：点击跳转对应条目详情页 -->
         <section v-if="relatedEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="RELATED" :title="t('wiki-detail.relatedSection')" />
             <div class="flex flex-wrap gap-1.5">
@@ -158,7 +152,6 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
             </div>
         </section>
 
-        <!-- 正文段落 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ENTRIES" :title="t('wiki-detail.texts')" />
             <p v-if="entry.entry.texts.length === 0" class="text-xs text-base-content/50">{{ t("wiki-detail.emptyTexts") }}</p>
@@ -179,7 +172,6 @@ const imageUrl = computed(() => (props.entry.entry.img ? `/imgs/webp/${props.ent
                     </div>
                     <p class="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">{{ formatText(text.text) }}</p>
 
-                    <!-- 该段正文的解锁条件 -->
                     <div v-if="text.unlock && conditionsMap[text.unlock]" class="mt-2">
                         <ConditionItem :condition="conditionsMap[text.unlock]" />
                     </div>

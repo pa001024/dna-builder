@@ -17,7 +17,6 @@ defineProps<{
 const setting = useSettingStore()
 </script>
 <template>
-    <!-- 隐藏ID开启时整组件不渲染（按钮连同内容一起消失） -->
     <template v-if="!setting.hideID">
         <button
             v-if="compact"

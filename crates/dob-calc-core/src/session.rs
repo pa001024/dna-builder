@@ -1,5 +1,4 @@
 //! 会话表：一次建表、多次求值。
-//!
 //! 建表（几万条记录建索引）是百毫秒级固定成本，求值只要十毫秒级，因此 wasm 侧
 //! 走「会话句柄」复用已建好的表。rlib 调用方自定缓存策略，不经过这里。
 //! 锁内只 clone `Arc`，求值在锁外执行，「求值期间被 close」不会悬垂。
@@ -15,7 +14,6 @@ use crate::error::CalcError;
 use crate::tables::{BuildTables, TableBuilder};
 
 /// 建表所需的记录模块（7 记录模块 + 潜质）。
-///
 /// 键名与数据包模块键一致（如 `char.data`）；两种形态都接受：
 /// 直接 `{ "char.data": [...] }`，或包一层 `{ "modules": {...}, "petTraits": [...] }`。
 /// `CommonLevelUp` / `MOB_LEVEL_UP` 不由调用方喂，见 `const_tables`。
@@ -37,7 +35,7 @@ pub struct ModulesJson {
     pub pet_data: Vec<Value>,
     /// 潜质档位数组（`petTraits`，缺失时回落到 `petEntrys`）。
     pub pet_traits: Vec<Value>,
-    /// 静态溯源表 `{ charId: [effect] }`（TS 数据层导出；Rust 只做选择与求值）。
+    /// 静态溯源表 `{ charId: [effect] }`。
     pub trace_effects: Value,
     /// 升华装备数据模块 `dnaseasonequip.data`（affixes / slots / inlays / uniqueEquips）。
     pub transcend_equip: Value,

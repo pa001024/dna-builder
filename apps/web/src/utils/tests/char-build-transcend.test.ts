@@ -8,14 +8,15 @@ import {
     charMap,
     createDefaultCharSettings,
     createMaxedReachableTalentLevels,
+    getTranscendSlotType,
     isSameBuffSource,
     LeveledBuff,
     normalizeCharSettings,
     serializeCharSettings,
     serializeCharSettingsForShare,
     TRANSCEND_BUFF_SOURCE,
+    type TranscendEquippedGear,
     type TranscendGearAffixRoll,
-    type TranscendGearEntry,
     type TranscendGearItemConfig,
     type TranscendSettings,
     talents,
@@ -54,9 +55,34 @@ function charSkillName(charId: number, index = 0): string {
     return name
 }
 
-/** 构造一条升华装备词条（默认最低档位） */
-function gear(patch: Partial<TranscendGearEntry> & Pick<TranscendGearEntry, "slotId" | "affixId">): TranscendGearEntry {
-    return { rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false, ...patch }
+/** 构造一件单词条升华装备（默认最低档位）；带最终精锻时写入 craft 权威状态 */
+function gear(patch: {
+    slotId: number
+    affixId: number
+    rollLevel?: number
+    ancient?: boolean
+    finalMasterwork?: boolean
+}): TranscendEquippedGear {
+    return {
+        slotId: patch.slotId,
+        item: {
+            kind: "normal",
+            slotType: getTranscendSlotType(patch.slotId),
+            rarityId: 5,
+            affixes: [
+                {
+                    affixId: patch.affixId,
+                    rollLevel: patch.rollLevel ?? 1,
+                    masterworkLevel: 0,
+                    ancient: patch.ancient === true,
+                    finalMasterwork: false,
+                },
+            ],
+            craft: patch.finalMasterwork
+                ? { masterworkLevel: 10, finalMasterworkAffixIndex: 0, temperingCount: 0, enchantCount: 0 }
+                : { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+        },
+    }
 }
 
 /** 主控 + 两条协战的完整配置（升华默认关闭） */
@@ -117,7 +143,7 @@ function snapshotOf(settings: CharSettings) {
     })
 }
 
-describe("原构筑页升华接入（U91b）", () => {
+describe("原构筑页升华接入", () => {
     it("协战只吃自己组装备：不吃主控装备与天赋，也不吃另一协战的装备", () => {
         const base = snapshotOf(createTeamSettings())
         const geared = snapshotOf(
@@ -255,7 +281,7 @@ describe("原构筑页升华接入（U91b）", () => {
     })
 })
 
-describe("宿主收益上下文（U91b）", () => {
+describe("宿主收益上下文", () => {
     it("缓存键稳定且覆盖设置 / charId / 数据包 / 背包特效等级 / 时间线", () => {
         const settings = enableTranscend(createTeamSettings(), { mainGear: [gear({ slotId: 3, affixId: 101 })] })
         const timeline = new CharBuildTimeline("循环", [{ track: 0, name: "A", time: 0, duration: 1, lv: 10 }])
@@ -276,7 +302,7 @@ describe("宿主收益上下文（U91b）", () => {
         expect(createTranscendGainContext({ settings: modChanged, charId: MAIN_ID, dataPackKey: "pack-a" }).key).not.toBe(first)
     })
 
-    it("上下文携带宿主完整配置的纯数据深拷贝：创建后原 settings 变化不影响（U146）", () => {
+    it("上下文携带宿主完整配置的纯数据深拷贝：创建后原 settings 变化不影响", () => {
         const settings = enableTranscend(createTeamSettings(), { mainGear: [gear({ slotId: 3, affixId: 101 })] })
         const context = createTranscendGainContext({ settings, charId: MAIN_ID })
 
@@ -322,7 +348,7 @@ describe("宿主收益上下文（U91b）", () => {
     })
 })
 
-describe("编辑器宿主 facade（U91b）", () => {
+describe("编辑器宿主 facade", () => {
     it("主控取宿主角色 / loadout；协战取 teamN + teamNWeapon，无角色时停用", () => {
         const settings = createTeamSettings()
         const facade = createTranscendEditorSettings(settings, MAIN_ID)
@@ -355,7 +381,7 @@ describe("编辑器宿主 facade（U91b）", () => {
     })
 })
 
-describe("页面主控注入 helper（U91b-fix）", () => {
+describe("页面主控注入 helper", () => {
     it("与工厂同序同口径：技能等级增量 / BUFF 追加顺序 / 技能替换", () => {
         const plain = createTeamSettings()
         const settings = enableTranscend(createTeamSettings(), {
@@ -426,7 +452,7 @@ describe("页面主控注入 helper（U91b-fix）", () => {
     })
 })
 
-describe("buff 栏只读派生条目（U93b / U98）", () => {
+describe("buff 栏只读派生条目", () => {
     /** 构造一条升华派生 BUFF（可指定队友来源侧） */
     function derivedBuff(ownerSide?: "main" | "assist1" | "assist2"): LeveledBuff {
         const buff = new LeveledBuff({ 名称: "升华·激昂号令", attr: { 昂扬: 4.3 } }, 1)
@@ -743,7 +769,7 @@ describe("buff 栏只读派生条目（U93b / U98）", () => {
     })
 })
 
-describe("派生 BUFF 来源名解析（U98）", () => {
+describe("派生 BUFF 来源名解析", () => {
     /** 主控 1 号位头盔：基础名「海蚀头盔」+ 前缀「强力」= 强力海蚀头盔；孔 0 镶一级红宝石 */
     const item: TranscendGearItemConfig = {
         kind: "normal",
@@ -815,7 +841,7 @@ describe("派生 BUFF 来源名解析（U98）", () => {
     })
 })
 
-describe("U98 派生增益六语言文案", () => {
+describe("派生增益六语言文案", () => {
     const LOCALES = ["zh-CN", "zh-TW", "en", "ja", "ko", "fr"] as const
     const KEYS = [
         "derived_buffs_source",

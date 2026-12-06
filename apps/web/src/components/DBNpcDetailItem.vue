@@ -97,9 +97,7 @@ function handleSelectOption(dialogueId: number, optionId: number) {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- NPC 档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -111,7 +109,6 @@ function handleSelectOption(dialogueId: number, optionId: number) {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -133,7 +130,6 @@ function handleSelectOption(dialogueId: number, optionId: number) {
             </div>
         </header>
 
-        <!-- 基本信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="PROFILE" :title="t('db-npc-detail.npc_info')" />
             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
@@ -195,7 +191,6 @@ function handleSelectOption(dialogueId: number, optionId: number) {
             </div>
         </section>
 
-        <!-- 分支对话 -->
         <section v-if="npc.talks?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DIALOGUE" :title="`分支对话 (${npc.talks.length} 条)`" />
 

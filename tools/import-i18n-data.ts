@@ -87,14 +87,14 @@ const TRANSLATION_VARS: Record<TranslationLocale, string> = {
  * 直读上游 Lua 数据层的取数器。
  *
  * 上游 `out/*.json` 是 `bun out export-raw` 对 `Script/Datas/*.lua` 的原样导出，属本地生成物
- * （上游 .gitignore 忽略 `out/`），故本工具不再依赖它，改为复用上游 `src/lua` 的 LuaDataManager
- * 直接执行 Lua 表，取回后按 deepSortJson 排序，产物与旧的 out JSON 逐键一致。
+ * （上游 .gitignore 忽略 `out/`），不可靠。本工具复用上游 `src/lua` 的 LuaDataManager
+ * 直接执行 Lua 表，取回后按 deepSortJson 排序，逐键产出稳定顺序的 JSON。
  *
  * 模块用绝对路径动态 import（打不开就报错），不写进本仓库依赖，也不硬编码任何上游路径。
  */
 type LuaDataManagerLike = {
     loadScriptValue(relativePath: string): { value?: unknown; error?: string }
-    /** 把 Lua 数据层切到历史快照目录（-v 模式，对齐上游 setDataRoot） */
+    /** 把 Lua 数据层切到历史快照目录（-v 模式） */
     setDataRoot(dir: string | null): void
 }
 
@@ -434,7 +434,7 @@ export const SUPPLEMENTAL_TRANSLATIONS: Record<TranslationLocale, Record<string,
         "[羽化]伤害": "[羽化]傷害",
         "[羽化]额外伤害": "[羽化]額外傷害",
         充盈: "充盈",
-        // 上游 translation.json 曾含、现按位置配对拿不到的对照（旧 translations.data.ts 存量回填）
+        // 上游 translation.json 按位置配对拿不到的对照，手工补足
         独立增伤: "獨立增傷",
         段数: "段數",
         额外字段: "額外欄位",
@@ -1089,7 +1089,7 @@ const MAPPINGS: Mapping[] = [
         // 角色语音：台词走 Quest 模式（按 id 取文本），不分语言文件——
         // 各语言共用一份中文结构（charVoiceData），名称 / 台词的译文按语言各压成一张
         // id→文本大表（charVoiceTextTc/En/Fr/Jp/Kr），随同一文件下发，不进 translations 对照表。
-        // 上游已有 tc / fr 语音文本，一并纳入（此前只导出了 en / jp / kr）。
+        // 上游已有 tc / fr 语音文本，一并纳入。
         // 转换在导入阶段完成（见 buildCharVoiceDataWithTextTables）。
         source: async () => {
             const { charVoiceData, textTables } = await buildCharVoiceDataWithTextTables()
@@ -1921,7 +1921,7 @@ const SKIPPED_SOURCES = ["ExtractionTreasureMechanism", "RegionPoint", "RewardVi
  * 判断属性名是否可以直接作为标识符输出。
  *
  * 注意：`・`（U+30FB 片假名中点）带 Unicode 属性 ID_Continue，正则会放行，
- * 但 V8 等 JS 解析器不接受它做标识符（曾产出 `黎瑟・浴火的衣饰:` 这种整模块解析失败的坏键）。
+ * 但 V8 等 JS 解析器不接受它做标识符，放行会产出 `黎瑟・浴火的衣饰:` 这种整模块解析失败的坏键。
  * 因此显式排除，命中时走 JSON.stringify 加引号。
  */
 function isIdentifierKey(key: string): boolean {
@@ -1981,8 +1981,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /**
  * 术语字典字段名：值是「展示名 -> 文本」的字典，且键本身会被翻译（如技能术语名 交响→交響、
  * 奖励名 铜币→銅幣）。这类字典不能按 `target[key]` 取值（键已改名必然 miss，整棵子树全丢），
- * 必须按索引配对键与值。口径对齐上游 create_translation.py 的 FIELD_CONFIG
- * （奖励 / 技能.术语解释 / 技能.字段 这三类字典字段）。
+ * 必须按索引配对键与值（奖励 / 技能.术语解释 / 技能.字段 这三类字典字段）。
  */
 const TERM_DICT_FIELDS = new Set(["奖励", "术语解释", "字段"])
 
@@ -2162,8 +2161,8 @@ async function buildTranslationTables(): Promise<Record<TranslationLocale, Recor
         // 这种同名不同义必须以前端明确指定的展示名为准。
         //
         // 但这里的键就是全局翻译键，**与游戏原文同形的词一律不能进表**：
-        // 稀有度「白/绿/蓝/紫/金/红」曾按 BackpackResource_RarityN 覆盖，结果把剧情人物「白」
-        // 翻成了 White——界面已改为只用色块表示稀有度（见 `src/utils/rarity-utils.ts`），不再需要译文。
+        // 稀有度「白/绿/蓝/紫/金/红」若按 BackpackResource_RarityN 覆盖会把剧情人物「白」
+        // 翻成 White——界面只用色块表示稀有度（见 `src/utils/rarity-utils.ts`），不需要译文。
         for (const [key, textMapId] of Object.entries(SUPPLEMENTAL_TEXT_MAP_IDS)) {
             const text = textMap[textMapId]?.[field]?.trim()
             if (text) {
@@ -2534,7 +2533,7 @@ const ATTR_DESC_TEXT_MAP_FALLBACK: Record<string, string> = {
 
 /**
  * 剥离上游富文本样式标签（`<H>…</>` / `<Highlight>…</>` 等成对标签），保留内层文本。
- * 与前端 `cleanGameMarkup` 同口径的导入期版本：attrDesc 在纯文本 tooltip 里渲染，不能带标签。
+ * attrDesc 在纯文本 tooltip 里渲染，不能带标签。
  * @param text 上游原文
  * @returns 纯文本
  */
@@ -2556,7 +2555,7 @@ function stripGameMarkup(text: string): string {
  * 读取上游官方文本表并合并分片（上游 TextMap.get 分片优先）。
  *
  * TextMap_I18n 主索引是汇总产物，个别条目只在分片里修过文案
- * （如 cn 分片里「暗属性追伤」已改为「暗属性追加伤害」，主索引仍是旧名），
+ * （如 cn 分片里「暗属性追加伤害」的主索引仍是旧名「暗属性追伤」），
  * 与 tools/i18n.ts 的 buildTextMapIndex 同口径：分片值覆盖主索引，分片独有 ID 并入。
  * @returns TextMapId → 语言 → 文案
  */
@@ -2607,7 +2606,7 @@ export async function buildAttrTextMapIndex(): Promise<Map<string, AttrTextMapVa
 /**
  * 收集上游属性名与属性说明，换算成可直接写入翻译文件的条目。
  *
- * 与旧版（tools/import-attr-i18n.ts）的关键差异：
+ * 口径：
  * - 没有 AttrDesc 的属性也导入名字（上游 BonusDamage_* 追伤属性只有名没有说明）；
  * - 展示名按「分片优先」的官方口径取，cn 可能是与内部键不同的完整名
  *   （暗属性追伤 → 暗属性追加伤害），此时 zh-CN 也要写根键，不能靠 fallback；
@@ -2775,8 +2774,8 @@ export type AttrImportResult = {
  * - 属性名落在根命名空间，键是**内部数据键**（属性面板 `$t(attrName(key))` 与 `gt` 共用同一资源）。
  *   值是本地化展示名：zh-CN 下与键同形的按惯例省略不写；展示名与内部键不同的
  *   （暗属性追伤 → 暗属性追加伤害）连 zh-CN 也必须写，否则 fallback 会显示内部缩写键。
- * - 上游条目**覆盖写入**（上游是唯一权威，旧版「已存在不覆盖」曾把手工编造的 jp/tc
- *   错译锁死在文件里）；前端自造条目（魔灵CD 等）只补缺。
+ * - 上游条目**覆盖写入**（上游是唯一权威，「已存在不覆盖」会把错译锁死在文件里）；
+ *   前端自造条目（魔灵CD 等）只补缺。
  * - 属性说明整体替换 `attrDesc` 命名空间（键是内部数据键），上游删掉的属性同步清理。
  * @param options.check 只检查差异，不写文件
  * @returns 变更文件与统计

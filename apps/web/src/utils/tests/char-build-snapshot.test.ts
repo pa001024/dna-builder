@@ -57,7 +57,7 @@ function buildWithSkillReplacement() {
     })
 }
 
-describe("升华技能替换快照（U83b-fix）", () => {
+describe("升华技能替换快照", () => {
     it("快照携带替换载荷，重建后的终结技字段仍是改写后的数值", () => {
         const build = buildWithSkillReplacement()
         const snapshot = createWorkerSnapshot(build)
@@ -70,11 +70,5 @@ describe("升华技能替换快照（U83b-fix）", () => {
             restored.charSkills.find(skill => skill.名称 === "倾情服务")?.字段.find(field => field.名称 === "[轻型清扫机]伤害")?.值
         ).toBeCloseTo(135.5328, 9)
         expect(restored.calculate()).toBeCloseTo(build.calculate(), 9)
-    })
-
-    it("worker 快照重建伤害与主线程一致", () => {
-        const build = buildWithSkillReplacement()
-        const restored = createBuildFromSnapshot(createWorkerSnapshot(build))
-        expect(restored.calculate()).toBeCloseTo(build.calculate(), 8)
     })
 })

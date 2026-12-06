@@ -154,7 +154,6 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
 </script>
 
 <template>
-    <!-- 浮动态：拖动 / 视口约束 / 层级由通用浮动窗口提供，内容与停靠态一致 -->
     <FloatingWindow
         v-if="dock === 'floating'"
         ref="floatingRef"
@@ -201,7 +200,6 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                 <Icon icon="ri:arrow-left-line" class="size-4" />
             </button>
         </template>
-        <!-- 内容区自带上限（扣除 header 高度）：控件的内容 max-height 未扣 header，超长内容会把结果行顶出视口 -->
         <div class="target-card-body max-h-[calc(100vh-64px)] overflow-y-auto p-3">
             <BuildTargetPanel
                 ref="panelRef"
@@ -227,7 +225,6 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
         </div>
     </FloatingWindow>
 
-    <!-- 左栏底部 / 右侧第三栏：内联卡片（不经过浮动窗口） -->
     <div
         v-else
         ref="inlineRoot"

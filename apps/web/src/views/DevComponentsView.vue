@@ -38,7 +38,6 @@ function previewTheme(name: string) {
 <template>
     <ScrollArea class="h-full">
         <div class="mx-auto max-w-5xl space-y-4 p-4 stagger-rise">
-            <!-- 页头：kicker + 说明 -->
             <header class="relative overflow-hidden border-b-2 border-primary pb-4">
                 <div
                     class="pointer-events-none absolute inset-0"
@@ -75,7 +74,6 @@ function previewTheme(name: string) {
                 </div>
             </header>
 
-            <!-- 按钮 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="BUTTON" title="按钮 / 方章" :count="19" />
                 <div class="space-y-3">
@@ -104,7 +102,6 @@ function previewTheme(name: string) {
                             loading
                         </button>
                     </div>
-                    <!-- Combobox：单独 vs 放进 tabs-box（ModEditer 的真实用法） -->
                     <div class="flex flex-wrap items-end gap-3 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <div class="flex flex-col gap-1">
                             <span class="text-[0.625rem] text-base-content/45">Combobox（独立）</span>
@@ -118,7 +115,6 @@ function previewTheme(name: string) {
                         <button class="btn btn-sm btn-secondary">收益排序：高→低</button>
                     </div>
 
-                    <!-- 常用场景：工具栏 -->
                     <div class="flex flex-wrap items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <div class="flex items-center gap-2">
                             <button class="btn btn-xs btn-primary">保存</button>
@@ -133,7 +129,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 徽章 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="BADGE" title="徽章 / 标签" :count="16" />
                 <div class="space-y-3">
@@ -156,7 +151,6 @@ function previewTheme(name: string) {
                         <span class="badge badge-sm">sm</span>
                         <span class="badge badge-lg">lg</span>
                     </div>
-                    <!-- 常用场景：标题行右侧的状态徽章 -->
                     <div class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                         <span class="min-w-0 flex-1 truncate text-sm font-semibold">黎瑟 · 浴火 对单DPS估算</span>
                         <span class="badge badge-success badge-sm gap-1">
@@ -169,7 +163,6 @@ function previewTheme(name: string) {
                         </span>
                         <span class="badge badge-primary badge-sm">置顶</span>
                     </div>
-                    <!-- 常用场景：筛选结果计数 -->
                     <div class="flex items-center gap-1.5">
                         <button class="badge badge-primary cursor-pointer">全部 24</button>
                         <button class="badge badge-outline cursor-pointer">DPS 18</button>
@@ -178,7 +171,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 表单控件 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="FORM" title="输入控件" :count="12" />
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -217,7 +209,6 @@ function previewTheme(name: string) {
                         <span class="text-[0.6875rem] tracking-wide text-base-content/55">多行文本</span>
                         <textarea v-model="textareaText" class="textarea" rows="2" />
                     </label>
-                    <!-- 常用场景：设置行 -->
                     <div class="flex items-center justify-between gap-3 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 sm:col-span-2">
                         <div>
                             <p class="text-xs font-medium">显示 ID</p>
@@ -255,7 +246,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 卡片分层 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="LAYER" title="卡片分层" :count="3" />
                 <div class="grid gap-3 sm:grid-cols-3">
@@ -281,7 +271,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 页签与折叠 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="TAB / COLLAPSE" title="页签与折叠" :count="4" />
                 <div class="space-y-3">
@@ -314,7 +303,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 表格 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="TABLE" title="表格" :count="2" />
                 <div class="overflow-x-auto">
@@ -331,7 +319,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 反馈 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="FEEDBACK" title="提示与状态" :count="10" />
                 <div class="space-y-2">
@@ -353,7 +340,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 浮层 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="OVERLAY" title="浮层与弹窗" :count="5" />
                 <div class="flex flex-wrap items-center gap-3">
@@ -380,11 +366,9 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- db 风格配方 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="RECIPE" title="db 风格配方" :count="6" />
                 <div class="space-y-3">
-                    <!-- 筛选方章 -->
                     <div class="flex flex-wrap items-center gap-1.5">
                         <button
                             class="btn btn-xs whitespace-nowrap"
@@ -398,7 +382,6 @@ function previewTheme(name: string) {
                             未选筛选
                         </button>
                     </div>
-                    <!-- 下划线搜索框 -->
                     <div class="relative">
                         <Icon icon="ri:search-line" class="absolute top-1/2 left-0 h-4 w-4 -translate-y-1/2 text-base-content/35" />
                         <input
@@ -408,7 +391,6 @@ function previewTheme(name: string) {
                         />
                         <span class="pointer-events-none absolute top-1/2 right-0 -translate-y-1/2 font-mono text-[0.6875rem] text-base-content/40 tabular-nums">24</span>
                     </div>
-                    <!-- 主从列表项 -->
                     <div class="space-y-2">
                         <article class="group relative cursor-pointer overflow-hidden rounded-xs border border-primary/70 bg-primary/10 backdrop-blur-sm">
                             <span class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary" aria-hidden="true" />
@@ -432,7 +414,6 @@ function previewTheme(name: string) {
                             </div>
                         </article>
                     </div>
-                    <!-- 交接给现有组件 -->
                     <div class="flex flex-wrap items-center gap-2">
                         <CopyID :id="123456" />
                         <CopyID :id="123456" name="角色" />
@@ -441,7 +422,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 导航与结构 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="NAV / STRUCTURE" title="导航与结构" :count="6" />
                 <div class="space-y-3">
@@ -504,7 +484,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 数据展示 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="DATA" title="数据展示" :count="7" />
                 <div class="space-y-3">
@@ -574,7 +553,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 其他组件 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="MISC" title="其他组件" :count="12" />
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -650,7 +628,6 @@ function previewTheme(name: string) {
                 </div>
             </section>
 
-            <!-- 冷门 / 装饰 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="EXPERIMENTAL" title="冷门 / 装饰组件" :count="10" />
                 <div class="grid gap-3 sm:grid-cols-2">
@@ -722,7 +699,6 @@ function previewTheme(name: string) {
             </section>
         </div>
 
-        <!-- 弹窗 -->
         <div v-if="dialogOpen" class="modal modal-open" @click.self="dialogOpen = false">
             <div class="modal-box">
                 <h3 class="text-base font-semibold">编辑构筑</h3>

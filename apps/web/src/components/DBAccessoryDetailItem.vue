@@ -462,9 +462,7 @@ const accessoryUnlock = computed(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 饰品档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -476,13 +474,11 @@ const accessoryUnlock = computed(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
             />
             <div class="relative flex items-start gap-3.5">
-                <!-- 图标底色按稀有度渐变（头像框 / 头像没有稀有度，用中性底） -->
                 <HeadFrameRender
                     v-if="isHeadFrameAccessory(accessory)"
                     :head-frame-id="accessory.id"
@@ -540,10 +536,6 @@ const accessoryUnlock = computed(() => {
             </div>
         </header>
 
-        <!--
-            称号框预览：按游戏内 WBP 数据实时渲染（图层位置、材质、动画都来自 pak）。
-            组件以设计画布 236×34 为基准缩放，给任意宽度都能保持实机比例。
-        -->
         <section
             v-if="isTitleFrameAccessory(accessory)"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -564,7 +556,6 @@ const accessoryUnlock = computed(() => {
             </div>
         </section>
 
-        <!-- 基本信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="INFO" :title="t('accessory.info')" />
             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
@@ -581,7 +572,6 @@ const accessoryUnlock = computed(() => {
             </div>
         </section>
 
-        <!-- 描述 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('accessory.description')" />
             <div class="wrap-break-word text-sm text-base-content/90">
@@ -589,7 +579,6 @@ const accessoryUnlock = computed(() => {
             </div>
         </section>
 
-        <!-- 获取方式 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="UNLOCK" :title="t('accessory.unlock')" />
             <div class="wrap-break-word text-sm text-base-content/90">

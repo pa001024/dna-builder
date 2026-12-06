@@ -107,7 +107,6 @@ const removeBuff = (index: number) => {
 
 <template>
     <div>
-        <!-- 添加新buff的表单：SearchSelect 自适应宽度，数值框带边框紧跟其后 -->
         <div class="flex items-center gap-2 mb-3">
             <SearchSelect
                 v-model="newBuff.property"
@@ -129,7 +128,6 @@ const removeBuff = (index: number) => {
             {{ errors.property || errors.value }}
         </div>
 
-        <!-- 已添加的自定义buff列表：与派生增益 chips 同款 db-style -->
         <ul v-if="customBuff.length > 0" class="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-1">
             <li
                 v-for="(buff, index) in customBuff"
@@ -151,7 +149,6 @@ const removeBuff = (index: number) => {
             </li>
         </ul>
 
-        <!-- 空状态提示 -->
         <div v-else class="py-2 text-xs text-base-content/45">{{ t("custom-buff-editor.empty_hint") }}</div>
     </div>
 </template>

@@ -1,8 +1,8 @@
 /**
  * 自定义主题（daisyUI 主题设计器）核心逻辑：
- * - 主题数据结构与默认值（基于 daisyUI dark 主题的色板）
- * - hex -> oklch 颜色转换（OKLab 算法，参考 Björn Ottosson）
- * - 生成与 daisyui.com/theme-generator 相同格式的主题 CSS
+ * - 主题数据结构与默认值：20 个语义色，默认值即 dark 主题色板
+ * - hex -> oklch 颜色转换（OKLab 算法）
+ * - 生成 daisyUI 主题 CSS（`[data-theme]` 块，与主题生成器输出同格式）
  */
 
 import { hexToRgb, rgbToOklab } from "./color"

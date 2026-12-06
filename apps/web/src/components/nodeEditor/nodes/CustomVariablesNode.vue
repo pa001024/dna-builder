@@ -130,9 +130,7 @@ async function pasteVariables() {
 <template>
     <BaseNode v-bind="{ id, data, type, selected }">
         <template #ports>
-            <!-- 与节点主体同宽，保证变量组宽度不随输入内容变化 -->
             <div class="space-y-0.5" :class="data.isCollapsed ? '' : 'w-140'">
-                <!-- 变量组整体输出 -->
                 <div class="relative flex h-6 items-center">
                     <span class="ml-auto text-[0.625rem] text-base-content/55">自定义变量组</span>
                     <Handle
@@ -143,7 +141,6 @@ async function pasteVariables() {
                         :style="{ right: '-12px', left: 'auto', top: '50%', transform: 'translateY(-50%)', background: customVarsColor }"
                     />
                 </div>
-                <!-- 每个变量一个向量输入端口：只覆盖该变量，变量行与端口精确对齐 -->
                 <div
                     v-for="(variable, index) in variables"
                     :key="`port-${index}`"
@@ -157,7 +154,6 @@ async function pasteVariables() {
                         :style="{ left: '-12px', top: '50%', transform: 'translateY(-50%)', background: vectorColor }"
                     />
                     <template v-if="!data.isCollapsed">
-                        <!-- 变量行：变量名 = 表达式（下划线输入，不加外框） -->
                         <input
                             v-model="variable[0]"
                             type="text"
@@ -200,7 +196,6 @@ async function pasteVariables() {
             </div>
         </template>
         <div class="w-140 max-w-full space-y-1.5">
-            <!-- 变量操作：添加 / 复制 / 粘贴（无边框 tint 芯片） -->
             <div class="flex items-center gap-1 pt-0.5">
                 <button
                     type="button"
@@ -227,7 +222,6 @@ async function pasteVariables() {
                     <Icon icon="ri:clipboard-line" class="size-3" />
                 </button>
             </div>
-            <!-- 变量校验错误 -->
             <template v-for="(variable, index) in variables" :key="`variable-error-${index}`">
                 <div v-if="variable[0] || variable[1] ? getValidation(variable) : false" class="flex text-xs items-center text-red-500">
                     {{ getValidation(variable) }}

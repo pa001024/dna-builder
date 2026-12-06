@@ -338,17 +338,14 @@ function clearHistory() {
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedFish)" @collapse="selectedFish = null">
             <template #master>
-                <!-- 左侧：池子信息 + 鱼列表 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedFish }"
                 >
                     <ScrollArea class="flex-1">
                         <div class="stagger-rise space-y-3 p-3 sm:p-4">
-                            <!-- 池子信息 -->
                             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                                 <SectionHeader no-animate compact kicker="SPOT INFO" :title="t('db-fish-spot.spot_info')" />
-                                <!-- 池子名片 -->
                                 <div
                                     class="mb-2.5 flex items-center gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                                 >
@@ -369,7 +366,6 @@ function clearHistory() {
                                 </div>
 
                                 <div class="space-y-2">
-                                    <!-- 额外奖励 -->
                                     <div v-if="extraRewardDetail" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                                         <div class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">
                                             {{
@@ -383,7 +379,6 @@ function clearHistory() {
                                         </div>
                                         <RewardItem :reward="extraRewardDetail" />
 
-                                        <!-- 魔灵奖励 -->
                                         <div v-if="spotPet" class="mt-2">
                                             <div class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">
                                                 {{
@@ -411,7 +406,6 @@ function clearHistory() {
                                 </div>
                             </section>
 
-                            <!-- 期望值 -->
                             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                                 <SectionHeader no-animate compact kicker="EXPECTED" :title="t('db-fish-spot.expected')" />
                                 <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">
@@ -439,7 +433,6 @@ function clearHistory() {
                                 </div>
                             </section>
 
-                            <!-- 鱼列表 -->
                             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                                 <SectionHeader
                                     no-animate
@@ -476,7 +469,6 @@ function clearHistory() {
                                                     </span>
                                                     <CopyID :id="fish.id" />
                                                 </div>
-                                                <!-- 属性行 -->
                                                 <div
                                                     class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.625rem] leading-4 text-base-content/55"
                                                 >
@@ -533,7 +525,6 @@ function clearHistory() {
                                 </div>
                             </section>
 
-                            <!-- 钓鱼模拟 -->
                             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                                 <SectionHeader no-animate compact kicker="SIMULATOR" :title="t('db-fish-spot.fishing_sim')" />
                                 <div class="space-y-1">
@@ -596,7 +587,6 @@ function clearHistory() {
                                 </div>
                             </section>
 
-                            <!-- 钓鱼记录 -->
                             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                                 <SectionHeader
                                     no-animate
@@ -657,7 +647,6 @@ function clearHistory() {
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧：鱼详情 -->
                 <ScrollArea v-if="selectedFish" class="min-h-0 min-w-0 flex-1">
                     <DBFishDetailItem :fish="selectedFish" />
                 </ScrollArea>

@@ -216,7 +216,6 @@ onBeforeUnmount(() => {
                             :aria-label="t('skin-colorize.model_title')"
                             :aria-busy="loading"
                         />
-                        <!-- 渲染区域右上角：重置视角 / 全屏范围 / 全屏 / 收起 -->
                         <div class="absolute top-2 right-2 z-10 flex items-center gap-1.5">
                             <button
                                 :class="controlClass"

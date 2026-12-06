@@ -319,7 +319,6 @@ async function savePropFlowToDB(data: DNAPropInfo[]) {
     if (!data || data.length === 0) return
 
     try {
-        // 第一步：按时间、道具名称和remark分组，合并同一时间、同一道具、同一remark的多条记录
         const groupedData = new Map<string, { item: DNAPropInfo; totalChange: number }>()
 
         for (const item of data) {
@@ -327,33 +326,28 @@ async function savePropFlowToDB(data: DNAPropInfo[]) {
             const changeValue = parseFloat(item.change) || 0
 
             if (groupedData.has(key)) {
-                // 如果已有记录，累加change值
                 const existing = groupedData.get(key)!
                 existing.totalChange += changeValue
             } else {
-                // 如果没有记录，创建新记录
                 groupedData.set(key, { item, totalChange: changeValue })
             }
         }
 
-        // 第二步：转换为数据库所需格式，将字符串change转换为number
         const processedData = Array.from(groupedData.values()).map(({ item, totalChange }) => ({
             time: item.time,
             prop_name: item.prop_name,
             category_id: item.category_id,
             category_name: item.category_name,
             remark: item.remark,
-            change: totalChange, // 使用合并后的数值
+            change: totalChange,
         }))
 
-        // 第三步：检查数据库中是否已存在相同的记录
         const existingRecords = await db.propFlows
             .where("time")
             .anyOf(processedData.map(item => item.time))
             .toArray()
         const existingKeys = new Set(existingRecords.map(record => `${record.time}-${record.prop_name}-${record.remark}`))
 
-        // 第四步：过滤出需要插入的新记录
         const newRecords = processedData.filter(item => {
             const key = `${item.time}-${item.prop_name}-${item.remark}`
             return !existingKeys.has(key)
@@ -818,7 +812,6 @@ defineExpose({
 
 <template>
     <div class="space-y-3">
-        <!-- 刷新按钮 -->
         <div v-if="!nobtn" class="flex justify-between items-center">
             <span class="text-xs tracking-wide text-base-content/50">最后更新: {{ ui.timeDistancePassed(lastUpdateTime) }}</span>
             <Tooltip :tooltip="t('common.refresh')" side="bottom">
@@ -831,13 +824,11 @@ defineExpose({
                 </button>
             </Tooltip>
         </div>
-        <!-- 加载状态 -->
         <div v-if="loading" class="flex justify-center items-center h-12 py-8">
             <span class="loading loading-spinner loading-lg" />
         </div>
 
         <div class="space-y-3">
-            <!-- 查询表单 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="QUERY" :title="t('道具流水查询')">
                     <template #trailing>
@@ -854,7 +845,6 @@ defineExpose({
                 </SectionHeader>
 
                 <div class="mt-2 grid grid-cols-1 md:grid-cols-4 gap-3">
-                    <!-- 角色 -->
                     <div>
                         <label class="label">
                             <span class="label-text text-xs font-medium">角色</span>
@@ -881,7 +871,6 @@ defineExpose({
                         </div>
                     </div>
 
-                    <!-- 查询日期 -->
                     <div>
                         <label class="label">
                             <span class="label-text text-xs font-medium">查询日期</span>
@@ -893,7 +882,6 @@ defineExpose({
                         />
                     </div>
 
-                    <!-- 时间范围 -->
                     <div>
                         <label class="label">
                             <span class="label-text text-xs font-medium">时间范围</span>
@@ -908,7 +896,6 @@ defineExpose({
                         </Select>
                     </div>
 
-                    <!-- 查询按钮 -->
                     <div class="flex items-end">
                         <button
                             type="button"
@@ -924,7 +911,6 @@ defineExpose({
                         </button>
                     </div>
 
-                    <!-- 道具分类 -->
                     <div>
                         <label class="label">
                             <span class="label-text text-xs font-medium">道具分类</span>
@@ -939,7 +925,6 @@ defineExpose({
                         </Select>
                     </div>
 
-                    <!-- 道具名称 -->
                     <div>
                         <label class="label">
                             <span class="label-text text-xs font-medium">道具名称</span>
@@ -951,7 +936,6 @@ defineExpose({
                             :options="['时之纺线', '皎皎之民的信物', '委托密函线索'].map(v => ({ label: v, value: v }))"
                         />
                     </div>
-                    <!-- 批量查询按钮 -->
                     <div class="flex items-end">
                         <button
                             type="button"
@@ -969,7 +953,6 @@ defineExpose({
                         </button>
                     </div>
 
-                    <!-- 批量查询进度 -->
                     <div v-if="isBatchQuerying">
                         <label class="label">
                             <span class="label-text text-xs font-medium">进度显示</span>
@@ -989,12 +972,10 @@ defineExpose({
                 </div>
             </section>
 
-            <!-- 统计图表 -->
             <section v-show="propFlowList.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <div ref="chartRef" class="h-100 w-full"></div>
             </section>
 
-            <!-- 流水列表 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="RECORDS" :title="t('流水记录明细')" />
 
@@ -1038,7 +1019,6 @@ defineExpose({
         </div>
     </div>
 
-    <!-- 角色验证模态框 -->
     <DialogModel v-model="showVerifyModal">
         <h3 class="font-bold text-lg">角色验证</h3>
         <p class="py-4">请输入游戏内邮件收到的验证码</p>
@@ -1065,13 +1045,11 @@ defineExpose({
         </template>
     </DialogModel>
 
-    <!-- 手机号登录模态框 -->
     <DialogModel v-model="showPhoneLoginModal">
         <h3 class="font-bold text-lg">手机号登录</h3>
         <p class="py-4">自动登录失败, 请使用手机号登录获取客服token</p>
 
         <div class="space-y-4">
-            <!-- 手机号输入 -->
             <div>
                 <label class="label">
                     <span class="label-text">手机号</span>
@@ -1085,7 +1063,6 @@ defineExpose({
                 />
             </div>
 
-            <!-- 验证码图片 -->
             <div>
                 <label class="label">
                     <span class="label-text">图形验证码</span>
@@ -1108,7 +1085,6 @@ defineExpose({
                 </div>
             </div>
 
-            <!-- 短信验证码 -->
             <div>
                 <label class="label">
                     <span class="label-text">短信验证码</span>

@@ -103,7 +103,7 @@ export interface CloneMouseModePayload {
     degraded?: string
 }
 
-/** 选项默认值（与 Rust `CloneOptions::default` 对齐）。 */
+/** 选项默认值。 */
 export function createDefaultCloneOptions(): CloneOptions {
     return {
         alwaysOnTop: false,

@@ -50,7 +50,7 @@ export function gearGroupHasDynamicAffixes(group: readonly unknown[] | null | un
 
 /**
  * 从构筑实例收集装备动态词缀的求值结果：扫描 `build.buffs` 中 `source.kind === "gear"` 的 BUFF，
- * 克隆后按 `applyBuffAttrValue`（与引擎 `applyBuffAttr` 同参：上限后面板 + 上限前 `原*` 合计，剔除自身贡献）刷新读取，
+ * 克隆后按 `applyBuffAttrValue`（上限后面板 + 上限前 `原*` 合计，剔除自身贡献）刷新读取，
  * 不回写构筑内的 BUFF 实例（展示收集不污染计算态，且避免重复计算的浮点漂移）。
  * 同一 key 的多个来源（同 id 双行 / 双宝石）取先出现的一份——同词条同上下文表达式相同，求值结果一致。
  * 未刷新的属性键（求值失败 / 元素门控）不写进结果，展示层回退表达式原文。

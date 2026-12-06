@@ -3672,8 +3672,6 @@ onUnmounted(() => {
 
 <template>
     <div class="relative h-full min-h-0">
-        <!-- 悬浮控制组：侧栏毛玻璃浮层 + 左上角按钮列。
-             absolute 覆盖画布、不占布局宽度；侧栏展开/收起时按钮列随侧栏右缘移动，保持原先的相对位置 -->
         <div class="pointer-events-none absolute inset-y-3 left-2 z-10 flex items-start">
             <aside
                 ref="sidebarRef"
@@ -3682,7 +3680,6 @@ onUnmounted(() => {
             >
                 <ScrollArea class="h-full">
                     <div class="flex flex-col gap-4 p-3">
-                        <!-- 当前地图点（路由传入） -->
                         <div
                             v-if="currentMapPointInfo"
                             class="rounded-xs border border-base-content/5 bg-base-100 p-2.5 text-xs space-y-1.5"
@@ -3713,7 +3710,6 @@ onUnmounted(() => {
                             </div>
                         </div>
 
-                        <!-- 区域 -->
                         <div class="space-y-1.5">
                             <div class="flex items-center gap-2">
                                 <span class="text-[0.6875rem] font-semibold tracking-[0.25em] text-base-content/50 uppercase">{{
@@ -3733,7 +3729,6 @@ onUnmounted(() => {
                             </Select>
                         </div>
 
-                        <!-- 图层（可折叠） -->
                         <div class="space-y-1.5">
                             <button
                                 type="button"
@@ -3786,7 +3781,6 @@ onUnmounted(() => {
                             </template>
                         </div>
 
-                        <!-- 魔灵筛选（通用筛选卡片：整行折叠 + 全选图标 + 显示开关） -->
                         <MapFilterCard
                             :title="t('魔灵')"
                             :collapsed="isPetSectionCollapsed"
@@ -3820,7 +3814,6 @@ onUnmounted(() => {
                             </div>
                         </MapFilterCard>
 
-                        <!-- 传送点筛选（通用筛选卡片：整行折叠 + 全选图标 + 显示开关） -->
                         <MapFilterCard
                             v-if="teleportIconOptions.length > 0"
                             :title="t('map-tool.teleport_point')"
@@ -3850,7 +3843,6 @@ onUnmounted(() => {
                             </div>
                         </MapFilterCard>
 
-                        <!-- 资源筛选（通用筛选卡片：整行折叠 + 全选图标 + 显示开关） -->
                         <MapFilterCard
                             v-if="resourceOptions.length > 0"
                             :title="t('resource.title')"
@@ -3885,7 +3877,6 @@ onUnmounted(() => {
                             </div>
                         </MapFilterCard>
 
-                        <!-- 潘神点位（通用筛选卡片：整行折叠 + 显示开关；一个区域最多一个潘神，只做显隐） -->
                         <MapFilterCard
                             v-if="panOptions.length > 0"
                             :title="panOptions[0]?.name ?? gt('魔灵潘神')"
@@ -3913,7 +3904,6 @@ onUnmounted(() => {
                             </div>
                         </MapFilterCard>
 
-                        <!-- 子区域（可折叠） -->
                         <div class="space-y-1.5">
                             <button
                                 type="button"
@@ -3979,7 +3969,6 @@ onUnmounted(() => {
                             </template>
                         </div>
 
-                        <!-- 选中子区域详情 -->
                         <div
                             v-if="selectedSubRegion"
                             class="mt-auto rounded-xs border border-base-content/15 bg-base-100/90 p-3 text-sm shadow-sm"
@@ -4034,7 +4023,6 @@ onUnmounted(() => {
                                 </div>
                                 <div class="pt-1 opacity-70">{{ t("map-tool.geniemon_probability") }}</div>
                                 <div class="space-y-1.5">
-                                    <!-- 每行：魔灵图标 + 名称 + 概率（虚线下划线提示 tooltip），底部为按比例填充的矩形条 -->
                                     <FullTooltip
                                         v-for="petRate in selectedRcInfo.petRates"
                                         :key="`${selectedRcInfo.rcId}-${petRate.petId}`"
@@ -4134,7 +4122,6 @@ onUnmounted(() => {
                 </ScrollArea>
             </aside>
 
-            <!-- 左上角：折叠侧栏 + 缩放控制（首页风格小按钮）；位于侧栏右缘，保持原先的相对位置 -->
             <div class="pointer-events-auto ml-1 flex shrink-0 flex-col gap-1.5">
                 <button
                     class="inline-flex size-8 cursor-pointer items-center justify-center rounded-xs border border-base-content/15 bg-base-100/85 text-base-content/70 backdrop-blur-xs transition-[border-color,color,transform] duration-150 hover:border-primary/50 hover:text-primary active:translate-y-px"
@@ -4168,7 +4155,6 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <!-- 主地图区：铺满整个容器，不受侧栏折叠影响 -->
         <section ref="containerRef" class="relative h-full min-h-0 overflow-hidden bg-[#070b1e]">
             <canvas
                 ref="canvasRef"
@@ -4187,7 +4173,6 @@ onUnmounted(() => {
                 :class="pointFocusOverlayVisible ? 'block' : 'hidden'"
             />
 
-            <!-- 右下角：坐标 + 缩放 -->
             <div class="absolute right-3 bottom-3 z-10 flex flex-col items-end gap-1.5">
                 <div
                     v-if="hoverCoordinateInfo"
@@ -4202,14 +4187,12 @@ onUnmounted(() => {
                 </div>
             </div>
 
-            <!-- 加载中 -->
             <div v-if="isImageLoading" class="absolute inset-0 z-20 grid place-items-center bg-base-100/45 backdrop-blur-[1px]">
                 <div class="flex items-center gap-2 rounded-xs border border-base-content/15 bg-base-100 px-4 py-2 text-sm shadow-sm">
                     <span class="loading loading-spinner loading-sm" />{{ t("map-tool.loading_layers") }}
                 </div>
             </div>
 
-            <!-- 加载错误 -->
             <div
                 v-if="loadError"
                 class="absolute right-3 bottom-3 z-20 rounded-xs border border-error/60 bg-error/10 px-3 py-2 text-sm text-error"

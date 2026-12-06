@@ -60,14 +60,12 @@ function statusIcon(task: ModDownloadTask) {
 </script>
 
 <template>
-    <!-- 队列为空（或非桌面端）时不显示 -->
     <div
         v-if="env.isApp && download.tasks.length > 0"
         class="fixed bottom-4 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded border border-base-300 bg-base-100 shadow-lg"
         role="status"
         aria-live="polite"
     >
-        <!-- 标题栏：点击折叠/展开 -->
         <button class="flex w-full items-center gap-2 bg-base-200/70 px-3 py-2 text-sm" @click="collapsed = !collapsed">
             <Icon :icon="download.busy ? 'ri:download-cloud-2-line' : 'ri:download-2-line'" class="size-4 text-primary" />
             <span class="font-medium">{{ t("game-launcher.downloadQueue") }}</span>
@@ -94,7 +92,6 @@ function statusIcon(task: ModDownloadTask) {
                     <span v-if="task.version" class="badge badge-xs badge-ghost flex-none">v{{ task.version }}</span>
                 </div>
 
-                <!-- 进度条：总量未知时显示不确定进度 -->
                 <progress
                     v-if="isTaskActive(task)"
                     class="progress progress-primary h-1.5 w-full"

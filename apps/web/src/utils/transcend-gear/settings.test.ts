@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { TranscendGearEntry, TranscendGearItemConfig, TranscendSettings } from "@/data"
-import {
-    getEquippedGearItems,
-    getEquippedItem,
-    getLegacySlotEntries,
-    getSideGearGroup,
-    setSideGearGroup,
-    setSlotItem,
-    updateSlotItem,
-} from "./settings"
+import type { TranscendGearItemConfig, TranscendSettings } from "@/data"
+import { getEquippedGearItems, getEquippedItem, getSideGearGroup, setSideGearGroup, setSlotItem, updateSlotItem } from "./settings"
 
 const item = (slotType: number, patch: Partial<TranscendGearItemConfig> = {}): TranscendGearItemConfig => ({
     kind: "normal",
@@ -28,21 +20,15 @@ const settings = (): TranscendSettings => ({
 })
 
 describe("装备组物品级写入", () => {
-    it("装备 / 替换 / 卸下只影响目标槽位，其它槽位与旧版条目保留", () => {
-        const legacy: TranscendGearEntry = {
-            slotId: 5,
-            affixId: 104,
-            rollLevel: 3,
-            masterworkLevel: 0,
-            ancient: false,
-            finalMasterwork: false,
-        }
-        const group = [{ slotId: 3, item: item(3) }, legacy]
+    it("装备 / 替换 / 卸下只影响目标槽位，其它槽位保留", () => {
+        const group = [
+            { slotId: 3, item: item(3) },
+            { slotId: 5, item: item(5) },
+        ]
         const equipped = setSlotItem(group, 1, item(1, { rarityId: 5 }))
         expect(equipped).toHaveLength(3)
         expect(getEquippedItem(equipped, 1)?.item.rarityId).toBe(5)
         expect(getEquippedItem(equipped, 3)?.item.slotType).toBe(3)
-        expect(getLegacySlotEntries(equipped, 5)).toHaveLength(1)
 
         const replaced = setSlotItem(equipped, 1, item(1, { rarityId: 2 }))
         expect(replaced.filter(entry => entry.slotId === 1)).toHaveLength(1)
@@ -50,22 +36,7 @@ describe("装备组物品级写入", () => {
 
         const removed = setSlotItem(replaced, 1, null)
         expect(getEquippedItem(removed, 1)).toBeNull()
-        expect(getLegacySlotEntries(removed, 5)).toHaveLength(1)
-    })
-
-    it("同槽写入会移除该槽的 v1 条目，避免物品与旧词条并存", () => {
-        const legacy: TranscendGearEntry = {
-            slotId: 7,
-            affixId: 102,
-            rollLevel: 3,
-            masterworkLevel: 0,
-            ancient: false,
-            finalMasterwork: false,
-        }
-        const next = setSlotItem([legacy], 7, item(7))
-        expect(next).toHaveLength(1)
-        expect(getEquippedItem(next, 7)?.item.slotType).toBe(7)
-        expect(getLegacySlotEntries(next, 7)).toHaveLength(0)
+        expect(getEquippedItem(removed, 5)?.item.slotType).toBe(5)
     })
 
     it("槽位非法时不写入并返回原列表副本", () => {

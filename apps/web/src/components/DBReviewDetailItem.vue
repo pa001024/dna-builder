@@ -24,9 +24,7 @@ const unlockCondition = computed(() => (props.entry.review.unlock ? conditionsMa
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 回顾档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -38,7 +36,6 @@ const unlockCondition = computed(() => (props.entry.review.unlock ? conditionsMa
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -62,17 +59,14 @@ const unlockCondition = computed(() => (props.entry.review.unlock ? conditionsMa
             </div>
         </header>
 
-        <!-- 调查墙画框：回顾配图 + 名牌，对齐游戏内「画框 → 名牌 → 正文」的呈现 -->
         <DBStringBoardPlate v-if="platePics.length" :pics="platePics" :title="entry.review.name" />
 
-        <!-- 回顾正文 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="CONTENT" :title="t('review-detail.content')" />
             <p v-if="!entry.review.content" class="text-xs text-base-content/50">{{ t("review-detail.emptyContent") }}</p>
             <p v-else class="whitespace-pre-wrap text-sm leading-relaxed text-base-content/80">{{ gt(entry.review.content) }}</p>
         </section>
 
-        <!-- 回顾信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="INFO" :title="t('review-detail.infoSection')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -100,7 +94,6 @@ const unlockCondition = computed(() => (props.entry.review.unlock ? conditionsMa
             </div>
         </section>
 
-        <!-- 解锁条件 -->
         <section v-if="unlockCondition" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="UNLOCK" :title="t('review-detail.unlockCondition')" />
             <ConditionItem :condition="unlockCondition" />

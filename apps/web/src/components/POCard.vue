@@ -154,7 +154,7 @@ const rotatorStyle = computed(() => ({
     transform: `rotateY(${state.ry.toFixed(2)}deg) rotateX(${state.rx.toFixed(2)}deg) scale(${state.s.toFixed(3)})`,
 }))
 
-/** 辉光层样式：复刻原版 rare holo 的 glare（白→灰→黑径向，overlay 混合），悬停时显现。 */
+/** 辉光层样式：白→灰→黑径向 glare，overlay 混合，悬停时显现。 */
 const glareStyle = computed(() => ({
     backgroundImage: `radial-gradient(circle at ${state.px.toFixed(1)}% ${state.py.toFixed(1)}%, rgba(255, 255, 255, 0.8) 10%, rgba(255, 255, 255, 0.65) 20%, rgba(0, 0, 0, 0.5) 90%)`,
     opacity: String(state.o * 0.8),
@@ -193,7 +193,7 @@ const iconMaskStyle = computed(() => {
     }
 })
 
-/** 稀有全息层样式：复刻原站 Holofoil Rare 的 110deg 彩虹斜纹（color-dodge），随指针平移与增亮。可见性由 CSS :hover 控制。 */
+/** 稀有全息层样式：110deg 彩虹斜纹（color-dodge），随指针平移与增亮。可见性由 CSS :hover 控制。 */
 const holoStyle = computed(() => ({
     "--po-x": `${state.px.toFixed(1)}%`,
     "--po-y": `${state.py.toFixed(1)}%`,
@@ -222,9 +222,7 @@ const foilStyle = computed(() => ({
     >
         <span class="po-card__rotator" :style="rotatorStyle">
             <span class="po-card__bg">
-                <!-- 中心内框：留边距 rounded-sm p-3，承载内容与全息特效（非全卡） -->
                 <span class="po-card__panel">
-                    <!-- 底图层：半透明背景图，透出下层渐变底色 -->
                     <span v-if="image" class="po-card__img" :style="{ backgroundImage: `url('${image}')` }" aria-hidden="true" />
                     <span class="po-card__holo" :style="holoStyle" aria-hidden="true" />
                     <span v-if="size === 'large'" class="po-card__foil" :style="foilStyle" aria-hidden="true" />
@@ -524,7 +522,7 @@ const foilStyle = computed(() => ({
     color: rgba(255, 255, 255, 0.85);
 }
 
-/* 辉光层：复刻原版 rare holo glare（overlay 混合，悬停时显现） */
+/* 辉光层：radial glare，overlay 混合，悬停时显现 */
 .po-card__glare {
     position: absolute;
     inset: 0;

@@ -26,12 +26,10 @@ function getWalnutTypeName(type: number): string {
     return type === 1 ? "角色" : type === 2 ? "武器" : "魔之楔"
 }
 
-// 根据 ID 获取选中的密函
 const selectedWalnut = computed(() => {
     return selectedWalnutId.value ? walnutData.find(walnut => walnut.id === selectedWalnutId.value) || null : null
 })
 
-// 所有密函类型
 const allTypes = computed(() => {
     const types = new Set(walnutData.map(w => w.类型))
     return Array.from(types).sort()
@@ -48,11 +46,9 @@ const filteredWalnuts = computed(() => {
                 matchesKeyword = true
             } else {
                 const q = searchKeyword.value
-                // 直接匹配（ID、名称）
                 if (`${w.id}`.includes(q) || w.名称.includes(q)) {
                     matchesKeyword = true
                 } else {
-                    // 拼音匹配（名称）
                     matchesKeyword = matchPinyin(w.名称, q).match
                 }
             }
@@ -80,12 +76,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
         >
             <template #master>
 
-            <!-- 左侧列表面板 -->
             <div
                 class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                 :class="{ 'sm:border-r border-base-content/10': selectedWalnut }"
             >
-                <!-- 检索带：下划线搜索 + 计数 -->
                 <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                     <DbSearchBox
                         v-model="searchKeyword"
@@ -94,7 +88,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                     />
                 </div>
 
-                <!-- 类型筛选方章 -->
                 <div class="flex-none border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                         <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">
@@ -127,7 +120,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                     </div>
                 </div>
 
-                <!-- 密函列表 -->
                 <ScrollArea class="flex-1">
                     <div class="p-3 space-y-2">
                         <article
@@ -142,14 +134,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                             :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                             @click="selectWalnut(item.walnut)"
                         >
-                            <!-- 左侧主色强调条：选中时显现 -->
                             <span
                                 class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                 :class="selectedWalnutId === item.walnut.id ? 'opacity-100' : 'opacity-0'"
                                 aria-hidden="true"
                             />
                             <div class="flex items-start gap-3 p-3">
-                                <!-- 成品图标（成品品质渐变底，同魔之楔列表） -->
                                 <div
                                     class="size-12 shrink-0 overflow-hidden rounded-xs bg-linear-15"
                                     :class="item.product.bg"
@@ -162,7 +152,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                     />
                                 </div>
                                 <div class="min-w-0 flex-1">
-                                    <!-- 名称行：密函名 / ID -->
                                     <div class="flex items-baseline gap-2">
                                         <h3
                                             class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -172,7 +161,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                         </h3>
                                         <CopyID :id="item.walnut.id" class="ml-auto shrink-0" />
                                     </div>
-                                    <!-- 元信息行：成品名 / 类型属性 -->
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <span class="font-medium text-base-content/75">{{ getWalnutProductName(item.product, $t) }}</span>
                                         <template v-if="item.product.mod">
@@ -199,7 +187,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                                             <span v-if="item.product.char.版本" class="font-mono tabular-nums">v{{ item.product.char.版本 }}</span>
                                         </template>
                                     </div>
-                                    <!-- 数值行：成品属性，同魔之楔列表 -->
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <template v-if="item.product.mod">
                                             <template
@@ -274,7 +261,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                     </div>
                 </ScrollArea>
 
-                <!-- 底部统计条 -->
                 <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                     <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                         {{ t('common.total_count') }} <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredWalnuts.length }}</b> {{ t('db-walnut-list.walnut_count') }}
@@ -285,8 +271,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbwal-item-active" })
                         </template>
             <template #detail>
 
-
-            <!-- 右侧详情面板 -->
             <ScrollArea v-if="selectedWalnut" class="min-h-0 min-w-0 flex-2">
                 <DBWalnutDetailItem :key="selectedWalnutId" :walnut="selectedWalnut" />
             </ScrollArea>

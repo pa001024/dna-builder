@@ -88,7 +88,7 @@ function previewTitleOrder(html: string): string[] {
     return [...preview.matchAll(/data-affix-title="([^"]*)"/g)].map(match => match[1])
 }
 
-describe("U131 OCR 识别顺序直达预览", () => {
+describe("OCR 识别顺序直达预览", () => {
     it("编辑器词条行与预览卡均按识别行序输出，不按 affixId 排序", async () => {
         const result = parseGearOcrLines(makeCard(CARD_TEXT))
         expect(result.item).not.toBeNull()

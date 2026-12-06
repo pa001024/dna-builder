@@ -1,12 +1,10 @@
-//! 升华装备自动生成（`dobcc_autogear`）：TS `auto-gear.ts` 同算法的原生下沉。
-//!
-//! 搜索全程在 Rust 内完成：候选装配（与做装 `buildGearItem` 同口径的计算字段：强度 50、
-//! 满 roll、太古、精锻 10、终锻目标、逐孔宝石）、团队合计收益评估（与 `dobcc_income` 的
-//! target 条目同口径：目标函数卡启用侧求和）、分阶段贪心 + 全槽回溯。
-//!
+//! 升华装备自动生成（`dobcc_autogear`）。
+//! 搜索全程在 Rust 内完成：候选装配（计算字段：强度 50、
+//! 满 roll、太古、精锻 10、终锻目标、逐孔宝石）、团队合计收益评估（目标函数卡启用侧求和）、
+//! 分阶段贪心 + 全槽回溯。
 //! 输出只含**选择**（暗金 id / 随机词条 id 列表 / 淬炼 / 终锻 / 宝石），由 TS 用
 //! `buildGearItem` 物化成最终物品：展示字段、craft 索引与快照与做装 UI 完全一致，
-//! 同时避免在 wasm 边界逐候选序列化整份 settings（TS 路径的主要耗时点）。
+//! 同时避免在 wasm 边界逐候选序列化整份 settings。
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -31,7 +29,7 @@ const STRENGTH: f64 = 50.0;
 const RANDOM_AFFIX_LIMIT: usize = 4;
 /// 精锻上限（`getMasterworkMax`）。
 const MASTERWORK_MAX: f64 = 10.0;
-/// 收益比较 epsilon（与 TS `bestGain` 的 `1e-9` 同口径）。
+/// 收益比较 epsilon。
 /// 随机词条每轮复评的候选上限（A* beam width：首轮全量评估后按收益取前 K 条）。
 const RANDOM_BEAM: usize = 8;
 /// 宝石每孔复评的候选上限。
@@ -346,7 +344,7 @@ fn max_roll(data: &TranscendData, affix: &Record, source: &'static str) -> SpecR
     }
 }
 
-/// 缺行回退档位（TS `getFallbackPlanRollRange`）。
+/// 缺行回退档位。
 fn fallback_roll_range(power: f64, plan: f64) -> (f64, f64) {
     if plan == 1.0 {
         (power, power)
@@ -360,7 +358,7 @@ fn fallback_roll_range(power: f64, plan: f64) -> (f64, f64) {
     }
 }
 
-/// 强度对应的词缀档位范围（TS `getPlanRollRange`：优先 `affixLevels`，缺行按公式回退）。
+/// 强度对应的词缀档位范围。
 fn affix_roll_range(data: &TranscendData, affix: &Record, strength: f64) -> (f64, f64) {
     let power = strength.clamp(1.0, STRENGTH).round();
     let plan = affix.num("plan").unwrap_or(1.0).round();
@@ -450,7 +448,7 @@ fn affix_conflicting(data: &TranscendData, affix: &Record, selected: &HashSet<i6
     })
 }
 
-/// 随机词条池（TS `getRandomAffixPool`）。
+/// 随机词条池。
 fn random_pool(data: &TranscendData, slot_type: i64) -> Vec<Record> {
     let pool_ids: HashSet<i64> = data
         .slot_record(slot_type)
@@ -498,7 +496,7 @@ fn random_pool(data: &TranscendData, slot_type: i64) -> Vec<Record> {
     pool
 }
 
-/// 淬炼词条池（TS `getGearTemperingAffixPool`）。
+/// 淬炼词条池。
 fn tempering_pool(data: &TranscendData, slot_type: i64) -> Vec<Record> {
     let Some(slot) = data.slot_record(slot_type) else {
         return Vec::new();
@@ -527,7 +525,7 @@ fn tempering_pool(data: &TranscendData, slot_type: i64) -> Vec<Record> {
     pool
 }
 
-/// 该槽型可用宝石（TS `gemOptions`：任一槽型映射命中；保持镶嵌表顺序）。
+/// 该槽型可用宝石。
 fn gem_options(data: &TranscendData, slot_type: i64) -> Vec<i64> {
     data.inlay_records()
         .iter()
@@ -839,7 +837,7 @@ fn empty_probe_buff() -> LeveledBuff {
     LeveledBuff::new(Record::default(), Some(1.0))
 }
 
-/// 属性增量 → 探针 BUFF（只含数值 `attr`，与升华装备合成 BUFF 同口径）。
+/// 属性增量 → 探针 BUFF（只含数值 `attr`）。
 fn probe_buff(attrs: &[(String, f64)]) -> LeveledBuff {
     let mut attr = Map::new();
     for (key, value) in attrs {
@@ -1052,7 +1050,6 @@ impl<'a> SideSearch<'a> {
 
     /// 阶段候选相对当前草稿的边际收益：候选共享已选词条，必须扣除草稿自身的贡献。
     /// 否则「整件已有伤害」会让每个候选都显示为正收益，生存回退永远不会触发。
-    ///
     /// 纯数值词条（随机 / 淬炼 / 宝石 / 终锻目标）走「基准上下文 + 差量 BUFF 探针」，
     /// 每个批次只完整装配一次；其余候选逐条回退 [`Self::evaluate_marginal_full`]。
     fn evaluate_marginal(
@@ -1296,7 +1293,7 @@ impl<'a> SideSearch<'a> {
             None => format!("{}：底子 普通", slot_label(self.labels, slot_id, slot_type)),
         });
 
-        // 阶段 B：随机词条（每轮取边际收益最高的一条；品质 5 / 暗金装备固定 4 条随机词条，
+        // 阶段 B：随机词条（每轮取边际收益最高的一条；品质 5 / 暗金装备固定 4 条随机词条）。
         // 收益耗尽后用池内合法词条补位）
         let pool = random_pool(data, slot_type);
         let mut selected: Vec<SpecRoll> = Vec::new();

@@ -1,5 +1,4 @@
 //! 原生自动配装基准：完整升华夹具 × 主控 8 槽，打印每次耗时与 prof 报告。
-//!
 //! 运行：`cargo run --release --example bench_autogear --features prof`
 
 use std::time::Instant;

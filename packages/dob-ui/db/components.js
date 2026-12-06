@@ -2,11 +2,9 @@
  * db-style 组件覆写层。
  *
  * 差异全部写进自定义子层 `@layer dob`（由 db/index.js 包裹）：
- * daisyUI 自带的子层 `daisyui.l1` → `daisyui.l1.l2` → `daisyui.l1.l2.l3` → `…l4`
- * 按首次出现顺序排列，`dob` 在本插件里最后注册，因此层序天然高于它们 ——
- * 不依赖「同层后写入」的规则排序，也就不会出现上游变体排在我们之后的情况。
+ * `dob` 在本插件里最后注册，层序天然最高，不依赖「同层后写入」的规则排序。
  *
- * 代价是层优先级高于上游所有交互态，所以凡被覆写的组件，其 hover / active / disabled
+ * 代价是层优先级高于所有交互态，所以凡被覆写的组件，其 hover / active / disabled
  * 都在这里显式重写，保持 db 的方章语义（亮边框 + 主色文字，不铺底色）。
  */
 
@@ -27,7 +25,7 @@ const underlineField = {
     "background-color": "transparent",
     "box-shadow": "none",
     outline: "none",
-    // 上游默认左右各 12px（为内部图标留位）；db 的下划线控件不需要，收到 px-0.5，
+    // 下划线控件不为内部图标留位，收到 px-0.5，
     // 否则窄控件（Combobox、w-24 数字框）里文字会被挤到中间
     "padding-inline": "0.125rem",
 }
@@ -80,7 +78,7 @@ export default {
 
     // ── 带框输入框：纸面小卡（参考 GameModStore 搜索框） ────────────
     // 默认 .input 是下划线；.input-bordered 恢复完整边框，但用纸面小卡配方
-    // （5% 填充 + 细边框 + 直角 + 轻毛玻璃），而不是 daisyUI 的实底 + 输入色边框。
+    // （5% 填充 + 细边框 + 直角 + 轻毛玻璃）。
     ".input-bordered": {
         "border-width": "1px",
         "border-color": "var(--dob-line-strong)",
@@ -94,7 +92,7 @@ export default {
     },
 
     // ── 原生 select 的弹出层：必须在 top layer 里给足不透明度 ──────
-    // 上游用 background-color: inherit，而 db 的 .select 是透明的；
+    // db 的 .select 是透明的；
     // 结果选项文字直接叠在页面内容上，看起来又糊又乱。
     ":is(.select)::picker(select), :is(.select select)::picker(select)": {
         "background-color": "var(--dob-surface-popover)",
@@ -116,7 +114,7 @@ export default {
     },
 
     // ── otp：让输入层可点击 ────────────────────────────────────────
-    // 上游把 input 设成 pointer-events: none，靠外层 <label> 转发点击；
+    // input 保持可点，不靠外层 <label> 转发点击；
     // 用 <div class="otp"> 时点不动、看起来像不能输入。这里直接放开输入层。
     ".otp": {
         cursor: "text",
@@ -132,7 +130,7 @@ export default {
     ".otp:focus-within > span": {
         "border-color": "var(--color-primary)",
     },
-    // 聚焦环收敛到主色：上游用 base-content，深色主题下发白，四个格子各套一圈白边太吵
+    // 聚焦环收敛到主色：深色主题下发白的粗环会让四个格子各套一圈白边太吵
     ".otp:has(input:valid:focus) > span": {
         "outline-color": "var(--color-primary)",
     },
@@ -183,13 +181,12 @@ export default {
     },
 
     // ── 滑杆：细轨 + 同高进度 + 纸面方章滑块 ────────────────────────
-    // 上游把进度画在滑块头的超长内阴影上，高度恒等于滑块头，和细轨拼不出同一厚度。
-    // dob-ui 改为在轨道上用渐变绘制进度（runtime/range.js 同步 --range-progress），
+    // 进度在轨道上用渐变绘制（runtime/range.js 同步 --range-progress），
     // 细轨与进度同高，滑块是纸面方章 + 细主色描边；未接 runtime 时只显示基准轨。
     ".range": {
         "--range-p": "2px",
         "--range-bg": "var(--dob-line-strong)",
-        // 上游靠 overflow:hidden 裁剪滑块内阴影绘制的进度条；db 的进度画在轨道上，
+        // db 的进度画在轨道上，
         // 必须放开裁剪，否则 16px 方章滑块会被输入框的 16px 高度切掉边角。
         overflow: "visible",
         "--range-progress": "0",
@@ -205,9 +202,8 @@ export default {
     ".range::-webkit-slider-thumb, .range::-moz-range-thumb": {
         // 方章滑块：内芯用 --range-thumb（与 checkbox 勾同源 —— 变体下是 *-content，
         // 默认是纸面色），2px 描边用 currentColor（变体色）。
-        // 垂直居中完全沿用上游（inset-block-start: 50% + translateY(-50%)）：
-        // 上游的进度靠滑块内阴影绘制，才需要大尺寸滑块；db 的进度在轨道上，
-        // 这里不能另加 margin-top 之类的偏移，否则滑块会整体上移。
+        // 垂直居中走 inset-block-start: 50% + translateY(-50%)；
+        // 不能另加 margin-top 之类的偏移，否则滑块会整体上移。
         "border-radius": "calc(var(--radius-selector) + var(--range-p))",
         "background-color": "var(--range-thumb)",
         border: "2px solid currentColor",
@@ -264,7 +260,7 @@ export default {
         },
 
     // tabs-box：细边框 + 4% 填充的分段控件。选中项只加主色底与主色文字，
-    // 不沿着 daisyUI 的实底 + 立体阴影（与纸面直角冲突）。
+    // 纸面直角语义。
     ".tabs-box": {
         "background-color": "var(--dob-fill)",
         border: "1px solid var(--dob-line)",
@@ -298,7 +294,7 @@ export default {
         "border-radius": "var(--radius-selector)",
     },
 
-    // tabs-lift：抬升页签改为纸面页签（透明底 + 细边框 + 选中主色），去掉上游的立体描边拼图
+    // tabs-lift：抬升页签改为纸面页签（透明底 + 细边框 + 选中主色）
     ".tabs-lift > .tab": {
         "--tab-radius-limit": "var(--radius-selector)",
         "--tab-border": "0",
@@ -339,7 +335,7 @@ export default {
     // ── 提示条：半透明着色底，文字回到正文色 ────────────────────────
     ".alert": {
         "background-color": "color-mix(in oklab, var(--alert-color, var(--color-base-content)) 8%, transparent)",
-        // 上游把边框色做成变量（--alert-border-color 由变体覆盖），必须改变量才能生效
+        // 边框色直接写死（变量层覆写不生效）
         "--alert-border-color": "color-mix(in oklab, var(--alert-color, var(--color-base-content)) 35%, transparent)",
         "box-shadow": "none",
         "background-image": "none",

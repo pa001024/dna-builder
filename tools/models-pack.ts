@@ -33,7 +33,7 @@ const sourceModelsDir = path.resolve(rootDir, "models-src")
 const mockModelsDir = path.resolve(webDir, "mock", "models")
 const manifestPath = path.resolve(mockModelsDir, "manifest.json")
 
-/** 远端前缀：与前端 `buildCdnUrl("models/...")` 对应 */
+/** 远端前缀 */
 const REMOTE_PREFIX = "models"
 
 export type PartManifestEntry = ModelPartEntry
@@ -339,7 +339,7 @@ async function main(): Promise<void> {
             console.log(`  ${name}: 未变化，跳过（${(glb.length / 1048576).toFixed(2)} MiB）`)
         }
         // 本地回填：缺失或过期都写回，保证「清单 entry ↔ 本地文件」一致，
-        // 远端补传时一定有文件可传（旧逻辑未变化时不写，缺文件会传失败）。
+        // 远端补传时一定有文件可传。
         if (!fs.existsSync(localPath) || hashBytes(new Uint8Array(fs.readFileSync(localPath))) !== hash) {
             fs.writeFileSync(localPath, glb)
         }

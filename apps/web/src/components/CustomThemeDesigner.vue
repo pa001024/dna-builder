@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 /**
- * 自定义主题设计器（参考 daisyui.com/theme-generator）：
+ * 自定义主题设计器：
  * - 20 个语义色色板（含文字色对比度预览）
  * - 圆角 / 边框 / 深度 / 噪点滑杆
  * - 主题修改直接实时应用到整个页面（App.vue 全局注入 [data-theme] 样式）
@@ -69,7 +69,6 @@ async function resetTheme() {
 
 <template>
     <div class="flex flex-col gap-4 rounded-lg border border-base-300 bg-base-200/40 p-3">
-        <!-- 工具栏：配色模式 / 操作 -->
         <div class="flex flex-wrap items-end gap-3">
             <div class="flex flex-col gap-1">
                 <span class="text-xs text-base-content/70">{{ t("setting.colorScheme") }}</span>
@@ -94,14 +93,12 @@ async function resetTheme() {
             <button class="btn btn-sm btn-ghost" @click="resetTheme">{{ t("setting.resetTheme") }}</button>
         </div>
 
-        <!-- 颜色色板（分组：基础色 / 品牌色 / 状态色） -->
         <div v-for="(group, groupIndex) in CUSTOM_THEME_COLOR_GROUPS" :key="groupIndex" class="flex flex-col gap-1.5">
             <div class="text-xs font-semibold text-base-content/70">
                 {{ groupIndex === 0 ? t("setting.baseColors") : groupIndex === 1 ? t("setting.brandColors") : t("setting.stateColors") }}
             </div>
             <div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
                 <div v-for="{ key } in group" :key="key" class="flex min-w-0 flex-col gap-1">
-                    <!-- 色块：点击打开原生取色器；文字色以 Aa 展示在 base-100 上便于检查对比度 -->
                     <label
                         class="relative block aspect-4/3 cursor-pointer overflow-hidden rounded-lg border border-base-content/20"
                         :class="isContentKey(key) ? 'bg-base-100' : ''"
@@ -132,7 +129,6 @@ async function resetTheme() {
             </div>
         </div>
 
-        <!-- 圆角 / 边框 / 深度 / 噪点 -->
         <div class="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
             <div class="flex flex-col gap-1">
                 <div class="flex justify-between text-xs text-base-content/70">
@@ -226,7 +222,6 @@ async function resetTheme() {
             </div>
         </div>
 
-        <!-- 实时预览 -->
         <div class="flex flex-col gap-2">
             <div class="text-xs font-semibold text-base-content/70">{{ t("setting.preview") }}</div>
             <div :data-theme="CUSTOM_THEME_ID" class="flex flex-col gap-3 rounded-box bg-base-100 p-3">

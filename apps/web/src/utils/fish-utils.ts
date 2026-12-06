@@ -23,16 +23,12 @@ export function calculateFishPrice(fish: Fish, actualLength?: number): { fish: F
     }
     const minLength = fish.length[0]
     const maxLength = fish.length[1]
-    // 步骤2：提取公式核心参数（基于之前推导的定价逻辑，补充price3说明：
-    // 因Fish接口未直接定义price3，基于样本数据对应关系，此处假设若需完整计算，可扩展接口或从price数组后续元素取值，
-    // 此处先保留公式核心逻辑，同时处理除数为0的边界情况（length1 === length2时）
     const deltaLTotal = maxLength - minLength
     const deltaL = actualLength - minLength
 
-    // 步骤3：按照推导的核心公式计算实际价格
     let finalPrice: number
     if (deltaLTotal <= 0) {
-        // 长度范围无波动（length1 === length2），直接取上限价格
+        // 长度范围无波动时直接取上限价格
         finalPrice = fish.price[0] + (fish.price[1] - 1) * fish.price[2]
     } else {
         // 核心定价公式：P = price[0] + ((price[1] - 1) * price[2] * (L - minLength)) / (maxLength - minLength)
@@ -40,10 +36,8 @@ export function calculateFishPrice(fish: Fish, actualLength?: number): { fish: F
         finalPrice = fish.price[0] + priceRatio
     }
 
-    // 步骤4：处理价格精度，与样本数据格式对齐（保留1位小数或取整）
     finalPrice = Number(finalPrice.toFixed(1))
 
-    // 步骤5：返回指定格式的结果对象
     return {
         fish: fish,
         price: finalPrice,

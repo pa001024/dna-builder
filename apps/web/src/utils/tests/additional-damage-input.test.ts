@@ -10,7 +10,7 @@ import { getNodePorts, PortType, resolvePort, WEAPON_ATTR_OUTPUT_KEYS } from "@/
  * / / 追伤聚合「追加伤害」只读，输入面为七分量；
  * 武器池按 Σ 七分量整体乘算，技能池只吃 `技能追伤`。
  */
-describe("追伤七分量输入面（U72 / U101c）", () => {
+describe("追伤七分量输入面", () => {
     it("七分量键由 ADDITIONAL_DAMAGE_KEYS 统一提供", () => {
         expect(ADDITIONAL_DAMAGE_KEYS).toEqual([
             "火属性追伤",

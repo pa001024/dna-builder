@@ -82,7 +82,6 @@ async function retryJob() {
             <span>后端当前只有 adminRetryJob / adminReconcile 两个运维 mutation，没有任务列表查询，因此这里不展示队列明细。</span>
         </p>
 
-        <!-- 队列状态：待服务端提供聚合查询 -->
         <div class="flex flex-wrap border-b border-base-content/10">
             <div v-for="(label, index) in JOB_STATE_LABELS" :key="label" :class="[ADMIN_STAT_CELL, index === 0 ? 'pl-0' : '']">
                 <p :class="ADMIN_STAT_LABEL">{{ label }}</p>
@@ -93,7 +92,6 @@ async function retryJob() {
             </div>
         </div>
 
-        <!-- 按任务 ID 重试 -->
         <div class="flex flex-wrap items-end gap-x-5 gap-y-3 border-b border-base-content/10 py-3">
             <label class="block w-72">
                 <span :class="ADMIN_LABEL">任务 ID</span>
@@ -127,7 +125,6 @@ async function retryJob() {
             <span>{{ error }}</span>
         </p>
 
-        <!-- 列表骨架：等列表查询接入后填数据 -->
         <div class="relative min-w-0 flex-1 py-3">
             <ScrollArea horizontal>
                 <table :class="ADMIN_TABLE">

@@ -197,7 +197,6 @@ function resetFilters() {
 
 <template>
     <div class="flex h-full flex-col">
-        <!-- 顶部标题行：kicker + 标题 + 入口按钮 -->
         <div class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-base-content/15 px-4 py-3">
             <p class="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">Bug Library</p>
             <h1 class="text-lg font-semibold text-base-content">{{ t("bug-list.title") }}</h1>
@@ -215,7 +214,6 @@ function resetFilters() {
         </div>
 
         <div class="relative flex min-h-0 flex-1">
-            <!-- 移动端遮罩 -->
             <div
                 v-if="filtersOpen"
                 class="absolute inset-0 z-20 bg-base-100/60 backdrop-blur-sm lg:hidden"
@@ -223,7 +221,6 @@ function resetFilters() {
                 @click="filtersOpen = false"
             />
 
-            <!-- 左侧筛选栏：桌面常驻，移动端抽屉 -->
             <aside
                 class="absolute inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r border-base-content/10 bg-base-100/85 backdrop-blur-md transition-transform duration-200 lg:static lg:z-auto lg:w-56 lg:translate-x-0 lg:bg-transparent lg:backdrop-blur-none"
                 :class="filtersOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
@@ -355,7 +352,6 @@ function resetFilters() {
                 </ScrollArea>
             </aside>
 
-            <!-- 右侧主区：检索带 + 列表 + 分页 -->
             <div class="flex min-w-0 flex-1 flex-col">
                 <div class="flex-none border-b border-base-content/15 px-4 pt-3 pb-2.5 stagger-rise">
                     <div class="flex items-center gap-2">

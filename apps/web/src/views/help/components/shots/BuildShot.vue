@@ -144,7 +144,6 @@ const copyToastOpacity = computed(
             </div>
 
             <div class="help-window__body" style="flex: 1; min-height: 0">
-                <!-- 简洁模式 HUD -->
                 <div v-if="shot.mode === 'simple'" class="help-build-shot__hud w-full p-4">
                     <div class="help-build-panel flex flex-col">
                         <div class="help-build-panel__title">CHARACTER / TEAM</div>
@@ -201,7 +200,6 @@ const copyToastOpacity = computed(
                     </div>
                 </div>
 
-                <!-- 专业模式：顶栏 + 左侧角色/武器与目标函数 + 右侧编号正文 -->
                 <div v-else-if="shot.mode === 'pro'" class="help-build-pro">
                     <div class="help-pro-topbar">
                         <div class="flex min-w-0 items-center gap-2.5">
@@ -372,7 +370,6 @@ const copyToastOpacity = computed(
                     </div>
                 </div>
 
-                <!-- 魔之楔 -->
                 <div v-else-if="shot.mode === 'mods'" class="w-full p-5">
                     <div class="flex items-end justify-between">
                         <div>
@@ -416,7 +413,6 @@ const copyToastOpacity = computed(
                     </div>
                 </div>
 
-                <!-- 目标函数 -->
                 <div v-else-if="shot.mode === 'target'" class="grid w-full grid-cols-[1.25fr_1fr] gap-4 p-5">
                     <div class="help-build-panel flex flex-col">
                         <div class="help-build-panel__title">EXPRESSION</div>
@@ -446,7 +442,6 @@ const copyToastOpacity = computed(
                     </div>
                 </div>
 
-                <!-- 字段拖拽：技能字段 → 自定义变量 -->
                 <div v-else-if="shot.mode === 'drag'" class="help-drag-stage">
                     <div class="help-drag-card">
                         <div class="help-drag-card__head">
@@ -585,7 +580,6 @@ const copyToastOpacity = computed(
                     </div>
                 </div>
 
-                <!-- 自动构筑 -->
                 <div v-else class="w-full p-5">
                     <div class="flex items-end justify-between">
                         <div>

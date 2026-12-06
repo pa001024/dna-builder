@@ -185,14 +185,12 @@ const outputPort = computed(() => ports.value.outputs[0])
 <template>
     <BaseNode v-bind="{ id, data, type, selected }" :focusable="true">
         <template #ports>
-            <!-- 展开时参数端口跟随各行，收起时回到端口区，保证收起后仍可接线 -->
             <NodePortRow :output="outputPort" />
             <template v-if="data.isCollapsed">
                 <NodePortRow v-for="port in paramPorts" :key="port.id" :input="port" />
             </template>
         </template>
         <div class="w-75 max-w-full space-y-1.5">
-            <!-- 角色名片：与武器输入一致，点击整张卡片打开角色选择弹窗 -->
             <button
                 type="button"
                 class="nodrag flex w-full min-w-0 items-stretch gap-2 border border-base-content/10 bg-base-100/60 p-1.5 text-left transition-colors duration-150 hover:border-primary/40"

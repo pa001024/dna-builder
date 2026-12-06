@@ -1793,7 +1793,7 @@ mod tests {
             assert!(width > 0 && height > 0, "行包围盒必须为正: {line:?}");
         }
 
-        // 新旧实现对拍：结构化行拼接（加末尾换行）必须逐字节等于旧 ocrText 输出
+        // 对拍口径：结构化行拼接（加末尾换行）必须逐字节等于 ocrText 输出
         let mat = ocr_test_load_mat(&image_path).expect("读取附图 Mat 失败");
         let lines_from_mat = ocr_lines_from_mat(&mat).expect("结构化 Mat OCR 失败");
         assert_eq!(lines_from_mat, lines, "Mat 与字节两个入口结果必须一致");

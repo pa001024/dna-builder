@@ -1133,7 +1133,6 @@ function clearAll() {
             :subtitle="t('afk-ledger.subtitle')"
         />
 
-        <!-- 采集与筛选：没有接收端就没有新数据，开关直接放在这一页 -->
         <section :data-scroll-title="t('afk-ledger.nav_capture')" class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2">
             <label class="flex cursor-pointer items-center gap-2 text-xs text-base-content/75">
@@ -1195,7 +1194,6 @@ function clearAll() {
                 />
                 {{ t("afk-widget.open") }}
             </label>
-            <!-- 纯图标方块按钮：切换画面风格（普通 / BAD APPLE 黑白剪影） -->
             <button
                 type="button"
                 class="btn btn-xs btn-square h-6 min-h-0"
@@ -1212,7 +1210,6 @@ function clearAll() {
                     <path d="M6.1 9.4h3.8v3c0 .9-.7 1.6-1.6 1.6h-.6c-.9 0-1.6-.7-1.6-1.6v-3Z" opacity=".6" />
                 </svg>
             </button>
-            <!-- 小窗开了鼠标穿透后自己也点不到，恢复入口放在这里 -->
             <button
                 v-if="env.isApp && widgetClickThrough"
                 type="button"
@@ -1231,7 +1228,6 @@ function clearAll() {
             </RouterLink>
         </div>
 
-        <!-- 筛选 -->
         <div class="flex flex-wrap items-center gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
                 <button
@@ -1253,7 +1249,6 @@ function clearAll() {
                 :labels="customPickerLabels"
                 @select="onCustomSelect"
             />
-            <!-- 标准筛选控件：与 /db 列表页同一套 FilterSelect 配方 -->
             <FilterSelect
                 v-model="dungeon"
                 :options="dungeonOptions"
@@ -1281,7 +1276,6 @@ function clearAll() {
             />
             <span v-if="loading" class="loading loading-spinner loading-xs" />
             <div class="ml-auto flex items-center gap-1.5">
-                <!-- 备份：导出 / 导入放在清空旁边，导入是合并而不是覆盖 -->
                 <button
                     type="button"
                     class="btn btn-xs"
@@ -1321,7 +1315,6 @@ function clearAll() {
         </div>
         </section>
 
-        <!-- 数据库不可用：说清楚原因，不要只剩一个空列表 -->
         <div
             v-if="ledger.error || loadError"
             role="alert"
@@ -1337,7 +1330,6 @@ function clearAll() {
             </button>
         </div>
 
-        <!-- 首屏加载 -->
         <div
             v-else-if="!loaded"
             class="flex flex-col items-center gap-2 rounded-xs border border-dashed border-base-content/15 px-4 py-10 text-center"
@@ -1346,7 +1338,6 @@ function clearAll() {
             <p class="text-xs text-base-content/50">{{ t("afk-ledger.loading") }}</p>
         </div>
 
-        <!-- 空状态：完全没有记录 -->
         <div v-else-if="isEmpty" class="flex flex-col items-center gap-2 rounded-xs border border-dashed border-base-content/15 px-4 py-10 text-center">
             <Icon icon="ri:bar-chart-line" class="size-8 text-base-content/25" />
             <p class="text-sm text-base-content/70">{{ range === "all" ? t("afk-ledger.empty") : t("afk-ledger.empty_range") }}</p>
@@ -1380,7 +1371,6 @@ function clearAll() {
             </div>
         </div>
 
-        <!-- 空状态：筛选组合没有结果 -->
         <div
             v-else-if="isFilteredEmpty"
             class="flex flex-col items-center gap-2 rounded-xs border border-dashed border-base-content/15 px-4 py-10 text-center"
@@ -1394,7 +1384,6 @@ function clearAll() {
 
         <template v-else>
             <div class="flex flex-col gap-3 transition-opacity duration-150" :class="loading ? 'opacity-60' : ''">
-            <!-- 概览：热力图（左）+ KPI 2×2（右），两列等高 -->
             <section :data-scroll-title="t('afk-ledger.nav_overview')">
             <div class="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
             <div class="min-w-0 rounded-xs border border-base-content/10 bg-base-100/60 p-3">
@@ -1422,9 +1411,7 @@ function clearAll() {
             </div>
             </section>
 
-            <!-- 图表：副本占比（饼图）+ 掉落趋势 + 分布 -->
             <section :data-scroll-title="t('afk-ledger.nav_charts')">
-            <!-- 主图表：副本占比（饼图）+ 掉落趋势 -->
             <div class="grid grid-cols-1 gap-3 xl:grid-cols-3">
                 <div class="flex min-w-0 flex-col rounded-xs border border-base-content/10 bg-base-100/60 p-3">
                     <div class="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -1454,11 +1441,9 @@ function clearAll() {
                     <AfkLedgerChart :option="trendOption" height="240px" @select="onBarClick" />
                 </div>
             </div>
-            <!-- 分布：品质 / 副本 / 物品 / 铸造 -->
             <div class="mt-3 flex min-w-0 flex-col rounded-xs border border-base-content/10 bg-base-100/60 p-3">
                 <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
                     <span class="text-xs font-medium text-base-content/60">{{ t("afk-ledger.chart_breakdown") }}</span>
-                    <!-- 维度切换：品质 / 副本 / 物品 / 铸造 -->
                     <div class="flex flex-wrap items-center gap-1">
                         <button
                             v-for="option in MIX_DIMENSIONS"
@@ -1477,7 +1462,6 @@ function clearAll() {
                         </button>
                     </div>
                 </div>
-                <!-- 只用颜色区分分组：色块可点击筛选，再次点击取消 -->
                 <div class="flex h-3 w-full gap-px overflow-hidden rounded-xs bg-base-content/5">
                     <button
                         v-for="row in mixRows"
@@ -1506,10 +1490,8 @@ function clearAll() {
                         ]"
                         @click="mixRowClickable(row) ? pickMixRow(row) : undefined"
                     >
-                        <!-- 品质维度用统一的品质色块，其余维度用调色板小方块（与堆叠条同色） -->
                         <span v-if="mixDimension === 'rarity'" :class="getRaritySwatchClass(row.rarity ?? 1)" />
                         <span v-else class="inline-block size-2.5 shrink-0 rounded-xs" :style="{ background: row.color }" />
-                        <!-- 标签吃掉剩余宽度（有空间就铺满，不再固定 128px 截断），数值不参与收缩 -->
                         <span class="min-w-0 flex-1 truncate text-base-content/55">{{ row.label }}</span>
                         <span class="shrink-0 font-mono tabular-nums text-base-content/40">{{ shareOf(row.count) }}</span>
                     </component>
@@ -1520,13 +1502,11 @@ function clearAll() {
             </div>
             </section>
 
-            <!-- 排行 -->
             <section :data-scroll-title="t('afk-ledger.nav_rank')">
             <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 <div class="min-w-0 rounded-xs border border-base-content/10 bg-base-100/60 p-3">
                     <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
                         <span class="text-xs font-medium text-base-content/60">{{ t("afk-ledger.top_items") }}</span>
-                        <!-- 来源切换：副本掉落 / 铸造产物；两边的统计口径互不混算 -->
                         <div class="flex flex-wrap items-center gap-1">
                             <button
                                 v-for="option in ITEM_SOURCES"
@@ -1558,7 +1538,6 @@ function clearAll() {
                             <span class="font-mono" :style="{ color: getRarityColor(5) }">{{ formatNumber(itemSourceGold) }}</span>
                         </span>
                     </div>
-                    <!-- 物品列表统一用 inline：图标 + 名称 + 件数，品质由图标底色体现 -->
                     <div class="flex flex-wrap gap-x-4 gap-y-2">
                         <ResourceCostItem
                             v-for="row in itemSourceRows"
@@ -1619,7 +1598,6 @@ function clearAll() {
             </div>
             </section>
 
-            <!-- 最近场次 -->
             <section :data-scroll-title="t('afk-ledger.nav_recent')">
             <div class="min-w-0 rounded-xs border border-base-content/10 bg-base-100/60 p-3">
                 <div class="mb-2 text-xs font-medium text-base-content/60">{{ t("afk-ledger.recent_runs") }}</div>
@@ -1668,7 +1646,6 @@ function clearAll() {
                         </tbody>
                     </table>
                     <div v-if="sortedRuns.length === 0" class="py-4 text-center text-xs text-base-content/40">{{ t("afk-ledger.no_runs") }}</div>
-                    <!-- 分页条常驻：条数不够一页时也显示，只是页码按钮禁用 -->
                     <div class="mt-2 flex flex-wrap items-center gap-2 border-t border-base-content/10 pt-2 text-[0.6875rem] text-base-content/50">
                         <span>
                             <template v-if="sortedRuns.length > 0">
@@ -1700,7 +1677,6 @@ function clearAll() {
             </div>
         </template>
 
-        <!-- 自动化：插件管理与事件规则（通用，动作配置由各插件自带界面提供），空账本时也要能配置 -->
         <section :data-scroll-title="t('automation.title')">
             <AfkAutomationSetting />
         </section>

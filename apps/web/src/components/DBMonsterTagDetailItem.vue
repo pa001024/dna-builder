@@ -147,9 +147,7 @@ function formatBonusValue(value: number): string {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 号令者档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -161,7 +159,6 @@ function formatBonusValue(value: number): string {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -183,7 +180,6 @@ function formatBonusValue(value: number): string {
             </div>
         </header>
 
-        <!-- 描述 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('monster-tag-detail.description')" />
             <div class="text-sm leading-relaxed whitespace-pre-line text-base-content/85">
@@ -191,7 +187,6 @@ function formatBonusValue(value: number): string {
             </div>
         </section>
 
-        <!-- 基础参数 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="PARAMS" :title="t('monster-tag-detail.params')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-1.5">
@@ -226,7 +221,6 @@ function formatBonusValue(value: number): string {
             </div>
         </section>
 
-        <!-- 同组词条 -->
         <section v-if="currentTags.length > 1" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SIBLINGS" :title="t('monster-tag-detail.sameTags')" />
             <div class="flex flex-wrap gap-1.5">
@@ -246,7 +240,6 @@ function formatBonusValue(value: number): string {
             </div>
         </section>
 
-        <!-- 关联怪物 -->
         <section v-if="relatedMonsters.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="RELATED" :title="t('monster-tag-detail.relatedMonsters')" />
             <div class="mb-3">

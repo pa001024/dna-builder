@@ -439,7 +439,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
 <template>
     <dialog :open="show" class="modal">
         <div class="modal-box w-11/12 max-w-7xl h-[85vh] flex flex-col p-0">
-            <!-- 标题栏 -->
             <div class="flex items-center gap-2 px-4 py-2 border-b border-base-300">
                 <Icon icon="ri:node-tree" class="w-5 h-5 text-primary" />
                 <span class="font-bold">{{ t("auto-script.editor_title") }}</span>
@@ -475,7 +474,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
             </div>
 
             <div class="flex-1 flex min-h-0">
-                <!-- 调色板 -->
                 <div class="w-44 border-r border-base-300 flex flex-col min-h-0">
                     <ScrollArea class="flex-1 p-2">
                         <div class="text-xs font-bold text-base-content/60 mb-1">{{ t("auto-script.flow_control") }}</div>
@@ -508,14 +506,12 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                     </div>
                 </div>
 
-                <!-- 流程画布 -->
                 <div class="flex-1 min-w-0 border-r border-base-300">
                     <ScrollArea class="h-full p-3">
                         <FlowList :nodes="store.doc.main" :depth="0" />
                     </ScrollArea>
                 </div>
 
-                <!-- 右侧面板 -->
                 <div class="w-96 flex flex-col min-h-0">
                     <div class="tabs tabs-border px-2 pt-1">
                         <a class="tab tab-sm" :class="{ 'tab-active': rightTab === 'props' }" @click="rightTab = 'props'">{{
@@ -529,7 +525,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                         }}</a>
                     </div>
 
-                    <!-- 属性面板 -->
                     <ScrollArea v-if="rightTab === 'props'" class="flex-1 p-3">
                         <div v-if="!selectedNode" class="text-sm text-base-content/50 text-center mt-8">
                             {{ t("auto-script.click_node_hint") }}
@@ -545,7 +540,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 />
                             </div>
 
-                            <!-- 鼠标动作 -->
                             <template
                                 v-if="
                                     selectedNode.kind === 'mouseClick' ||
@@ -587,7 +581,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 <div class="text-[0.625rem] text-base-content/40 mb-2">{{ t("auto-script.empty_click_hint") }}</div>
                             </template>
 
-                            <!-- 键盘动作 -->
                             <template
                                 v-else-if="
                                     selectedNode.kind === 'keyPress' || selectedNode.kind === 'keyDown' || selectedNode.kind === 'keyUp'
@@ -613,7 +606,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 </div>
                             </template>
 
-                            <!-- 等待 -->
                             <template v-else-if="selectedNode.kind === 'sleep'">
                                 <div class="flex items-center gap-1 mb-1">
                                     <span class="text-xs w-12">毫秒</span>
@@ -626,7 +618,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 </div>
                             </template>
 
-                            <!-- 等待颜色 -->
                             <template v-else-if="selectedNode.kind === 'waitColor'">
                                 <div class="flex items-center gap-1 mb-1">
                                     <span class="text-xs w-12">{{ t("auto-script.coordinate") }}</span>
@@ -678,7 +669,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 </div>
                             </template>
 
-                            <!-- DSL 宏 -->
                             <template v-else-if="selectedNode.kind === 'playDsl'">
                                 <textarea
                                     v-model="selectedNode.dsl"
@@ -697,7 +687,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 <div class="text-[0.625rem] text-base-content/40 mt-1">语法：L/R/M/X1/X2(x,y)时长 按键 #等待秒 +次数(循环)</div>
                             </template>
 
-                            <!-- 状态/配置/代码 -->
                             <template v-else-if="selectedNode.kind === 'setStatus'">
                                 <input
                                     v-model="selectedNode.title"
@@ -736,7 +725,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 />
                             </template>
 
-                            <!-- 循环 -->
                             <template v-else-if="selectedNode.kind === 'loop'">
                                 <div class="flex items-center gap-1 mb-2">
                                     <Select
@@ -769,7 +757,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 </template>
                             </template>
 
-                            <!-- 条件判断 -->
                             <template v-else-if="selectedNode.kind === 'if'">
                                 <div class="text-xs text-base-content/60 mb-1">判断条件</div>
                                 <ExprEditor
@@ -790,7 +777,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 />
                             </template>
 
-                            <!-- 多条件分支 -->
                             <template v-else-if="selectedNode.kind === 'switch'">
                                 <div class="flex items-center gap-1 mb-2">
                                     <span class="text-xs w-16">判断变量</span>
@@ -822,7 +808,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                                 </button>
                             </template>
 
-                            <!-- 函数 -->
                             <template v-else-if="selectedNode.kind === 'functionDef'">
                                 <div class="flex items-center gap-1">
                                     <span class="text-xs w-16">函数名</span>
@@ -851,7 +836,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                         </template>
                     </ScrollArea>
 
-                    <!-- 代码预览 -->
                     <div v-else-if="rightTab === 'preview'" class="flex-1 flex flex-col min-h-0">
                         <div v-if="generated.issues.length" class="px-3 py-1 border-b border-base-300">
                             <div
@@ -872,7 +856,6 @@ const controlPalette = computed(() => PALETTE.filter(entry => entry.category ===
                         </div>
                     </div>
 
-                    <!-- 配置变量 -->
                     <ScrollArea v-else class="flex-1 p-3">
                         <div class="flex items-center justify-between mb-2">
                             <span class="text-xs text-base-content/60">readConfig 配置项（生成到脚本顶部）</span>

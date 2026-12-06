@@ -366,7 +366,6 @@ function handleClose() {
                     </div>
 
                     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-                        <!-- 异常提示与 WebView2 修复入口 -->
                         <div v-if="warnings.length > 0" class="mb-2 flex flex-col gap-1.5">
                             <div
                                 v-for="warning in warnings"

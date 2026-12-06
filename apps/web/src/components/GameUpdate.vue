@@ -1470,7 +1470,6 @@ const launchGame = async () => {
 </script>
 
 <template>
-    <!-- 主容器：深色背景，全屏 -->
     <div class="relative w-full h-full overflow-hidden select-none bg-base-100/30 font-sans">
         <video
             :src="bgVideoUrl"
@@ -1481,7 +1480,6 @@ const launchGame = async () => {
             @error="handleBgVideoError"
         ></video>
         <div class="flex flex-col h-full max-w-7xl mx-auto gap-8 px-8 pt-16 pb-4">
-            <!-- 顶部 HUD：服务器配置 -->
             <header
                 class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm transition-colors duration-200 hover:border-base-content/15"
             >
@@ -1490,7 +1488,6 @@ const launchGame = async () => {
                     <h1 class="text-lg font-semibold">{{ t("game-update.game") }}</h1>
                 </div>
 
-                <!-- 配置区域 -->
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="group relative">
                         <div
@@ -1551,11 +1548,8 @@ const launchGame = async () => {
                 </div>
             </header>
             <div class="flex-1"></div>
-            <!-- 核心区域 -->
             <main class="flex-1 flex flex-col justify-end pb-8 gap-6">
-                <!-- 状态指示 & 信息卡片 -->
                 <div v-if="versionList || fullPackageInfo" class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <!-- 目录设置卡片 -->
                     <div
                         class="md:col-span-2 animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm transition-colors duration-200 group"
                         style="animation-delay: 0ms"
@@ -1580,7 +1574,6 @@ const launchGame = async () => {
                         </div>
                     </div>
 
-                    <!-- 版本信息 -->
                     <div
                         class="animate-ef-rise motion-reduce:animate-none relative rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm flex flex-col justify-between"
                         style="animation-delay: 70ms"
@@ -1609,7 +1602,6 @@ const launchGame = async () => {
                         </div>
                     </div>
 
-                    <!-- 大小信息 -->
                     <div
                         class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm flex flex-col justify-between"
                         style="animation-delay: 140ms"
@@ -1621,7 +1613,6 @@ const launchGame = async () => {
                             }}</span>
                             <span class="text-xs opacity-80 mb-1.5">{{ displayDownloadFileCount }} {{ t("game-update.files") }}</span>
                         </div>
-                        <!-- 差分包提示：本地版本符合 min_supported_version 时只下载差分数据 -->
                         <span
                             v-if="needUpdate && diffPackageInfo"
                             class="mt-1 truncate text-[0.6875rem] text-primary/80"
@@ -1633,7 +1624,6 @@ const launchGame = async () => {
                     </div>
                 </div>
 
-                <!-- 预下载通知条 -->
                 <div
                     v-if="needPreDownload && (versionList || preFullPackageInfo)"
                     class="animate-ef-rise motion-reduce:animate-none flex items-center justify-between rounded-xs border-l-2 border-info bg-info/10 p-3 backdrop-blur-sm"
@@ -1667,7 +1657,6 @@ const launchGame = async () => {
                     </button>
                 </div>
 
-                <!-- 语音包列表 -->
                 <div
                     v-if="showOptionalVoicePacks && optionalPackEntries.length"
                     class="animate-ef-rise motion-reduce:animate-none space-y-3 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -1706,7 +1695,6 @@ const launchGame = async () => {
                     </div>
                 </div>
 
-                <!-- 进度面板 (下载/解压时显示) -->
                 <div
                     v-if="isDownloading || isExtracting || isDownloadPaused"
                     class="animate-ef-rise motion-reduce:animate-none space-y-3 rounded-xs border border-base-content/10 bg-base-100/60 p-4 backdrop-blur-sm"
@@ -1744,10 +1732,8 @@ const launchGame = async () => {
                         </div>
                     </div>
 
-                    <!-- 总进度条 + 暂停/继续方形图标按钮（等高） -->
                     <div class="flex items-center gap-2">
                         <div class="relative h-6 flex-1 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/10">
-                            <!-- 动态条纹背景 -->
                             <div
                                 class="absolute inset-0 w-full h-full opacity-10 bg-size-[20px_20px] bg-[repeating-linear-gradient(45deg,transparent,transparent_10px,color-mix(in oklab,var(--color-base-content) 60%,transparent)_10px,color-mix(in 60%,transparent)_20px)] animate-[move-bg_1s_linear_infinite]"
                             ></div>
@@ -1782,7 +1768,6 @@ const launchGame = async () => {
                         </button>
                     </div>
 
-                    <!-- 详细数据行 -->
                     <div class="flex justify-between pt-1 font-mono text-xs text-base-content/45 tabular-nums">
                         <span>
                             {{
@@ -1798,7 +1783,6 @@ const launchGame = async () => {
                     </div>
                 </div>
 
-                <!-- 底部主操作按钮 -->
                 <div v-else class="flex gap-4 items-center">
                     <div
                         v-if="!gamePath"
@@ -1818,7 +1802,6 @@ const launchGame = async () => {
                                 : 'bg-base-100/60 backdrop-blur-sm border border-base-content/10 cursor-default'
                         "
                     >
-                        <!-- 按钮背景特效 -->
                         <div
                             v-if="hasUpdate"
                             class="absolute inset-0 bg-linear-to-r from-transparent via-primary-content/10 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"

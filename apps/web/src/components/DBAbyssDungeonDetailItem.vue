@@ -141,9 +141,7 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 详情头部：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -155,7 +153,6 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -177,7 +174,6 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
             </div>
         </header>
 
-        <!-- 副本信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="INFO" :title="t('db-abyss-dungeon.dungeon_info')" />
             <div class="mt-2 grid grid-cols-2 gap-1.5 text-sm md:grid-cols-3">
@@ -221,11 +217,9 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
             </div>
         </section>
 
-        <!-- 关联角色 -->
         <section v-if="dungeon.cid" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="CHARACTER" :title="t('db-abyss-dungeon.related_chars')" />
             <div v-for="char in [getChar(dungeon.cid)!]" :key="dungeon.cid" class="mt-2 space-y-2">
-                <!-- 角色名片 -->
                 <div class="flex items-center gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <img
                         :src="LeveledChar.url(char.icon)"
@@ -273,7 +267,6 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
             </div>
         </section>
 
-        <!-- 怪物属性克制 -->
         <section v-if="dungeon.mb" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="COUNTER" :title="t('db-abyss-dungeon.monster_counter')" />
             <div class="mt-2 grid grid-cols-3 gap-1.5 text-sm">
@@ -290,7 +283,6 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
             </div>
         </section>
 
-        <!-- BUFF列表 -->
         <section v-if="dungeon.buff?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="BUFF" :title="t('db-abyss-dungeon.buff_list')">
                 <template #trailing>
@@ -319,7 +311,6 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
             </div>
         </section>
 
-        <!-- 奖励信息 -->
         <section
             v-if="dungeon.art || dungeon.arl?.length"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -369,7 +360,6 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
             </div>
         </section>
 
-        <!-- 累计奖励 -->
         <section
             v-if="isImmortalPlay && dungeon.arl?.length"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -448,14 +438,12 @@ function getCumulativeRewardValue(item: RewardItem): number | [number | string, 
             <div v-else class="text-sm text-base-content/70">当前幕数暂无累计奖励</div>
         </section>
 
-        <!-- 怪物列表 -->
         <section v-if="dungeon.m?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="MONSTERS" title="怪物列表">
                 <template #trailing>
                     <span class="text-[0.6875rem] tabular-nums text-base-content/40">{{ dungeon.m.length }} 种</span>
                 </template>
             </SectionHeader>
-            <!-- 等级控制 -->
             <div class="mt-2 flex flex-wrap items-center gap-4 mb-3">
                 <template v-if="isImmortalPlay">
                     <span class="text-xs text-base-content/60">幕数</span>

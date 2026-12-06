@@ -324,7 +324,6 @@ function handleDragOver(index: number) {
 <template>
     <div class="@container">
         <div class="mb-1.5 text-sm font-semibold text-base-content/80">{{ t("char-build.traits") }}</div>
-        <!-- 4 个魔灵潜质槽位：扁平行式（左图标 / 中名称 / 右收益），可点击更换、拖动互换、右侧移除 -->
         <div class="grid grid-cols-1 gap-2 @xl:grid-cols-2">
             <TraitItem
                 v-for="(trait, index) in slotTraits"
@@ -345,7 +344,6 @@ function handleDragOver(index: number) {
             />
         </div>
 
-        <!-- 挑选器：与魔之楔挑选器同一套交互，选中即写入并关闭 -->
         <Teleport to="body">
             <dialog class="modal" :class="{ 'modal-open': pickerShow }">
                 <div class="modal-box max-w-11/12 h-11/12 relative">
@@ -363,7 +361,6 @@ function handleDragOver(index: number) {
                         </template>
                     </SectionHeader>
 
-                    <!-- 稀有度筛选 -->
                     <div class="tabs tabs-box bg-transparent">
                         <template v-for="rarity in RARITY_TABS" :key="rarity">
                             <label class="tab">

@@ -3,7 +3,8 @@ import { buildWasmAutobuildRequest, buildWasmIncomeRequest } from "../CalcWasm"
 import { type CharSettings, createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import { charMap } from "../d"
 import { buildWasmTranscendPayload, withWasmTranscendPayload } from "../transcend-wasm"
-import type { TranscendGearEntry, TranscendSettings } from "../transcendSettings"
+import { getTranscendSlotType, type TranscendEquippedGear } from "../transcendGear"
+import type { TranscendSettings } from "../transcendSettings"
 
 const MAIN_CHAR = "希尔妲"
 const ASSIST_CHAR = "扶疏"
@@ -22,14 +23,17 @@ function charSkillName(charId: number, index = 0) {
     return name
 }
 
-/** 构造一条升华装备词条（默认最低档位） */
-function gear(patch: Partial<TranscendGearEntry> & Pick<TranscendGearEntry, "slotId" | "affixId">): TranscendGearEntry {
+/** 构造一件单词条升华装备（默认最低档位） */
+function gear(patch: { slotId: number; affixId: number }): TranscendEquippedGear {
     return {
-        rollLevel: 1,
-        masterworkLevel: 0,
-        ancient: false,
-        finalMasterwork: false,
-        ...patch,
+        slotId: patch.slotId,
+        item: {
+            kind: "normal",
+            slotType: getTranscendSlotType(patch.slotId),
+            rarityId: 5,
+            affixes: [{ affixId: patch.affixId, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+            craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+        },
     }
 }
 
@@ -72,7 +76,7 @@ function createTranscendSettings(patch: Partial<TranscendSettings> = {}): CharSe
     return settings
 }
 
-describe("升华 wasm 载荷（U91e）", () => {
+describe("升华 wasm 载荷", () => {
     it("总开关关闭 / 缺省：不生成载荷", () => {
         expect(buildWasmTranscendPayload(MAIN_ID, createTeamSettings())).toBeUndefined()
         expect(buildWasmTranscendPayload(MAIN_ID, { ...createTeamSettings(), transcend: null } as unknown as CharSettings)).toBeUndefined()
@@ -95,8 +99,7 @@ describe("升华 wasm 载荷（U91e）", () => {
 
     it("载荷携带技能等级三键与技能替换（源技能 id → 载荷）", () => {
         const payload = buildWasmTranscendPayload(MAIN_ID, createTranscendSettings())!
-        // 三键随 BUFF 原样下发，Rust 汇总属性池后二次装配等级（无专用字段）
-        expect(payload.main).not.toHaveProperty("skillLevelBonus")
+        // 三键随 BUFF 原样下发，Rust 汇总属性池后二次装配等级
         const skillBuffs = payload.main.buffs.filter(buff => buff.data.名称.endsWith("技能等级"))
         expect(skillBuffs).toHaveLength(2)
         const totals: [number, number, number] = [0, 0, 0]
@@ -226,7 +229,7 @@ describe("升华 wasm 载荷（U91e）", () => {
         expect(disabled.items[0].settings).not.toHaveProperty("transcendEffects")
     })
 
-    it("U93b 队友限定 BUFF：三侧载荷各含应得条目，来源侧自身不含", () => {
+    it("队友限定 BUFF：三侧载荷各含应得条目，来源侧自身不含", () => {
         const settings = createTranscendSettings({
             assist1Gear: [gear({ slotId: 9, affixId: 2015 })],
             assist2Gear: [gear({ slotId: 13, affixId: 2015 })],
@@ -256,7 +259,7 @@ describe("升华 wasm 载荷（U91e）", () => {
         expect(settings.transcend.assist1Gear).toHaveLength(1)
     })
 
-    it("U93b 协战停用：只影响合计，该侧载荷仍提供队友限定 BUFF", () => {
+    it("协战停用：只影响合计，该侧载荷仍提供队友限定 BUFF", () => {
         const settings = createTranscendSettings({ assist1Gear: [gear({ slotId: 9, affixId: 2015 })] })
         settings.assist1.enabled = false
         const payload = buildWasmTranscendPayload(MAIN_ID, settings)!

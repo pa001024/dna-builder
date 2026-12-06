@@ -321,7 +321,6 @@ const inlayPriceCurrency = computed(() => {
 <template>
     <ScrollSpyLayout auto nav-kicker="DATABASE" class="h-full min-h-0 flex-1">
         <div class="stagger-rise space-y-3 p-3 sm:p-4">
-            <!-- 赛季：活动名 / 时间 / 描述 / 规则 + 赛季主图 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader
                     no-animate
@@ -369,7 +368,6 @@ const inlayPriceCurrency = computed(() => {
                 </div>
             </section>
 
-            <!-- 难度阶：按难度档分组的表格，掉率加成按图例列对齐 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="DIFFICULTY" :title="t('db-transcendence.overview.tiers')" :count="tierRows.length" />
                 <p v-if="!tierRows.length" class="text-[0.6875rem] text-base-content/35">{{ t("common.no_data") }}</p>
@@ -457,7 +455,6 @@ const inlayPriceCurrency = computed(() => {
                 </template>
             </section>
 
-            <!-- 资源页 / 背包页 / 仓库页 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="RESOURCES" :title="t('db-transcendence.overview.resources')" :count="resourceRows.length" />
                 <p v-if="!resourceRows.length" class="text-[0.6875rem] text-base-content/35">{{ t("common.no_data") }}</p>
@@ -585,7 +582,6 @@ const inlayPriceCurrency = computed(() => {
                 </div>
             </section>
 
-            <!-- 赛季增益：4 类型 × 4 级 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="SEASON BUFF" :title="t('db-transcendence.overview.buffs')" :count="buffGroups.length">
                     <template #trailing>
@@ -616,7 +612,6 @@ const inlayPriceCurrency = computed(() => {
                 </div>
             </section>
 
-            <!-- 装备改造：名称 / 说明与条件 / 成本三栏 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="CRAFT" :title="t('db-transcendence.overview.crafts')" :count="craftRows.length">
                     <template #title>
@@ -670,7 +665,6 @@ const inlayPriceCurrency = computed(() => {
                 </div>
             </section>
 
-            <!-- 分解 / 镶嵌摘要 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="DISMANTLE" :title="t('db-transcendence.overview.breakdown')" :count="breakdownRows.length">
                     <template #title>

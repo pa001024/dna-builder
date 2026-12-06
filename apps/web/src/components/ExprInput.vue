@@ -284,7 +284,7 @@ defineExpose({
         display: none;
     }
 
-    /* 下划线样式：复刻原来的自定义变量表达式输入框（border-b + px-0.5 pb-1 + focus:border-primary） */
+    /* 下划线样式：无边框输入框用底线示形（border-b + px-0.5 pb-1 + focus:border-primary） */
     &--underline {
         padding: 0 0.125rem 0.25rem;
         border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 20%, #0000);

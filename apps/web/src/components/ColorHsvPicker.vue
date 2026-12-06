@@ -181,7 +181,6 @@ onMounted(() => {
 
 <template>
     <div class="space-y-2">
-        <!-- 饱和度 × 明度 取色区 -->
         <div class="relative">
             <canvas
                 ref="svCanvas"
@@ -198,7 +197,6 @@ onMounted(() => {
             />
         </div>
 
-        <!-- 色相条 -->
         <div class="relative">
             <canvas
                 ref="hueCanvas"
@@ -215,7 +213,6 @@ onMounted(() => {
             />
         </div>
 
-        <!-- 取色结果与十六进制输入 -->
         <div class="flex items-center gap-2">
             <span
                 class="size-7 shrink-0 rounded-xs border border-base-content/20"

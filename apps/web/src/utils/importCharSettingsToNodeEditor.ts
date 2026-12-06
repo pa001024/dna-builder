@@ -168,7 +168,7 @@ export function createImportedGraphSpec(charName: string, settings: CharSettings
     }
 
     // 角色输入：只保存角色节点自身负责的字段，其余配置由各自输入节点提供
-    // 主控溯源三字段随角色节点往返：缺失（旧存档 / 全激活省略）时不写键，组装期回退默认
+    // 主控溯源三字段随角色节点往返：缺失（全激活省略）时不写键，组装期回退默认
     nodes.push({
         id: ids.char,
         type: NodeType.CHAR_INPUT,

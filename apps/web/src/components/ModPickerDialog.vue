@@ -233,7 +233,6 @@ const propertyOptions = ["攻击", "生命", "防御", "护盾", "威力", "耐�
                         </div>
                     </template>
 
-                    <!-- 属性筛选下拉框 -->
                     <Combobox
                         v-model="selectedProperty"
                         class="w-40 mx-4"

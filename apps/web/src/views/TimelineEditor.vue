@@ -1894,12 +1894,10 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="flex h-full min-h-0 bg-base-200 text-base-content">
-        <!-- 左侧：功能区（仅图标）+ 可折叠的技能库列 -->
         <aside
             class="flex flex-none flex-col border-r border-base-content/10 bg-base-100 transition-[width] duration-150"
             :style="{ width: libCollapsed ? '38px' : '272px' }"
         >
-            <!-- 功能区：仅图标，置于左栏顶部 -->
             <div class="flex flex-none flex-wrap items-center gap-0.5 border-b border-base-content/10 p-1">
                 <button type="button" class="grid size-7 place-items-center text-base-content/70 hover:bg-base-content/10" :title="t('timeline.zoomOut')" @click="zoomBy(1 / 1.25)">
                     <Icon icon="ri:zoom-out-line" class="size-4" />
@@ -1977,7 +1975,6 @@ onBeforeUnmount(() => {
                 </button>
             </div>
 
-            <!-- 技能库 / BUFF 库：独立一列，可折叠 -->
             <template v-if="!libCollapsed">
                 <div class="flex flex-none items-center border-b border-base-content/10 px-1.5 py-1">
                     <button
@@ -2009,7 +2006,6 @@ onBeforeUnmount(() => {
                     </div>
 
                     <div class="min-h-0 flex-1 overflow-y-auto p-1.5">
-                        <!-- 技能库 -->
                         <div v-if="libTab === 'skill'" class="space-y-1">
                             <div
                                 v-for="skill in skillLibrary"
@@ -2026,7 +2022,6 @@ onBeforeUnmount(() => {
                             <div v-if="skillLibrary.length === 0" class="px-2 py-4 text-center text-xs text-base-content/40">{{ t("timeline.libraryEmpty") }}</div>
                         </div>
 
-                        <!-- BUFF 库 -->
                         <div v-else class="space-y-1">
                             <div v-for="buff in buffLibrary" :key="buff.name" class="flex items-center gap-2 border border-base-content/10 bg-base-100 px-1.5 py-1 hover:border-success/60 hover:bg-success/5">
                                 <div
@@ -2064,22 +2059,17 @@ onBeforeUnmount(() => {
             <div v-else class="min-h-0 flex-1" />
         </aside>
 
-        <!-- 右侧：时间轴（最左为角色槽栏，其后为时间网格） -->
         <section class="relative flex min-w-0 flex-1 flex-col">
             <div class="relative flex min-h-0 flex-1 flex-col">
                 <div ref="viewportRef" class="relative min-h-0 flex-1 overflow-auto" @scroll.passive="onScroll" @wheel="onWheel">
                     <div class="relative flex" :style="{ width: `${GRID_LEFT + contentWidth}px`, height: `${contentHeight}px` }">
-                        <!-- 固定列组：角色栏 + 轨道名列，横向滚动时整体吸附在最左 -->
                         <div class="sticky left-0 z-30 flex flex-none" :style="{ height: `${contentHeight}px` }" @pointerdown.stop>
-                            <!-- 第一列：角色槽 -->
                             <div id="slot-column" class="relative flex-none border-r border-base-content/10 bg-base-100" :style="{ width: `${RAIL_WIDTH}px` }">
-                                <!-- 左上角块：与刻度同高 -->
                                 <div class="sticky top-0 z-40 flex items-center gap-1.5 border-b border-base-content/15 bg-base-100 px-2" :style="{ height: `${RULER_HEIGHT}px` }">
                                     <Icon icon="ri:group-2-line" class="size-3.5 text-base-content/50" />
                                     <span class="text-[0.6875rem] text-base-content/50">{{ t("timeline.charRail") }}</span>
                                 </div>
 
-                                <!-- 4 个角色槽（纵向排列，可拖动重排） -->
                                 <div
                                     v-for="row in layout.slotRows"
                                     :key="slots[row.slotIndex].id"
@@ -2092,7 +2082,6 @@ onBeforeUnmount(() => {
                                     :style="{ top: `${RULER_HEIGHT + row.top}px`, height: `${row.height}px` }"
                                     @click="activeSlotIndex = row.slotIndex"
                                 >
-                                    <!-- 头像 + 角色选择 + 拖拽手柄 -->
                                     <div class="flex flex-none items-center gap-1.5">
                                         <button
                                             type="button"
@@ -2127,7 +2116,6 @@ onBeforeUnmount(() => {
                                         </Select>
                                     </div>
 
-                                    <!-- 近战武器 -->
                                     <div class="flex flex-none items-center gap-1.5">
                                         <span class="w-6 shrink-0 text-[0.625rem] text-base-content/45">{{ t("timeline.meleeWeapon") }}</span>
                                         <img :src="weaponIcon(slotMeleeWeapon(row.slotIndex))" alt="" class="size-5 shrink-0 object-cover" />
@@ -2146,7 +2134,6 @@ onBeforeUnmount(() => {
                                         </Select>
                                     </div>
 
-                                    <!-- 远程武器 -->
                                     <div class="flex flex-none items-center gap-1.5">
                                         <span class="w-6 shrink-0 text-[0.625rem] text-base-content/45">{{ t("timeline.rangedWeapon") }}</span>
                                         <img :src="weaponIcon(slotRangedWeapon(row.slotIndex))" alt="" class="size-5 shrink-0 object-cover" />
@@ -2165,7 +2152,6 @@ onBeforeUnmount(() => {
                                         </Select>
                                     </div>
 
-                                    <!-- 魔之楔 + 轨道增删 -->
                                     <div class="mt-auto flex flex-none items-center gap-1">
                                         <button
                                             type="button"
@@ -2199,7 +2185,6 @@ onBeforeUnmount(() => {
                                 </div>
                             </div>
 
-                            <!-- 第二列：轨道名（独立成列，不占用轨道内容区） -->
                             <div id="track-name-column" class="relative flex-none border-r border-base-content/10 bg-base-100" :style="{ width: `${TRACK_NAME_WIDTH}px` }">
                                 <div class="sticky top-0 z-40 flex items-center gap-1 border-b border-base-content/15 bg-base-100 px-1.5" :style="{ height: `${RULER_HEIGHT}px` }">
                                     <Icon icon="ri:list-check-2" class="size-3.5 text-base-content/50" />
@@ -2247,9 +2232,7 @@ onBeforeUnmount(() => {
                             </div>
                         </div>
 
-                        <!-- 时间网格 -->
                         <div id="lane-column" class="relative flex-none" :style="{ width: `${contentWidth}px` }">
-                            <!-- 刻度（纵向滚动时吸顶） -->
                             <div class="sticky top-0 z-20 border-b border-base-content/15 bg-base-100/95 backdrop-blur-sm" :style="{ height: `${RULER_HEIGHT}px` }">
                                 <div
                                     v-for="mark in timeMarks"
@@ -2262,7 +2245,6 @@ onBeforeUnmount(() => {
                                 </div>
                             </div>
 
-                            <!-- 轨道行 -->
                             <div class="relative" :style="{ height: `${layout.height}px` }">
                                 <div
                                     v-for="row in layout.rows"
@@ -2326,7 +2308,6 @@ onBeforeUnmount(() => {
                                         </FullTooltip>
                                     </ContextMenu>
 
-                                    <!-- 拖拽落点预览 -->
                                     <div
                                         v-if="dragPreview.trackId === row.trackId && dragPreview.valid"
                                         class="pointer-events-none absolute z-30 border border-primary border-dashed bg-primary/25"
@@ -2338,10 +2319,8 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <!-- 框选层：滚动容器外层，按「内容坐标 − 滚动量」定位，与鼠标一致 -->
                 <div v-if="marquee.active" class="pointer-events-none absolute z-40 border border-primary bg-primary/15" :style="marqueeStyle" />
 
-                <!-- 血量曲线：与主视口共享横向滚动 -->
                 <div v-if="showHealthCurve" ref="chartRef" class="flex-none overflow-x-auto overflow-y-hidden border-t border-base-content/10 bg-base-100" @scroll.passive="onChartScroll">
                     <div
                         class="relative cursor-crosshair"
@@ -2375,7 +2354,6 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <!-- 状态栏 -->
                 <div class="flex flex-none items-center gap-3 border-t border-base-content/10 bg-base-100 px-3 py-1">
                     <span class="font-orbitron text-[0.6875rem] tabular-nums text-base-content/50">{{ selectedIds.size }} / {{ blocks.length }}</span>
                     <span class="font-orbitron text-[0.6875rem] tabular-nums text-base-content/50">{{ t("timeline.totalTime") }} {{ formatDuration(totalDuration) }}</span>
@@ -2385,7 +2363,6 @@ onBeforeUnmount(() => {
         </section>
     </div>
 
-    <!-- 魔之楔编配弹窗 -->
     <Teleport to="body">
         <dialog class="modal" :class="{ 'modal-open': modDialogOpen }">
             <div class="modal-box flex h-11/12 max-w-11/12 flex-col gap-0 p-0">
@@ -2433,7 +2410,6 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
 
-                <!-- 槽位网格 -->
                 <div v-if="modPickerIndex < 0" class="min-h-0 flex-1 overflow-y-auto p-3">
                     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
                         <ModItem
@@ -2460,7 +2436,6 @@ onBeforeUnmount(() => {
                     <div v-if="dialogSlots.length === 0" class="py-10 text-center text-sm text-base-content/40">{{ t("timeline.modUnavailable") }}</div>
                 </div>
 
-                <!-- 挑选魔之楔 -->
                 <template v-else>
                     <div class="flex flex-none flex-wrap items-center gap-2 border-b border-base-content/10 px-3 py-2">
                         <button type="button" class="grid size-6 place-items-center text-base-content/50 hover:text-base-content" @click="modPickerIndex = -1">

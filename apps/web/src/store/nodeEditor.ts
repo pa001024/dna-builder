@@ -32,12 +32,8 @@ import {
     createBuildContextsFromInputs,
     createExpressionVectorOutput,
     createVectorDecomposeOutput,
-    migrateLegacyTeamBuffs,
     type NodeBuildContext,
     normalizeLabeledVector,
-    readNodeBuffEntries,
-    readNodeCustomVariables,
-    readNodeTeamBuffs,
     readVectorCalcMode,
     resolveBuffSourceNode,
     serializeBuildContext,
@@ -47,11 +43,9 @@ import {
 } from "@/utils/nodeEditorBuild"
 import { recordSyncPhase } from "@/utils/nodeEditorPerf"
 import {
-    CORE_INPUT,
     canConnectPorts,
     customVariableVectorPortId,
     getNodePorts,
-    isPortTypeCompatible,
     NUMERIC_PARAM_PORTS,
     PortType,
     parseCustomVariableVectorPortId,
@@ -144,7 +138,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
 
     // 计算缓存（防止重复计算）
     const calculationCache = new Map<string, any>()
-    // 求值栈：协战构筑连线可能让求值重入同一节点（旧图环路），重入时直接返回空，避免无限递归
+    // 求值栈：协战构筑连线可能让求值重入同一节点，重入时直接返回空，避免无限递归
     const calculatingNodes = new Set<string>()
 
     // 图数据版本号：节点/边变化时递增，用于失效 MOD/BUFF 编辑器的构筑上下文
@@ -270,29 +264,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
      */
     function normalizeNode(node: EditorNodeInput): EditorNode {
         const data = { ...(node.data ?? {}) }
-        // 旧版角色输入节点携带完整 settings 快照：把可见字段搬到节点自身，再删除隐藏快照
-        if (node.type === NodeType.CHAR_INPUT) {
-            if (data.settings && typeof data.settings === "object") {
-                const legacy = data.settings as Record<string, any>
-                if (data.charLevel === undefined) data.charLevel = legacy.charLevel
-                if (data.hpPercent === undefined) data.hpPercent = legacy.hpPercent
-                if (data.resonanceGain === undefined) data.resonanceGain = legacy.resonanceGain
-                if (data.extraMastery === undefined) data.extraMastery = legacy.extraMastery
-                if (data.charSkillLevel === undefined) data.charSkillLevel = legacy.charSkillLevel
-                // 主控溯源三字段随角色快照迁移：组装期按数组显式性决定旧 `*溯` 迁移是否激活
-                if (data.traceOffRoots === undefined) data.traceOffRoots = legacy.traceOffRoots
-                if (data.traceStacks === undefined) data.traceStacks = legacy.traceStacks
-                delete data.settings
-            }
-            delete data.baseName
-            delete data.isRouge
-        }
-        // 旧版 BUFF 节点把助战 BUFF 单独存在 teamBuffs 派生字段里：并入普通 BUFF 列表后删除该字段
-        if (node.type === NodeType.BUFF_INPUT && Array.isArray(data.teamBuffs)) {
-            data.buffs = migrateLegacyTeamBuffs(readNodeBuffEntries(data), data.teamBuffs)
-            delete data.teamBuffs
-        }
-        // 协战 loadout 迁移：非对象脏数据（旧手工 JSON / 残缺写入）直接丢弃，求值期按队友 id 归一化补默认
+        // 协战 loadout 脏数据（手工 JSON / 残缺写入）直接丢弃，求值期按队友 id 归一化补默认
         if (node.type === NodeType.BUFF_INPUT) {
             for (const key of ["assist1", "assist2"] as const) {
                 const value = data[key]
@@ -301,7 +273,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
                 }
             }
         }
-        // 思维导图节点：补齐树结构与布局默认值，保证旧图 / 手工 JSON 也能渲染
+        // 思维导图节点：补齐树结构与布局默认值
         if (node.type === NodeType.MIND_MAP) {
             const tree = normalizeMindMapTree(data.tree)
             data.tree = tree ?? createMindMapTree()
@@ -309,7 +281,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
             if (typeof data.layout !== "string") data.layout = "mindmap"
             if (typeof data.baseFontSize !== "number") data.baseFontSize = DEFAULT_FONT_SIZE
         }
-        // 图片节点：补齐模式与显示尺寸，手工 JSON / 旧图也能直接打开
+        // 图片节点：补齐模式与显示尺寸
         if (node.type === NodeType.IMAGE) {
             if (data.imageMode !== "url" && data.imageMode !== "embed") data.imageMode = "embed"
             if (typeof data.imageWidth !== "number" || !Number.isFinite(data.imageWidth) || data.imageWidth <= 0) data.imageWidth = 320
@@ -329,7 +301,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
             ...node,
             data,
         }
-        // 锁定状态跨版本恢复：仅 data.locked 可信时补齐交互开关
+        // 锁定状态恢复：data.locked 为真时补齐交互开关
         if (data.locked === true) {
             normalized.draggable = false
             normalized.selectable = false
@@ -658,305 +630,6 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
         node.hidden = false
         markGraphDirty()
         return true
-    }
-
-    /** 输入节点类型 → 核心节点输入端口 */
-    const CORE_HANDLE_BY_INPUT_TYPE: Record<string, string> = {
-        [NodeType.CHAR_INPUT]: CORE_INPUT.char,
-        [NodeType.MELEE_WEAPON_INPUT]: CORE_INPUT.meleeWeapon,
-        [NodeType.RANGED_WEAPON_INPUT]: CORE_INPUT.rangedWeapon,
-        [NodeType.MOD_INPUT]: CORE_INPUT.mod,
-        [NodeType.BUFF_INPUT]: CORE_INPUT.buff,
-        [NodeType.EFFECT_INPUT]: CORE_INPUT.effect,
-        [NodeType.PET_INPUT]: CORE_INPUT.pet,
-        [NodeType.ENEMY_INPUT]: CORE_INPUT.enemy,
-        [NodeType.CUSTOM_VARS_INPUT]: CORE_INPUT.customVariables,
-    }
-
-    /**
-     * 读取旧图节点里内嵌的自定义变量（数组或响应式对象形式）。
-     * @param data 节点数据
-     * @returns 自定义变量键值对
-     */
-    function readLegacyCustomVariables(data: Record<string, any>): [string, string][] {
-        const raw = data.customVariables
-        const items = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? Object.values(raw) : []
-        return items
-            .filter((item): item is [string, string] => Array.isArray(item) && typeof item[0] === "string" && typeof item[1] === "string")
-            .map(item => [item[0], item[1]])
-    }
-
-    /**
-     * 迁移旧版表达式节点：
-     * 1. 把目标函数 / 自定义表达式节点内嵌的变量搬进「自定义变量组」输入节点；
-     * 2. 旧自定义表达式节点改为选择构筑变量的求值节点；
-     * 3. 为目标函数/求值节点补齐 core → build 输入边。
-     * @param graphNodes 图中节点（原地修改）
-     * @param graphEdges 图中边（原地修改）
-     */
-    function migrateLegacyExpressionNodes(graphNodes: EditorNode[], graphEdges: EditorEdge[]) {
-        const core = graphNodes.find(node => node.type === NodeType.CORE_CALC)
-        const astNodes = graphNodes.filter(node => node.type === NodeType.AST_EXPRESSION_CALC)
-        const oldExpressionNodes = graphNodes.filter(node => node.type === NodeType.CUSTOM_EXPRESSION)
-        const variableMap = new Map<string, string>()
-        astNodes.forEach(node => readLegacyCustomVariables(node.data).forEach(([name, expression]) => variableMap.set(name, expression)))
-        oldExpressionNodes.forEach(node => {
-            const name = typeof node.data.name === "string" ? node.data.name.trim() : ""
-            const expression = typeof node.data.expression === "string" ? node.data.expression : ""
-            if (name && expression) variableMap.set(name, expression)
-        })
-
-        if (variableMap.size > 0) {
-            let varsNode = graphNodes.find(node => node.type === NodeType.CUSTOM_VARS_INPUT)
-            if (!varsNode) {
-                varsNode = {
-                    id: `custom-vars-input-${nanoid(6)}`,
-                    type: NodeType.CUSTOM_VARS_INPUT,
-                    position: { x: (core?.position.x ?? 400) - 620, y: (core?.position.y ?? 400) + 360 },
-                    data: { label: "自定义变量组", customVariables: [...variableMap.entries()] },
-                }
-                graphNodes.push(varsNode)
-            } else {
-                const existing = readLegacyCustomVariables(varsNode.data)
-                const merged = new Map([...existing, ...variableMap])
-                varsNode.data.customVariables = [...merged.entries()]
-            }
-            if (core && !graphEdges.some(edge => edge.source === varsNode!.id && edge.target === core.id)) {
-                graphEdges.push({
-                    id: `e-${varsNode.id}-${core.id}`,
-                    source: varsNode.id,
-                    target: core.id,
-                    sourceHandle: "customVariables",
-                    targetHandle: CORE_INPUT.customVariables,
-                })
-            }
-        }
-
-        astNodes.forEach(node => {
-            delete node.data.customVariables
-        })
-        oldExpressionNodes.forEach(node => {
-            const name = typeof node.data.name === "string" ? node.data.name.trim() : ""
-            if (name) node.data.selectedVariable = name
-            delete node.data.name
-            delete node.data.expression
-            delete node.data.customVariables
-            if (core && !graphEdges.some(edge => edge.source === core.id && edge.target === node.id)) {
-                graphEdges.push({
-                    id: `e-${core.id}-${node.id}`,
-                    source: core.id,
-                    target: node.id,
-                    sourceHandle: "build",
-                    targetHandle: "build",
-                })
-            }
-        })
-    }
-
-    /** 旧版独立队友节点类型；加载时合并进 BUFF 节点 */
-    const LEGACY_TEAM_INPUT_TYPE = "team-input"
-
-    /** 旧队友节点需要搬迁到 BUFF 节点的字段 */
-    const LEGACY_TEAM_DATA_KEYS = [
-        "team1",
-        "team1Weapon",
-        "team1Build",
-        "team1BuildVariant",
-        "team2",
-        "team2Weapon",
-        "team2Build",
-        "team2BuildVariant",
-        // 协战完整 loadout 随队友配置一起迁移；新图连入构筑时会按连线覆盖
-        "assist1",
-        "assist2",
-    ] as const
-
-    /**
-     * 迁移旧版独立队友节点：队友配置并入 BUFF 节点，统一从 BUFF 端口进入核心。
-     * 已有 BUFF 节点时合并数据并改接原有连线；没有时把队友节点原位转换为 BUFF 节点。
-     * @param graphNodes 图中节点（原地修改）
-     * @param graphEdges 图中边（原地修改）
-     */
-    function migrateLegacyTeamNodes(graphNodes: EditorNode[], graphEdges: EditorEdge[]) {
-        const teamNodes = graphNodes.filter(node => (node.type as string) === LEGACY_TEAM_INPUT_TYPE)
-        if (teamNodes.length === 0) return
-        const buffNodes = graphNodes.filter(node => node.type === NodeType.BUFF_INPUT)
-        teamNodes.forEach(teamNode => {
-            const teamData: Record<string, any> = {}
-            LEGACY_TEAM_DATA_KEYS.forEach(key => {
-                if (teamNode.data[key] !== undefined) teamData[key] = teamNode.data[key]
-            })
-            const teamBuffs = readNodeTeamBuffs(teamNode.data)
-            const buffNode = buffNodes.find(node => node.id !== teamNode.id)
-            if (buffNode) {
-                buffNode.data = {
-                    ...buffNode.data,
-                    ...teamData,
-                    buffs: migrateLegacyTeamBuffs(readNodeBuffEntries(buffNode.data), teamBuffs),
-                }
-                delete buffNode.data.teamBuffs
-                graphEdges.forEach(edge => {
-                    if (edge.source !== teamNode.id) return
-                    edge.source = buffNode.id
-                    edge.sourceHandle = null
-                })
-                for (let index = graphEdges.length - 1; index >= 0; index--) {
-                    if (graphEdges[index].target === teamNode.id) graphEdges.splice(index, 1)
-                }
-                graphNodes.splice(graphNodes.indexOf(teamNode), 1)
-                return
-            }
-            teamNode.type = NodeType.BUFF_INPUT
-            teamNode.data = {
-                label: "BUFF与队友",
-                buffs: migrateLegacyTeamBuffs(readNodeBuffEntries(teamNode.data), teamBuffs),
-                customBuff: [],
-                ...teamData,
-            }
-            // 旧 handle 名（team）在 BUFF 节点上不存在，交给后续边迁移按端口顺序重算
-            graphEdges.forEach(edge => {
-                if (edge.source === teamNode.id) edge.sourceHandle = null
-            })
-            buffNodes.push(teamNode)
-        })
-    }
-
-    /** 已移除的求值节点类型：旧图加载时连同连线一起丢弃 */
-    const LEGACY_REMOVED_NODE_TYPES = new Set(["full-calc", "skill-dmg-calc", "weapon-dmg-calc"])
-
-    /**
-     * 丢弃已移除节点类型的节点及其连线，保证旧图仍能载入。
-     * @param inputNodes 图中的节点
-     * @param inputEdges 图中的边
-     * @returns 保留的节点与边
-     */
-    function dropRemovedNodes(inputNodes: EditorNode[], inputEdges: EditorEdge[]) {
-        const keptNodes = inputNodes.filter(node => !LEGACY_REMOVED_NODE_TYPES.has(node.type ?? ""))
-        if (keptNodes.length === inputNodes.length) return { nodes: inputNodes, edges: inputEdges }
-        const keptIds = new Set(keptNodes.map(node => node.id))
-        return { nodes: keptNodes, edges: inputEdges.filter(edge => keptIds.has(edge.source) && keptIds.has(edge.target)) }
-    }
-
-    /**
-     * 找出旧版用于聚合输入节点的集线节点，迁移后可直接移除。
-     * @param inputNodes 图中的节点
-     * @param inputEdges 原始边
-     * @returns 旧集线节点 id 集合
-     */
-    function collectLegacyHubIds(inputNodes: EditorNode[], inputEdges: EditorEdge[]): Set<string> {
-        const byId = new Map(inputNodes.map(node => [node.id, node]))
-        const legacyHubs = new Set<string>()
-        inputEdges.forEach(edge => {
-            const source = byId.get(edge.source)
-            const target = byId.get(edge.target)
-            if (target?.type === NodeType.HUB_CALC && source?.type?.endsWith("input")) legacyHubs.add(target.id)
-            if (source?.type === NodeType.HUB_CALC && target?.type === NodeType.CORE_CALC) legacyHubs.add(source.id)
-        })
-        return legacyHubs
-    }
-
-    /**
-     * 迁移旧图连线：补齐端口 handle，并把旧的「输入 → 集线 → 核心」结构改为输入直连核心。
-     * @param inputNodes 图中的节点
-     * @param inputEdges 图中的边
-     * @returns 迁移后的边
-     */
-    function migrateGraphEdges(inputNodes: EditorNode[], inputEdges: EditorEdge[]): EditorEdge[] {
-        const byId = new Map(inputNodes.map(node => [node.id, node]))
-        const coresByHub = new Map<string, string[]>()
-        inputEdges.forEach(edge => {
-            const source = byId.get(edge.source)
-            const target = byId.get(edge.target)
-            if (source?.type === NodeType.HUB_CALC && target?.type === NodeType.CORE_CALC) {
-                const cores = coresByHub.get(source.id) ?? []
-                cores.push(target.id)
-                coresByHub.set(source.id, cores)
-            }
-        })
-
-        const result: EditorEdge[] = []
-        const seen = new Set<string>()
-        const usedNumberHandles = new Map<string, Set<string>>()
-        const pushEdge = (edge: EditorEdge) => {
-            const key = `${edge.source}|${edge.sourceHandle ?? ""}->${edge.target}|${edge.targetHandle ?? ""}`
-            if (seen.has(key)) return
-            seen.add(key)
-            result.push(edge)
-        }
-
-        inputEdges.forEach(edge => {
-            const source = byId.get(edge.source)
-            const target = byId.get(edge.target)
-            if (!source || !target) return
-
-            // 旧版集线节点：输入 → hub → core，重建为输入 → core 的类型化直连
-            if (target.type === NodeType.HUB_CALC) {
-                const cores = coresByHub.get(target.id) ?? []
-                const coreHandle = CORE_HANDLE_BY_INPUT_TYPE[source.type ?? ""]
-                if (coreHandle && cores.length > 0) {
-                    const sourcePort = resolvePort(source.type ?? "", edge.sourceHandle, "output", source.data)
-                    cores.forEach(coreId => {
-                        pushEdge({
-                            id: `e-migrated-${edge.id}-${coreId}`,
-                            source: source.id,
-                            target: coreId,
-                            sourceHandle: sourcePort?.id ?? null,
-                            targetHandle: coreHandle,
-                            data: undefined,
-                            style: undefined,
-                        })
-                    })
-                }
-                return
-            }
-            if (source.type === NodeType.HUB_CALC && target.type === NodeType.CORE_CALC) return
-
-            const sourcePorts = getNodePorts(source.type ?? "", source.data).outputs
-            const sourcePort = resolvePort(source.type ?? "", edge.sourceHandle, "output", source.data) ?? sourcePorts[0]
-            const targetPort =
-                resolvePort(target.type ?? "", edge.targetHandle, "input", target.data) ??
-                (getNodePorts(target.type ?? "", target.data).inputs.length === 1
-                    ? getNodePorts(target.type ?? "", target.data).inputs[0]
-                    : undefined)
-            const next: EditorEdge = {
-                ...edge,
-                sourceHandle: edge.sourceHandle ?? sourcePort?.id ?? null,
-                targetHandle: edge.targetHandle ?? targetPort?.id ?? null,
-            }
-            if (target.type === NodeType.CORE_CALC) {
-                next.targetHandle = CORE_HANDLE_BY_INPUT_TYPE[source.type ?? ""] ?? next.targetHandle
-            }
-            // 旧版自定义变量组只有一个共享向量端口，按向量节点记录的变量名改接到对应变量行
-            if (target.type === NodeType.CUSTOM_VARS_INPUT) {
-                const variables = readNodeCustomVariables(target.data)
-                const variableIndex = parseCustomVariableVectorPortId(next.targetHandle)
-                if (variableIndex !== undefined) {
-                    if (variableIndex >= variables.length) return
-                } else if (!next.targetHandle || next.targetHandle === "vectors") {
-                    const legacyVariable = typeof source.data?.variable === "string" ? source.data.variable.trim() : ""
-                    const fallbackIndex = variables.findIndex(([name]) => name.trim() === legacyVariable)
-                    if (fallbackIndex < 0) return
-                    next.targetHandle = customVariableVectorPortId(fallbackIndex)
-                }
-            }
-            // 多输入数学节点：旧边没有 handle，按端口顺序依次分配
-            if (!next.targetHandle) {
-                const numberPorts = getNodePorts(target.type ?? "", target.data).inputs.filter(port => port.type === PortType.NUMBER)
-                const used = usedNumberHandles.get(target.id) ?? new Set<string>()
-                const free = numberPorts.find(port => !used.has(port.id))
-                if (free) {
-                    next.targetHandle = free.id
-                    used.add(free.id)
-                    usedNumberHandles.set(target.id, used)
-                }
-            }
-            // 旧图里类型不匹配的连线直接丢弃；数值接入向量端口属于合法兼容，不能按类型严格相等丢弃
-            const finalSourcePort = resolvePort(source.type ?? "", next.sourceHandle, "output", source.data)
-            const finalTargetPort = resolvePort(target.type ?? "", next.targetHandle, "input", target.data)
-            if (finalSourcePort && finalTargetPort && !isPortTypeCompatible(finalSourcePort.type, finalTargetPort.type)) return
-            pushEdge(next)
-        })
-        return result
     }
 
     /**
@@ -1360,15 +1033,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
         const graph = await db.nodeEditorGraphs.get(graphId)
         if (graph) {
             nodes.value = normalizeNodes(graph.nodes)
-            const legacyHubs = collectLegacyHubIds(nodes.value, graph.edges)
-            const migratedEdges = [...graph.edges]
-            migrateLegacyExpressionNodes(nodes.value, migratedEdges)
-            migrateLegacyTeamNodes(nodes.value, migratedEdges)
-            edges.value = migrateGraphEdges(nodes.value, migratedEdges)
-            nodes.value = nodes.value.filter(node => !legacyHubs.has(node.id))
-            const pruned = dropRemovedNodes(nodes.value, edges.value)
-            nodes.value = pruned.nodes
-            edges.value = pruned.edges
+            edges.value = (graph.edges as EditorEdge[]).map(edge => ({ ...edge }))
             edges.value.forEach(decorateEdge)
             currentGraphId.value = graph.id
             // 恢复图名：输入框直接绑定它，缺了这一步刷新后会退回默认名
@@ -1552,15 +1217,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
         const rawNodes = Array.isArray(graphData.nodes) ? graphData.nodes : []
         const rawEdges = Array.isArray(graphData.edges) ? graphData.edges : []
         nodes.value = normalizeNodes(rawNodes as EditorNodeInput[])
-        const legacyHubs = collectLegacyHubIds(nodes.value, rawEdges as EditorEdge[])
-        const importedEdges = [...(rawEdges as EditorEdge[])]
-        migrateLegacyExpressionNodes(nodes.value, importedEdges)
-        migrateLegacyTeamNodes(nodes.value, importedEdges)
-        edges.value = migrateGraphEdges(nodes.value, importedEdges)
-        nodes.value = nodes.value.filter(node => !legacyHubs.has(node.id))
-        const pruned = dropRemovedNodes(nodes.value, edges.value)
-        nodes.value = pruned.nodes
-        edges.value = pruned.edges
+        edges.value = (rawEdges as EditorEdge[]).map(edge => ({ ...edge }))
         edges.value.forEach(decorateEdge)
         currentGraphName.value = graphName ?? (typeof graphData.name === "string" && graphData.name ? graphData.name : "分享的图")
         currentGraphId.value = null
@@ -1595,15 +1252,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
 
                     // 加载图数据
                     nodes.value = normalizeNodes(graphData.nodes || [])
-                    const legacyHubs = collectLegacyHubIds(nodes.value, graphData.edges || [])
-                    const importedEdges = [...(graphData.edges || [])]
-                    migrateLegacyExpressionNodes(nodes.value, importedEdges)
-                    migrateLegacyTeamNodes(nodes.value, importedEdges)
-                    edges.value = migrateGraphEdges(nodes.value, importedEdges)
-                    nodes.value = nodes.value.filter(node => !legacyHubs.has(node.id))
-                    const pruned = dropRemovedNodes(nodes.value, edges.value)
-                    nodes.value = pruned.nodes
-                    edges.value = pruned.edges
+                    edges.value = ((graphData.edges || []) as EditorEdge[]).map(edge => ({ ...edge }))
                     edges.value.forEach(decorateEdge)
                     currentGraphName.value = graphData.name || "导入的图"
                     currentGraphId.value = null // 新图，未保存
@@ -1830,7 +1479,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
         if (result === undefined || result === null) return undefined
         const nodeType = node.type ?? ""
         if (nodeType.includes("input")) return result
-        // 属性节点：attrs 取整块面板，属性键取逐项值；旧边没有 handle 时仍按整块面板处理
+        // 属性节点：attrs 取整块面板，属性键取逐项值；handle 缺失时按整块面板处理
         if (nodeType === NodeType.ATTR_CALC || nodeType === NodeType.WEAPON_ATTR_CALC) {
             if (!handleId || handleId === "attrs") return result.attrs
             // 未知数值 handle 不得回退整块面板：只有命中逐项输出时才返回值
@@ -1920,7 +1569,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
             const value = extractNumericValue(values.get(port.id))
             if (value !== undefined) result.push(value)
         })
-        // 兼容没有 targetHandle 的旧边：单数值端口时按唯一输入处理
+        // 单数值端口且输入未按端口键索引时按唯一输入处理
         if (result.length === 0 && ports.length === 1) {
             const legacy = extractNumericValue(values.get(""))
             if (legacy !== undefined) result.push(legacy)
@@ -2584,7 +2233,7 @@ export const useNodeEditorStore = defineStore("nodeEditor", () => {
         if (useCache && calculationCache.has(nodeId)) {
             return calculationCache.get(nodeId)
         }
-        // 协战构筑连线与构筑输入边构成环路时（仅旧图可能），重入直接返回空，调用方回退静态配置
+        // 协战构筑连线与构筑输入边构成环路时，重入直接返回空，调用方回退静态配置
         if (calculatingNodes.has(nodeId)) return null
         const node = nodes.value.find(n => n.id === nodeId)
         if (!node) return null

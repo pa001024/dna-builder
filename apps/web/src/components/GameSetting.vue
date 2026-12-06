@@ -1028,14 +1028,12 @@ function openConfigDir() {
 
 <template>
     <div class="flex flex-col gap-4">
-        <!-- 配置文件路径显示 -->
         <div v-if="game.path" class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm">
             <div class="text-xs text-base-content/60">{{ t('game-setting.config_dir') }}</div>
             <div class="mt-1 break-all font-mono text-xs text-primary hover:underline cursor-pointer" @click="openConfigDir">{{ configDir }}</div>
         </div>
         <div v-else class="rounded-xs border border-warning/30 bg-warning/10 p-2.5 text-sm text-warning">{{ t('game-setting.configure_game_path_first') }}</div>
 
-        <!-- 预设配置 -->
         <div v-if="game.path" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="PRESET" :title="t('game-setting.performance_preset')" />
             <div class="flex flex-wrap gap-1.5">
@@ -1082,14 +1080,12 @@ function openConfigDir() {
             </div>
         </div>
 
-        <!-- 游戏设置（单独显示，不放在折叠框中） -->
         <div v-if="game.path" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="GAME" :title="t('game-setting.game_settings')" />
             <div v-if="gameSettingsCategory.description" class="mb-2 text-xs text-base-content/50">
                 {{ gameSettingsCategory.description }}
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                <!-- 分辨率设置 -->
                 <div class="flex flex-col gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 md:col-span-2">
                     <div class="text-sm font-medium text-base-content/85">{{ t('game-setting.resolution') }}</div>
                     <div class="text-xs text-base-content/50">{{ t('game-setting.window_resolution') }}</div>
@@ -1121,7 +1117,6 @@ function openConfigDir() {
                             {{ t('game-setting.custom') }}
                         </button>
                     </div>
-                    <!-- 自定义分辨率输入 -->
                     <div v-if="isCustomResolution" class="mt-1 flex items-center gap-2">
                         <input
                             v-model.number="customResolution.width"
@@ -1146,13 +1141,11 @@ function openConfigDir() {
                     </div>
                 </div>
 
-                <!-- 其他游戏设置选项 -->
                 <div
                     v-for="option in gameSettingsCategory.options.filter(opt => opt.key !== 'ResolutionSize')"
                     :key="option.key"
                     class="flex flex-col gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                 >
-                    <!-- 标题和操作区 -->
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-sm font-medium text-base-content/85">{{ option.label }}</span>
                         <button class="btn btn-ghost btn-xs text-base-content/50" :title="t('game-setting.reset_to_default')" @click="resetOption(option)">
@@ -1160,14 +1153,11 @@ function openConfigDir() {
                         </button>
                     </div>
 
-                    <!-- 描述 -->
                     <div v-if="option.description" class="text-xs text-base-content/50">
                         {{ option.description }}
                     </div>
 
-                    <!-- 配置项值输入区 -->
                     <div class="flex items-center gap-2">
-                        <!-- 布尔值开关 -->
                         <div v-if="option.type === 'boolean'" class="flex-1">
                             <input
                                 :checked="getOptionValue(option)"
@@ -1177,7 +1167,6 @@ function openConfigDir() {
                             />
                         </div>
 
-                        <!-- 数字输入 -->
                         <div v-else-if="option.type === 'number'" class="flex-1">
                             <input
                                 :value="getOptionValue(option)"
@@ -1187,7 +1176,6 @@ function openConfigDir() {
                             />
                         </div>
 
-                        <!-- 选择器 -->
                         <div v-else-if="option.type === 'select'" class="flex-1">
                             <Select
                                 :model-value="getOptionValue(option)"
@@ -1200,14 +1188,12 @@ function openConfigDir() {
                             </Select>
                         </div>
 
-                        <!-- 默认值显示 -->
                         <div class="text-xs text-base-content/50 whitespace-nowrap">默认: {{ option.defaultValue }}</div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 引擎设置分类（放在折叠框中） -->
         <div v-if="game.path" class="space-y-4">
             <CollapsibleSection
                 v-for="category in engineCategories"
@@ -1221,10 +1207,8 @@ function openConfigDir() {
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     <div v-for="option in category.options" :key="option.key" class="flex flex-col gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                        <!-- 标题和操作区 -->
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <!-- 启用/禁用开关 -->
                                 <input
                                     :checked="isOptionEnabled(option)"
                                     type="checkbox"
@@ -1238,14 +1222,11 @@ function openConfigDir() {
                             </button>
                         </div>
 
-                        <!-- 描述 -->
                         <div v-if="option.description" class="text-xs text-base-content/50">
                             {{ option.description }}
                         </div>
 
-                        <!-- 配置项值输入区 -->
                         <div class="flex items-center gap-2">
-                            <!-- 布尔值开关 -->
                             <div v-if="option.type === 'boolean'" class="flex-1">
                                 <input
                                     :checked="getOptionValue(option)"
@@ -1256,7 +1237,6 @@ function openConfigDir() {
                                 />
                             </div>
 
-                            <!-- 数字输入 -->
                             <div v-else-if="option.type === 'number'" class="flex-1">
                                 <input
                                     :value="getOptionValue(option)"
@@ -1267,7 +1247,6 @@ function openConfigDir() {
                                 />
                             </div>
 
-                            <!-- 字符串输入 -->
                             <div v-else-if="option.type === 'string'" class="flex-1">
                                 <input
                                     :value="getOptionValue(option)"
@@ -1278,7 +1257,6 @@ function openConfigDir() {
                                 />
                             </div>
 
-                            <!-- 选择器 -->
                             <div v-else-if="option.type === 'select'" class="flex-1">
                                 <Select
                                     :model-value="getOptionValue(option)"
@@ -1292,7 +1270,6 @@ function openConfigDir() {
                                 </Select>
                             </div>
 
-                            <!-- 默认值显示 -->
                             <div class="text-xs text-base-content/50 whitespace-nowrap">默认: {{ option.defaultValue }}</div>
                         </div>
                     </div>

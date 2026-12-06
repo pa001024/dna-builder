@@ -53,7 +53,6 @@ const isEmpty = computed(() => props.conversations.length === 0)
 </script>
 
 <template>
-    <!-- 会话侧栏：无背景无分隔线，仅靠留白与 hairline 边框区分 -->
     <aside class="flex h-full w-52 shrink-0 flex-col gap-3">
         <div class="flex items-center justify-between gap-2">
             <p class="font-mono text-[0.625rem] uppercase tracking-[0.28em] text-base-content/40">Chats</p>
@@ -96,7 +95,6 @@ const isEmpty = computed(() => props.conversations.length === 0)
                         @click="emit('select', conversation)"
                     >
                         <span class="block truncate text-xs font-medium">{{ conversation.name }}</span>
-                        <!-- 时间戳与操作区：均仅悬停/聚焦该条目时显示，静息态只留会话名 -->
                         <span
                             class="mt-0.5 flex h-4 items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
                         >

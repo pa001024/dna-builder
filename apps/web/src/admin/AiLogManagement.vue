@@ -286,7 +286,6 @@ onMounted(async () => {
             </template>
         </AdminPageHeader>
 
-        <!-- 概况开本 -->
         <div class="flex flex-wrap border-b border-base-content/10">
             <div :class="[ADMIN_STAT_CELL, 'pl-0']">
                 <p :class="ADMIN_STAT_LABEL">Status</p>
@@ -333,7 +332,6 @@ onMounted(async () => {
             <span>服务端已关闭日志记录（AI_LOG_ENABLED=false），这里不会再有新的记录。</span>
         </p>
 
-        <!-- 检索条：日期 / 会话 ID / 状态码用下划线输入，结果与条数用方章 -->
         <div class="flex flex-wrap items-end gap-x-5 gap-y-3 border-b border-base-content/10 py-2.5">
             <label class="block w-36">
                 <span :class="ADMIN_LABEL">起始日期</span>
@@ -404,7 +402,6 @@ onMounted(async () => {
             <span>{{ queryError }}</span>
         </p>
 
-        <!-- 结果 -->
         <div class="relative min-w-0 flex-1">
             <div v-if="loading" :class="ADMIN_PROGRESS_TRACK">
                 <div class="h-full w-1/3 animate-pulse bg-primary" />
@@ -467,7 +464,6 @@ onMounted(async () => {
                                 {{ formatCost(log.costMicros) }}
                             </td>
                             <td :class="[ADMIN_TD, 'whitespace-nowrap']">
-                                <!-- 点一下即复制完整值，方便拿去跟 DeepSeek 官方对账；完整值同时挂在 title 上 -->
                                 <button
                                     v-if="log.upstreamTraceId"
                                     :class="[ADMIN_MONO, 'cursor-pointer text-base-content/55 transition-colors duration-150 hover:text-primary']"

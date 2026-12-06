@@ -495,7 +495,7 @@ describe("LeveledBuff类测试", () => {
 
 describe("LeveledMod乘算反向属性测试", () => {
     it("独立增伤的minusAttr应返回逆向倍率", () => {
-        // 合成数据：乘算池属性的反向值走乘法逆元，而非直接取反（旧 31526 的独立增伤已移入描述文本）
+        // 合成数据：乘算池属性的反向值走乘法逆元，而非直接取反
         const mod = new LeveledMod(
             {
                 id: 99002,

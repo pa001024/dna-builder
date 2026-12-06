@@ -27,7 +27,7 @@ pub const SDK_CLIENT_VER: &str = "5.11.4.260113143905-wlweb-release";
 
 /// play.lg / VideoSettings 的 codecType：18 = H264（SDP 中剥 H265）。
 pub const CODEC_TYPE_H264: i64 = 18;
-/// wasm open_session 的 video_codec:官方 iw[codecType] 映射 {18:1(H264), 21:2(H265)}
+/// wasm open_session 的 video_codec：codecType 映射 {18:1(H264), 21:2(H265)}
 pub const VIDEO_CODEC: i32 = 1;
 pub const BIT_RATE: i64 = 10_000;
 pub const FPS: i64 = 60;

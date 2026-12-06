@@ -274,7 +274,6 @@ function itemParams(item: ScreenBarItem) {
         :style="{ animationDelay: '0.03s' }"
     >
         <div class="flex flex-col gap-2">
-            <!-- 总开关 -->
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="label-text">
                     {{ t("screenBar.enable") }}
@@ -293,7 +292,6 @@ function itemParams(item: ScreenBarItem) {
                 </div>
             </div>
 
-            <!-- 实时预览:预览容器挂上信息条独立主题,保证"预览所见即浮窗所得" -->
             <div>
                 <div class="mb-1.5 flex items-center gap-2">
                     <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.preview") }}</span>
@@ -304,7 +302,6 @@ function itemParams(item: ScreenBarItem) {
                 </div>
             </div>
 
-            <!-- 条目列表 -->
             <div>
                 <div class="mb-1.5 flex items-center gap-2">
                     <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.items") }}</span>
@@ -322,7 +319,6 @@ function itemParams(item: ScreenBarItem) {
                         :key="item.id"
                         class="rounded-xs border border-base-content/10 bg-base-100/60 px-2 py-1.5"
                     >
-                        <!-- 条目头部:类型 + 排序 + 删除 -->
                         <div class="flex items-center gap-2">
                             <span
                                 class="inline-flex h-5 items-center rounded-xs bg-secondary/15 px-1.5 text-[0.625rem] font-semibold text-secondary"
@@ -359,7 +355,6 @@ function itemParams(item: ScreenBarItem) {
                             </div>
                         </div>
 
-                        <!-- 时钟参数 -->
                         <div v-if="item.type === 'clock'" class="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <input
                                 :value="itemParams(item).format"
@@ -384,7 +379,6 @@ function itemParams(item: ScreenBarItem) {
                             </button>
                         </div>
 
-                        <!-- 自定义倒计时参数 -->
                         <div v-else-if="item.type === 'countdown'" class="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <input
                                 :value="itemParams(item).title"
@@ -401,7 +395,6 @@ function itemParams(item: ScreenBarItem) {
                             />
                         </div>
 
-                        <!-- 铸造完成提醒:两种取数方式,提醒来自「游戏信息」的铸造卡片,摘要来自同一份铸造队列 -->
                         <div v-else-if="item.type === 'forge'" class="mt-1.5 flex flex-col gap-1">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-[0.625rem] text-base-content/45">{{ t("screenBar.forgeMode") }}</span>
@@ -425,7 +418,6 @@ function itemParams(item: ScreenBarItem) {
                             </div>
                         </div>
 
-                        <!-- 狩月账本:指标 / 范围 / 来源 -->
                         <div v-else-if="item.type === 'afk'" class="mt-1.5 flex flex-col gap-1.5">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="text-[0.625rem] text-base-content/45">{{ t("screenBar.afkMetric") }}</span>
@@ -481,7 +473,6 @@ function itemParams(item: ScreenBarItem) {
                             </div>
                         </div>
 
-                        <!-- 委托条目参数 -->
                         <div v-else-if="item.type === 'mihan'" class="mt-1.5 flex flex-col gap-1.5">
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <label
@@ -508,7 +499,6 @@ function itemParams(item: ScreenBarItem) {
                                 </label>
                             </div>
 
-                            <!-- 关注任务:开启"只看关注"后才需要挑,平时不占地方 -->
                             <div v-if="itemParams(item).onlyMatched" class="flex flex-wrap items-center gap-1">
                                 <label
                                     v-for="mission in MIHAN_MISSIONS"
@@ -528,7 +518,6 @@ function itemParams(item: ScreenBarItem) {
                     </div>
                 </div>
 
-                <!-- 添加条目 -->
                 <div class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-base-content/10 pt-2">
                     <span class="text-[0.625rem] text-base-content/40">{{ t("screenBar.add") }}</span>
                     <button
@@ -545,7 +534,6 @@ function itemParams(item: ScreenBarItem) {
                 </div>
             </div>
 
-            <!-- 外观:数值统一用可拖拽数字框,滑块太短没法精调 -->
             <div>
                 <div class="mb-1.5 flex items-center gap-2">
                     <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("screenBar.appearance") }}</span>
@@ -577,7 +565,6 @@ function itemParams(item: ScreenBarItem) {
                             :aria-label="t('screenBar.scale')"
                         />
                     </div>
-                    <!-- 任务栏模式下落位由原生 API 决定,距屏幕顶部的偏移不参与 -->
                     <div v-if="!setting.screenBar.inTaskbar" class="flex items-center gap-2 text-xs text-base-content/75">
                         {{ t("screenBar.offsetY") }}
                         <DragNumberInput
@@ -602,7 +589,6 @@ function itemParams(item: ScreenBarItem) {
                         {{ t("screenBar.inTaskbar") }}
                     </label>
                 </div>
-                <!-- 独立主题:空值表示跟随主应用;自定义主题复用主应用的主题设计器数据 -->
                 <div class="mt-2 flex items-center gap-2 text-xs text-base-content/75" :title="t('screenBar.themeTip')">
                     {{ t("screenBar.theme") }}
                     <Select

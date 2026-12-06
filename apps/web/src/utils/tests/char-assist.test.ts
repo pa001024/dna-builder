@@ -402,7 +402,7 @@ describe("char-assist", () => {
     })
 })
 
-describe("溯源关闭列表携带（U113）", () => {
+describe("溯源关闭列表携带", () => {
     it("facade 携带关闭列表（缺省为空数组）", () => {
         const facade = getAssistFacade(createSettings({ assist1: createAssist({ traceOffRoots: [2] }) }), "assist1")
         expect(facade.traceOffRoots).toEqual([2])
@@ -422,7 +422,7 @@ describe("溯源关闭列表携带（U113）", () => {
     })
 })
 
-describe("溯源层数设置携带（U115）", () => {
+describe("溯源层数设置携带", () => {
     it("facade / patch / convert 携带 traceStacks（缺省为空数组）", () => {
         const facade = getAssistFacade(createSettings({ assist1: createAssist({ traceStacks: [[1, 2, 0.5]] }) }), "assist1")
         expect(facade.traceStacks).toEqual([[1, 2, 0.5]])

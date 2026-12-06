@@ -471,13 +471,9 @@ watch(
             <span class="text-xs text-base-content/50">{{ t("char-build.team_pick_hint") }}</span>
         </div>
 
-        <!-- 两个协战槽位：面板够宽时并排，放不下（单槽不足 280px）时才换行，不再固定各占一行 -->
         <div class="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-2.5">
             <div v-for="slot in SLOTS" :key="slot" class="flex min-w-0 flex-col gap-1.5">
-                <!-- 预览行：与简洁模式协战区同构；未选择时保持空位虚线框 + 「—」 -->
-                <!-- 列宽用 minmax(0,1fr)：槽位并排后单格变窄，靠 ellipsis 截断而不是撑破网格 -->
                 <div class="grid grid-cols-2 gap-1.5">
-                    <!-- 预览格：28px 图标框 + 名/元素 + 14px 交换图标；hover / 键盘聚焦时才描边并提亮交换图标 -->
                     <button
                         type="button"
                         class="group grid grid-cols-[28px_minmax(0,1fr)_14px] items-center gap-1.5 rounded-xs border border-transparent px-1.25 py-0.75 text-left transition-[border-color,background-color] duration-150 ease-[ease] hover:border-primary/55 hover:bg-primary/8 focus-visible:border-primary/55 focus-visible:bg-primary/8"
@@ -516,7 +512,6 @@ watch(
                         :title="t('char-build.team_weapon_pick')"
                         @click="openPicker('weapon', slot)"
                     >
-                        <!-- 队友武器框沿用简洁模式的虚线样式，与角色框区分 -->
                         <span
                             class="grid size-7 place-items-center overflow-hidden border border-dashed border-base-content/28 bg-base-content/6 data-[empty=1]:opacity-60"
                             :data-empty="weaponInfo(teamWeapon(slot)).name ? '' : '1'"
@@ -544,7 +539,6 @@ watch(
                     </button>
                 </div>
 
-                <!-- 协战构筑：可选的服务器构筑关联，简洁模式据此弹窗展示该队友的魔之楔；未选队友时禁用 -->
                 <button
                     type="button"
                     class="flex items-center gap-1.5 rounded-xs border border-dashed border-base-content/20 px-1.5 py-1 text-left text-[0.6875rem] text-base-content/60 transition-[border-color,color] duration-150 ease-[ease] enabled:hover:border-primary/55 enabled:hover:text-primary focus-visible:border-primary/55 focus-visible:text-primary disabled:cursor-not-allowed disabled:opacity-45"
@@ -553,10 +547,8 @@ watch(
                     @click="openPicker('build', slot)"
                 >
                     <Icon icon="ri:external-link-line" class="size-3.5 shrink-0" />
-                    <!-- min-w-0：槽位并排变窄后长构筑名要能被 truncate 收缩，而不是把整行撑出按钮 -->
                     <span class="min-w-0 truncate">{{ buildTitle(slot) || t("char-build.team_build_none") }}</span>
                     <span class="ml-auto flex shrink-0 items-center gap-1.5">
-                        <!-- 已关联时标出查看的是哪一份 MOD 配置（A/B/C） -->
                         <span
                             v-if="teamBuild(slot) !== EMPTY_VALUE"
                             class="rounded-xs border border-primary/40 px-1 text-[0.625rem] leading-4 text-primary/85"
@@ -570,8 +562,6 @@ watch(
             </div>
         </div>
 
-        <!-- 选择器：卡片网格选中即写入并关闭（与额外精通/武器选择弹窗同一套交互）；协战构筑例外，选中后先看描述再点确定 -->
-        <!-- teleport 到 body：面板外壳带 backdrop-blur，会给 fixed 弹窗造出一个错误的包含块 -->
         <Teleport to="body">
             <dialog class="modal" :class="{ 'modal-open': !!picker }">
                 <div class="modal-box bg-base-300 w-11/12 max-w-3xl">
@@ -581,9 +571,7 @@ watch(
                     <h3 class="mb-1 text-lg font-bold">{{ pickerTitle }}</h3>
                     <p class="mb-4 text-xs text-base-content/60">{{ pickerHint }}</p>
 
-                    <!-- 协战构筑：列表选择 -->
                     <template v-if="picker?.kind === 'build'">
-                        <!-- MOD 配置变体：查看该构筑的哪一份 MOD 配置（A/B/C）；目标构筑没有所选配置时降级为 A -->
                         <div
                             class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xs border border-base-content/12 bg-base-content/5 px-2.5 py-2"
                         >
@@ -608,7 +596,6 @@ watch(
                             {{ t("char-build.team_build_loading") }}
                         </p>
                         <template v-else>
-                            <!-- 列表限高滚动：描述区与底部「确定」按钮始终可见 -->
                             <div class="flex max-h-[45vh] flex-col gap-1.5 overflow-y-auto pr-1">
                                 <button
                                     type="button"
@@ -634,7 +621,6 @@ watch(
                                 </p>
                             </div>
 
-                            <!-- 选中构筑的描述：先读描述再决定关联哪一份，未选中/选「不关联」时回落到关联说明 -->
                             <div class="mt-3 flex flex-col gap-1.5 rounded-xs border border-base-content/12 bg-base-content/5 px-2.5 py-2">
                                 <div class="flex items-baseline gap-2">
                                     <span class="shrink-0 text-xs font-semibold text-base-content/70">{{ t("common.description") }}</span>
@@ -651,7 +637,6 @@ watch(
                                 <p v-else class="text-xs leading-relaxed text-base-content/45">{{ t("char-build.team_build_hint") }}</p>
                             </div>
 
-                            <!-- 选中不写入，点确定才关联（与角色/武器的点击即选区分开，因为要先看描述） -->
                             <div class="mt-3 flex items-center justify-end gap-2 border-t border-base-content/10 pt-3">
                                 <button type="button" class="btn btn-sm btn-ghost" @click="closePicker">
                                     {{ t("common.close") }}
@@ -663,7 +648,6 @@ watch(
                         </template>
                     </template>
 
-                    <!-- 队友角色 / 队友武器：按元素或类型分组的卡片网格 -->
                     <template v-else>
                         <div v-for="group in pickerGroups" :key="group.key" class="mb-3 last:mb-0">
                             <div v-if="group.label" class="mb-2 text-xs font-semibold text-primary">{{ group.label }}</div>

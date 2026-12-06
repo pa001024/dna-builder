@@ -440,7 +440,6 @@ onBeforeUnmount(() => {
                 </div>
             </template>
         </SectionHeader>
-        <!-- 三人页签 + 本位「启用」开关（与基础设置的协战开关同一数据源） -->
         <div class="flex items-center gap-2 px-1" data-target-side-tabs>
             <div class="flex min-w-0 flex-1 items-center gap-1">
                 <button
@@ -479,7 +478,6 @@ onBeforeUnmount(() => {
             :class="{ 'opacity-55': !sides[activeSide].enabled }"
             :data-target-side-panel="activeSide"
         >
-            <!-- 自定义变量：与原版一致，daisyUI collapse + 居中箭头 -->
             <div class="collapse" :class="{ 'collapse-open': customVariableExpend }">
                 <div class="collapse-content space-y-1.5 px-0 py-1">
                     <div v-for="(variable, index) in variableInputs" :key="index" class="flex items-center gap-2">
@@ -527,7 +525,6 @@ onBeforeUnmount(() => {
                     <p v-for="(variable, index) in variableInputs" :key="`variable-error-${index}`" v-show="variableError(variable)" class="text-[0.6875rem] leading-relaxed text-error">
                         {{ variableError(variable) }}
                     </p>
-                    <!-- 变量操作：添加 / 复制 / 粘贴（与原版相同的 tint 芯片） -->
                     <div class="flex items-center gap-1.5 pt-0.5">
                         <button
                             type="button"
@@ -556,14 +553,12 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
             </div>
-            <!-- 折叠开关 -->
             <div
                 class="flex cursor-pointer items-center justify-center rounded-xs border border-dashed border-base-content/15 py-1 transition-colors duration-150 hover:border-primary/40 hover:bg-base-content/5"
                 @click="customVariableExpend = !customVariableExpend"
             >
                 <Icon icon="radix-icons:chevron-down" class="size-3.5 text-base-content/40 transition-transform duration-200" :class="{ 'rotate-180': customVariableExpend }" />
             </div>
-            <!-- 每秒DOT伤害：与原构筑页一致，点击打开频率设置弹窗（本位独立配置） -->
             <div
                 v-if="activeBuild"
                 class="flex cursor-pointer items-center justify-between rounded-sm p-1 transition-all duration-200 hover:bg-base-100/60"
@@ -583,7 +578,6 @@ onBeforeUnmount(() => {
                     <Icon icon="ri:settings-3-line" class="size-3.5 opacity-60" />
                 </div>
             </div>
-            <!-- 目标表达式（下划线输入） -->
             <div
                 class="flex items-center gap-1 rounded-none border-b border-base-content/20 px-0.5 pb-1 text-sm transition-colors duration-150 focus-within:border-primary"
                 :class="dropTargetClass(TARGET_KEY)"
@@ -606,7 +600,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
             <p v-if="expressionError" class="flex items-center text-[0.6875rem] text-error">{{ expressionError }}</p>
-            <!-- 结果行（由父级注入）：与原版一样紧跟表达式、同处一个内容块 -->
             <slot name="result" />
         </div>
 

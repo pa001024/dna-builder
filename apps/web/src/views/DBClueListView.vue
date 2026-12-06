@@ -107,12 +107,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 3" :detail-open="Boolean(selectedEntry)" @collapse="selectClue(null)">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedEntry }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -121,7 +119,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                         />
                     </div>
 
-                    <!-- 筛选带：页类型方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                             <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40"
@@ -154,7 +151,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                         </div>
                     </div>
 
-                    <!-- 线索列表 -->
                     <ScrollArea class="flex-1">
                         <div class="space-y-2 p-3">
                             <article
@@ -199,7 +195,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("clue-list.totalCount", { count: filteredClues.length }) }}
@@ -209,7 +204,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
             </template>
 
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedEntry" class="min-h-0 min-w-0 flex-2">
                     <DBClueDetailItem :key="selectedClueId" :entry="selectedEntry" />
                 </ScrollArea>

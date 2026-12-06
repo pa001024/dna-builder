@@ -5,11 +5,11 @@ import { listen } from "@tauri-apps/api/event"
 export const LAN_SYNC_HTTPS_PORT = 28182
 /** UDP 设备发现端口（手机 App 广播探测） */
 export const LAN_SYNC_UDP_PORT = 28183
-/** 同步协议版本，与 Rust 侧 PROTOCOL_VERSION 保持一致 */
+/** 同步协议版本（与 Rust 侧 PROTOCOL_VERSION 同值） */
 export const LAN_SYNC_PROTOCOL_VERSION = 1
 
 /**
- * 已配对设备（持久化在桌面端 localStorage，与 Rust 侧 PairedDevice 对应）
+ * 已配对设备（持久化在桌面端 localStorage）
  */
 export interface LanSyncPairedDevice {
     /** 手机端稳定设备 id */

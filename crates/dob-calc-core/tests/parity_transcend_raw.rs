@@ -1,10 +1,8 @@
 //! 裸 `transcend` 配置（SDK 口径）→ 载荷 → 求值 parity。
-//!
 //! 夹具 `transcend_raw_data.json` = 基础模块 + `dnaseasonequip` / `dnaseasonprogress` /
 //! `transcendbuff` 三个数据模块；`transcend_raw_case.json` 的每个用例是 TS
 //! `serializeCharSettingsForShare` 产出的线上存储形态 settings、TS 实跑 target / attributes，
 //! 以及 TS `withWasmTranscendPayload` 的逐侧载荷（用于校验 Rust 原生派生结果）。
-//!
 //! 载荷比较按语义口径：数字容差（两端浮点计算顺序不同会差 1 ulp）、对象键缺省与 `null` 等价、
 //! BUFF 顺序必须一致。
 
@@ -19,14 +17,10 @@ use dob_calc_core::session::BuildPayload;
 use serde_json::Value;
 
 fn tables() -> dob_calc_core::tables::BuildTables {
-    let path = fixture_dir().join("transcend_raw_data.json");
-    let text = std::fs::read_to_string(&path).expect("缺少升华数据夹具");
-    BuildPayload::from_json(&text)
-        .expect("升华数据夹具建表失败")
-        .tables
+    common::transcend_tables()
 }
 
-/// 语义相等：数字容差；对象键缺省与显式 `null` 等价（TS `undefined` 不落 JSON）。
+/// 语义相等：数字容差；对象键缺省与显式 `null` 等价。
 fn value_close(left: &Value, right: &Value) -> bool {
     match (left, right) {
         (Value::Number(left), Value::Number(right)) => match (left.as_f64(), right.as_f64()) {
@@ -119,7 +113,7 @@ fn assert_payload_close(name: &str, got: &TranscendPayload, want: &TranscendPayl
         match (got, want) {
             (Some(got), Some(want)) => assert_effect_set_close(name, side, got, want),
             (None, None) => {}
-            _ => panic!("{name} {side}: 载荷存在性与 TS 不一致"),
+            _ => panic!("{name} {side}: 载荷存在性不一致"),
         }
     }
 }

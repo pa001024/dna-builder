@@ -404,7 +404,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                             <span v-if="view?.charLevel">Lv.{{ view.charLevel }}</span>
                             <span v-if="view?.element">{{ view.element }}</span>
                             <span v-if="view?.skillName">{{ t(view.skillName) }} Lv.{{ view.skillLevel }}</span>
-                            <!-- 当前展示的 MOD 配置（A/B/C）：在线路径选了目标构筑没有的配置会降级为 A -->
                             <span
                                 v-if="view"
                                 class="tb-variant"
@@ -450,7 +449,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                                     <span v-if="group.weaponMeta" class="tb-group-weapon-meta">{{ group.weaponMeta }}</span>
                                 </span>
                                 <span class="tb-group-line" />
-                                <!-- 复制该组魔之楔的社区代码：没有对应游戏代码的同律组不显示 -->
                                 <button
                                     v-if="group.code"
                                     type="button"
@@ -465,7 +463,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                             </div>
 
                             <div class="tb-modgrid">
-                                <!-- 普通槽位：空槽保留占位，体现装配数量 -->
                                 <template v-for="(mod, index) in group.mods" :key="index">
                                     <ShowProps v-if="mod" :mod="mod" :eff="mod.getCondition()">
                                         <div class="tb-mod" :data-quality="mod.品质">
@@ -489,7 +486,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
                                     </div>
                                 </template>
 
-                                <!-- 中枢魔之楔：角色组的独立槽位 -->
                                 <ShowProps v-if="group.key === 'char' && group.aura" :mod="group.aura" :eff="group.aura.getCondition()">
                                     <div class="tb-mod" :data-quality="group.aura.品质">
                                         <span class="tb-mod-icon">

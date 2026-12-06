@@ -22,7 +22,7 @@ pub struct Profile {
 pub struct Store {
     #[serde(default)]
     pub sessions: Vec<Profile>,
-    /// 上次启动的账号。旧版本字段名是 active，用 alias 兼容。
+    /// 上次启动的账号；存量存档里的 `active` 键按 alias 读入。
     #[serde(default, alias = "active")]
     pub default: String,
 }

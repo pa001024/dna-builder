@@ -28,7 +28,7 @@ const { t } = useTranslation()
 
 /** 单次最多 8 张图（spec §10）。 */
 const MAX_IMAGES = 8
-/** 单图 10 MiB 上限，与服务端一致。 */
+/** 单图 10 MiB 上限（服务端拒收超限）。 */
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 /** 允许的图片类型；GIF / HEIC 等由服务端魔数校验拒绝。 */
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"])
@@ -265,7 +265,6 @@ function optionLabel(option: EnvironmentOption): string {
 
 <template>
     <div class="h-full flex flex-col">
-        <!-- 顶部标题行：kicker + 标题 + 返回入口 -->
         <div class="flex flex-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-base-content/15 px-4 py-3">
             <p class="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">Bug Report</p>
             <h1 class="text-lg font-semibold text-base-content">{{ t("bug-new.title") }}</h1>

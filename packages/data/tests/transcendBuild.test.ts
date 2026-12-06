@@ -25,6 +25,7 @@ import {
     createMaxedReachableTalentLevels,
     createMaxedTranscendTalentLevels,
     getTalentStageWarnings,
+    getTranscendSlotType,
     TRANSCEND_MAX_AFFIXES_PER_SLOT,
     type TranscendEquippedGear,
     type TranscendGearEntry,
@@ -38,7 +39,29 @@ const gear = (patch: Partial<TranscendGearEntry> & Pick<TranscendGearEntry, "slo
     ...patch,
 })
 
-describe("U43 手写词条数值零影响", () => {
+/** 构造一件已归一化形状的普通装备：craft 是精锻等级的唯一权威 */
+const equipped = (
+    slotId: number,
+    rolls: readonly { affixId: number; rollLevel?: number; ancient?: boolean }[],
+    masterworkLevel = 0
+): TranscendEquippedGear => ({
+    slotId,
+    item: {
+        kind: "normal",
+        slotType: getTranscendSlotType(slotId),
+        rarityId: 5,
+        affixes: rolls.map(roll => ({
+            affixId: roll.affixId,
+            rollLevel: roll.rollLevel ?? 1,
+            masterworkLevel,
+            ancient: roll.ancient === true,
+            finalMasterwork: false,
+        })),
+        craft: { masterworkLevel, temperingCount: 0, enchantCount: 0 },
+    },
+})
+
+describe("手写词条数值口径（2001 / 2002 / 2009）", () => {
     const attrOf = (name: string) => TRANSCEND_BUFFS.find(buff => buff.名称 === name)!.attr ?? {}
 
     interface DpsOptions {
@@ -175,10 +198,10 @@ describe("U43 手写词条数值零影响", () => {
     })
 })
 
-describe("U83c 手写 BUFF 语义修复", () => {
+describe("手写 BUFF 语义口径", () => {
     const attrOf = (name: string) => TRANSCEND_BUFFS.find(buff => buff.名称 === name)!.attr ?? {}
 
-    it("P0 键位与量纲对齐上游", () => {
+    it("手写 BUFF 键位与量纲符合上游表", () => {
         expect(attrOf("升华·螺旋跃击")).toEqual({ 下落增伤: 9 })
         expect(attrOf("升华·连击暴击")).toEqual({ 近战普攻独立增伤: 0.32 })
         expect(attrOf("升华·火属性弱点")).toEqual({ 火属性弱点: 0.54 })
@@ -382,30 +405,6 @@ describe("归一化", () => {
         expect(normalizeTranscendBuildSettings({ enemyId: 999999 }).enemyId).toBe(130)
     })
 
-    it("装备走升华归一化：v1 词条迁移为物品，每槽最多 1 条基础 + 4 条随机", () => {
-        const compatible = affixes.filter(affix => isAffixCompatibleWithSlot(affix.id, 3))
-        const baseAffixId = 101
-        const randomIds = compatible
-            .filter(affix => affix.id !== baseAffixId && affix.plan === 2)
-            .slice(0, TRANSCEND_MAX_AFFIXES_PER_SLOT + 1)
-            .map(affix => affix.id)
-        expect(randomIds.length).toBeGreaterThan(TRANSCEND_MAX_AFFIXES_PER_SLOT)
-        const settings = normalizeTranscendBuildSettings({
-            transcend: {
-                enabled: true,
-                talentLevels: [],
-                mainGear: [baseAffixId, ...randomIds].map(affixId => gear({ slotId: 3, affixId })),
-            },
-        })
-        expect(settings.transcend.mainGear).toHaveLength(1)
-        const equipped = settings.transcend.mainGear[0] as TranscendEquippedGear
-        expect(equipped.slotId).toBe(3)
-        expect(equipped.item.kind).toBe("normal")
-        expect(equipped.item.affixes).toHaveLength(TRANSCEND_MAX_AFFIXES_PER_SLOT + 1)
-        expect(equipped.item.affixes.filter(roll => roll.source === "base")).toHaveLength(1)
-        expect(equipped.item.affixes.filter(roll => roll.source === "random")).toHaveLength(TRANSCEND_MAX_AFFIXES_PER_SLOT)
-    })
-
     it("脏数据（null / 字符串 / 数组 / main:null / 破损升华 / 数字技能等级）不抛错", () => {
         for (const input of [null, 42, "x", [], { main: null }, { transcend: "broken" }, { customVariables: "x" }, { assist1: [] }]) {
             expect(() => normalizeTranscendBuildSettings(input), JSON.stringify(input)).not.toThrow()
@@ -422,14 +421,11 @@ describe("归一化", () => {
         expect(normalizeTranscendBuildSettings({ main: {} }).main.extraMastery).toBe("")
     })
 
-    it("自定义变量只保留非空字符串键值对，旧全局值迁移到三段", () => {
+    it("自定义变量只保留非空字符串键值对", () => {
         const settings = normalizeTranscendBuildSettings({
-            customVariables: [[" 额外 ", " 2 + 3 "], ["", "1"], ["坏", 5], ["空", "  "], "x", null],
+            main: { customVariables: [[" 额外 ", " 2 + 3 "], ["", "1"], ["坏", 5], ["空", "  "], "x", null] },
         })
-        expect(settings.customVariables).toEqual([["额外", "2 + 3"]])
-        for (const side of ["main", "assist1", "assist2"] as const) {
-            expect(settings[side].customVariables, side).toEqual([["额外", "2 + 3"]])
-        }
+        expect(settings.main.customVariables).toEqual([["额外", "2 + 3"]])
     })
 
     it("安全模式（数据表为空）下注入数据源仍保留配置", () => {
@@ -438,7 +434,7 @@ describe("归一化", () => {
                 transcend: {
                     enabled: true,
                     talentLevels: [[100010, 30]],
-                    mainGear: [gear({ slotId: 3, affixId: 101, rollLevel: 999 })],
+                    mainGear: [equipped(3, [{ affixId: 101, rollLevel: 999 }])],
                     assist1Gear: [],
                     assist2Gear: [],
                 },
@@ -448,7 +444,7 @@ describe("归一化", () => {
         expect(settings.transcend.enabled).toBe(true)
         expect(settings.transcend.talentLevels).toEqual([[100010, 30]])
         expect(settings.transcend.mainGear).toHaveLength(1)
-        expect(settings.transcend.mainGear[0]).toMatchObject({ slotId: 3, affixId: 101, rollLevel: 999 })
+        expect(settings.transcend.mainGear[0]).toMatchObject({ slotId: 3 })
     })
 
     it("混合槽组：按槽位重新分组，跨列表的同槽同词条去重，三组各归其位", () => {
@@ -456,9 +452,9 @@ describe("归一化", () => {
             transcend: {
                 enabled: true,
                 talentLevels: [],
-                mainGear: [gear({ slotId: 3, affixId: 101, rollLevel: 1 }), gear({ slotId: 13, affixId: 1501, rollLevel: 1 })],
-                assist1Gear: [gear({ slotId: 3, affixId: 101, rollLevel: 2 }), gear({ slotId: 9, affixId: 1502, rollLevel: 1 })],
-                assist2Gear: [gear({ slotId: 16, affixId: 1501, rollLevel: 1 })],
+                mainGear: [equipped(3, [{ affixId: 101 }]), equipped(13, [{ affixId: 1501 }])],
+                assist1Gear: [equipped(3, [{ affixId: 101, rollLevel: 2 }]), equipped(9, [{ affixId: 1502 }])],
+                assist2Gear: [equipped(16, [{ affixId: 1501 }])],
             },
         })
         // 同一 (slotId, affixId) 出现在不同列表时后者覆盖前者，并按装备位归组成物品
@@ -577,8 +573,8 @@ describe("额外精通：按角色校验", () => {
     })
 })
 
-describe("升华配置归属 CharSettings（U91a）", () => {
-    it("旧配置里的 transcend 字段保留并归一化，不再被丢弃", () => {
+describe("升华配置归属 CharSettings", () => {
+    it("存量配置里的 transcend 字段保留并归一化", () => {
         const legacy = { ...createDefaultCharSettings(), transcend: { enabled: true, talentLevels: [[100010, 30]] } }
         const normalized = normalizeCharSettings(legacy as unknown as CharSettings)
         expect(normalized.transcend.enabled).toBe(true)
@@ -637,7 +633,7 @@ describe("单段构建", () => {
 
         settings.transcend.enabled = true
         settings.transcend.talentLevels = [[100010, 30]]
-        settings.transcend.mainGear = [gear({ slotId: 3, affixId: 101, rollLevel: 50 })]
+        settings.transcend.mainGear = [equipped(3, [{ affixId: 101, rollLevel: 50 }])]
         const on = createTranscendBuild(settings, "main")!.build
 
         // 天赋按效果拆分：名称用规范属性名，节点 id 只进结构化字段
@@ -697,8 +693,8 @@ describe("单段构建", () => {
         const settings = withoutTrace(createDefaultTranscendBuildSettings(1101))
         settings.transcend.enabled = true
         settings.transcend.talentLevels = [[100010, 30]]
-        settings.transcend.mainGear = [gear({ slotId: 3, affixId: 101, rollLevel: 50 })]
-        settings.transcend.assist1Gear = [gear({ slotId: 9, affixId: 1510, rollLevel: 5 })]
+        settings.transcend.mainGear = [equipped(3, [{ affixId: 101, rollLevel: 50 }])]
+        settings.transcend.assist1Gear = [equipped(9, [{ affixId: 1510, rollLevel: 5 }])]
         settings.assist1 = { ...settings.main, enabled: true }
 
         const assist = createTranscendBuild(settings, "assist1")!.build
@@ -711,7 +707,7 @@ describe("单段构建", () => {
     it("1.8.7.1 专属词条按技能 id 提升主控技能等级（110201 → 战技 +10）", () => {
         const settings = withoutTrace(createDefaultTranscendBuildSettings(1102))
         settings.transcend.enabled = true
-        settings.transcend.mainGear = [gear({ slotId: 6, affixId: 110201 })]
+        settings.transcend.mainGear = [equipped(6, [{ affixId: 110201 }])]
         const { build } = createTranscendBuild(settings, "main")!
         expect(build.skillLevel).toEqual([20, 10, 10])
     })
@@ -719,7 +715,7 @@ describe("单段构建", () => {
     it("技能替换透传给 CharBuild：角色技能字段改写 + 武器技能身份替换", () => {
         const settings = createDefaultTranscendBuildSettings(3102)
         settings.transcend.enabled = true
-        settings.transcend.mainGear = [gear({ slotId: 1, affixId: 310201 }), gear({ slotId: 6, affixId: 2040601 })]
+        settings.transcend.mainGear = [equipped(1, [{ affixId: 310201 }]), equipped(6, [{ affixId: 2040601 }])]
         settings.main.baseName = "高温清扫"
         settings.main.rangedWeapon = 20406
         const { build } = createTranscendBuild(settings, "main")!
@@ -744,7 +740,7 @@ describe("单段构建", () => {
         const settings = withoutTrace(createDefaultTranscendBuildSettings(1101))
         settings.main.baseName = "残光"
         settings.transcend.enabled = true
-        settings.transcend.assist1Gear = [gear({ slotId: 9, affixId: 1501, rollLevel: 1 })]
+        settings.transcend.assist1Gear = [equipped(9, [{ affixId: 1501 }])]
         settings.assist1 = { ...settings.main, enabled: true }
         const withGear = createTranscendBuild(settings, "assist1")!.build
         const without = createTranscendBuild({ ...settings, transcend: { ...settings.transcend, assist1Gear: [] } }, "assist1")!.build
@@ -756,8 +752,8 @@ describe("单段构建", () => {
         const settings = withoutTrace(createDefaultTranscendBuildSettings(1101))
         settings.main.baseName = "残光"
         settings.transcend.enabled = true
-        settings.transcend.assist1Gear = [gear({ slotId: 9, affixId: 1501, rollLevel: 1 })]
-        settings.transcend.assist2Gear = [gear({ slotId: 13, affixId: 1501, rollLevel: 1 })]
+        settings.transcend.assist1Gear = [equipped(9, [{ affixId: 1501 }])]
+        settings.transcend.assist2Gear = [equipped(13, [{ affixId: 1501 }])]
         settings.assist1 = { ...settings.main, enabled: true }
         settings.assist2 = { ...settings.main, enabled: true }
         for (const side of ["assist1", "assist2"] as const) {
@@ -788,7 +784,7 @@ describe("单段构建", () => {
     it("装备按组生效：主控装备不进入协战位", () => {
         const settings = withoutTrace(createDefaultTranscendBuildSettings(1101))
         settings.transcend.enabled = true
-        settings.transcend.mainGear = [gear({ slotId: 3, affixId: 101, rollLevel: 50 })]
+        settings.transcend.mainGear = [equipped(3, [{ affixId: 101, rollLevel: 50 }])]
         settings.assist1 = { ...settings.main, enabled: true }
         const assist = createTranscendBuild(settings, "assist1")!.build
         expect(assist.buffs).toEqual([])
@@ -797,7 +793,7 @@ describe("单段构建", () => {
     it("charIds 过滤：150401 只进入 1504 的构筑", () => {
         const own = createDefaultTranscendBuildSettings(1504)
         own.transcend.enabled = true
-        own.transcend.mainGear = [gear({ slotId: 1, affixId: 150401 })]
+        own.transcend.mainGear = [equipped(1, [{ affixId: 150401 }])]
         expect(createTranscendBuild(own, "main")!.build.buffs.some(buff => buff.名称.startsWith("升华·遨游永续"))).toBe(true)
 
         const other = createDefaultTranscendBuildSettings(1503)
@@ -809,7 +805,7 @@ describe("单段构建", () => {
         const settings = createDefaultTranscendBuildSettings(1101)
         settings.transcend.enabled = true
         // 词条不存在是数据层真实缺陷（始终告警）；槽型不兼容不再告警（准入只在 UI 层）
-        settings.transcend.mainGear = [gear({ slotId: 1, affixId: 999999 }), gear({ slotId: 4, affixId: 2001 })]
+        settings.transcend.mainGear = [equipped(1, [{ affixId: 999999 }]), equipped(4, [{ affixId: 2001 }])]
         const result = createTranscendBuild(settings, "main")!
         expect(result.warnings.join()).toContain("词条 999999 不存在")
         expect(result.modelingNotes.some(note => note.id === 2001)).toBe(true)
@@ -830,7 +826,7 @@ describe("单段构建", () => {
             const settings = createDefaultTranscendBuildSettings(1101)
             settings.main.baseName = "残光"
             settings.transcend.enabled = true
-            settings.transcend.mainGear = [gear({ slotId: 2, affixId })]
+            settings.transcend.mainGear = [equipped(2, [{ affixId }])]
             expect(createTranscendBuild(settings, "main")!.build.calculateAttributes().神智回复, `${affixId}`).toBeCloseTo(
                 baseRegen + value,
                 9
@@ -923,7 +919,7 @@ describe("单段构建", () => {
         settings.main.baseName = "残光"
         settings.transcend.enabled = true
         settings.transcend.talentLevels = [[100010, 30]]
-        settings.transcend.mainGear = [gear({ slotId: 3, affixId: 101, rollLevel: 50 })]
+        settings.transcend.mainGear = [equipped(3, [{ affixId: 101, rollLevel: 50 }])]
         settings.customVariables = [["额外", "2 + 3"]]
         settings.assist1 = { ...settings.main, enabled: true }
         const before = JSON.stringify(settings)
@@ -993,8 +989,8 @@ describe("按构筑位独立的目标表达式 / 自定义变量", () => {
         settings.assist2 = { ...settings.main, enabled: true }
         return settings
     }
-    /** 旧版（无 per-side 表达式字段）loadout */
-    const legacyLoadout = (charId: number, enabled: boolean) => ({
+    /** 最小 loadout（不带表达式字段） */
+    const bareLoadout = (charId: number, enabled: boolean) => ({
         charId,
         charLevel: 80,
         charSkillLevel: [10, 10, 10],
@@ -1057,29 +1053,6 @@ describe("按构筑位独立的目标表达式 / 自定义变量", () => {
         expect(team.assist1).toBeNull()
         expect(team.assist2).not.toBeNull()
         expect(team.total).toBeCloseTo(team.main!.build.calculate() + team.assist2!.build.calculate(), 6)
-    })
-
-    it("旧设置（无 per-side 字段）三段沿用旧全局表达式与变量", () => {
-        const legacy = {
-            main: legacyLoadout(1101, true),
-            assist1: legacyLoadout(1101, true),
-            assist2: legacyLoadout(1101, true),
-            targetFunction: "攻击!",
-            customVariables: [["额外", "2 + 3"]],
-        }
-        const normalized = normalizeTranscendBuildSettings(legacy)
-        for (const side of ["main", "assist1", "assist2"] as const) {
-            expect(normalized[side].targetFunction, side).toBe("攻击!")
-            expect(normalized[side].customVariables, side).toEqual([["额外", "2 + 3"]])
-        }
-        // 顶层镜像主控，旧读者仍读到旧值
-        expect(normalized.targetFunction).toBe("攻击!")
-        expect(normalized.customVariables).toEqual([["额外", "2 + 3"]])
-
-        // 未归一化输入直接构建时同样按 legacy 回退
-        const built = createTranscendBuild(legacy as unknown as TranscendBuildSettings, "assist1")!
-        expect(built.build.targetFunction).toBe("攻击!")
-        expect(built.build.customVariables).toEqual([["额外", "2 + 3"]])
     })
 
     it("归一化后顶层镜像主控，三段保留各自的值", () => {
@@ -1157,50 +1130,26 @@ describe("按构筑位独立的目标表达式 / 自定义变量", () => {
         )
     })
 
-    it("旧分享（无 per-side 字段）导入后三段沿用旧全局值", () => {
-        const text = JSON.stringify({
-            kind: TRANSCEND_BUILD_SHARE_KIND,
-            charId: 1101,
-            settings: {
-                main: legacyLoadout(1101, true),
-                assist1: legacyLoadout(1101, true),
-                targetFunction: "攻击!",
-                customVariables: [["额外", "2 + 3"]],
-            },
-        })
-        const parsed = parseTranscendBuildShare(text)!
-        for (const side of ["main", "assist1", "assist2"] as const) {
-            expect(parsed.settings[side].targetFunction, side).toBe("攻击!")
-            expect(parsed.settings[side].customVariables, side).toEqual([["额外", "2 + 3"]])
+    it("自带表达式字段的段各自保留，缺字段的段回退默认空值", () => {
+        const input = {
+            main: { ...bareLoadout(1101, true), targetFunction: "攻击!", customVariables: [["主", "1"]] },
+            assist1: { ...bareLoadout(1101, true), targetFunction: "生命!" },
         }
-    })
-
-    it("混合格式迁移：自带字段的段保留，缺字段的段回退旧全局值", () => {
-        const legacy = {
-            main: { ...legacyLoadout(1101, true), targetFunction: "攻击!", customVariables: [["主", "1"]] },
-            assist1: legacyLoadout(1101, true),
-            assist2: { ...legacyLoadout(1101, true), targetFunction: "生命!" },
-            targetFunction: "旧全局",
-            customVariables: [["旧", "2"]],
-        }
-        const normalized = normalizeTranscendBuildSettings(legacy)
+        const normalized = normalizeTranscendBuildSettings(input)
         expect(normalized.main.targetFunction).toBe("攻击!")
         expect(normalized.main.customVariables).toEqual([["主", "1"]])
-        expect(normalized.assist1.targetFunction).toBe("旧全局")
-        expect(normalized.assist1.customVariables).toEqual([["旧", "2"]])
-        expect(normalized.assist2.targetFunction).toBe("生命!")
-        expect(normalized.assist2.customVariables).toEqual([["旧", "2"]])
+        expect(normalized.assist1.targetFunction).toBe("生命!")
+        expect(normalized.assist1.customVariables).toEqual([])
+        expect(normalized.assist2.targetFunction).toBe("")
     })
 
     it("customVariables 四份数组互不共享，修改一段不影响其它段", () => {
-        const legacy = {
-            main: legacyLoadout(1101, true),
-            assist1: legacyLoadout(1101, true),
-            assist2: legacyLoadout(1101, true),
-            targetFunction: "攻击!",
-            customVariables: [["额外", "2 + 3"]],
+        const input = {
+            main: { ...bareLoadout(1101, true), customVariables: [["额外", "2 + 3"]] },
+            assist1: { ...bareLoadout(1101, true), customVariables: [["额外", "2 + 3"]] },
+            assist2: { ...bareLoadout(1101, true), customVariables: [["额外", "2 + 3"]] },
         }
-        const normalized = normalizeTranscendBuildSettings(legacy)
+        const normalized = normalizeTranscendBuildSettings(input)
         normalized.main.customVariables[0][1] = "9"
         normalized.main.customVariables.push(["新", "1"])
         expect(normalized.assist1.customVariables).toEqual([["额外", "2 + 3"]])
@@ -1225,25 +1174,9 @@ describe("按构筑位独立的目标表达式 / 自定义变量", () => {
             false,
         ])
     })
-
-    it("per-side 字段类型非法时回退旧全局值", () => {
-        const legacy = {
-            main: { ...legacyLoadout(1101, true), targetFunction: 42 },
-            assist1: { ...legacyLoadout(1101, true), targetFunction: 42, customVariables: "x" },
-            assist2: { ...legacyLoadout(1101, true), targetFunction: null, customVariables: "x" },
-            targetFunction: "旧全局",
-            customVariables: [["旧", "2"]],
-        }
-        const normalized = normalizeTranscendBuildSettings(legacy)
-        expect(normalized.main.targetFunction).toBe("旧全局")
-        expect(normalized.assist1.targetFunction).toBe("旧全局")
-        expect(normalized.assist1.customVariables).toEqual([["旧", "2"]])
-        expect(normalized.assist2.targetFunction).toBe("旧全局")
-        expect(normalized.assist2.customVariables).toEqual([["旧", "2"]])
-    })
 })
 
-describe("U85 每构筑位 DOT 设置", () => {
+describe("每构筑位 DOT 设置", () => {
     const ZERO_DOT = { skill: 0, melee: 0, ranged: 0, skillweapon: 0, forceOwnAdditionalDamage: false }
 
     it("默认三段 DOT 全 0 且互不共享对象", () => {
@@ -1344,9 +1277,9 @@ describe("序列化", () => {
     it("紧凑形状可逆：顶层装备置空，读取时由激活变体恢复三组装备", () => {
         const settings = createDefaultTranscendBuildSettings(1101)
         settings.transcend.enabled = true
-        settings.transcend.mainGear = [gear({ slotId: 3, affixId: 101, rollLevel: 50 })]
-        settings.transcend.assist1Gear = [gear({ slotId: 9, affixId: 1501, rollLevel: 1 })]
-        settings.transcend.assist2Gear = [gear({ slotId: 13, affixId: 1501, rollLevel: 1 })]
+        settings.transcend.mainGear = [equipped(3, [{ affixId: 101, rollLevel: 50 }])]
+        settings.transcend.assist1Gear = [equipped(9, [{ affixId: 1501 }])]
+        settings.transcend.assist2Gear = [equipped(13, [{ affixId: 1501 }])]
         const compact = compactTranscendBuildSettings(settings)
         expect(compact.transcend.mainGear).toEqual([])
         expect(compact.transcend.assist1Gear).toEqual([])
@@ -1363,7 +1296,7 @@ describe("序列化", () => {
         settings.main.customVariables = [["额外", "2 + 3"]]
         settings.transcend.enabled = true
         settings.transcend.talentLevels = [[100010, 30]]
-        settings.transcend.mainGear = [gear({ slotId: 3, affixId: 101, rollLevel: 50, masterworkLevel: 10 })]
+        settings.transcend.mainGear = [equipped(3, [{ affixId: 101, rollLevel: 50 }], 10)]
         settings.assist1 = { ...settings.main, enabled: true }
         const parsed = JSON.parse(serializeTranscendBuildSettings(settings))
         expect(parsed.main.charId).toBe(1101)
@@ -1371,7 +1304,7 @@ describe("序列化", () => {
         expect(parsed.main.rangedWeapon).toBe(20102)
         expect(parsed.main.extraMastery).toBe("长柄")
         expect(parsed.assist1.enabled).toBe(true)
-        // per-side 字段原样保留；顶层镜像主控，旧读者仍能读到
+        // per-side 字段原样保留；顶层镜像主控，按顶层键读取仍得到相同值
         expect(parsed.main.customVariables).toEqual([["额外", "2 + 3"]])
         expect(parsed.assist1.customVariables).toEqual([["额外", "2 + 3"]])
         expect(parsed.customVariables).toEqual([["额外", "2 + 3"]])
@@ -1384,6 +1317,7 @@ describe("序列化", () => {
                 item: {
                     kind: "normal",
                     slotType: 3,
+                    rarityId: 5,
                     affixes: [{ affixId: 101, rollLevel: 50, masterworkLevel: 10, ancient: false, finalMasterwork: false, source: "base" }],
                     craft: { masterworkLevel: 10, temperingCount: 0, enchantCount: 0 },
                 },
@@ -1410,6 +1344,7 @@ describe("序列化", () => {
                         source: "unique",
                     },
                     affixes: [{ affixId: 101, rollLevel: 5, masterworkLevel: 2, ancient: false, finalMasterwork: false, source: "random" }],
+                    craft: { masterworkLevel: 2, temperingCount: 0, enchantCount: 0 },
                     sockets: [{ socketIndex: 0, gemId: 7001101 }],
                     socketCount: 1,
                     nameSnapshot: "某暗金",
@@ -1433,7 +1368,6 @@ describe("序列化", () => {
                     craft: { masterworkLevel: 2, temperingCount: 0, enchantCount: 0 },
                     sockets: [{ socketIndex: 0, gemId: 7001101 }],
                     socketCount: 1,
-                    legacyUnique: true,
                 },
             },
         ]
@@ -1458,7 +1392,6 @@ describe("序列化", () => {
                     craft: { masterworkLevel: 2, temperingCount: 0, enchantCount: 0 },
                     sockets: [{ socketIndex: 0, gemId: 7001101 }],
                     socketCount: 1,
-                    legacyUnique: true,
                 },
             },
         ])
@@ -1467,18 +1400,20 @@ describe("序列化", () => {
     it("极端满配（300 天赋 + 16 槽 × 5 词条 + 3 变体）长度可控", () => {
         const slotIds = Array.from({ length: 16 }, (_, index) => index + 1)
         const perSlot = (slotId: number) =>
-            affixes
-                .filter(affix => isAffixCompatibleWithSlot(affix.id, slotId))
-                .slice(0, TRANSCEND_MAX_AFFIXES_PER_SLOT)
-                .map(affix =>
-                    gear({ slotId, affixId: affix.id, rollLevel: 500, masterworkLevel: 10, ancient: true, finalMasterwork: true })
-                )
+            equipped(
+                slotId,
+                affixes
+                    .filter(affix => isAffixCompatibleWithSlot(affix.id, slotId))
+                    .slice(0, TRANSCEND_MAX_AFFIXES_PER_SLOT)
+                    .map(affix => ({ affixId: affix.id, rollLevel: 500, ancient: true })),
+                10
+            )
         const settings = createDefaultTranscendBuildSettings(1101)
         settings.transcend.enabled = true
         settings.transcend.talentLevels = talents.map(talent => [talent.id, talent.maxLevel])
-        settings.transcend.mainGear = slotIds.slice(0, 8).flatMap(perSlot)
-        settings.transcend.assist1Gear = slotIds.slice(8, 12).flatMap(perSlot)
-        settings.transcend.assist2Gear = slotIds.slice(12, 16).flatMap(perSlot)
+        settings.transcend.mainGear = slotIds.slice(0, 8).map(perSlot)
+        settings.transcend.assist1Gear = slotIds.slice(8, 12).map(perSlot)
+        settings.transcend.assist2Gear = slotIds.slice(12, 16).map(perSlot)
         settings.transcend.gearVariants = ["A", "B", "C"].map(id => ({
             id,
             mainGear: settings.transcend.mainGear,
@@ -1496,8 +1431,16 @@ describe("序列化", () => {
         // 每个装备位一件物品（8 + 4 + 4），每件 4 条随机词条（不含基础词条）
         const equippedGroups = groups.flat() as TranscendEquippedGear[]
         expect(equippedGroups).toHaveLength(16)
-        const rolls = equippedGroups.reduce((sum, equipped) => sum + equipped.item.affixes.length + (equipped.item.uniqueAffix ? 1 : 0), 0)
-        expect(rolls).toBe(64)
+        // 往返不丢词条：逐槽与构造输入等长
+        const source = [
+            ...settings.transcend.mainGear,
+            ...settings.transcend.assist1Gear,
+            ...settings.transcend.assist2Gear,
+        ] as TranscendEquippedGear[]
+        for (const equippedItem of equippedGroups) {
+            const input = source.find(entry => entry.slotId === equippedItem.slotId)!
+            expect(equippedItem.item.affixes.length).toBe(input.item.affixes.length)
+        }
         expect(text.length).toBeLessThan(40000)
     })
 })
@@ -1924,22 +1867,6 @@ describe("分享 JSON", () => {
         expect(parsed.settings.buffs).toEqual([["助战50攻", 2, 0.5]])
         expect(parsed.settings.transcend.talentLevels).toEqual([[100010, 3]])
         expect(serializeTranscendBuildSettings(parsed.settings)).toBe(serializeTranscendBuildSettings(settings))
-    })
-
-    it("v1 分享 JSON 导入时自动迁移为物品", () => {
-        const v1 = {
-            main: { charId: 1101 },
-            transcend: {
-                enabled: true,
-                talentLevels: [],
-                mainGear: [{ slotId: 3, affixId: 101, rollLevel: 5, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
-            },
-        }
-        const parsed = parseTranscendBuildShare(JSON.stringify({ kind: TRANSCEND_BUILD_SHARE_KIND, settings: v1 }))!
-        const equipped = parsed.settings.transcend.mainGear[0] as TranscendEquippedGear
-        expect(equipped.slotId).toBe(3)
-        expect(equipped.item.slotType).toBe(3)
-        expect(equipped.item.affixes[0].affixId).toBe(101)
     })
 
     it("兼容裸构筑设置；非法内容返回 null", () => {

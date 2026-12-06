@@ -30,7 +30,6 @@ const emit = defineEmits<{
 </script>
 
 <template>
-    <!-- 板块头：序号 + 英文标签 + 标题 + 分隔线 + 计数/编辑控件 -->
     <div class="mb-4 flex items-center gap-3.5 animate-ef-rise motion-reduce:animate-none">
         <span
             class="inline-flex h-9 min-w-9 items-center justify-center rounded-xs bg-primary px-2 font-orbitron text-sm font-semibold tracking-wide text-primary-content tabular-nums"
@@ -41,7 +40,6 @@ const emit = defineEmits<{
         <span class="text-lg font-semibold text-base-content truncate">{{ t(titleKey) }}</span>
         <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
 
-        <!-- 编辑模式：上移 / 下移 / 隐藏 -->
         <div v-if="editing" class="flex items-center gap-1.5">
             <button
                 type="button"
@@ -74,7 +72,6 @@ const emit = defineEmits<{
             </button>
         </div>
 
-        <!-- 非编辑模式：操作按钮（优先） -->
         <button
             v-else-if="actionLabel"
             type="button"
@@ -84,7 +81,6 @@ const emit = defineEmits<{
             <Icon icon="ri:settings-3-line" class="h-3.5 w-3.5" />
             {{ actionLabel }}
         </button>
-        <!-- 非编辑模式：计数文本 -->
         <span v-else-if="count" class="text-[0.6875rem] font-medium text-base-content/50">{{ count }}</span>
     </div>
 </template>

@@ -583,7 +583,6 @@ const extraTotalExp = computed(() => {
 
 <template>
     <div class="stagger-rise grid grid-cols-1 gap-3 md:grid-cols-2">
-        <!-- 顶部操作栏 -->
         <div class="flex flex-wrap items-center justify-end gap-2 md:col-span-2">
             <button
                 type="button"
@@ -621,7 +620,6 @@ const extraTotalExp = computed(() => {
             </button>
         </div>
 
-        <!-- 等级显示 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm md:col-span-2">
             <SectionHeader no-animate compact kicker="LEVEL" :title="t('player-exp.level')">
                 <template #trailing>
@@ -651,7 +649,6 @@ const extraTotalExp = computed(() => {
             </div>
         </section>
 
-        <!-- 手动输入 -->
         <section class="flex flex-col rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="MANUAL" :title="t('player-exp.manual_input')" />
             <div class="space-y-2.5">
@@ -684,7 +681,6 @@ const extraTotalExp = computed(() => {
             </div>
         </section>
 
-        <!-- 突破记录 -->
         <section class="flex flex-col rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="BREAKTHROUGH" :title="t('player-exp.breakthrough_record')" />
             <div class="space-y-3">
@@ -717,7 +713,6 @@ const extraTotalExp = computed(() => {
             </div>
         </section>
 
-        <!-- 额外经验 -->
         <section class="flex flex-col rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm md:col-span-2">
             <SectionHeader no-animate compact kicker="EXTRA" :title="t('player-exp.extra_exp')" />
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -748,7 +743,6 @@ const extraTotalExp = computed(() => {
             </div>
         </section>
 
-        <!-- 魔之楔经验 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm md:col-span-2">
             <SectionHeader no-animate compact kicker="MODS" :title="t('player-exp.mod_exp')">
                 <template #trailing>
@@ -761,7 +755,6 @@ const extraTotalExp = computed(() => {
             </div>
         </section>
 
-        <!-- 经验来源详情 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm md:col-span-2">
             <SectionHeader no-animate compact kicker="DETAIL" :title="t('player-exp.exp_source_detail')" />
             <div class="overflow-x-auto">

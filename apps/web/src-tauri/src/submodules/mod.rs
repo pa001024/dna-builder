@@ -1,8 +1,7 @@
-//! Tauri 应用侧子模块：脚本运行时已提取到 `dob-script-runtime` crate，
-//! 此处对运行时模块做重导出，保持 `crate::submodules::win` 等既有路径可用。
-//! 新代码应直接依赖 `dob_script_runtime`，不要再向本目录添加运行时逻辑。
+//! Tauri 应用侧子模块：脚本运行时实现位于 `dob-script-runtime` crate，
+//! 此处做重导出，保持 `crate::submodules::win` 等既有路径可用。
+//! 新代码应直接依赖 `dob_script_runtime`，不要向本目录添加运行时逻辑。
 #![allow(unused_imports)]
-//! 兼容垫片：部分重导出暂无应用侧引用，保留供渐进迁移。
 
 // —— 重导出：脚本运行时（真实实现位于 crates/dob-script-runtime） ——
 pub use dob_script_runtime::async_tokio;
@@ -29,8 +28,7 @@ pub use dob_script_runtime::script_vision;
 pub use dob_script_runtime::setvol;
 pub use dob_script_runtime::tpl;
 pub use dob_script_runtime::tpl_match;
-// `submodules::util` 历史上指向截图/捕获工具（capture），
-// 保留别名，兼容既有 `submodules::util::capture_window` 引用。
+// `submodules::util` 是 `capture` 的别名，兼容既有 `submodules::util::capture_window` 引用。
 pub use dob_script_runtime::capture as util;
 pub use dob_script_runtime::win;
 

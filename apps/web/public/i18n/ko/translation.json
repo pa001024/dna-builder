@@ -6398,8 +6398,6 @@
         "gear_item_saved": "아이템을 저장했습니다",
         "gear_kind_normal": "일반",
         "gear_kind_unique": "앤티크 골드 등급",
-        "gear_legacy_entry": "구버전 옵션 {{count}}",
-        "gear_legacy_readonly": "구버전 옵션 (읽기 전용)",
         "gear_main": "메인",
         "gear_mark_final_masterwork": "최종 재련",
         "gear_mark_unique": "전용",

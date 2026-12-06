@@ -9,7 +9,7 @@ import { filterSkillMentions } from "@/utils/skill-mention"
 /**
  * 技能显式调用面板（`<script lang="ts" setup> 触发）。
  *
- * 对齐 ZCode 的 `<script lang="ts" setup> 技能面板：单分组、按名称折叠、键盘上下选择 + Enter 采用、Esc 关闭。
+ * 单分组、按名称折叠、键盘上下选择 + Enter 采用、Esc 关闭。
  * 选中后由宿主把 canonical markdown `[$名称](/名称/SKILL.md)` 写回输入框，
  * 面板自身不改输入框内容。
  */
@@ -140,13 +140,11 @@ defineExpose({ handleKeydown })
         v-if="props.open"
         class="absolute bottom-full left-0 z-50 mb-2 w-full rounded-xs border border-base-content/15 bg-base-100/85 shadow-lg backdrop-blur-md"
     >
-        <!-- 头部：单分组标题 + 触发符提示（等宽只用于纯 ASCII 的 `$`） -->
         <div class="flex items-center justify-between gap-3 border-b border-base-content/10 px-3 py-2">
             <p class="min-w-0 truncate text-[0.6875rem] tracking-wide text-base-content/55">{{ t(label("skillPanel.title")) }}</p>
             <span class="shrink-0 font-mono text-[0.625rem] text-base-content/40">$</span>
         </div>
 
-        <!-- 候选为空：说明当前没有可用技能，或查询词没命中 -->
         <p v-if="!candidates.length" class="px-3 py-2.5 text-xs text-base-content/45">
             {{ t(label(skills.length ? "skillPanel.empty" : "skillPanel.noSkills")) }}
         </p>

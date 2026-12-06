@@ -1,11 +1,7 @@
 //! 升华效果载荷的装配应用。
-//!
-//! 映射（`transcendBuffs` / 词条解析）仍由 TS `collectTranscendEffects` 单一实现；
 //! Rust 只把请求携带的可序列化载荷应用到装配结果：
 //! 合成 BUFF 追加、技能等级二次装配（由 `E/Q/P技能等级` 属性池驱动）、
 //! 技能替换（角色技能与武器技能共用）。
-//!
-//! 字段语义逐条对齐 TS `applySkillReplacement` / `applySkillFieldEdits`。
 
 use std::collections::{BTreeMap, HashSet};
 
@@ -15,7 +11,7 @@ use crate::config::{TranscendBuff, TranscendSkillReplacement};
 use crate::models::{LeveledBuff, LeveledSkill};
 use crate::record::Record;
 
-/// 基础等级 + 三键加成：先加总再一次 round 并钳制 1-30；对应 TS `resolveEffectiveSkillLevels`。
+/// 基础等级 + 三键加成：先加总再一次 round 并钳制 1-30。
 pub fn add_skill_levels(base: [f64; 3], bonus: [f64; 3]) -> [f64; 3] {
     let mut levels = base;
     for (slot, extra) in levels.iter_mut().zip(bonus) {
@@ -24,8 +20,7 @@ pub fn add_skill_levels(base: [f64; 3], bonus: [f64; 3]) -> [f64; 3] {
     levels
 }
 
-/// 按载荷顺序追加合成 BUFF：等级取载荷值（TS 恒为 1），覆盖率非空时缩放属性。
-///
+/// 按载荷顺序追加合成 BUFF：等级取载荷值，覆盖率非空时缩放属性。
 /// 合成 BUFF 不在数据表里，装配期不能按名查表；`LeveledBuff::new` 直接吃原始记录。
 /// `excluded` 是收益移除口径：不带来源的条目按名整体剔除（与潜质 / 魔灵同语义），
 /// 带来源的条目还要求实例记录 `source` 逐字段同值（同名不同节点 / 装备位的合成 BUFF 互不牵连）。

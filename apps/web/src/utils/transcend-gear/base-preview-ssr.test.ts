@@ -120,7 +120,7 @@ function bottomNamePreview(html: string): string {
     return html.match(/data-name-preview="true">([^<]*)</)?.[1] ?? ""
 }
 
-describe("U141 基底卡片名称预览按本卡独立计算", () => {
+describe("基底卡片名称预览按本卡独立计算", () => {
     it("每张卡片副标题=该基底自己的预览名（同前缀下仍互不相同）", async () => {
         const html = await renderCreate()
         const cards = baseCards(html)
@@ -160,7 +160,7 @@ describe("U141 基底卡片名称预览按本卡独立计算", () => {
     })
 })
 
-describe("U141 六语言 gear_subject", () => {
+describe("六语言 gear_subject", () => {
     const EXPECTED: Record<string, string> = {
         "zh-CN": "基底",
         "zh-TW": "基底",

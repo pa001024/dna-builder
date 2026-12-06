@@ -430,7 +430,6 @@ defineExpose({
 
 <template>
     <div class="h-full flex flex-col">
-        <!-- 搜索和筛选栏 -->
         <div class="p-2">
             <div class="flex flex-wrap gap-2 p-1.5">
                 <input
@@ -466,7 +465,6 @@ defineExpose({
             </div>
         </div>
 
-        <!-- 构筑列表 -->
         <ScrollArea class="flex-1">
             <div v-if="loading && builds.length === 0" class="flex justify-center items-center h-full m-4">
                 <span class="loading loading-spinner loading-lg" />
@@ -487,7 +485,6 @@ defineExpose({
                     :style="{ animationDelay: `${Math.min(index * 40, 400)}ms` }"
                 >
                     <div class="flex flex-1 flex-col p-4">
-                        <!-- 标题和标签 -->
                         <div class="flex items-start justify-between mb-2">
                             <a
                                 :href="`${env.endpoint}/char/${charId}/${build.id}`"
@@ -525,7 +522,6 @@ defineExpose({
                             </button>
                         </div>
 
-                        <!-- 用户信息 -->
                         <div v-if="build.user" class="flex items-center gap-2 mb-3">
                             <div class="avatar placeholder">
                                 <div
@@ -537,7 +533,6 @@ defineExpose({
                             <span class="text-xs text-base-content/70">{{ build.user.name }}</span>
                         </div>
 
-                        <!-- 构筑概要：目标值 + 所用武器 + 协战角色 -->
                         <div
                             class="mb-3 flex items-center justify-between gap-2 rounded-xs"
                         >
@@ -594,7 +589,6 @@ defineExpose({
                             </div>
                         </div>
 
-                        <!-- 统计信息 -->
                         <div class="flex items-center justify-between text-xs text-base-content/50 mb-3">
                             <div class="flex items-center gap-3">
                                 <div class="flex items-center gap-1 font-orbitron tabular-nums">
@@ -616,7 +610,6 @@ defineExpose({
                             <span class="font-orbitron tabular-nums">{{ formatDate(build.updateAt) }}</span>
                         </div>
 
-                        <!-- 操作按钮 -->
                         <div class="card-actions justify-end mt-2 flex gap-2">
                             <button
                                 v-if="userStore.id === build.userId || userStore.isAdmin"
@@ -642,7 +635,6 @@ defineExpose({
                 </div>
             </div>
 
-            <!-- 加载更多 -->
             <div class="flex justify-center p-4">
                 <button
                     v-if="builds.length >= LIMIT && builds.length < totalCount"
@@ -656,12 +648,10 @@ defineExpose({
             </div>
         </ScrollArea>
 
-        <!-- 统计栏 -->
         <div class="p-2 border-t border-base-content/10 text-center text-xs text-base-content/50">
             {{ t("共") }} <span class="font-orbitron tabular-nums">{{ totalCount }}</span> {{ t("个构筑") }}
         </div>
 
-        <!-- 编辑弹窗 -->
         <DialogModel v-model="edit_model_show" class="bg-base-300">
             <div class="space-y-4">
                 <h3 class="text-xl font-bold">{{ t("编辑构筑") }}</h3>
@@ -691,7 +681,6 @@ defineExpose({
                         maxlength="800"
                     ></textarea>
                 </div>
-                <!-- 推荐状态（仅管理员可见） -->
                 <div
                     v-if="userStore.isAdmin"
                     class="flex items-center justify-between gap-3 rounded-xs border border-base-content/10 bg-base-100/60 p-3"

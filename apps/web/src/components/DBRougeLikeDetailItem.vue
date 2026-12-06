@@ -214,9 +214,7 @@ const roomConditions = computed(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 条目档案头：纸面名片 + primary 标题 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -228,7 +226,6 @@ const roomConditions = computed(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -284,7 +281,6 @@ const roomConditions = computed(() => {
             </div>
         </header>
 
-        <!-- 深潜等级选择方章 -->
         <section v-if="showContractLevelSelector" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LEVEL" :title="t('common.level')">
                 <template #trailing>

@@ -241,9 +241,7 @@ watch(() => game.path, refreshLauncherState)
 </script>
 
 <template>
-    <!-- 迷你启动器：无边框容器；左侧为状态/版本/下载进度补充信息，右侧为状态感知的主按钮 -->
     <div class="flex items-center gap-2">
-        <!-- 补充信息：状态图标 + 文案 + 版本号 / 下载进度 -->
         <div class="hidden items-center gap-1.5 text-xs font-medium text-base-content/60 md:flex">
             <Icon :icon="stateIcon" class="h-4 w-4" :class="stateIconClass" />
             <span>{{ stateText }}</span>
@@ -255,7 +253,6 @@ watch(() => game.path, refreshLauncherState)
                 {{ gameUpdateStore.downloadSpeed }}
             </span>
         </div>
-        <!-- 跳转完整启动器（与主按钮同高） -->
         <RouterLink
             to="/game-launcher"
             class="inline-flex h-11 w-11 items-center justify-center rounded-xs text-base-content/50 transition-colors duration-150 hover:bg-base-content/10 hover:text-base-content"
@@ -264,7 +261,6 @@ watch(() => game.path, refreshLauncherState)
         >
             <Icon icon="ri:more-line" class="h-5 w-5" />
         </RouterLink>
-        <!-- 主操作按钮（状态感知：设置路径 / 更新 / 下载中 / 启动游戏，样式与首页「检查更新」按钮一致） -->
         <button
             type="button"
             class="cursor-pointer inline-flex h-11 items-center justify-center gap-2 rounded-xs bg-primary px-5 text-sm font-semibold text-primary-content transition-all duration-150 hover:bg-primary/90 active:translate-y-px motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60"

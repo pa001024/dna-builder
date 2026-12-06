@@ -968,13 +968,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <!--
-      页面整屏不滚动，也不画背景与分隔线。布局分两种形态：
-      - 对话态：两段式（消息区 flex-1 撑满 + 输入框贴底），对话内容自然沉底；
-      - 浏览 / 输入态：三段式（上段内容 / 中段输入框恒居中 / 下段内容）。
-    -->
     <div class="flex h-full min-h-0">
-        <!-- 左栏：对话记录，仅在进入对话（提交提问）后出现，贯穿整页高度（窄屏隐藏，避免挤压输入区） -->
         <div v-if="chatMode" class="db-rise hidden h-full shrink-0 pt-6 pl-4 md:flex md:pl-6 lg:pl-8">
             <DBConversationList
                 :conversations="chatConversations"
@@ -989,11 +983,6 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="flex min-w-0 flex-1 flex-col">
-            <!--
-              对话态：两段式。消息区 flex-1 吃掉整屏高度（内容贴底），输入框固定在底部。
-              上半部分不再保留空白的消息区——消息区本身就是滚动容器，
-              内容少时靠 justify-end 贴住输入框，内容多时向上滚动。
-            -->
             <template v-if="chatMode">
                 <DBChatMessages
                     :messages="chatMessages"
@@ -1005,7 +994,6 @@ onBeforeUnmount(() => {
                     @skip="handleSkipAsk"
                 />
 
-                <!-- 窄屏隐藏会话侧栏，这里保留退出对话的入口 -->
                 <div class="mx-auto flex w-full max-w-7xl shrink-0 items-center gap-3 px-4 pt-2 md:hidden md:px-6 lg:px-8">
                     <button
                         type="button"
@@ -1018,7 +1006,6 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
 
-                <!-- 输入框贴底：对话态下不再位于页面正中；容量面板入口在输入框工具行（RAG 开关左侧） -->
                 <section class="shrink-0 px-4 pt-3 pb-5 md:px-6 lg:px-8">
                     <div class="mx-auto w-full max-w-7xl">
                         <DBAskBox
@@ -1040,11 +1027,8 @@ onBeforeUnmount(() => {
                 </section>
             </template>
 
-            <!-- 浏览 / 输入态：保持三段式，中段输入框恒居中 -->
             <template v-else>
-                <!-- 上段：内容贴住输入框（靠下显示），超出时内部滚动 -->
                 <section class="flex min-h-0 flex-1 flex-col">
-                    <!-- 输入态：本地检索结果，贴住输入框 -->
                     <ScrollArea v-if="isComposing" class="db-scroll-fill min-h-0 flex-1">
                         <div class="flex flex-1 flex-col justify-end">
                             <div class="mx-auto w-full max-w-7xl px-4 pb-4 md:px-6 lg:px-8">
@@ -1054,7 +1038,6 @@ onBeforeUnmount(() => {
                                         <p class="text-xs text-base-content/45">{{ searchStatusText }}</p>
                                     </div>
 
-                                    <!-- 索引预热中：只占位，不提前给出「无结果」 -->
                                     <ul v-if="!isSearchIndexReady" class="db-scroll max-h-[min(40vh,18rem)] overflow-y-auto">
                                         <li v-for="index in 3" :key="index" class="db-ask-result">
                                             <span class="min-w-0 flex-1">
@@ -1064,7 +1047,6 @@ onBeforeUnmount(() => {
                                         </li>
                                     </ul>
 
-                                    <!-- 命中结果 -->
                                     <ul v-else-if="visibleSearchOptions.length" class="db-scroll max-h-[min(40vh,18rem)] overflow-y-auto">
                                         <li v-for="option in visibleSearchOptions" :key="option.id">
                                             <button
@@ -1088,7 +1070,6 @@ onBeforeUnmount(() => {
                                         </li>
                                     </ul>
 
-                                    <!-- 超长输入：说明跳过的是模糊检索，直接发送仍可交给 Agent -->
                                     <p v-else-if="isKeywordTooLong" class="px-1 py-4 text-sm text-base-content/55">
                                         {{ t("view.searchKeywordTooLong", { max: SEARCH_KEYWORD_MAX_LENGTH }) }}
                                         <span class="mt-1.5 block text-xs text-base-content/40">{{ t("dbAgent.ui.browseHint") }}</span>
@@ -1107,11 +1088,9 @@ onBeforeUnmount(() => {
                         </div>
                     </ScrollArea>
 
-                    <!-- 浏览态：模块分类过滤条 + 模块卡片网格（过滤条在列表顶部，实时过滤） -->
                     <ScrollArea v-else class="db-scroll-fill min-h-0 flex-1">
                         <div class="flex flex-1 flex-col justify-end">
                             <div class="db-rise mx-auto w-full max-w-7xl px-4 pt-6 pb-4 md:px-6 lg:px-8">
-                                <!-- 模块分类过滤条：改选立刻过滤下方模块列表 -->
                                 <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                                     <p class="shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.28em] text-base-content/40">Modules</p>
                                     <div class="db-chip-row flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -1156,7 +1135,6 @@ onBeforeUnmount(() => {
                                     </li>
                                 </ul>
 
-                                <!-- 过滤后没有命中任何模块时给出提示 -->
                                 <p v-if="!moduleCards.length" class="px-1 py-4 text-sm text-base-content/55">
                                     {{ t("view.noResultEntries") }}
                                 </p>
@@ -1165,7 +1143,6 @@ onBeforeUnmount(() => {
                     </ScrollArea>
                 </section>
 
-                <!-- 中段：输入框（flex-none，始终位于页面正中）；容量面板入口同样在工具行 RAG 开关左侧 -->
                 <section class="shrink-0 px-4 py-5 md:px-6 lg:px-8">
                     <div class="mx-auto w-full max-w-7xl">
                         <DBAskBox
@@ -1187,9 +1164,7 @@ onBeforeUnmount(() => {
                     </div>
                 </section>
 
-                <!-- 下段：内容贴住页面底部（靠下显示） -->
                 <section class="flex min-h-0 flex-1 flex-col">
-                    <!-- 浏览态：本期新增（展开时高度在段内撑开，不影响输入框位置） -->
                     <ScrollArea v-if="showModuleFilter" class="db-scroll-fill min-h-0 flex-1">
                         <div class="flex flex-1 flex-col justify-end">
                             <div class="db-rise mx-auto w-full max-w-7xl px-4 pb-5 pt-4 md:px-6 lg:px-8">
@@ -1211,7 +1186,6 @@ onBeforeUnmount(() => {
                         </div>
                     </ScrollArea>
 
-                    <!-- 输入态：留空（结果面板已经占据上段），保持输入框位置稳定 -->
                     <ScrollArea v-else class="min-h-0 flex-1" />
                 </section>
             </template>

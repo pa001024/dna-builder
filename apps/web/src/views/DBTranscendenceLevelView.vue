@@ -119,7 +119,6 @@ function scrollToLevel(level: number): void {
 
 <template>
     <div class="h-full flex flex-col gap-3 p-3 sm:p-4 stagger-rise">
-        <!-- 计算器：起始/目标等级 → 所需经验与天赋点；阶段切换留给未来多阶段数据 -->
         <section class="flex-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader
                 no-animate
@@ -196,7 +195,6 @@ function scrollToLevel(level: number): void {
             </div>
         </section>
 
-        <!-- 全量等级表：等级 / 升级所需经验 / 累计经验 / 等级奖励 -->
         <section class="flex min-h-0 flex-1 flex-col rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader
                 no-animate

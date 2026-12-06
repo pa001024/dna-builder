@@ -213,7 +213,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div>
-        <!-- 悬浮唤起按钮：方章风格，直角 hairline，不用 daisyUI 圆形 btn -->
         <button
             v-if="!isOpen"
             type="button"
@@ -225,15 +224,10 @@ onBeforeUnmount(() => {
             <span>{{ t("ai-chat.title") }}</span>
         </button>
 
-        <!--
-          对话窗：保留原来的右下角悬浮形态（位置与交互习惯不变），
-          仅把宽度与高度放大，使 markdown 表格与工具过程有足够空间。
-        -->
         <section
             v-if="isOpen"
             class="fixed right-4 bottom-4 z-50 flex h-[min(46rem,84vh)] w-[min(30rem,calc(100vw-2rem))] flex-col border border-base-content/15 bg-base-100/85 shadow-2xl backdrop-blur-md"
         >
-            <!-- 头部：等宽小标 + hairline 分隔，右侧为清空与关闭 -->
             <header class="flex shrink-0 items-center justify-between gap-3 border-b border-base-content/12 px-4 py-3">
                 <div class="flex min-w-0 items-baseline gap-2">
                     <p class="shrink-0 font-mono text-[0.625rem] tracking-[0.28em] text-base-content/40 uppercase">Build Agent</p>
@@ -272,7 +266,6 @@ onBeforeUnmount(() => {
                 </div>
             </header>
 
-            <!-- 消息流：与资料库同一套渲染 -->
             <AgentChatMessages
                 :messages="messages"
                 :busy="isBusy"
@@ -285,7 +278,6 @@ onBeforeUnmount(() => {
                 @skip="handleSkip"
             />
 
-            <!-- 输入区：与资料库同一个输入框组件，配装助手没有检索增强开关；容量面板入口在工具行左侧 -->
             <div class="shrink-0 border-t border-base-content/12 px-4 py-3">
                 <div v-if="failedPrompt" class="mb-2 flex items-center gap-2">
                     <button

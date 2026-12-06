@@ -19,10 +19,7 @@ import {
     createExpressionVectorOutput,
     createSettingsFromNodeInputs,
     createVectorDecomposeOutput,
-    deriveTeamBuffs,
-    ensureNodeModSettings,
     mergeBuffEntries,
-    migrateLegacyTeamBuffs,
     type NodeBuildInputs,
     normalizeLabeledVector,
     normalizeNumericParamValue,
@@ -370,22 +367,6 @@ describe("nodeEditorBuild", () => {
         expect([...restored.map(([name]) => name)].sort()).toEqual([...initial.map(([name]) => name)].sort())
     })
 
-    it("旧图 teamBuffs 派生层迁移：buffs 已含助战条目时直接丢弃覆盖层", () => {
-        const buffs: [string, number][] = [
-            ["煜明7溯", 2],
-            ["扶疏助战", 1],
-        ]
-        const overlay = deriveTeamBuffs([2401, 10502, 4201, 10203])
-        const migrated = migrateLegacyTeamBuffs(buffs, overlay)
-        expect(migrated).toEqual(buffs)
-        expect(migrated.some(([name, level]) => name === "煜明7溯" && level === 2)).toBe(true)
-    })
-
-    it("旧图 teamBuffs 派生层迁移：buffs 缺失助战条目时按派生层补齐", () => {
-        const migrated = migrateLegacyTeamBuffs([], [["扶疏助战", 1]])
-        expect(migrated).toEqual([["扶疏助战", 1]])
-    })
-
     it("DOT 频率节点写入构筑配置", () => {
         const { inputs } = createInputs()
         inputs.dotInput = {
@@ -508,15 +489,6 @@ describe("nodeEditorBuild", () => {
         ])
     })
 
-    it("旧图共享向量端口按向量节点的变量名兼容", () => {
-        const nodes: BuildGraphNode[] = [
-            { id: "vars", type: NodeType.CUSTOM_VARS_INPUT, data: { customVariables: [["倍率", "1"]] } },
-            { id: "vec", type: NodeType.VECTOR_INPUT, data: { variable: "倍率", values: [1, 2], label: "向量输入" } },
-        ]
-        const edges = [{ source: "vec", target: "vars", sourceHandle: "vector", targetHandle: "vectors" }]
-        expect(collectVariableVectors(nodes, edges, "vars")).toEqual([{ id: "vec", variable: "倍率", values: [1, 2], label: "向量输入" }])
-    })
-
     it("核心节点连接两个 MOD 时自动展开为构筑向量", () => {
         const { inputs } = createInputs()
         const modA: BuildGraphNode = { id: "modA", type: NodeType.MOD_INPUT, data: { label: "MOD A" } }
@@ -577,7 +549,7 @@ describe("nodeEditorBuild", () => {
         const { inputs: baseInputs } = createInputs()
         const base = createBuildContextFromInputs(baseInputs)
         const localInputs: NodeBuildInputs = {
-            modInputs: [{ id: "mod", type: NodeType.MOD_INPUT, data: { label: "MOD A", mods: [mod!.id], modLevels: [7] } }],
+            modInputs: [{ id: "mod", type: NodeType.MOD_INPUT, data: { label: "MOD A", modSettings: { charMods: [[mod!.id, 7]] } } }],
             buffInputs: [],
             duplicates: [],
         }
@@ -639,16 +611,6 @@ describe("nodeEditorBuild", () => {
         expect(result.contexts).toHaveLength(2)
         expect(result.vector?.dimensions).toEqual([{ label: "MOD", values: ["A", "B"] }])
         expect(result.vector?.labels).toEqual(["A", "B"])
-    })
-
-    it("旧版平铺 MOD 数据迁移到对应槽位", () => {
-        const mod = modData.find(item => item.类型 === "角色" && item.系列 !== "羽蛇")
-        expect(mod).toBeDefined()
-
-        const data: Record<string, any> = { mods: [mod!.id], modLevels: [7] }
-        const settings = ensureNodeModSettings(data)
-        expect(settings.charMods).toContainEqual([mod!.id, 7])
-        expect(settings.meleeMods.every(slot => slot === null)).toBe(true)
     })
 
     it("目标函数输出带标题的向量：向量结果沿用组合标签，标量结果包装为单元素", () => {
@@ -869,7 +831,7 @@ describe("nodeEditorBuild", () => {
     })
 })
 
-describe("nodeEditorBuild 协战 loadout 往返（U88a-fix）", () => {
+describe("nodeEditorBuild 协战 loadout 往返", () => {
     /**
      * 构造一个只带角色节点与 BUFF 节点的最小图输入。
      * @param buffData BUFF 节点数据

@@ -836,13 +836,10 @@ onBeforeUnmount(() => {
                 {{ t("skin-colorize.no_data") }}
             </div>
             <div v-else class="mx-auto grid max-w-7xl items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
-                <!-- 左列：页面主线内容，随外层容器整体滚动 -->
                 <div class="min-w-0 space-y-4">
-                    <!-- 方案信息：标题 / 描述 / 作者与统计 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="PLAN" title="方案信息">
                             <template #trailing>
-                                <!-- 未登录：点赞/评论/发布都需要账号，这里常驻登录入口 -->
                                 <LoginButton v-if="!user.id" size="xs" variant="outline" />
                                 <OpenInAppButton kind="dye" :id="sharePlanId" class="btn btn-xs" icon-class="size-3.5" />
                                 <button
@@ -866,7 +863,6 @@ onBeforeUnmount(() => {
 
                         <div v-if="planLoading" class="py-6 text-center text-sm text-base-content/50">{{ t("common.loading") }}</div>
                         <template v-else>
-                            <!-- 新建模式：直接编辑标题与描述 -->
                             <template v-if="isCreateMode">
                                 <input
                                     id="plan-title"
@@ -888,7 +884,6 @@ onBeforeUnmount(() => {
                                     {{ selectedSkin.name }} · 新方案
                                 </div>
                             </template>
-                            <!-- 编辑模式 -->
                             <template v-else-if="loadedPlan">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span
@@ -965,7 +960,6 @@ onBeforeUnmount(() => {
                         </template>
                     </section>
 
-                    <!-- 预览图：选择 / 拖拽 / 粘贴截图 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="PREVIEW" title="预览图">
                             <template #trailing>
@@ -1028,7 +1022,6 @@ onBeforeUnmount(() => {
                         :hair-color-ids="includeHair ? previewHairColorIds : undefined"
                     />
                     
-                    <!-- 染色码：皮肤码 / 发型码（可选） -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="CODE" title="染色码">
                             <template #trailing>
@@ -1096,7 +1089,6 @@ onBeforeUnmount(() => {
                         </template>
                     </section>
 
-                    <!-- 颜色预览：每个部件当前色板 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="COLORS" title="颜色预览" />
                         <div class="flex flex-wrap gap-1.5">
@@ -1126,7 +1118,6 @@ onBeforeUnmount(() => {
                             </button>
                         </div>
 
-                        <!-- 发型颜色预览（可选） -->
                         <template v-if="includeHair">
                             <div class="mt-3 border-t border-base-content/10 pt-3">
                                 <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">发型颜色预览</div>
@@ -1160,7 +1151,6 @@ onBeforeUnmount(() => {
                         </template>
                     </section>
 
-                    <!-- 所需资源：按染剂聚合的消耗 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="COST" title="所需资源" :count="requiredResources.length || undefined" />
                         <div v-if="requiredResources.length" class="flex flex-col gap-1.5">
@@ -1174,7 +1164,6 @@ onBeforeUnmount(() => {
                         <div v-else class="text-xs text-base-content/45">默认配色，无需染剂</div>
                     </section>
 
-                    <!-- 评论区 -->
                     <section
                         v-if="!isCreateMode && loadedPlan"
                         class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -1183,12 +1172,10 @@ onBeforeUnmount(() => {
                     </section>
                 </div>
 
-                <!-- 右列：调色浮层，桌面端吸附固定 + 独立内部滚动 -->
                 <aside
                     ref="settingsPanel"
                     class="min-w-0 space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100cqh-2rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-2 lg:pr-1"
                 >
-                    <!-- 颜色选择器 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="PALETTE" title="颜色选择器">
                             <template #trailing>
@@ -1196,7 +1183,6 @@ onBeforeUnmount(() => {
                             </template>
                         </SectionHeader>
 
-                        <!-- 角色 / 皮肤选择（新建或可编辑时展示） -->
                         <template v-if="editable">
                             <div class="mb-3 grid grid-cols-2 gap-2">
                                 <Select
@@ -1218,7 +1204,6 @@ onBeforeUnmount(() => {
                             </div>
                         </template>
 
-                        <!-- 部位选择 -->
                         <div class="mb-2 flex items-center justify-between gap-2">
                             <span class="text-[0.6875rem] tracking-wide text-base-content/55">当前部位</span>
                             <div class="flex shrink-0 items-center gap-1.5">
@@ -1265,7 +1250,6 @@ onBeforeUnmount(() => {
                             </button>
                         </div>
 
-                        <!-- 染剂行：图标 + 分割线 + 所属颜色 -->
                         <div class="space-y-1.5">
                             <div
                                 v-for="group in dyeGroups"
@@ -1300,7 +1284,6 @@ onBeforeUnmount(() => {
                         </div>
                     </section>
 
-                    <!-- 发型染色（可选）：勾选后显示发型色位与发色染剂，仅保存代码无需上传图片 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="HAIR" title="发型染色" />
                         <label class="flex cursor-pointer items-center gap-2">
@@ -1355,7 +1338,6 @@ onBeforeUnmount(() => {
                                 </button>
                             </div>
 
-                            <!-- 发色染剂行：图标 + 分割线 + 所属颜色 -->
                             <div class="space-y-1.5">
                                 <div
                                     v-for="group in hairDyeGroups"
@@ -1397,7 +1379,6 @@ onBeforeUnmount(() => {
                         </template>
                     </section>
 
-                    <!-- 保存 / 上传（新建模式恒显示；方案页仅编辑态显示） -->
                     <section v-if="editable" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="ACTION" title="方案操作" />
                         <div class="flex flex-col gap-2">
@@ -1468,7 +1449,6 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <!-- 3D 预览全屏：渲染层挂到这里；主内容区域模式只铺到右侧面板左边 -->
         <div
             ref="modelPreviewLayer"
             class="pointer-events-none absolute inset-y-0 left-0 z-30"
@@ -1517,7 +1497,6 @@ onBeforeUnmount(() => {
             <div v-if="sharing" class="mt-2 text-sm text-base-content/50">正在发布...</div>
         </DialogModel>
 
-        <!-- 相似色查询：按目标颜色的 ΔE 从近到远列出可用染剂 -->
         <SkinColorizeColorFinder
             v-model="skinFinderShow"
             :part-label="`部位 ${activePartId}`"

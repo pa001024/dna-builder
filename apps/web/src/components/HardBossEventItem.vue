@@ -83,7 +83,6 @@ function selectBoss(boss: EventHardBossEntry): void {
     >
         <SectionHeader no-animate compact kicker="HARD BOSS" :title="t('event.hard_boss')" :count="`${hardBoss.bosses.length}`" />
 
-        <!-- Boss 列表：按 bosses 数组顺序 -->
         <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             <button
                 v-for="boss in hardBoss.bosses"
@@ -104,7 +103,6 @@ function selectBoss(boss: EventHardBossEntry): void {
             </button>
         </div>
 
-        <!-- 当前 Boss：短名 + desc + icon -->
         <div class="mt-3 flex items-start gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
             <div class="size-14 shrink-0 overflow-hidden rounded-xs border border-base-content/10">
                 <img :src="getBossIcon(activeBoss)" :alt="activeBoss.name" class="h-full w-full object-cover" />
@@ -117,7 +115,6 @@ function selectBoss(boss: EventHardBossEntry): void {
             </div>
         </div>
 
-        <!-- 双模式 Tab：以 mode 字段区分 -->
         <div class="mt-3">
             <AniTabs
                 v-model="activeModes[activeBoss.id]"
@@ -133,7 +130,6 @@ function selectBoss(boss: EventHardBossEntry): void {
             />
         </div>
 
-        <!-- 副本头：完整名取 Dungeon.json 的 n -->
         <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
             <SRouterLink :to="`/db/dungeon/${activeMode.dungeonId}`" class="link link-primary text-sm font-semibold">
                 {{ t(getDungeonName(activeMode.dungeonId)) }}
@@ -144,7 +140,6 @@ function selectBoss(boss: EventHardBossEntry): void {
             <CopyID :id="activeMode.dungeonId" />
         </div>
 
-        <!-- 解锁条件：有 unlock 即需先通关所列副本，无即直接可打 -->
         <p v-if="activeMode.unlock?.length" class="mt-1 text-xs leading-relaxed text-warning">
             {{
                 t("event.hard_boss_unlock", {
@@ -153,13 +148,11 @@ function selectBoss(boss: EventHardBossEntry): void {
             }}
         </p>
 
-        <!-- 周次数：只在永恒 Tab 显示 -->
         <p v-if="activeMode.mode === 'eternal'" class="mt-2 text-sm leading-relaxed text-base-content/75">
             <span class="font-semibold text-base-content/85">{{ t("event.hard_boss_weekly", { total: hardBoss.weeklyRewards }) }}</span>
             <span class="text-base-content/50">（{{ t("event.hard_boss_weekly_note") }}）</span>
         </p>
 
-        <!-- 报酬区：firstReward（角标"首次"）+ reward（固定掉落） -->
         <div class="mt-2 space-y-2">
             <div class="mb-2 flex items-center gap-2">
                 <span class="rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-primary">
@@ -177,7 +170,6 @@ function selectBoss(boss: EventHardBossEntry): void {
             <RewardItem :reward="getRewardDetails(activeMode.reward)" header />
         </div>
 
-        <!-- 强力增益：直接展示 RaidBuffDes 全文 -->
         <div class="mt-2 rounded-xs border border-primary/25 bg-primary/5 p-2.5">
             <div class="mb-1 text-[0.6875rem] font-semibold tracking-wide text-primary">{{ t("event.hard_boss_buff") }}</div>
             <p class="text-sm leading-relaxed whitespace-pre-wrap break-all text-base-content/85">
@@ -185,7 +177,6 @@ function selectBoss(boss: EventHardBossEntry): void {
             </p>
         </div>
 
-        <!-- 敌人区：monster[] 转 Monster.json 展示 -->
         <div class="mt-2">
             <div class="mb-2 flex items-center gap-2">
                 <span class="text-sm font-medium">{{ t("event.hard_boss_enemies") }}</span>

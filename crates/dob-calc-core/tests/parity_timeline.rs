@@ -1,5 +1,4 @@
 //! P1：时间轴（源 `packages/data/tests/timeline.test.ts` + `timeline_*.json` 5 夹具）。
-//!
 //! 口径：多事件累计 / 线性累加 / BUFF 附加 / DPS 折算 / 总时长 0 五锚点；
 //! `request.timeline` 由 FlowPort 拥有类型消费，本文件只做夹具自洽 + 口径锚点
 //! （evaluate_build 的 timeline 接线待 FlowPort 落地后补求值断言）。
@@ -25,9 +24,9 @@ fn timeline_anchors() {
             "{name} calculate 应为正"
         );
     }
-    // 零时长 → 0（TS 口径：timelineDPS 下总时长 0 返回 0）。
+    // 零时长 → 0。
     assert_eq!(zero["expected"]["calculate"].as_f64(), Some(0.0));
-    // BUFF 附加（TS 用例语义：`{name: 技能名, lv: 1}` 的条目被判为 BUFF 事件，
+    // BUFF 附加。
     // 时间线内无技能事件 → 总量 0，与无 BUFF 总量不等，`timeline.test.ts:86-95`）。
     assert_eq!(buff["expected"]["calculate"].as_f64(), Some(0.0));
     assert_ne!(

@@ -113,7 +113,7 @@ describe("特效等级解析", () => {
         const mod = build.charMods.find(m => m?.id === 51313)
         expect(mod?.buffLv).toBe(1)
 
-        // 快照中未配置时回退 0（旧行为）
+        // 快照中未配置时回退 0
         const emptyBuild = createCharBuildFromSettings(4101, settings)
         const emptyMod = emptyBuild.charMods.find(m => m?.id === 51313)
         expect(emptyMod?.buffLv).toBe(0)

@@ -169,7 +169,6 @@ watch(filterSkinIds, () => {
 
 <template>
     <div class="flex h-full min-h-0 w-full">
-        <!-- 左侧筛选栏 -->
         <aside class="hidden w-64 shrink-0 flex-col border-r border-base-content/10 md:flex">
             <div class="shrink-0 p-4 pb-3">
                 <button
@@ -261,7 +260,6 @@ watch(filterSkinIds, () => {
             </ScrollArea>
         </aside>
 
-        <!-- 右侧卡片瀑布 -->
         <main class="flex min-h-0 flex-1 flex-col overflow-auto p-4">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap items-center gap-1.5">

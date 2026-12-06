@@ -1579,7 +1579,6 @@ defineExpose({ fitMindMap })
         @pointerenter="hovered = true"
         @pointerleave="hovered = false"
     >
-        <!-- 沉浸查看只留导图本体：工具栏、外框与背景都隐藏 -->
         <MindMapToolbar
             v-if="!focusMode"
             :layout="props.data.layout"
@@ -1592,7 +1591,6 @@ defineExpose({ fitMindMap })
             @color="changeColor"
             @toggle-focus="toggleFocus"
         />
-        <!-- 内层画布没有滚动/缩放，滚轮交给外层 Vue Flow，避免形成滚轮死区 -->
         <div
             class="mind-canvas nodrag relative overflow-hidden"
             :class="{ 'mind-canvas--guide': guideFromId }"
@@ -1632,7 +1630,6 @@ defineExpose({ fitMindMap })
                     stroke-opacity="0.65"
                     stroke-linecap="round"
                 />
-                <!-- 引导线：虚线箭头，文字由下方的标签层渲染 -->
                 <path
                     v-for="shape in guideShapes"
                     :key="`guide-${shape.guide.id}`"
@@ -1646,7 +1643,6 @@ defineExpose({ fitMindMap })
                     :marker-end="`url(#${guideArrowId})`"
                 />
             </svg>
-            <!-- 框选矩形 -->
             <div
                 v-if="selectionRect"
                 class="pointer-events-none absolute border border-primary/60 bg-primary/10"
@@ -1679,7 +1675,6 @@ defineExpose({ fitMindMap })
                 @commit="commitText"
                 @cancel="cancelEdit"
             />
-            <!-- 引导线标签：双击编辑文字，右键编辑 / 删除 -->
             <div
                 v-for="shape in guideShapes"
                 :key="`guide-label-${shape.guide.id}`"
@@ -1707,7 +1702,6 @@ defineExpose({ fitMindMap })
                 />
                 <template v-else>{{ shape.guide.text }}</template>
             </div>
-            <!-- 右下角缩放手柄：自由调整画布大小，内容放不下时仍会自动撑大 -->
             <div
                 v-if="!focusMode"
                 class="nodrag nopan absolute bottom-0 right-0 z-10 size-4 cursor-se-resize text-base-content/30 transition-colors duration-150 hover:text-primary"
@@ -1720,7 +1714,6 @@ defineExpose({ fitMindMap })
             </div>
         </div>
 
-        <!-- 沉浸查看的退出按钮：平时隐藏，悬停导图右上角时出现 -->
         <button
             v-if="focusMode"
             type="button"
@@ -1731,7 +1724,6 @@ defineExpose({ fitMindMap })
             <Icon icon="ri:fullscreen-exit-line" class="size-3.5" />
         </button>
 
-        <!-- 主题右键菜单：Teleport 到 body，避免被节点 transform 缩放/偏移 -->
         <Teleport to="body">
             <div
                 v-if="menu"
@@ -1761,7 +1753,6 @@ defineExpose({ fitMindMap })
                 <button class="menu-item" @click="menuCreateGuide()">创建引导线<span class="menu-hint">→</span></button>
 
                 <div class="my-1 h-px bg-base-content/10" />
-                <!-- 绑定真实节点：插入任意节点 / 解绑，绑定后位置由导图布局驱动 -->
                 <template v-if="!menuBound">
                     <div class="px-2 py-1 text-[0.625rem] text-base-content/40">插入节点作为此主题</div>
                     <div class="max-h-52 overflow-y-auto">
@@ -1810,7 +1801,6 @@ defineExpose({ fitMindMap })
                 </template>
             </div>
 
-            <!-- 引导线标签右键菜单 -->
             <div
                 v-if="guideMenu"
                 ref="guideMenuEl"

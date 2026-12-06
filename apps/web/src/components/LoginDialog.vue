@@ -216,17 +216,10 @@ const handleResetPassword = async () => {
 </script>
 
 <template>
-    <!--
-        账号弹窗统一 Teleport 到 body：
-        页面卡片常带 animate-ef-rise（fill 模式保留 transform）与 backdrop-blur-sm，
-        二者都会让卡片成为 position: fixed 后代的包含块，
-        导致 daisyUI 的 .modal 按卡片尺寸定位/裁剪，出现弹窗显示不全的问题。
-    -->
     <Teleport to="body">
         <div class="modal" :class="{ 'modal-open': auth.dialogVisible }">
             <div class="modal-box relative bg-base-100 shadow-2xl rounded-xs p-0 w-96">
                 <div class="p-6">
-                    <!-- 登录 -->
                     <form v-if="auth.dialogTab === 'login'" class="space-y-4" @submit.prevent="handleLogin">
                         <div class="text-center mb-6">
                             <div
@@ -236,7 +229,6 @@ const handleResetPassword = async () => {
                             </div>
                             <span class="text-lg font-bold">{{ t("login-dialog.title") }}</span>
                         </div>
-                        <!-- 由「需要登录」的功能拉起时，说明当前操作为何需要登录 -->
                         <div
                             v-if="auth.dialogHint"
                             class="rounded-xs border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-base-content/70"
@@ -281,7 +273,6 @@ const handleResetPassword = async () => {
                         </div>
                     </form>
 
-                    <!-- 注册 -->
                     <form v-else-if="auth.dialogTab === 'register'" class="space-y-4" @submit.prevent="handleRegister">
                         <div class="text-center mb-6">
                             <div
@@ -354,7 +345,6 @@ const handleResetPassword = async () => {
                         </div>
                     </form>
 
-                    <!-- 密码重置 -->
                     <div v-else class="space-y-4">
                         <div class="text-center mb-6">
                             <div
@@ -365,7 +355,6 @@ const handleResetPassword = async () => {
                             <span class="text-lg font-bold">{{ t("login-dialog.reset_title") }}</span>
                         </div>
 
-                        <!-- 步骤1: 输入邮箱 -->
                         <template v-if="resetPasswordForm.step === 1">
                             <div>
                                 <p class="text-sm text-base-content/60 mb-2">{{ t("login-dialog.reset_intro") }}</p>
@@ -385,7 +374,6 @@ const handleResetPassword = async () => {
                             </button>
                         </template>
 
-                        <!-- 步骤2: 输入验证码和新密码 -->
                         <template v-else>
                             <div>
                                 <p class="text-sm text-base-content/60 mb-2">{{ t("dob-account.enter_code") }}</p>
@@ -436,7 +424,6 @@ const handleResetPassword = async () => {
                         </div>
                     </div>
 
-                    <!-- 关闭 -->
                     <button
                         type="button"
                         class="btn btn-ghost btn-square btn-sm absolute right-2 top-2"
@@ -448,7 +435,6 @@ const handleResetPassword = async () => {
                 </div>
             </div>
 
-            <!-- 模态框背景 -->
             <div class="modal-backdrop" @click="auth.closeDialog()" />
         </div>
     </Teleport>

@@ -373,7 +373,6 @@ onBeforeUnmount(() => {
             @dragleave="handleDragLeave"
             @drop="handleDrop"
         >
-            <!-- 模式切换与操作：沉浸查看时全部收起 -->
             <template v-if="!focusMode">
                 <div class="mb-1 flex items-center gap-1 text-[0.625rem]">
                     <div class="flex overflow-hidden rounded-xs border border-base-content/15">
@@ -406,7 +405,6 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
 
-                <!-- URL 输入 -->
                 <div v-if="mode === 'url'" class="mb-1 flex items-center gap-1">
                     <input
                         ref="urlInput"
@@ -428,7 +426,6 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
 
-                <!-- 内嵌操作 -->
                 <div v-else class="mb-1 flex items-center gap-1">
                     <button
                         type="button"
@@ -445,7 +442,6 @@ onBeforeUnmount(() => {
                 </div>
             </template>
 
-            <!-- 图片显示区 -->
             <div
                 class="relative flex items-center justify-center overflow-hidden rounded-xs border border-base-content/15 bg-base-content/5"
                 :class="dragOver ? 'border-primary/70 ring-2 ring-primary/25' : ''"
@@ -472,7 +468,6 @@ onBeforeUnmount(() => {
                     <span v-else>{{ mode === "embed" ? "点击选择 / 拖入 / 粘贴图片" : "填写图片 URL 或拖入图片" }}</span>
                 </button>
 
-                <!-- 缩放手柄 -->
                 <div
                     class="nodrag nopan absolute bottom-0 right-0 z-10 size-3.5 cursor-se-resize text-base-content/30 transition-colors duration-150 hover:text-primary"
                     title="拖动调整图片显示区域"
@@ -492,7 +487,6 @@ onBeforeUnmount(() => {
             <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileChange" />
         </div>
 
-        <!-- 大图预览：渲染到 body，避免被节点裁剪 -->
         <Teleport to="body">
             <div
                 v-if="previewOpen"

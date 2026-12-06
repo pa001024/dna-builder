@@ -1,5 +1,4 @@
 //! P0：DOT 零数据闭环（源 `packages/data/tests/dot.test.ts` + `dot_*.json` 12 夹具）。
-//!
 //! 口径：`calculate()` / `attributes` / `weapon` 三件套全字段比对（spec §6.3 容差）+
 //! `dotFrequencies` 关键锚点（上限公式/溢出钳制/隐藏/共享上限/反转）逐项断言。
 

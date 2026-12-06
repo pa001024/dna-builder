@@ -52,7 +52,7 @@ function collectLegacyPaths(value: unknown, path = "$", found: string[] = [], se
 /** 属性记录中出现的追伤分量键 */
 const chaseKeysOf = (attrs: object | undefined): string[] => (attrs ? Object.keys(attrs).filter(key => CHASE_KEYS.has(key)) : [])
 
-describe("追伤生产数据契约（U70-fix）", () => {
+describe("追伤生产数据契约", () => {
     it("d/{buff,mod,weapon,dnaseasonequip}.data.ts 不含结构化「追加伤害」键（排除翻译表）", () => {
         expect(collectLegacyPaths(buffData), "buff.data").toEqual([])
         expect(collectLegacyPaths(modData), "mod.data").toEqual([])

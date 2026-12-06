@@ -236,7 +236,6 @@ onBeforeUnmount(() => {
             <CloneTitleBar @close="requestClose" @open-control-center="openControlCenter" />
         </header>
 
-        <!-- RDP 区域：原生子窗口由后端覆盖，这里只放状态层/覆盖层，不画其它内容 -->
         <main class="relative min-h-0 flex-1">
             <CloneStatusOverlay
                 v-if="showStatusOverlay"
@@ -247,7 +246,6 @@ onBeforeUnmount(() => {
             />
         </main>
 
-        <!-- 边缘缩放：无边框窗口需要前端提供命中区域 -->
         <div
             v-for="handle in RESIZE_HANDLES"
             :key="handle.direction"

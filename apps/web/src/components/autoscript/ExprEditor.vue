@@ -248,7 +248,6 @@ function onNotItemUpdate(expr: FlowExpr | undefined) {
             </template>
         </div>
 
-        <!-- 检查条件 -->
         <div v-if="expr?.op === 'call'" class="flex items-center gap-1 flex-wrap">
             <Select
                 class="rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -367,7 +366,6 @@ function onNotItemUpdate(expr: FlowExpr | undefined) {
             </template>
         </div>
 
-        <!-- 比较 -->
         <div v-else-if="expr?.op === 'cmp'" class="flex items-center gap-1 flex-wrap">
             <template v-for="side in ['left', 'right'] as const" :key="side">
                 <Select
@@ -422,7 +420,6 @@ function onNotItemUpdate(expr: FlowExpr | undefined) {
             </template>
         </div>
 
-        <!-- and/or 子条件 -->
         <div v-else-if="expr?.op === 'and' || expr?.op === 'or'" class="flex flex-col gap-1 pl-3 border-l-2 border-base-300">
             <div v-for="(item, index) in expr.items" :key="index" class="flex items-start gap-1">
                 <ExprEditor
@@ -440,7 +437,6 @@ function onNotItemUpdate(expr: FlowExpr | undefined) {
             </div>
         </div>
 
-        <!-- not 子条件 -->
         <div v-else-if="expr?.op === 'not'" class="pl-3 border-l-2 border-warning">
             <ExprEditor
                 :expr="expr.item"

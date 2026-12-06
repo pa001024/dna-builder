@@ -284,7 +284,7 @@ export class AgentSkillRegistry {
         return grepSkillFiles(files, { ...options, path: path || undefined }).content
     }
 
-    /** `skill` 执行体：返回技能 SKILL.md 全文（frontmatter 已剥离），输出格式对齐 ZCode。 */
+    /** `skill` 执行体：返回技能 SKILL.md 全文（frontmatter 已剥离）。 */
     async loadSkillBody(name: string): Promise<string | null> {
         const meta = this.findMeta(name)
         if (!meta) {
@@ -307,7 +307,7 @@ export class AgentSkillRegistry {
             `<skill_content name="${meta.name}">`,
             `# Skill: ${meta.name}`,
             "",
-            // 技能目录变量在加载时展开为实际路径（与 ZCode handler 一致）
+            // 技能目录变量在加载时展开为实际路径
             body.trim().replace(/\$\{(CLAUDE_SKILL_DIR|ZCODE_SKILL_DIR)\}/gu, baseDirectory),
             "",
             `Base directory for this skill: ${baseDirectory}`,

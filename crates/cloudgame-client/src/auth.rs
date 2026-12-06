@@ -1,4 +1,4 @@
-//! 会话持久化 + wry 登录窗（官方登录页，完成后抓 localStorage）。
+//! 会话持久化 + wry 登录窗（登录页，完成后抓 localStorage）。
 
 use std::path::PathBuf;
 
@@ -70,7 +70,7 @@ impl Session {
         d.get(key).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string)
     }
 
-    /// 游戏内 login 用的 accessToken：官方取 `sdkLoginResult.accessToken`（USDK token），
+    /// 游戏内 login 用的 accessToken：取 `sdkLoginResult.accessToken`（USDK token），
     /// 不是本地 CSDK_ACCESS_TOKEN。缺失时退回 CSDK token（去掉误存的引号）。
     pub fn game_access_token(&self) -> String {
         self.usdk_field("accessToken")
@@ -78,7 +78,7 @@ impl Session {
     }
 }
 
-/// 打开 wry 登录窗加载官方云游戏页，轮询 localStorage 抓登录态。
+/// 打开 wry 登录窗加载云游戏页，轮询 localStorage 抓登录态。
 /// `profile_id` = 该账号在会话列表里的 id：WebView2 数据目录按账号隔离并长期保留
 /// （同一账号重登复用 cookie，不同账号互不影响；新账号用新 id 即全新目录）。
 /// 返回 (access_token, phone, phone_token, usdk_login_result, game_config, nickname)。
@@ -116,7 +116,7 @@ setInterval(() => {
         access_token: tok,
         phone: c.phone || '',
         phone_token: c.phoneToken || '',
-        // 官方 LOGIN_CACHE_INTERNAL.cName = 登录接口返回的 username（人类可读昵称，不是 Uxxx 内部 ID）
+        // LOGIN_CACHE_INTERNAL.cName = 登录接口返回的 username（人类可读昵称，不是 Uxxx 内部 ID）
         nickname: c.cName || c.nickName || '',
         usdk_login_result: typeof usdk === 'string' ? usdk : JSON.stringify(usdk),
         game_config: typeof gc === 'string' ? gc : JSON.stringify(gc || {}),

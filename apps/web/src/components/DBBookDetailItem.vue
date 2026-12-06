@@ -170,9 +170,7 @@ useReaderArticle(() => readerMeta.value)
 
 <template>
     <article class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 读物档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -184,7 +182,6 @@ useReaderArticle(() => readerMeta.value)
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -214,13 +211,11 @@ useReaderArticle(() => readerMeta.value)
             </div>
         </header>
 
-        <!-- 简介 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SUMMARY" :title="t('book-detail.summary')" />
             <p class="text-sm leading-relaxed whitespace-pre-wrap wrap-break-word text-base-content/85">{{ gt(book.desc) }}</p>
         </section>
 
-        <!-- 条目阅读 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ENTRIES" :title="t('book-detail.entries')">
                 <template #trailing>
@@ -248,7 +243,6 @@ useReaderArticle(() => readerMeta.value)
                     </span>
                 </div>
 
-                <!-- 位置属性格 -->
                 <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
                     <div
                         v-if="selectedResourceLocation && selectedResource.srId"
@@ -301,7 +295,6 @@ useReaderArticle(() => readerMeta.value)
                     </div>
                 </div>
 
-                <!-- 正文 -->
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-7 text-base-content/85">
                     <StoryArticleBody :text="selectedResource.text" />
                 </div>

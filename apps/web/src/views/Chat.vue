@@ -45,7 +45,6 @@ const toggleMenu = ref(true)
 </script>
 
 <template>
-    <!-- 未登录：聊天室属社区功能，就地给出登录入口 -->
     <div v-if="!user.id" class="flex h-full w-full items-center justify-center p-6">
         <div class="w-full max-w-sm rounded-xs border border-base-content/10 bg-base-100/60 p-6 text-center backdrop-blur-sm">
             <Icon icon="ri:chat-3-line" class="mx-auto mb-3 size-10 text-base-content/35" />
@@ -61,7 +60,6 @@ const toggleMenu = ref(true)
                 :class="{ 'max-sm:hidden': actived }"
             >
                 <div class="flex p-2 gap-2 bg-base-100/30">
-                    <!-- 搜索 -->
                     <div class="relative flex-1">
                         <Icon icon="ri:search-line" class="absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-base-content/35" />
                         <input
@@ -77,7 +75,6 @@ const toggleMenu = ref(true)
                         </div>
                     </Tooltip>
                 </div>
-                <!-- 列表 -->
                 <GQAutoPage
                     v-slot="{ data: rooms }"
                     class="flex-1 overflow-hidden"
@@ -92,7 +89,6 @@ const toggleMenu = ref(true)
                             :class="{ 'active bg-primary': actived === r.id }"
                             @click="enterRoom(r)"
                         >
-                            <!-- 房间名 -->
                             <div class="flex justify-between items-center group-[.active]:text-base-100 gap-2">
                                 <div
                                     v-if="r.type && r.type !== 'normal'"
@@ -105,7 +101,6 @@ const toggleMenu = ref(true)
                                     {{ toLocaleTimeString(r.lastMsg?.createdAt || r.updateAt || "") }}
                                 </div>
                             </div>
-                            <!-- 最新消息 -->
                             <div class="flex justify-between group-[.active]:text-base-100 text-base-content/50 space-x-4">
                                 <div v-if="r.lastMsg" class="whitespace-nowrap max-w-36 text-xs flex-1 overflow-hidden text-ellipsis">
                                     {{ r.lastMsg.user!.name }}: {{ htmlToText(r.lastMsg.content) }}
@@ -133,7 +128,6 @@ const toggleMenu = ref(true)
                 </GQAutoPage>
             </div>
         </transition>
-        <!-- 展开按钮 -->
         <div class="h-full flex flex-none relative items-center max-sm:hidden group">
             <div class="absolute z-10">
                 <button

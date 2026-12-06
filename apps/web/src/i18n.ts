@@ -144,14 +144,12 @@ export async function waitForInitialLoad({
     timeout?: number
 } = {}): Promise<void> {
     const resolvedLng = resolveI18nLanguage(lng)
-    // 第一步：先检查——若资源已加载，直接resolve，无需等待事件
     const nsList = Array.isArray(ns) ? ns : [ns]
     const isAllLoaded = i18next.isInitialized && nsList.every(namespace => i18next.hasResourceBundle(resolvedLng, namespace))
     if (isAllLoaded) {
         return
     }
 
-    // 第二步：封装loaded事件为Promise + 超时保护
     return new Promise((resolve, reject) => {
         // 超时处理
         const timeoutTimer = setTimeout(() => {

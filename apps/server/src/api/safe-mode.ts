@@ -15,7 +15,7 @@ import {
 /** 定时上传表达式，默认每天 04:00（上海时区）轮换解锁密码。 */
 const VAULT_CRON = process.env.SAFE_MODE_VAULT_CRON || "0 4 * * *"
 
-/** 管理员判定（与 MOD / 抽奖接口一致：roles 含 admin）。 */
+/** 管理员判定（roles 含 admin）。 */
 function isAdmin(user: JWTUser): boolean {
     return Array.isArray(user.roles) && user.roles.includes("admin")
 }

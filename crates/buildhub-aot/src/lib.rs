@@ -1319,9 +1319,9 @@ impl buildhub_core::eval::Host for RtHost {
 // pack code compares against (`m.品质 == some(sym"金")`).
 
 thread_local! {
-    /// Loaded once by `bhub_load_data` and then read-only, so a `RefCell` per lookup was pure
-    /// bookkeeping — and the clone the old code made to escape the borrow copied the whole key
-    /// index on every `by_key` call.
+    /// Loaded once by `bhub_load_data` and then read-only, so a `RefCell` per lookup is pure
+    /// bookkeeping — cloning to escape the borrow would copy the whole key index on every
+    /// `by_key` call.
     static DATA: UnsafeCell<Vec<buildhub_core::ir::DataSet>> = const { UnsafeCell::new(Vec::new()) };
 }
 
@@ -1560,8 +1560,8 @@ pub extern "C" fn bhub_call_value(callee: BVal, args: *const i64, n: i32) -> BVa
 /// `kind`: 0 = all rows, 1 = length, 2 = lookup by the set's key field.
 #[unsafe(no_mangle)]
 pub extern "C" fn bhub_data(set: i32, kind: i32, arg: BVal) -> BVal {
-    // Borrow the table for the length of the lookup. The old `cloned()` copied the `DataSet` —
-    // including its key index — on every call, which cost more than the lookup itself.
+    // Borrow the table for the length of the lookup — a `cloned()` would copy the `DataSet`,
+    // including its key index, on every call, costing more than the lookup itself.
     let v = data(|sets| {
         let Some(ds) = sets.get(set.max(0) as usize) else { return None };
         match kind {

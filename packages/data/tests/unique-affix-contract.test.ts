@@ -7,7 +7,7 @@ import { deriveTranscendDisplayValues, TRANSCEND_BUFFS, UNIQUE_AFFIX_MAP } from 
  */
 const PENDING_BATCH_E = new Set<number>()
 
-describe("U127 UNIQUE_AFFIX_MAP 机械不变量", () => {
+describe("UNIQUE_AFFIX_MAP 机械不变量", () => {
     it("values 覆写行必须携带推导不出来的信息：labelKey / unit / display（否则属冗余）", () => {
         for (const [rawId, mapping] of Object.entries(UNIQUE_AFFIX_MAP)) {
             const affixId = Number(rawId)
@@ -45,7 +45,7 @@ describe("U127 UNIQUE_AFFIX_MAP 机械不变量", () => {
      * 不论 partial 是否已标，都必须登记 excluded（150401 正是 note 自认未建模但曾无 partial / excluded 的漏检样本）。
      * 不要按字面改回「未判 partial 就跳过」，否则同类缺口会重新漏出。
      */
-    it("note 自认未建模 / 上界 / 放大 / 高估的词条必须登记 excluded（批次 E 存量除外）", () => {
+    it("note 自认未建模 / 上界 / 放大 / 高估的词条必须登记 excluded（已登记存量除外）", () => {
         const keyword = /未建模|上界|放大|高估/
         const pending: number[] = []
         for (const [rawId, mapping] of Object.entries(UNIQUE_AFFIX_MAP)) {

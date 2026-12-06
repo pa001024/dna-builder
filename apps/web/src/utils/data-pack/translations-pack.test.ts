@@ -70,8 +70,8 @@ describe("数据包翻译与页面初始化的时序", () => {
         mocks.tables.en["你好"] = "Hello"
 
         mocks.hydrationCallback?.()
-        // 旧实现会在这里 bare init() 抢跑并标“已注入”，随后真实 init 清空 store 导致翻译全灭；
-        // 新实现应等待真实初始化，不提前 init
+        // 此处不得 bare init() 抢跑：提前标“已注入”后真实 init 会清空 store，翻译全灭；
+        // 必须等待真实初始化，不提前 init
         await new Promise<void>(resolve => setTimeout(resolve, 50))
         expect(i18next.isInitialized).toBeFalsy()
 

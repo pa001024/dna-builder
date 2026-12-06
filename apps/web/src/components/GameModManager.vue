@@ -585,7 +585,6 @@ onMounted(() => {
         @dragleave="handleNativeDragLeave"
         @drop="handleNativeDrop"
     >
-        <!-- 子分类页签（web 端隐藏：仅提供在线商店） -->
         <nav v-if="env.isApp" class="flex-none flex items-center gap-1 px-2 border-b border-base-300 bg-base-100 relative">
             <div
                 class="pointer-events-none absolute inset-0"
@@ -625,9 +624,7 @@ onMounted(() => {
             <input ref="modFileInput" type="file" accept=".zip,.pak,.paks" multiple class="hidden" @change="onModFileInputChange" />
         </nav>
 
-        <!-- 角色/武器/其他 单选管理（实体列表跟随顶部页签；仅桌面端） -->
         <div v-if="env.isApp && isSingleTab" class="flex-1 min-h-0 flex overflow-hidden">
-            <!-- 左侧：实体列表 -->
             <div class="flex-none w-52 overflow-hidden flex flex-col border-r border-base-300">
                 <ScrollArea class="flex-1">
                     <transition-group name="list" tag="ul" class="list">
@@ -735,7 +732,6 @@ onMounted(() => {
                 </ScrollArea>
             </div>
 
-            <!-- 中间：MOD 列表（单选，含手动添加按钮） -->
             <div class="flex-1 p-2 overflow-hidden flex flex-col border-r border-base-300 gap-2 min-w-0">
                 <div class="flex-none flex items-center justify-between">
                     <div class="font-bold text-primary flex items-center gap-1.5">
@@ -788,7 +784,6 @@ onMounted(() => {
                 </ScrollArea>
             </div>
 
-            <!-- 右侧：预览 -->
             <div class="flex-1 p-2 overflow-hidden flex flex-col">
                 <div class="flex-none font-bold text-primary flex items-center gap-1.5">
                     <Icon icon="ri:eye-line" class="size-4" />
@@ -808,7 +803,6 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- 独立（standalone）多选管理（仅桌面端） -->
         <div v-if="env.isApp && isStandalone" class="flex-1 min-h-0 flex overflow-hidden">
             <div class="flex-1 p-2 overflow-hidden flex flex-col gap-2 min-w-0">
                 <div class="flex-none flex items-center justify-between">
@@ -878,10 +872,8 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- 分享（在线 MOD 商店）：复用独立组件 GameModStore，弹窗模式点击卡片弹详情 -->
         <GameModStore v-if="modType === 'share'" class="flex-1 min-h-0" @open-detail="openDetail" />
 
-        <!-- MOD 详情弹窗（内容复用独立组件 GameModDetail，ScrollArea 滚动容器在组件内部） -->
         <dialog class="modal" :class="{ 'modal-open': !!detailMod }">
             <div
                 v-if="detailMod"
@@ -892,8 +884,6 @@ onMounted(() => {
             <div class="modal-backdrop" @click="detailMod = null" />
         </dialog>
 
-        <!-- 导入进度 -->
-        <!-- 导入进度 -->
         <div
             v-if="modImportProgress !== null"
             class="fixed bottom-4 left-1/2 z-50 w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded border border-base-300 bg-base-100 p-3 shadow-lg"

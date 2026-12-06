@@ -737,9 +737,7 @@ function formatShopTimeShort(timestamp: number): string {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 商店档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -751,7 +749,6 @@ function formatShopTimeShort(timestamp: number): string {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -773,7 +770,6 @@ function formatShopTimeShort(timestamp: number): string {
 
         <AniTabs v-model="selectedShop" :tabs="shopTabs" />
 
-        <!-- 搜索命中：点击直接定位到对应商品 -->
         <div
             v-if="normalizedKeyword"
             class="flex flex-wrap items-center gap-1.5 rounded-xs border border-primary/25 bg-primary/6 px-3 py-2"
@@ -799,7 +795,6 @@ function formatShopTimeShort(timestamp: number): string {
             <span v-else class="text-[0.6875rem] text-base-content/40">{{ t("db-shop-detail.search_hit_none") }}</span>
         </div>
 
-        <!-- 时间过滤：工具条，不进滚动目录 -->
         <TimePointFilter
             v-if="shopTimePoints.length > 0"
             v-model:enabled="timeFilterEnabled"
@@ -817,9 +812,7 @@ function formatShopTimeShort(timestamp: number): string {
             :compare-label="previousSelectedTimePoint?.label ?? null"
         />
 
-        <!-- 商店主标签 -->
         <div v-for="mainTab in filteredMainTabs.filter(t => t.name === selectedShop)" :key="mainTab.id" class="space-y-3">
-            <!-- 商店子标签：每个子标签即一个 section，进滚动目录以便跳转 -->
             <section
                 v-for="subTab in mainTab.subTabs"
                 :key="subTab.id"
@@ -856,12 +849,10 @@ function formatShopTimeShort(timestamp: number): string {
                     </span>
                 </div>
 
-                <!-- 商品列表 - 树形结构（同层商品卡 grid autofill 并排） -->
                 <div
                     v-if="diffOnlyEnabled ? subTab.changedItemCount > 0 : subTab.activeVisibleItemCount > 0"
                     class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,400px),1fr))] gap-2"
                 >
-                    <!-- 使用 ShopItem 组件递归渲染商品树 -->
                     <ShopItem
                         v-for="item in buildItemTree(subTab.visibleItems)"
                         :key="item.id"

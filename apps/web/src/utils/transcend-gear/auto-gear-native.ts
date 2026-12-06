@@ -21,7 +21,7 @@ import { getBaseAffix, getRandomAffixPool } from "./generation"
 
 /**
  * 升华装备自动生成的原生引擎入口：请求准备（归一化 / 背包特效等级物化 / 参与侧）在 worker 内完成，
- * 搜索全程走 `dobcc_autogear`（与 TS `generateAutoGear` 同算法），结果按做装口径物化成装备组。
+ * 搜索全程走 `dobcc_autogear`，结果按做装口径物化成装备组。
  * wasm 不可用时由调用方回退 TS 路径；wasm 执行错误原样上抛。
  */
 

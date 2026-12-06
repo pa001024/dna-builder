@@ -1,7 +1,7 @@
 import type { AgentTool } from "./tool"
 import type { AgentToolCall } from "./wire"
 
-/** 与 ZCode 的工具调度默认上限一致；未声明并发安全的工具不受此值影响。 */
+/** 工具调度并发上限；未声明并发安全的工具不受此值影响。 */
 export const DEFAULT_MAX_TOOL_CONCURRENCY = 10
 
 /** 校验并发上限，避免无效分组或意外无限并发。 */

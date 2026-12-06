@@ -158,12 +158,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedChar)" @collapse="selectedCharId = 0">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedChar }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 + 过滤器开关方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -171,7 +169,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                             :count="filteredChars.length"
                         />
 
-                        <!-- 筛选器：常驻可清除选择框 -->
                         <div class="mt-3 flex flex-wrap gap-1.5">
                             <FilterSelect
                                 v-model="selectedElem"
@@ -206,10 +203,8 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                         </div>
                     </div>
 
-                    <!-- 角色列表 -->
                     <ScrollArea class="flex-1">
                         <div class="p-3">
-                            <!-- 空状态 -->
                             <div
                                 v-if="filteredChars.length === 0"
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
@@ -231,14 +226,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                     :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                     @click="selectedCharId = char.id"
                                 >
-                                    <!-- 左侧主色强调条：选中时显现 -->
                                     <span
                                         class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                         :class="selectedCharId === char.id ? 'opacity-100' : 'opacity-0'"
                                         aria-hidden="true"
                                     />
                                     <div class="flex items-start gap-3 p-3">
-                                        <!-- 角色头像（稀有度渐变底） -->
                                         <div
                                             class="size-12 shrink-0 overflow-hidden rounded-xs bg-linear-15"
                                             :class="getRarityGradientClass(5)"
@@ -250,7 +243,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                             />
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <!-- 名称行：名称 + 别名 + 幽灵 ID -->
                                             <div class="flex items-baseline gap-2">
                                                 <h3
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -261,7 +253,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                                 <span v-if="char.别名" class="truncate text-[0.6875rem] text-base-content/45">
                                                     ({{ t(char.别名) }})
                                                 </span>
-                                                <!-- 阵营 -->
                                                 <div
                                                     v-if="char.阵营"
                                                     class="shrink-0 text-right text-[0.6875rem] leading-5 text-base-content/45"
@@ -270,7 +261,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                                                 </div>
                                                 <CopyID :id="char.id" class="ml-auto shrink-0" />
                                             </div>
-                                            <!-- 元信息行：元素 / 版本 / 标签 -->
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55"
                                             >
@@ -298,7 +288,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
@@ -309,7 +298,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbc-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedChar" class="min-h-0 min-w-0 flex-1">
                     <DBCharDetailItem :key="selectedCharId" :char="selectedChar" />
                 </ScrollArea>

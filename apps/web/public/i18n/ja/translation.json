@@ -6397,8 +6397,6 @@
         "gear_item_saved": "アイテムを保存しました",
         "gear_kind_normal": "ノーマル",
         "gear_kind_unique": "ミシック",
-        "gear_legacy_entry": "旧版追加効果 {{count}}",
-        "gear_legacy_readonly": "旧版追加効果（読み取り専用）",
         "gear_main": "メイン",
         "gear_mark_final_masterwork": "最終精鍛",
         "gear_mark_unique": "専属",

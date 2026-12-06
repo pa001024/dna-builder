@@ -201,7 +201,7 @@ function buildWasmSidePlan(
             continue
         }
         const data = buffMap.get(name)
-        // 武器 / 魔之楔来源的条目由装备自动派生，旧存档里的同名手动条目不再注入（与 TS 工厂同口径）
+        // 武器 / 魔之楔来源的条目由装备自动派生，旧存档里的同名手动条目不再注入
         if (data && isAutoProvidedBuff(data)) {
             changed = true
             continue

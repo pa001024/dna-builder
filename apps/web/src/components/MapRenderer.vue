@@ -482,7 +482,6 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <!-- 楼层切换 -->
         <div v-if="floors && floors.length > 1" class="absolute left-4 bottom-4 z-20 flex flex-col gap-2">
             <Select v-model="selectedFloorIndex" class="w-48">
                 <template #trigger>
@@ -536,7 +535,6 @@ onUnmounted(() => {
             </button>
         </div>
 
-        <!-- 标点编辑弹窗 -->
         <div
             v-if="pendingMarker"
             class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 bg-base-100 shadow-lg rounded-lg p-4 min-w-50 border border-base-300"
@@ -571,7 +569,6 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <!-- 编辑模式下的标点删除按钮 -->
         <template v-if="editable && isEditMode">
             <div
                 v-for="marker in filteredMarkers.filter(m => m.isUserMarker)"
@@ -585,7 +582,6 @@ onUnmounted(() => {
             </div>
         </template>
 
-        <!-- 标点详情气泡 -->
         <div
             v-if="selectedMarker"
             class="absolute z-100 bg-base-100 shadow-lg rounded-lg p-3 min-w-50 max-w-90 border border-base-300 pointer-events-auto"
@@ -631,7 +627,6 @@ onUnmounted(() => {
                 </div>
             </div>
 
-            <!-- 向下箭头 -->
             <div class="absolute -bottom-2 left-1/2 -translate-x-1/2">
                 <svg width="16" height="8" viewBox="0 0 16 8" class="text-base-100 fill-current">
                     <path d="M0 0 L8 8 L16 0 Z" />

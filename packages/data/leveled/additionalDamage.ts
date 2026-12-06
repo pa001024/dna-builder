@@ -102,16 +102,6 @@ export function additionalDamageSourceKeys(key: string, charElement: string): st
 /** 已告警来源：同一来源只告警一次，避免属性热路径刷屏 */
 const warnedSources = new Set<string>()
 
-/**
- * 记录一次旧 `追加伤害` 键的迁移告警。
- * @param source 来源描述（数据文件 / MOD / BUFF / 动态表达式等）
- */
-export function warnLegacyAdditionalDamage(source: string): void {
-    if (warnedSources.has(source)) return
-    warnedSources.add(source)
-    console.warn(`[追伤] ${source} 使用旧属性键「${LEGACY_ADDITIONAL_DAMAGE_KEY}」，已按「${SELF_ADDITIONAL_DAMAGE_KEY}」计入`)
-}
-
 /** 清空告警去重缓存（测试用） */
 export function resetAdditionalDamageWarnings(): void {
     warnedSources.clear()
@@ -224,15 +214,4 @@ function warnCharAdditionalDamageRedirect(source: string, noPanel: boolean): voi
             ? `[追伤] ${source} 写入了角色属性追伤，但角色不持有追伤且当前无武器面板，已忽略`
             : `[追伤] ${source} 写入角色属性追伤，已重定向到当前武器面板`
     )
-}
-
-/**
- * 记录一次「追伤元素后缀无法识别」的告警。
- * @param attr 原始属性名（如 `BonusDamage_Normal`）
- */
-export function warnUnknownChaseSuffix(attr: string): void {
-    const source = `追伤属性「${attr}」的元素无法识别`
-    if (warnedSources.has(source)) return
-    warnedSources.add(source)
-    console.warn(`[追伤] ${source}，已按「${SELF_ADDITIONAL_DAMAGE_KEY}」计入`)
 }

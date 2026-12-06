@@ -38,12 +38,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbi-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedTicket)" @collapse="selectedTicketId = 0">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedTicket }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -52,7 +50,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbi-item-active" })
                         />
                     </div>
 
-                    <!-- 罗盘列表 -->
                     <ScrollArea class="flex-1">
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-2 p-3">
                             <article
@@ -67,7 +64,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbi-item-active" })
                                 :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                 @click="selectedTicketId = ticket.id"
                             >
-                                <!-- 左侧主色强调条：选中时显现 -->
                                 <span
                                     class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                     :class="selectedTicketId === ticket.id ? 'opacity-100' : 'opacity-0'"
@@ -98,7 +94,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbi-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
@@ -109,7 +104,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbi-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedTicket" class="min-h-0 min-w-0 flex-1">
                     <DBIronTicketDetailItem :key="selectedTicketId" :ticket="selectedTicket" />
                 </ScrollArea>

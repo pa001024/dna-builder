@@ -22,7 +22,6 @@ function getTraceOrdinal(index: number): string {
 </script>
 
 <template>
-    <!-- 溯源信息 -->
     <section v-if="char.溯源 && char.溯源.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
         <SectionHeader no-animate compact kicker="TRACE" :title="t('溯源')" />
         <div class="space-y-3">

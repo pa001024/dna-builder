@@ -1,8 +1,7 @@
 //! 黄金基线导出：`cargo run --release --example dump_bits`。
-//!
 //! 对 `tests/golden_bits.rs` 的 5 个 e2e 用例求值，打印
 //! `target_value` 的 f64 位模式、十进制值、attributes / weapon 面板的 FNV-1a 哈希。
-//! 只有在**语义确实变更**（如 `充盈威力` 改为 1 起始总倍率）并已核对 TS 夹具后，
+//! 只有在**语义确实变更**（如 `充盈威力` 以 1 为起始总倍率）后，
 //! 才把输出抄回 `golden_bits.rs` 的 `CASES`；任何其他漂移都是回归信号。
 
 use std::path::PathBuf;

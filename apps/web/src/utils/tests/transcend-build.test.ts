@@ -12,7 +12,6 @@ import {
     stages,
     type TranscendBuildSettings,
     type TranscendEquippedGear,
-    type TranscendGearEntry,
     type TranscendGearItemConfig,
     type TranscendSettings,
     type TranscendSideLoadout,
@@ -21,18 +20,12 @@ import {
 import { isModProvidedBuff } from "@/data/buffFilter"
 import { isPetRelatedBuffName } from "@/data/petTrait"
 import {
-    addGearEntry,
-    clampGearEntry,
     computeTranscendTeamSnapshot,
-    countSlotEntries,
     createTranscendBuffContexts,
     createTranscendTeamCache,
-    getAffixDataUiType,
-    getCompatibleAffixes,
     getDefaultTranscendBuildSettings,
     getDynamicWeaponDisplayValue,
     getModeResult,
-    getSideGear,
     getSideGearSlots,
     getSideSlotIds,
     getTranscendAssistBuffSources,
@@ -41,29 +34,19 @@ import {
     getTranscendTeamBuffSourceIds,
     getUnlockAllTalentLevels,
     getVisibleTalentStageWarnings,
-    isCompatibleNormalAffix,
-    isGemAffix,
     localizeTranscendWarning,
     mergeUnlockedTalentLevels,
-    partitionSlotEntries,
     reconcileTranscendTeamBuffs,
-    removeGearEntry,
     resolveSingleWeaponSelection,
-    setSideGear,
     type TranscendTeamSnapshot,
-    updateGearEntry,
 } from "@/utils/transcend-build"
 import { getGearLineMarkState, getItemAffixLines, isAncientGearIconLine, isAncientGearLine } from "@/utils/transcend-gear/display"
 import { getAffixCapabilities, getAffixSummaryParts } from "@/utils/transcendence-gear"
 
 /** 头盔基础词条（只兼容 1 号槽） */
 const HELMET_AFFIX = 102
-/** 手套基础词条（只兼容 3 号槽） */
-const GLOVE_AFFIX = 101
 /** 同时配置太古与最终精造公式、500 档的词条 */
 const CRAFT_AFFIX = 1001
-/** 角色专属词条（charIds: [1801]，头盔槽） */
-const CHAR_SPECIFIC_AFFIX = 180101
 /** 镶嵌物引用的宝石词条（头盔 / 手套槽） */
 const GEM_AFFIX = 3101
 /** 暗金专属词条（plan 4，非镶嵌物来源） */
@@ -90,220 +73,9 @@ describe("升华构筑槽位 helper", () => {
         expect(getSideGearSlots("assist1").map(slot => slot.name)).toEqual(["护符", "印章", "典籍", "纹饰"])
         expect(getSideGearSlots("assist2").map(slot => slot.slotType)).toEqual([8, 9, 10, 11])
     })
-
-    it("按构筑位读写装备组：三组一人一套，互不影响", () => {
-        const settings = createDefaultTranscendBuildSettings(0).transcend
-        setSideGear(settings, "assist1", [
-            { slotId: 9, affixId: 1501, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false },
-        ])
-        expect(getSideGear(settings, "assist1")).toHaveLength(1)
-        expect(getSideGear(settings, "main")).toHaveLength(0)
-        expect(settings.assist1Gear).toHaveLength(1)
-        // 协战二不共享协战一的装备
-        expect(getSideGear(settings, "assist2")).toHaveLength(0)
-        setSideGear(settings, "assist2", [
-            { slotId: 13, affixId: 1501, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false },
-        ])
-        expect(getSideGear(settings, "assist1")).toHaveLength(1)
-        expect(getSideGear(settings, "assist2")).toHaveLength(1)
-        expect(settings.assist2Gear[0].slotId).toBe(13)
-    })
 })
 
-describe("词条条目钳制 / 去重 / 兼容过滤", () => {
-    it("钳制档位与精造次数，并丢弃词条不支持的太古/最终精造", () => {
-        const clamped = clampGearEntry({
-            slotId: 1,
-            affixId: HELMET_AFFIX,
-            rollLevel: 9999,
-            masterworkLevel: 99,
-            ancient: true,
-            finalMasterwork: true,
-        })
-        expect(clamped.rollLevel).toBe(affixes.find(affix => affix.id === HELMET_AFFIX)?.totalValueLevel)
-        expect(clamped.masterworkLevel).toBe(10)
-        expect(clamped.ancient).toBe(false)
-        expect(clamped.finalMasterwork).toBe(false)
-    })
-
-    it("保留词条确实支持的太古/最终精造", () => {
-        const clamped = clampGearEntry({
-            slotId: 9,
-            affixId: CRAFT_AFFIX,
-            rollLevel: 1,
-            masterworkLevel: 0,
-            ancient: true,
-            finalMasterwork: true,
-        })
-        expect(clamped.ancient).toBe(true)
-        expect(clamped.finalMasterwork).toBe(true)
-    })
-
-    it("同槽同词条去重、基础 1 条 + 随机 4 条（共 5 条）", () => {
-        const first = addGearEntry([], 1, HELMET_AFFIX)
-        expect(first.status).toBe("added")
-        expect(first.entries).toHaveLength(1)
-        expect(first.entries[0].rollLevel).toBe(50)
-
-        const duplicate = addGearEntry(first.entries, 1, HELMET_AFFIX)
-        expect(duplicate.status).toBe("exists")
-        expect(duplicate.entries).toHaveLength(1)
-
-        const compatible = getCompatibleAffixes(1)
-        let entries = first.entries
-        for (const affix of compatible) {
-            if (countSlotEntries(entries, 1) >= 4) break
-            entries = addGearEntry(entries, 1, affix.id).entries
-        }
-        expect(countSlotEntries(entries, 1)).toBe(4)
-        expect(entries).toHaveLength(5)
-        const extra = compatible.find(affix => !entries.some(entry => entry.affixId === affix.id))
-        expect(extra).toBeTruthy()
-        expect(addGearEntry(entries, 1, extra!.id).status).toBe("full")
-    })
-
-    it("基础词条单独占 1 条：已有 4 条随机时仍可添加", () => {
-        const randomAffixes = getCompatibleAffixes(1).filter(affix => affix.id !== HELMET_AFFIX && affix.plan === 2)
-        expect(randomAffixes.length).toBeGreaterThanOrEqual(4)
-        let entries: TranscendGearEntry[] = []
-        for (const affix of randomAffixes.slice(0, 4)) {
-            entries = addGearEntry(entries, 1, affix.id).entries
-        }
-        expect(countSlotEntries(entries, 1)).toBe(4)
-        const base = addGearEntry(entries, 1, HELMET_AFFIX)
-        expect(base.status).toBe("added")
-        expect(base.entries).toHaveLength(5)
-        expect(countSlotEntries(base.entries, 1)).toBe(4)
-    })
-
-    it("拒绝与槽位不兼容的词条", () => {
-        expect(addGearEntry([], 1, GLOVE_AFFIX).status).toBe("incompatible")
-        expect(addGearEntry([], 1, 99999999).status).toBe("unknown-affix")
-    })
-
-    it("更新时重新钳制，删除按槽位+词条定位", () => {
-        const entries = addGearEntry([], 1, HELMET_AFFIX).entries
-        const updated = updateGearEntry(entries, 1, HELMET_AFFIX, { rollLevel: 0, masterworkLevel: 42 })
-        expect(updated[0].rollLevel).toBe(1)
-        expect(updated[0].masterworkLevel).toBe(10)
-        expect(removeGearEntry(updated, 1, HELMET_AFFIX)).toHaveLength(0)
-        expect(removeGearEntry(updated, 2, HELMET_AFFIX)).toHaveLength(1)
-    })
-
-    it("兼容词条按槽位过滤，专属（含角色专属）词缀不进入普通列表", () => {
-        const all = getCompatibleAffixes(1).map(affix => affix.id)
-        expect(all).toContain(HELMET_AFFIX)
-        expect(all).not.toContain(GLOVE_AFFIX)
-        expect(all).not.toContain(CHAR_SPECIFIC_AFFIX)
-        expect(getCompatibleAffixes(1, 1101).map(affix => affix.id)).not.toContain(CHAR_SPECIFIC_AFFIX)
-        expect(getCompatibleAffixes(1, 1801).map(affix => affix.id)).not.toContain(CHAR_SPECIFIC_AFFIX)
-        expect(getCompatibleAffixes(1, 1101, "防御").map(affix => affix.id)).toContain(HELMET_AFFIX)
-    })
-
-    it("宝石词缀按镶嵌物数据判定，不进入普通词条列表", () => {
-        expect(isGemAffix(GEM_AFFIX)).toBe(true)
-        expect(isGemAffix(UNIQUE_AFFIX)).toBe(false)
-        expect(isGemAffix(HELMET_AFFIX)).toBe(false)
-        expect(getAffixDataUiType(GEM_AFFIX)).toBe("gem")
-        expect(getAffixDataUiType(UNIQUE_AFFIX)).toBe("unique")
-        expect(getAffixDataUiType(HELMET_AFFIX)).toBe("normal")
-        expect(getAffixDataUiType(99999999)).toBe("unknown")
-        expect(getCompatibleAffixes(1).map(affix => affix.id)).not.toContain(GEM_AFFIX)
-        expect(getCompatibleAffixes(1).map(affix => affix.id)).not.toContain(UNIQUE_AFFIX)
-    })
-
-    it("普通词条过滤排除镶嵌物引用的词条，即使该词条不是 plan 4", () => {
-        const helmet = affixes.find(affix => affix.id === HELMET_AFFIX)
-        expect(helmet).toBeTruthy()
-        expect(helmet!.plan).not.toBe(4)
-        expect(isCompatibleNormalAffix(helmet!, 1)).toBe(true)
-        expect(isCompatibleNormalAffix(helmet!, 1, 0, "", id => id === HELMET_AFFIX)).toBe(false)
-    })
-
-    it("每槽 4 条随机上限只统计随机词条：宝石 + 普通", () => {
-        const base = { slotId: 1, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }
-        let entries: TranscendGearEntry[] = [{ ...base, affixId: GEM_AFFIX, gemId: 7001101, socketIndex: 0 }]
-        expect(countSlotEntries(entries, 1)).toBe(0)
-
-        const compatible = getCompatibleAffixes(1).filter(affix => affix.id !== HELMET_AFFIX && affix.plan === 2)
-        let added = 0
-        for (const affix of compatible) {
-            if (added >= 4) break
-            const result = addGearEntry(entries, 1, affix.id)
-            if (result.status !== "added") continue
-            entries = result.entries
-            added++
-        }
-        expect(added).toBe(4)
-        expect(countSlotEntries(entries, 1)).toBe(4)
-        const extra = compatible.find(affix => !entries.some(entry => entry.affixId === affix.id))
-        expect(extra).toBeTruthy()
-        expect(addGearEntry(entries, 1, extra!.id).status).toBe("full")
-    })
-
-    it("每槽 4 条随机上限只统计随机词条：专属 + 普通", () => {
-        const base = { slotId: 1, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }
-        let entries: TranscendGearEntry[] = [{ ...base, affixId: UNIQUE_AFFIX }]
-        expect(countSlotEntries(entries, 1)).toBe(0)
-
-        const compatible = getCompatibleAffixes(1).filter(affix => affix.id !== HELMET_AFFIX && affix.plan === 2)
-        let added = 0
-        for (const affix of compatible) {
-            if (added >= 4) break
-            const result = addGearEntry(entries, 1, affix.id)
-            if (result.status !== "added") continue
-            entries = result.entries
-            added++
-        }
-        expect(added).toBe(4)
-        expect(countSlotEntries(entries, 1)).toBe(4)
-        const extra = compatible.find(affix => !entries.some(entry => entry.affixId === affix.id))
-        expect(extra).toBeTruthy()
-        expect(addGearEntry(entries, 1, extra!.id).status).toBe("full")
-    })
-
-    it("装备组回写保留暗金专属与孔位宝石", () => {
-        const settings = createDefaultTranscendBuildSettings(0).transcend
-        settings.mainGear = [
-            {
-                slotId: 1,
-                item: {
-                    kind: "unique",
-                    slotType: 1,
-                    uniqueId: 1001,
-                    uniqueAffix: { affixId: UNIQUE_AFFIX, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false },
-                    affixes: [{ affixId: HELMET_AFFIX, rollLevel: 10, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
-                    sockets: [{ socketIndex: 0, gemId: 7001101 }],
-                },
-            },
-        ]
-        const entries = getSideGear(settings, "main")
-        expect(entries.some(entry => entry.affixId === UNIQUE_AFFIX)).toBe(true)
-        expect(entries.some(entry => entry.gemId === 7001101)).toBe(true)
-
-        setSideGear(settings, "main", updateGearEntry(entries, 1, HELMET_AFFIX, { rollLevel: 20 }))
-        const group = settings.mainGear as TranscendEquippedGear[]
-        expect(group).toHaveLength(1)
-        expect(group[0].item.kind).toBe("unique")
-        expect(group[0].item.uniqueAffix?.affixId).toBe(UNIQUE_AFFIX)
-        expect(group[0].item.sockets?.[0]?.gemId).toBe(7001101)
-        expect(group[0].item.affixes.find(affix => affix.affixId === HELMET_AFFIX)?.rollLevel).toBe(20)
-    })
-
-    it("槽位条目按数据分堆，未知词缀单独保留", () => {
-        const base = { slotId: 1, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }
-        const entries: TranscendGearEntry[] = [
-            { ...base, affixId: HELMET_AFFIX },
-            { ...base, affixId: GEM_AFFIX, gemId: 7001101, socketIndex: 0 },
-            { ...base, affixId: 99999999 },
-            { ...base, slotId: 2, affixId: 99999998 },
-        ]
-        const grouped = partitionSlotEntries(entries, 1, id => affixes.find(affix => affix.id === id))
-        expect(grouped.regular.map(entry => entry.affixId)).toEqual([HELMET_AFFIX])
-        expect(grouped.gem.map(entry => entry.affixId)).toEqual([GEM_AFFIX])
-        expect(grouped.unknown.map(entry => entry.affixId)).toEqual([99999999])
-    })
-
+describe("词条能力 / 摘要与队伍 BUFF 调和", () => {
     it("词缀能力由词条数据推导（普通 / 专属 / 宝石 / 未知）", () => {
         const helmet = affixes.find(affix => affix.id === HELMET_AFFIX)
         const craft = affixes.find(affix => affix.id === CRAFT_AFFIX)

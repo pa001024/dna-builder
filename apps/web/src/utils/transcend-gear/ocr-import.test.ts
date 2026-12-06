@@ -221,7 +221,7 @@ describe("parseGearOcrLines — 附图两卡", () => {
     })
 })
 
-describe("parseGearOcrLines — U90a 实拍 21 行（按 x 拆成左右两卡）", () => {
+describe("parseGearOcrLines — 实拍 21 行（按 x 拆成左右两卡）", () => {
     it("左卡：精致海蚀护胸（4 随机 / 单条太古 / `*` 太古信号）", () => {
         const result = parseGearOcrLines(REAL_LEFT_LINES)
         expect(result.cardCount).toBe(1)
@@ -487,7 +487,7 @@ describe("parseGearOcrLines — 边界用例", () => {
         expect(warningCodes(result)).toContain("unique_affix_missing")
     })
 
-    it("U131 词条按识别行序保留：item.affixes 与预览行顺序一致（防御 / 火属性增伤 / 昂扬 / 技能威力）", () => {
+    it("词条按识别行序保留：item.affixes 与预览行顺序一致（防御 / 火属性增伤 / 昂扬 / 技能威力）", () => {
         const texts = ["海蚀头盔", "强度 50", "升华装备·头盔", "防御 +262%", "火属性增伤 +14%", "昂扬 +53.5%", "技能威力 +76.5%"]
         const result = parseGearOcrLines(makeCard(texts))
         expect(result.item).not.toBeNull()

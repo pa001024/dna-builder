@@ -1,4 +1,4 @@
-//! 协议探针：wry 打开官方云游戏页，注入 localStorage 登录态 + 自动点开始 +
+//! 协议探针：wry 打开云游戏页，注入 localStorage 登录态 + 自动点开始 +
 //! hook Worker/MessagePort postMessage，把 send_protobuf/fn_exec 真实字节经 ipc 回传。
 
 use anyhow::{bail, Result};
@@ -136,7 +136,6 @@ setInterval(() => {{
       const t = (el.innerText || '').trim();
       if (labels.includes(t)) {{ el.click(); dump({{dir:'ui', click:t}}); }}
     }}
-    // 节点选择列表项
     for (const el of document.querySelectorAll('[class*="node"], li, [class*="item"]')) {{
       const t = (el.innerText || '').trim();
       if (/^2001\d\d$|节点|线路/.test(t) && t.length < 30) {{ el.click(); dump({{dir:'ui', click:t}}); break; }}
@@ -158,7 +157,6 @@ setInterval(() => {{
         })
         .build(&window)?;
 
-    // 最多跑 120s
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
     let f3 = found.clone();
     event_loop.run_return(move |event, _, control_flow| {

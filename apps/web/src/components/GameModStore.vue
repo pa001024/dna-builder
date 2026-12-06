@@ -469,7 +469,6 @@ async function submitVersion() {
 
 <template>
     <div class="flex min-h-0 flex-col overflow-hidden">
-        <!-- 工具栏 -->
         <div class="flex-none p-2 flex items-center gap-2 border-b border-base-300 flex-wrap">
             <label
                 class="flex items-center gap-1 px-2 py-1.5 bg-base-content/5 hover:bg-base-content/10 backdrop-blur-xs rounded-xs border border-base-content/5 text-xs w-48"
@@ -492,7 +491,6 @@ async function submitVersion() {
                 {{ t("game-launcher.myMods") }}
             </label>
             <div class="ml-auto flex items-center gap-2">
-                <!-- 使用教程入口：关闭自动弹出后可从这里再次查看 -->
                 <button
                     type="button"
                     class="btn btn-square btn-ghost btn-sm tooltip tooltip-bottom"
@@ -505,7 +503,6 @@ async function submitVersion() {
                     <Icon icon="ri:lock-line" class="size-4" />
                     {{ t("game-launcher.loginToDownload") }}
                 </span>
-                <!-- 未登录：下载/上传都需要账号，工具栏常驻登录入口 -->
                 <LoginButton v-if="!isLoggedIn" variant="outline" />
                 <button class="btn btn-primary btn-sm" @click="openUploadModal">
                     <Icon icon="ri:upload-2-line" class="size-4" />
@@ -528,7 +525,6 @@ async function submitVersion() {
                     :style="{ animationDelay: `${Math.min(index * 40, 400)}ms` }"
                     @click="routeMode ? $router.push(`/mods/${mod.id}`) : emit('openDetail', mod)"
                 >
-                    <!-- 封面 -->
                     <figure class="relative px-3 pt-3">
                         <img
                             v-if="mod.coverUrl"
@@ -558,7 +554,6 @@ async function submitVersion() {
                         >
                             {{ mod.status === "pending" ? t("game-launcher.statusPending") : t("game-launcher.statusRejected") }}
                         </span>
-                        <!-- 本地安装状态（已下载 / 可更新） -->
                         <span
                             v-if="cardInstallState(mod) === 'installed'"
                             class="absolute top-4 left-4 badge badge-sm gap-1 border-0 bg-success/85 text-base-100"
@@ -575,7 +570,6 @@ async function submitVersion() {
                         </span>
                     </figure>
                     <div class="flex flex-1 flex-col p-4">
-                        <!-- 标题和标签 -->
                         <div class="flex items-start justify-between mb-2">
                             <span
                                 class="line-clamp-2 flex-1 text-base font-semibold text-base-content transition-colors duration-200 group-hover:text-primary"
@@ -592,7 +586,6 @@ async function submitVersion() {
                                 <span class="badge badge-ghost badge-sm">{{ categoryLabel(mod.category) }}</span>
                             </div>
                         </div>
-                        <!-- 描述 -->
                         <div v-if="mod.description" class="text-sm text-base-content/60 flex-1 mb-2">
                             <div class="line-clamp-2">{{ stripMarkdown(mod.description) }}</div>
                         </div>
@@ -600,7 +593,6 @@ async function submitVersion() {
                             {{ t("game-launcher.modRequires") }}: {{ mod.requires.join(", ") }}
                         </div>
 
-                        <!-- 用户信息 -->
                         <div v-if="mod.user" class="flex items-center gap-2 mb-3">
                             <div class="avatar placeholder">
                                 <div
@@ -612,7 +604,6 @@ async function submitVersion() {
                             <span class="text-xs text-base-content/70">{{ mod.user.name }}</span>
                         </div>
 
-                        <!-- 统计信息 -->
                         <div class="flex items-center justify-between text-xs text-base-content/50 mb-3">
                             <div class="flex items-center gap-3">
                                 <div class="flex items-center gap-1 font-orbitron tabular-nums">
@@ -627,20 +618,17 @@ async function submitVersion() {
                             <span class="font-orbitron tabular-nums">{{ formatDate(mod.updateAt) }}</span>
                         </div>
 
-                        <!-- 操作按钮 -->
                         <div class="card-actions mt-2 flex gap-2">
                             <button v-if="routeMode" class="btn btn-primary btn-sm flex-1" @click.stop="$router.push(`/mods/${mod.id}`)">
                                 <Icon icon="ri:eye-line" class="size-4" />
                                 {{ t("mods-list.viewDetail") }}
                             </button>
-                            <!-- 未登录：下载需要账号，点击就地登录 -->
                             <LoginButton
                                 v-else-if="!isLoggedIn"
                                 class="flex-1"
                                 variant="ghost"
                                 :label="t('game-launcher.loginToDownload')"
                             />
-                            <!-- 队列中：进度条 + 取消 -->
                             <div v-else-if="cardTask(mod)" class="flex min-w-0 flex-1 flex-col gap-1">
                                 <div class="flex items-center gap-1.5 text-xs">
                                     <span v-if="cardTask(mod)?.status === 'pending'" class="flex items-center gap-1 opacity-70">
@@ -672,7 +660,6 @@ async function submitVersion() {
                                 <progress class="progress progress-primary h-1.5 w-full" :value="cardTask(mod)?.progress ?? 0" max="100" />
                             </div>
                             <template v-else>
-                                <!-- 已下载：与远端最新版本一致，点击可重新下载 -->
                                 <button
                                     v-if="cardInstallState(mod) === 'installed'"
                                     class="btn btn-sm btn-outline flex-1 tooltip tooltip-top"
@@ -682,7 +669,6 @@ async function submitVersion() {
                                     <Icon icon="ri:check-line" class="size-4 text-success" />
                                     {{ installedLabel(mod) }}
                                 </button>
-                                <!-- 可更新：直接更新到远端最新版本 -->
                                 <button
                                     v-else-if="cardInstallState(mod) === 'outdated'"
                                     class="btn btn-sm btn-warning flex-1"
@@ -717,7 +703,6 @@ async function submitVersion() {
             </div>
         </ScrollArea>
 
-        <!-- 上传 MOD 弹窗 -->
         <dialog class="modal" :class="{ 'modal-open': uploadOpen }">
             <div
                 class="bg-base-100 border border-base-300 rounded-xl shadow-xl max-w-lg w-full p-4 flex flex-col gap-3 h-[calc(100dvh-2rem)] overflow-hidden row-start-1 col-start-1"
@@ -730,7 +715,6 @@ async function submitVersion() {
                 <input ref="coverInput" type="file" accept="image/*" class="hidden" @change="onCoverInputChange" />
                 <input ref="imagesInput" type="file" accept="image/*" multiple class="hidden" @change="onImagesInputChange" />
                 <div class="min-h-0 flex-1 overflow-y-auto flex flex-col gap-3 pr-1">
-                    <!-- 格式要求提示 -->
                     <div class="text-xs bg-primary/10 border border-primary/30 rounded-lg p-2.5 text-base-content/80 flex gap-2">
                         <Icon icon="ri:file-zip-line" class="size-4 text-primary flex-none mt-0.5" />
                         <span>{{ t("game-launcher.modFormatHint") }}</span>
@@ -743,7 +727,6 @@ async function submitVersion() {
                         <span class="text-xs opacity-70 truncate flex-1">{{ uploadFile?.name || t("game-launcher.noFileSelected") }}</span>
                     </div>
 
-                    <!-- 预览图（非封面）多选 -->
                     <div class="flex items-center justify-between">
                         <span class="text-sm font-semibold flex items-center gap-1.5">
                             <Icon icon="ri:image-line" class="size-4 text-primary" />
@@ -770,7 +753,6 @@ async function submitVersion() {
                         </div>
                     </div>
 
-                    <!-- 封面选择：预览图作封面或上传独立封面 -->
                     <div class="text-sm font-semibold flex items-center gap-1.5">
                         <Icon icon="ri:image-add-line" class="size-4 text-primary" />
                         {{ t("game-launcher.coverSource") }}
@@ -856,7 +838,6 @@ async function submitVersion() {
                         class="w-full rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
                     />
 
-                    <!-- 原创 / 来源 -->
                     <label class="flex items-center gap-2 text-sm cursor-pointer select-none">
                         <input v-model="uploadIsOriginal" type="checkbox" class="checkbox checkbox-primary checkbox-sm" />
                         <span class="flex items-center gap-1">
@@ -878,7 +859,6 @@ async function submitVersion() {
                         <span class="text-[0.6875rem] opacity-50">{{ t("game-launcher.sourceRequired") }}</span>
                     </div>
 
-                    <!-- 首个版本信息 -->
                     <div class="flex gap-2">
                         <input
                             v-model="uploadVersion"
@@ -906,7 +886,6 @@ async function submitVersion() {
             <div class="modal-backdrop" @click="uploadOpen = false" />
         </dialog>
 
-        <!-- 上传新版本弹窗 -->
         <dialog class="modal" :class="{ 'modal-open': versionOpen }">
             <div
                 class="bg-base-100 border border-base-300 rounded-xl shadow-xl max-w-md w-full p-4 flex flex-col gap-3 max-h-[90vh] overflow-auto row-start-1 col-start-1"
@@ -919,7 +898,6 @@ async function submitVersion() {
                     <span class="font-medium text-base-content">{{ versionMod.name }}</span>
                     <span class="badge badge-xs badge-ghost">{{ categoryLabel(versionMod.category) }}</span>
                 </div>
-                <!-- 格式要求提示 -->
                 <div class="text-xs bg-primary/10 border border-primary/30 rounded-lg p-2.5 text-base-content/80 flex gap-2">
                     <Icon icon="ri:file-zip-line" class="size-4 text-primary flex-none mt-0.5" />
                     <span>{{ t("game-launcher.modFormatHint") }}</span>
@@ -957,7 +935,6 @@ async function submitVersion() {
             <div class="modal-backdrop" @click="versionOpen = false" />
         </dialog>
 
-        <!-- 使用教程弹窗（首次进入分享页自动弹出，关闭后由工具栏帮助入口再次打开） -->
         <ModUsageGuideDialog v-model="guideOpen" />
     </div>
 </template>

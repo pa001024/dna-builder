@@ -1,5 +1,4 @@
 //! P2：合成小表（条件/动态/code，抄 dob-app `conditional_buff_tests.rs` 思路，零外部依赖）。
-//!
 //! 口径：内联 `json!` 小表（测试角色 + 4 条件 BUFF），覆盖全局汇总排除、
 //! 字段级命中、`|` 交替多技能、乘法池合并；code 类差分走 `effect_code.json` 存档。
 
@@ -150,7 +149,7 @@ fn conditional_buff_alternation_and_mul() {
     crate::common::assert_close(ratio, 1.0, "未命中字段");
 }
 
-/// U128：条件 `技能无视防御` / `无视防御` 只进入命中字段的防御乘区（与 TS `getDef` 同口径）。
+/// U128：条件 `技能无视防御` / `无视防御` 只进入命中字段的防御乘区。
 #[test]
 fn conditional_ignore_defense_only_applies_to_matching_fields() {
     let with_tables = build_tables(&[buff_record(SUMMON_BREAK), buff_record(STAR_BREAK)]);
@@ -298,7 +297,7 @@ fn conditional_fixture_request_shape() {
 
 #[test]
 fn effect_code_diff_archived() {
-    // code 开/关差值走 effect_code.json 存档（TS 侧 0.5 精确差值）。
+    // code 开/关差值走 effect_code.json 存档。
     let fixture = crate::common::load_fixture("effect_code");
     let expected = &fixture["expected"];
     crate::common::assert_close(

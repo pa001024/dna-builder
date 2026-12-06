@@ -15,7 +15,7 @@ import { formatCost, formatCount, formatDuration } from "@/utils/ai-log-format"
  * 不识别的话整块 JSON 会被当成用户提问渲染出来）。
  */
 
-/** 结果摘要的最大长度（与前端 trace 行的摘要口径一致）。 */
+/** 结果摘要的最大长度。 */
 const SUMMARY_CHARS = 80
 
 /** 日志消息 content 里的单个分块（Anthropic Messages 与多模态数组的块结构）。 */
@@ -232,7 +232,7 @@ export function turnsToChatMessages(turns: AiLogTurnRecord[]): AgentChatMessage[
             role: "assistant",
             content: reply?.content || "",
             toolTraces: toolTraces.length ? toolTraces : undefined,
-            // 思维链整段视为一个分段，其后跟随本轮全部工具调用（与前端真实执行流一致）
+            // 思维链整段视为一个分段，其后跟随本轮全部工具调用
             reasonings: reasoning ? [{ text: reasoning, toolCallIds: toolTraces.map(trace => trace.id) }] : undefined,
             processMs: turn.durationMs,
             metaNote: metaNoteOf(turn),

@@ -470,11 +470,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <!-- 独立浮窗/克隆窗口：只渲染自身路由，不套主窗口外壳（ResizeableWindow 会给窗口加亚克力材质） -->
     <RouterView v-if="isScreenBarWindow || isAfkWidgetWindow || isDesktopCloneWindow" />
     <template v-else>
         <canvas v-if="setting.windowTrasnparent && !env.isApp" id="background" class="fixed w-full h-full z-0 bg-indigo-300" />
-        <!-- 自定义底图：铺满视口的用户上传背景，位于窗口内容之下（窗口本体为半透明，可透出底图） -->
         <div
             v-if="setting.customWallpaper"
             class="pointer-events-none fixed z-0 bg-cover bg-center bg-no-repeat"
@@ -486,12 +484,9 @@ onBeforeUnmount(() => {
             }"
         />
         <StartupModal />
-        <!-- 全局账号弹窗：任意页面都能通过 useAuthStore().openLogin() / requireLogin() 拉起 -->
         <LoginDialog />
-        <!-- 局域网同步配对确认弹窗：手机端发起配对时在任意页面弹出（Teleport 到 body 顶层） -->
         <LanSyncPairDialog :requests="lanSync.pendingPairRequests" @resolve="lanSync.resolvePairRequest" />
         <ScriptRuntimeFloatingBar v-if="isMainWindow" />
-        <!-- 分享 MOD 下载队列（后台串行下载 + 安装，切页面不中断） -->
         <ModDownloadPanel />
         <ResizeableWindow
             id="main-window"

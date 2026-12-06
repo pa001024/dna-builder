@@ -46,9 +46,7 @@ function getTicketIconUrl(icon: string): string {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 罗盘档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -60,7 +58,6 @@ function getTicketIconUrl(icon: string): string {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -88,7 +85,6 @@ function getTicketIconUrl(icon: string): string {
                         </SRouterLink>
                         <CopyID :id="ticket.id" />
                     </div>
-                    <!-- 计数行：等级 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span class="inline-flex items-center gap-1.5">
                             {{ t("iron-ticket.level") }}
@@ -99,19 +95,16 @@ function getTicketIconUrl(icon: string): string {
             </div>
         </header>
 
-        <!-- 罗盘描述 -->
         <section v-if="ticket.desc" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('iron-ticket.description')" />
             <div class="text-sm leading-6 whitespace-pre-wrap text-base-content/90">{{ gt(ticket.desc) }}</div>
         </section>
 
-        <!-- 罗盘功能 -->
         <section v-if="ticket.func" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="FUNCTION" :title="t('iron-ticket.function')" />
             <div class="text-sm leading-6 whitespace-pre-wrap text-base-content/90">{{ ticket.func }}</div>
         </section>
 
-        <!-- 获取途径 -->
         <section v-if="sourceCounts" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SOURCE" :title="t('resource.source')" />
             <div class="space-y-3">

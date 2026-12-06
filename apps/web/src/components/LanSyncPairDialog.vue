@@ -8,7 +8,6 @@ const { t } = useTranslation()
 /**
  * 局域网同步配对确认弹窗（Teleport 到 body 顶层，任意页面可弹出）。
  * 待确认请求按队列逐条展示；单条请求 60 秒无响应自动按拒绝处理，
- * 与 Rust 侧 PAIR_CONFIRM_TIMEOUT 对齐。
  */
 const props = defineProps<{ requests: LanSyncPairRequestPayload[] }>()
 const emit = defineEmits<{ resolve: [payload: LanSyncPairRequestPayload, approved: boolean] }>()
@@ -70,7 +69,6 @@ onBeforeUnmount(stopCountdown)
                 v-if="current"
                 class="modal-box w-96 rounded-xs border border-base-content/15 bg-base-100/85 p-0 shadow-lg backdrop-blur-md"
             >
-                <!-- 设备图标 + 标题 -->
                 <div class="flex flex-col items-center gap-2 px-5 pt-5">
                     <div class="flex size-14 items-center justify-center rounded-full bg-primary/15">
                         <Icon icon="ri:login-box-line" class="size-7 text-primary" />
@@ -78,7 +76,6 @@ onBeforeUnmount(stopCountdown)
                     <h3 class="text-sm font-semibold">{{ t("setting.lanSyncPairRequest") }}</h3>
                 </div>
 
-                <!-- 请求设备与说明 -->
                 <div class="px-5 py-3 text-center">
                     <p class="truncate font-mono text-base font-semibold text-primary">
                         {{ current.deviceName }}
@@ -88,7 +85,6 @@ onBeforeUnmount(stopCountdown)
                     </p>
                 </div>
 
-                <!-- 倒计时进度条：60s 内未决定自动按拒绝处理 -->
                 <div class="mx-5 h-1 overflow-hidden rounded-full bg-base-content/10">
                     <div
                         class="h-full bg-primary transition-all duration-1000 ease-linear"
@@ -96,7 +92,6 @@ onBeforeUnmount(stopCountdown)
                     />
                 </div>
 
-                <!-- 决定按钮：点击遮罩不关闭，必须显式选择 -->
                 <div class="flex items-center justify-between gap-2 p-4">
                     <span class="text-xs tabular-nums text-base-content/40">{{ remain }}s</span>
                     <div class="flex gap-2">

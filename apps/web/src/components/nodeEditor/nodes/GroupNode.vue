@@ -91,7 +91,6 @@ onBeforeUnmount(() => {
         :class="selected ? 'border-primary/70 bg-primary/8' : 'border-base-content/20 bg-primary/4 hover:border-base-content/40'"
         :style="{ width: `${width}px`, height: `${height}px` }"
     >
-        <!-- 锁定覆盖层：吞掉节点内全部指针事件，解锁请用画布列表的锁图标 -->
         <div
             v-if="props.data.locked"
             class="absolute inset-0 z-10 cursor-not-allowed"
@@ -115,7 +114,6 @@ onBeforeUnmount(() => {
                 @mousedown.stop
             />
         </div>
-        <!-- 右下角缩放手柄 -->
         <div class="nodrag nopan absolute bottom-0 right-0 size-4 cursor-se-resize" title="拖动调整分组大小" @pointerdown="onResizePointerDown">
             <svg viewBox="0 0 16 16" class="size-full text-base-content/35">
                 <path d="M15 15H9L15 9V15ZM15 11H13L15 9V11Z" fill="currentColor" />

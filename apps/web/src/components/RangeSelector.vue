@@ -118,13 +118,9 @@ const handleMaxInput = (event: Event) => {
         </span>
         <Icon icon="radix-icons:chevron-down" class="size-4 shrink-0 text-base-content/60" />
         <Teleport v-if="open" to="body">
-            <!-- 选择面板 -->
             <div class="fixed inset-0 z-50">
-                <!-- 背景遮罩 -->
                 <div @click="open = false" class="absolute inset-0 bg-black/50"></div>
 
-                <!-- 选择面板 - 使用 Tailwind 媒体查询实现响应式 -->
-                <!-- PC 端：居中显示 -->
                 <div
                     class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md rounded-xs border border-base-content/15 bg-base-100/85 shadow-lg backdrop-blur-md animate-slideDownAndFade lg:block hidden"
                 >
@@ -136,7 +132,6 @@ const handleMaxInput = (event: Event) => {
                             </button>
                         </div>
 
-                        <!-- 范围显示 -->
                         <div class="flex justify-center items-center gap-4 mb-4">
                             <input
                                 v-model.number="tempFrom"
@@ -159,7 +154,6 @@ const handleMaxInput = (event: Event) => {
                             />
                         </div>
 
-                        <!-- 确认按钮 -->
                         <div class="flex gap-2">
                             <button
                                 type="button"
@@ -179,7 +173,6 @@ const handleMaxInput = (event: Event) => {
                     </div>
                 </div>
 
-                <!-- 移动端：底部弹出 -->
                 <div
                     class="absolute bottom-0 left-0 right-0 rounded-t-xs border border-base-content/15 bg-base-100/85 shadow-lg backdrop-blur-md animate-sheetUp pointer-events-auto lg:hidden block"
                 >
@@ -191,7 +184,6 @@ const handleMaxInput = (event: Event) => {
                             </button>
                         </div>
 
-                        <!-- 范围显示 -->
                         <div class="flex justify-center items-center gap-4 mb-6">
                             <input
                                 v-model.number="tempFrom"
@@ -214,7 +206,6 @@ const handleMaxInput = (event: Event) => {
                             />
                         </div>
 
-                        <!-- 确认按钮 -->
                         <button
                             type="button"
                             @click="confirmSelection"

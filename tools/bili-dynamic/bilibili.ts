@@ -1,6 +1,5 @@
 /**
  * @file B 站图文动态接口：WBI 签名、图片上传、创建动态。
- * 接口口径参考 https://github.com/Alterssss/dsh-bili-whale
  */
 
 import { createHash } from "node:crypto"

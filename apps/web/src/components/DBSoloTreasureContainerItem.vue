@@ -43,7 +43,6 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
 
 <template>
     <div class="stagger-rise space-y-3">
-        <!-- 容器档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
             <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
@@ -56,7 +55,6 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
             <p class="mt-2 font-mono text-[0.6875rem] tracking-wide text-base-content/45">{{ container.bp }}</p>
         </header>
 
-        <!-- 基础信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="OVERVIEW" :title="t('common.basic_info')" />
             <div class="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
@@ -75,7 +73,6 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
             </div>
         </section>
 
-        <!-- 掉落权重 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DROP WEIGHT" :title="t('db-solo-treasure-container.drop_weight')" :count="levelWeights.length" />
             <div v-if="levelWeights.length" class="space-y-1.5">
@@ -92,7 +89,6 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
             <div v-else class="text-sm text-base-content/70">{{ t('db-solo-treasure-container.no_drop_weight') }}</div>
         </section>
 
-        <!-- 等级数量 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LEVEL LIMIT" :title="t('db-solo-treasure-container.level_count')" :count="levelLimits.length" />
             <div v-if="levelLimits.length" class="grid grid-cols-2 gap-1.5 lg:grid-cols-3">
@@ -110,7 +106,6 @@ const dropRateText = computed(() => (props.container.dropRate === undefined ? "�
             <div v-else class="text-sm text-base-content/70">{{ t('db-solo-treasure-container.no_level_limit') }}</div>
         </section>
 
-        <!-- 容器格位 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SHAPE" :title="t('db-solo-treasure-container.container_slots')" />
             <div class="flex justify-center items-center py-2">

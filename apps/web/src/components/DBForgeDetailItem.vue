@@ -52,7 +52,6 @@ const forgeReward = computed(() => getRewardDetails(props.forge.ForgeLevelReward
 </script>
 
 <template>
-    <!-- 外层区块卡：单个熔炼等级条目（embedded 时扁平化，避免双层毛玻璃叠加导致内层 blur 失效） -->
     <section
         :class="
             props.embedded
@@ -60,7 +59,6 @@ const forgeReward = computed(() => getRewardDetails(props.forge.ForgeLevelReward
                 : 'rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm'
         "
     >
-        <!-- 档案头：主色序号块 + 标题 -->
         <header class="flex items-center gap-3 border-b-2 border-primary pb-3">
             <span
                 class="inline-flex h-9 min-w-9 shrink-0 items-center justify-center rounded-xs bg-primary px-2 font-orbitron text-sm font-semibold tracking-wide text-primary-content tabular-nums"
@@ -70,14 +68,12 @@ const forgeReward = computed(() => getRewardDetails(props.forge.ForgeLevelReward
             <h2 class="min-w-0 truncate text-lg font-bold tracking-tight text-base-content">熔炼等级 {{ forge.ForgeLevel }}</h2>
         </header>
 
-        <!-- 等级奖励详情 -->
         <div class="mt-3">
             <SectionHeader no-animate compact kicker="REWARD" :title="t('db-forge-detail.level_reward_detail')" />
             <RewardItem v-if="forgeReward" :reward="forgeReward" />
             <div v-else class="text-sm text-base-content/60">{{ t("db-forge-detail.no_reward_detail") }}</div>
         </div>
 
-        <!-- 关联任务 -->
         <div class="mt-4">
             <SectionHeader no-animate compact kicker="QUESTS" :title="t('db-forge-detail.related_quests')" />
             <div class="space-y-2">

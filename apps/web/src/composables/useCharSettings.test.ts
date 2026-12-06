@@ -335,7 +335,7 @@ describe("useCharSettings helpers", () => {
     })
 })
 
-describe("useCharSettings 本地持久化（U96-fix）", () => {
+describe("useCharSettings 本地持久化", () => {
     afterEach(() => {
         vi.unstubAllGlobals()
     })

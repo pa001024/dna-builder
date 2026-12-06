@@ -456,7 +456,6 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
 
 <template>
     <div class="h-full flex flex-col">
-        <!-- DB 标准页头：子页 / 迷境类型 chip 选择器 -->
         <div class="flex-none space-y-2 border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                 <SRouterLink
@@ -494,7 +493,6 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
                     <div v-if="!floorRows.length" class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">
                         {{ t("common.no_data") }}
                     </div>
-                    <!-- 双列楼层选择：对齐 DBRaidRank 跳层楼层列表的紧凑按钮 -->
                     <VirtualList
                         v-else
                         class="flex-1"
@@ -562,7 +560,6 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedEliteMonster }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 + 阵营方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="eliteKeyword"
@@ -632,7 +629,6 @@ const filteredEliteGroupCount = computed(() => new Set(filteredEliteRows.value.f
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}

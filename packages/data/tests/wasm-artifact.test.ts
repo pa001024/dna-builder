@@ -4,12 +4,16 @@ import { createCharBuildFromSettings } from "../CharBuildHelper"
 import { type CharSettings, createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import { charMap } from "../d"
 import { buildWasmTranscendPayload, withWasmTranscendPayload } from "../transcend-wasm"
-import type { TranscendGearAffixRoll, TranscendGearItemConfig } from "../transcendGear"
+import {
+    getTranscendSlotType,
+    type TranscendEquippedGear,
+    type TranscendGearAffixRoll,
+    type TranscendGearItemConfig,
+} from "../transcendGear"
 
 /**
  * wasm 产物过期校验：读取仓库内 `apps/web/public/wasm/dob_calc_core.wasm`，
  * 跑三键来源（装备 / 溯源 / 自定义 BUFF）并把 targetValue / 三键面板与 TS 对比。
- * 旧装配语义的产物会忽略三键 BUFF → 等级不重建 → 数值与 TS 不符，测试即失败。
  */
 
 const WASM_URL = new URL("../../../apps/web/public/wasm/dob_calc_core.wasm", import.meta.url)
@@ -18,7 +22,7 @@ const MODULES_URL = new URL("../../../crates/dob-calc-core/tests/fixtures/module
 /** 引入、随载荷解析进入产物的标记字符串（旧产物缺失）。 */
 const U126B_MARKER = "旧载荷技能等级加成"
 
-/** wasm 导出（与 `tools/smoke-dob-calc-core.ts` 同口径）。 */
+/** wasm 导出。 */
 interface WasmExports {
     memory: WebAssembly.Memory
     dobcc_alloc(size: number): number
@@ -86,9 +90,18 @@ function skillName(charId: number, index: number): string {
     return name
 }
 
-/** 一条升华装备词条（默认最低档位） */
-function gear(slotId: number, affixId: number) {
-    return { slotId, affixId, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }
+/** 一件单词条升华装备（默认最低档位、无养成） */
+function gear(slotId: number, affixId: number): TranscendEquippedGear {
+    return {
+        slotId,
+        item: {
+            kind: "normal",
+            slotType: getTranscendSlotType(slotId),
+            rarityId: 5,
+            affixes: [{ affixId, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+            craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+        },
+    }
 }
 
 /** 基础配置：关闭溯源，隔离三键来源 */
@@ -104,8 +117,8 @@ function baseSettings(charId: number, target: string): CharSettings {
     return normalizeCharSettings(settings)
 }
 
-describe("wasm 产物（U126b 三键技能等级）", () => {
-    it("产物包含 U126b 装配标记（旧产物 / 未重建会被抓到）", async () => {
+describe("wasm 产物（三键技能等级）", () => {
+    it("产物包含三键装配标记（旧产物 / 未重建会被抓到）", async () => {
         const bytes = await readFile(WASM_URL)
         expect(bytes.includes(Buffer.from(U126B_MARKER, "utf8"))).toBe(true)
     })
@@ -176,7 +189,7 @@ describe("wasm 产物（U126b 三键技能等级）", () => {
     }, 120_000)
 })
 
-describe("wasm 产物（U128 防御乘区条件属性）", () => {
+describe("wasm 产物（防御乘区条件属性）", () => {
     /** 2007 / 420101 三组探针：真实 settings 下 TS 与 wasm 的 targetValue 逐条一致 */
     const cases = [
         {
@@ -232,7 +245,7 @@ describe("wasm 产物（U128 防御乘区条件属性）", () => {
     }, 120_000)
 })
 
-describe("wasm 产物（U136 同 id 随机 + 淬炼双行）", () => {
+describe("wasm 产物（同 id 随机 + 淬炼双行）", () => {
     it("双行载荷含两条同 id 词条，wasm 与 TS 同值", async () => {
         const charId = charMap.get("希尔妲")!.id
         const affixRoll = (affixId: number): TranscendGearAffixRoll => ({

@@ -28,7 +28,7 @@ export interface TranscendIconSpec {
 
 /**
  * 装备槽型 → 官方图标。键是 `slotType` 1–11，图标名以官方贴图为准：
- * 8 护符 Pendant、9 印章 Seal、10 典籍 Book、11 纹饰 Pattern（英文槽名 Belt/CrystalBall/Shield 曾漂移，勿按英文反推）。
+ * 8 护符 Pendant、9 印章 Seal、10 典籍 Book、11 纹饰 Pattern（英文槽名 Belt/CrystalBall/Shield 与实际槽位不符，勿按英文反推）。
  */
 export const TRANSCEND_SLOT_ICONS = {
     1: { url: "/imgs/webp/T_Season_Equipment_IconHead.webp", maskSize: "137%" },

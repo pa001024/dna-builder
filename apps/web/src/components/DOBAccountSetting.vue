@@ -199,10 +199,8 @@ async function startNameEdit() {
 
 <template>
     <div class="flex flex-col gap-3">
-        <!-- 账号信息 -->
         <div>
             <div v-if="user.jwtToken" class="flex flex-col gap-3">
-                <!-- 已登录状态 -->
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <div class="flex-none">
@@ -237,7 +235,6 @@ async function startNameEdit() {
                         <button class="btn btn-sm btn-outline btn-error" @click="handleLogout">{{ t("dob-account.logout") }}</button>
                     </div>
                 </div>
-                <!-- 用户详细信息 -->
                 <div class="text-sm space-y-1 pt-2 border-t border-base-content/10">
                     <div class="mb-2">
                         <div class="flex items-center justify-between text-sm">
@@ -417,7 +414,6 @@ async function startNameEdit() {
                     </div>
                 </div>
 
-                <!-- 积分/装扮摘要 -->
                 <div class="pt-3 border-t border-base-content/10">
                     <div class="flex items-center justify-between">
                         <div class="text-sm font-medium">积分与装扮</div>
@@ -478,7 +474,6 @@ async function startNameEdit() {
                     </div>
                 </div>
             </div>
-            <!-- 未登录状态 -->
             <div v-else class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-5 text-center">
                 <div class="text-base-content/60 mb-3">{{ t("dob-account.not_logged_in") }}</div>
                 <button class="btn btn-primary px-12 mx-2" @click="auth.openLogin()">{{ t("dob-account.login") }}</button>
@@ -486,7 +481,6 @@ async function startNameEdit() {
             </div>
         </div>
 
-        <!-- 功能说明 -->
         <div class="border-t border-base-content/10 pt-2.5 text-xs text-base-content/45">
             <p>{{ t("dob-account.account_desc") }}</p>
         </div>

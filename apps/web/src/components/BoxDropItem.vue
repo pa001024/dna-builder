@@ -253,7 +253,6 @@ watch(
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
         <SectionHeader no-animate compact kicker="BOX DROP" :title="t('box-drop.draw')" />
 
-        <!-- 基础信息 -->
         <div class="mt-3 space-y-2 text-sm">
             <div class="grid grid-cols-2 gap-2">
                 <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
@@ -271,7 +270,6 @@ watch(
             </div>
         </div>
 
-        <!-- 奖励列表 -->
         <div class="mt-3">
             <div class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("box-drop.rewardList") }}</div>
             <div class="space-y-2">
@@ -289,7 +287,6 @@ watch(
             </div>
         </div>
 
-        <!-- 模拟 -->
         <div class="mt-3">
             <div class="mb-1.5 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("box-drop.simulation") }}</div>
             <div class="mb-3 flex flex-wrap justify-center gap-2">

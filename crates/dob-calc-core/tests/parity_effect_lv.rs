@@ -1,5 +1,4 @@
 //! P0：特效等级解析（源 `packages/data/tests/EffectLv.test.ts` + `effect_lv.json`）。
-//!
 //! 口径：10 个纯函数值逐项精确比对（整数档位用精确相等，`fromData` 实测值用容差）+
 //! 2 个构筑（effectConfig 关 / 全局回退）的 `buffLv` 快照锚点。
 

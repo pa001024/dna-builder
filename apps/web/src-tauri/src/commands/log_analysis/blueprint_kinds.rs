@@ -1,4 +1,4 @@
-// 由日志蓝图参考表与怪物图标分类生成，保持前端的最长前缀判定。
+// 日志蓝图参考表与怪物图标分类，最长前缀判定。
 fn blueprint_kind(bp: &str) -> Option<u8> {
     match bp {
         "BP_10102101_shuimu" => Some(3),

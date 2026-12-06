@@ -50,7 +50,6 @@ async function loadWeaponDetail() {
 </script>
 <template>
     <div class="w-full h-full flex flex-col">
-        <!-- 顶栏：返回 + 标题（hairline 分隔，无实底页头） -->
         <div class="flex flex-none items-center gap-2.5 border-b border-base-content/15 px-4 py-2.5">
             <button
                 type="button"
@@ -64,16 +63,13 @@ async function loadWeaponDetail() {
             </h1>
         </div>
 
-        <!-- 内容区域 -->
         <div class="flex-1 overflow-auto">
             <div v-if="loading" class="flex h-full items-center justify-center">
                 <span class="loading loading-spinner loading-lg" />
             </div>
 
             <div v-else-if="weaponDetail" class="stagger-rise space-y-3 p-3 sm:p-4">
-                <!-- 武器档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
                 <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-                    <!-- 引导线网格（装饰性，随主题明暗） -->
                     <div
                         class="pointer-events-none absolute inset-0"
                         style="
@@ -85,13 +81,11 @@ async function loadWeaponDetail() {
                         "
                         aria-hidden="true"
                     />
-                    <!-- 右上角斜切楔形 -->
                     <span
                         class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                         aria-hidden="true"
                     />
                     <div class="relative flex items-start gap-3.5">
-                        <!-- 武器图标 -->
                         <div
                             class="relative size-20 shrink-0 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/5 sm:size-24"
                         >
@@ -105,7 +99,6 @@ async function loadWeaponDetail() {
                                 <span class="text-xs text-base-content/45">{{ t("dna-weapon-detail.no_icon") }}</span>
                             </div>
                         </div>
-                        <!-- 武器名称与等级 -->
                         <div class="relative min-w-0 flex-1">
                             <p
                                 class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase"
@@ -121,7 +114,6 @@ async function loadWeaponDetail() {
                                 </h2>
                                 <CopyID :id="weaponId" />
                             </div>
-                            <!-- 元素类型 -->
                             <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-base-content/60">
                                 <span v-if="weaponDetail.elementIcon" class="inline-flex items-center gap-1.5">
                                     <img
@@ -139,7 +131,6 @@ async function loadWeaponDetail() {
                                 >
                             </div>
                             <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-base-content/50">
-                                <!-- 精炼等级 -->
                                 <span>
                                     {{ t("dna-weapon-detail.refine_level") }}
                                     <span class="font-mono font-semibold text-base-content/80 tabular-nums">{{
@@ -147,7 +138,6 @@ async function loadWeaponDetail() {
                                     }}</span>
                                 </span>
                                 <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
-                                <!-- 魔之楔 -->
                                 <span>
                                     {{ t("dna-weapon-detail.mods") }}
                                     <span class="font-mono font-semibold text-base-content/80 tabular-nums"
@@ -159,7 +149,6 @@ async function loadWeaponDetail() {
                     </div>
                 </header>
 
-                <!-- 武器属性 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('dna-weapon-detail.weapon_attrs')" />
                     <div class="grid grid-cols-2 gap-1.5 md:grid-cols-5">
@@ -206,7 +195,6 @@ async function loadWeaponDetail() {
                     </div>
                 </section>
 
-                <!-- 武器描述 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="DESC" :title="t('dna-weapon-detail.weapon_desc')" />
                     <p class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-relaxed whitespace-pre-line text-base-content/85">
@@ -214,7 +202,6 @@ async function loadWeaponDetail() {
                     </p>
                 </section>
 
-                <!-- 模式 -->
                 <section
                     v-if="weaponDetail.modes && weaponDetail.modes.length > 0"
                     class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -226,7 +213,6 @@ async function loadWeaponDetail() {
                 </section>
             </div>
 
-            <!-- 错误状态 -->
             <div v-else class="flex h-full items-center justify-center">
                 <div class="text-center">
                     <p class="mb-4 text-sm text-base-content/60">{{ t("dna-weapon-detail.load_failed") }}</p>

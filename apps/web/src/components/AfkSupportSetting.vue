@@ -68,7 +68,6 @@ function timeLabel(ms: number) {
         :style="{ animationDelay: '0.03s' }"
     >
         <div class="flex flex-col gap-2">
-            <!-- 总开关 + 互斥说明 -->
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="label-text">
                     {{ t("afk-support.enable") }}
@@ -88,7 +87,6 @@ function timeLabel(ms: number) {
                 </div>
             </div>
 
-            <!-- 独立动画小窗：开关存在设置里，窗口只是投影；与账本页的开关同一来源 -->
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="label-text">
                     {{ t("afk-widget.open") }}
@@ -106,7 +104,6 @@ function timeLabel(ms: number) {
                 </div>
             </div>
 
-            <!-- 副本完成桌面通知：与接收端总开关独立，关掉只静音系统通知 -->
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="label-text">
                     {{ t("afk-support.notify_dungeon") }}
@@ -121,7 +118,6 @@ function timeLabel(ms: number) {
                 />
             </div>
 
-            <!-- 铸造完成桌面通知：与接收端总开关独立 -->
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="label-text">
                     {{ t("afk-support.notify_craft") }}
@@ -136,7 +132,6 @@ function timeLabel(ms: number) {
                 />
             </div>
 
-            <!-- 状态与计数 -->
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <div class="flex items-center gap-2">
                     <span
@@ -154,7 +149,6 @@ function timeLabel(ms: number) {
                 </div>
             </div>
 
-            <!-- 最近事件 -->
             <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <div class="mb-1.5 flex items-center gap-2">
                     <span class="text-[0.6875rem] font-medium text-base-content/55">{{ t("afk-support.events") }}</span>
@@ -181,7 +175,6 @@ function timeLabel(ms: number) {
                         <span class="inline-flex h-4 items-center rounded-xs bg-secondary/15 px-1 text-[0.5625rem] font-semibold text-secondary">
                             {{ event.kind }}
                         </span>
-                        <!-- 品质只用色块表示，不写数字 -->
                         <span
                             v-if="event.kind === 'reward' || event.kind === 'craft'"
                             :class="getRaritySwatchClass(event.rarity)"

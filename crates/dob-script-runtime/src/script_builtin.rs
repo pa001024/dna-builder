@@ -417,8 +417,7 @@ fn _current_script_dir() -> Option<PathBuf> {
 /// 按当前脚本目录解析资源路径（绝对路径保持不变，相对路径转绝对）。
 ///
 /// 使用 `Cow` 优化：空路径、绝对路径以及无法定位脚本目录时的相对路径，
-/// 均直接借用输入切片 `Cow::Borrowed` 返回，避免原实现中
-/// `String::from(path).trim().to_string()` 的双次堆分配；
+/// 均直接借用输入切片 `Cow::Borrowed` 返回；
 /// 仅当相对路径需要拼接脚本目录时才生成 owned 字符串。
 fn _resolve_script_resource_path(path: &str) -> Cow<'_, str> {
     let trimmed = path.trim();

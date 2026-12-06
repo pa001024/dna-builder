@@ -177,7 +177,7 @@ describe("菲娜机制建模（精确表）", () => {
         expect(assistEffects.buffs.some(buff => buff.名称 === "菲娜6溯")).toBe(true)
     })
 
-    it("旧兼容条目已删除：菲娜被动+1溯 / 达芙涅合并条目不再存在于数据表", () => {
+    it("菲娜被动+1溯 / 达芙涅合并条目不存在于数据表", () => {
         expect(buffMap.has("菲娜被动+1溯")).toBe(false)
         expect(buffMap.has("达芙涅1溯+6溯")).toBe(false)
         expect(buffMap.has("菲娜被动(团队·旧)")).toBe(false)
@@ -219,7 +219,7 @@ describe("菲娜机制建模（精确表）", () => {
     })
 })
 
-describe("技能等级固定模式（U147）", () => {
+describe("技能等级固定模式", () => {
     it("全角色统一：3 根源 战技+2/被动+1、5 根源 终结技+2/被动+1，不解析原文、无角色特例", () => {
         for (const id of [FEINA_ID, charMap.get("苏乙")!.id, charMap.get("卡嘉")!.id, charMap.get("贝蕾妮卡")!.id]) {
             const effects = getTraceEffects(id)
@@ -259,7 +259,7 @@ describe("技能等级固定模式（U147）", () => {
     })
 })
 
-describe("根源开关（U147 逐根源口径）", () => {
+describe("逐根源开关", () => {
     it("关闭列表归一化：整数去重升序、越界丢弃；缺省为全部激活", () => {
         expect(normalizeTraceOffRoots([3, 1, 3, 9, 0, -1, 2.7], FEINA_ID)).toEqual([1, 3])
         expect(resolveTraceOffRoots(undefined, FEINA_ID)).toEqual([])

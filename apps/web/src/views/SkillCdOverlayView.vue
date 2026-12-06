@@ -206,7 +206,6 @@ onUnmounted(() => {
                 {{ t("skill-cd-overlay.web_only_notice") }}
             </div>
 
-            <!-- 总开关 -->
             <article>
                 <SectionHeader no-animate compact kicker="GAME OVERLAY" :title="t('skill-cd-overlay.section_title')" />
                 <div
@@ -271,7 +270,6 @@ onUnmounted(() => {
                 </div>
             </article>
 
-            <!-- 按键与冷却 -->
             <article>
                 <SectionHeader no-animate compact kicker="KEYS" :title="t('skill-cd-overlay.keys_section')" />
                 <div
@@ -364,7 +362,6 @@ onUnmounted(() => {
                 </div>
             </article>
 
-            <!-- 位置 -->
             <article>
                 <SectionHeader no-animate compact kicker="POSITION" :title="t('skill-cd-overlay.position_section')" />
                 <div
@@ -432,7 +429,6 @@ onUnmounted(() => {
                 </div>
             </article>
 
-            <!-- 外观 -->
             <article>
                 <SectionHeader no-animate compact kicker="APPEARANCE" :title="t('skill-cd-overlay.appearance_section')" />
                 <div
@@ -501,7 +497,6 @@ onUnmounted(() => {
                 </div>
             </article>
 
-            <!-- 高级 -->
             <article>
                 <SectionHeader no-animate compact kicker="ADVANCED" :title="t('skill-cd-overlay.advanced_section')" />
                 <div

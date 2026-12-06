@@ -91,13 +91,22 @@ describe("createBuildApi", () => {
         expect((await api.raw()).customVariables).toEqual([["测试", "1 + 1"]])
     })
 
-    it("raw 对非归一化宿主也返回完整内存结构且无压缩载荷（U96-fix）", async () => {
+    it("raw 对非归一化宿主也返回完整内存结构且无压缩载荷", async () => {
         const settings = createDefaultCharSettings()
         settings.transcend = {
             ...settings.transcend,
             enabled: true,
             talentLevels: createMaxedReachableTalentLevels(),
-            mainGear: [{ slotId: 1, affixId: 102, rollLevel: 10, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+            mainGear: [
+                {
+                    slotId: 1,
+                    item: {
+                        kind: "normal",
+                        slotType: 1,
+                        affixes: [{ affixId: 102, rollLevel: 10, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+                    },
+                },
+            ],
         }
         const compressed = JSON.parse(serializeCharSettings(settings))
         // 宿主直接塞入压缩载荷 + 大量缺失字段的原始对象
@@ -483,7 +492,7 @@ describe("compute.build 跨角色目标函数（settings 驱动）", () => {
         }
     })
 
-    it("完全未配置协战时表达式为 0（走无效命名空间路径，与 U89a 口径一致）", async () => {
+    it("完全未配置协战时表达式为 0（走无效命名空间路径并打印命名空间错误）", async () => {
         const api = makeApi()
         const settings = normalizeCharSettings(createDefaultCharSettings())
         settings.targetFunction = `${CROSS_CHAR_ASSIST}::技能威力`
@@ -519,7 +528,7 @@ describe("compute.build 跨角色目标函数（settings 驱动）", () => {
     })
 })
 
-describe("worker realm 注册 CharBuild.createTeamResolver（U89b1-fix P1）", () => {
+describe("worker realm 注册 CharBuild.createTeamResolver", () => {
     /**
      * 在全新模块图里只加载 CharBuild 系列与目标 worker 模块，验证 hook 是否被注册、快照重建能否解析跨角色属性。
      * 隔离前提：仅加载 `CharBuildSnapshot` 时 `CharBuild.createTeamResolver` 必须仍是 undefined

@@ -29,9 +29,7 @@ function getQualityIcon(quality: number): string {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 成就档案头：纸面 + primary 强调线 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -43,7 +41,6 @@ function getQualityIcon(quality: number): string {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -73,7 +70,6 @@ function getQualityIcon(quality: number): string {
             </div>
         </header>
 
-        <!-- 基本信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="BASIC" :title="t('achievement-detail.basicInfo')" />
             <div class="space-y-1.5">
@@ -100,7 +96,6 @@ function getQualityIcon(quality: number): string {
             </div>
         </section>
 
-        <!-- 奖励 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="REWARD" :title="t('achievement-detail.reward')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">

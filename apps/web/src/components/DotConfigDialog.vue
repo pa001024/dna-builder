@@ -111,7 +111,6 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
     <div
         class="modal-box w-11/12 max-w-3xl max-h-[85vh] overflow-y-auto rounded-xs border border-base-content/15 bg-base-100/85 p-3 shadow-lg backdrop-blur-md"
     >
-        <!-- 弹窗头：英文小标 + 中文标题 + 关闭按钮 -->
         <div class="flex items-center gap-2 pr-1">
             <SectionHeader no-animate compact kicker="DOT" :title="t('dot-config.title')" class="grow" />
             <button class="btn btn-sm btn-ghost btn-circle shrink-0" @click="$emit('close')">
@@ -122,7 +121,6 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
             {{ t("dot-config.formula_desc") }}
         </p>
 
-        <!-- 各来源频率配置（无触发来源整块隐藏，不占位） -->
         <div class="mt-3 space-y-2">
             <div
                 v-for="source in visibleSources"
@@ -200,7 +198,6 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
             <span>{{ t("dot-config.manual_self_elem_note") }}</span>
         </label>
 
-        <!-- 频率分解汇总 -->
         <div class="mt-3 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="text-[0.6875rem] tracking-wide text-base-content/60">{{ t("dot-config.char_self_dot_freq") }}</span>
@@ -227,7 +224,6 @@ function startSourceDrag(namespace: string, event: PointerEvent) {
             </div>
         </div>
 
-        <!-- 各命名空间每秒 DOT 伤害（全部为每秒，语义由区块标题统一） -->
         <div class="mt-3 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DPS" :title="t('dot-config.dot_per_second_by_source')" />
             <div

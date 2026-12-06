@@ -547,7 +547,6 @@ async function generateScreenshot() {
             <span class="loading loading-spinner loading-lg" />
         </div>
         <div v-if="roleInfo && roleInfo.roleInfo?.roleShow" class="space-y-3" id="screenshot-container">
-            <!-- 角色档案卡 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <div class="flex flex-col items-center gap-4 md:flex-row">
                     <div class="size-20 shrink-0 overflow-hidden rounded-full border border-primary/50 bg-base-content/5 sm:size-24">
@@ -596,7 +595,6 @@ async function generateScreenshot() {
                 </div>
             </section>
 
-            <!-- 委托密函 -->
             <section
                 v-if="roleInfo.instanceInfo.length > 0"
                 class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm print:hidden"
@@ -620,7 +618,6 @@ async function generateScreenshot() {
                 </div>
             </section>
 
-            <!-- 道具获取周报 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="WEEKLY REPORT" :title="t('道具获取周报')">
                     <template #trailing>
@@ -678,7 +675,6 @@ async function generateScreenshot() {
                 </div>
             </section>
 
-            <!-- 基本信息 -->
             <section v-if="shortNoteInfo" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="BASIC INFO" :title="t('基本信息')" />
                 <div class="mt-2 grid grid-cols-2 gap-1.5 md:grid-cols-4">
@@ -738,7 +734,6 @@ async function generateScreenshot() {
                     </div>
                 </div>
 
-                <!-- 锻造信息 -->
                 <div v-if="shortNoteInfo.draftInfo" class="mt-3 border-t border-base-content/10 pt-3 print:hidden">
                     <div class="space-y-2">
                         <div class="mb-1 text-[0.6875rem] font-semibold tracking-wide text-base-content/55">
@@ -754,7 +749,6 @@ async function generateScreenshot() {
                                 :key="index"
                                 class="flex items-start gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                             >
-                                <!-- 产物图片 -->
                                 <div class="shrink-0">
                                     <img
                                         :src="getProductImageUrl(getDraftInfo(draft.productId))"
@@ -763,7 +757,6 @@ async function generateScreenshot() {
                                     />
                                 </div>
 
-                                <!-- 锻造信息 -->
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-start justify-between gap-2">
                                         <h4 class="truncate text-sm font-semibold">
@@ -783,7 +776,6 @@ async function generateScreenshot() {
                                         </span>
                                     </div>
 
-                                    <!-- 进度条 -->
                                     <div class="mt-2">
                                         <div class="h-1.5 w-full overflow-hidden rounded-xs bg-base-content/10">
                                             <div
@@ -795,7 +787,6 @@ async function generateScreenshot() {
                                         </div>
                                     </div>
 
-                                    <!-- 时间信息（点击倒计时可设置铸造完成提醒，全应用同时只保留一个） -->
                                     <div class="mt-1.5 flex items-center justify-between gap-2 text-xs">
                                         <span class="text-base-content/55">剩余时间:</span>
                                         <button
@@ -851,7 +842,6 @@ async function generateScreenshot() {
                 </div>
             </section>
 
-            <!-- 角色数据 / 成就 -->
             <section
                 v-if="roleInfo.roleInfo.roleShow.params.length > 0"
                 class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -895,7 +885,6 @@ async function generateScreenshot() {
                 </div>
             </section>
 
-            <!-- 角色列表 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="CHARS" :title="t('角色')">
                     <template #trailing>
@@ -911,7 +900,6 @@ async function generateScreenshot() {
                 </div>
             </section>
 
-            <!-- 远程武器 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="RANGED" :title="t('远程武器')">
                     <template #trailing>
@@ -929,7 +917,6 @@ async function generateScreenshot() {
                 </div>
             </section>
 
-            <!-- 近战武器 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="MELEE" :title="t('近战武器')">
                     <template #trailing>
@@ -947,7 +934,6 @@ async function generateScreenshot() {
                 </div>
             </section>
 
-            <!-- 迷津 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="MAZE" :title="t('迷津')" />
                 <div class="mt-2 grid grid-cols-2 gap-1.5 md:grid-cols-4">
@@ -989,7 +975,6 @@ async function generateScreenshot() {
                 </div>
             </section>
 
-            <!-- 深渊 -->
             <section
                 v-if="roleInfo.roleInfo.abyssInfo"
                 class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -1112,7 +1097,6 @@ async function generateScreenshot() {
         </div>
     </div>
 
-    <!-- 截图弹窗 -->
     <DialogModel v-model="showScreenshotModal">
         <div class="flex-1 overflow-auto p-6">
             <div v-if="isScreenshotLoading" class="flex justify-center items-center">

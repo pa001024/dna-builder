@@ -57,12 +57,10 @@ onMounted(fetchRecentBuilds)
 
 <template>
     <section>
-        <!-- 加载状态 -->
         <div v-if="loading" class="flex justify-center py-8">
             <span class="loading loading-spinner loading-lg" />
         </div>
 
-        <!-- 空 / 失败状态 -->
         <div
             v-else-if="displayBuilds.length === 0 || failed"
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"
@@ -71,7 +69,6 @@ onMounted(fetchRecentBuilds)
             <span class="text-sm">{{ t("home.recentBuildsEmpty") }}</span>
         </div>
 
-        <!-- 构筑卡片列表 -->
         <div v-else class="space-y-2">
             <button
                 v-for="build in displayBuilds"
@@ -80,7 +77,6 @@ onMounted(fetchRecentBuilds)
                 class="group flex w-full items-center gap-3 rounded-xs border border-base-content/10 bg-base-100/60 p-3 text-left transition-colors duration-200 hover:border-primary/40"
                 @click="openBuild(build)"
             >
-                <!-- 角色头像 -->
                 <span class="relative h-14 w-14 shrink-0 overflow-hidden rounded-xs bg-base-200">
                     <ImageFallback
                         :src="LeveledChar.url(charOf(build)?.icon)"
@@ -92,7 +88,6 @@ onMounted(fetchRecentBuilds)
                     </ImageFallback>
                 </span>
 
-                <!-- 名称 + 描述 + 作者信息 -->
                 <span class="flex min-w-0 flex-1 flex-col gap-1">
                     <span
                         class="truncate text-sm font-semibold text-base-content transition-colors duration-200 group-hover:text-primary"

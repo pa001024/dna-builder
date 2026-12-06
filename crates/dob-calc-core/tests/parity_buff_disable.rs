@@ -1,9 +1,6 @@
 //! BUFF 与 MOD 互斥（数据 `禁用`）的引擎行为。
-//!
-//! 上游 `packages/data/tests/buffDisable.test.ts` 覆盖数据标注与 TS 引擎；
 //! 这里验证 Rust 端口同一口径：装备 `禁用` 列出的 MOD 后 BUFF 不参与计算，
 //! 且自动配装/收益路径（`calc_income_buff`）得到 0 收益。
-//!
 //! `modules.json` 是按旧数据生成的夹具（不含 `禁用`），因此在测试内注入字段，
 //! 避免为单个特性重写整份夹具。
 
@@ -31,8 +28,7 @@ fn full_tables() -> Option<BuildTables> {
 }
 
 /// 在旧夹具上补 `禁用` 字段（与 `buff.data.ts` 当前标注一致）。
-///
-/// 两条 BUFF 在真实数据里是武器 / 魔之楔自动提供（`条件`），TS 工厂会过滤同名手动条目；
+/// 两条 BUFF 在真实数据里是武器 / 魔之楔自动提供（`条件`），同名手动条目被过滤；
 /// 本文件测的是引擎层 `禁用` 互斥，因此清空 `条件` 让它们能作为普通手动 BUFF 注入。
 fn patched_tables() -> Option<BuildTables> {
     let mut tables = full_tables()?;

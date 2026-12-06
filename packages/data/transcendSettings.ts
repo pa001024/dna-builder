@@ -1,6 +1,5 @@
 import { affixes, stages, talents } from "./d"
 import {
-    isEquippedGear,
     normalizeTranscendGearGroups,
     TRANSCEND_SLOT_MAX,
     TRANSCEND_SLOT_MIN,
@@ -43,7 +42,6 @@ export {
     getTranscendSideGearGroup,
     getTranscendSlotType,
     isEquippedGear,
-    isLegacyGearEntry,
     TRANSCEND_ASSIST_SLOT_MAX,
     TRANSCEND_ASSIST_SLOT_MIN,
     TRANSCEND_ASSIST1_SLOT_MAX,
@@ -387,7 +385,7 @@ export function encodeTranscendSettings(settings: TranscendSettings, datasets?: 
 
 /**
  * 解压升华载荷：把位置数组写法的装备 / 词缀 / craft / 变体还原成归一化可读的对象形状。
- * 非压缩形状（v2 对象 / v1 平铺条目 / 缺失字段）原样透传，因此对任意历史输入都可安全调用且幂等。
+ * 非压缩形状（对象条目 / 缺失字段）原样透传，因此对任意输入都可安全调用且幂等。
  * @param value 原始载荷
  * @returns 供 `normalizeTranscendSettings` 读取的对象载荷
  */
@@ -421,13 +419,13 @@ function isEmptyGearGroup(value: unknown): boolean {
     return Array.isArray(value) && value.length === 0
 }
 
-/** 编码装备组：v2 物品转位置数组，v1 平铺条目（安全模式残留）原样保留 */
+/** 编码装备组：物品转位置数组 */
 function encodeGearGroup(group: TranscendGearGroup | undefined): unknown[] {
     if (!Array.isArray(group)) return []
-    return group.map(entry => (isEquippedGear(entry) ? encodeGearItem(entry) : entry))
+    return group.map(entry => encodeGearItem(entry))
 }
 
-/** 编码单件装备：`[slotId, kind, slotType, uniqueId, rarityId, baseScore, iconId, nameId, seasonId, uniqueAffixId, affixes, craft, sockets, socketCount, legacyUnique]` */
+/** 编码单件装备：`[slotId, kind, slotType, uniqueId, rarityId, baseScore, iconId, nameId, seasonId, uniqueAffixId, affixes, craft, sockets, socketCount]` */
 function encodeGearItem(entry: TranscendEquippedGear): unknown[] {
     const { slotId, item } = entry
     const row: unknown[] = [
@@ -445,7 +443,6 @@ function encodeGearItem(entry: TranscendEquippedGear): unknown[] {
         encodeCraftState(item.craft),
         item.sockets?.length ? item.sockets.map(socket => [socket.socketIndex, socket.gemId]) : null,
         item.socketCount ?? null,
-        item.legacyUnique ? 1 : null,
     ]
     while (row.length && row[row.length - 1] === null) row.pop()
     return row
@@ -482,7 +479,7 @@ function encodeCraftState(craft: TranscendGearCraftState | undefined): unknown[]
     return row
 }
 
-/** 解码装备组：位置数组转物品对象，v2 / v1 对象条目原样保留；非法压缩行丢弃（不伪造空装备） */
+/** 解码装备组：位置数组转物品对象，对象条目原样透传；非法压缩行丢弃（不伪造空装备） */
 function decodeGearGroup(group: readonly unknown[]): unknown[] {
     const entries: unknown[] = []
     for (const entry of group) {
@@ -496,7 +493,7 @@ function decodeGearGroup(group: readonly unknown[]): unknown[] {
     return entries
 }
 
-/** 解码装备变体：`[id, main, assist1, assist2]` 或旧对象形状 */
+/** 解码装备变体：`[id, main, assist1, assist2]` 位置数组或对象形状 */
 function decodeGearVariant(value: unknown): unknown {
     if (!Array.isArray(value)) {
         if (!value || typeof value !== "object") return value
@@ -537,7 +534,6 @@ function decodeGearItem(value: readonly unknown[]): unknown {
         craft,
         sockets,
         socketCount,
-        legacyUnique,
     ] = value
     const slotId = Math.round(Number(slotIdRaw))
     const slotTypeValue = Math.round(Number(slotType))
@@ -574,11 +570,10 @@ function decodeGearItem(value: readonly unknown[]): unknown {
             .map(socket => ({ socketIndex: socket[0], gemId: socket[1] }))
     }
     if (socketCount !== null && socketCount !== undefined) item.socketCount = socketCount
-    if (legacyUnique === 1) item.legacyUnique = true
     return { slotId, item }
 }
 
-/** 解码词缀列表：`[affixId, rollLevel?, ancient?]` 转对象，旧对象条目原样保留 */
+/** 解码词缀列表：`[affixId, rollLevel?, ancient?]` 转对象，对象条目原样透传 */
 function decodeAffixRollList(value: unknown): unknown[] {
     if (!Array.isArray(value)) return []
     return value.map(entry => {

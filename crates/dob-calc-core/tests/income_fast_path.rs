@@ -1,8 +1,9 @@
 //! `dobcc_income` 批量快路径（buff_add / mod_add / mod_replace / mod_remove）
 //! 与逐条全量装配逐值对拍。
-//!
 //! 快路径复用一份基准上下文：纯追加 / 替换 / 移除候选走差量探针，其余逐条回退。
 //! 覆盖线上完整构筑、bypass 手动 BUFF 过滤、满槽替换与稀疏空槽补位。
+
+mod common;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -22,12 +23,7 @@ use dob_calc_core::tables::BuildTables;
 const SKILL_LEVEL_KEYS: [&str; 3] = ["E技能等级", "Q技能等级", "P技能等级"];
 
 fn fixture(name: &str) -> Value {
-    let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    path.push("tests");
-    path.push("fixtures");
-    path.push(format!("{name}.json"));
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("缺少夹具 {name}"));
-    serde_json::from_str(&text).expect("夹具 JSON")
+    common::load_fixture(name)
 }
 
 fn modules_json() -> String {
@@ -335,11 +331,7 @@ fn income_fast_path_matches_buff_remove() {
 
 #[test]
 fn income_fast_path_matches_buff_remove_transcend() {
-    let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    path.push("tests");
-    path.push("fixtures");
-    path.push("transcend_raw_data.json");
-    let data = std::fs::read_to_string(&path).expect("transcend_raw_data");
+    let data = common::transcend_modules_json();
     let tables = BuildPayload::from_json(&data).expect("建表").tables;
     let session = open_session_with(&data);
     let cases = fixture("transcend_raw_case");
@@ -404,11 +396,9 @@ fn income_fast_path_matches_with_sparse_slots() {
 }
 
 /// 批内顺序无关性回归：replace-self 收益必须恒为 0，与批内前序条目无关。
-///
-/// 回归背景：探针回滚曾把 `memo.version` 计数器回退到快照值，版本号被重用；
-/// `dot_cache` / `mod_maps_cache` 以版本号为键且命中即信，后续探针在重用到的
-/// 版本号上读到前一探针不同内容下的缓存，self-replace 收益出现 ±1.x% 的漂移
-/// （本用例 焚炎紊乱 在 不息 探针之后读数 -1.37%）。
+/// 探针回滚不得把 `memo.version` 计数器回退到快照值：版本号被重用后，
+/// `dot_cache` / `mod_maps_cache` 以版本号为键且命中即信，后续探针会在重用到的
+/// 版本号上读到前一探针不同内容下的缓存，self-replace 收益出现 ±1.x% 的漂移。
 #[test]
 fn income_batch_order_independent() {
     let session = open_session();

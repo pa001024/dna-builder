@@ -144,21 +144,17 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 3" :detail-open="Boolean(selectedPartyTopic)" @collapse="selectPartyTopic(null)">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedPartyTopic }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 + 角色筛选 -->
                     <div class="flex-none space-y-3 border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
-                        <!-- 下划线搜索框 -->
                         <DbSearchBox
                             v-model="searchKeyword"
                             :placeholder="t('db-party-topic-list.search_placeholder')"
                             :count="filteredPartyTopics.length"
                         />
 
-                        <!-- 角色筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                             <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t("db-party-topic-list.filter_char") }}</span>
                             <Select
@@ -191,7 +187,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
                                 :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                 @click="selectPartyTopic(partyTopic)"
                             >
-                                <!-- 左侧主色强调条：选中时显现 -->
                                 <span
                                     class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                     :class="selectedPartyTopicId === partyTopic.id ? 'opacity-100' : 'opacity-0'"
@@ -237,7 +232,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbpt-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}

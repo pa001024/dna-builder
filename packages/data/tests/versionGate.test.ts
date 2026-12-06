@@ -51,8 +51,8 @@ describe("versionGate 安全模式按 setting_safe_mode 键值判定", () => {
         expect(getCurrentVersionLimit()).toBe(DNA_SAFE_VERSION_LIMIT)
     })
 
-    it("版本门限更新后旧键值失效，安全模式自动回到开启（含主动关闭用户）", () => {
-        // 旧版本关闭时写入的是旧版本号，不等于当前版本 → 视为未关闭（自动回到开启）
+    it("存储的版本号不等于当前版本时视为未关闭，安全模式自动回到开启（含主动关闭用户）", () => {
+        // 写入的版本号不等于当前版本 → 视为未关闭（自动回到开启）
         const storage = globalThis.localStorage
         storage.setItem("setting_safe_mode", "0.5")
         expect(isSafeModeClosed()).toBe(false)

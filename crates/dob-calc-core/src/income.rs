@@ -1,8 +1,7 @@
-//! 收益试算（`CharBuild.calcIncome/calcEquippedModIncome/calcReplacementModIncome`，
+//! 收益试算（`CharBuild.calcIncome/calcEquippedModIncome/calcReplacementModIncome`）。
 //! `CharBuild.ts:4319-4496`；武器整槽替换 `CharBuildHelper.calcWeaponReplacementIncomes:132-162`）。
-//!
 //! 口径（注释标 TS 行号锚点）：
-//! - 附加口径 `calcIncome`（`4319-4392`）：动态 BUFF 先 `prepareBuff`（`4320-4322`，
+//! - 附加口径 `calcIncome`（`4319-4392`）：动态 BUFF 先 `prepareBuff`（`4320-4322`）。
 //!   刷新 `attr` 表达式再算）+ 零基线→`0` 保护（`4345/4388-4390`，`|mval|<EPS → 0`）。
 //!   本移植经“改写后 `CharSettings` 克隆体重建”求值：动态 `attr` 在新上下文装配期
 //!   自然刷新（`apply_buff_attr`），等价于 `prepareBuff`；`minusAttr` 的静态值取反
@@ -15,7 +14,7 @@
 //!   到近战/远程（`4419-4421`）。
 //! - 替换 `calcReplacementModIncome`（`4464-4496`）：替换后/当前 `- 1`（`4495`），
 //!   当前基线 `|base|<EPS → 0`（`4471`）；槽位越界退化附加口径（`4490`）。
-//! - 武器整槽替换（`CharBuildHelper.ts:132-162`）：候选默认等级/精炼（`149` 附近，
+//! - 武器整槽替换（`CharBuildHelper.ts:132-162`）：候选默认等级/精炼（`149` 附近）。
 //!   `fromData(weapon, undefined, undefined, …)` 即满级/满精）、熔炼判定同步
 //!   （`151`，`setForgeEffective(isWeaponCategoryMastered)`——本移植在
 //!   `BuildContext::new` 内自动完成）、目标 `0 → 收益 0`（`143-146`）、克隆上执行
@@ -23,7 +22,6 @@
 //! - 团队合计（`targetSides`）：`buff_add` 条目可携原始 `data` 载荷，逐条追加到持有侧
 //!   上下文求探针；候选合计 = 基准合计 - 持有侧基准 + 探针值。技能等级三键在克隆上下文
 //!   重建等级后求值。
-//!
 //! 实现口径：内部走 `clone + 重算`（重建 `BuildContext`），不做 delta；
 //! API 形状定死为单次调用携全部候选。
 
@@ -34,10 +32,10 @@ use super::record::Record;
 use super::tables::BuildTables;
 use super::timeline::{calculate_request, EnemyState, RawTimelineData};
 
-/// 浮点零基线阈值（TS `Number.EPSILON`，`CharBuild.ts:4345/4388`）。
+/// 浮点零基线阈值。
 pub(crate) const EPS: f64 = f64::EPSILON;
 
-/// 团队合计口径的构筑位（与目标函数卡参与侧同口径）。
+/// 团队合计口径的构筑位。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IncomeSide {
     Main,
@@ -87,7 +85,7 @@ impl IncomeSide {
 /// 技能等级三键：命中时团队 BUFF 探针必须重建技能等级。
 use crate::buff_level::SKILL_LEVEL_KEYS;
 
-/// 收益比值 `value / base - 1`；分母为零基线时按 0（与 `calc_*` 同口径）。
+/// 收益比值 `value / base - 1`；分母为零基线时按 0。
 pub(crate) fn income_gain(value: f64, base: f64) -> f64 {
     if base.abs() < EPS {
         0.0
@@ -96,7 +94,7 @@ pub(crate) fn income_gain(value: f64, base: f64) -> f64 {
     }
 }
 
-/// 单次目标函数求值（无时间轴的一次性伤害，与收益 target 条目同口径）。
+/// 单次目标函数求值（无时间轴的一次性伤害）。
 fn one_time_target(context: &mut BuildContext<'_>) -> Result<f64, String> {
     let mut state = EnemyState::fresh(&context.enemy);
     context.calculate_one_time_try(&mut state)
@@ -317,7 +315,7 @@ pub fn mod_slot_key(kind: &str) -> ModSlotKey {
     } else if kind.starts_with("同律") {
         ModSlotKey::Skill
     } else {
-        // 未知类型：落角色槽（TS `tempMod` 同样全局生效，见文件头注释）。
+        // 未知类型：落角色槽。
         ModSlotKey::Char
     }
 }
@@ -346,7 +344,7 @@ pub(crate) fn set_effect_level(settings: &mut CharSettings, prefix: &str, id: i6
     }
 }
 
-/// 按 `类型` 把候选 MOD 追加到对应槽位（首个空槽，无空槽则追加到末尾；
+/// 按 `类型` 把候选 MOD 追加到对应槽位（首个空槽，无空槽则追加到末尾）。
 /// TS `calcIncome` 的 `tempMod` 不占槽位但照样生效——重建口径下追加等价）。
 fn push_mod_to_slot(
     settings: &mut CharSettings,
@@ -387,7 +385,6 @@ pub fn build_value(
 }
 
 /// 带 BUFF 排除集的顶层求值：收益计算的移除口径用（`calc_equipped_buff_income`）。
-///
 /// 与 `build_value` 唯一差别是装配期剔除（潜质 / 魔灵 / 派生 / 合成来源）；常规 BUFF
 /// 仍由调用方在 settings 克隆上剔除，两处叠加与上游过滤口径一致。
 fn build_value_excluding(
@@ -403,7 +400,6 @@ fn build_value_excluding(
 }
 
 /// 附加口径：候选 MOD 追加后的收益（`CharBuild.ts:4319-4392 calcIncome` 附加分支）。
-///
 /// `base` 缺省现算；当前总伤害 `|base|<EPS → 0`（`4388-4390`）。
 pub fn calc_income_mod(
     tables: &BuildTables,
@@ -430,7 +426,6 @@ pub fn calc_income_mod(
 }
 
 /// 附加口径：候选 BUFF 追加后的收益（`calcIncome` BUFF 分支，`4371-4381`）。
-///
 /// 动态 `attr` BUFF 在新上下文装配期自然刷新，等价于 `prepareBuff`（`4320-4322`）。
 pub fn calc_income_buff(
     tables: &BuildTables,
@@ -455,15 +450,13 @@ pub fn calc_income_buff(
 }
 
 /// 已装备 BUFF 的边际收益：移除同名 BUFF 后重算（`calcEquippedBuffIncome:4399-4407`）。
-///
 /// 覆盖动态 `attr` BUFF 的移除路径（`4432-433` 分流到此）与 `code` 复合 BUFF
 /// 双槽移除（`4428-4429`，重建口径下 `settings.buffs` 即双槽之源）。
 /// 潜质（`魔灵潜质:<名>`，settings.traits）与魔灵被动/主动（settings.pet_id 派生）在
 /// settings.buffs 里没有对应条目：只 `retain` 会静默无操作、收益恒为 0
 /// （如潜质「激进/振奋」），故额外经装配排除集剔除（`BuildContext::new_excluding`），
 /// 与上游 clone 后过滤合并 BUFF 表逐位一致。` |without|<EPS → 0`（`4405`）。
-/// `source` 提供时按「名称 + 结构化来源身份」精确移除（派生 BUFF 同名多来源互不牵连，
-/// 对应上游 `calcEquippedBuffIncome` 的 `source` 参数）；此时手动 settings 条目不按名剔除——
+/// `source` 提供时按「名称 + 结构化来源身份」精确移除（派生 BUFF 同名多来源互不牵连）。
 /// 手动条目没有结构化来源，精确口径不应牵连它们。缺省维持按名整体移除。
 pub fn calc_equipped_buff_income(
     tables: &BuildTables,
@@ -492,7 +485,6 @@ pub fn calc_equipped_buff_income(
 }
 
 /// 特效等级收益：按 `m:<id>` / `w:<id>` 改写特效等级后重建求值。
-///
 /// 特效属性挂在 MOD / 武器实例上（`tables.mods[id].effect`），不在 `settings.buffs` 里，
 /// `buff_add` / `buff_remove` 的按名查询覆盖不到，只能走特效等级键。
 /// `level == 0` 为移除口径（`base/without - 1`，`|without|<EPS → 0`），
@@ -524,11 +516,9 @@ pub fn calc_effect_income(
 }
 
 /// 已装备 MOD 的边际收益：移除指定槽位后重算（`calcEquippedModIncome:4417-4452`）。
-///
 /// 同律按 `inherit` 重定向（`4419-4421`）；未知槽位键返回 `0`（`4442-4443`）；
 /// `!removedValue → 0`（`4447-4449`）。槽位越界返回 `0`
-/// （TS 对越界数组写 `null` 等价无操作，收益为 `0`）。
-/// 参数按 TS `calcEquippedModIncome:4417-4452` 调用形逐项展开（8 项对齐上游签名，
+/// 参数按 TS `calcEquippedModIncome:4417-4452` 调用形逐项展开（8
 /// 打包反而失配）；`too_many_arguments` 系对签需要。
 #[allow(clippy::too_many_arguments)]
 pub fn calc_equipped_mod_income(
@@ -560,9 +550,8 @@ pub fn calc_equipped_mod_income(
 }
 
 /// 候选 MOD 替换指定槽位后的收益（`calcReplacementModIncome:4464-4496`）。
-///
 /// `|base|<EPS → 0`（`4471`）；槽位越界退化附加口径（`4490`）。
-/// 参数按 TS `calcReplacementModIncome:4464-4496` 调用形逐项展开（9 项对齐上游签名，
+/// 参数按 TS `calcReplacementModIncome:4464-4496` 调用形逐项展开（9
 /// 打包反而失配）；`too_many_arguments` 系对签需要。
 #[allow(clippy::too_many_arguments)]
 pub fn calc_replacement_mod_income(
@@ -619,7 +608,6 @@ impl WeaponCandidate {
 }
 
 /// 候选武器逐把替换进对应槽位后的收益（`CharBuildHelper.calcWeaponReplacementIncomes:132-162`）。
-///
 /// 按武器记录 `类型[0]` 定槽位（近战/远程）；未知武器 id 的收益为 `0`；
 /// 当前总伤害为 `0` 时全部返回 `0`（`143-146`）；全程重建求值，不改原配置（`141`）。
 /// 熔炼判定同步由 `BuildContext::new` 按精通自动完成（`151`）。

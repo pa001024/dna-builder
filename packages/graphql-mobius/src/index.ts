@@ -423,7 +423,7 @@ export type FieldResolver<Parent, Value, Args, Context = unknown> = (
  * 非根类型（`type Foo { ... }`）的解析器映射。
  *
  * - 带参数字段（如 `field(name: String!)`）只能写解析器，因为值形态无法表达参数；
- * - 无参数字段既能写解析器，也能像以前一样直接给值（保留旧写法）。
+ * - 无参数字段既能写解析器，也能直接给值。
  */
 export type TypeResolvers<Shape, Context = unknown> = {
     [K in keyof Shape]?: Shape[K] extends (arg: infer Args) => infer Returned

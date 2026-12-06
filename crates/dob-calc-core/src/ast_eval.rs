@@ -1,13 +1,9 @@
 //! 表达式求值：目标函数、自定义变量与伤害字段的动态解析。
-//!
-//! 对应上游 `CharBuild.evaluateAST` → `evaluateAstWithContext` → `evaluate`（L2952-3668）。
-//!
 //! **与 [`crate::ast_parser`] 的分工**：那个模块是「静态表求值」——调用方把属性 / 技能 /
 //! 武器面板预先算成表，引擎只查表。但构筑里的伤害字段**不能预先算**：
 //! `[萨麦尔]S级蓄力攻击伤害` 的值取决于该字段的 tag（是否召唤物 / 是否充盈）、
 //! 字段上的临时属性（`{转属克:1}`）、以及该字段属于技能还是武器——
 //! 这些都要在**求值现场**才能确定。
-//!
 //! 因此本模块复用 `expr` 的**词法 / 语法分析**（`parse_expression`），自己实现求值：
 //! 字段解析时按上游顺序回查技能字段 → 武器面板 → 角色属性，命中伤害字段就现场调
 //! [`super::damage`] 算出伤害与防御乘区。这样两边不会漂移，也不重复写一遍解析器。
@@ -48,8 +44,7 @@ impl FieldRef {
     }
 }
 
-/// 单次求值会话；对应上游 `evaluateAstWithContext` 的闭包集合。
-///
+/// 单次求值会话。
 /// 持有可变借用（`getDamage` 需要按字段算伤害，而伤害依赖完整构筑状态），
 /// 因此生命周期与 [`BuildContext`] 绑定，不能脱离构筑单独使用。
 pub struct Evaluator<'a, 'b> {
@@ -69,7 +64,7 @@ pub struct Evaluator<'a, 'b> {
     skill_keys: HashMap<String, String>,
     /// 命名空间 → 武器面板键（同上）。
     panel_keys: HashMap<String, String>,
-    /// 条件BUFF字段级增量（求值会话内固定）；对应上游 `createAstEvalContext` 的 `conditionalProps`。
+    /// 条件BUFF字段级增量（求值会话内固定）。
     conditional_props: Vec<BuffFieldConditional>,
     /// 条件BUFF属性增量缓存：同一字段名在一次求值内只汇总一次（上游 `conditionalBuffCache`）。
     conditional_buff_cache: HashMap<String, Option<AttrMap>>,
@@ -93,9 +88,8 @@ pub struct Evaluator<'a, 'b> {
     /// 最近一次求值算出的伤害明细。
     last_damage: Option<DamageResult>,
 }
-/// 注：历史对齐桩 `EvalOutcome` 已按 spec §6.4 删除（调用方直接用 `Result<f64, String>`）。
 impl<'a, 'b> Evaluator<'a, 'b> {
-    /// 构造会话；对应上游 `createAstEvalContext`。
+    /// 构造会话。
     pub fn new(context: &'b mut BuildContext<'a>) -> Self {
         crate::prof!("ast_eval::new");
         // 面板必须用「带 code 改写」的那一份：`applyDynamicAttr` 会改被选武器的面板
@@ -149,8 +143,6 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     }
 
     /// 轻量会话：调用方已备好面板快照时用，不重算任何面板。
-    ///
-    /// 对应上游 `evaluateAST(expr, inputattrs)` 传入 `{...attrs}` 的形态：
     /// `createAstEvalContext` 直接用调用方快照，不调 `calculateWeaponAttributes`。
     /// `apply_buff_attr` 等重入路径必须用此构造，否则经 `new` 重算面板会无限递归。
     pub fn with_panels(
@@ -196,8 +188,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         self.eval(&ast, &TemporaryAttrs::new())
     }
 
-    /// 命名空间前置校验；对应上游 `bindAstSkillContexts`。
-    ///
+    /// 命名空间前置校验。
     /// 未知命名空间与团队命名空间函数在 TS 侧是「整条表达式求值失败 → 0」，
     /// 不能只让单个属性取 0（否则 `1+未知::攻击` 会留下 1）。
     fn validate_ast(&self, node: &AstNode) -> Result<(), String> {
@@ -388,8 +379,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         }
     }
 
-    /// 解析属性值；对应上游 `evaluateIdentity`。
-    ///
+    /// 解析属性值。
     /// 查找顺序：团队命名空间 → DOT伤害 → 自定义变量/形参（无命名空间）
     /// → 技能字段 → 武器属性 → 角色属性；协战 peer 内团队命名空间一律不可解析。
     fn evaluate_identity(
@@ -426,7 +416,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             return Ok(self.context.peer_skill_field(side, ns, name).unwrap_or(0.0));
         }
         // DOT伤害 特殊标识符：无命名空间为全部来源，加命名空间只计算该来源
-        // （如 角色::DOT伤害 技能分量 / 近战::DOT伤害 近战分量）；对应上游 evaluateIdentity。
+        // （如 角色::DOT伤害 技能分量 / 近战::DOT伤害 近战分量）。
         if name == "DOT伤害" {
             // 上游 `calculateDotDamage(ns, attrs)` 复用求值上下文的武器属性（含充盈叠加）
             let attrs = self.attrs.clone();
@@ -584,7 +574,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         }
     }
 
-    /// 技能字段取值；对应上游 `evaluateSkill`。
+    /// 技能字段取值。
     fn skill_field_value(
         &mut self,
         name: &str,
@@ -660,7 +650,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                         temporary,
                     )
             } else if field.attr_prop.is_none() {
-                // tag 含「武器」的角色技能字段归属同律武器面板（对应上游 `patkBase` 绑定）：
+                // tag 含「武器」的角色技能字段归属同律武器面板：
                 // 聚合字段的武器攻击必须计入基础值，否则与 `圆舞::` 路径分叉。
                 let base_key = match namespace {
                     Some(ns) => self.bind_skill_weapon_key(ns, Some(name), namespace),
@@ -715,7 +705,6 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     }
 
     /// 按字段名找技能字段（含命名空间对应的技能上下文）。
-    ///
     /// 查找结果按 `命名空间::字段名` 缓存；字段表共享 `Rc`，命中只克隆引用计数。
     fn field_of(&mut self, name: &str, namespace: Option<&str>) -> Option<FieldRef> {
         crate::prof!("ast_eval::field_of");
@@ -765,9 +754,8 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         Some(fields)
     }
 
-    /// 召唤物属性继承 + 字段临时属性 + 条件BUFF增量；对应上游 `getSummonAttrs`。
-    ///
-    /// `hint` 是调用方已查到的同一字段（与 `skill_field_for_tag` 同 key 时复用，
+    /// 召唤物属性继承 + 字段临时属性 + 条件BUFF增量。
+    /// `hint` 是调用方已查到的同一字段（与 `skill_field_for_tag` 同 key 时复用）。
     /// 省一次字段表扫描；`None` 时内部重查）。
     fn summon_attrs(
         &mut self,
@@ -778,7 +766,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         hint: Option<FieldRef>,
     ) -> AttrMap {
         crate::prof!("ast_eval::summon_attrs");
-        // 用于条件BUFF命中的字段（与上游 `summonField` 同口径：按调用方命名空间解析）；
+        // 用于条件BUFF命中的字段；
         // 解析不到时退回无 tag（上游 `fieldTag` 为 undefined 时只按技能名匹配）。
         // `owned_base` 把 `key` 的借用落在局部变量上，避免与后续 `&mut self` 调用冲突。
         let owned_base;
@@ -825,7 +813,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                         result.insert(attribute, (1.0 + current) * (1.0 + value) - 1.0);
                         continue;
                     }
-                    // 平值属性（固定攻击/固定生命等）与临时属性同口径：映射到基础属性平值加算
+                    // 平值属性（固定攻击/固定生命等）与临时属性：映射到基础属性平值加算
                     let target =
                         crate::ast_parser::temporary_flat_attribute(&attribute).to_string();
                     let Some(current) = result.get(&target).copied() else {
@@ -856,7 +844,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         result
     }
 
-    /// 取命中字段的条件BUFF属性增量（一次求值内按 `基底::字段名` 缓存，与上游 `conditionalBuffCache` 同口径）。
+    /// 取命中字段的条件BUFF属性增量（一次求值内按 `基底::字段名` 缓存）。
     fn conditional_props_for(
         &mut self,
         base: &str,
@@ -914,8 +902,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             .map(|index| FieldRef { fields, index })
     }
 
-    /// 防御乘区（按是否技能区分）；对应上游 `getDef`。
-    ///
+    /// 防御乘区（按是否技能区分）。
     /// 技能伤害字段视为技能伤害：防御按技能口径结算，吃技能无视防御；
     /// `基础` 覆写为「角色」同样走技能口径。
     fn defense_for(
@@ -940,7 +927,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 &base_name
             }
         };
-        // tag 含「武器」的角色技能字段按武器口径结算防御（对应上游 `getWeaponBoundKey` 绑定）
+        // tag 含「武器」的角色技能字段按武器口径结算防御
         let bound_key;
         let key = if !is_skill_field
             && field_tag
@@ -976,7 +963,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
 
     /// 武器归属键解析：tag 含「武器」的角色技能字段按 tag 的武器类型归属面板
     /// （含「近战」取近战面板、含「远程」取远程面板；纯「武器」回退同律槽位）。
-    /// 命名空间本身已是武器槽/武器技能名时不重定向。对应上游 `getWeaponBoundKey`。
+    /// 命名空间本身已是武器槽/武器技能名时不重定向。
     fn bind_skill_weapon_key(&mut self, key: &str, field_name: Option<&str>, namespace: Option<&str>) -> String {
         if self.context.weapons_by_base().contains_key(key) {
             return key.to_string();
@@ -1003,7 +990,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         key.to_string()
     }
 
-    /// 是否伤害字段；对应上游 `isDamageSkillField`。
+    /// 是否伤害字段。
     fn is_damage_skill_field(&mut self, name: &str, namespace: Option<&str>) -> bool {
         crate::prof!("ast_eval::is_damage_skill_field");
         if matches!(name, "[攻击]" | "[防御]" | "[生命]")
@@ -1012,12 +999,12 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             return true;
         }
         self.field_of(name, namespace).is_some_and(|field| {
-            // 仅「…伤害」是伤害量；「…伤害倍率」是逐级倍率，表达式按原值读取（与 TS 同口径）
+            // 仅「…伤害」是伤害量；「…伤害倍率」是逐级倍率，表达式按原值读取
             field.get().name.ends_with("伤害")
         })
     }
 
-    /// 伤害成员取值；对应上游 `evaluateMember` → `getDamage`。
+    /// 伤害成员取值。
     fn member_value(
         &mut self,
         member: Option<&str>,
@@ -1054,7 +1041,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         }
     }
 
-    /// 计算某字段的伤害；对应上游 `getDamage`（含充盈乘区与细分乘区）。
+    /// 计算某字段的伤害。
     fn damage_for(
         &mut self,
         base: Option<&str>,
@@ -1081,8 +1068,8 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         // 纯元素分量），含「武器」走武器池；无 tag 按归属回退（有武器面板→武器池，
         // 否则→技能池）。双爆（暴击/触发）按归属结算，见 `calculate_damage`。
         let field = field_name.and_then(|name| self.field_of(name, base));
-        // 无 tag 的字段传 None（上游 `field?.tag` 为 undefined 时按归属回退；
-        // 空数组在上游同样取不到 tag，这里同样回退，不要传空数组）。
+        // 无 tag 的字段传 None（上游 `field?.tag` 为 undefined 时按归属回退）。
+        // 空数组取不到 tag，同样回退，不要传空数组）。
         let field_tag: Option<&[String]> = field.as_ref().and_then(|item| {
             let item = item.get();
             if item.tags.is_empty() {
@@ -1097,7 +1084,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         // 字段上下文属性（召唤物继承 + 字段临时属性），细分乘区经选项传入
         let context_attrs = self.summon_attrs(&key, temporary, field_name, base, None);
         // 细分乘区（普攻 / 蓄力 / 下落 / 滑行）：字段 tag 查找用未绑定键，
-        // 武器实例归属在 `compute_attack_type_bonuses` 内部按 tag 绑定（与面板归属同口径）
+        // 武器实例归属在 `compute_attack_type_bonuses` 内部按 tag 绑定
         let (attack_type_bonus, attack_type_independent) =
             self.attack_type_bonuses(&key, field_name);
         // 上游 BaseAttr 口径：`基础` 显式指定攻击来源面板（角色/近战/远程）时强制按该面板结算；
@@ -1215,10 +1202,8 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         damage
     }
 
-    /// 武器攻击细分乘区（普攻 / 蓄力 / 下落 / 滑行）；对应上游 `getWeaponAttackTypeBonus`。
-    ///
-    /// 一次解析同时算出「增伤」与「独立增伤」并缓存：伤害路径原本对同一字段调用两次，
-    /// 每次都重复解析技能上下文与拼属性名。
+    /// 武器攻击细分乘区（普攻 / 蓄力 / 下落 / 滑行）。
+    /// 一次解析同时算出「增伤」与「独立增伤」并缓存，避免同一字段重复解析技能上下文与拼属性名。
     fn attack_type_bonuses(&mut self, base: &str, field_name: Option<&str>) -> (f64, f64) {
         let Some(name) = field_name else {
             return (0.0, 0.0);
@@ -1233,7 +1218,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     }
 
     /// `base` 是**未绑定**的命名空间键（字段 tag 查找用）；武器实例按 tag 归属键解析，
-    /// 非武器命名空间回退选中武器 / 近战（对应上游 `weaponsMap.get(key) || selectedWeapon || meleeWeapon`）。
+    /// 非武器命名空间回退选中武器 / 近战。
     fn compute_attack_type_bonuses(&mut self, base: &str, field_name: Option<&str>) -> (f64, f64) {
         let Some(prefix) = self.attack_type_prefix(base, field_name) else {
             return (0.0, 0.0);
@@ -1250,7 +1235,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             return (0.0, 0.0);
         };
         // 继承型同律不持有独立面板：解析为被继承的普通武器后，加成口径与普通武器一致
-        //（`同律*` 前缀加成对继承型同律无影响）；对应上游 `resolveInheritWeapon`。
+        //（`同律*` 前缀加成对继承型同律无影响）。
         let weapon_ref = self.context.inherited_target(weapon_ref);
         let weapon_prefix = self.context.weapon_prefix_ref(weapon_ref);
         if weapon_prefix.is_empty() {
@@ -1313,7 +1298,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         if weapon_prefix.contains("近战") {
             bonus += get(&format!("{}{}", prefix, attribute), scope, true, false);
         }
-        // MOD/武器效果层（buffProps）与 BUFF 同口径：每层按精确度短路只取最精确一档；
+        // MOD/武器效果层（buffProps）与 BUFF：每层按精确度短路只取最精确一档；
         // 独立增伤不走效果层（与 total_bonus_mul 既有口径一致）。
         if !multiplicative {
             bonus += self.context.attack_type_effect_bonus(&keys);
@@ -1327,7 +1312,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             bonus += buff_bonus;
         }
         // 普通近战/远程专属细分键（`普通近战普攻增伤` 等）：只进普通面板；继承型同律在入口已解析为
-        // 被继承武器，前缀天然是近战/远程，与普通面板同口径追加，非继承的同律面板不追加。
+        // 被继承武器，前缀天然是近战/远程追加，非继承的同律面板不追加。
         // 独立增伤与既有前缀键各自成因子，不做加性合并。
         if weapon_prefix == "近战" || weapon_prefix == "远程" {
             let ordinary = get(
@@ -1344,7 +1329,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         bonus
     }
 
-    /// 字段 tag → 攻击类型前缀；对应上游 `getWeaponAttackTypePrefixFromTags`。
+    /// 字段 tag → 攻击类型前缀。
     fn attack_type_prefix(&mut self, base: &str, field_name: Option<&str>) -> Option<String> {
         let field_name = field_name?;
         let resolved = self
@@ -1374,7 +1359,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         None
     }
 
-    /// 技能表达式求值（`{%}` / `{}` 占位符）；对应上游 `evaluateExpression`。
+    /// 技能表达式求值（`{%}` / `{}` 占位符）。
     fn evaluate_format(&mut self, format: &str, value1: f64, value2: f64, base_value: f64) -> f64 {
         crate::prof!("ast_eval::evaluate_format");
         // 也永不出现在多字节字符的后续字节中，故与字符扫描等价。
@@ -1436,7 +1421,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         format_arith_fallback(&expression, value1, base_value)
     }
 
-    /// 求值自定义变量；对应上游 `evaluateCustomVariable`。
+    /// 求值自定义变量。
     fn evaluate_custom_variable(&mut self, name: &str) -> Option<f64> {
         crate::prof!("ast_eval::evaluate_custom_variable");
         if let Some(value) = self.variable_cache.get(name) {
@@ -1467,7 +1452,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         Some(safe)
     }
 
-    /// 求值自定义函数；对应上游 `evaluateCustomFunction`。
+    /// 求值自定义函数。
     fn evaluate_custom_function(
         &mut self,
         name: &str,
@@ -1504,7 +1489,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         value.map(Some)
     }
 
-    /// 合并字段临时属性；对应上游 `mergeTemporaryAttributes`。
+    /// 合并字段临时属性。
     fn merge_temporary(
         &mut self,
         attributes: &[(String, AstNode)],
@@ -1524,7 +1509,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         Ok(merged)
     }
 
-    /// 取成员访问对象；对应上游 `getPropertyContext`。
+    /// 取成员访问对象。
     fn property_context(
         &mut self,
         node: &AstNode,
@@ -1570,7 +1555,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     }
 }
 
-/// 格式串兜底求值；对应上游 `evaluateExpression` 的 `Function` 安全求值分支：
+/// 格式串兜底求值
 /// 含单位/中文的模板剥离非算术字符后求值（如 `(1736.7)最大生命+199.2` →
 /// `(1736.7)+199.2`）。仍失败时调用方回退 `value1 * base_value`。
 fn eval_sanitized_arith(expression: &str) -> Option<f64> {
@@ -1709,7 +1694,7 @@ impl ArithParser<'_> {
         } else {
             false
         };
-        // 数字扫描与 AST 词法同口径（须以数字开头；`.` 是独立 Dot 词法单元，
+        // 数字扫描（须以数字开头；`.` 是独立 Dot 词法单元）。
         // `.5` 在完整解析中失败，故回退）；`1.2.3` 解析失败即回退
         // （AST 对应 `Number(NaN)`，调用方同样回退）。
         if self.pos >= self.bytes.len() || !self.bytes[self.pos].is_ascii_digit() {
@@ -1747,7 +1732,7 @@ pub(crate) fn build_skill_keys(context: &BuildContext<'_>) -> HashMap<String, St
     keys
 }
 
-/// 命名空间 → 武器面板键（与 `resolvedPanelKey` 同口径：面板自有的键优先，其次按武器技能名归一）。
+/// 命名空间 → 武器面板键。
 fn build_panel_keys(
     context: &BuildContext<'_>,
     weapon_panels: &HashMap<String, AttrMap>,
@@ -1781,7 +1766,7 @@ pub(crate) fn compiled_variables(
         .collect()
 }
 
-/// 武器伤害关键词 → 装备槽位；对应上游 `weaponDamageFieldBaseMap`。
+/// 武器伤害关键词 → 装备槽位。
 /// 格式模板分类：`Fallback` = 拼串后解析必失败（可直接回退）；
 /// `Evaluate` = 需完整解析求值（含变量引用或合法表达式结构）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1801,8 +1786,7 @@ fn format_arith_fallback(expression: &str, value1: f64, base_value: f64) -> f64 
 }
 
 /// 模板分类（零值试解析一次定格，结果进程级缓存）。
-///
-/// 安全方向：零值试解析失败 → 实际值同样失败（占位符只换数字字面量，
+/// 安全方向：零值试解析失败 → 实际值同样失败（占位符只换数字字面量）。
 /// 不改变模板的词法结构）→ 回退等价；零值成功 → 一律真求值。
 /// 数字打印的极端形态（`inf`/`NaN`/科学计数）只会让「本可回退的进了求值」
 /// （`inf` 是合法标识符，parse 成功走求值，与原来一致），不会反向误判。
@@ -1874,8 +1858,7 @@ pub fn weapon_damage_field_base(field_name: &str) -> Option<&'static str> {
     }
 }
 
-/// 攻击细分乘区的候选键，按精确度从高到低排列（CSS specificity 式）；对应上游 `getWeaponAttackTypeBonusKeys`。
-///
+/// 攻击细分乘区的候选键，按精确度从高到低排列（CSS specificity 式）。
 /// 分词为 `同律近战 / 普通近战 / 近战`（远程同构）：面板专属键最精确，`近战`/`远程` 是普通与同律
 /// 共享的次精确档，裸键 `<攻击类型><增伤>` 只对近战系生效、作为兜底档。
 fn attack_type_keys(weapon_prefix: &str, prefix: &str, attribute: &str) -> Vec<String> {

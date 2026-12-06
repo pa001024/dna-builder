@@ -185,8 +185,7 @@ export async function executeSignFlow(api: DNAAPI): Promise<boolean> {
         const newCalendarData = newCalendarRes.data
         const newTaskProcess = newTaskRes.data
 
-        // 参考isSignFinished的条件判断是否成功
-        // 条件：1. 今天已经签到 2. 所有日常任务都已完成
+        // 成功条件：1. 今天已经签到 2. 所有日常任务都已完成
         const todaySigned = newCalendarData.todaySignin || false
         const allTasksCompleted = !newTaskProcess.dailyTask.some(task => task.completeTimes < task.times)
 

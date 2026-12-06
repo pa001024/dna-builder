@@ -37,7 +37,6 @@ function copyRow(row: AttrRowModel): void {
 </script>
 
 <template>
-    <!-- 行间距统一由本组件承担（space-y-px），宿主容器不再叠加 space-y -->
     <div class="space-y-px">
         <FullTooltip v-for="row in rows" :key="row.key" side="bottom">
         <template #tooltip>

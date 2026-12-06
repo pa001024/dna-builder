@@ -339,9 +339,7 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 详情头部：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -353,7 +351,6 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -383,7 +380,6 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
                             {{ t(getPetTypeName(pet.类型)) }}
                         </span>
                     </div>
-                    <!-- 元信息行：最大等级 / 捕获经验 / 当前经验 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span>{{ t("pet_detail.max_level") }}: {{ pet.最大等级 }}</span>
                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
@@ -398,7 +394,6 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
             </div>
         </header>
 
-        <!-- 描述 -->
         <section v-if="pet.描述" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="PROFILE" :title="t('pet_detail.description')" />
             <div
@@ -408,7 +403,6 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 异化形态 -->
         <section
             v-if="pet.异化 && pet.异化 !== pet.id"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -429,13 +423,11 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 等级调整 -->
         <section v-if="pet.最大等级 > 1" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')" />
             <LevelSlider v-model="currentLevel" :max="5" :step="1" />
         </section>
 
-        <!-- 主动技能 -->
         <section v-if="leveledPet.主动" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ACTIVE" :title="t('pet_detail.active_skill')">
                 <template #trailing>
@@ -449,7 +441,6 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 被动技能 -->
         <section v-if="leveledPet.被动" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="PASSIVE" :title="t('pet_detail.passive_skill')" />
             <div
@@ -459,7 +450,6 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 出现区域 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SPAWN" :title="t('pet_detail.spawn_area')" />
             <div v-if="petSpawnLocations.length" class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(500px,1fr))] gap-2">
@@ -503,7 +493,6 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
             <div v-else class="mt-2 text-sm text-base-content/70">{{ t("pet_detail.no_spawn") }}</div>
         </section>
 
-        <!-- 商店购买 -->
         <section v-if="petShopSources.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SHOP" :title="t('pet_detail.shop_purchase')" />
             <div class="mt-2 space-y-2">
@@ -536,7 +525,6 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 放生获得 -->
         <section v-if="petReleaseRewards.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="RELEASE" :title="gt('放生获得')" />
             <div class="mt-2 space-y-2">
@@ -564,7 +552,6 @@ const groupedPetToEnteySources = computed<PetSourceGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 魔灵潜质来源 -->
         <section v-if="pet.类型 === 2" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ENTRY" :title="t('魔灵潜质')" />
             <div v-if="petToEnteySources.length" class="mt-2 space-y-2">

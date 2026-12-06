@@ -1,12 +1,8 @@
 //! 收益移除口径的 BUFF 排除条目。
-//!
-//! 与上游 `calcEquippedBuffIncome` 同语义：
 //! - 只带名称 = 按名整体移除（魔灵 / 潜质 / 手动 BUFF 旧口径）；
 //! - 名称 + 结构化来源 = 精确移除该来源实例（派生 BUFF 同名多来源互不牵连）。
-//!
 //! 来源身份只比较实例字段（kind / id / effectIndex / slotId / socketIndex /
-//! affixSourceClass / ownerSide），忽略 `stackKey` 与溯源展示字段——与 TS
-//! `isSameBuffSource` 逐字段同口径。
+//! affixSourceClass / ownerSide），忽略 `stackKey` 与溯源展示字段。
 
 use serde_json::Value;
 

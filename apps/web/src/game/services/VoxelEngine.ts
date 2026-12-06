@@ -241,7 +241,6 @@ export class VoxelEngine {
         return this.playerMesh.rotation.y
     }
 
-    // 获取角色面向（基于鼠标位置）
     public getForwardVector(): THREE.Vector3 {
         // 直接使用模型的世界方向，因为updatePlayer已经确保了模型朝向正确（消除了视差）
         const dir = new THREE.Vector3()
@@ -455,7 +454,7 @@ export class VoxelEngine {
         this.keys[e.code] = true
 
         if (e.code === "Space" && this.isGrounded && this.gravityEnabled) {
-            this.playerVelocity.y = this.m2u(4) // 跳跃逻辑通常是基于冲量的。保持原始值用于跳跃或调整。
+            this.playerVelocity.y = this.m2u(4)
             this.isGrounded = false
         }
         if (e.code === "KeyE") this.skillE.tryCast()

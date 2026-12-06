@@ -155,12 +155,10 @@ const selectedModIndex = computed(() => {
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedMod)" @collapse="selectedModId = 0">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedMod }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 + 过滤器开关方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -168,7 +166,6 @@ const selectedModIndex = computed(() => {
                             :count="filteredMods.length"
                         />
 
-                        <!-- 筛选器：常驻可清除选择框 -->
                         <div class="mt-3 flex flex-wrap gap-1.5">
                             <FilterSelect
                                 v-model="selectedType"
@@ -203,7 +200,6 @@ const selectedModIndex = computed(() => {
                         </div>
                     </div>
 
-                    <!-- 魔之楔列表：卡片等高，走虚拟滚动，DOM 只保留可视区内的条目 -->
                     <VirtualList
                         class="flex-1"
                         :items="filteredMods"
@@ -223,14 +219,12 @@ const selectedModIndex = computed(() => {
                             :style="{ minHeight: `${MOD_CARD_HEIGHT}px`, animationDelay: `${Math.min(index * 30, 300)}ms` }"
                             @click="selectedModId = mod.id"
                         >
-                            <!-- 左侧主色强调条：选中时显现 -->
                             <span
                                 class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                 :class="selectedModId === mod.id ? 'opacity-100' : 'opacity-0'"
                                 aria-hidden="true"
                             />
                             <div class="flex items-start gap-3 p-3">
-                                <!-- 魔之楔图标（稀有度渐变底） -->
                                 <img
                                     :src="LeveledMod.url(mod.icon)"
                                     :alt="t('common.mod_icon')"
@@ -238,7 +232,6 @@ const selectedModIndex = computed(() => {
                                     :class="getRarityGradientClass(mod.品质)"
                                 />
                                 <div class="min-w-0 flex-1">
-                                    <!-- 名称行：系列+名称 / 可转换徽记 -->
                                     <div class="flex items-baseline gap-2">
                                         <h3
                                             class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -254,7 +247,6 @@ const selectedModIndex = computed(() => {
                                         </span>
                                         <span class="ml-auto shrink-0"><CopyID :id="mod.id" /></span>
                                     </div>
-                                    <!-- 元信息行：类型 / 属性 / 限定 / 版本 / 极性耐受 -->
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <span>{{ t(mod.类型) }}</span>
                                         <span v-if="mod.属性">{{ t(`${mod.属性}属性`) }}</span>
@@ -268,7 +260,6 @@ const selectedModIndex = computed(() => {
                                             <Icon v-if="mod.极性" :icon="`po-${mod.极性}`" />
                                         </span>
                                     </div>
-                                    <!-- 数值行：基础属性 / 生效属性 / 技能替换数 -->
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <template
                                             v-for="[key, attr] in Object.entries(new LeveledMod(mod).getProperties()).filter(([_, v]) => v)"
@@ -313,7 +304,6 @@ const selectedModIndex = computed(() => {
                         </article>
                     </VirtualList>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             共
@@ -323,7 +313,6 @@ const selectedModIndex = computed(() => {
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedMod" class="min-h-0 min-w-0 flex-1">
                     <DBModDetailItem :key="selectedModId" :mod="selectedMod" />
                 </ScrollArea>

@@ -236,7 +236,7 @@ const sidePanelTab = computed({
         scriptRuntime.sidePanelTab = value
     },
 })
-/** 控制台级别过滤候选（Chrome 同款：每项独立开关，默认全开，仅内存态不持久化）。 */
+/** 控制台级别过滤候选：每项独立开关，默认全开，仅内存态不持久化。 */
 const CONSOLE_LOG_LEVELS = ["error", "warn", "info", "debug"] as const
 type ConsoleLogLevel = (typeof CONSOLE_LOG_LEVELS)[number]
 const CONSOLE_LEVEL_LABELS: Record<ConsoleLogLevel, string> = {
@@ -274,7 +274,7 @@ function toggleConsoleLevel(level: string) {
     hiddenConsoleLevels.value = { ...hiddenConsoleLevels.value, [key]: !hiddenConsoleLevels.value[key] }
 }
 
-/** 级别下拉触发按钮文案（Chrome 同款：All levels / 某级 only / Custom levels）。 */
+/** 级别下拉触发按钮文案：全显时「全部级别」，单级时「仅X级」，多选混合时「自定义级别」。 */
 const consoleLevelTriggerLabel = computed(() => {
     const visible = CONSOLE_LOG_LEVELS.filter(level => !isConsoleLevelHidden(level))
     if (visible.length === CONSOLE_LOG_LEVELS.length) return "全部级别"
@@ -3845,9 +3845,7 @@ onUnmounted(async () => {
 
             <div class="flex-1 flex min-w-0">
                 <div class="flex-1 flex flex-col min-w-0">
-                    <!-- TABS -->
                     <div class="h-10 bg-base-100/20 border-b border-base-300 flex items-center justify-between relative">
-                        <!-- files -->
                         <ScrollArea horizontal :vertical="false" class="flex items-center flex-1 h-full">
                             <div class="flex">
                                 <ContextMenu
@@ -3892,7 +3890,6 @@ onUnmounted(async () => {
                                 </ContextMenu>
                             </div>
                         </ScrollArea>
-                        <!-- actions -->
                         <div class="flex items-center gap-2 ml-2 px-1">
                             <button
                                 class="btn btn-sm btn-ghost btn-square"
@@ -4011,7 +4008,6 @@ onUnmounted(async () => {
                         </div>
                     </div>
 
-                    <!-- 控制台面板 -->
                     <div v-if="showConsole" class="h-48 border-t border-base-300 flex flex-col bg-base-900">
                         <div class="h-8 bg-base-800 border-b border-base-700 flex items-center justify-between px-3 shrink-0">
                             <div class="flex items-center gap-2">
@@ -4080,7 +4076,6 @@ onUnmounted(async () => {
                     </div>
                 </div>
 
-                <!-- 右侧面板（调试状态 + 脚本配置） -->
                 <div v-if="showStatusPanel" class="w-88 max-w-[45%] min-w-70 border-l border-base-300 bg-base-950/20 flex flex-col">
                     <div class="h-10 px-3 border-b border-base-300 flex items-center justify-between gap-2">
                         <div class="space-x-1 text-xs">

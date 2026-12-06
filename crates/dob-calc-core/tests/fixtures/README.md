@@ -3,22 +3,34 @@
 `dob-app/_check/fixtures/*.json` 作为第二语料直接导入；与当前 TS 冲突时
 **当前 TS 赢**（dob-app 夹具可能过期），冲突逐条记录。
 
+## 目录结构
+
+- `cases.json`：全量用例合并袋（`{"shared": {...}, "cases": {<名字>: 夹具}}`，紧凑单行）；
+  `load_fixture(<名字>)` 优先读独立文件、缺省回退本袋。`shared` 是结构级去重袋：
+  ≥512B 且重复 ≥2 次的子树只存一份，原位以 `{"$ref": <hash>}` 指代，加载时递归展开。
+- `modules.json`：建表数据包（多测试共享，单独成文件）。
+- `transcend_raw_data.json`：升华增量数据模块（只有 `dnaseasonequip/dnaseasonprogress/transcendbuff` 三个；
+  建表用 `transcend_tables()` 与 `modules.json` 合并）。
+- `transcend_raw_case.json`：升华 parity 用例（自带 shared 袋；重采管线见 `.tmp/gen-transcend-raw.ts`）。
+
 ## 导入清单（`tools/extract-calc-fixtures.ts#extractDobApp` 产出）
 
-| 本仓库夹具 | dob-app 来源 | charId | target | 口径结论 |
+| 用例名 | dob-app 来源 | charId | target | 口径结论 |
 |---|---|---|---|---|
-| `dobapp_shardBuild1.json` | `fixture_shardBuild1.json` | 1501 莉兹贝尔 | `[若华纯蓄]DPS` | 一致：`dobTotal=5823675267.58358`，当前 TS 重算相对差 0 |
-| `dobapp_vy.json` | `fixture_vy.json` | 2102 薇 | `总和DPS` | 一致：`dobTotal=1767082952.0447142`，相对差 0（含 26 probes，settings 46 键全解析） |
-| `dobapp_lieseBathfire1.json` | `fixture_lieseBathfire1.json` | 4103 黎瑟 | `综合DPS` | **冲突**：`dobTotal=27281810428.826473`（未做技速上限），当前 TS 重算 `21978258684.30798`（技速 280% 上限后，以 TS 为准） |
-| `dobapp_OkdnBN3OlC.json` | `fixture_OkdnBN3OlC.json` | 1504 | `[取消剑]DPS` | 一致：`dobTotal=1123660945.245696`，相对差 0 |
+| `dobapp_shardBuild1` | `fixture_shardBuild1.json` | 1501 莉兹贝尔 | `[若华纯蓄]DPS` | 一致：`dobTotal=5823675267.58358`，当前 TS 重算相对差 0 |
+| `dobapp_vy` | `fixture_vy.json` | 2102 薇 | `总和DPS` | 一致：`dobTotal=1767082952.0447142`，相对差 0（含 26 probes，settings 46 键全解析） |
+| `dobapp_lieseBathfire1` | `fixture_lieseBathfire1.json` | 4103 黎瑟 | `综合DPS` | **冲突**：`dobTotal=27281810428.826473`（未做技速上限），当前 TS 重算 `21978258684.30798`（技速 280% 上限后，以 TS 为准） |
+| `dobapp_OkdnBN3OlC` | `fixture_OkdnBN3OlC.json` | 1504 | `[取消剑]DPS` | 一致：`dobTotal=1123660945.245696`，相对差 0 |
 
 ## 冲突记录
 
-- 2026-10-22 `dobapp_lieseBathfire1`：dob 旧 total `27281810428.826473` vs 当前 TS `21978258684.30798`，原因：技速 280% 上限（`技能速度=min(1+bonus,2.8)`）此前未实现，旧 total 按 uncapped `3.214` 结算（含 `技能独立增伤 0.4821=3.214×0.15`），上限后为 `2.8`（独立增伤 `0.42`）。以本仓库 `expected.calculate`（当前 TS 值）为准。
-- 2026-11-20 U71：`dobapp_shardBuild1` / `e2e_shard` 的 `expected.calculate` 锚点改为**本地旧数据快照 + 七分量迁移后的同口径输出**（5824161240.76358→5811416640.401375；5823675267.58358→5810930667.2213745），不是新的 dob-app 存档值；原因是旧字面 `追加伤害` 不再计入 `<元素>MOD属性` 加权。`dobTotal` 仍为 dob-app 旧口径存档。
-- 2026-10-19 `bun tools/check-dob-conflicts.ts` 全绿（4/4 相对差 0）为上限实现前的基线，见上条。
+- `dobapp_lieseBathfire1`：dob 旧 total `27281810428.826473` 按 uncapped 技速 `3.214` 结算
+  （含 `技能独立增伤 0.4821=3.214×0.15`）；技速 280% 上限（`技能速度=min(1+bonus,2.8)`）
+  结算后为 `2.8`（独立增伤 `0.42`），当前 TS `21978258684.30798`。以本仓库 `expected.calculate` 为准。
+- `dobapp_shardBuild1` / `e2e_shard` 的 `expected.calculate` 锚点是**本地旧数据快照 + 七分量迁移后的口径输出**
+  （旧字面 `追加伤害` 不计入 `<元素>MOD属性` 加权），不是 dob-app 存档值；`dobTotal` 仍为 dob-app 旧口径存档。
 若日后 dob-app 夹具过期：以本仓库 `expected.calculate`（当前 TS 值）为准，
-在此追加「日期 + 夹具 + 旧值 + 新值 + 原因」条目。
+在此追加「夹具 + 旧值 + 新值 + 原因」条目。
 
 ## 形态差异（非冲突，记录备查）
 

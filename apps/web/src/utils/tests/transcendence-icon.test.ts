@@ -83,7 +83,7 @@ describe("transcendence-icon：标记贴图映射", () => {
         expect(TRANSCEND_MARK_ICONS.unique).toEqual({ url: "/imgs/webp/T_Season_Tips_Point_03.webp", maskSize: "100%" })
     })
 
-    it("图标角标不再有最终精锻贴图（U97：官方无黄点，最终金星只保留词条行）", () => {
+    it("图标角标不再有最终精锻贴图（官方无黄点，最终金星只保留词条行）", () => {
         expect("finalMasterwork" in TRANSCEND_MARK_ICONS).toBe(false)
         expect(TRANSCEND_LINE_MARKS.finalMasterwork.url).toBe("/imgs/webp/T_Season_Tips_Point_01.webp")
     })
@@ -113,7 +113,7 @@ function readWebpSize(bytes: Uint8Array): { width: number; height: number; lossl
     return { width: 0, height: 0, lossless: false }
 }
 
-describe("transcendence-icon：1.8 pak 重导的标记贴图（U66a）", () => {
+describe("transcendence-icon：1.8 pak 重导的标记贴图", () => {
     /** 1.8 客户端原尺寸：Point_01 32 / Point_02 太古 56 / Point_03 40 */
     const EXPECTED = { "01": 32, "02": 56, "03": 40 } as const
 
@@ -156,7 +156,7 @@ describe("transcendence-icon：太古星渲染契约（只出原图，不染色�
     })
 })
 
-describe("transcendence-icon：Tips 顶部太古总数条（U66b）", () => {
+describe("transcendence-icon：Tips 顶部太古总数条", () => {
     it("单颗星 1.2em：13px 名称行派生 15.6px，对齐游戏截图星 / 名称 ≈ 15 / 16", () => {
         expect(TRANSCEND_ANCIENT_TOTAL_EM).toBe(1.2)
         expect(TRANSCEND_ANCIENT_TOTAL_EM * 13).toBeCloseTo(15.6, 1)

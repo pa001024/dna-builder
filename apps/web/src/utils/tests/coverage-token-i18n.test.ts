@@ -116,7 +116,7 @@ const CHASE_TOKEN_LABELS: Record<string, Record<Exclude<UiLocale, "zh-CN">, stri
     },
 }
 
-describe("追伤覆盖 token 本地化（U70b-fix）", () => {
+describe("追伤覆盖 token 本地化", () => {
     /** 手写词缀 2012（六元素随机）/ 180102（四元素）的 included 追伤 token */
     const CHASE_AFFIX_IDS = [2012, 180102] as const
 
@@ -186,7 +186,7 @@ const OFFICIAL_TOKEN_LABELS: Record<string, Record<UiLocale, string>> = {
     },
 }
 
-describe("官方译名与同概念统一（U83c-fix）", () => {
+describe("官方译名与同概念统一", () => {
     it("官方译名 token 六语言与 TextMap 一致，ja/ko 不直出中文", async () => {
         // token 必须真实挂在对应词条上，避免锁住孤儿文案；2001 的触发/持续已迁入 effect
         expect(UNIQUE_AFFIX_MAP[150201].excluded).toContain("雾海安魂")
@@ -225,7 +225,7 @@ describe("官方译名与同概念统一（U83c-fix）", () => {
         }
     })
 
-    it("2008 火属性弱点 coverage token 走界面键，与属性名同文案（U95）", async () => {
+    it("2008 火属性弱点 coverage token 走界面键，与属性名同文案", async () => {
         expect(UNIQUE_AFFIX_MAP[2008].included).toEqual(["火属性弱点"])
         const key = getCoverageTokenKey("火属性弱点")
 
@@ -287,7 +287,7 @@ describe("精确缺口 token 与展示键", () => {
         }
     })
 
-    it("U93a trigger 键六语言非空，en/fr 不回落中文", () => {
+    it("词条触发文案键六语言非空，en/fr 不回落中文", () => {
         for (const locale of UI_LOCALES) {
             const bundle = readBundle(locale)
 
@@ -330,7 +330,7 @@ describe("精确缺口 token 与展示键", () => {
     })
 })
 
-describe("U72 欠账界面键六语言", () => {
+describe("只读聚合与追伤近似说明界面键六语言", () => {
     const KEYS = [
         "ast-help.readonly_aggregate_title",
         "ast-help.readonly_aggregate_note",
@@ -367,7 +367,7 @@ describe("U72 欠账界面键六语言", () => {
     })
 })
 
-describe("U101c 追伤覆盖口径", () => {
+describe("四属性追伤 token 登记与旧分量移除", () => {
     it("四属性追伤 token 已登记且六语言非空", async () => {
         const token = "四属性追伤"
 
@@ -394,7 +394,7 @@ describe("U101c 追伤覆盖口径", () => {
     })
 })
 
-describe("U129-fix 作用域标注界面键", () => {
+describe("作用域标注界面键", () => {
     const SCOPE_KEYS = ["db-transcendence.gear.modeled_scope_field", "db-transcendence.gear.modeled_scope_tag"] as const
 
     it("六语言存在、含 {{value}} 占位符，插值后保留名字", async () => {

@@ -134,7 +134,6 @@ useInitialScrollToSelectedItem({
             <template #master>
 
             <div class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0" :class="{ 'sm:border-r border-base-content/10': selectedDungeon }">
-                <!-- 检索带：下划线搜索 + 计数 -->
                 <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                     <DbSearchBox
                         v-model="searchKeyword"
@@ -143,9 +142,7 @@ useInitialScrollToSelectedItem({
                     />
                 </div>
 
-                <!-- 筛选条件 -->
                 <div class="flex-none space-y-3 border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
-                    <!-- 赛季分组筛选 -->
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                         <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t('common.season') }}</span>
                         <button
@@ -174,7 +171,6 @@ useInitialScrollToSelectedItem({
                         </button>
                     </div>
 
-                    <!-- 版本筛选 -->
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                         <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t('common.version') }}</span>
                         <button
@@ -206,7 +202,6 @@ useInitialScrollToSelectedItem({
 
                 <ScrollArea class="flex-1">
                     <div class="p-3">
-                        <!-- 空状态 -->
                         <div
                             v-if="filteredDungeons.length === 0"
                             class="flex flex-col items-center justify-center py-20 text-base-content/45"
@@ -227,7 +222,6 @@ useInitialScrollToSelectedItem({
                                 :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                 @click="selectDungeon(getDefaultDungeonInGroup(group))"
                             >
-                                <!-- 左侧主色强调条：选中时显现 -->
                                 <span
                                     class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                     :class="getDefaultDungeonInGroup(group)?.id === selectedDungeon?.id ? 'opacity-100' : 'opacity-0'"
@@ -322,7 +316,6 @@ useInitialScrollToSelectedItem({
                     </div>
                 </ScrollArea>
 
-                <!-- 底部统计条 -->
                 <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                     <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                         {{ t('common.total_count') }} <b class="font-orbitron text-sm font-semibold text-primary tabular-nums">{{ filteredDungeons.length }}</b> {{ t('db-abyss-dungeon-list.abyss_count') }}
@@ -333,8 +326,6 @@ useInitialScrollToSelectedItem({
                         </template>
             <template #detail>
 
-
-            <!-- 右侧详情面板 -->
             <ScrollArea v-if="selectedDungeon" class="min-h-0 min-w-0 flex-1">
                 <DBAbyssDungeonDetailItem :key="selectedDungeonId" :dungeon="selectedDungeon" />
             </ScrollArea>

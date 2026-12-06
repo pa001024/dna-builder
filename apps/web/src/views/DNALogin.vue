@@ -266,11 +266,8 @@ interface Captcha4Instance {
 </script>
 <template>
     <div class="flex h-full w-full flex-col">
-        <!-- 主登录卡（外层区块卡，透出父级弹窗毛玻璃） -->
         <div class="flex h-full w-full flex-col overflow-hidden rounded-xs border border-base-content/10 bg-base-100/60 backdrop-blur-sm">
-            <!-- 登录档案头：纸面 + primary 强调线 + 斜切楔形 -->
             <header class="relative flex-none overflow-hidden border-b-2 border-primary px-5 pb-4 pt-5">
-                <!-- 右上角斜切楔形 -->
                 <span
                     class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                     aria-hidden="true"
@@ -293,9 +290,7 @@ interface Captcha4Instance {
                 </div>
             </header>
 
-            <!-- 卡片主体 -->
             <div class="flex-1 space-y-4 overflow-y-auto p-5">
-                <!-- 服务器选择 -->
                 <div>
                     <label for="server" class="mb-1.5 block text-[0.6875rem] tracking-wide text-base-content/55">{{
                         t("dna-login.server")
@@ -310,7 +305,6 @@ interface Captcha4Instance {
                     </Select>
                 </div>
 
-                <!-- 邮箱输入 -->
                 <div v-if="server !== 'cn'">
                     <label for="email" class="mb-1.5 block text-[0.6875rem] tracking-wide text-base-content/55">{{
                         t("dna-login.email")
@@ -326,7 +320,6 @@ interface Captcha4Instance {
                     />
                 </div>
 
-                <!-- 手机号输入 -->
                 <div v-if="server === 'cn'">
                     <label for="phone" class="mb-1.5 block text-[0.6875rem] tracking-wide text-base-content/55">{{
                         t("dna-login.phone")
@@ -343,7 +336,6 @@ interface Captcha4Instance {
                     />
                 </div>
 
-                <!-- 验证码输入和获取按钮 -->
                 <div>
                     <label for="code" class="mb-1.5 block text-[0.6875rem] tracking-wide text-base-content/55">{{ t("dna-login.code") }}</label>
                     <div class="flex gap-2">
@@ -365,7 +357,6 @@ interface Captcha4Instance {
                     </div>
                 </div>
 
-                <!-- 登录按钮 -->
                 <button
                     class="inline-flex h-9 w-full cursor-pointer items-center justify-center rounded-xs border border-primary bg-primary text-sm font-semibold text-primary-content transition-colors duration-150 hover:bg-primary/90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
                     :disabled="!canLogin"
@@ -374,12 +365,10 @@ interface Captcha4Instance {
                     {{ t("dna-login.login") }}
                 </button>
 
-                <!-- 辅助信息 -->
                 <p class="text-center text-xs text-base-content/50">{{ t("dna-login.privacy_note") }}</p>
             </div>
         </div>
 
-        <!-- 消息提示队列：多条共存，各自独立计时 -->
         <div class="pointer-events-none fixed right-6 bottom-6 z-50 flex flex-col items-end gap-2">
             <TransitionGroup name="toast-slide">
                 <div

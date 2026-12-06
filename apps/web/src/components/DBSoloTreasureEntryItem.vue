@@ -27,7 +27,6 @@ const rarity = computed(() => soloTreasureRarityData[props.treasure.rarity])
 
 <template>
     <div class="stagger-rise space-y-3">
-        <!-- 宝物档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
             <p class="mb-2 inline-flex items-center gap-2 text-[0.625rem] font-semibold tracking-[0.32em] text-primary uppercase">
                 <span class="h-px w-6 bg-primary" aria-hidden="true" />
@@ -50,7 +49,6 @@ const rarity = computed(() => soloTreasureRarityData[props.treasure.rarity])
             </div>
         </header>
 
-        <!-- 基础信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="OVERVIEW" :title="t('common.basic_info')" />
             <div class="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
@@ -70,7 +68,6 @@ const rarity = computed(() => soloTreasureRarityData[props.treasure.rarity])
             </div>
         </section>
 
-        <!-- 形状占位 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SHAPE" :title="t('db-solo-treasure-entry.shape_placeholder')" />
             <div class="flex justify-center items-center py-2">

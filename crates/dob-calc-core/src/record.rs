@@ -1,14 +1,11 @@
 //! 原始记录的柔性取值层。
-//!
 //! 数据包里的记录是**中文键名的动态对象**（`{"名称":"炽灼","攻击":0.15,…}`），
 //! 同一个字段在不同模块里含义相同但键名不同，且属性键集合完全由数据决定
 //! （MOD 的 `攻击`/`生命`、BUFF 的 `昂扬`/`增伤`/`召唤物伤害`……）。
-//!
-//! 上游 TS 里这些记录就是 `unknown` + 索引访问（`mod[attribute]`），
-//! 因此这里也用「键值包」而不是强类型 struct：强类型一遇到数据更新加了新词条就会漏值。
-//! 取值语义逐条对齐 JS：
-//! - 数字：`typeof value === "number"`（字符串数字**不**算数值，与 JS 一致）；
-//! - 文本：`String(value)`，`null`/缺失得到空串；
+//! 用「键值包」而不是强类型 struct：强类型一遇到数据更新加了新词条就会漏值。
+//! 取值语义与 JS 动态对象一致：
+//! - 数字：只认数值类型，字符串数字**不**算数值；
+//! - 文本：缺失得到空串；
 //! - 列表：非数组一律空列表。
 
 use serde_json::{Map, Value};
@@ -16,7 +13,6 @@ use serde_json::{Map, Value};
 use crate::attrmap::AttrMap;
 
 /// 一条原始记录（柔性键值包）。
-///
 /// 共享不可变：clone 只增引用计数；嵌套对象 / 对象数组在构建时一次性包成子记录，
 /// `obj` / `objs` 直接取共享子记录而不复制 JSON。
 #[derive(Debug, Clone, Default)]
@@ -107,7 +103,6 @@ impl Record {
     }
 
     /// 写入一个键（覆盖同名的旧值）。
-    ///
     /// 用于**运行时补全**数据包里没有的派生字段，例如同律武器的 `技能`
     /// （上游在 `CharBuild.set char` 里从角色技能筛出来拼一份）。
     pub fn insert(&mut self, key: &str, value: Value) {
@@ -166,7 +161,7 @@ impl Record {
         }
     }
 
-    /// 取字符串数组；标量会包成单元素列表（对齐 `dbStringList` 的宽松语义）。
+    /// 取字符串数组；标量会包成单元素列表。
     pub fn texts(&self, key: &str) -> Vec<String> {
         match self.inner.map.get(key) {
             Some(Value::Array(items)) => items
@@ -195,7 +190,7 @@ impl Record {
         }
     }
 
-    /// 取数字列表；标量包成单元素列表（对齐 `dbNumSeries`）。
+    /// 取数字列表；标量包成单元素列表。
     pub fn nums(&self, key: &str) -> Vec<f64> {
         match self.inner.map.get(key) {
             Some(Value::Array(items)) => items.iter().filter_map(Value::as_f64).collect(),
@@ -231,8 +226,6 @@ impl Record {
     }
 
     /// 全部数值型键值对（按键升序，保证遍历确定性）。
-    ///
-    /// 对应上游 `Object.keys(source)` 后逐个 `typeof value === "number"` 判定，
     /// 区别只在顺序：属性求和与顺序无关，唯一顺序敏感的 `baseValue` 展示值不使用本方法。
     pub fn numeric_entries(&self) -> Vec<(String, f64)> {
         self.inner
@@ -265,7 +258,6 @@ impl Record {
     }
 
     /// 取「条件」三元组列表 `[[属性, 运算符, 值], …]`（MOD 的 `生效.条件`）。
-    ///
     /// 值可能是数字，也可能是字符串运算符之外的比较值；非数字一律当 0
     /// （与上游把 `value` 直接当数字比较的语义一致——比较失败即条件不成立）。
     pub fn conditions(&self, key: &str) -> Vec<(String, String, f64)> {
@@ -284,7 +276,7 @@ impl Record {
         }
     }
 
-    /// 是否含任意数值属性（对齐上游 `typeof value === "number"` 的扫描）。
+    /// 是否含任意数值属性。
     pub fn has_any_number(&self) -> bool {
         self.inner
             .map
@@ -321,8 +313,7 @@ impl Record {
     }
 
     /// 文本相等比较；语义与 `text(key) == expected` 一致但字符串值不分配。
-    ///
-    /// 数字仍经 `number_text` 转写后比较（与 `text` 同口径），布尔按
+    /// 数字仍经 `number_text` 转写后比较，布尔按
     /// `"true"`/`"false"` 比较；`null`/缺失视为空串。
     #[allow(clippy::cmp_owned)]
     pub fn text_eq(&self, key: &str, expected: &str) -> bool {
@@ -351,7 +342,7 @@ impl Record {
     }
 }
 
-/// 数值 → 文本，对齐 JS `Number.prototype.toString()`
+/// 数值 → 文本，与 JS `Number.prototype.toString()` 行为一致
 /// （整数值不带小数点，`-0` 写作 `0`）。
 pub fn number_text(number: &serde_json::Number) -> String {
     if let Some(integer) = number.as_i64() {
@@ -368,7 +359,7 @@ pub fn number_text(number: &serde_json::Number) -> String {
     }
 }
 
-/// 往属性表累加一条记录的全部数值属性；对应上游 `accumulate`。
+/// 往属性表累加一条记录的全部数值属性。
 pub fn accumulate(target: &mut AttrMap, source: &Record) {
     for (key, value) in source.numeric_entries() {
         *target.entry(key).or_insert(0.0) += value;

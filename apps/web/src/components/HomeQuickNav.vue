@@ -21,7 +21,6 @@ defineProps<{
 </script>
 
 <template>
-    <!-- 快捷导航网格：默认固定 2/4 列（首页）；autofill 时用 auto-fill 自适应列数（More 页） -->
     <div class="grid gap-2" :class="autofill ? 'grid-cols-[repeat(auto-fill,minmax(220px,1fr))]' : 'grid-cols-2 xs:grid-cols-4'">
         <RouterLink
             v-for="(item, index) in items"
@@ -30,7 +29,6 @@ defineProps<{
             class="group relative flex aspect-square flex-col items-center justify-center rounded-xs border border-base-content/10 bg-base-100/60 px-2 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 md:aspect-video md:items-stretch @container-size motion-reduce:animate-none motion-reduce:transition-none animate-ef-rise"
             :style="{ animationDelay: `calc(0.1s + ${index} * 40ms)` }"
         >
-            <!-- 图标 + 文字：宽屏时内容左对齐、左边距固定，保证各卡片图标纵向对齐；窄屏保持居中 -->
             <span
                 class="flex flex-col items-center gap-2 md:flex-row md:justify-start md:gap-2.5 md:pl-4 md:group-hover:-translate-x-3 transition-transform duration-200"
             >

@@ -1,6 +1,6 @@
 /**
  * 战斗日志分析引擎：消费 Rust 后端解析出的结构化事件，产出按结算切分的会话指标。
- * 指标口径移植自参考实现 `EmLog`（createParser / buildAnchors / buildSegments / dedupeKills / stats），
+ * 管线：createParser → buildAnchors → buildSegments → dedupeKills → stats，
  * 纯函数、无 IO；相同事件序列总是得到相同结果。
  */
 import type { LogAnalysisContext, LogIndexedSession, LogSessionDetail } from "@/api/logAnalysis"

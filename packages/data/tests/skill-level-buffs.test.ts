@@ -5,7 +5,7 @@ import { type CharSettings, createDefaultAssistSideSettings, createDefaultCharSe
 import buffData from "../d/buff.data"
 import { LeveledBuff, LeveledChar, LeveledWeapon } from "../leveled"
 import { withWasmTranscendPayload } from "../transcend-wasm"
-import type { TranscendGearEntry } from "../transcendGear"
+import type { TranscendEquippedGear } from "../transcendGear"
 
 /** 20 条技能等级 BUFF：名称 → 等级来源 */
 const SKILL_LEVEL_BUFFS: Record<string, "E" | "Q" | "P"> = {
@@ -56,7 +56,7 @@ function feinaSettings(qLevel: number, patch: Partial<CharSettings> = {}): CharS
 
 const CHASE_KEYS = ["水属性追伤", "火属性追伤", "雷属性追伤", "风属性追伤"] as const
 
-describe("技能等级 BUFF 数据契约（U99c）", () => {
+describe("技能等级 BUFF 数据契约", () => {
     it("20 条 BUFF 均为技能字段表达式 + 等级来源，且不再有 12 项等级数组", () => {
         for (const [name, source] of Object.entries(SKILL_LEVEL_BUFFS)) {
             const buff = buffData.find(item => item.名称 === name)
@@ -128,13 +128,15 @@ describe("等级来源联动（主控 / 协战）", () => {
     })
 
     it("升华技能等级词条让有效 Q +7：BUFF 值与等级同步（主控 10 → 17）", () => {
-        const gear = (affixId: number): TranscendGearEntry => ({
+        const gear = (affixId: number): TranscendEquippedGear => ({
             slotId: 5,
-            affixId,
-            rollLevel: 1,
-            masterworkLevel: 0,
-            ancient: true,
-            finalMasterwork: false,
+            item: {
+                kind: "normal",
+                slotType: 5,
+                rarityId: 5,
+                affixes: [{ affixId, rollLevel: 1, masterworkLevel: 0, ancient: true, finalMasterwork: false }],
+                craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+            },
         })
         const settings = feinaSettings(10, { transcend: { enabled: true, mainGear: [gear(1039)] } as CharSettings["transcend"] })
         const build = createCharBuildFromSettings(1801, settings)
@@ -160,13 +162,15 @@ describe("等级来源联动（主控 / 协战）", () => {
 
 describe("wasm 请求副本", () => {
     it("请求副本保留存档等级，有效等级由装配期按来源侧解析", () => {
-        const gear = (affixId: number): TranscendGearEntry => ({
+        const gear = (affixId: number): TranscendEquippedGear => ({
             slotId: 5,
-            affixId,
-            rollLevel: 1,
-            masterworkLevel: 0,
-            ancient: true,
-            finalMasterwork: false,
+            item: {
+                kind: "normal",
+                slotType: 5,
+                rarityId: 5,
+                affixes: [{ affixId, rollLevel: 1, masterworkLevel: 0, ancient: true, finalMasterwork: false }],
+                craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+            },
         })
         // 主控菲娜 + Q 词条：有效等级 17；请求副本与存档都保持 12（Rust 装配期解析）
         const mainSettings = feinaSettings(10, { transcend: { enabled: true, mainGear: [gear(1039)] } as CharSettings["transcend"] })
@@ -258,7 +262,7 @@ describe("技能倍率加数类 BUFF 反解逐级原值（不吃两次威力 / �
         const buff = build.buffs.find(b => b.名称 === "幻景Q")!
         build.calculateAttributes()
         expect(buff.getAttrValue("技能倍率加数")).toBeCloseTo(28, 6)
-        // 全局键的自反馈必须被反解表达式抵消：旧写法逐轮 ×威力 发散，修正后逐轮稳定
+        // 全局键的自反馈必须被反解表达式抵消：逐轮 ×威力 会发散，必须逐轮稳定
         for (let round = 0; round < 3; round++) {
             build.calculateAttributes()
             expect(buff.getAttrValue("技能倍率加数")).toBeCloseTo(28, 6)

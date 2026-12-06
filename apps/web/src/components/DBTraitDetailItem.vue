@@ -32,9 +32,7 @@ const ownerRows = computed(() =>
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 特质档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -46,7 +44,6 @@ const ownerRows = computed(() =>
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -91,13 +88,11 @@ const ownerRows = computed(() =>
             </div>
         </header>
 
-        <!-- 特质说明 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('db-trait-detail.description')" />
             <p class="text-sm leading-relaxed text-base-content/85">{{ t(trait.desc) }}</p>
         </section>
 
-        <!-- 所属角色（反向查询） -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="OWNERS" :title="t('db-trait-detail.owners')" />
             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
@@ -107,7 +102,6 @@ const ownerRows = computed(() =>
                     :to="`/db/char/${owner.charId}`"
                     class="group flex items-center gap-2.5 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 transition-colors duration-150 hover:border-primary/50"
                 >
-                    <!-- 角色头像（稀有度渐变底，与角色列表一致） -->
                     <div class="size-12 shrink-0 overflow-hidden rounded-xs bg-linear-15" :class="getRarityGradientClass(5)">
                         <img
                             :src="LeveledChar.url(owner.icon)"

@@ -90,7 +90,6 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
 
 <template>
     <div class="space-y-3">
-        <!-- 玩法头部：名称 + 类型 + ID -->
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
                 <div class="truncate text-sm font-medium">
@@ -101,7 +100,6 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
             <CopyID :id="gamePlay.id" />
         </div>
 
-        <!-- 基础数值 -->
         <div class="grid grid-cols-2 gap-1.5">
             <div
                 v-if="gamePlay.cd !== undefined"
@@ -119,7 +117,6 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
             </div>
         </div>
 
-        <!-- 刷怪 -->
         <div v-if="gamePlay.spawn" class="space-y-2.5 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
             <div class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t('db-solo-treasure-gameplay.spawning') }}</div>
             <div class="grid grid-cols-2 gap-1.5">
@@ -138,7 +135,6 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
                 </div>
             </div>
 
-            <!-- 普通怪物 -->
             <div v-if="spawnMonsters.length" class="space-y-2">
                 <div class="text-[0.6875rem] tracking-wide text-base-content/55">
                     {{ t('db-solo-treasure-gameplay.normal_monsters_count', { count: spawnMonsters.length }) }}
@@ -155,7 +151,6 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
                 </div>
             </div>
 
-            <!-- 目标值 -->
             <div v-if="gamePlay.type === 2 && typeTwoTargetIds.length" class="space-y-2">
                 <div class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t('db-solo-treasure-gameplay.target_value') }}</div>
                 <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
@@ -170,7 +165,6 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
                 </div>
             </div>
 
-            <!-- 怪物 -->
             <div v-if="gamePlay.type === 2 && typeTwoMonsters.length" class="space-y-2">
                 <div class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t('db-solo-treasure-gameplay.monsters') }}</div>
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2">
@@ -194,7 +188,6 @@ function getSoloTreasureRewards(monster: NonNullable<(typeof spawnMonsters.value
             </div>
         </div>
 
-        <!-- 机关 -->
         <div v-if="gamePlay.dom.length" class="space-y-2.5 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
             <div class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t('db-solo-treasure-gameplay.traps') }}</div>
             <div class="space-y-2">

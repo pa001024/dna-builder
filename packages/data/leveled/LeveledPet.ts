@@ -42,7 +42,6 @@ export function formatPetSkillText(template: string, values: number[]): string {
         const value = values[valueIndex]
         valueIndex++
 
-        // 按占位符类型格式化当前顺序对应的数值，确保严格按出现顺序替换。
         if (placeholder === "{%}") {
             return `${+(value * 100).toFixed(2)}%`
         }

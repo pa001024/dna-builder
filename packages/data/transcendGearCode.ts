@@ -5,7 +5,6 @@ import {
     getSlotMaxInlayCount,
     getTranscendGearGroupKeyOfSlot,
     getTranscendSlotType,
-    isLegacyGearEntry,
     normalizeGearItem,
     TRANSCEND_ASSIST1_SLOT_MAX,
     TRANSCEND_ASSIST1_SLOT_MIN,
@@ -554,7 +553,7 @@ function normalizedCraftTargetId(affixes: readonly TranscendGearAffixRoll[], ind
 }
 
 /**
- * 编码前校验旧 craft 对象：显式下标必须可编码（不越界），且归一化不会改写精锻 / 目标 / 次数 / 附魔快照。
+ * 编码前校验入参 craft 对象：显式下标必须可编码（不越界），且归一化不会改写精锻 / 目标 / 次数 / 附魔快照。
  * @param slotId 装备位
  * @param rawCraft 原始 craft 状态
  * @param rawAffixes 原始词条（下标基准）
@@ -630,10 +629,6 @@ function indexItems(group: TranscendGearGroup, groupKey: TranscendGearGroupKey):
     const bySlot = new Map<number, TranscendGearItemConfig>()
     const allowedSlots = new Set(getGroupSlotIds(groupKey))
     for (const [index, entry] of (Array.isArray(group) ? group : []).entries()) {
-        // v1 平铺词条无法表达成物品：明确报错而不是静默导出残缺的装备码
-        if (isLegacyGearEntry(entry)) {
-            throw new TranscendGearCodeError("invalid", `装备组第 ${index + 1} 项是未迁移的旧版装备词条，无法导出装备码`)
-        }
         if (!entry || typeof entry !== "object" || !("item" in entry)) {
             throw new TranscendGearCodeError("invalid", `装备组第 ${index + 1} 项不是有效的装备槽`)
         }

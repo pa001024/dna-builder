@@ -13,13 +13,11 @@ defineProps<{
 
 <template>
     <div class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-        <!-- 机关头部：名称 + ID -->
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0 truncate text-sm font-medium">{{ mechanism.name }}</div>
             <CopyID :id="mechanism.id" />
         </div>
 
-        <!-- 形状 / 数量区间 -->
         <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             <div class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2">
                 <span class="text-xs text-base-content/60">{{ t("db-solo-treasure-mechanism.shape") }}</span>
@@ -35,7 +33,6 @@ defineProps<{
             </div>
         </div>
 
-        <!-- 权重 -->
         <div>
             <div class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("common.weight") }}</div>
             <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.6875rem] tabular-nums leading-relaxed text-base-content/70">
@@ -45,7 +42,6 @@ defineProps<{
             </div>
         </div>
 
-        <!-- 数量 -->
         <div>
             <div class="text-[0.6875rem] tracking-wide text-base-content/55">{{ t("db-solo-treasure-mechanism.amount") }}</div>
             <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.6875rem] tabular-nums leading-relaxed text-base-content/70">

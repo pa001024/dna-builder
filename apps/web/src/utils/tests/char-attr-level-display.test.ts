@@ -11,7 +11,7 @@ function componentSource(relative: string): string {
 
 const LEVEL_KEYS = ["E技能等级", "Q技能等级", "P技能等级"]
 
-describe("U99b 技能等级加成属性展示", () => {
+describe("技能等级加成属性展示", () => {
     it("格式化行为：正值 +N、负值 -N、0 为 +0 且面板隐藏", () => {
         expect(formatSkillLevelBonus(8)).toBe("+8")
         expect(formatSkillLevelBonus(-3)).toBe("-3")

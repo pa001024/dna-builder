@@ -330,7 +330,6 @@ watch(
                         <Icon icon="ri:refresh-line" class="w-4 h-4" />
                         {{ t("points-mall.refresh") }}
                     </button>
-                    <!-- 未登录：兑换/装扮都需要账号，顶部常驻登录入口；已登录则保留账号设置入口 -->
                     <LoginButton v-if="!user.jwtToken" />
                     <RouterLink v-else to="/setting" class="btn btn-primary btn-sm">
                         <Icon icon="ri:settings-3-line" class="w-4 h-4" />
@@ -342,7 +341,6 @@ watch(
 
         <ScrollArea class="flex-1">
             <div class="p-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <!-- 左侧：积分与装扮 -->
                 <div class="lg:col-span-1 space-y-4">
                     <div class="card bg-base-100 shadow-lg">
                         <div class="card-body p-4">
@@ -420,7 +418,6 @@ watch(
                     </div>
                 </div>
 
-                <!-- 右侧：商品列表 -->
                 <div class="lg:col-span-2 space-y-4">
                     <div class="card bg-base-100 shadow-lg">
                         <div class="card-body p-4">
@@ -476,7 +473,6 @@ watch(
                                             {{ t("points-mall.availability") }}：{{ formatProductAvailability(p) }}
                                         </div>
 
-                                        <!-- 预览区 -->
                                         <div class="mt-3">
                                             <div v-if="isTitleProduct(p)" class="rounded-lg bg-base-200/50 p-3">
                                                 <div class="text-xs opacity-90 mb-2">{{ t("points-mall.preview") }}</div>

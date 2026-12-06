@@ -109,7 +109,6 @@ const showDetailDialog = computed({
             </div>
         </div>
 
-        <!-- 密函详情弹窗（标题由 DBWalnutDetailItem 档案头承担） -->
         <SourceDetailDialog v-model="showDetailDialog">
             <DBWalnutDetailItem v-if="selectedSource" :walnut="selectedSource.walnut" />
         </SourceDetailDialog>

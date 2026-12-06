@@ -1,5 +1,4 @@
 //! U112 追伤分池：角色属性不持有追伤，武器面板保留七分量 + 只读聚合。
-//!
 //! 口径来源：`TASKS/u112.md` 与 `additional_damage.rs`：
 //! - 武器池因子 `max(0, 1 + Σ panel 七分量)`，技能池只吃 `技能追伤`，两者不交叉；
 //! - 追伤不吃弱点 / 元素增伤 / 转属拆分（整段因子，不再逐分量成 part）；
@@ -753,7 +752,6 @@ fn static_bonus_damage_keys_are_ignored() {
 }
 
 // ── U112：武器池 Σ 因子 / 技能池独立 / 不按元素拆分 ──────────────────────
-//
 // 受控构筑：黎瑟（雷）/ 铸铁者 10302（切割、无追伤词条；近战与远程同武器消除槽位歧义）、
 // 木桩 130（HP 系数 0.5）、hp 50% / 共鸣 2、`baseName = 普通攻击`、目标字段 `一段伤害`。
 // 锚点由 `.tmp/u112-anchors.ts` 用 TS `calculateByBasename` 实跑得到。
@@ -781,7 +779,7 @@ fn chase_settings(custom: serde_json::Value, enemy_resistance: f64) -> serde_jso
     })
 }
 
-/// 受控追伤构筑的伤害明细（与 TS `calculateWeaponDamage` 同口径，未乘防御 / 充盈）。
+/// 受控追伤构筑的伤害明细。
 fn chase_damage(
     tables: &BuildTables,
     custom: serde_json::Value,
@@ -809,7 +807,7 @@ fn skill_chase_target(tables: &BuildTables, custom: serde_json::Value) -> f64 {
     result.target_value
 }
 
-/// 逐值比对（TS 锚点：期望伤害 / 物理分量 / 元素分量）。
+/// 逐值比对。
 fn assert_damage(
     tables: &BuildTables,
     label: &str,
@@ -1081,7 +1079,7 @@ fn calamity_trigger_activates_on_elemental_weakness() {
         mismatch.expected_damage / base_damage
     );
 
-    // 抗性 0.5 正抗 + 弱点：本就触发；再叠加弱点伤害进一步提升（弱点同时吃抗性区增益，
+    // 抗性 0.5 正抗 + 弱点：本就触发；再叠加弱点伤害进一步提升（弱点同时吃抗性区增益）。
     // 只验证方向性提升而非精确比值，不锁浮点口径）
     let positive_base = chase_damage(&tables, serde_json::json!([["转灾厄", 1.0]]), 0.5);
     let positive_weak = chase_damage(

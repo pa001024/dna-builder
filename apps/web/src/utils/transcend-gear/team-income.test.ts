@@ -143,7 +143,7 @@ async function withSyntheticTeammateAffix<T>(run: () => T | Promise<T>): Promise
     }
 }
 
-describe("U137 团队合计基准", () => {
+describe("团队合计基准", () => {
     afterEach(uninstallIncomeTestHarness)
 
     it("baseline 与 computeCharTeamSnapshot.total 一致（三侧启用，2015 在协战一）", async () => {
@@ -181,7 +181,7 @@ describe("U137 团队合计基准", () => {
     })
 })
 
-describe("U137 协战装备收益 = 对团队合计的贡献", () => {
+describe("协战装备收益 = 对团队合计的贡献", () => {
     afterEach(uninstallIncomeTestHarness)
 
     it("2015 装协战一：团队合计收益 > 0，协战一自身伤害不变", async () => {
@@ -350,7 +350,7 @@ describe("U137 协战装备收益 = 对团队合计的贡献", () => {
     })
 })
 
-describe("U137 专属组件抑制端到端", () => {
+describe("专属组件抑制端到端", () => {
     afterEach(uninstallIncomeTestHarness)
 
     it("协战一装备 240101：整体与技能等级组件收益均 > 0", async () => {
@@ -419,7 +419,7 @@ describe("U137 专属组件抑制端到端", () => {
     })
 })
 
-describe("U137 无启用侧回退", () => {
+describe("无启用侧回退", () => {
     afterEach(uninstallIncomeTestHarness)
 
     it("三侧全部停用：回退 owner 侧并标记，不冒充团队合计", async () => {
@@ -457,7 +457,7 @@ describe("U137 无启用侧回退", () => {
     })
 })
 
-describe("U137-fix P1：页面等价主控与工厂同源（41803 重剑）", () => {
+describe("页面等价主控与工厂同源（41803 重剑）", () => {
     it("teamWeapons 派生类别与工厂一致；页面式 / 工厂伤害一致", () => {
         const settings = createIncomeTeamSettings(MAIN_ID, ASSIST1_ID, ASSIST2_ID)
         settings.charMods = [[41803, 10]]
@@ -477,7 +477,7 @@ describe("U137-fix P1：页面等价主控与工厂同源（41803 重剑）", ()
         expect(createBuildFromSnapshot(snapshot).calculate()).toBeCloseTo(pageLike.calculate(), 8)
     })
 
-    it("目标卡（页面式）与收益 baseline（U146 求值管线）同值", async () => {
+    it("目标卡（页面式）与收益 baseline（求值管线）同值", async () => {
         installRealHarness()
         try {
             const settings = createIncomeTeamSettings(MAIN_ID, ASSIST1_ID, ASSIST2_ID)
@@ -513,7 +513,7 @@ describe("U137-fix P1：页面等价主控与工厂同源（41803 重剑）", ()
     })
 })
 
-describe("U137-fix：每侧目标函数与失败语义", () => {
+describe("每侧目标函数与失败语义", () => {
     afterEach(uninstallIncomeTestHarness)
 
     it("协战一目标表达式 x2：按本侧表达式求值进合计", async () => {
@@ -575,7 +575,7 @@ describe("U137-fix：每侧目标函数与失败语义", () => {
     })
 })
 
-describe("U137-fix：suppress 收敛到 owner 侧 / 装备位", () => {
+describe("suppress 收敛到 owner 侧 / 装备位", () => {
     afterEach(uninstallIncomeTestHarness)
 
     it("同一 2015 两侧共存：scoped suppress 只扣除 owner 侧副本，伤害损失小于 unscoped", async () => {

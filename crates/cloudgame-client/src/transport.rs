@@ -43,10 +43,8 @@ pub async fn connect(
     let conn: Connection = endpoint.connect(&url).await.context("wt connect")?;
     tracing::info!("WebTransport connected: {url} max_dgram={:?}", conn.max_datagram_size());
 
-    // bidi stream
     let (mut send, mut recv) = conn.open_bi().await?.await?;
 
-    // stream 出站
     let mut stream_out = stream_out;
     tokio::spawn(async move {
         while let Some(data) = stream_out.recv().await {
@@ -56,7 +54,6 @@ pub async fn connect(
         }
     });
 
-    // stream 入站
     let eng = engine.clone();
     tokio::spawn(async move {
         let mut buf = vec![0u8; 64 * 1024];
@@ -71,7 +68,6 @@ pub async fn connect(
         }
     });
 
-    // datagram 出站
     let conn2 = conn.clone();
     tokio::spawn(async move {
         let mut dgram_out = dgram_out;
@@ -82,7 +78,7 @@ pub async fn connect(
         }
     });
 
-    // datagram 入站 —— 热路径零 I/O;统计视频 PT=96 的 seq 缺口
+    // datagram 入站：热路径零 I/O；统计视频 PT=96 的 seq 缺口/乱序
     static DTX_N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let mut last_seq: Option<u16> = None;
     let mut gaps = 0u64;

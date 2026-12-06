@@ -130,7 +130,7 @@ function inlayGroupOf(html: string, summary: string): string {
     return group!
 }
 
-describe("U139 列表数值提示：属性名（含 scope） + 数值", () => {
+describe("列表数值提示：属性名（含 scope） + 数值", () => {
     const cases = [
         { id: "2002", hint: "近战普攻独立增伤 +32%" },
         { id: "180101", hint: "技能独立增伤（字段标签限定：战技） +30%" },
@@ -170,7 +170,7 @@ describe("U139 列表数值提示：属性名（含 scope） + 数值", () => {
     })
 })
 
-describe("U139 三列表视图接线（源码断言）", () => {
+describe("三列表视图接线（源码断言）", () => {
     const views = [
         ["DBTranscendenceGearAffixView.vue", "../../views/DBTranscendenceGearAffixView.vue", /\{\{\s*valueHintOf\(affix\)\s*\}\}/],
         ["DBTranscendenceGearUniqueView.vue", "../../views/DBTranscendenceGearUniqueView.vue", /\{\{\s*row\.valueHint\s*\}\}/],
@@ -187,7 +187,7 @@ describe("U139 三列表视图接线（源码断言）", () => {
     }
 })
 
-describe("U139 scope 文案键在全部语言包中存在", () => {
+describe("scope 文案键在全部语言包中存在", () => {
     const locales = ["zh-CN", "zh-TW", "en", "ja", "ko", "fr"] as const
 
     for (const locale of locales) {

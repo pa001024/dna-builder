@@ -6443,8 +6443,6 @@
         "gear_item_saved": "Objet enregistré",
         "gear_kind_normal": "Normal",
         "gear_kind_unique": "Mythique",
-        "gear_legacy_entry": "{{count}} affixes hérités",
-        "gear_legacy_readonly": "Affixes hérités (lecture seule)",
         "gear_main": "Principal",
         "gear_mark_final_masterwork": "Perfectionnement final",
         "gear_mark_unique": "Exclusif",

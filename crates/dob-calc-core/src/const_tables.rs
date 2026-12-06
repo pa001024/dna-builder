@@ -1,5 +1,4 @@
 //! 内嵌等级倍率表：TS `packages/data/leveled` 代码常量，调用方不喂。
-//!
 //! - `COMMON_LEVEL_UP`：角色/武器 1-80 级升级倍率（`CommonLevelUp.ts`）。
 //! - `MOB_LEVEL_UP`：怪物等级倍率 `[atk, hp, es, rhp, res]`（行数与上游 `LevelUp.lua` 同步，TS 侧由 `tools/import-i18n-data.ts` 生成 `d/levelup.data.ts` 的 `mobLevelUp`）。
 

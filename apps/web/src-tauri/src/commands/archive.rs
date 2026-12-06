@@ -34,12 +34,10 @@ pub(crate) fn is_zip_file(path: &Path) -> io::Result<bool> {
     let mut signature = [0u8; 6];
     let read = file.read(&mut signature)?;
 
-    // 检查是否是ZIP文件 (PK)
     if read >= 2 && signature[0] == b'P' && signature[1] == b'K' {
         return Ok(true);
     }
 
-    // 检查是否是7z文件 (7z)
     if read >= 6 && &signature[..6] == &[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C] {
         return Ok(true);
     }
@@ -56,22 +54,18 @@ pub(crate) fn extract_zip_into(
 ) -> io::Result<()> {
     let file = File::open(archive_path)?;
 
-    // 检查文件签名以确定文件类型
     let mut signature = [0u8; 6];
     let mut file_clone = file.try_clone()?;
     let read = file_clone.read(&mut signature)?;
 
-    // 重置文件指针
     drop(file_clone);
     let file = File::open(archive_path)?;
 
-    // 处理ZIP文件
     if read >= 2 && signature[0] == b'P' && signature[1] == b'K' {
         let mut archive = ZipArchive::new(file)
             .map_err(|err| io::Error::new(io::ErrorKind::Other, err.to_string()))?;
         let total_files = archive.len();
 
-        // 计算总大小
         let mut total_size = 0;
         for i in 0..total_files {
             if let Ok(entry) = archive.by_index(i) {
@@ -81,7 +75,6 @@ pub(crate) fn extract_zip_into(
             }
         }
 
-        // 发送开始解压的进度
         if let Some(app) = app_handle {
             let _ = app.emit(
                 "extract_progress",
@@ -95,7 +88,6 @@ pub(crate) fn extract_zip_into(
             );
         }
 
-        // 重置归档以便重新读取
         let file = File::open(archive_path)?;
         let mut archive = ZipArchive::new(file)
             .map_err(|err| io::Error::new(io::ErrorKind::Other, err.to_string()))?;
@@ -116,7 +108,6 @@ pub(crate) fn extract_zip_into(
                 continue;
             }
 
-            // 增加当前文件索引和大小
             current_file_index += 1;
             current_size += entry.size();
 
@@ -129,7 +120,6 @@ pub(crate) fn extract_zip_into(
             io::copy(&mut entry, &mut extracted)?;
             output.push((out_path.to_string_lossy().to_string(), entry.size()));
 
-            // 发送进度更新
             if let Some(app) = app_handle {
                 let _ = app.emit(
                     "extract_progress",
@@ -144,7 +134,6 @@ pub(crate) fn extract_zip_into(
             }
         }
 
-        // 发送解压完成的进度
         if let Some(app) = app_handle {
             let _ = app.emit(
                 "extract_progress",
@@ -157,15 +146,11 @@ pub(crate) fn extract_zip_into(
                 }),
             );
         }
-    }
-    // 处理7z文件
-    else if read >= 6 && &signature[..6] == &[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C] {
-        // 导入 sevenz_rust2 的必要类型
+    } else if read >= 6 && &signature[..6] == &[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C] {
         use sevenz_rust2::{ArchiveEntry, Error};
         use std::io::Read;
         use std::path::PathBuf;
 
-        // 第一次调用：只计算文件数量和大小，不写入文件
         let mut total_files = 0;
         let mut total_size = 0;
 
@@ -173,7 +158,6 @@ pub(crate) fn extract_zip_into(
             archive_path,
             target_dir,
             |entry: &ArchiveEntry, _reader: &mut dyn Read, _path: &PathBuf| {
-                // 只统计文件，跳过目录；按扩展名过滤无关文件
                 if !entry.is_directory() && is_allowed_ext(entry.name(), allowed_extensions) {
                     total_files += 1;
                     total_size += entry.size();
@@ -187,7 +171,6 @@ pub(crate) fn extract_zip_into(
             _ => {}
         }
 
-        // 发送开始解压的进度（使用实际计算的文件数量和大小）
         if let Some(app) = app_handle {
             let _ = app.emit(
                 "extract_progress",
@@ -201,7 +184,6 @@ pub(crate) fn extract_zip_into(
             );
         }
 
-        // 第二次调用：实际解压文件并更新进度
         let mut current_file_index = 0;
         let mut current_size = 0;
         let app_handle_clone = app_handle.clone();
@@ -210,7 +192,6 @@ pub(crate) fn extract_zip_into(
             archive_path,
             target_dir,
             move |entry: &ArchiveEntry, reader: &mut dyn Read, path: &PathBuf| {
-                // 跳过目录
                 if entry.is_directory() {
                     return Ok(true);
                 }
@@ -220,12 +201,9 @@ pub(crate) fn extract_zip_into(
                     return Ok(true);
                 }
 
-                // 增加当前文件索引
                 current_file_index += 1;
-                // 更新当前处理的大小
                 current_size += entry.size();
 
-                // 发送解压进度
                 if let Some(app) = &app_handle_clone {
                     let _ = app.emit(
                         "extract_progress",
@@ -239,9 +217,7 @@ pub(crate) fn extract_zip_into(
                     );
                 }
 
-                // 处理目录和文件
                 if entry.is_directory() {
-                    // 创建目录
                     if !path.exists() {
                         if let Err(e) = std::fs::create_dir_all(path) {
                             return Err(Error::from(std::io::Error::new(
@@ -251,7 +227,6 @@ pub(crate) fn extract_zip_into(
                         }
                     }
                 } else {
-                    // 确保父目录存在
                     if let Some(parent) = path.parent() {
                         if !parent.exists() {
                             if let Err(e) = std::fs::create_dir_all(parent) {
@@ -263,7 +238,6 @@ pub(crate) fn extract_zip_into(
                         }
                     }
 
-                    // 创建文件并写入内容
                     use std::io::BufWriter;
                     let file = match std::fs::File::create(path) {
                         Ok(f) => f,
@@ -284,7 +258,6 @@ pub(crate) fn extract_zip_into(
                             )));
                         }
 
-                        // 设置文件时间戳
                         use std::fs::FileTimes;
                         #[cfg(target_os = "macos")]
                         use std::os::macos::fs::FileTimesExt;
@@ -303,7 +276,6 @@ pub(crate) fn extract_zip_into(
                     }
                 }
 
-                // 添加到输出列表
                 if let Ok(metadata) = std::fs::metadata(path) {
                     let path_str = path.to_string_lossy().to_string();
                     output.push((path_str, metadata.len()));
@@ -313,7 +285,6 @@ pub(crate) fn extract_zip_into(
             },
         ) {
             Ok(_) => {
-                // 发送解压完成的进度
                 if let Some(app) = app_handle {
                     let _ = app.emit(
                         "extract_progress",
@@ -374,26 +345,21 @@ pub async fn extract_game_assets(
     zip_path: String,
     target_dir: String,
 ) -> Result<String, String> {
-    // 获取当前工作目录
     let current_dir =
         std::env::current_dir().map_err(|e| format!("Failed to get current directory: {}", e))?;
 
-    // 创建文件路径
     let zip_file_path = current_dir.join(&zip_path);
     let target_directory = current_dir.join(&target_dir);
 
-    // 确保目标目录存在
     if !target_directory.exists() {
         fs::create_dir_all(&target_directory)
             .map_err(|e| format!("Failed to create target directory: {}", e))?;
     }
 
-    // 检查是否是ZIP文件
     if !is_zip_file(&zip_file_path).map_err(|e| format!("Failed to check if file is zip: {}", e))? {
         return Err("Provided file is not a ZIP archive".to_string());
     }
 
-    // 解压缩文件
     let mut extracted_files = Vec::new();
     if let Err(err) = extract_zip_into(
         &zip_file_path,

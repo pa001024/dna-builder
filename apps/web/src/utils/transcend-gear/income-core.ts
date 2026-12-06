@@ -227,7 +227,7 @@ export function evaluateIncomeSideTs(
 
 /**
  * TS 回退的装备者生存评分（无伤害收益时的替代目标）：装配失败返回 null。
- * `生命回复` 不在引擎属性表（展示字段），评分只用有效生命——与 Rust 取不到该属性时同口径。
+ * `生命回复` 不在引擎属性表（展示字段），评分只用有效生命。
  * @param settings 已归一化 / 物化的完整配置（含候选装备组）
  * @param side 装备所属构筑位
  * @param charId 主控角色 id

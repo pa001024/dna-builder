@@ -132,10 +132,8 @@ export class LeveledBuff implements Buff {
             throw new Error(typeof 名称 === "string" ? `Buff "${名称}" 未在静态表中找到` : "Buff 数据不能为空")
         }
 
-        // 保存原始Buff对象
         this._originalBuffData = buffData
 
-        // 复制基础属性（仅元信息；数值保留在原始 attr 表中，按等级/上下文物化进 values）
         this.名称 = buffData.名称
         this.描述 = buffData.描述 ?? ""
         if (buffData.id !== undefined) this.id = buffData.id
@@ -158,7 +156,6 @@ export class LeveledBuff implements Buff {
         if (buffData.tag) this.tag = [...buffData.tag]
         if (buffData.禁用?.length) this.禁用 = [...buffData.禁用]
 
-        // 设置等级（如果提供），否则使用默认等级dx
         this.等级 = 等级 !== undefined && 等级 >= 0 ? 等级 : this.dx || this.mx || 1
     }
 
@@ -341,7 +338,6 @@ export class LeveledBuff implements Buff {
     }
 
     set 等级(value: number) {
-        // 确保等级在lx到mx之间，如果有设置的话
         let level = value
         if (this.lx !== undefined) {
             level = Math.max(this.lx, level)
@@ -350,7 +346,6 @@ export class LeveledBuff implements Buff {
 
         this._等级 = level
 
-        // 更新属性
         this.updatePropertiesByLevel()
     }
 

@@ -183,7 +183,6 @@ const isSignFinished = computed(() => {
         </div>
 
         <div v-else class="space-y-3">
-            <!-- 签到日历 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="SIGN-IN" :title="t('签到日历')" />
                 <div v-if="calendarData?.period" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -196,7 +195,6 @@ const isSignFinished = computed(() => {
                         <span class="font-orbitron text-[0.8125rem] font-semibold text-primary">{{ signedDaysCount }} 天</span>
                     </div>
                     <div class="flex items-center gap-3">
-                        <!-- 自动签到开关 -->
                         <div class="flex items-center gap-2">
                             <span class="text-xs text-base-content/60">{{ t("dna-sign-calendar.auto_sign_in") }}</span>
                             <input
@@ -229,7 +227,6 @@ const isSignFinished = computed(() => {
                 </div>
 
                 <div v-if="calendarData?.period" class="mt-3 space-y-3">
-                    <!-- 角色信息行 -->
                     <div class="flex items-center justify-between gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                         <div class="flex items-center gap-2.5">
                             <img
@@ -254,7 +251,6 @@ const isSignFinished = computed(() => {
 
                     <div class="h-px bg-base-content/10" />
 
-                    <!-- 签到日历网格 -->
                     <div class="grid grid-cols-7 gap-1.5">
                         <div
                             v-for="dayInfo in calendarDays"
@@ -281,7 +277,6 @@ const isSignFinished = computed(() => {
                 </div>
             </section>
 
-            <!-- 任务进度 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="TASKS" :title="t('任务进度')" />
 

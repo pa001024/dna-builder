@@ -22,8 +22,7 @@ static SHARED_HTTP_CLIENT: OnceLock<Mutex<Option<SharedHttpClient>>> = OnceLock:
 
 /// 获取共享 HTTP 客户端：复用连接池，避免每次请求重做 TCP+TLS 握手。
 ///
-/// `reqwest` 只在构建客户端时读取系统代理配置；此前每次请求重建客户端
-/// （代理即时生效，但每次都重新握手）。改为缓存复用后，突发请求
+/// `reqwest` 只在构建客户端时读取系统代理配置；缓存复用后突发请求
 /// （验真链、深渊翻页、同窗口多接口）走热连接，代理变更最多延迟一个 TTL 生效。
 fn shared_http_client() -> Result<reqwest::Client, reqwest::Error> {
     let slot = SHARED_HTTP_CLIENT.get_or_init(|| Mutex::new(None));
@@ -75,7 +74,6 @@ pub enum FormDataValue {
     },
 }
 
-// 定义响应结构体
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct FetchResponse {
     status: u16,
@@ -145,7 +143,6 @@ pub async fn fetch(
     match response {
         Ok(resp) => {
             let status = resp.status();
-            // 提取响应头
             let headers: Vec<(String, String)> = resp
                 .headers()
                 .iter()

@@ -58,7 +58,7 @@ describe("useShiftHeld", () => {
         return useShiftHeld()
     }
 
-    it("模块加载即挂监听：首次 useShiftHeld 之前按住的 Shift 也能继承（U120-fix P2）", async () => {
+    it("模块加载即挂监听：首次 useShiftHeld 之前按住的 Shift 也能继承", async () => {
         const { useShiftHeld } = await import("./useShiftHeld")
 
         // 只加载模块、尚未调用 useShiftHeld，监听已经就位

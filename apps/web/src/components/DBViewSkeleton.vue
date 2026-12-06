@@ -25,10 +25,8 @@ const LATEST_GROUPS = [
 </script>
 
 <template>
-    <!-- 与 DBView 根容器同构：整屏不滚动，左栏在浏览态不存在 -->
     <div class="flex h-full min-h-0" aria-hidden="true">
         <div class="flex min-w-0 flex-1 flex-col">
-            <!-- 上段：模块分类过滤条 + 模块卡片网格（内容贴住输入框，靠下显示） -->
             <section class="flex min-h-0 flex-1 flex-col">
                 <div class="db-skeleton-scroll min-h-0 flex-1 overflow-y-auto">
                     <div class="flex min-h-full flex-col justify-end">
@@ -55,7 +53,6 @@ const LATEST_GROUPS = [
                                     class="flex items-center gap-2.5 border border-base-content/12 px-3 py-2.5"
                                 >
                                     <span class="db-skeleton-bar size-4.5 shrink-0" />
-                                    <!-- 撑到真实条目 text-sm 的行盒高度，行高才不会比真实列表少 2px -->
                                     <span class="flex h-5 min-w-0 flex-1 items-center">
                                         <span class="db-skeleton-bar h-3.5 w-full" />
                                     </span>
@@ -66,7 +63,6 @@ const LATEST_GROUPS = [
                 </div>
             </section>
 
-            <!-- 中段：输入框（结构复刻 DBAskBox：文本域区 + hairline 分隔的工具行） -->
             <section class="shrink-0 px-4 py-5 md:px-6 lg:px-8">
                 <div class="mx-auto w-full max-w-7xl">
                     <div class="border border-base-content/15">
@@ -76,7 +72,6 @@ const LATEST_GROUPS = [
 
                         <div class="flex items-center justify-between gap-3 border-t border-base-content/10 px-3 py-2">
                             <span class="db-skeleton-bar h-2.5 w-[min(18rem,45%)]" />
-                            <!-- 工具行右侧：RAG 开关 + 发送按钮 -->
                             <span class="db-skeleton-bar h-4 w-14 shrink-0" />
                             <span class="db-skeleton-bar size-8 shrink-0" />
                         </div>
@@ -84,7 +79,6 @@ const LATEST_GROUPS = [
                 </div>
             </section>
 
-            <!-- 下段：本期新增（宽屏 8 格单行，窄屏各模块独占一行） -->
             <section class="flex min-h-0 flex-1 flex-col">
                 <div class="db-skeleton-scroll min-h-0 flex-1 overflow-y-auto">
                     <div class="flex min-h-full flex-col justify-end">
@@ -96,7 +90,6 @@ const LATEST_GROUPS = [
                                     class="col-span-1"
                                     :class="group.span === 2 ? 'md:col-span-2' : 'md:col-span-3'"
                                 >
-                                    <!-- 组头行：高度对齐真实标题行的行盒（17px），hairline 与两侧文字同轴且不换行 -->
                                     <div class="flex min-h-4.25 flex-wrap items-center gap-x-4 gap-y-2">
                                         <div class="flex min-w-0 flex-1 items-center gap-3">
                                             <span class="db-skeleton-bar h-2.5 w-12 shrink-0" />
@@ -116,7 +109,6 @@ const LATEST_GROUPS = [
                                             class="flex flex-col overflow-hidden rounded-xs border border-base-content/10 bg-base-100/60"
                                         >
                                             <span class="db-skeleton-bar aspect-4/3 w-full" />
-                                            <!-- 内容区行盒：标题 h-5 + 副信息 h-3.75，与真实卡片逐行对齐 -->
                                             <span class="flex flex-1 flex-col gap-1 p-2.5">
                                                 <span class="flex h-5 items-center">
                                                     <span class="db-skeleton-bar h-3.5 w-3/4" />

@@ -51,7 +51,7 @@ export interface SkillField {
     取消?: number[] | number
     连段?: number[] | number
     段数?: number
-    /** 攻击来源面板（对应上游 BaseAttr：ATK_Char/ATK_Melee…）；缺省按当前归属计算 */
+    /** 攻击来源面板（BaseAttr 键：ATK_Char/ATK_Melee…）；缺省按当前归属计算 */
     基础?: "角色" | "近战" | "远程"
     /** 伤害类型标签（如 ["充盈"]）：命中该标签的伤害字段按对应类型结算 */
     tag?: string[]
@@ -318,7 +318,7 @@ export interface LeveledSkillField {
     /** 逐级原值：影响管线与条件 BUFF 结算前的数据表取值，供 `.初始值` 成员访问读取 */
     初始值: number
     格式?: string
-    /** 攻击来源面板（对应上游 BaseAttr：ATK_Char/ATK_Melee…）；缺省按当前归属计算 */
+    /** 攻击来源面板（BaseAttr 键：ATK_Char/ATK_Melee…）；缺省按当前归属计算 */
     基础?: "角色" | "近战" | "远程"
     /** 属性基数来源（格式串含生命/防御时派生）：该字段以对应角色属性为基数 */
     属性?: string
@@ -376,7 +376,6 @@ export class LeveledSkill {
         等级?: number,
         public 武器名?: string
     ) {
-        // 设置基础属性
         this.id = skillData.id || 0
         this.名称 = skillData.名称 ?? `SKILL${skillData.id}`
         this.类型 = skillData.类型
@@ -389,11 +388,9 @@ export class LeveledSkill {
         this.子技能 = (skillData.子技能 || [])
             .map((subSkill, index) => subSkill.名称 || (subSkill.id ? `${subSkill.id}` : `子技能${index + 1}`))
             .filter(Boolean)
-        // 设置技能等级（如果提供），否则设为10
         this.等级 = 等级 || 10
         this.字段 = []
 
-        // 更新属性
         this.updateProperties()
     }
     clone(level?: number) {
@@ -410,7 +407,6 @@ export class LeveledSkill {
         // 确保等级在 1 到 30 之间（源数据 DataConst.MaxSkillLevel）
         this._level = Math.max(1, Math.min(30, value))
 
-        // 更新属性
         this.updateProperties()
     }
 

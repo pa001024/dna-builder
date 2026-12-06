@@ -115,14 +115,12 @@ function handleWeaponSelection(melee: number, ranged: number) {
 <template>
     <BaseNode v-bind="{ id, data, type, selected }" :focusable="true">
         <template #ports>
-            <!-- 展开时参数端口跟随各行，收起时回到端口区，保证收起后仍可接线 -->
             <NodePortRow :output="outputPort" />
             <template v-if="data.isCollapsed">
                 <NodePortRow v-for="port in paramPorts" :key="port.id" :input="port" />
             </template>
         </template>
         <div class="w-70 max-w-full space-y-1.5">
-            <!-- 武器名片：图像区 + 名称/类型层级，点击打开武器选择 -->
             <button
                 type="button"
                 class="nodrag flex w-full min-w-0 items-stretch gap-2 border border-base-content/10 bg-base-100/60 p-1.5 text-left transition-colors duration-150 hover:border-primary/40"

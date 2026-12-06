@@ -128,12 +128,7 @@ export interface TranscendGearAffixRoll {
     source?: string
 }
 
-/** 一条升华装备词缀（平铺形状）：装备位 1-8 主控 / 9-12 协战一 / 13-16 协战二 */
-export interface TranscendGearEntry extends TranscendGearAffixRoll {
-    slotId: number
-}
-
-/** 一件升华装备（v2 物品形状）：槽位 + 物品配置 */
+/** 一件升华装备：槽位 + 物品配置 */
 export interface TranscendEquippedGear {
     slotId: number
     item: {
@@ -151,8 +146,8 @@ export interface TranscendEquippedGear {
     }
 }
 
-/** 一组升华装备（平铺词缀与完整物品两种形状都可能出现） */
-export type TranscendGearGroup = (TranscendEquippedGear | TranscendGearEntry)[]
+/** 一组升华装备 */
+export type TranscendGearGroup = TranscendEquippedGear[]
 
 /** 一套升华装备变体：只含三组装备 */
 export interface TranscendGearVariant {

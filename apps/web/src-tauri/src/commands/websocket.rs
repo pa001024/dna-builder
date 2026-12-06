@@ -13,14 +13,11 @@ use tokio_tungstenite::{
 };
 use url::Url;
 
-// 定义发往WebSocket Actor的指令
 enum WsCommand {
     SendText(String),
     Close,
 }
 
-// 全局状态：只保存发送端 (Sender)
-// 使用Mutex包裹Option，因为初始化前Sender不存在
 lazy_static! {
     static ref WS_TX: Mutex<Option<mpsc::UnboundedSender<WsCommand>>> = Mutex::new(None);
     static ref WS_CONFIG: Mutex<Option<(String, String)>> = Mutex::new(None); // (userId, token)
@@ -50,16 +47,13 @@ fn init_global_ws(
 ) -> tokio::sync::oneshot::Receiver<String> {
     let (tx, mut rx) = mpsc::unbounded_channel::<WsCommand>();
 
-    // 创建一次性通道
     let (first_msg_tx, first_msg_rx) = tokio::sync::oneshot::channel();
 
-    // 将发送端存入全局变量
     {
         let mut global_tx = WS_TX.lock().unwrap();
         *global_tx = Some(tx);
     }
 
-    // 保存配置信息
     {
         let mut global_config = WS_CONFIG.lock().unwrap();
         *global_config = Some((user_id.to_string(), token.to_string()));
@@ -69,35 +63,28 @@ fn init_global_ws(
     let token = token.to_string();
     let user_id = user_id.to_string();
 
-    // 启动后台异步任务处理连接
     tokio::spawn(async move {
-        // 使用Option包裹发送端，方便take()拿走所有权
         let mut on_connect_tx = Some(first_msg_tx);
 
         loop {
             println!("[WS] Connecting to {}...", url);
 
-            // 1. 构建带有自定义Header的请求
             let request = {
                 let mut req = url.as_str().into_client_request().expect("Bad Request");
                 let req_headers = req.headers_mut();
-                // 添加token请求头
                 req_headers.insert("token", HeaderValue::from_str(&token).unwrap());
                 req_headers.insert("appVersion", HeaderValue::from_str("1.2.0").unwrap());
                 req_headers.insert("sourse", HeaderValue::from_str("android").unwrap());
                 req
             };
 
-            // 2. 建立连接
             match connect_async(request).await {
                 Ok((ws_stream, _response)) => {
                     println!("[WS] Connected!");
                     let (mut write, mut read) = ws_stream.split();
 
-                    // 3. 进入消息循环 (Select Loop)
                     loop {
                         tokio::select! {
-                            // A. 处理应用层发出的发送指令
                             cmd = rx.recv() => {
                                 match cmd {
                                     Some(WsCommand::SendText(text)) => {
@@ -107,7 +94,6 @@ fn init_global_ws(
                                         }
                                     }
                                     Some(WsCommand::Close) => {
-                                        // 发送关闭指令
                                         if let Err(e) = write.send(Message::Close(None)).await {
                                             eprintln!("[WS] Close error: {}", e);
                                         }
@@ -118,9 +104,7 @@ fn init_global_ws(
                                 }
                             }
 
-                            // B. 每interval秒发送一次心跳消息
                             _ = time::sleep(time::Duration::from_secs(interval)) => {
-                                // 发送ping消息
                                 let ping_message = format!(r#"{{"data":{{"userId":"{}"}},"event":"ping"}}"#, user_id);
                                 if let Err(e) = write.send(Message::Text(ping_message.clone().into())).await {
                                     eprintln!("[WS] Heartbeat failed: {}", e);
@@ -129,30 +113,23 @@ fn init_global_ws(
                                 println!("[WS] Ping sent: {}", ping_message);
                             }
 
-                            // C. 处理接收到的WebSocket消息
                             msg = read.next() => {
                                 match msg {
                                     Some(Ok(message)) => {
                                         match message {
                                             Message::Text(t) => {
-                                                // 将Utf8Payload转换为&str
                                                 let text = t.to_string();
                                                 println!("[WS] Received Text: {}", text);
 
-                                                // 检查on_connect_tx是否还在？如果在，说明是第一条消息
                                                 if let Some(tx) = on_connect_tx.take() {
-                                                    // 尝试解析消息
                                                     match serde_json::from_str::<WsResponse>(&text) {
                                                         Ok(response) => {
-                                                            // 创建数据副本
                                                             let data_copy = response.data.clone();
-                                                            // 发送data值给调用者
                                                             let _ = tx.send(response.data);
                                                             println!("[WS] First message received and returned: {}", data_copy);
                                                         },
                                                         Err(e) => {
                                                             eprintln!("[WS] Failed to parse first message: {}", e);
-                                                            // 发送空字符串
                                                             let _ = tx.send(String::new());
                                                         }
                                                     }
@@ -165,7 +142,6 @@ fn init_global_ws(
                                                 break;
                                             }
                                             Message::Ping(_) => {
-                                                // tungstenite默认会自动回复Pong，这里通常不需要手动处理
                                             }
                                             _ => {}
                                         }
@@ -188,13 +164,11 @@ fn init_global_ws(
                 }
             }
 
-            // 断线重连等待
             println!("[WS] Reconnecting in 5 seconds...");
             time::sleep(time::Duration::from_secs(5)).await;
         }
     });
 
-    // 返回接收第一条消息的Receiver
     first_msg_rx
 }
 
@@ -211,7 +185,6 @@ pub fn send_ws_msg(text: String) {
     }
 }
 
-// 启动心跳
 #[tauri::command]
 pub async fn start_heartbeat(
     url: String,
@@ -232,7 +205,6 @@ pub async fn start_heartbeat(
         return Ok("复用已有心跳连接成功".to_string());
     }
 
-    // 检查是否已存在WebSocket客户端，如果存在则先关闭
     let need_restart = {
         let tx_guard = WS_TX.lock().unwrap();
         tx_guard.is_some()
@@ -241,18 +213,15 @@ pub async fn start_heartbeat(
     if need_restart {
         eprintln!("[WS] Existing client found, closing...");
 
-        // 2. 保存发送端以便发送关闭指令
         let opt_tx = {
             let tx_guard = WS_TX.lock().unwrap();
             tx_guard.clone()
         };
 
-        // 3. 发送关闭指令
         if let Some(tx) = opt_tx {
             let _ = tx.send(WsCommand::Close);
         }
 
-        // 4. 清空全局状态
         {
             let mut global_tx = WS_TX.lock().unwrap();
             *global_tx = None;
@@ -261,11 +230,9 @@ pub async fn start_heartbeat(
             *global_config = None;
         }
 
-        // 5. 短暂延迟，确保旧连接完全关闭
         tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
     }
 
-    // 初始化全局WebSocket客户端，获取接收第一条消息的Receiver
     let first_msg_rx = init_global_ws(&url, &token, &user_id, interval);
     // 新连接注册即持有一次引用（首条消息成败都由配对的 stop 释放）
     {
@@ -273,7 +240,6 @@ pub async fn start_heartbeat(
         *count = 1;
     }
 
-    // 等待第一条消息
     match first_msg_rx.await {
         Ok(data) => Ok(data),
         Err(e) => {
@@ -283,7 +249,6 @@ pub async fn start_heartbeat(
     }
 }
 
-// 停止心跳
 #[tauri::command]
 pub async fn stop_heartbeat() -> Result<(), String> {
     // 引用计数>0 说明还有其他持有者，只释放自己的引用，不断开连接
@@ -297,7 +262,6 @@ pub async fn stop_heartbeat() -> Result<(), String> {
     if remaining > 0 {
         return Ok(());
     }
-    // 发送关闭指令
     let opt_tx = {
         let tx_guard = WS_TX.lock().unwrap();
         tx_guard.clone()
@@ -306,7 +270,6 @@ pub async fn stop_heartbeat() -> Result<(), String> {
         if let Err(e) = tx.send(WsCommand::Close) {
             eprintln!("Failed to send close command: {}", e);
         }
-        // 清空全局状态
         let mut global_tx = WS_TX.lock().unwrap();
         *global_tx = None;
 

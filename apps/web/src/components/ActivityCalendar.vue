@@ -674,7 +674,6 @@ onMounted(() => {
     <div class="w-full">
         <div class="rounded-xs border border-base-content/10 bg-base-100/60">
             <div class="p-3 sm:p-4">
-                <!-- 活动来源切换（本地 / 线上） -->
                 <div class="mb-2 flex items-center justify-end gap-2 text-[0.6875rem] text-base-content/50">
                     <span :class="{ 'text-base-content': activitySource === 'local' }">{{ t("activity-calendar.local") }}</span>
                     <input
@@ -685,12 +684,10 @@ onMounted(() => {
                     />
                     <span :class="{ 'text-base-content': activitySource === 'remote' }">{{ t("activity-calendar.remote") }}</span>
                 </div>
-                <!-- 加载状态 -->
                 <div v-if="loading" class="flex items-center justify-center py-12">
                     <span class="loading loading-spinner loading-lg"></span>
                 </div>
 
-                <!-- 错误状态 -->
                 <div
                     v-else-if="error"
                     class="flex items-center gap-2 rounded-xs border border-warning/40 bg-warning/10 px-3 py-2.5 text-sm text-warning"
@@ -699,26 +696,21 @@ onMounted(() => {
                     <span>{{ error }}</span>
                 </div>
 
-                <!-- 空状态 -->
                 <div v-else-if="activities.length === 0 && groupedActivities.length === 0" class="text-center py-10 text-base-content/50">
                     <Icon icon="ri:inbox-line" class="h-8 w-8 mb-2 opacity-50" />
                     <p class="text-sm">{{ t("activity-calendar.no_activities") }}</p>
                 </div>
 
-                <!-- 活动时间轴 -->
                 <div v-else class="relative">
-                    <!-- 拖动提示 -->
                     <div class="text-xs text-base-content/45 mb-2 flex items-center gap-1">
                         <Icon icon="ri:drag-move-line" class="w-3.5 h-3.5" />
                         {{ t("activity-calendar.drag_hint") }}
                     </div>
 
-                    <!-- 时间轴容器（非滚动容器） -->
                     <div
                         class="relative"
                         :style="{ height: `${Math.max(...groupedActivities.map(item => item.groupIndex)) * 120 + 180}px` }"
                     >
-                        <!-- 粘性内容层（相对于非滚动容器定位） -->
                         <div class="absolute inset-0 pointer-events-none z-10">
                             <div
                                 v-for="item in groupedActivities"
@@ -728,10 +720,8 @@ onMounted(() => {
                                 :class="activityBlockClass(item.activity)"
                                 :style="getStickyContentStyle(item.groupIndex, item.activity.originalIndex!)"
                             >
-                                <!-- 粘性内容 -->
                                 <div class="p-3 sm:p-4 h-full flex flex-col justify-between">
                                     <div>
-                                        <!-- 状态标签 -->
                                         <div class="flex items-center gap-2 mb-2">
                                             <span
                                                 class="px-1.5 py-0.5 rounded-xs text-[0.625rem] font-semibold whitespace-nowrap"
@@ -747,7 +737,6 @@ onMounted(() => {
                                                             : t("activity-calendar.status_ended")
                                                 }}
                                             </span>
-                                            <!-- 进行中时显示倒计时 -->
                                             <div
                                                 v-if="getActivityStatus(item.activity) === 'ongoing'"
                                                 class="text-xs text-primary font-medium"
@@ -755,7 +744,6 @@ onMounted(() => {
                                                 {{ getTimeDistance(item.activity.end_at) }}
                                             </div>
                                         </div>
-                                        <!-- 活动标题 -->
                                         <h3 class="font-semibold text-sm mb-1 text-base-content line-clamp-1">
                                             <a
                                                 v-if="item.activity.postId"
@@ -779,12 +767,10 @@ onMounted(() => {
                                         </h3>
                                     </div>
 
-                                    <!-- 活动描述 -->
                                     <p v-if="item.activity.description" class="text-xs text-base-content/60 line-clamp-2">
                                         {{ item.activity.description }}
                                     </p>
 
-                                    <!-- 时间信息 -->
                                     <div class="flex gap-2 text-xs text-base-content/50">
                                         <div class="flex items-center gap-1">
                                             <Icon icon="ri:play-circle-line" class="w-3.5 h-3.5 shrink-0" />
@@ -800,15 +786,12 @@ onMounted(() => {
                         </div>
                     </div>
 
-                    <!-- 时间轴滚动容器 -->
                     <div
                         ref="timelineRef"
                         class="absolute inset-0 top-6 overflow-x-auto overflow-y-hidden border-l border-r border-b border-base-content/10 bg-base-200/40"
                         @mousedown="startDrag"
                     >
-                        <!-- 时间轴背景内容 -->
                         <div class="absolute inset-0" :style="{ width: `${timelineWidth}px` }">
-                            <!-- 日期刻度 -->
                             <div class="absolute top-0 bottom-0">
                                 <div
                                     v-for="tick in dateTicks"
@@ -822,7 +805,6 @@ onMounted(() => {
                                 </div>
                             </div>
 
-                            <!-- 当前时间竖线 -->
                             <div
                                 ref="currentLineRef"
                                 class="absolute top-0 bottom-0 w-0.5 bg-linear-to-b from-primary via-primary to-primary/40 z-20 pointer-events-none"
@@ -835,7 +817,6 @@ onMounted(() => {
                                 </div>
                             </div>
 
-                            <!-- 活动块（每个活动独立一行） -->
                             <div
                                 v-for="item in groupedActivities"
                                 :key="`${item.category}-${item.activity.originalIndex}`"
@@ -849,13 +830,11 @@ onMounted(() => {
                                 }"
                                 @click="item.activity.isMoling && !isMolingCompleted && markMolingCompleted()"
                             >
-                                <!-- 活动内容 - 如果需要粘性显示则使用粘性层的内容，否则显示正常内容 -->
                                 <div
                                     v-if="!stickyActivities.has(item.activity.originalIndex!)"
                                     class="p-3 sm:p-4 h-full flex flex-col justify-between"
                                 >
                                     <div>
-                                        <!-- 状态标签 -->
                                         <div class="flex items-center gap-2 mb-2">
                                             <span
                                                 class="px-1.5 py-0.5 rounded-xs text-[0.625rem] font-semibold whitespace-nowrap"
@@ -871,7 +850,6 @@ onMounted(() => {
                                                             : t("activity-calendar.status_ended")
                                                 }}
                                             </span>
-                                            <!-- 进行中时显示倒计时 -->
                                             <div
                                                 v-if="getActivityStatus(item.activity) === 'ongoing'"
                                                 class="text-xs text-primary font-medium"
@@ -880,7 +858,6 @@ onMounted(() => {
                                             </div>
                                         </div>
 
-                                        <!-- 活动标题 -->
                                         <h3 class="font-semibold text-sm mb-1 text-base-content line-clamp-1">
                                             <a
                                                 v-if="item.activity.postId"
@@ -900,7 +877,6 @@ onMounted(() => {
                                             </SRouterLink>
                                             <span v-else> {{ item.activity.title }} </span>
                                         </h3>
-                                        <!-- 魔灵刷新点击提示 -->
                                         <div
                                             v-if="
                                                 item.activity.isMoling &&
@@ -911,12 +887,10 @@ onMounted(() => {
                                         >
                                             {{ t("activity-calendar.click_to_complete") }}
                                         </div>
-                                        <!-- 活动描述 -->
                                         <p v-else-if="item.activity.description" class="text-xs text-base-content/60 line-clamp-2">
                                             {{ item.activity.description }}
                                         </p>
 
-                                        <!-- 时间信息 -->
                                         <div class="flex gap-2 text-xs text-base-content/50">
                                             <div class="flex items-center gap-1">
                                                 <Icon icon="ri:play-circle-line" class="w-3.5 h-3.5 shrink-0" />

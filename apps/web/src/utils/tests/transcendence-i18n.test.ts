@@ -193,7 +193,7 @@ describe("craft UI 键", () => {
     })
 })
 
-describe("U63b-fix：transcend-build 内不得出现 CJK 字面量 $t()", () => {
+describe("transcend-build 内不得出现 CJK 字面量 $t()", () => {
     const componentRoot = fileURLToPath(new URL("../../components/transcend-build", import.meta.url))
     const files = vueFiles(componentRoot)
 
@@ -290,7 +290,7 @@ describe("DB craft 费用成长文案", () => {
     })
 })
 
-describe("U64 术语对齐（审计落值）", () => {
+describe("术语对齐（审计落值）", () => {
     /** 升华相关命名空间：百科「词条」等旧口径不应出现在这里的值中 */
     const inTermScope = (key: string) =>
         key.startsWith("db-transcendence.") || key.startsWith("transcend-build.") || key.startsWith("search.transcendence.")
@@ -319,7 +319,7 @@ describe("U64 术语对齐（审计落值）", () => {
         }
     })
 
-    it("官方术语落值（P0/P1）", () => {
+    it("官方术语落值", () => {
         expect(text("zh-CN", "db-transcendence.gear.sub_unique")).toBe("暗金装备")
         expect(text("zh-CN", "db-transcendence.overview.tiers")).toBe("难度")
         expect(text("zh-CN", "db-transcendence.overview.buffs")).toBe("旅程增益")
@@ -331,7 +331,7 @@ describe("U64 术语对齐（审计落值）", () => {
     })
 })
 
-describe("U97 空孔占位文案（上游 UI_DNASeasonEquip_EmptyGroove）", () => {
+describe("空孔占位文案（上游 UI_DNASeasonEquip_EmptyGroove）", () => {
     it("六语言 gear_socket_empty 均为官方「镶孔」译名", () => {
         expect(text("zh-CN", "transcend-build.gear_socket_empty")).toBe("镶孔")
         expect(text("zh-TW", "transcend-build.gear_socket_empty")).toBe("鑲孔")
@@ -457,7 +457,7 @@ describe("赛季增伤属性文案（导入器产物）", () => {
     })
 })
 
-describe("U28-fix-2 基础名条数 / 排斥关系键", () => {
+describe("基础名条数 / 排斥关系键", () => {
     /** 旧精确总数写法（随机上限被当成精确总数），六语言逐个禁止 */
     const LEGACY_EXACT_TOTAL: Record<Locale, string> = {
         "zh-CN": "含固定共 {{total}} 条",

@@ -267,7 +267,6 @@ onMounted(async () => {
             </template>
         </AdminPageHeader>
 
-        <!-- 统计开本 -->
         <div class="flex flex-wrap border-b border-base-content/10">
             <div :class="[ADMIN_STAT_CELL, 'pl-0']">
                 <p :class="ADMIN_STAT_LABEL">Batches</p>
@@ -302,7 +301,6 @@ onMounted(async () => {
             </div>
         </div>
 
-        <!-- 批量生成 -->
         <section class="border-b border-base-content/10 py-3">
             <div class="mb-2 flex items-center gap-2">
                 <h2 class="text-base font-semibold text-base-content">批量生成</h2>
@@ -367,7 +365,6 @@ onMounted(async () => {
             </div>
         </section>
 
-        <!-- 批次 -->
         <section class="border-b border-base-content/10 py-3">
             <div class="mb-2 flex items-center gap-2">
                 <h2 class="text-base font-semibold text-base-content">批次</h2>
@@ -436,7 +433,6 @@ onMounted(async () => {
             </div>
         </section>
 
-        <!-- 兑换码明细 -->
         <section class="flex min-h-0 flex-1 flex-col py-3">
             <div class="mb-2 flex items-center gap-2">
                 <h2 class="text-base font-semibold text-base-content">兑换码明细</h2>

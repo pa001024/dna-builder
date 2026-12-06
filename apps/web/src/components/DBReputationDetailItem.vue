@@ -120,9 +120,7 @@ const totalLevelExp = computed(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 详情头部：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -134,7 +132,6 @@ const totalLevelExp = computed(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -166,7 +163,6 @@ const totalLevelExp = computed(() => {
             </div>
         </header>
 
-        <!-- 基本信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="INFO" :title="t('reputation.info')" />
             <div class="mt-2 grid grid-cols-1 gap-1.5 text-sm md:grid-cols-2">
@@ -204,7 +200,6 @@ const totalLevelExp = computed(() => {
             </div>
         </section>
 
-        <!-- 页签切换 -->
         <AniTabs
             v-model="activeTab"
             :tabs="[
@@ -213,7 +208,6 @@ const totalLevelExp = computed(() => {
             ]"
         />
 
-        <!-- 等级明细 -->
         <section v-if="activeTab === 'levels'" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LEVELS" :title="t('reputation.level')" />
             <div class="mt-2 space-y-2">
@@ -242,7 +236,6 @@ const totalLevelExp = computed(() => {
             </div>
         </section>
 
-        <!-- 委托明细 -->
         <section v-else class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ENTRUSTS" :title="t('reputation.entrust')" />
             <div class="mt-2 space-y-2">

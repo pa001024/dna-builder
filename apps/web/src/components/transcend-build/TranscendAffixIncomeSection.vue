@@ -135,7 +135,6 @@ function poolTagKeys(row: AffixRankRow): string[] {
 
 <template>
     <div class="space-y-2" data-affix-income-rank>
-        <!-- 构筑位 tab + 槽位筛选：协战收益参考值按侧独立计算（默认主控）；槽位筛选纯展示过滤不重算 -->
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <div class="inline-flex items-center border border-base-content/15" data-affix-income-sides>
                 <button
@@ -179,7 +178,6 @@ function poolTagKeys(row: AffixRankRow): string[] {
                 </button>
             </div>
         </div>
-        <!-- 形态勾选 + 口径说明：太古 / 终锻隐含满级精锻 -->
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <label
                 class="inline-flex items-center gap-1 text-[0.6875rem] text-base-content/65"

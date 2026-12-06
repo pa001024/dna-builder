@@ -173,7 +173,6 @@ function clearSelection() {
             @pointerdown="onCardPointerDown"
             @dragstart.prevent
         >
-            <!-- 类型切换：编辑态默认露出，沉浸查看时收起 -->
             <div v-if="!focusMode" class="mb-1 flex items-center gap-1 text-[0.625rem]">
                 <div class="flex min-w-0 overflow-hidden rounded-xs border border-base-content/15">
                     <button
@@ -202,7 +201,6 @@ function clearSelection() {
                 </button>
             </div>
 
-            <!-- 未选择时的编辑占位 -->
             <button
                 v-if="!currentId"
                 type="button"
@@ -213,7 +211,6 @@ function clearSelection() {
                 <span>点击选择{{ currentKind.label }}</span>
             </button>
 
-            <!-- 卡片本体：整体可拖拽节点，点击进入编辑（阻止 DBAICard 自带的资料库跳转） -->
             <div
                 v-else
                 class="group relative w-full cursor-pointer"
@@ -225,7 +222,6 @@ function clearSelection() {
                 />
             </div>
 
-            <!-- 缩放手柄 -->
             <div
                 v-if="!focusMode"
                 class="nodrag nopan absolute bottom-0 right-0 z-10 size-3.5 cursor-se-resize text-base-content/30 transition-colors duration-150 hover:text-primary"

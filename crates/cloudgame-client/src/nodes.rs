@@ -1,9 +1,9 @@
-//! 线路（节点）列表 + 测速，逐条对齐官方 SDK（welink.pretty.js 14330-15200）：
+//! 线路（节点）列表 + 测速：
 //! 1. `GET {config}/ping/{md5hex(tenantKey+"H5")}.html?t=<ms>` → `{lines[], pingNum, timeOut, ...}`
 //!    注意：这个 URL 是**租户配置 + 全量线路表**，不是测速请求；md5 的输入是 tenantKey，不是 nodeId。
 //! 2. 每条线路开 `wss://{lineH5Addr}/ws`，发 `{"type":"ping","index":i,"ws_index":idx}`，
 //!    收 `{"type":"pong","index":i}`；默认 5 次 / 单次超时 500ms，取平均 RTT（截断取整）。
-//! 3. 按 nodeId 去重保留更小 ping；官方「推荐节点」= 最小 ping 的单个节点。
+//! 3. 按 nodeId 去重保留更小 ping；「推荐节点」= 最小 ping 的单个节点。
 
 use std::time::Duration;
 
@@ -14,11 +14,11 @@ use crate::config;
 use crate::ui;
 use crate::ui::NodeRow;
 
-/// 官方默认 pingNum / 单次 pong 超时 / 全局测速超时（可被租户配置覆盖）。
+/// 默认 pingNum / 单次 pong 超时 / 全局测速超时（可被租户配置覆盖）。
 const PING_NUM: usize = 5;
 const PING_TIMEOUT_MS: u64 = 500;
 const SPEED_TOTAL_TIMEOUT_S: u64 = 20;
-/// 测速成功的门槛：至少一个节点 < 500ms（官方 Gb）。
+/// 测速成功的门槛：至少一个节点 < 500ms（Gb）。
 const MAX_ACCEPTABLE_MS: u32 = 500;
 
 struct Line {
@@ -39,7 +39,7 @@ fn config_hosts() -> [&'static str; 2] {
     [config::NODE_CONFIG_BASE, config::NODE_CONFIG_BASE_BAK]
 }
 
-/// 拉租户配置 + 全量线路表（官方 `/ping/{md5(tenantKey+"H5")}.html`）。
+/// 拉租户配置 + 全量线路表（`/ping/{md5(tenantKey+"H5")}.html`）。
 async fn fetch_lines(tenant_key: &str) -> Result<(Vec<Line>, usize, u64)> {
     let hash = format!("{:x}", md5::compute(format!("{tenant_key}H5")));
     let cli = reqwest::Client::builder()
@@ -75,7 +75,7 @@ async fn fetch_lines(tenant_key: &str) -> Result<(Vec<Line>, usize, u64)> {
                     if node_id.is_empty() {
                         continue;
                     }
-                    // 官方 wb()：按 (lineH5Addr, nodeId) 去重
+                    // 按 (lineH5Addr, nodeId) 去重
                     if out.iter().any(|x| x.node_id == node_id && x.addr == addr) {
                         continue;
                     }
@@ -97,7 +97,7 @@ async fn fetch_lines(tenant_key: &str) -> Result<(Vec<Line>, usize, u64)> {
     Err(last_err.unwrap_or_else(|| anyhow::anyhow!("no config host")))
 }
 
-/// 单条线路的 WebSocket RTT 测速（官方 I/C 流程）。
+/// 单条线路的 WebSocket RTT 测速。
 async fn ping_line(addr: String, ws_index: usize, times: usize, timeout_ms: u64) -> Option<u32> {
     use futures_util::{SinkExt, StreamExt};
     use tokio_tungstenite::tungstenite::Message;
@@ -140,7 +140,7 @@ async fn ping_line(addr: String, ws_index: usize, times: usize, timeout_ms: u64)
     if got == 0 { None } else { Some((total / got as f64).round() as u32) }
 }
 
-/// 租户全量线路测速（官方 getNode(null, ..., ALL) 的等价实现）。
+/// 租户全量线路测速。
 pub async fn measure(tenant_key: &str) -> Result<Vec<NodeRow>> {
     let (mut lines, ping_num, timeout_ms) = fetch_lines(tenant_key).await?;
     if lines.is_empty() {
@@ -148,7 +148,7 @@ pub async fn measure(tenant_key: &str) -> Result<Vec<NodeRow>> {
     }
     tracing::info!("lines: {} 条，pingNum={ping_num} timeout={timeout_ms}ms", lines.len());
 
-    // 并发测速，整体 20s 上限（官方 JA）
+    // 并发测速，整体 20s 上限
     let mut handles = Vec::new();
     for (i, l) in lines.iter().enumerate() {
         let addr = l.addr.clone();
@@ -165,7 +165,7 @@ pub async fn measure(tenant_key: &str) -> Result<Vec<NodeRow>> {
         lines[i].ping = ping;
     }
 
-    // 官方 wh()：按 nodeId 去重，保留 pingResult 更小的一条
+    // 按 nodeId 去重，保留 pingResult 更小的一条
     let mut rows: Vec<NodeRow> = Vec::new();
     for l in lines {
         match rows.iter_mut().find(|r| r.id == l.node_id) {
@@ -180,7 +180,7 @@ pub async fn measure(tenant_key: &str) -> Result<Vec<NodeRow>> {
             None => rows.push(NodeRow { id: l.node_id, name: l.name, ping: l.ping }),
         }
     }
-    // 可用的排前面（官方弹窗默认选 nodeList[0]，推荐模式取最小 ping）
+    // 可用的排前面（弹窗默认选 nodeList[0]，推荐模式取最小 ping）
     rows.sort_by_key(|r| r.ping.unwrap_or(u32::MAX));
     let ok = rows.iter().any(|r| r.ping.is_some_and(|p| p < MAX_ACCEPTABLE_MS));
     if !ok {

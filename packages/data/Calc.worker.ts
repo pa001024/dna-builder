@@ -179,7 +179,7 @@ export type CalcPanelsRequest = {
 /** 批量面板结果：面板键 → 属性表；构筑没有对应武器时该槽缺席 */
 export type CalcBuildPanels = Partial<Record<PanelKind, Record<string, number>>>
 
-/** 升华装备收益结果（仅 gearIncome 请求回传；结构对齐 web 侧 income-core） */
+/** 升华装备收益结果（仅 gearIncome 请求回传） */
 export interface CalcGearIncomeResult {
     baseline?: number
     incomes?: Record<string, number>
@@ -275,9 +275,7 @@ function createWeaponOption(weapon: CalcWeaponOption) {
 
 /**
  * 引擎选择唯一判据（环境）：请求是否携带 `charId` + 完整配置。
- *
- * 表达式内容（命名空间 / 技能字段等）不参与引擎选择——Rust 与 TS 必须逐值等价，
- * 能力缺口只能补 Rust，不允许把整份请求回退 TS。
+ * 表达式内容（命名空间 / 技能字段等）不参与引擎选择。
  * @param request 自动配装请求
  * @returns 请求携带 wasm 所需数据时为 true
  */
@@ -421,7 +419,7 @@ export function handleCalcRequest(request: CalcWorkerRequest) {
 installWorkerMessageHandler((event: MessageEvent<CalcWorkerRequest>) => handleCalcRequest(event.data))
 
 /**
- * 节点编辑器求值：走 wasm（与界面数值口径一致）。
+ * 节点编辑器求值：走 wasm。
  *
  * 仅 wasm 模块不可用（环境）时用 TS 构筑实例；wasm 执行错误按 `wasmError` 上报，
  * 不得静默改由 TS 算出结果掩盖 Rust 缺陷。
@@ -459,7 +457,7 @@ async function handleEvaluate(request: CalcEvaluateRequest) {
 
 /**
  * wasm 模块不可用时的 TS 求值（环境回退）：按节点请求的伤害口径现建构筑实例，
- * 返回与 wasm 结果同形的扁平数据。表达式语义与 Rust 逐值等价，只用于模块不可用的环境。
+ * 返回与 wasm 结果同形的扁平数据，只用于模块不可用的环境。
  * @param request 求值请求
  * @returns 构筑求值结果
  */
@@ -585,7 +583,6 @@ function handleAutobuildTs(request: CalcAutobuildRequest) {
             meleeOptions: request.meleeOptions.map(createWeaponOption),
             rangedOptions: request.rangedOptions.map(createWeaponOption),
             enableLog: request.enableLog,
-            // 实时回传每一行构筑日志
             onLog: message => {
                 self.postMessage({ id, type: "log", message } satisfies CalcLogMessage)
             },
@@ -631,7 +628,7 @@ async function handleAutobuildWasm(request: CalcAutobuildRequest & { charId: num
                 meleeOptions: request.meleeOptions,
                 rangedOptions: request.rangedOptions,
             },
-            // Rust 搜索期间逐行推送进度（与 TS 路径同一日志协议）
+            // 搜索期间逐行推送进度
             message => {
                 self.postMessage({ id, type: "log", message } satisfies CalcLogMessage)
             }
@@ -660,9 +657,8 @@ async function handleAutobuildWasm(request: CalcAutobuildRequest & { charId: num
 /**
  * TS 口径的收益计算（wasm 不可用时整体回退）。
  *
- * 基线一律由 TS 构筑自算，不接受外部传入：wasm 与 TS 对默认目标函数（如裸标识符
- * 「伤害」）的取值并不完全一致，混用两份引擎的基线会让整列收益按两者的比值平移，
- * 利好 BUFF 也会显示成负收益。
+ * 基线一律由 TS 构筑自算，不接受外部传入：混用两份引擎的基线会让整列收益
+ * 按两者的比值平移，利好 BUFF 也会显示成负收益。
  * @param request 收益请求
  * @returns 键 → 收益
  */
@@ -810,8 +806,7 @@ async function handleIncomeWasm(request: CalcIncomeRequest & { charId: number; s
             items,
         })
         // 全部收益项（含已装备 BUFF 的移除收益）都由同一次 wasm 调用的基线换算
-        // 逐 key 装配 / 求值错误（未知 BUFF / MOD 等）：值保持 0 并入 failed，
-        // 与 TS 路径同口径——0 是失败占位，不是真实零收益
+        // 逐 key 装配 / 求值错误（未知 BUFF / MOD 等）：值保持 0 并入 failed（0 是失败占位，不是真实零收益）
         const failedKeys = Object.keys(call.value.errors ?? {})
         postResult(
             { id, incomes: { ...call.value.values }, ...(failedKeys.length ? { failed: failedKeys } : {}), engine: "wasm" },
@@ -830,7 +825,7 @@ async function handleIncomeWasm(request: CalcIncomeRequest & { charId: number; s
 
 /**
  * TS 口径的队伍目标值合计（wasm 模块不可用的环境回退）：
- * 与目标函数卡同口径逐侧装配（主控工厂 / 协战 peer 工厂），任一侧表达式非法、
+ * 逐侧装配（主控工厂 / 协战 peer 工厂），任一侧表达式非法、
  * 装配失败或结果非有限时整条目失败，避免把「缺一段」的伤害当成合计。
  * @param charId 主控角色 id
  * @param settings 归一化后的完整角色配置
@@ -871,7 +866,7 @@ function prepareTargetEntry(item: TargetValueItem, charId: number, settings: Cha
     return { settings: materialized, sides: participatingTargetSides(materialized, charId) }
 }
 
-/** 已完成求值准备的队内目标值条目（归一化配置 + 参与侧，wasm 与 TS 回退共用） */
+/** 已完成求值准备的队内目标值条目（归一化配置 + 参与侧，wasm 与回退路径共用） */
 interface PreparedTargetEntry {
     item: TargetValueItem
     charId: number

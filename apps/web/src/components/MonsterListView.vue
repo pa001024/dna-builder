@@ -129,7 +129,6 @@ function selectMonster(monster: Monster) {
 
 <template>
     <div class="flex h-full flex-col overflow-hidden">
-        <!-- 检索带：下划线搜索 + 计数 + 类型方章 -->
         <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3">
             <div class="relative min-w-0">
                 <Icon icon="ri:search-line" class="absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-base-content/35" />
@@ -158,7 +157,6 @@ function selectMonster(monster: Monster) {
             </div>
         </div>
 
-        <!-- 怪物网格：虚拟滚动，DOM 只保留可视区内的卡片 -->
         <div v-if="filteredMonsters.length === 0" class="flex flex-1 flex-col items-center justify-center py-24 text-base-content/50">
             <Icon icon="ri:emotion-sad-line" class="mb-5 h-14 w-14 opacity-40" />
             <p class="text-base">{{ t("common.no_data") }}</p>
@@ -241,7 +239,6 @@ function selectMonster(monster: Monster) {
             </button>
         </VirtualList>
 
-        <!-- 底部统计条 -->
         <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
             <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                 共

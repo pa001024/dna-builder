@@ -397,8 +397,8 @@ function buildUsageParticipantRows(
     const weaponMap = new Map(ownedWeapons.map(item => [item.weaponId, item.skillLevel]))
     const roleParticipantMap = new Map<number, { roleType: "main" | "support"; charId: number; gradeLevel: number }>()
     const weaponParticipantMap = new Map<number, { roleType: "main" | "support"; weaponId: number; skillLevel: number }>()
-    // 角色上场只取决于角色持有不再被同槽武器持有情况连带丢弃
-    // （灾厄武器不在游戏下发的持有列表里，旧逻辑会导致整槽角色使用率归零）
+    // 角色上场只取决于角色持有，不被同槽武器持有情况连带丢弃
+    // （灾厄武器不在游戏下发的持有列表里，连带丢弃会让整槽角色使用率归零）
     const charSlots = [
         { roleType: "main" as const, charId: normalizeAbyssCharId(lineup.charId) },
         { roleType: "support" as const, charId: normalizeAbyssCharId(lineup.support1) },
@@ -417,7 +417,7 @@ function buildUsageParticipantRows(
             })
         }
     }
-    // 主控近战/远程两把武器都要计入武器使用（旧逻辑漏掉了远程武器）
+    // 主控近战/远程两把武器都要计入武器使用
     const weaponSlots = [
         { roleType: "main" as const, weaponId: lineup.meleeId },
         { roleType: "main" as const, weaponId: lineup.rangedId },

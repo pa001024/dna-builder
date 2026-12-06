@@ -103,7 +103,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-craft-active" })
     <div class="h-full flex flex-col">
         <ScrollArea class="flex-1">
             <div class="space-y-3 p-3 sm:p-4">
-                <!-- 装备改造 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="CRAFT" :title="t('db-transcendence.overview.crafts')" :count="craftRows.length">
                         <template #title>
@@ -167,7 +166,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtg-craft-active" })
                     <p v-else class="py-6 text-center text-xs text-base-content/45">{{ t("common.no_data") }}</p>
                 </section>
 
-                <!-- 分解 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="BREAKDOWN" :title="t('db-transcendence.overview.breakdown')" :count="breakdownRows.length" />
                     <div v-if="breakdownRows.length" class="space-y-1.5">

@@ -1,8 +1,6 @@
 //! 特效等级收益（`income::calc_effect_income`）口径回归。
-//!
 //! 特效属性挂在 MOD / 武器实例上，不在 `settings.buffs` 里，按名 `buff_add` / `buff_remove`
 //! 覆盖不到；收益只能按 `m:<id>` / `w:<id>` 改写特效等级后重建求值。
-//!
 //! 基线值取自 TS：同一份 `dobapp_lieseBathfire1` 配置下改写 `effectConfig` 后
 //! `CharBuild.calculate()` 的 `base / without - 1`（移除）与 `value / base - 1`（附加）。
 

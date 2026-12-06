@@ -43,9 +43,7 @@ watch(
         :title="t('node-editor.addCalc.title')"
         :description="t('node-editor.addCalc.description')"
     >
-        <!-- 节点内容 -->
         <div class="w-45 max-w-full space-y-1.5">
-            <!-- 输入数量设置 -->
             <div class="flex items-center gap-2">
                 <span class="text-[0.625rem] text-base-content/45">{{ t("node-editor.expressionCalc.inputCount") }}</span>
                 <NumberRowInput
@@ -58,13 +56,11 @@ watch(
                     @update:model-value="setInputCount($event)"
                 />
             </div>
-            <!-- 计算结果预览 -->
             <div v-if="data.result">
                 <div class="text-[0.625rem] text-base-content/45">{{ t("node-editor.addCalc.result") }}</div>
                 <div class="font-orbitron text-[0.8125rem] font-bold tabular-nums text-primary">{{ formatDamage(data.result?.value ?? 0) }}</div>
             </div>
 
-            <!-- 提示信息 -->
             <div v-else class="text-[0.625rem] text-yellow-500">{{ t("node-editor.addCalc.waiting") }}</div>
         </div>
     </BaseNode>

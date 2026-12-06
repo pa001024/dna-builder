@@ -214,7 +214,6 @@ function setPetCoverage(coverage: number) {
 <template>
     <div class="flex flex-col gap-1.5 rounded-xs border border-base-content/10 bg-base-200/40 p-2.5">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <!-- 预览格：36px 图标框 + 名称 + 交换图标；未选择时保持空位虚线框 + 「—」 -->
             <button
                 type="button"
                 class="group grid w-56 shrink-0 grid-cols-[36px_minmax(0,1fr)_14px] items-center gap-2 rounded-xs border border-transparent px-1.5 py-1 text-left transition-[border-color,background-color] duration-150 ease-[ease] hover:border-primary/55 hover:bg-primary/8 focus-visible:border-primary/55 focus-visible:bg-primary/8"
@@ -235,7 +234,6 @@ function setPetCoverage(coverage: number) {
                 />
             </button>
 
-            <!-- 突破等级 / 主动技覆盖率 / 冷却：无魔灵时整块置灰 -->
             <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5" :class="selectedPet ? '' : 'opacity-45'">
                 <span class="flex items-center gap-1 text-[0.6875rem] text-base-content/70">
                     {{ t("char-build.pet_breakthrough") }}
@@ -249,7 +247,6 @@ function setPetCoverage(coverage: number) {
                 </span>
                 <span v-if="petBuffData.active" class="flex items-center gap-1 text-[0.6875rem] text-base-content/70">
                     {{ t("char-build.pet_coverage") }}
-                    <!-- 自动：按「持续时间 / 实际冷却」折算（只读）；取消勾选后改用覆盖率弹窗手动设置 -->
                     <button
                         v-if="charSettings.petAutoCoverage"
                         type="button"
@@ -289,7 +286,6 @@ function setPetCoverage(coverage: number) {
             </div>
         </div>
 
-        <!-- 主动/被动技能：等级取生效技能等级，潜质加成（如「老道」）在等级旁标注 -->
         <div v-if="selectedPet" class="flex flex-col gap-1.5">
             <div v-if="selectedPet.主动" class="flex flex-col gap-0.5">
                 <div class="flex items-baseline gap-1.5">
@@ -371,8 +367,6 @@ function setPetCoverage(coverage: number) {
             </div>
         </div>
 
-        <!-- 挑选器：卡片网格，选中即写入并关闭 -->
-        <!-- teleport 到 body：面板外壳带 backdrop-blur，会给 fixed 弹窗造出一个错误的包含块 -->
         <Teleport to="body">
             <dialog class="modal" :class="{ 'modal-open': picker }">
                 <div class="modal-box bg-base-300 w-11/12 max-w-3xl">
@@ -381,10 +375,8 @@ function setPetCoverage(coverage: number) {
                     </button>
                     <h3 class="mb-4 text-lg font-bold">{{ t("char-build.pet_pick") }}</h3>
 
-                    <!-- ScrollArea 必须给定高度才会滚动，与魔之楔挑选器保持同一档高度 -->
                     <ScrollArea class="h-[calc(110vh/1.2-10.5rem)] w-full">
                         <div class="grid gap-2 grid-cols-[repeat(auto-fill,minmax(96px,1fr))]">
-                            <!-- 不选择：清空魔灵 -->
                             <button
                                 type="button"
                                 class="flex flex-col items-center gap-1.5 rounded-xs border px-1.5 py-2 transition-[border-color,color,transform,scale] duration-150 ease-[ease] active:scale-[0.97]"

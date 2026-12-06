@@ -339,7 +339,6 @@ function getPriceIcon(name: string) {
 
 <template>
     <div :id="`shop-item-${item.id}`" class="min-w-0 space-y-3">
-        <!-- 商品项内容 -->
         <div
             class="group flex w-full min-w-0 items-center gap-2 border p-2 transition-colors duration-200 hover:border-primary/60 sm:gap-2.5"
             :class="
@@ -439,7 +438,6 @@ function getPriceIcon(name: string) {
                         <HighlightKeywordText :text="t(item.priceName)" :keyword="keyword" /> {{ currentPrice }}
                     </span>
                 </div>
-                <!-- 搜索命中但命中字段不是名称时，补充展示命中内容 -->
                 <div
                     v-if="searchHit && searchHit.field !== 'name'"
                     class="mt-1 flex min-w-0 items-center gap-1 text-[0.6875rem] text-base-content/55"
@@ -477,7 +475,6 @@ function getPriceIcon(name: string) {
             </div>
         </div>
 
-        <!-- 递归渲染子项（同层子卡 grid autofill 并排） -->
         <div
             v-if="item.children && item.children.length"
             class="ml-2 grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,400px),1fr))] gap-2 border-l border-base-content/10 pl-2 sm:ml-6 sm:pl-3"

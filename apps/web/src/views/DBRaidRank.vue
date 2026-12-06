@@ -603,10 +603,8 @@ function onRankImgError(key: string): void {
 <template>
     <ScrollArea class="h-full min-h-0">
         <div class="stagger-rise space-y-4 p-4">
-            <!-- 赛季 / 副本筛选：方章 chip -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <div class="space-y-3">
-                    <!-- 赛季筛选 -->
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                         <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">SEASON</span>
                         <button
@@ -624,7 +622,6 @@ function onRankImgError(key: string): void {
                             {{ getSeasonName(season.RaidSeason) }}
                         </button>
                     </div>
-                    <!-- 副本筛选（打分制） -->
                     <div v-if="!currentSeasonIsFloor" class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                         <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">DUNGEON</span>
                         <button
@@ -644,7 +641,6 @@ function onRankImgError(key: string): void {
                             }})
                         </button>
                     </div>
-                    <!-- 时期筛选（爬塔制）：分组赛 FloorType 1，巅峰排名 FloorType 2（官方文本） -->
                     <div v-else class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                         <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">PERIOD</span>
                         <button
@@ -669,7 +665,6 @@ function onRankImgError(key: string): void {
                 </div>
             </section>
 
-            <!-- 词缀说明：打分制取选中副本，爬塔制取选中楼层 -->
             <p v-if="!currentSeasonIsFloor" class="flex flex-wrap items-center gap-x-2 text-sm leading-relaxed text-base-content/70">
                 <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">BUFF</span>
                 {{ RaidDungeon[selectedDungeon]?.RaidBuffID.map(id => t(RaidBuff[id].RaidBuffDes)).join("、") }}
@@ -679,7 +674,6 @@ function onRankImgError(key: string): void {
                 {{ currentFloorData?.RaidBuffID.map(id => t(RaidBuff[id].RaidBuffDes)).join("、") }}
             </p>
 
-            <!-- 赛季时间线：活动开始 / 分组赛结束·巅峰赛开始 / 巅峰赛结束 / 活动结束（北京时间） -->
             <section v-if="seasonPeriod" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="TIMELINE" :title="t('db-raid-rank.season_timeline')" />
                 <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -722,20 +716,15 @@ function onRankImgError(key: string): void {
                 <p class="mt-1 text-[0.6875rem] leading-relaxed text-base-content/55">{{ t("db-raid-rank.settle_period_note") }}</p>
             </section>
 
-            <!-- 信息分页 -->
             <AniTabs v-model="activeInfoTab" :tabs="infoTabs" />
 
-            <!-- 计算说明（打分制） -->
             <div v-if="activeInfoTab === 'score' && !currentSeasonIsFloor" class="space-y-3">
-                <!-- 分数计算器 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="CALCULATOR" :title="t('db-raid-rank.score_calc')" />
-                    <!-- 当前分数 -->
                     <div class="flex items-baseline gap-2">
                         <span class="text-sm text-base-content/60">{{ t("common.score") }}</span>
                         <span class="font-orbitron text-2xl font-bold text-primary">{{ currentScore }}</span>
                     </div>
-                    <!-- 分数 / 剩余时间输入 -->
                     <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
                         <label class="block">
                             <span class="mb-1 block text-sm font-medium text-base-content/80">{{ t("common.score") }}</span>
@@ -783,7 +772,6 @@ function onRankImgError(key: string): void {
                     </div>
                 </section>
 
-                <!-- 公式说明 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="FORMULA" :title="t('db-raid-rank.score_calc_desc')" />
                     <p class="text-sm leading-relaxed text-base-content/90">
@@ -822,7 +810,6 @@ function onRankImgError(key: string): void {
                     </div>
                 </section>
 
-                <!-- 奖励数量展示 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="REWARD" :title="t('db-raid-rank.score_reward_calc')" />
                     <p class="text-sm leading-relaxed text-base-content/90">
@@ -838,18 +825,14 @@ function onRankImgError(key: string): void {
                             <span class="text-sm text-base-content/55">{{ t("common.times") }}</span>
                         </div>
 
-                        <!-- 奖励组（内层小卡，只展示奖励内容） -->
                         <div class="mt-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                             <RewardItem :reward="currentReward!" />
                         </div>
                     </div>
                 </section>
-                <!-- 副本展示 -->
             </div>
 
-            <!-- 爬塔制：楼层 / 跳层模拟 -->
             <div v-if="activeInfoTab === 'floor' && currentSeasonIsFloor" class="space-y-3">
-                <!-- 爬塔进度：规则与模拟合一（状态行 + 跳层档位 + 操作提示） -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="SIMULATOR" :title="t('db-raid-rank.jump_simulator')" />
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -894,7 +877,6 @@ function onRankImgError(key: string): void {
                 </section>
 
                 <div class="grid grid-cols-1 items-start gap-3 lg:grid-cols-[280px_minmax(0,1fr)]">
-                    <!-- 楼层列表 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm lg:sticky lg:top-3">
                         <SectionHeader no-animate compact kicker="FLOORS" :title="t('db-raid-rank.floor_list')" />
                         <div ref="floorListBox">
@@ -944,7 +926,6 @@ function onRankImgError(key: string): void {
                             </ScrollArea>
                         </div>
                     </section>
-                    <!-- 选中楼层详情（与列表同页分栏） -->
                     <div v-if="currentFloorData" class="min-w-0 space-y-3">
                         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                             <SectionHeader no-animate compact kicker="FLOOR" :title="t('db-raid-rank.floor_detail')" />
@@ -992,7 +973,6 @@ function onRankImgError(key: string): void {
                                     >
                                 </div>
                             </div>
-                            <!-- 通关操作：用时与结算放同一块，填完即点 -->
                             <div class="mt-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                                 <div class="flex flex-wrap items-end gap-x-3 gap-y-2">
                                     <label class="block w-36">
@@ -1064,7 +1044,6 @@ function onRankImgError(key: string): void {
                 </div>
             </div>
 
-            <!-- 副本信息（打分制）：老赛季 RaidDungeon 逐日错开，先列本赛季副本开启时间 -->
             <div v-if="activeInfoTab === 'dungeon' && !currentSeasonIsFloor && currentDungeon" class="space-y-3">
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="SCHEDULE" :title="t('db-raid-rank.season_dungeon_schedule')" />
@@ -1090,7 +1069,6 @@ function onRankImgError(key: string): void {
                 </div>
             </div>
 
-            <!-- 排名信息：榜单行（前三档主色强调） -->
             <div v-if="activeInfoTab === 'rank'" class="space-y-3">
                 <p
                     v-if="currentSeasonIsFloor"
@@ -1106,7 +1084,6 @@ function onRankImgError(key: string): void {
                         :class="isTopThreeRank(index) ? 'border-primary/40 bg-primary/6' : 'border-base-content/10 bg-base-100/60'"
                         :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                     >
-                        <!-- 左侧主色强调条：前三档显现 -->
                         <span
                             class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                             :class="isTopThreeRank(index) ? 'opacity-100' : 'opacity-0'"
@@ -1126,13 +1103,6 @@ function onRankImgError(key: string): void {
                                 </p>
                             </div>
                         </div>
-                        <!--
-                        称号框给固定尺寸（210×64）。宽度按实机截图反推：截图里
-                        「卑鄙的异乡人」六个字共 80px，中日韩字形的步进是 1.0em，
-                        即字号 15 单位 → 每字 13.3px，实机缩放约 0.89 像素/设计单位，
-                        对应设计画布 236 单位 → 210px。组件内部按设计画布定比例，
-                        与各框贴图的实际大小无关，所以所有赛季的文字像素大小一致。
-                    -->
                         <div class="relative mt-3 inline-flex w-52.5 max-w-full">
                             <TitleFrameRender
                                 v-if="getTitleFrameId(item.reward)"
@@ -1151,9 +1121,7 @@ function onRankImgError(key: string): void {
                                 <p class="text-sm font-bold text-white">{{ t(item.reward.child?.[0].n || "") }}</p>
                             </div>
                         </div>
-                        <!-- 奖励明细（内层小卡） -->
                         <div :key="item.reward.id" class="mt-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
-                            <!-- 使用 RewardItem 组件显示奖励 -->
                             <RewardItem :reward="item.reward" header />
                         </div>
                     </article>

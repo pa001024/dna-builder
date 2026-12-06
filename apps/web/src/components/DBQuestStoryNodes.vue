@@ -1101,7 +1101,6 @@ watch(flattenedDialogueChain, () => {
 
 <template>
     <div class="text-sm space-y-2">
-        <!-- 自动播放开关方章 -->
         <div v-if="hasPlayableDialogue" class="flex items-center justify-end">
             <button
                 type="button"
@@ -1117,7 +1116,6 @@ watch(flattenedDialogueChain, () => {
             </button>
         </div>
 
-        <!-- 剧情节点卡（无边框无内边距，直接平铺在任务卡内） -->
         <div
             v-for="node in questNodeChains"
             :key="node.id"
@@ -1144,7 +1142,6 @@ watch(flattenedDialogueChain, () => {
                 </div>
             </div>
 
-            <!-- 剧情媒体节点：BGM / 视频 -->
             <div v-if="node.resource || node.video" class="space-y-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                 <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-base-content/70">
                     <span class="min-w-0 truncate font-medium text-base-content/85">
@@ -1173,11 +1170,9 @@ watch(flattenedDialogueChain, () => {
                         </span>
                     </div>
 
-                    <!-- BGM 试听：与乐谱播放器同一套标准（播放/暂停 + 进度 + 时长），多节点间独占播放通道 -->
                     <MusicPlayer v-if="!isBgmNodeMute(node.resource) && getNodeBgmUrl(node)" :src="getNodeBgmUrl(node)" preload="none" />
                 </div>
 
-                <!-- 剧情内嵌视频 -->
                 <StoryVideoPlayer v-if="node.video" :src="buildQuestVideoUrl(node.video)" :title="formatStoryText(node.name)" />
             </div>
 
@@ -1211,7 +1206,6 @@ watch(flattenedDialogueChain, () => {
                 />
             </TransitionGroup>
 
-            <!-- 侦探问答 -->
             <template v-if="node.questions?.length">
                 <div class="flex items-center gap-2">
                     <span class="text-sm font-medium">{{ t("db-quest-story-nodes.detective_quiz") }}</span>
@@ -1253,7 +1247,6 @@ watch(flattenedDialogueChain, () => {
                 </div>
             </template>
 
-            <!-- 节点跳转 -->
             <div v-if="node.next?.length" class="flex flex-wrap items-center gap-1.5 text-xs">
                 <span class="text-base-content/60">{{ t("db-quest-story-nodes.node_jump") }}</span>
                 <template v-for="nextId in node.next" :key="`${node.id}-next-${nextId}`">

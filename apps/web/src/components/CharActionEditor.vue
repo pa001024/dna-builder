@@ -8,7 +8,6 @@ import { createDefaultInlineActions } from "@/data/charSettings"
 
 const { t } = useTranslation()
 
-// 动作序列项接口
 interface ActionItem {
     skill: string
     duration: number
@@ -17,7 +16,6 @@ interface ActionItem {
     id: string
 }
 
-// 背景动作项接口
 interface BackgroundActionItem {
     skill: string
     interval: number
@@ -27,27 +25,22 @@ interface BackgroundActionItem {
     id: string
 }
 
-// 血量曲线点接口定义
 interface HealthPoint {
     time: number
     value: number
     id: string
 }
 
-// 组件属性定义
 const props = defineProps<{
     charName: string
     charBuild: CharBuild
 }>()
 
-// 获取角色设置
 const charIdRef = computed(() => props.charBuild?.char?.id || 0)
 const charSettings = useCharSettings(charIdRef)
 
-// 技能列表
 const allSkills = computed(() => props.charBuild?.allSkills || [])
 
-// 技能基础选项 - 包含type字段
 const baseOptions = computed(() => [
     { value: "延迟", label: "延迟", type: "其他" },
     ...allSkills.value.map(skill => ({
@@ -57,7 +50,6 @@ const baseOptions = computed(() => [
     })),
 ])
 
-// BUFF选项
 const buffOptions = computed(() =>
     buffData
         .map(buff => ({
@@ -79,10 +71,8 @@ const buffOptions = computed(() =>
 const ensureActions = () => (charSettings.value.actions ??= createDefaultInlineActions())
 ensureActions()
 
-// BUFF组状态
 const buffGroups = ref<[string, number][][]>(charSettings.value.actions?.bgs ?? [])
 
-// 监听BUFF组变化，保存到charSettings
 watch(
     buffGroups,
     value => {
@@ -91,12 +81,10 @@ watch(
     { deep: true }
 )
 
-// 弹窗状态
 const showBuffEditor = ref(false)
 const selectedBuffGroupIndex = ref(-1)
 const currentSelectedBuffs = ref<LeveledBuff[]>([])
 
-// 当前选中的BUFF组
 const currentBuffGroup = computed(() => {
     if (selectedBuffGroupIndex.value < 0 || selectedBuffGroupIndex.value >= buffGroups.value.length) {
         return []
@@ -104,10 +92,8 @@ const currentBuffGroup = computed(() => {
     return buffGroups.value[selectedBuffGroupIndex.value]
 })
 
-// 打开BUFF编辑器
 const openBuffEditor = (index: number) => {
     selectedBuffGroupIndex.value = index
-    // 将当前BUFF组转换为LeveledBuff数组
     currentSelectedBuffs.value = currentBuffGroup.value
         .map(([name, lv]) => {
             const buff = buffMap.get(name)
@@ -117,35 +103,29 @@ const openBuffEditor = (index: number) => {
     showBuffEditor.value = true
 }
 
-// 关闭BUFF编辑器
 const closeBuffEditor = () => {
     showBuffEditor.value = false
     selectedBuffGroupIndex.value = -1
     currentSelectedBuffs.value = []
 }
 
-// 添加BUFF组
 const addBuffGroup = () => {
     buffGroups.value.push([])
 }
 
-// 删除BUFF组
 const deleteBuffGroup = (index: number) => {
     buffGroups.value.splice(index, 1)
 }
 
-// 更新BUFF组
 const updateBuffGroup = (buffs: LeveledBuff[]) => {
     if (selectedBuffGroupIndex.value < 0 || selectedBuffGroupIndex.value >= buffGroups.value.length) {
         return
     }
-    // 将LeveledBuff数组转换为[name, lv]数组
     const newBuffGroup = buffs.map(buff => [buff.名称, buff.等级] as [string, number])
     buffGroups.value[selectedBuffGroupIndex.value] = newBuffGroup
     closeBuffEditor()
 }
 
-// 切换BUFF
 const toggleBuff = (buff: LeveledBuff) => {
     const index = currentSelectedBuffs.value.findIndex(b => b.名称 === buff.名称)
     if (index >= 0) {
@@ -155,7 +135,6 @@ const toggleBuff = (buff: LeveledBuff) => {
     }
 }
 
-// 设置BUFF等级
 const setBuffLv = (buff: LeveledBuff, level: number) => {
     const index = currentSelectedBuffs.value.findIndex(b => b.名称 === buff.名称)
     if (index >= 0) {
@@ -163,11 +142,9 @@ const setBuffLv = (buff: LeveledBuff, level: number) => {
     }
 }
 
-// 为每个动作创建临时状态，用于Select+Input的组合
 const actionSkillStates = computed(() => {
     const states: Record<string, { skill: string; field: string }> = {}
 
-    // 处理内联动作
     actions.value.forEach(action => {
         const [skill, field] = action.skill.split("::")
         states[action.id] = {
@@ -176,7 +153,6 @@ const actionSkillStates = computed(() => {
         }
     })
 
-    // 处理背景动作
     backgroundActions.value.forEach(action => {
         const [skill, field] = action.skill.split("::")
         states[action.id] = {
@@ -188,28 +164,23 @@ const actionSkillStates = computed(() => {
     return states
 })
 
-// 更新动作技能表达式
 const updateActionSkillExpr = (id: string, skill: string, field: string) => {
-    // 更新内联动作
     const action = id.startsWith("action-") ? actions.value.find(a => a.id === id) : null
     if (action) {
         action.skill = field ? `${skill}::${field}` : skill
     }
 
-    // 更新背景动作
     const backgroundAction = id.startsWith("background-") ? backgroundActions.value.find(a => a.id === id) : null
     if (backgroundAction) {
         backgroundAction.skill = field ? `${skill}::${field}` : skill
     }
 }
 
-// 时间轴尺寸
 const timelineWidth = ref(800) // 初始值，将在挂载后动态更新
 const timelineHeight = ref(150)
 const timelineContainerRef = ref<HTMLElement | null>(null)
 const healthCurveContainerRef = ref<HTMLElement | null>(null)
 
-// 更新时间轴宽度
 const updateTimelineWidth = () => {
     if (timelineContainerRef.value) {
         const containerWidth = timelineContainerRef.value.clientWidth
@@ -217,18 +188,15 @@ const updateTimelineWidth = () => {
     }
 }
 
-// 组件挂载时初始化时间轴宽度并添加resize监听
 onMounted(() => {
     adjustPreviewWindow(totalDuration.value || 10)
     updateTimelineWidth()
 
-    // 使用ResizeObserver监听容器大小变化
     const observer = new ResizeObserver(updateTimelineWidth)
     if (timelineContainerRef.value) {
         observer.observe(timelineContainerRef.value)
     }
 
-    // 组件卸载时清理
     onUnmounted(() => {
         observer.disconnect()
     })
@@ -295,14 +263,12 @@ watch(
     { deep: true }
 )
 
-// 计算总体时间长度
 const totalDuration = computed(() => {
     return actions.value.reduce((total, action) => {
         return total + action.duration * (action.times || 1)
     }, 0)
 })
 
-// 预览窗口范围 - 初始值将在组件挂载后调整
 const previewWindow = ref({
     start: 0, // 预览窗口开始时间
     end: 60, // 预览窗口结束时间
@@ -310,20 +276,15 @@ const previewWindow = ref({
     max: 300, // 最大预览窗口大小
 })
 
-// 计算时间刻度比例
 const timelineScale = computed(() => {
     const duration = previewWindow.value.end - previewWindow.value.start
-    // 防止除以零
     return duration > 0 ? timelineWidth.value / duration : 0
 })
 
-// 调整预览窗口，确保其宽度不超过总时长
 const adjustPreviewWindow = (total: number) => {
-    // 确保预览窗口不超过总时长
     if (previewWindow.value.end > total) {
         previewWindow.value.end = total
     }
-    // 确保预览窗口开始时间不超过结束时间
     if (previewWindow.value.start >= previewWindow.value.end) {
         previewWindow.value.start = Math.max(0, previewWindow.value.end - previewWindow.value.min)
     }
@@ -331,16 +292,13 @@ const adjustPreviewWindow = (total: number) => {
 onMounted(() => {
     adjustPreviewWindow(totalDuration.value || 10)
 })
-// 监听总时长变化，自动调整预览窗口
 watch(totalDuration, newTotal => {
     adjustPreviewWindow(newTotal || 10)
 })
 
-// 血量曲线编辑状态
 const isDraggingHealthPoint = ref(false)
 const dragHealthPointIndex = ref(-1)
 
-// 血量曲线悬停状态
 const isHovering = ref(false)
 const hoverX = ref(0)
 const hoverY = ref(0)
@@ -351,12 +309,10 @@ const hoverHealthValue = ref(0)
 const chartHeight = ref(80) // h-20容器高度
 const padding = ref(0)
 
-// 处理鼠标进入
 const handleHealthCurveMouseEnter = () => {
     isHovering.value = true
 }
 
-// 处理鼠标移动
 const handleHealthCurveMouseMove = (event: MouseEvent) => {
     if (!healthCurveContainerRef.value) return
 
@@ -367,31 +323,22 @@ const handleHealthCurveMouseMove = (event: MouseEvent) => {
     hoverX.value = x
     hoverY.value = y
 
-    // 计算tooltip位置
     tooltipX.value = x + 10
     tooltipY.value = y - 10
 
-    // 计算悬停位置对应的时间
     const time = (x / timelineWidth.value) * (previewWindow.value.end - previewWindow.value.start) + previewWindow.value.start
     hoverTime.value = time
 
-    // 计算悬停位置对应的血量值
-    // 找到最接近的两个点，计算插值
     if (healthPoints.value.length > 0) {
-        // 按时间排序
         const sortedPoints = [...healthPoints.value].sort((a, b) => a.time - b.time)
 
-        // 找到第一个时间大于悬停时间的点
         let index = sortedPoints.findIndex(point => point.time > time)
 
         if (index === 0) {
-            // 悬停在第一个点之前
             hoverHealthValue.value = sortedPoints[0].value
         } else if (index === -1) {
-            // 悬停在最后一个点之后
             hoverHealthValue.value = sortedPoints[sortedPoints.length - 1].value
         } else {
-            // 计算两点之间的插值
             const prevPoint = sortedPoints[index - 1]
             const nextPoint = sortedPoints[index]
             const ratio = (time - prevPoint.time) / (nextPoint.time - prevPoint.time)
@@ -400,12 +347,10 @@ const handleHealthCurveMouseMove = (event: MouseEvent) => {
     }
 }
 
-// 处理鼠标离开
 const handleHealthCurveMouseLeave = () => {
     isHovering.value = false
 }
 
-// 生成示例血量曲线
 const generateSampleHealthCurve = () => {
     healthPoints.value = []
     for (let time = 0; time <= totalDuration.value; time += 2) {
@@ -419,18 +364,15 @@ const generateSampleHealthCurve = () => {
     }
 }
 
-// 添加血量点
 const addHealthPoint = (time: number, value: number) => {
     healthPoints.value.push({
         time,
         value,
         id: `health-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
     })
-    // 按时间排序
     healthPoints.value.sort((a, b) => a.time - b.time)
 }
 
-// 删除血量点
 const deleteHealthPoint = (id: string) => {
     const index = healthPoints.value.findIndex(point => point.id === id)
     if (index !== -1) {
@@ -438,23 +380,19 @@ const deleteHealthPoint = (id: string) => {
     }
 }
 
-// 开始拖动血量点
 const startDragHealthPoint = (event: MouseEvent, index: number) => {
     event.preventDefault()
     event.stopPropagation() // 阻止事件冒泡，避免触发点击创建新节点
     isDraggingHealthPoint.value = true
     dragHealthPointIndex.value = index
 
-    // 添加全局事件监听器
     window.addEventListener("mousemove", handleHealthPointMouseMove)
     window.addEventListener("mouseup", handleHealthPointMouseUp)
 }
 
-// 处理血量点拖动
 const handleHealthPointMouseMove = (event: MouseEvent) => {
     if (!isDraggingHealthPoint.value || dragHealthPointIndex.value === -1) return
 
-    // 使用血量曲线容器计算位置，而不是整个时间轴
     const healthElement = healthCurveContainerRef.value
     if (!healthElement) return
 
@@ -463,40 +401,29 @@ const handleHealthPointMouseMove = (event: MouseEvent) => {
     const y = event.clientY - rect.top
     const containerHeight = rect.height || 80 // 使用实际容器高度，默认为80px
 
-    // 计算时间和血量值
     const time = (x / timelineWidth.value) * (previewWindow.value.end - previewWindow.value.start) + previewWindow.value.start
     const value = Math.max(0, Math.min(100, 100 - (y / containerHeight) * 100))
 
-    // 获取当前拖动的点
     const draggedPoint = healthPoints.value[dragHealthPointIndex.value]
-    // 更新点的时间和值
     draggedPoint.time = +time.toFixed(2)
     draggedPoint.value = Math.round(value)
 
-    // 手动处理排序，确保dragHealthPointIndex始终指向正确的点
     let newIndex = dragHealthPointIndex.value
 
-    // 向左移动（时间减小）
     while (newIndex > 0 && healthPoints.value[newIndex].time < healthPoints.value[newIndex - 1].time) {
-        // 交换元素
         ;[healthPoints.value[newIndex], healthPoints.value[newIndex - 1]] = [healthPoints.value[newIndex - 1], healthPoints.value[newIndex]]
         newIndex--
     }
 
-    // 向右移动（时间增加）
     while (newIndex < healthPoints.value.length - 1 && healthPoints.value[newIndex].time > healthPoints.value[newIndex + 1].time) {
-        // 交换元素
         ;[healthPoints.value[newIndex], healthPoints.value[newIndex + 1]] = [healthPoints.value[newIndex + 1], healthPoints.value[newIndex]]
         newIndex++
     }
 
-    // 更新dragHealthPointIndex到新位置
     dragHealthPointIndex.value = newIndex
 }
 
-// 处理点击添加血量点
 const handleAddHealthPoint = (event: MouseEvent) => {
-    // 如果正在拖动，不添加新节点
     if (isDraggingHealthPoint.value) {
         return
     }
@@ -504,7 +431,6 @@ const handleAddHealthPoint = (event: MouseEvent) => {
     const target = event.currentTarget as HTMLElement
     if (!target) return
 
-    // 检查事件是否来自血量点本身，避免点击血量点时添加新节点
     if ((event.target as HTMLElement).tagName === "circle") {
         return
     }
@@ -519,23 +445,19 @@ const handleAddHealthPoint = (event: MouseEvent) => {
     addHealthPoint(+time.toFixed(2), Math.round(value))
 }
 
-// 结束拖动血量点
 const handleHealthPointMouseUp = () => {
     isDraggingHealthPoint.value = false
     dragHealthPointIndex.value = -1
 
-    // 移除全局事件监听器
     window.removeEventListener("mousemove", handleHealthPointMouseMove)
     window.removeEventListener("mouseup", handleHealthPointMouseUp)
 }
 
-// 计算动作在时间轴上的位置
 const actionPositions = computed(() => {
     const positions = []
     let currentTime = 0
 
     for (const action of actions.value) {
-        // 计算总持续时间（包含循环）
         const totalDuration = action.duration * (action.times || 1)
 
         positions.push({
@@ -544,7 +466,6 @@ const actionPositions = computed(() => {
             endTime: currentTime + totalDuration,
         })
 
-        // 更新当前时间，实现紧密排列
         currentTime += totalDuration
     }
 
@@ -717,7 +638,6 @@ const visibleTimeMarks = computed(() => {
     const marks = []
     const totalPreviewSeconds = previewWindow.value.end - previewWindow.value.start
 
-    // 防止除以零
     if (totalPreviewSeconds <= 0) return []
 
     // 根据预览窗口大小调整刻度密度
@@ -777,12 +697,10 @@ const handleTimelineMouseDown = (event: MouseEvent, area: "window" | "left" | "r
         isResizingRight.value = true
     }
 
-    // 添加全局事件监听器
     window.addEventListener("mousemove", handleMouseMove)
     window.addEventListener("mouseup", handleMouseUp)
 }
 
-// 处理鼠标移动
 const handleMouseMove = (event: MouseEvent) => {
     const deltaX = event.clientX - dragStartX.value
 
@@ -849,7 +767,6 @@ const handleMouseUp = () => {
     isResizingLeft.value = false
     isResizingRight.value = false
 
-    // 移除全局事件监听器
     window.removeEventListener("mousemove", handleMouseMove)
     window.removeEventListener("mouseup", handleMouseUp)
 }
@@ -869,9 +786,7 @@ const handleMouseUp = () => {
             </div>
         </div>
 
-        <!-- 时间轴容器 -->
         <div ref="timelineContainerRef" class="relative w-full timeline-container" :style="{ height: `${timelineHeight}px` }">
-            <!-- 预览窗口范围 -->
             <div
                 class="absolute top-0 bg-primary/50 h-4 cursor-move border-2 border-primary z-1"
                 :style="{
@@ -880,7 +795,6 @@ const handleMouseUp = () => {
                 }"
                 @mousedown="handleTimelineMouseDown($event, 'window')"
             >
-                <!-- 调整手柄 -->
                 <div
                     class="absolute left-0 top-0 bottom-0 w-3 bg-primary cursor-w-resize"
                     @mousedown.stop="handleTimelineMouseDown($event, 'left')"
@@ -891,7 +805,6 @@ const handleMouseUp = () => {
                 ></div>
             </div>
 
-            <!-- 时间刻度 -->
             <div class="absolute top-0 left-0 right-0 h-6">
                 <div
                     v-for="mark in visibleTimeMarks"
@@ -899,14 +812,11 @@ const handleMouseUp = () => {
                     class="absolute top-0 w-4 flex flex-col items-center"
                     :style="{ left: `${mark.position - 8}px` }"
                 >
-                    <!-- 刻度线 -->
                     <div class="w-px h-4 bg-base-content/30"></div>
-                    <!-- 时间标签 -->
                     <div class="mt-1 text-xs text-base-content/40">{{ mark.label }}</div>
                 </div>
             </div>
 
-            <!-- 血量曲线区域 -->
             <div
                 ref="healthCurveContainerRef"
                 class="absolute top-6 left-0 right-0 h-20 border-b border-base-content/15 cursor-crosshair"
@@ -916,9 +826,7 @@ const handleMouseUp = () => {
                 @mouseleave.passive="handleHealthCurveMouseLeave()"
             >
                 <svg class="w-full h-full">
-                    <!-- 血量曲线填充 -->
                     <path v-if="healthCurveFillPath" :d="healthCurveFillPath" class="fill-error/10" />
-                    <!-- 血量曲线 -->
                     <path
                         v-if="healthCurvePath"
                         :d="healthCurvePath"
@@ -928,7 +836,6 @@ const handleMouseUp = () => {
                         stroke-linecap="round"
                         stroke-linejoin="round"
                     />
-                    <!-- 血量点标记 -->
                     <circle
                         v-for="(point, index) in visibleHealthPoints"
                         :key="`health-point-${index}`"
@@ -940,7 +847,6 @@ const handleMouseUp = () => {
                         @mousedown="startDragHealthPoint($event, healthPoints.findIndex(p => p.id === point.id))"
                         @contextmenu.prevent="deleteHealthPoint(point.id)"
                     />
-                    <!-- 鼠标悬停垂直线 -->
                     <line
                         v-if="isHovering"
                         class="pointer-events-none"
@@ -955,7 +861,6 @@ const handleMouseUp = () => {
                         stroke-width="1"
                         stroke-dasharray="2,2"
                     />
-                    <!-- 工具提示 -->
                     <g
                         v-if="isHovering"
                         class="pointer-events-none"
@@ -963,7 +868,6 @@ const handleMouseUp = () => {
                             transform: `translate(${tooltipX}px, ${tooltipY - 20}px)`,
                         }"
                     >
-                        <!-- 工具提示背景 -->
                         <rect
                             x="0"
                             y="0"
@@ -975,18 +879,14 @@ const handleMouseUp = () => {
                             stroke="#e0e0e0"
                             stroke-width="1"
                         />
-                        <!-- 血量数值 -->
                         <text x="5" y="20" font-size="12" fill="#ffffff">{{ t("char-action-editor.hover_hp", { value: hoverHealthValue.toFixed(2) }) }}</text>
-                        <!-- 时间数值 -->
                         <text x="5" y="40" font-size="12" fill="#ffffff">{{ t("char-action-editor.hover_time", { value: hoverTime.toFixed(2) }) }}</text>
                     </g>
                 </svg>
                 <div class="absolute top-1 left-2 text-xs text-red-400 font-semibold">{{ t("char-action-editor.hp") }}</div>
             </div>
 
-            <!-- 动作序列预览区域 -->
             <div class="absolute top-26 left-0 right-0" :style="{ height: `${timelineHeight - 40}px` }">
-                <!-- 动作条 -->
                 <div
                     v-for="(action, _index) in visibleActions"
                     :key="action.id"
@@ -998,7 +898,6 @@ const handleMouseUp = () => {
                         top: `10px`, // 多行显示
                     }"
                 >
-                    <!-- 技能名称 -->
                     <div class="flex items-center gap-2">
                         <span>{{ action.skill || "延迟" }}</span>
                         <span v-if="action.times && action.times > 1" class="text-xs text-base-content/70">×{{ action.times }}</span>
@@ -1007,7 +906,6 @@ const handleMouseUp = () => {
             </div>
         </div>
 
-        <!-- 动作列表 -->
         <div class="mt-4">
             <div class="mt-4 mb-2 flex items-center gap-3">
                 <span class="text-[0.6875rem] font-semibold tracking-[0.3em] text-base-content/55 uppercase">{{ t("char-action-editor.action_list") }}</span>
@@ -1019,7 +917,6 @@ const handleMouseUp = () => {
                         <div class="flex items-center gap-2">
                             <span class="w-12 text-xs text-base-content/40">{{ t("char-action-editor.action_n", { n: index + 1 }) }}</span>
                             <div class="flex items-center gap-2 flex-1">
-                                <!-- 技能选择 -->
                                 <Select
                                     v-model="actionSkillStates[action.id].skill"
                                     class="flex-1 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-xs text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -1042,7 +939,6 @@ const handleMouseUp = () => {
                                         </SelectGroup>
                                     </template>
                                 </Select>
-                                <!-- 字段输入 -->
                                 <input
                                     v-model="actionSkillStates[action.id].field"
                                     type="text"
@@ -1112,7 +1008,6 @@ const handleMouseUp = () => {
             </div>
         </div>
 
-        <!-- 背景动作列表 -->
         <div class="mt-4">
             <div class="mt-4 mb-2 flex items-center gap-3">
                 <span class="text-[0.6875rem] font-semibold tracking-[0.3em] text-base-content/55 uppercase">背景动作列表</span>
@@ -1129,7 +1024,6 @@ const handleMouseUp = () => {
                         <div class="flex items-center gap-2">
                             <span class="w-16 text-xs text-base-content/40">{{ t("char-action-editor.background_action_n", { n: index + 1 }) }}</span>
                             <div class="flex items-center gap-2 flex-1">
-                                <!-- 技能选择 -->
                                 <Select
                                     v-model="actionSkillStates[action.id].skill"
                                     class="flex-1 min-w-0 rounded-none border-b border-base-content/20 bg-transparent px-0.5 pb-1 text-[0.8125rem] text-base-content outline-none transition-colors duration-150 placeholder:text-base-content/30 focus:border-primary"
@@ -1152,7 +1046,6 @@ const handleMouseUp = () => {
                                         </SelectGroup>
                                     </template>
                                 </Select>
-                                <!-- 字段输入 -->
                                 <input
                                     v-model="actionSkillStates[action.id].field"
                                     type="text"
@@ -1234,7 +1127,6 @@ const handleMouseUp = () => {
             </div>
         </div>
 
-        <!-- BUFF组列表 -->
         <div class="mt-4">
             <div class="mt-4 mb-2 flex items-center gap-3">
                 <span class="text-[0.6875rem] font-semibold tracking-[0.3em] text-base-content/55 uppercase">BUFF组</span>
@@ -1268,7 +1160,6 @@ const handleMouseUp = () => {
         </div>
     </div>
 
-    <!-- BUFF编辑器弹窗 -->
     <DialogModel v-model="showBuffEditor" @submit="updateBuffGroup(currentSelectedBuffs)">
         <div class="flex flex-col">
             <div class="mb-4 flex items-center gap-3">

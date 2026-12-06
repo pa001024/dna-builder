@@ -270,10 +270,8 @@ function getSelectedDisplayBuff(buff: BuffOption) {
                 <Icon icon="ri:clipboard-line" class="size-4" />
             </button>
         </div>
-        <!-- 阻止滚轮冒泡到画布：在列表内滚动时不能触发节点图缩放 -->
         <ScrollArea class="h-80" @wheel.stop>
             <transition-group name="list" tag="div" class="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
-                <!-- 已选择的BUFF -->
                 <BuffCell
                     v-for="buff in selectedBuffItems"
                     :key="buffSelectionKey(buff.value)"
@@ -293,7 +291,6 @@ function getSelectedDisplayBuff(buff: BuffOption) {
                     @set-buff-condition="(target, checked) => emit('setBuffCondition', target, checked)"
                     @click="toggleBuff(buff.value)"
                 />
-                <!-- 未选择的BUFF -->
                 <BuffCell
                     v-for="buff in sortedBuffItems"
                     :key="buffSelectionKey(buff.value)"

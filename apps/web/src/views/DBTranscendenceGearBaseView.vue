@@ -189,7 +189,6 @@ const levelRows = computed(() =>
             <DbSearchBox v-if="searchable" v-model="searchKeyword" :placeholder="t('db-transcendence.gear.search_base')" :count="activeSection === 'base' ? baseRows.length : prefixRows.length" />
         </div>
 
-        <!-- 词条档位：表头 + 虚拟行 -->
         <div v-if="activeSection === 'level'" class="flex min-h-0 flex-1 flex-col">
             <template v-if="levelRows.length">
                 <div class="flex flex-none items-center gap-3 border-b border-base-content/15 px-5 py-2 text-[0.6875rem] text-base-content/45">
@@ -206,7 +205,6 @@ const levelRows = computed(() =>
             <div v-else class="flex flex-1 items-center justify-center p-6 text-xs text-base-content/45">{{ t("common.no_data") }}</div>
         </div>
 
-        <!-- 部位：abyss 式双选 —— 卡片标题选默认基底，卡内基底子 tab 选具体基底，右侧显示对应基底详情 -->
         <SplitView
             v-else-if="activeSection === 'slot'"
             :desktop-ratio="1 / 2"
@@ -229,7 +227,6 @@ const levelRows = computed(() =>
                                 :data-slot-card="row.id"
                                 @click="selectBase(getDefaultBaseInSlot(row))"
                             >
-                                <!-- 左侧主色强调条：该部位有选中基底时显现 -->
                                 <span
                                     class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                     :class="row.bases.some(item => item.id === selectedBaseId) ? 'opacity-100' : 'opacity-0'"
@@ -270,7 +267,6 @@ const levelRows = computed(() =>
                                     </div>
                                 </div>
 
-                                <!-- 基底子 tab：默认项为该部位第一个基底 -->
                                 <div class="border-t border-base-content/10 px-3 py-2">
                                     <div class="flex flex-wrap gap-1">
                                         <button
@@ -366,7 +362,6 @@ const levelRows = computed(() =>
 
         <ScrollArea v-else class="flex-1">
             <div class="space-y-3 p-3 sm:p-4">
-                <!-- 品质 -->
                 <template v-if="activeSection === 'rarity'">
                     <div v-if="rarityRows.length" data-rarity-list class="overflow-hidden rounded-xs border border-base-content/10 bg-base-100/60 backdrop-blur-sm">
                         <div class="divide-y divide-base-content/8">
@@ -396,7 +391,6 @@ const levelRows = computed(() =>
                     <p v-else class="py-8 text-center text-xs text-base-content/45">{{ t("common.no_data") }}</p>
                 </template>
 
-                <!-- 名称前缀 -->
                 <template v-else-if="activeSection === 'prefix'">
                     <div v-if="!prefixRows.length" class="py-8 text-center text-xs text-base-content/45">{{ t("db-transcendence.gear.no_match") }}</div>
                     <div v-else class="space-y-1.5">

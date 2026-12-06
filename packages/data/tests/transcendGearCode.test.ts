@@ -300,11 +300,11 @@ describe("装备短码", () => {
         const unknown: TranscendGearItemConfig = {
             kind: "normal",
             slotType: 2,
-            affixes: [{ affixId: 999999, rollLevel: 7, masterworkLevel: 3, ancient: false, finalMasterwork: false }],
+            affixes: [{ affixId: 999999, rollLevel: 7, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
         }
         const decoded = decodeTranscendGearCode(encodeTranscendGearCode([{ slotId: 2, item: unknown }], []))
         const entry = decoded.mainGear[0] as { item: TranscendGearItemConfig }
-        expect(entry.item.affixes[0]).toMatchObject({ affixId: 999999, rollLevel: 7, masterworkLevel: 3 })
+        expect(entry.item.affixes[0]).toMatchObject({ affixId: 999999, rollLevel: 7 })
 
         const settings = createDefaultTranscendBuildSettings(1101)
         settings.transcend.enabled = true
@@ -409,9 +409,9 @@ describe("装备短码", () => {
         expect(() => decodeTranscendGearCode(`${code}AAAA`)).toThrow(TranscendGearCodeError)
     })
 
-    it("v1 平铺词条无法导出时明确报错", () => {
-        const legacy = [{ slotId: 3, affixId: 101, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }]
-        expect(() => encodeTranscendGearCode(legacy, [])).toThrow(TranscendGearCodeError)
+    it("非物品形状的条目无法导出时报错", () => {
+        const invalid = [{ slotId: 3, affixId: 101, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }] as never
+        expect(() => encodeTranscendGearCode(invalid, [])).toThrow(TranscendGearCodeError)
     })
 
     it("长度显著短于完整构筑 JSON", () => {

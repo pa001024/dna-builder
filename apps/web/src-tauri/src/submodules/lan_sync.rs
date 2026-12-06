@@ -62,7 +62,7 @@ const PAIR_CONFIRM_TIMEOUT: Duration = Duration::from_secs(60);
 // ============================================================================
 
 /// 已配对设备记录：token 是后续所有接口的鉴权凭据
-/// IPC 字段名以 camelCase 为准（与前端 TS 接口一致）；前端回传的历史设备不含时间戳，缺省补 0
+/// IPC 字段名以 camelCase 为准；前端回传的历史设备不含时间戳，缺省补 0
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PairedDevice {
@@ -78,7 +78,7 @@ pub struct PairedDevice {
 }
 
 /// 手机 App 配对请求
-/// 线上字段名以 camelCase 为准（与 spec 一致），snake_case 作为别名兼容
+/// 线上字段名以 camelCase 为准，snake_case 作为别名兼容
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PairRequest {

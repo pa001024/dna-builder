@@ -1,5 +1,4 @@
 //! U146：`dobcc_income` 的 `target` 条目逐侧求值与错误透出。
-//!
 //! 直接走 C ABI（与 wasm 边界同一入口）：`target` 条目带 `side` 时按
 //! `createAssistBuildFromSettings` 口径装配协战 peer；装配 / 求值错误逐 key
 //! 进 `errors` 表、值归零；既有条目行为不变。

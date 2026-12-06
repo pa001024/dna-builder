@@ -50,7 +50,7 @@ export default plugin.withOptions(
         })
       })
 
-      // db-style 覆写层：最后注册，写入高于 daisyUI 全部子层的 @layer dob。
+      // db-style 覆写层：最后注册，写入层序最高的 @layer dob。
       // 只要没有显式 exclude: "db"，就随插件一起生效（include 白名单不应把它漏掉）。
       if (!exclude?.includes("db")) {
         db({ addBase, addComponents })

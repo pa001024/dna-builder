@@ -2480,7 +2480,7 @@ describe("CharBuild类测试", () => {
             expect(totalSlots).toBe(8)
         })
 
-        it("异极性惩罚修复假共存：旧模型误判可共存，加入×1.5惩罚后无法共存且优先满足第一套", () => {
+        it("异极性惩罚修复假共存：不计惩罚时误判可共存，加入×1.5惩罚后无法共存且优先满足第一套", () => {
             const charBuild = createCharBuild()
             charBuild.char.等级 = 50 // cap 70
             // A方案：8×A15 = 120；B方案：4×V15 = 60（单独不超上限）
@@ -3858,7 +3858,7 @@ describe("条件BUFF（tag 战技限定）- 升华·午后独立（180101）", (
     })
 })
 
-describe("条件BUFF（字段级作用域）- 月猎强化 / 花宴独立 / 切割齿轮（U127）", () => {
+describe("条件BUFF（字段级作用域）：月猎强化 / 花宴独立 / 切割齿轮", () => {
     /**
      * 构造只装一件专属词条的构筑：剔除技能等级增量，倍率差异只反映词条口径。
      * @param options 角色 / 词条 / 远程武器与技能命名
@@ -3998,7 +3998,7 @@ describe("条件BUFF（字段级作用域）- 月猎强化 / 花宴独立 / 切�
     })
 })
 
-describe("防御乘区条件属性 - 召唤物破防 / 星河破防（U128）", () => {
+describe("防御乘区条件属性：召唤物破防 / 星河破防", () => {
     /**
      * 构造只装一件专属词条的构筑：剔除技能等级增量，倍率差异只反映词条口径。
      * @param options 角色 / 元素 / 词条 / 远程武器与技能命名
@@ -4367,7 +4367,7 @@ describe("条件BUFF（tag限定）- 莉莉蔻2溯(充盈)/4溯", () => {
     })
 })
 
-describe("元素弱点抗性区（U95）", () => {
+describe("元素弱点抗性区", () => {
     /** 火角色（希尔妲）/ 雷角色（黎瑟）构筑；弱点通过自定义 BUFF 注入 */
     const createBuild = (options: { charName?: "希尔妲" | "黎瑟"; resistance?: number; buffs?: [string, number][] } = {}) => {
         const charName = options.charName ?? "希尔妲"
@@ -4576,18 +4576,16 @@ describe("元素弱点抗性区（U95）", () => {
     })
 })
 
-describe("U95-fix 真实 2008 注入链", () => {
-    const gear2008: TranscendGearEntry = {
-        slotId: 8,
-        affixId: 2008,
-        rollLevel: 1,
-        masterworkLevel: 0,
-        ancient: false,
-        finalMasterwork: false,
+describe("词条 2008 弱点注入链（真实升华配置路径）", () => {
+    const item2008: TranscendGearItemConfig = {
+        kind: "normal",
+        slotType: 7,
+        rarityId: 5,
+        affixes: [{ affixId: 2008, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
     }
 
     /** 经 `normalizeCharSettings` → `createCharBuildFromSettings` 走完整升华注入链 */
-    const buildFromSettings = (charName: string, gearList: TranscendGearEntry[]) => {
+    const buildFromSettings = (charName: string, gearList: { slotId: number; item: TranscendGearItemConfig }[]) => {
         const charId = charMap.get(charName)!.id
         const settings = createDefaultCharSettings()
         settings.baseName = charMap.get(charId)?.技能?.[0]?.名称 ?? ""
@@ -4601,7 +4599,7 @@ describe("U95-fix 真实 2008 注入链", () => {
     }
 
     it("火角色装备 2008：注入 火属性弱点 0.54，r=0.5 时 ×2.08", () => {
-        const withGear = buildFromSettings("希尔妲", [gear2008])
+        const withGear = buildFromSettings("希尔妲", [{ slotId: 8, item: item2008 }])
         const withoutGear = buildFromSettings("希尔妲", [])
 
         expect(withGear.calculateAttributes().火属性弱点).toBeCloseTo(0.54, 12)
@@ -4610,7 +4608,7 @@ describe("U95-fix 真实 2008 注入链", () => {
     })
 
     it("非火角色装备 2008：元素限定过滤，弱点不注入", () => {
-        const withGear = buildFromSettings("黎瑟", [gear2008])
+        const withGear = buildFromSettings("黎瑟", [{ slotId: 8, item: item2008 }])
         const withoutGear = buildFromSettings("黎瑟", [])
 
         expect(withGear.calculateAttributes().火属性弱点 || 0).toBe(0)
@@ -4619,7 +4617,7 @@ describe("U95-fix 真实 2008 注入链", () => {
     })
 })
 
-describe("U136 同 id 随机 + 淬炼双行在计算层双计", () => {
+describe("同 id 随机词条与淬炼双行在计算层双计", () => {
     const CHAR_ID = charMap.get("希尔妲")!.id
     /** 一条词条 roll（精锻由 craft 统一写入） */
     const affixRoll = (affixId: number, rollLevel = 1): TranscendGearAffixRoll => ({
@@ -4730,7 +4728,7 @@ describe("U136 同 id 随机 + 淬炼双行在计算层双计", () => {
     })
 })
 
-describe("普通近战/远程前缀作用域（U16）", () => {
+describe("普通近战/远程前缀作用域", () => {
     /** 创建测试构筑（近战/远程为普通武器；同律武器来自角色数据） */
     const createBuild = (charName: string, options: { buffs?: [string, number][]; meleeMods?: LeveledMod[] } = {}) =>
         new CharBuild({
@@ -4985,7 +4983,7 @@ describe("普通近战/远程前缀作用域（U16）", () => {
     })
 })
 
-describe("普通前缀补全（U16b）", () => {
+describe("普通前缀补全", () => {
     /** 读取指定武器面板 */
     const panelOf = (build: CharBuild, weapon: LeveledWeapon | LeveledSkillWeapon | undefined) =>
         build.calculateWeaponAttributes(weapon).weapon!
@@ -5366,7 +5364,7 @@ describe("赛季增伤独立乘区（词条 1030）", () => {
     })
 })
 
-describe("追伤分池（U112 §135：武器池 / 技能池不交叉）", () => {
+describe("追伤分池（§135：武器池 / 技能池不交叉）", () => {
     /** 无追伤词条的测试武器，隔离武器面板自带的追伤 */
     function plainWeapon(name: string): LeveledWeapon {
         const data: Weapon = {
@@ -5775,7 +5773,7 @@ describe("追伤分池（U112 §135：武器池 / 技能池不交叉）", () => 
     })
 })
 
-describe("升华技能替换（U83b）", () => {
+describe("升华技能替换", () => {
     const fillers = () => ({
         skillLevel: [10, 10, 10] as [number, number, number],
         hpPercent: 1,

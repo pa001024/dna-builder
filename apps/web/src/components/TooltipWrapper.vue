@@ -60,7 +60,6 @@ const link = computed(() => getRewardDetailLink(props.type, props.id) || undefin
 </script>
 
 <template>
-    <!-- 触发内容需保持单根节点：各提示组件都用 as-child 把事件挂到该节点上 -->
     <ShowProps v-if="mod" :mod="mod" :link="link" :side="side">
         <slot />
     </ShowProps>

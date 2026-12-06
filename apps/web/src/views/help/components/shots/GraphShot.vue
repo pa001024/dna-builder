@@ -298,7 +298,6 @@ function perfBar(ratio: number, delay: number) {
 <template>
     <div class="help-graph-shot">
         <div class="help-graph-canvas" :class="{ 'help-graph-canvas--perf': shot.phase === 'perf' }">
-            <!-- 连线画在节点下层；端口圆点在节点卡片边缘，与路径端点严格重合 -->
             <svg class="help-graph-svg" :viewBox="`0 0 ${CANVAS_W} ${CANVAS_H}`" preserveAspectRatio="none" aria-hidden="true">
                 <g v-for="render in edgeRenders" :key="render.index">
                     <path
@@ -346,7 +345,6 @@ function perfBar(ratio: number, delay: number) {
                 />
             </svg>
 
-            <!-- 节点卡片：图标 / 类型 / 标题 / 输入输出端口与端口名 -->
             <div
                 v-for="(node, index) in shot.nodes"
                 :key="index"
@@ -394,7 +392,6 @@ function perfBar(ratio: number, delay: number) {
                 </div>
             </div>
 
-            <!-- 顶部工具栏精简版：图名 / 新建 / 切换图 / 自动保存 / 显示全部 / 导入导出 / 浏览 / AI / 分享 / 保存 / 删除 -->
             <div class="help-graph-toolbar">
                 <span class="help-graph-tool-btn help-graph-tool-btn--icon" :title="tr(TX.palette)">
                     <Icon icon="ri:contract-left-line" class="help-graph-tool-icon" />
@@ -448,7 +445,6 @@ function perfBar(ratio: number, delay: number) {
                 </span>
             </div>
 
-            <!-- 左侧栏：节点库 / 画布 / 性能；性能场景真实切到性能页 -->
             <aside class="help-graph-sidebar">
                 <div class="help-graph-tabs">
                     <span class="help-graph-tab" :class="{ 'is-active': activePane === 'palette' }">{{ tr(TX.palette) }}</span>
@@ -540,7 +536,6 @@ function perfBar(ratio: number, delay: number) {
                 </div>
             </aside>
 
-            <!-- 从节点库拖入节点的拖影 -->
             <div
                 v-if="dragGhost"
                 class="help-graph-drag"
@@ -555,7 +550,6 @@ function perfBar(ratio: number, delay: number) {
                 <span>{{ tr(dragGhost.node.title) }}</span>
             </div>
 
-            <!-- 端口拖到空白后的连接菜单：只列兼容类型候选 -->
             <div v-if="shot.menu && menuProgress > 0" class="help-graph-menu" :style="{ opacity: menuProgress, transform: `translateY(${(1 - menuProgress) * 8}px)` }">
                 <div class="help-graph-menu__head">
                     <span class="help-graph-menu__dot" :style="{ background: '#22c55e' }" />
@@ -587,7 +581,6 @@ function perfBar(ratio: number, delay: number) {
                 </div>
             </div>
 
-            <!-- 运行场景：DAG 求值状态与 64 组上限 -->
             <div v-if="shot.phase === 'run'" class="help-graph-run" :style="{ opacity: runVisible, transform: `translateY(${(1 - runVisible) * 8}px)` }">
                 <div class="help-graph-run__head">
                     <Icon icon="ri:cpu-line" class="help-graph-tool-icon" />
@@ -605,7 +598,6 @@ function perfBar(ratio: number, delay: number) {
                 <div class="help-graph-run__warn">&gt; 64 · {{ tr(TX.tooMany) }} · {{ tr(TX.skipEval) }}</div>
             </div>
 
-            <!-- 输出结果锚定在目标函数节点下方 -->
             <div v-if="shot.output" class="help-graph-output" :style="outputStyle">
                 <div class="help-graph-output__label">{{ tr(shot.output.label) }}</div>
                 <div class="help-graph-output__value">{{ shot.output.value }}</div>

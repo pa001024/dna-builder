@@ -159,7 +159,6 @@ const getIcon = (type: string): IconTypes => {
 
 <template>
     <div class="relative" :class="nodeClass">
-        <!-- 锁定覆盖层：吞掉节点内全部指针事件，解锁请用画布列表的锁图标 -->
         <div
             v-if="data.locked"
             class="absolute inset-0 z-10 cursor-not-allowed"
@@ -217,19 +216,16 @@ const getIcon = (type: string): IconTypes => {
             </div>
         </div>
 
-        <!-- 端口行始终显示：折叠时仍保留连接点，且每个端口固定在对应行上 -->
         <div v-if="!focusMode && (portRows.length > 0 || $slots.ports)" class="space-y-px px-2 pb-0.5">
             <slot name="ports">
                 <NodePortRow v-for="(row, index) in portRows" :key="index" :input="row.input" :output="row.output" />
             </slot>
         </div>
 
-        <!-- 插槽：节点主体内容（非迷你模式下显示；沉浸查看时忽略折叠状态） -->
         <div v-if="!data.isCollapsed || focusMode" :class="focusMode ? '' : 'px-2 pb-2 pt-1.5'">
             <slot></slot>
         </div>
 
-        <!-- 沉浸查看的退出按钮：平时隐藏，悬停节点右上角时出现 -->
         <button
             v-if="focusMode"
             type="button"

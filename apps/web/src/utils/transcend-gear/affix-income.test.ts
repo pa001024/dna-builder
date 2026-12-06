@@ -107,7 +107,7 @@ describe("createAffixIncomeCandidates：逐条移除普通词条", () => {
     })
 })
 
-describe("createAffixIncomeCandidates：专属整体候选与组件抑制（U130）", () => {
+describe("createAffixIncomeCandidates：专属整体候选与组件抑制", () => {
     it("技能等级专属（180101）：整体候选 + 技能等级组件，抑制为词条级", () => {
         const equip = uniqueEquips.find(entry => entry.affixId === 180101)!
         const uniqueItem: TranscendGearItemConfig = {
@@ -196,7 +196,7 @@ describe("withoutUniqueAffix：去掉专属词条（数组内同 id 一并移除
     })
 })
 
-describe("createAffixIncomeCandidates：craft 下标同步重映射（U120-fix P1）", () => {
+describe("createAffixIncomeCandidates：craft 下标同步重映射", () => {
     /** 3 词条、最终精锻目标 index=1 */
     const crafted: TranscendGearItemConfig = {
         kind: "normal",
@@ -263,7 +263,7 @@ describe("createAffixIncomeCandidates：craft 下标同步重映射（U120-fix P
     })
 })
 
-describe("resolveGearEffects：收益快照专用 suppress（U130，不写物品 / 设置）", () => {
+describe("resolveGearEffects：收益快照专用 suppress（不写物品 / 设置）", () => {
     /** 专属词条 → 主控装备位（槽型匹配） */
     function entryOf(affixId: number): { slotId: number; entries: ReturnType<typeof flattenEquippedGear>["entries"] } {
         const equip = uniqueEquips.find(item => item.affixId === affixId)!
@@ -476,7 +476,7 @@ describe("TranscendGearAffixRow：普通词条单条收益渲染（SSR）", () =
         expect(html).toContain("+12.3%")
     })
 
-    it("负收益按 formatRelativeGain 同格式；四舍五入为 0.0% 的收益隐藏（U120-fix）", async () => {
+    it("负收益按 formatRelativeGain 同格式；四舍五入为 0.0% 的收益隐藏", async () => {
         expect(await renderRow(normalLine(), -0.015)).toContain("-1.5%")
         expect(await renderRow(normalLine(), 0)).not.toContain("data-affix-income")
         expect(await renderRow(normalLine(), 0.0004)).not.toContain("data-affix-income")
@@ -488,7 +488,7 @@ describe("TranscendGearAffixRow：普通词条单条收益渲染（SSR）", () =
         expect(await renderRow(normalLine(), null)).not.toContain("data-affix-income")
     })
 
-    it("专属行显示整体收益（U130）：与普通行同格式，0.0% 隐藏", async () => {
+    it("专属行显示整体收益：与普通行同格式，0.0% 隐藏", async () => {
         const html = await renderRow(uniqueLine(), 0.5)
 
         expect(html).toContain("data-affix-income")
@@ -504,7 +504,7 @@ describe("TranscendGearAffixRow：普通词条单条收益渲染（SSR）", () =
         expect(html).not.toContain("data-affix-income")
     })
 
-    it("专属展开明细行一行一个，并按行 key 显示可隔离组件的收益（U130）", async () => {
+    it("专属展开明细行一行一个，并按行 key 显示可隔离组件的收益", async () => {
         const line = uniqueLine()
         const rowKeys = getUniqueAffixDetailRows(
             affixes.find(affix => affix.id === 180101)!,
@@ -636,7 +636,7 @@ function feinaSettings(item: TranscendGearItemConfig, slotId: number): CharSetti
     return normalizeCharSettings(settings)
 }
 
-describe("U130-fix：suppress 端到端穿透（P0 回归）", () => {
+describe("suppress 端到端穿透", () => {
     afterEach(uninstallIncomeTestHarness)
 
     it("suppress 不落宿主 settings / 分享序列化，请求前后物品深比较不变", async () => {
@@ -707,7 +707,7 @@ describe("U130-fix：suppress 端到端穿透（P0 回归）", () => {
     })
 })
 
-describe("U130-fix：建模组件与脏数据 key 对齐", () => {
+describe("建模组件与脏数据 key 对齐", () => {
     afterEach(uninstallIncomeTestHarness)
 
     it("建模候选只按实际挂载的 BUFF attr 键产出：名称不对齐的展示行不产出候选", () => {

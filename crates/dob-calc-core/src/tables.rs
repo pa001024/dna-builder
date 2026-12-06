@@ -1,9 +1,7 @@
 //! 构筑求值所需的数据表。
-//!
 //! 与上游 `src/data/d/` 的分工一致：本模块只负责「把数据包里的一批原始记录建成可查的索引」,
 //! 等级化与求值交给 [`super::models`]。
-//!
-//! 上游靠模块级 `Map` + `setLeveledXxxResolver` 全局注册（`LeveledHelpers.ts`);
+//! 上游靠模块级 `Map` + `setLeveledXxxResolver` 全局注册（`LeveledHelpers.ts`)）。
 //! 这里改成显式的 [`BuildTables`] 结构由调用方持有，因为同一个进程可能同时需要
 //! 多份数据包版本（列表懒加载 + 已激活包），全局单例会让它们互相覆盖。
 
@@ -16,7 +14,6 @@ use crate::error::CalcError;
 use crate::session::ModulesJson;
 
 /// MOD 的静态表项：记录本身 + 按 id 精确匹配的特效条目。
-///
 /// 上游 `LeveledModHelper.fromId` 里 `modMap` 与 `modEffectMap` 是两个独立索引，
 /// 这里合成一项，避免调用方每次都要同时查两张表。
 #[derive(Debug, Clone)]
@@ -39,9 +36,8 @@ pub struct SkillWeaponSource {
 }
 
 /// 全部构筑求值所需的表（不可变，换数据包时整体重建）。
-///
 /// 等级表（`CommonLevelUp` / `MOB_LEVEL_UP`）不由调用方喂，见 `const_tables`：
-/// 上游 TS 里它们本就在 `leveled/` 代码中而非 `d/` 数据包。
+/// 它们是内置常量而非数据包内容。
 #[derive(Debug, Clone, Default)]
 pub struct BuildTables {
     /// 角色：id → 记录。
@@ -54,7 +50,7 @@ pub struct BuildTables {
     pub buffs: HashMap<String, Record>,
     /// 装备来源 BUFF 候选（`条件.武器` / `条件.魔之楔`）：建表时一次筛好，避免每次装配全表扫描。
     pub carried_buffs: Vec<Record>,
-    /// 静态溯源表：charId → 效果列表（TS 数据层导出）。
+    /// 静态溯源表：charId → 效果列表。
     pub trace_effects: HashMap<i64, Vec<crate::trace_effects::TraceEffect>>,
     /// 升华原始配置解析所需的数据表（`dnaseasonequip` / `dnaseasonprogress` / `transcendbuff`）；
     /// 仅 SDK 会话注入，web 请求走 `transcendEffects` 载荷时可缺省。
@@ -64,7 +60,6 @@ pub struct BuildTables {
     /// 魔灵：id → 记录（`pet.data`，被动物与主动技的 BUFF 名称由这里拼）。
     pub pets: HashMap<i64, Record>,
     /// 魔灵潜质条目：`基础潜质 id` → `等级(1..3)` → 潜质记录。
-    ///
     /// 上游 `petEntrys` 每条是一个稀有度档位（`r` = 3/4/5，对应等级 1/2/3）；
     /// 与 BUFF 的关联靠**名称**：`魔灵潜质:<潜质名>`。
     pub pet_traits: HashMap<i64, HashMap<u32, Record>>,
@@ -75,7 +70,6 @@ pub struct BuildTables {
 }
 
 /// 从数据包模块记录构建表。
-///
 /// 主入口 [`TableBuilder::build`]；魔灵与潜质表由 build 内部一次性补齐。
 /// 等级表走 `const_tables` 内嵌常量，不由调用方喂。
 pub struct TableBuilder;
@@ -160,7 +154,6 @@ impl TableBuilder {
     }
 
     /// 补充魔灵与潜质表。
-    ///
     /// 两者都来自 `pet.data` 模块：`default` 导出是魔灵列表，`petEntrys` 是潜质档位列表。
     /// 潜质按「基础潜质 id + 等级」建索引，等级 = 稀有度 - 2（r3/r4/r5 → 1/2/3），
     /// 与上游 `toTrait` 的换算一致。
@@ -196,7 +189,6 @@ impl TableBuilder {
 }
 
 /// 从角色记录里取同律武器来源（上游 `char.同律武器[0]`）。
-///
 /// 上游只在 `CharBuild.set char` 里取**第一条**，这里保持同一口径。
 pub fn build_skill_weapons(char_record: &Record) -> Vec<SkillWeaponSource> {
     char_record

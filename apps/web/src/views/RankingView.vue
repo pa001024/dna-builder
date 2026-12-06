@@ -265,7 +265,6 @@ onMounted(async () => {
     <ScrollArea class="h-full">
         <div class="mx-auto flex max-w-7xl flex-col gap-4 p-4 sm:p-5">
             <div class="stagger-rise flex flex-col gap-4">
-                <!-- 榜单信息卡：外层区块卡 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
                     <div class="flex flex-col gap-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -288,7 +287,6 @@ onMounted(async () => {
                                 </div>
                             </div>
 
-                            <!-- 状态方章 -->
                             <span
                                 class="inline-flex h-6 shrink-0 items-center rounded-xs border px-2 text-[0.6875rem] transition-colors duration-150"
                                 :class="
@@ -301,7 +299,6 @@ onMounted(async () => {
                             </span>
                         </div>
 
-                        <!-- 榜单切换方章 -->
                         <ScrollArea :vertical="false" horizontal>
                             <div class="flex items-center gap-1.5 pb-1">
                                 <button
@@ -321,9 +318,7 @@ onMounted(async () => {
                             </div>
                         </ScrollArea>
 
-                        <!-- 覆盖选择器组：内部行间不留分隔线，仅保留小间距 -->
                         <div class="flex flex-col gap-2">
-                            <!-- 敌人抗性覆盖：选择抗性后覆盖榜单构筑中的敌人抗性字段并重算 DPS -->
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-base-content/8 pt-3">
                                 <span class="mr-1 shrink-0 text-xs text-base-content/55">{{
                                     t("ranking-view.enemy_resistance_coverage")
@@ -359,7 +354,6 @@ onMounted(async () => {
                                 </span>
                             </div>
 
-                            <!-- 敌人防御覆盖：把榜单构筑的敌人替换为对应防御木桩（怪物 id）并重算 DPS -->
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                                 <span class="mr-1 shrink-0 text-xs text-base-content/55">{{
                                     t("ranking-view.enemy_defense_coverage")
@@ -395,7 +389,6 @@ onMounted(async () => {
                                 </span>
                             </div>
 
-                            <!-- 月阶 BUFF 覆盖：给榜单构筑追加所选月阶场地 BUFF 后重算 DPS -->
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                                 <span class="mr-1 shrink-0 text-xs text-base-content/55">{{ t("ranking-view.moon_rank_buff") }}</span>
                                 <button
@@ -433,9 +426,7 @@ onMounted(async () => {
                     </div>
                 </section>
 
-                <!-- 榜单条目：外层区块卡 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
-                    <!-- 加载骨架 -->
                     <div v-if="loading && rankedItems.length === 0" class="grid gap-2.5">
                         <div
                             v-for="index in 5"
@@ -444,7 +435,6 @@ onMounted(async () => {
                         ></div>
                     </div>
 
-                    <!-- 空状态 -->
                     <div
                         v-else-if="rankedItems.length === 0"
                         class="flex min-h-96 flex-col items-center justify-center rounded-xs border border-dashed border-base-content/15 px-6 py-12 text-center text-sm text-base-content/45"
@@ -453,7 +443,6 @@ onMounted(async () => {
                         {{ t("ranking-view.no_entries") }}
                     </div>
 
-                    <!-- 条目列表 -->
                     <div v-else class="grid gap-2.5">
                         <article
                             v-for="(item, index) in rankedItems"
@@ -461,7 +450,6 @@ onMounted(async () => {
                             class="group relative overflow-hidden rounded-xs border bg-base-content/3 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50"
                             :class="index < 3 ? 'border-primary/40' : 'border-base-content/12'"
                         >
-                            <!-- 前三名左侧主色强调条 -->
                             <span
                                 class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                 :class="index < 3 ? 'opacity-100' : 'opacity-0'"
@@ -469,7 +457,6 @@ onMounted(async () => {
                             />
 
                             <div class="relative flex items-center gap-4 flex-wrap">
-                                <!-- 角色头像 -->
                                 <div class="size-14 shrink-0 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/5">
                                     <ImageFallback :src="item.charIcon" :alt="item.charName" class="h-full w-full object-cover object-top">
                                         <img
@@ -482,7 +469,6 @@ onMounted(async () => {
 
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2.5 min-w-24">
-                                        <!-- 角色名方章 -->
                                         <span
                                             class="shrink-0 rounded-xs border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-primary"
                                         >
@@ -504,7 +490,6 @@ onMounted(async () => {
                                     </div>
                                 </div>
 
-                                <!-- DPS / 排名属性格 -->
                                 <div class="flex shrink-0 gap-2">
                                     <div class="rounded-xs border border-base-content/10 bg-base-content/3 px-3 py-2">
                                         <div

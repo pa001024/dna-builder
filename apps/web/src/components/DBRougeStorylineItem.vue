@@ -265,7 +265,6 @@ const nodeChains = computed<Array<{ node: RougeStoryNode; chain: DialogueChainIt
                 <span class="h-px min-w-8 flex-1 bg-base-content/10" aria-hidden="true" />
             </div>
 
-            <!-- 过渡类名以 Tailwind 工具类内联表达，替代原 scoped CSS -->
             <TransitionGroup
                 v-if="chain.length"
                 tag="div"

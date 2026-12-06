@@ -143,7 +143,6 @@ onBeforeUnmount(() => {
 <template>
     <div class="absolute inset-0 flex items-center justify-center overflow-auto bg-base-300 p-5">
         <div class="flex w-full max-w-lg flex-col gap-4">
-            <!-- 读取状态失败：不能停在空白页，给出原因与重试 -->
             <template v-if="store.loadFailed && !store.status">
                 <div class="flex items-center gap-2">
                     <Icon icon="ri:error-warning-line" class="size-5 text-error" />
@@ -157,7 +156,6 @@ onBeforeUnmount(() => {
                 </button>
             </template>
 
-            <!-- 首次读取状态 -->
             <template v-else-if="!store.status && !store.initialized">
                 <div class="flex flex-col items-center gap-2 py-6 text-base-content/50">
                     <span class="loading loading-spinner loading-md" />
@@ -165,7 +163,6 @@ onBeforeUnmount(() => {
                 </div>
             </template>
 
-            <!-- 不支持 -->
             <template v-else-if="store.state === 'unsupported'">
                 <div class="rounded-xs border border-error/30 bg-error/10 p-4">
                     <div class="flex items-center gap-2 text-error">
@@ -191,7 +188,6 @@ onBeforeUnmount(() => {
                 </button>
             </template>
 
-            <!-- 未连接 -->
             <template v-else-if="store.state === 'idle'">
                 <div class="flex flex-col gap-1">
                     <span class="text-lg font-semibold">{{ t("desktop_clone.status.idle") }}</span>
@@ -218,7 +214,6 @@ onBeforeUnmount(() => {
                 </div>
             </template>
 
-            <!-- 准备中 / 连接中 -->
             <template v-else-if="store.state === 'preparing' || store.state === 'connecting'">
                 <div class="flex items-center gap-2">
                     <span class="loading loading-spinner loading-sm text-primary" />
@@ -250,7 +245,6 @@ onBeforeUnmount(() => {
                 </div>
             </template>
 
-            <!-- 等待凭据：对话框通常盖在上层；关掉对话框后仍可从这里的按钮重新打开 -->
             <template v-else-if="store.state === 'awaiting-credentials'">
                 <div class="flex flex-col items-center gap-2 text-center">
                     <Icon icon="ri:lock-line" class="size-8 text-base-content/30" />
@@ -266,7 +260,6 @@ onBeforeUnmount(() => {
                 </div>
             </template>
 
-            <!-- 已断开 -->
             <template v-else-if="store.state === 'disconnected'">
                 <div class="flex items-center gap-2">
                     <Icon icon="ri:close-circle-line" class="size-5 text-warning" />
@@ -281,7 +274,6 @@ onBeforeUnmount(() => {
                 </div>
             </template>
 
-            <!-- 错误 -->
             <template v-else-if="store.state === 'error'">
                 <div class="flex items-center gap-2">
                     <Icon icon="ri:error-warning-line" class="size-5 text-error" />
@@ -305,7 +297,6 @@ onBeforeUnmount(() => {
                 </div>
             </template>
 
-            <!-- 正在关闭 -->
             <template v-else-if="store.state === 'closing'">
                 <div class="flex flex-col items-center gap-2 py-6">
                     <span class="loading loading-spinner loading-md text-primary" />

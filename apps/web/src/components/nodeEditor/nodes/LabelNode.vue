@@ -253,7 +253,6 @@ onBeforeUnmount(() => {
             @wheel.stop
         />
 
-        <!-- 控制点：只响应拖动，不参与节点拖动与文字点击 -->
         <div v-if="showControls" class="pointer-events-none absolute inset-0">
             <span
                 v-for="handle in HANDLES"

@@ -73,9 +73,7 @@ function resetToCurrent(): void {
 
         <p v-if="desc" class="text-xs leading-relaxed text-base-content/55">{{ desc }}</p>
 
-        <!-- 时间点轨道 -->
         <div v-if="enabled" class="space-y-2">
-            <!-- p-1 -m-1：为"当前"光点的负偏移预留溢出空间，避免被 overflow-x-auto 裁剪 -->
             <div class="-m-1 flex items-center gap-1.5 overflow-x-auto p-1 pb-1.5">
                 <button
                     v-for="(point, index) in points"
@@ -123,7 +121,6 @@ function resetToCurrent(): void {
             </div>
         </div>
 
-        <!-- 当前时间点状态栏 -->
         <div
             v-if="selectedPoint"
             class="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xs border px-3 py-2 text-xs"

@@ -9,9 +9,6 @@ import type {
 } from "openai/resources/index.mjs"
 import { DEFAULT_AI_MAX_TOKENS } from "@/utils/ai-config"
 
-// 智谱AI OpenAI兼容API接口
-// 参考: https://docs.bigmodel.cn/cn/guide/develop/openai/introduction
-
 // 智谱AI配置
 export interface OpenAIConfig {
     api_key: string

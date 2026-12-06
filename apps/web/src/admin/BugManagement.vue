@@ -508,7 +508,6 @@ onMounted(() => search())
             </template>
         </AdminPageHeader>
 
-        <!-- 概况开本 -->
         <div class="flex flex-wrap border-b border-base-content/10">
             <div :class="[ADMIN_STAT_CELL, 'pl-0']">
                 <p :class="ADMIN_STAT_LABEL">Matched</p>
@@ -543,7 +542,6 @@ onMounted(() => search())
             </div>
         </div>
 
-        <!-- 检索条 -->
         <div class="flex flex-wrap items-end gap-x-5 gap-y-3 border-b border-base-content/10 py-2.5">
             <label class="block w-64">
                 <span :class="ADMIN_LABEL">关键词</span>
@@ -634,7 +632,6 @@ onMounted(() => search())
             <span>{{ queryError }}</span>
         </p>
 
-        <!-- 结果 -->
         <div class="relative min-w-0 flex-1">
             <div v-if="loading" :class="ADMIN_PROGRESS_TRACK">
                 <div class="h-full w-1/3 animate-pulse bg-primary" />
@@ -728,7 +725,6 @@ onMounted(() => search())
             />
         </div>
 
-        <!-- 纠错弹窗：内容较长，自绘宽遮罩而不是通用 Dialog -->
         <div v-if="editOpen && editTarget" class="fixed inset-0 z-100 flex items-center justify-center bg-gray-900/50 p-4" @click.self="editOpen = false">
             <div class="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden border border-base-content/15 bg-base-100">
                 <header class="flex shrink-0 items-start justify-between gap-4 border-b border-base-content/10 px-5 py-3.5">
@@ -826,7 +822,6 @@ onMounted(() => search())
             </div>
         </div>
 
-        <!-- 合并弹窗 -->
         <Dialog v-if="mergeOpen" v-model:open="mergeOpen" title="合并 BUG" description="把重复记录并入目标 BUG，可在归并记录中解除。">
             <template #content>
                 <div class="space-y-3 py-2">
@@ -868,7 +863,6 @@ onMounted(() => search())
             </template>
         </Dialog>
 
-        <!-- 解除合并弹窗 -->
         <Dialog
             v-if="revertOpen"
             v-model:open="revertOpen"

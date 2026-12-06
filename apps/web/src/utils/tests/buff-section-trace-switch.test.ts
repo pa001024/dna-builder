@@ -141,7 +141,7 @@ function rowTag(html: string): string {
     return match![0]
 }
 
-describe("U138 SSR：标准 toggle markup", () => {
+describe("溯源开关 SSR 标准 toggle 标记", () => {
     it("开关为 input.toggle.toggle-xs.toggle-primary，保留 data-trace-switch / aria-label", async () => {
         const html = await renderSection([traceCard()])
         const tag = switchTag(html)
@@ -174,7 +174,7 @@ describe("U138 SSR：标准 toggle markup", () => {
     })
 })
 
-describe("U138 事件计数：行 / 开关各触发一次（源码锚点）", () => {
+describe("溯源开关事件计数：行 / 开关各触发一次（源码锚点）", () => {
     const source = readFileSync(fileURLToPath(new URL("../../components/BuffSectionBody.vue", import.meta.url)), "utf8")
     const template = source.slice(source.indexOf("<template>"))
     // 以 data-trace-row 定位（不能用 data-trace-card：会被 data-trace-cards 前缀误命中）

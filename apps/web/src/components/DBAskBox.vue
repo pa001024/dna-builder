@@ -109,7 +109,7 @@ const isEditorEmpty = ref(true)
  * 非 null 时展示技能面板；面板的上下键 / Enter / Esc 由 Lexical 命令高优先级转发接管。
  */
 const activeSkillTrigger = ref<ActiveSkillTrigger | null>(null)
-/** Esc 关闭面板时的触发签名：查询串未变化前不再重新唤起（对齐 ZCode 的 dismissal） */
+/** Esc 关闭面板时的触发签名：查询串未变化前不再重新唤起 */
 const dismissedSignature = ref<string | null>(null)
 /** 技能面板组件实例（键盘命令转发给它处理） */
 const skillPanelRef = ref<{ handleKeydown: (event: KeyboardEvent) => boolean } | null>(null)
@@ -141,7 +141,7 @@ const attachTitle = computed(() =>
 const ragToggleTitle = computed(() => (props.ragLocked ? t(label("ragLocked")) : t(label("ragToggle"))))
 
 /**
- * 触发签名：面板的 dismissal 与「是否变化」判定都用它（对齐 ZCode 的 trigger signature）。
+ * 触发签名：面板的 dismissal 与「是否变化」判定都用它。
  * @param trigger 活动触发
  * @returns 签名（无触发时 null）
  */
@@ -203,7 +203,7 @@ function setupEditor(root: HTMLElement) {
         registerHistory(lexicalEditor, createEmptyHistoryState(), 1000),
         // 复制 / 剪切把选区写为 prompt markdown，相交 chip 视为整体
         registerPromptClipboard(lexicalEditor),
-        // 图片粘贴捕获：在纯文本粘贴之前拦下（capture 阶段，对齐 ZCode 的 PasteCapturePlugin）
+        // 图片粘贴捕获：在纯文本粘贴之前拦下（capture 阶段）
         registerImagePasteCapture(lexicalEditor),
         // 技能面板打开时接管上下键（面板消费返回 true，Lexical 不再做光标移动）
         lexicalEditor.registerCommand(KEY_ARROW_DOWN_COMMAND, event => forwardToSkillPanel(event), COMMAND_PRIORITY_HIGH),
@@ -267,7 +267,7 @@ function handleEnterCommand(event: KeyboardEvent | null): boolean {
 
 /**
  * 图片粘贴捕获：剪贴板里带图片时在 Lexical 纯文本粘贴之前就地附上
- * （capture 阶段监听，对齐 ZCode 的 PasteCapturePlugin）。
+ * （capture 阶段监听）。
  * @param target Lexical 编辑器实例
  * @returns 注销函数
  */
@@ -292,7 +292,7 @@ function registerImagePasteCapture(target: LexicalEditor): () => void {
 
 /**
  * 面板选中某个技能：把光标处活动的 `$查询串` 区间整体替换成 chip（token 节点）+ 尾随空格，
- * 光标落到空格之后，随后收起面板（对齐 ZCode 的 insertMentionItem）。替换与撤销都走 Lexical。
+ * 光标落到空格之后，随后收起面板。替换与撤销都走 Lexical。
  * @param name 技能名
  */
 function handleSkillSelect(name: string) {
@@ -487,7 +487,6 @@ defineExpose({ focus })
 </script>
 
 <template>
-    <!-- 输入框：无底色，仅保留 hairline 边框，让页面保持完全透明 -->
     <div
         class="db-ask-box relative border border-base-content/15 transition-colors duration-200 focus-within:border-primary/55 backdrop-blur-sm"
         :class="isDragOver ? 'border-primary/60' : ''"
@@ -495,7 +494,6 @@ defineExpose({ focus })
         @dragleave="isDragOver = false"
         @drop.prevent="handleDrop"
     >
-        <!-- 待发送的附图：缩略图 + 移除按钮，与正文并列构成一条提问 -->
         <ul v-if="pendingImages.length" class="flex flex-wrap gap-2 px-4 pt-3">
             <li v-for="(image, index) in pendingImages" :key="index" class="relative">
                 <img :src="chatImageDataUrl(image)" class="h-16 w-16 border border-base-content/15 object-cover" alt="" />
@@ -511,11 +509,6 @@ defineExpose({ focus })
             </li>
         </ul>
 
-        <!--
-          多行富文本输入（Lexical，对齐 ZCode）：随内容增高，最多 6 行；技能提及以 chip
-          原子节点（token）嵌入正文，序列化直接落 canonical markdown。contenteditable 由
-          Lexical 接管，IME / 撤销 / 纯文本粘贴 / 选区映射都不在此层手工处理。
-        -->
         <div class="relative">
             <div
                 ref="editorRootRef"
@@ -526,7 +519,6 @@ defineExpose({ focus })
                 class="db-ask-editor block w-full min-h-13 max-h-42 overflow-y-auto whitespace-pre-wrap wrap-break-word bg-transparent px-4 py-3.5 text-sm leading-6 text-base-content outline-none"
                 @blur="closeSkillPanel"
             />
-            <!-- 占位符：Lexical 空态会渲染段落节点，:empty 不成立，改为覆盖层 -->
             <p
                 v-if="isEditorEmpty && placeholder"
                 class="pointer-events-none absolute left-4 top-3.5 select-none text-sm leading-6 text-base-content/35"
@@ -536,7 +528,6 @@ defineExpose({ focus })
             </p>
         </div>
 
-        <!-- 技能显式调用面板（`$` 触发）：锚定在输入框上方；选中后由 Lexical 替换成 chip -->
         <SkillMentionPanel
             ref="skillPanelRef"
             :open="!!activeSkillTrigger"
@@ -546,16 +537,11 @@ defineExpose({ focus })
             @close="closeSkillPanel"
         />
 
-        <!-- 工具行：左侧快捷键提示，右侧添加图片与发送 -->
         <div class="flex items-center justify-between gap-3 border-t border-base-content/10 px-3 py-2">
             <p v-if="hint" class="min-w-0 truncate font-mono text-[0.625rem] uppercase tracking-[0.16em] text-base-content/40">{{ hint }}</p>
             <span v-else class="min-w-0 flex-1" />
 
             <div class="flex shrink-0 items-center gap-3">
-                <!--
-                  上下文容量面板入口：位于 RAG 开关左侧（配装助手没有 RAG 开关时紧挨图片按钮）。
-                  面板展开时锚定在输入框上方；压缩编排与边界落库由宿主完成。
-                -->
                 <AgentContextUsage
                     v-if="props.contextUsage"
                     :usage="props.contextUsage"
@@ -565,12 +551,6 @@ defineExpose({ focus })
                     @compact="emit('compact')"
                 />
 
-                <!--
-                  上下文检索增强开关（实验性，默认关闭）：关闭时不构建索引、不发起服务端向量检索请求。
-                  开关状态由父组件持有（持久化与「开启即建索引」都在那里）；
-                  当前会话已有内容后锁定——本轮提示词与索引状态已固定，中途改动会让二者不一致。
-                  空白新对话不算「已开始」，开关仍可改。
-                -->
                 <label
                     v-if="props.showRag"
                     class="flex shrink-0 items-center gap-1.5"
@@ -599,10 +579,6 @@ defineExpose({ focus })
                     <Icon icon="ri:image-add-line" class="h-4 w-4" />
                 </button>
 
-                <!--
-                  按钮始终可用：有输入时提交、无输入时进入对话模式、检索中时中断。
-                  仅有输入为空的浏览态用弱化配色暗示「这一步只是打开对话」。
-                -->
                 <button
                     type="button"
                     class="flex h-8 w-8 cursor-pointer items-center justify-center border transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.96]"
@@ -630,7 +606,7 @@ defineExpose({ focus })
 /*
  * chip 图标（ri:bard-line）走 CSS mask 装饰：TextNode 的 DOM 里不能塞图标节点
  * （会截断 Lexical 的选区映射），mask 数据源由 SkillMentionNode 在 createDOM 里写入
- * 的 --mention-mask 自定义属性提供（对齐 ZCode 的 promptMentionDecoration）。
+ * 的 --mention-mask 自定义属性提供。
  */
 .db-ask-editor :deep(.db-skill-chip)::before {
     content: "";

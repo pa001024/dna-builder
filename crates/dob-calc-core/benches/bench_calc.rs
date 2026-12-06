@@ -1,13 +1,10 @@
 //! Rust 端到端基准（spec §12.2）：手写 best-of-N，零依赖。
-//!
 //! 方法（强制）：预热 → 交替跑 → best；每轮断言结果等价（容差内）；
 //! 分阶段计时（装配/角色面板/武器面板/伤害/AST/DOT/时间轴）定位热点。
-//!
-//! TS 基线锚点（`tools/benchmark-charbuild.ts`，同机实测）：
+//! 基线锚点（同机实测）：
 //! `calculate()` best 376.078µs，checksum `1164735053516.7178`
 //! （= 200 × 5823675267.58358，莉兹贝尔 shardBuild1 `[若华纯蓄]DPS`）。
 //! Rust 侧 checksum 必须在 §6.3 容差内一致，否则提速无效。
-//!
 //! 运行：`cargo bench --bench bench_calc -- --nocapture`（release）。
 
 use std::time::Instant;
@@ -90,7 +87,7 @@ fn bench_calc_end_to_end() {
     for _ in 0..500 {
         std::hint::black_box(evaluate_build(&tables, &request));
     }
-    // 9 轮 best，每轮 200 次求和（与 TS bench 同 iterations，checksum 可直接比）。
+    // 9 轮 best，每轮 200 次求和。
     let mut samples = [0.0; 9];
     let mut checksum = 0.0;
     for sample in &mut samples {
@@ -114,7 +111,7 @@ fn bench_calc_stages() {
     let request = load_request();
     let mut samples = [0.0; 7];
 
-    // 建表（对应 buildhub 的 `load_pack`）：与 `load_modules` 同源，但只计 `TableBuilder::build`。
+    // 建表：与 `load_modules` 同源，但只计 `TableBuilder::build`。
     let modules = dob_calc_core::session::ModulesJson::from_json(
         &std::fs::read_to_string({
             let mut p = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -162,7 +159,7 @@ fn bench_calc_stages() {
         best_of(&mut samples)
     );
 
-    // 角色面板（同一上下文重复算，对标 TS calculateAttributes）
+    // 角色面板（同一上下文重复算 calculateAttributes）
     let mut context = BuildContext::new(&tables, request.char_id, &request.settings).unwrap();
     for _ in 0..200 {
         std::hint::black_box(context.calculate_attributes(false, false));
@@ -206,7 +203,7 @@ fn bench_calc_stages() {
         best_of(&mut samples)
     );
 
-    // 目标求值（同一 Evaluator 上下文重复求值，对标 TS calculateTargetFunction）
+    // 目标求值（同一 Evaluator 上下文重复求值 calculateTargetFunction）
     for _ in 0..200 {
         let mut evaluator = dob_calc_core::Evaluator::new(&mut context);
         let _ = std::hint::black_box(evaluator.evaluate(&request.settings.target_function));

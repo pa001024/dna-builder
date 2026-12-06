@@ -1,5 +1,4 @@
 //! P1：魔灵潜质（源 `packages/data/tests/petTrait.test.ts` + `pet.json`）。
-//!
 //! 口径：目录/归一/CD/BUFF/覆盖率纯值精确比对 + 构筑三件套有限性。
 
 mod common;

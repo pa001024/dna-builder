@@ -127,7 +127,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtn-nest-active" })
                     </div>
                     <ScrollArea v-else class="flex-1">
                         <div class="space-y-2 p-3">
-                            <!-- 摘要卡：仅图标 / 名称 / 类型 / 钥匙类型 / 梦魇残声徽标，详细内容全部在右侧 -->
                             <article
                                 v-for="row in filteredNestRows"
                                 :key="row.dungeonId"

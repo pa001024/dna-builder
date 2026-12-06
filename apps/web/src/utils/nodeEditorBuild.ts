@@ -1,4 +1,4 @@
-import { buffData, charData, LeveledModHelper } from "@/data"
+import { buffData, charData } from "@/data"
 import { type CharBuild, type DotFrequencySettings, defaultDotFrequencySettings } from "@/data/CharBuild"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
 import {
@@ -14,7 +14,6 @@ import {
     MOD_SLOT_TYPES,
     MOD_VARIANT_MAX_COUNT,
     type ModSlot,
-    type ModSlotType,
     type ModVariant,
     normalizeAssistSideSettings,
     normalizeCharSettings,
@@ -147,69 +146,21 @@ function normalizeVariant(variant: any): ModVariant {
 }
 
 /**
- * 解析 MOD 类型对应的槽位类型。
- * @param modType MOD 的 `类型` 字段
- * @returns 槽位类型；无法归类时返回 null
- */
-function resolveModSlotType(modType: string): ModSlotType | null {
-    if (modType === "角色" || modType === "近战" || modType === "远程") return modType
-    if (modType.startsWith("同律")) return "同律"
-    return null
-}
-
-/** MOD 槽位类型 → 节点设置字段 */
-const MOD_SLOT_SETTING_KEYS = {
-    角色: "charMods",
-    近战: "meleeMods",
-    远程: "rangedMods",
-    同律: "skillWeaponMods",
-} as const
-
-/**
- * 将旧版 `mods` / `modLevels` 平铺数据按 MOD 类型迁入槽位。
- * @param mods 旧版 MOD id 列表
- * @param levels 旧版 MOD 等级列表
- * @returns 迁移后的槽位集合
- */
-function migrateLegacyMods(mods: unknown, levels: unknown): NodeModSettings {
-    const settings: NodeModSettings = {
-        charMods: createEmptySlots(MOD_SLOT_COUNTS.角色),
-        meleeMods: createEmptySlots(MOD_SLOT_COUNTS.近战),
-        rangedMods: createEmptySlots(MOD_SLOT_COUNTS.远程),
-        skillWeaponMods: createEmptySlots(MOD_SLOT_COUNTS.同律),
-        auraMod: 0,
-        modVariantIndex: 0,
-        modVariants: [],
-    }
-    if (!Array.isArray(mods)) return settings
-    const levelList = Array.isArray(levels) ? levels : []
-    mods.forEach((rawId, index) => {
-        const id = Number(rawId)
-        if (!Number.isFinite(id) || id <= 0) return
-        try {
-            const mod = LeveledModHelper.fromId(id)
-            const type = resolveModSlotType(mod.类型)
-            if (!type) return
-            const slots = settings[MOD_SLOT_SETTING_KEYS[type]]
-            const emptyIndex = slots.indexOf(null)
-            if (emptyIndex >= 0) {
-                slots[emptyIndex] = [id, toFiniteNumber(levelList[index], 10)]
-            }
-        } catch (error) {
-            console.warn("节点 MOD 迁移失败", id, error)
-        }
-    })
-    return settings
-}
-
-/**
- * 读取/归一化 MOD 节点数据：新格式优先，旧版平铺数据自动迁移。
+ * 读取/归一化 MOD 节点数据：缺失时创建空槽位设置。
  * @param data 节点数据（原地补齐默认字段）
  * @returns 可直接读写的 MOD 设置
  */
 export function ensureNodeModSettings(data: Record<string, any>): NodeModSettings {
-    if (!data.modSettings) {
-        data.modSettings = migrateLegacyMods(data.mods, data.modLevels)
+    if (!data.modSettings || typeof data.modSettings !== "object") {
+        data.modSettings = {
+            charMods: createEmptySlots(MOD_SLOT_COUNTS.角色),
+            meleeMods: createEmptySlots(MOD_SLOT_COUNTS.近战),
+            rangedMods: createEmptySlots(MOD_SLOT_COUNTS.远程),
+            skillWeaponMods: createEmptySlots(MOD_SLOT_COUNTS.同律),
+            auraMod: 0,
+            modVariantIndex: 0,
+            modVariants: [],
+        }
     }
     const settings = data.modSettings as NodeModSettings
     settings.charMods = normalizeSlots(settings.charMods, MOD_SLOT_COUNTS.角色)
@@ -241,7 +192,7 @@ export function mergeNodeModSettings(target: NodeModSettings, source: NodeModSet
 }
 
 /**
- * 读取/归一化 BUFF 节点数据：兼容旧版 `buffs: string[]` + `buffLevels: number[]`。
+ * 读取/归一化 BUFF 节点数据。
  * @param data 节点数据
  * @returns BUFF 条目 `[名称, 等级, 覆盖率?]`
  */
@@ -257,12 +208,6 @@ export function readNodeBuffEntries(data: Record<string, any>): [string, number,
                 if (typeof coverage === "number" && Number.isFinite(coverage) && coverage !== 1) entry.push(coverage)
                 return entry
             })
-            .filter(item => item[0] !== "")
-    }
-    if (Array.isArray(raw)) {
-        const levels = Array.isArray(data.buffLevels) ? data.buffLevels : []
-        return raw
-            .map((name, index): [string, number] => [String(name ?? ""), toFiniteNumber(levels[index], 1)])
             .filter(item => item[0] !== "")
     }
     return []
@@ -569,7 +514,7 @@ function createEmptyBuffSource(): ResolvedBuffSource {
  * @param byId 节点索引
  * @param edges 全部边
  * @param visited 递归路径上的合并节点，用于防止环
- * @param resolveBuild 连入协战构筑的解析回调；缺省时只读静态配置（旧图 / 预览口径不变）
+ * @param resolveBuild 连入协战构筑的解析回调；缺省时只读静态配置
  * @returns 解析后的 BUFF 数据
  */
 function resolveBuffSourceFromNode(
@@ -734,21 +679,8 @@ export function readNodeCustomVariables(data: Record<string, any>): [string, str
 }
 
 /**
- * 读取 BUFF 节点附带的助战 BUFF。
- * @param data BUFF 节点数据
- * @returns BUFF 条目
- */
-export function readNodeTeamBuffs(data: Record<string, any>): [string, number][] {
-    if (!Array.isArray(data.teamBuffs)) return []
-    return data.teamBuffs
-        .filter((item: unknown) => Array.isArray(item) && typeof item[0] === "string" && typeof item[1] === "number")
-        .map((item: [string, number]) => [item[0], item[1]])
-}
-
-/**
  * 队友变化时同步助战 BUFF：移除旧来源独有的条目，追加新来源条目，同名条目保留现有等级。
  * 助战 BUFF 必须直接写进 `buffs`，与构筑页选择队友的行为一致；
- * 不再保留独立的 `teamBuffs` 覆盖层，否则会绕过标准构筑里手选的等级和条目。
  * @param buffs 当前 BUFF 列表
  * @param previousIds 变更前的队友角色 / 武器 id
  * @param nextIds 变更后的队友角色 / 武器 id
@@ -767,32 +699,6 @@ export function reconcileTeamBuffs(
         .map(buff => [...buff] as [string, number, number?])
     const existing = new Set(result.map(([name]) => name))
     nextEntries.forEach(([name, level]) => {
-        if (existing.has(name)) return
-        existing.add(name)
-        result.push([name, level])
-    })
-    return result
-}
-
-/**
- * 旧图迁移：把独立存放的助战 BUFF 派生层并入普通 BUFF 列表。
- *
- * 旧版有两种写法：导入构筑时同时写入标准构筑的 `buffs` 与派生的 `teamBuffs`，
- * 后者会覆盖用户手选的等级并混入未选择的条目（求值偏高的根因）；
- * 由节点 UI 选择队友时则只写派生层、`buffs` 里没有对应条目。
- * 因此仅当 `buffs` 完全没有助战条目时才并入，否则以 `buffs` 为准直接丢弃派生层。
- * @param buffs 节点 BUFF 列表
- * @param teamBuffs 旧派生助战 BUFF
- * @returns 合并后的 BUFF 列表
- */
-export function migrateLegacyTeamBuffs(
-    buffs: readonly [string, number, number?][],
-    teamBuffs: readonly [string, number][]
-): [string, number, number?][] {
-    const existing = new Set(buffs.map(([name]) => name))
-    if (teamBuffs.some(([name]) => existing.has(name))) return buffs.map(buff => [...buff] as [string, number, number?])
-    const result = buffs.map(buff => [...buff] as [string, number, number?])
-    teamBuffs.forEach(([name, level]) => {
         if (existing.has(name)) return
         existing.add(name)
         result.push([name, level])
@@ -836,7 +742,7 @@ export function readNodeDotSettings(data: Record<string, any>): DotFrequencySett
     }
 }
 
-/** 读取兼容旧格式的队友 id / 武器 id（数字或 "-"） */
+/** 归一化队友 id / 武器 id（数字或 "-"，非法值回落 "-"） */
 function toTeamValue(value: unknown, fallback: number | "-"): number | "-" {
     if (value === "-") return "-"
     return toFiniteNumber(value, typeof fallback === "number" ? fallback : 0) || "-"
@@ -969,15 +875,15 @@ export function createSettingsFromNodeInputs(
 
     const melee = inputs.meleeWeapon?.data
     if (melee) {
-        base.meleeWeapon = toFiniteNumber(melee.weapon ?? melee.meleeWeapon, base.meleeWeapon)
-        base.meleeWeaponLevel = toFiniteNumber(melee.level ?? melee.weaponLevel, base.meleeWeaponLevel)
-        base.meleeWeaponRefine = toFiniteNumber(melee.refine ?? melee.refineLevel, base.meleeWeaponRefine)
+        base.meleeWeapon = toFiniteNumber(melee.weapon, base.meleeWeapon)
+        base.meleeWeaponLevel = toFiniteNumber(melee.level, base.meleeWeaponLevel)
+        base.meleeWeaponRefine = toFiniteNumber(melee.refine, base.meleeWeaponRefine)
     }
     const ranged = inputs.rangedWeapon?.data
     if (ranged) {
-        base.rangedWeapon = toFiniteNumber(ranged.weapon ?? ranged.rangedWeapon, base.rangedWeapon)
-        base.rangedWeaponLevel = toFiniteNumber(ranged.level ?? ranged.weaponLevel, base.rangedWeaponLevel)
-        base.rangedWeaponRefine = toFiniteNumber(ranged.refine ?? ranged.refineLevel, base.rangedWeaponRefine)
+        base.rangedWeapon = toFiniteNumber(ranged.weapon, base.rangedWeapon)
+        base.rangedWeaponLevel = toFiniteNumber(ranged.level, base.rangedWeaponLevel)
+        base.rangedWeaponRefine = toFiniteNumber(ranged.refine, base.rangedWeaponRefine)
     }
 
     if (inputs.modInputs.length > 0) {
@@ -1028,7 +934,7 @@ export function createSettingsFromNodeInputs(
                 }
             }
         })
-        // 助战 BUFF 已由节点在队友变化时写入 buffs；旧图的 teamBuffs 派生字段不再作为隐藏覆盖层参与求值
+        // 助战 BUFF 由节点在队友变化时直接写入 buffs 列表
         base.buffs = buffs
         base.customBuff = customBuff
     }
@@ -1342,7 +1248,7 @@ function createUniqueInputLabels(nodes: BuildGraphNode[], fallbackPrefix: string
 
 /**
  * 读取连接到自定义变量组的向量输入。每个变量行有独立端口，
- * 覆盖只作用于该行对应的变量；旧图的共享 `vectors` 端口按向量节点记录的变量名兼容。
+ * 覆盖只作用于该行对应的变量。
  * @param nodes 全部节点
  * @param edges 全部边
  * @param customVarsNodeId 自定义变量组节点 id
@@ -1361,12 +1267,7 @@ export function collectVariableVectors(nodes: BuildGraphNode[], edges: BuildGrap
         if (!source) return
         const sourcePort = resolvePort(source.type ?? "", edge.sourceHandle, "output", source.data)
         if (!sourcePort || (sourcePort.type !== PortType.VECTOR && sourcePort.type !== PortType.NUMBER)) return
-        let index = parseCustomVariableVectorPortId(edge.targetHandle)
-        const legacyHandle = !edge.targetHandle || edge.targetHandle === "vectors"
-        if (index === undefined && legacyHandle) {
-            const legacyVariable = typeof source.data.variable === "string" ? source.data.variable.trim() : ""
-            index = names.findIndex(name => name.trim() === legacyVariable)
-        }
+        const index = parseCustomVariableVectorPortId(edge.targetHandle)
         if (index === undefined || index < 0 || index >= names.length) return
         const variable = names[index]
         if (!variable.trim()) return

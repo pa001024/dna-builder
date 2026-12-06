@@ -153,7 +153,6 @@ watch(
 
 <template>
     <div class="stagger-rise space-y-3">
-        <!-- 副本档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
             <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
                 <div class="min-w-0">
@@ -176,7 +175,6 @@ watch(
             <p class="mt-2 text-sm leading-relaxed text-base-content/70">{{ gt(dungeon.desc) }}</p>
         </header>
 
-        <!-- 模式切换 -->
         <section v-if="!isStoryDungeon" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="MODE" :title="t('db-solo-treasure-dungeon.mode')" />
             <div class="flex items-center justify-end">
@@ -196,7 +194,6 @@ watch(
             </div>
         </section>
 
-        <!-- 报名费用 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="FEE" :title="t('db-solo-treasure-dungeon.entry_fee')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
@@ -218,7 +215,6 @@ watch(
             </div>
         </section>
 
-        <!-- 提取玩法 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="GAMEPLAY" :title="t('db-solo-treasure-dungeon.extract_gameplay')" />
             <div v-if="soloTreasure" class="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
@@ -239,7 +235,6 @@ watch(
             <div v-else class="text-sm text-base-content/70">{{ t('db-solo-treasure-dungeon.no_extract_data') }}</div>
 
             <div v-if="gamePlayList.length" class="mt-3 space-y-2">
-                <!-- 玩法切换方章 -->
                 <div class="flex flex-wrap gap-1.5">
                     <button
                         v-for="gamePlay in gamePlayList"
@@ -256,7 +251,6 @@ watch(
                         {{ gt(gamePlay.name) || t('db-solo-treasure-dungeon.gameplay_fallback', { id: gamePlay.id }) }}
                     </button>
                 </div>
-                <!-- 内层小卡：当前玩法详情 -->
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                     <DBSoloTreasureGamePlayItem
                         v-for="gamePlay in gamePlayList"
@@ -268,7 +262,6 @@ watch(
             </div>
         </section>
 
-        <!-- 限定角色 -->
         <section v-if="limitCharacterRuleIds.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LIMITED" :title="t('db-solo-treasure-dungeon.limited_chars')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
@@ -281,7 +274,6 @@ watch(
             </div>
         </section>
 
-        <!-- 试用角色 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="TRIAL CHAR" :title="t('db-solo-treasure-dungeon.trial_chars')" />
             <div v-if="trialCharacterRuleIds.length" class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
@@ -295,7 +287,6 @@ watch(
             <div v-else class="text-sm text-base-content/70">{{ t('db-solo-treasure-dungeon.no_trial_chars') }}</div>
         </section>
 
-        <!-- 试用武器 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="TRIAL WEAPON" :title="t('db-solo-treasure-dungeon.trial_weapons')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">

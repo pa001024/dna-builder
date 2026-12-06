@@ -240,9 +240,7 @@ watch(
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 武器档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -254,7 +252,6 @@ watch(
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -281,7 +278,6 @@ watch(
                         <span class="ml-auto inline-flex"><AddToLevelUpButton kind="weapon" :id="weapon.id" /></span>
                     </div>
 
-                    <!-- 元信息行：类型 / 伤害类型 / 版本 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span>{{ weapon.类型.map((x) => t(x)).join(", ") }}</span>
                         <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
@@ -295,20 +291,17 @@ watch(
             </div>
         </header>
 
-        <!-- 描述 -->
         <section v-if="weapon.描述" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('common.description')" />
             <div class="text-sm leading-relaxed text-base-content/85">{{ t(weapon.描述) }}</div>
         </section>
 
-        <!-- 等级调整 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')" />
             <LevelSlider v-model="currentLevel" />
             <WeaponRefineTabs v-if="!weapon.熔炉 || weapon.熔炉.length === 0" v-model="currentRefine" />
         </section>
 
-        <!-- 基础属性 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('char-build.base_attr')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-4">
@@ -396,7 +389,6 @@ watch(
             </div>
         </section>
 
-        <!-- 加成属性 -->
         <section v-if="bonusAttributes.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="BONUS" :title="t('char-build.bonus_attr')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -413,7 +405,6 @@ watch(
             </div>
         </section>
 
-        <!-- 熔炼效果 -->
         <section
             v-if="refineEffectText && (!weapon.熔炉 || weapon.熔炉.length === 0)"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -424,7 +415,6 @@ watch(
             </div>
         </section>
 
-        <!-- 技能 -->
         <section
             v-if="leveledWeapon.技能 && leveledWeapon.技能.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -444,7 +434,6 @@ watch(
             </div>
         </section>
 
-        <!-- 灾厄熔炼 -->
         <section
             v-if="weapon.熔炉 && weapon.熔炉.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -509,7 +498,6 @@ watch(
             </div>
         </section>
 
-        <!-- 招式魔之楔 -->
         <section
             v-if="weaponSkillReplaceGroups.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -517,7 +505,6 @@ watch(
             <SectionHeader no-animate compact kicker="REPLACE" :title="t('weapon-detail.moveDemonWedges')" />
             <div class="space-y-4">
                 <div v-for="group in weaponSkillReplaceGroups" :key="group.skillId">
-                    <!-- 技能分组标签行 -->
                     <div class="mb-2 flex items-center gap-2">
                         <span class="text-sm font-medium">{{ t(group.skillName) }}</span>
                         <CopyID :id="group.skillId" />
@@ -584,7 +571,6 @@ watch(
             </div>
         </section>
 
-        <!-- 突破 / 制造（灾厄武器首位加「适用角色」）：无 SectionHeader，靠注解进滚动目录 -->
         <section
             v-if="(weapon.突破 && weapon.突破.length > 0) || weaponDraft || isCalamityWeapon"
             data-scroll-section="craft"
@@ -681,7 +667,6 @@ watch(
             </div>
         </section>
 
-        <!-- 关联角色 -->
         <section
             v-if="exclusiveRelatedChars.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -703,7 +688,6 @@ watch(
             </div>
         </section>
 
-        <!-- 来源 -->
         <section v-if="weaponSources.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SOURCE" :title="t('weapon-detail.source')" />
             <div class="space-y-3 text-sm">

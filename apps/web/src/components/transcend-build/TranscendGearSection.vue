@@ -21,7 +21,7 @@ import { getSideGearSlots, type TranscendGearSlot } from "@/utils/transcend-buil
 import type { GearDynamicValues } from "@/utils/transcend-gear/dynamic-values"
 import { createRelativeGainCache, gearItemKey, relativeGain } from "@/utils/transcend-gear/gain"
 import { type GearAffixIncomeSource, type GearGainContext, requestGearIncomes, withGearItem } from "@/utils/transcend-gear/income"
-import { getEquippedItem, getLegacySlotEntries, getSideGearGroup, setSlotItem } from "@/utils/transcend-gear/settings"
+import { getEquippedItem, getSideGearGroup, setSlotItem } from "@/utils/transcend-gear/settings"
 import { transcendGearStock } from "@/utils/transcend-gear/stock"
 import TranscendGearAffixOverviewDialog from "./TranscendGearAffixOverviewDialog.vue"
 import TranscendGearCraftDialog from "./TranscendGearCraftDialog.vue"
@@ -420,7 +420,6 @@ function closeAffixOverview(): void {
 
 <template>
     <div class="space-y-3" data-transcend-gear-section>
-        <!-- §40 单行工具栏：变体 A/B/C + 增删 + 装备短码 + 库存入口；窄屏横向滚动，不换行 -->
         <div class="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5" data-transcend-gear-toolbar>
             <button
                 v-for="variant in variants"
@@ -505,7 +504,6 @@ function closeAffixOverview(): void {
             </button>
         </div>
 
-        <!-- @container：槽位列数按槽位区自身宽度算（同 ModEditer），不受页面外层容器影响 -->
         <div class="@container space-y-3">
             <div :data-gear-group="mainGroup.key">
                 <div class="mb-2 flex flex-wrap items-center gap-2">
@@ -517,7 +515,6 @@ function closeAffixOverview(): void {
                         :key="slot.slotId"
                         :slot="slot"
                         :item="itemOf(mainGroup.side, slot.slotId)"
-                        :legacy-entries="getLegacySlotEntries(groupOf(mainGroup.side), slot.slotId)"
                         :owned="isOwned(itemOf(mainGroup.side, slot.slotId))"
                         :owned-count="ownedCount(itemOf(mainGroup.side, slot.slotId))"
                         :max-inlays="getSlotMaxInlayCount(slot.slotType)"
@@ -532,7 +529,6 @@ function closeAffixOverview(): void {
                     />
                 </div>
             </div>
-            <!-- 协战一 / 二：窄容器纵向堆叠（2/4 列）；@5xl 起并排一行各占 4 列，与主控 8 列逐槽对齐 -->
             <div class="border-t border-base-content/8 pt-3 @5xl:grid @5xl:grid-cols-2 @5xl:gap-2">
                 <div
                     v-for="(group, index) in assistGroups"
@@ -552,7 +548,6 @@ function closeAffixOverview(): void {
                             :key="slot.slotId"
                             :slot="slot"
                             :item="itemOf(group.side, slot.slotId)"
-                            :legacy-entries="getLegacySlotEntries(groupOf(group.side), slot.slotId)"
                             :owned="isOwned(itemOf(group.side, slot.slotId))"
                             :owned-count="ownedCount(itemOf(group.side, slot.slotId))"
                             :max-inlays="getSlotMaxInlayCount(slot.slotType)"

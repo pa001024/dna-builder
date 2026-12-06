@@ -196,7 +196,6 @@ onMounted(loadLists)
             </template>
         </AdminPageHeader>
 
-        <!-- 统计开本：榜单数 / 当前条目 / 状态，连续表面 + 竖细线 -->
         <div class="flex border-b border-base-content/10">
             <div :class="[ADMIN_STAT_CELL, 'pl-0']">
                 <p :class="ADMIN_STAT_LABEL">Lists</p>
@@ -226,7 +225,6 @@ onMounted(loadLists)
         </div>
 
         <div class="grid min-h-0 flex-1 xl:grid-cols-[320px_1fr]">
-            <!-- 左：榜单索引（编号 + 名称 + 描述，选中态左侧竖条） -->
             <aside class="flex min-w-0 flex-col border-b border-base-content/10 xl:border-r xl:border-b-0">
                 <div class="flex items-center gap-2 py-2.5">
                     <h2 class="text-base font-semibold text-base-content">已有榜单</h2>
@@ -274,7 +272,6 @@ onMounted(loadLists)
                 </div>
             </aside>
 
-            <!-- 右：榜单编辑 -->
             <section class="flex min-w-0 flex-col xl:pl-5">
                 <div class="grid gap-x-6 gap-y-3 border-b border-base-content/10 py-4 lg:grid-cols-2">
                     <label class="block min-w-0">

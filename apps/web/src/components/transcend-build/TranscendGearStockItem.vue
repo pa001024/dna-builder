@@ -134,7 +134,6 @@ watch(
     >
         <TranscendGearSquareCard ref="cardRef" :item="row.item" :count="count" :equipped="equipped" context="stock" />
 
-        <!-- 浮层在 DOM 中排在卡片之后：Tab 从卡片触发根继续进入操作按钮；绝对定位不影响视觉层级 -->
         <div
             class="absolute inset-x-0 top-0 z-20 flex items-center justify-center gap-1 bg-base-100/70 py-0.5 backdrop-blur-sm transition-opacity duration-150"
             :class="actionsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'"

@@ -329,7 +329,7 @@ export const WEAPON_ATTR_OUTPUT_KEYS = [
     "弹匣",
     "弹药",
     "独立增伤",
-    // 追伤七分量逐项输出；聚合「追加伤害」保留只读输出端口（Σ 七分量），兼容旧图连线与表达式读取
+    // 追伤七分量逐项输出；聚合「追加伤害」是只读输出端口（Σ 七分量）
     ...ADDITIONAL_DAMAGE_KEYS,
     LEGACY_ADDITIONAL_DAMAGE_KEY,
     "武器倍率",
@@ -341,7 +341,7 @@ export const WEAPON_ATTR_OUTPUT_KEYS = [
     "华胥增伤",
 ] as const
 
-/** 属性输出端口展示标签：只读聚合项加注 Σ，端口 id 仍用属性名以兼容旧图 */
+/** 属性输出端口展示标签：只读聚合项加注 Σ */
 const ATTR_OUTPUT_LABELS: Record<string, string> = {
     [LEGACY_ADDITIONAL_DAMAGE_KEY]: "追加伤害（Σ七分量，只读）",
 }
@@ -407,7 +407,7 @@ export function getNodePorts(type: string, data: Record<string, any> = {}): Node
         }
     }
     if (type === NodeType.ADD_CALC || type === NodeType.MULTIPLY_CALC || type === NodeType.EXPRESSION_CALC) {
-        // 加乘沿用 a-e 端口 id，旧图连线不断；表达式沿用 inputN 端口 id
+        // 加乘节点使用 a-e 端口 id，表达式节点使用 inputN 端口 id
         const fallback = type === NodeType.EXPRESSION_CALC ? 2 : 4
         const rawCount = Number(data.inputCount)
         const count = Number.isFinite(rawCount) ? Math.min(5, Math.max(1, Math.round(rawCount))) : fallback
@@ -423,7 +423,7 @@ export function getNodePorts(type: string, data: Record<string, any> = {}): Node
 }
 
 /**
- * 查找指定端口的定义；兼容旧图中没有 handle id、但节点只有一个端口的情况。
+ * 查找指定端口的定义；缺省 handle 时只有单端口节点能唯一匹配。
  * @param type 节点类型
  * @param handleId 边上的 handle id
  * @param direction 输入或输出

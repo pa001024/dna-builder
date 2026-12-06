@@ -501,14 +501,11 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedEntry)" @collapse="selectedEntry = null">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedEntry }"
                 >
-                    <!-- 检索带：下划线搜索 + OCR + 过滤器开关方章 -->
                     <div class="flex-none space-y-3 border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
-                        <!-- 下划线搜索框 + OCR -->
                         <div class="flex items-center gap-2">
                             <DbSearchBox
                                 v-model="searchKeyword"
@@ -523,7 +520,6 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                             </label>
                         </div>
 
-                        <!-- 筛选器：常驻可清除选择框 -->
                         <div class="flex flex-wrap gap-1.5">
                             <FilterSelect
                                 v-model="selectedRegionId"
@@ -552,7 +548,6 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                             />
                         </div>
 
-                        <!-- OCR 识别结果 -->
                         <div
                             v-if="ocrResultText"
                             class="rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2 text-xs wrap-break-word text-base-content/70"
@@ -580,7 +575,6 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                             :style="{ minHeight: `${rowHeight}px`, animationDelay: `${Math.min(index * 30, 300)}ms` }"
                             @click="selectEntry(item.entry)"
                         >
-                            <!-- 左侧主色强调条：选中时显现 -->
                             <span
                                 class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                 :class="isSelectedEntry(item.entry) ? 'opacity-100' : 'opacity-0'"
@@ -588,7 +582,6 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                             />
                             <div class="flex items-start justify-between gap-3 p-3">
                                 <div class="min-w-0 flex-1">
-                                    <!-- 来源徽记 + 名称 + ID -->
                                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                         <span
                                             class="shrink-0 rounded-xs border border-base-content/15 px-1.5 text-[0.625rem] leading-4 tracking-wide text-base-content/55"
@@ -606,7 +599,6 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                                     <div class="mt-1.5 truncate text-xs leading-relaxed text-base-content/70">
                                         {{ gt(item.entry.displayText) }}
                                     </div>
-                                    <!-- 搜索命中摘要 -->
                                     <div
                                         v-if="item.snippet && searchKeyword.trim() && showFullTextSearch"
                                         class="mt-2 line-clamp-2 text-xs leading-relaxed wrap-break-word text-base-content/55"
@@ -630,7 +622,6 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                                         <span v-if="item.snippet.suffixEllipsis">...</span>
                                     </div>
                                 </div>
-                                <!-- 地区 + 五维数值 -->
                                 <div class="flex shrink-0 flex-col items-end gap-1">
                                     <span
                                         class="rounded-xs border border-base-content/15 px-1.5 text-[0.625rem] leading-4 tracking-wide text-base-content/55"
@@ -648,7 +639,6 @@ const selectedEntryIndex = computed(() => filteredEntries.value.findIndex(item =
                         </article>
                     </VirtualList>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                             共

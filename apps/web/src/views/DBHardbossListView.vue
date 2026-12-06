@@ -70,12 +70,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedBoss)" @collapse="selectBoss(null)">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedBoss }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -84,10 +82,8 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
                         />
                     </div>
 
-                    <!-- 梦魇残声列表 -->
                     <ScrollArea class="flex-1">
                         <div class="p-3">
-                            <!-- 空状态 -->
                             <div
                                 v-if="filteredBosses.length === 0"
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
@@ -109,14 +105,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
                                     :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                     @click="selectBoss(boss)"
                                 >
-                                    <!-- 左侧主色强调条：选中时显现 -->
                                     <span
                                         class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                         :class="selectedBossId === boss.id ? 'opacity-100' : 'opacity-0'"
                                         aria-hidden="true"
                                     />
                                     <div class="flex items-start gap-3 p-3">
-                                        <!-- Boss 图标 -->
                                         <div
                                             class="size-12 shrink-0 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3"
                                         >
@@ -127,19 +121,16 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
                                             />
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <!-- 名称行 -->
                                             <h3
                                                 class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
                                                 :class="{ 'text-primary': selectedBossId === boss.id }"
                                             >
                                                 {{ t(boss.name) }}
                                             </h3>
-                                            <!-- 描述 -->
                                             <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-base-content/55">
                                                 {{ t(boss.desc) }}
                                             </p>
                                         </div>
-                                        <!-- 难度数 / 幽灵 ID -->
                                         <div class="ml-2 flex shrink-0 flex-col items-end gap-1">
                                             <span
                                                 class="rounded-xs bg-primary/10 px-2 py-0.5 font-orbitron text-[0.6875rem] font-semibold text-primary"
@@ -155,7 +146,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
@@ -166,7 +156,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbh-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedBoss" class="min-h-0 min-w-0 flex-1">
                     <DBHardbossDetailItem :key="selectedBossId" :boss="selectedBoss" />
                 </ScrollArea>

@@ -40,9 +40,7 @@ function getImprRoute(): string {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 印象档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -54,7 +52,6 @@ function getImprRoute(): string {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -74,7 +71,6 @@ function getImprRoute(): string {
             </div>
         </header>
 
-        <!-- 印象信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="IMPRESSION" :title="t('db-impr-detail.impr_info')" />
             <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -105,7 +101,6 @@ function getImprRoute(): string {
             </div>
         </section>
 
-        <!-- 选项 -->
         <section
             v-if="props.entry.sourceOptions?.length"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -160,7 +155,6 @@ function getImprRoute(): string {
             </div>
         </section>
 
-        <!-- 来源链接 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SOURCE" :title="t('db-impr-detail.source_link')" />
             <SRouterLink

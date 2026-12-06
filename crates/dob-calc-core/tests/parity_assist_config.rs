@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use dob_calc_core::config::{AssistSettings, CharSettings, ModVariant};
 use dob_calc_core::evaluate::fingerprint_settings;
 
-/// 完整协战 loadout 夹具（字段形状照抄 TS `AssistCharSettings`）。
+/// 完整协战 loadout 夹具（AssistCharSettings 字段形状）。
 const FULL_SETTINGS: &str = r#"{
     "charLevel": 80,
     "baseName": "主控技能",
@@ -210,7 +210,7 @@ fn ts_normalization_split_raw_vs_peer_baselines() {
     // （`parity_team_namespace::peer_base_name_falls_back_to_first_skill`）。
     let settings = CharSettings::from_json(&json!({"team1": 1801, "assist1": {}}));
     let assist = settings.assist1.as_ref().expect("assist1 应解析成功");
-    assert!(assist.enabled, "有效角色：与 TS 一致");
+    assert!(assist.enabled, "有效角色：enabled");
     assert_eq!(assist.base_name, "", "raw 层只 trim，不做技能表回退");
 
     // 1802 是数字但不在角色表：raw 层无法判定存在性（enabled = true），
@@ -219,7 +219,7 @@ fn ts_normalization_split_raw_vs_peer_baselines() {
     let settings = CharSettings::from_json(&json!({"team1": 1802, "assist1": {}}));
     assert!(settings.assist1.as_ref().unwrap().enabled);
 
-    // team1 = 0：TS `charMap.get(0)` 不存在 → enabled = false；Rust raw 同口径。
+    // team1 = 0：角色表无 0 号 → enabled = false。
     let settings = CharSettings::from_json(&json!({"team1": 0, "assist1": {}}));
     assert!(!settings.assist1.as_ref().unwrap().enabled);
 }
@@ -368,7 +368,7 @@ fn buff_coverage_boundaries() {
     assert_eq!(
         assist.buffs[2],
         ("c".to_string(), 1.0, Some(-0.5)),
-        "负覆盖率保留（TS 同口径）"
+        "负覆盖率保留"
     );
     assert_eq!(assist.buffs[3], ("d".to_string(), 1.0, None), "非数字省略");
     assert_eq!(assist.buffs[4], ("e".to_string(), 1.0, None), "null 省略");
@@ -386,7 +386,7 @@ fn trace_fields_roundtrip_in_compact_shape() {
     let assist = value["assist1"].as_object().expect("assist1 应为对象");
     assert_eq!(assist.get("traceOffRoots"), Some(&json!([1, 3])));
     assert_eq!(assist.get("traceStacks"), Some(&json!([[2.0, 3.0, 0.5]])));
-    // 空关闭列表 / 空层数不写键：与 TS 序列化的紧凑形状一致
+    // 空关闭列表 / 空层数不写键：紧凑形状
     let empty = parse(r#"{"assist1": {"traceOffRoots": [], "traceStacks": []}}"#).to_json_value();
     let assist = empty["assist1"].as_object().expect("assist1 应为对象");
     assert!(!assist.contains_key("traceOffRoots"));

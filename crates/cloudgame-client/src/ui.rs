@@ -21,7 +21,7 @@ use windows::Win32::Graphics::Gdi::{
 use crate::control;
 use crate::wgc::WgcCmd;
 
-/// 画质档位（与官方 bitRateLevelMap 一致）：(名称, 自适应下限, 固定码率)。
+/// 画质档位：(名称, 自适应下限, 固定码率)。
 pub const PRESETS: [(&str, i64, i64); 3] = control::QUALITY;
 pub const BAR_RGB: (u8, u8, u8) = (0x14, 0x15, 0x19);
 
@@ -111,7 +111,7 @@ pub fn gs_beat_recv() {
     LAST_GS_BEAT_MS.store(base_ms(), Ordering::Relaxed);
 }
 
-/// 距上次 GSProxyHeartbeat 的毫秒数（从未收到返回 0：官方也是收到首个回包才开始计时）。
+/// 距上次 GSProxyHeartbeat 的毫秒数（从未收到返回 0：收到首个回包才开始计时）。
 pub fn gs_beat_idle_ms() -> u64 {
     let at = LAST_GS_BEAT_MS.load(Ordering::Relaxed);
     if at == 0 { 0 } else { base_ms().saturating_sub(at) }
@@ -890,7 +890,6 @@ unsafe fn gdi_paint(w: i32, h: i32, f: impl FnOnce(HDC, i32, i32)) -> (Vec<u8>, 
     let _ = DeleteDC(mdc);
     let _ = DeleteObject(HGDIOBJ(bmp.0));
 
-    // 盒式滤波降采样
     let n = (SS * SS) as u32;
     let mut pixels = vec![0u8; (w * h * 4) as usize];
     for y in 0..h {
@@ -914,7 +913,7 @@ unsafe fn gdi_paint(w: i32, h: i32, f: impl FnOnce(HDC, i32, i32)) -> (Vec<u8>, 
     (pixels, w)
 }
 
-/// 游戏图标（官方页面 favicon，64x64 BGRA）双线性缩放并做 alpha 混合。
+/// 游戏图标（64x64 BGRA）双线性缩放并做 alpha 混合。
 fn blit_game_icon(dst: &mut [u8], dst_w: usize, rect: &RECT) {
     const ICON: &[u8] = include_bytes!("../assets/game_logo.bgra");
     const SRC: usize = 64;
@@ -1118,7 +1117,6 @@ unsafe fn speaker_glyph(hdc: HDC, rc: &RECT, scale: f32, muted: bool) {
             (cx + (5.0 * s) as i32, cy + (3.0 * s) as i32),
         ]);
     } else {
-        // 两道声波（右开口圆弧）
         let ox = cx + (2.0 * s) as i32;
         for r in [5.0f32, 9.0] {
             let steps = 12;
@@ -1221,7 +1219,7 @@ unsafe fn draw_bar(hdc: HDC, w: i32, h: i32, scale: f32) {
             tab_close_glyph(hdc, &t.close, scale, if close_hover { C_TEXT } else { C_DIM });
         }
     }
-    // 标题栏左侧显示当前账号昵称（官方把用户名放在顶部）
+    // 标题栏左侧显示当前账号昵称
     let plus_hover = hover == Hit::NewTab.tag();
     if plus_hover {
         round_fill(hdc, bar.plus, C_HOVER, s(6.0));
@@ -1294,13 +1292,11 @@ unsafe fn draw_bar(hdc: HDC, w: i32, h: i32, scale: f32) {
         text(hdc, &rc, &txt, TF_CENTER | TF_VCENTER | TF_SINGLELINE, color, f_ctrl);
     }
 
-    // 静音
     if hover == Hit::Mute.tag() {
         round_fill(hdc, bar.mute, C_HOVER, s(7.0));
     }
     speaker_glyph(hdc, &bar.mute, scale, muted());
 
-    // 控制中心
     let ctrl_hover = hover == Hit::Control.tag();
     round_fill(hdc, bar.control, if ctrl_hover { C_HOVER } else { C_TAB }, s(8.0));
     round_frame(hdc, bar.control, C_TAB_LINE, s(8.0));
@@ -1313,7 +1309,6 @@ unsafe fn draw_bar(hdc: HDC, w: i32, h: i32, scale: f32) {
     text(hdc, &ctrl_text, "控制中心", TF_CENTER | TF_VCENTER | TF_SINGLELINE, C_TEXT, f_ctrl);
     chevron_glyph(hdc, bar.control.right - s(11.0), (bar.control.top + bar.control.bottom) / 2, scale, false, C_DIM);
 
-    // 窗口按钮
     for (rc, hit, kind) in [
         (&bar.min, Hit::Min, 0u8),
         (&bar.max, Hit::Max, 1u8),
@@ -1335,7 +1330,6 @@ unsafe fn draw_panel(hdc: HDC, w: i32, h: i32, scale: f32) {
     let hover = hover();
     let s = |v: f32| (v * scale).round() as i32;
     fill(hdc, RECT { left: 0, top: 0, right: w, bottom: h }, C_PANEL);
-    // 1px 描边
     fill(hdc, RECT { left: 0, top: 0, right: w, bottom: s(1.0) }, C_PANEL_LINE);
     fill(hdc, RECT { left: 0, top: h - s(1.0), right: w, bottom: h }, C_PANEL_LINE);
     fill(hdc, RECT { left: 0, top: 0, right: s(1.0), bottom: h }, C_PANEL_LINE);
@@ -1348,7 +1342,7 @@ unsafe fn draw_panel(hdc: HDC, w: i32, h: i32, scale: f32) {
     let header_h = s(PANEL_HEAD_H);
     let row_h = s(PANEL_ROW_H);
 
-    // 标题：金色竖条 + 画面质量，右侧显示当前档位
+    // 面板头部右侧显示当前档位
     let hb_top = (header_h - s(12.0)) / 2;
     fill(hdc, RECT { left: pad, top: hb_top, right: pad + s(3.0), bottom: hb_top + s(12.0) }, C_ACCENT);
     text(
@@ -1431,7 +1425,6 @@ unsafe fn draw_panel(hdc: HDC, w: i32, h: i32, scale: f32) {
         f_head,
     );
 
-    // 全屏开关（Alt+Enter）
     let toggle_top = group2_top + head2_h;
     let trc = RECT {
         left: s(8.0),

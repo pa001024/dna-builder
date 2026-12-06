@@ -543,10 +543,6 @@ const textStyle = computed(() => {
 
 <template>
     <div ref="rootRef" class="title-frame" :style="rootStyle">
-        <!--
-            画布要无条件渲染出来，ref 才能在 onMounted 里拿到；WebGL 初始化失败时用
-            v-show 收起，DOM 图层继续渲染，等价于自动回退。
-        -->
         <canvas v-if="props.renderer !== 'dom'" v-show="useWebGL" ref="canvasRef" class="title-frame__canvas" />
         <div class="title-frame__stage" :style="stageStyle">
             <template v-if="!useWebGL">
@@ -556,7 +552,6 @@ const textStyle = computed(() => {
                     class="title-frame__layer"
                     :style="{ ...layerStyle(layer), zIndex: index + 1 }"
                 >
-                    <!-- 序列帧图集：只裁出当前那一格，整张贴图铺进去会变成一片重复的小图 -->
                     <div v-if="isFlipBook(layer)" class="title-frame__image" :style="layerFlipBookStyle(layer)" />
                     <img
                         v-else-if="layerTint(layer).plain"

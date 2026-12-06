@@ -67,6 +67,12 @@ async function someAsync() {
 **注释**：复杂函数（>100 行）必须有中文注释（JSDoc 格式，1-3 行摘要）。
 其余注释只写代码看不出的事（约束、口径、为什么这样写），不要复述代码在做什么。
 
+注释中**严禁**以下三类内容：
+
+1. **reference 型（参考信息）**：如「基于xxx研究」「参考xxx项目/实现」「对标xxx」「参考自 xxx」。外部参考属于 commit message、PR 描述或 `.agents/docs/` / `specs/` 文档，代码本体必须自足，不留溯源注脚。
+2. **历史变更型**：如「之前实现是xxx」「原先是xxx」「版本xxx之后改为xxx」「v1.x 起改为xxx」「旧逻辑是xxx」。演进历史由 git 历史与 commit message 承载，代码注释只描述当前状态；已删改行为的叙述必须与代码一起移除。
+3. **行为复述型**：用自然语言逐行/逐段复述代码在做什么（「这里先取 xxx 再过滤 xxx」「xxx 代码做的事情是……」）。注释解释的是 *为什么* 和 *非显而易见的约束/口径*；「做了什么」应由命名与类型表达，复述纯噪音。
+
 ## Rust (Tauri / MCP Server)
 
 - 函数 snake_case、结构体 PascalCase、常量 UPPER_SNAKE_CASE

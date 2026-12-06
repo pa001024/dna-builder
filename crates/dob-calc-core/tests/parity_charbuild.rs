@@ -1,5 +1,4 @@
 //! P1/P2：CharBuild 固定值 + shardBuild1 端到端（源 `CharBuild.test.ts` + `shardBuild1.ts`）。
-//!
 //! 口径：`charbuild_fixed.json`（面板/宏/三件套）+ `e2e_shard.json`
 //! （byBasename/dotDamage/oneTime 全链路）存档断言；真实求值待建表落地后补。
 
@@ -72,14 +71,7 @@ fn charbuild_request_shape() {
 fn e2e_shard_anchors() {
     let fixture = load_fixture("e2e_shard");
     let expected = &fixture["expected"];
-    // 黄金构筑总量：U112 追伤分池后 `菲娜Q` 四元素追伤只进武器池 Σ 因子
-    // （旧逐元素结算 10472063943.883034 → 5634866373.328682）。
-    // 2026-11-28 条件型 BUFF / 装备自动提供重构后按当前 TS 重采。
-    // 2026-12-05 CRI 保留 Rate 段精度（不再先按两位小数取整）后按当前 TS 重采：
-    // 2600063421.2859397 → 2593956370.0390286。
-    // 2026-12-05 菲娜 1 溯穿透动态化：目标携带 5 种追伤（菲娜Q 四元素 + 光），
-    // 穿透 0.24 → 0.30，2593956370.0390286 → 2685977617.727837。
-    // 2026-12-05 武器精通统一 1.2（同律 1.4 证伪）：2685977617.727837 → 2683281179.370173。
+    // 黄金构筑总量锚点。
     assert_close(
         expected["calculate"].as_f64().unwrap_or(-1.0),
         2683281179.370173,
@@ -105,7 +97,7 @@ fn e2e_shard_anchors() {
 /// 以 `dobapp_OkdnBN3OlC` 的 settings 为底，叠加角色 / 自定义 BUFF / 目标函数 / DOT 配置。
 /// `extra_custom_buffs` 追加同名的「自定义BUFF」实例（多个来源共享同一份 customBuff 属性表）。
 /// U147：溯源 / 升华 / 装备来源在 TS 与 Rust 双端都从同一份裸配置原生派生，
-/// 不再注入预制载荷（载荷注入曾与 TS 原生派生漂移，见 U147 报告）。
+/// 不再注入预制载荷（预制载荷与原生派生口径会漂移）。
 fn custom_request(
     fixture: &serde_json::Value,
     char_id: serde_json::Value,
@@ -172,11 +164,9 @@ fn season_request(
 }
 
 /// U44/U44-fix：`赛季增伤` 独立乘区（自身累加后 ×(1+Σ)），与普通增伤分池。
-/// 断言固化为 TS 黄金锚点（`bun .tmp/u44fix-anchors.ts` 实跑，fixture 同源；
-/// 2026-11-29 载荷补 `excludesCarried/excludesTrace` 后按当前 TS 重录）。
+/// 断言固化为黄金锚点（fixture 同源）。
 #[test]
 fn season_damage_zone() {
-    // 2026-12-05 菲娜 1 溯穿透动态化（目标 5 种追伤 → 穿透 0.30）后按当前 TS 重采
     const TS_DAMAGE_BASE: f64 = 154_009_558.688_912_03;
     const TS_DAMAGE_SEASON_03: f64 = 200_212_426.295_585_63;
     const TS_DAMAGE_NORMAL_03: f64 = 172_985_600.912_779_96;
@@ -248,7 +238,7 @@ fn season_damage_zone() {
         "普通增伤不得与赛季增伤同池（{normal_ratio}）"
     );
 
-    // 非负钳制：自定义 BUFF 负值不得产生负伤害（与属性穿透同口径）
+    // 非负钳制：自定义 BUFF 负值不得产生负伤害
     let negative = evaluate(serde_json::json!([["赛季增伤", -1.5]]), 0);
     assert_close(
         negative.attributes.get("赛季增伤").copied().unwrap_or(0.0),
@@ -258,10 +248,9 @@ fn season_damage_zone() {
     assert_close(negative.target_value, 0.0, "负值钳制为 0");
 }
 
-/// U44-fix：DOT 与单次伤害同口径（TS 黄金锚点 + ×1.3 + 多来源累加）。
+/// U44-fix：DOT 与单次伤害口径一致。
 #[test]
 fn season_damage_dot_zone() {
-    // 2026-12-05 菲娜 1 溯穿透动态化后按当前 TS 重采
     const TS_DOT_BASE: f64 = 13_650_848.306_568_349;
     const TS_DOT_SEASON_03: f64 = 17_746_102.798_538_852;
     const TS_DOT_TWO_SOURCES: f64 = 16_381_017.967_882_019;
@@ -331,8 +320,7 @@ fn element_damage_zone() {
         ("光", 1504),
         ("暗", 1101),
     ];
-    // TS 锚点：[远程] 武器池（U112：`菲娜Q` 追伤只进 Σ 因子）
-    // 2026-12-05 属性增伤并入元素池（-4 抗：因子 5 → 5.3）后按当前 TS 重采
+    // TS 锚点：[远程] 武器池
     const TS_REMOTE_BASE: [f64; 6] = [
         214_019.574_674_355_74,
         505_973.936_776_443_21,
@@ -582,7 +570,7 @@ fn element_damage_zone() {
     let ast_cut = evaluate(1504, serde_json::json!([]), "[远程]{切割增伤:0.3}", 0);
     assert_parity(ast_cut.target_value, TS_REMOTE_CUT_HIT, "AST 切割增伤生效");
 
-    // 9) DOT 不吃乘区键：与基线逐位一致（TS 同口径）
+    // 9) DOT 不吃乘区键：与基线逐位一致
     let dot = r#"{"skill":0,"melee":1,"ranged":0,"skillweapon":0}"#;
     let dot_base = evaluate_build(
         &tables(),
@@ -630,7 +618,7 @@ fn element_damage_zone() {
     );
 }
 
-/// 元素键名（与 TS `CharAttr` 完全同名）。
+/// 元素键名。
 fn element_key(element: &str) -> &'static str {
     match element {
         "火" => "火属性增伤",
@@ -644,7 +632,7 @@ fn element_key(element: &str) -> &'static str {
 }
 
 /// U62：MOD属性加权用的合成 MOD（狮鹫系列 / 角色槽）。`加成` 用单元素数组，
-/// 取值与等级无关（TS `calculateBonusValue` 与 Rust 同口径，数组按下标取绝对值），
+/// 取值与等级无关，
 /// 避免标量等级缩放的浮点误差污染 anchor。
 fn u62_mod_record(id: i64, bonus: serde_json::Value) -> serde_json::Value {
     serde_json::json!({
@@ -766,15 +754,13 @@ fn u62_request(
 }
 
 /// U62：元素限定键与物理子类键只落同名桶（MOD属性加权只落同名键；同名区内累加、异名跨区乘算）。
-///
 /// 黄金锚点为 TS 实跑（`.tmp/u62-anchors.ts`，属性增伤并入元素池后重采），settings 同 `dobapp_OkdnBN3OlC`，
 /// 远程武器 20603 = 切割，仅替换 charId / customBuff / targetFunction / charMods。
-/// A 组 = 黎瑟 4101 / 雷 / 武器池 `[远程]`，`雷MOD属性 0.5`（U112：`菲娜Q` 追伤只进 Σ 因子，
+/// A 组 = 黎瑟 4101 / 雷 / 武器池 `[远程]`，`雷MOD属性 0.5`（U112：`菲娜Q` 追伤只进 Σ 因子）。
 /// 错配元素键不影响目标）；B 组 = 苏乙 1504 / 光 / 技能池 `伤害`（纯元素基座），`光MOD属性 0.5`。
 #[test]
 fn element_damage_mod_weight() {
-    // A 组 TS 锚点（`[远程]`；属性增伤并入元素池）
-    // 2026-12-05 属性增伤并入元素池（-4 抗：因子 5 → 5.3 / 5.75 / 5.3）后按当前 TS 重采
+    // A 组 TS 锚点（`[远程]`）
     const TS_REMOTE_BASE: f64 = 56_436.832_485_548_803;
     const TS_REMOTE_HIT: f64 = 61_324.554_091_685_364;
     const TS_REMOTE_STACK: f64 = 64_583.035_162_443_070;

@@ -1,5 +1,5 @@
-//! 与官方网页一致的加载动画：纯黑背景 + 184×183 精灵图（29 帧 / 1s 循环）。
-//! 精灵图来自官方 loading.css 的 data-URL，运行时用 WIC 解一次并缓存。
+//! 加载动画：纯黑背景 + 184×183 精灵图（29 帧 / 1s 循环）。
+//! 精灵图以 data-URL 内嵌，运行时用 WIC 解一次并缓存。
 
 #![cfg(target_os = "windows")]
 
@@ -15,8 +15,8 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::UI::Shell::SHCreateMemStream;
 
-/// loading 页下方的状态文案。排队数值与官方 LobbyView 排队面板同口径：
-/// 名次取 queuingSize，等待分钟由 seatNo 推导。0 表示未知，显示时按官方 `|| 1` 处理。
+/// loading 页下方的状态文案。排队数值口径：
+/// 名次取 queuingSize，等待分钟由 seatNo 推导。0 表示未知，显示时至少按 1 处理。
 enum Notice {
     None,
     Queuing { rank: i64, minutes: i64 },
@@ -25,7 +25,7 @@ enum Notice {
 
 static NOTICE: Mutex<Notice> = Mutex::new(Notice::None);
 
-/// 与官方 computedQueueData 一致：seatNo<=1 不刷新，2..=30 记 1 分钟，
+/// seatNo<=1 不刷新，2..=30 记 1 分钟，
 /// 之后按 sqrt(seatNo-30)*10+1 取整并封顶 90。
 pub fn set_queue(seat: i64, size: i64) {
     let mut n = NOTICE.lock().unwrap();
@@ -45,7 +45,7 @@ pub fn set_queue(seat: i64, size: i64) {
     };
 }
 
-/// 排队结束/失败后的提示（官方进入游戏加载弹窗文案）。
+/// 排队结束/失败后的提示。
 pub fn set_notice(text: &str) {
     *NOTICE.lock().unwrap() = Notice::Text(text.to_string());
 }
@@ -65,7 +65,7 @@ fn notice_text() -> Option<String> {
 const SPRITE_PNG: &[u8] = include_bytes!("../assets/loading_sprite.png");
 const FRAME_MS: u64 = 1000 / 29;
 
-/// 当前应显示的帧序号（29 帧 / 秒，和官方 CSS steps(29) 一致）。
+/// 当前应显示的帧序号（29 帧 / 秒，和CSS steps(29) 一致）。
 pub fn frame_index(elapsed: Duration) -> u64 {
     (elapsed.as_millis() as u64 / FRAME_MS) % 29
 }
@@ -161,7 +161,6 @@ fn blit_sprite(
     let src_stride = sp.w * 4;
 
     if tw == sp.w && th == sp.frame_h {
-        // 1:1 直接拷贝
         for y in 0..th {
             let dy = oy + y;
             if dy >= dh {
@@ -180,7 +179,6 @@ fn blit_sprite(
         return;
     }
 
-    // 非整数缩放：对预乘颜色做双线性
     let fx = sp.w as f32 / tw as f32;
     let fy = sp.frame_h as f32 / th as f32;
     for y in 0..th {

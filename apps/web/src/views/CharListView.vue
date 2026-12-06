@@ -61,7 +61,6 @@ const getAnimationDelay = (index: number) => {
     <div class="flex h-full flex-col overflow-hidden">
         <ScrollArea class="flex-1">
             <div class="mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 md:px-6 lg:px-8">
-                <!-- 检索带：下划线搜索 + 计数状态 + 分类方章 -->
                 <section class="animate-ef-rise border-b border-base-content/15 py-7" style="animation-delay: 0.06s">
                     <div class="flex flex-col gap-5">
                         <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:gap-10">
@@ -80,7 +79,6 @@ const getAnimationDelay = (index: number) => {
                             </p>
                         </div>
 
-                        <!-- 分类方章 -->
                         <ScrollArea :vertical="false" horizontal>
                             <div class="flex gap-2 pb-1">
                                 <button
@@ -102,7 +100,6 @@ const getAnimationDelay = (index: number) => {
                     </div>
                 </section>
 
-                <!-- 角色索引 -->
                 <main class="flex-1 py-8 md:py-10">
                     <div
                         v-if="filteredChars.length === 0"
@@ -125,13 +122,11 @@ const getAnimationDelay = (index: number) => {
                             :style="{ animationDelay: `${getAnimationDelay(index)}ms` }"
                             @click="$router.push(`/char/${char.id}`)"
                         >
-                            <!-- 元素色条：悬停时显现 -->
                             <div
                                 class="absolute inset-x-0 top-0 z-10 h-0.5 bg-linear-to-r opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                                 :class="getElementGradientClass(char.属性)"
                             />
 
-                            <!-- 角色头像 -->
                             <div class="relative aspect-square overflow-hidden bg-base-200">
                                 <ImageFallback
                                     :src="LeveledChar.url(char.icon!)"
@@ -142,7 +137,6 @@ const getAnimationDelay = (index: number) => {
                                     <Icon icon="ri:user-line" class="h-full w-full opacity-50" />
                                 </ImageFallback>
 
-                                <!-- 幽灵序号 + 元素徽记 -->
                                 <span
                                     class="absolute left-2 top-2 z-10 bg-base-100/55 px-[0.35rem] py-[0.15rem] text-2xl font-black leading-none tracking-[-0.02em] tabular-nums text-base-content/60 backdrop-blur-[2px] transition-colors duration-200 group-hover:text-primary/75"
                                 >
@@ -155,13 +149,10 @@ const getAnimationDelay = (index: number) => {
                                     {{ getElementDisplayName(char.属性) }}
                                 </span>
 
-                                <!-- 悬停遮罩 -->
                                 <div class="absolute inset-0 bg-black/0 transition-all duration-300 group-hover:bg-black/20" />
                             </div>
 
-                            <!-- 角色信息 -->
                             <div class="flex flex-1 flex-col gap-2.5 p-3.5">
-                                <!-- 名称 -->
                                 <h3
                                     class="flex items-center gap-2 text-base font-bold transition-colors duration-200 group-hover:text-primary"
                                 >
@@ -169,7 +160,6 @@ const getAnimationDelay = (index: number) => {
                                     <span class="truncate">{{ t(char.名称) }}</span>
                                 </h3>
 
-                                <!-- 阵营 + 版本：元信息行 -->
                                 <p
                                     v-if="char.阵营 || char.版本"
                                     class="flex items-center justify-between gap-2 text-[0.625rem] tracking-wide text-base-content/40"
@@ -178,7 +168,6 @@ const getAnimationDelay = (index: number) => {
                                     <span v-if="char.版本" class="shrink-0 tabular-nums">v{{ char.版本 }}</span>
                                 </p>
 
-                                <!-- 标签 -->
                                 <div class="flex flex-wrap gap-1">
                                     <span
                                         v-for="tag in (char.标签 || []).slice(0, 2)"
@@ -189,13 +178,11 @@ const getAnimationDelay = (index: number) => {
                                     </span>
                                 </div>
 
-                                <!-- 精通武器 -->
                                 <div class="flex items-center gap-1.5 text-xs text-base-content/50">
                                     <Icon icon="ri:sword-line" class="h-3.5 w-3.5 shrink-0" />
                                     <span class="truncate">{{ char.精通?.map(item => t(item)).join(" / ") }}</span>
                                 </div>
 
-                                <!-- 底部属性条 -->
                                 <div class="mt-auto grid grid-cols-2 gap-1 border-t border-base-content/10 pt-2.5">
                                     <div
                                         class="flex items-center gap-1.5 text-xs text-base-content/70 transition-colors duration-200 group-hover:text-primary"
@@ -215,7 +202,6 @@ const getAnimationDelay = (index: number) => {
                     </div>
                 </main>
 
-                <!-- 统计页脚：幽灵大数字 + 等宽小字 -->
                 <footer
                     class="animate-ef-rise flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-t border-base-content/15 py-8"
                     style="animation-delay: 0.3s"

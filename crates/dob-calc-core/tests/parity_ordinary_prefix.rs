@@ -1,16 +1,13 @@
 //! U17：`普通近战/普通远程` 前缀语义（作用域 + 面板）与非继承同律面板隔离。
-//!
 //! 夹具由 `bun tools/extract-calc-fixtures.ts` 产出：
 //! - `ordinary_prefix`：贝蕾妮卡（近战 10302 / 远程 20601，同律武器非继承）；
 //! - `ordinary_ranged`：赛琪（同律远程武器，`普通远程攻击` 只抬升远程面板）；
 //! - `ordinary_inherit` / `ordinary_inherit_circle` / `ordinary_inherit_sword`：
-//!   疑星落 / 圆舞 / 剑非剑（继承型同律，面板直接取被继承武器的普通面板，
+//!   疑星落 / 圆舞 / 剑非剑（继承型同律，面板直接取被继承武器的普通面板）。
 //!   `普通近战*` 与普通近战面板同量生效，`同律近战*` 不生效）。
-//!
 //! 另有 `ordinary_all_bases`（12 类 base）、`ordinary_mixed_independent`（混合独立因子）、
 //! `ordinary_attack_type`（4 类攻击细分 × 增伤/独立增伤）、`ordinary_inherit_code`
 //! （继承槽 code 读取与普通面板一致）。期望值取自 TS（`getAllWeaponSkillsAttrs` / `evaluateAST`）。
-//!
 //! U43-fix：`attack_type_samelaw_specificity_counts_once` 用莉兹贝尔 · 萨麦尔同律近战面板
 //! 锁定「裸键降级只计一次 + 精确度短路」，不依赖夹具（旧镜像双计会得到 3 倍而失败）。
 

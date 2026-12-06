@@ -28,7 +28,7 @@ pub fn write(regs: &mut [Dist], r: u32, d: Dist) {
 
 /// Fast path for a static call: read the operands straight out of the register file.
 ///
-/// The emitted code used to build a `Vec<Dist>` per call only to flatten it again. When every
+/// Building a `Vec<Dist>` per call only to flatten it again is pure overhead. When every
 /// operand is single-valued (the common case) we go straight to `Vec<Value>`, saving one
 /// allocation and N `Dist` clones per call.
 pub fn call_static_regs<F>(regs: &[Dist], rs: &[u32], invoke: F) -> EResult<Dist>

@@ -248,7 +248,6 @@ function selectSkill(skillName: string): void {
 const model = defineModel<boolean>("modelShow")
 </script>
 <template>
-    <!-- 武器（主控空槽由宿主渲染占位卡，协战面板保持挂载走空槽头部） -->
     <div
         v-if="isAssist || (charBuild && weapon && weaponAttrs)"
         class="rounded-xs border border-base-content/10 bg-base-100/70 backdrop-blur-sm shadow-sm p-3 space-y-3"
@@ -310,7 +309,6 @@ const model = defineModel<boolean>("modelShow")
                 />
             </div>
         </div>
-        <!-- 词条（BuildAttrPanel 攻击行 + 武器词条行，行间距由 AttrRows 内部统一） -->
         <div v-if="slot.id > 0 && weaponAttrs && charBuild" class="space-y-px">
             <BuildAttrPanel
                 :attributes="attributes!"
@@ -321,7 +319,6 @@ const model = defineModel<boolean>("modelShow")
             />
             <AttrRows :rows="weaponAttrRows" />
         </div>
-        <!-- 技能选择 -->
         <template v-if="slot.id > 0">
             <SkillChooser
                 :skills="weaponSkills"
@@ -332,7 +329,6 @@ const model = defineModel<boolean>("modelShow")
             />
         </template>
 
-        <!-- 协战武器选择弹窗（主控走宿主共享弹窗） -->
         <WeaponPickerDialog
             v-if="isAssist"
             v-model="weaponPickerOpen"

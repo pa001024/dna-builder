@@ -51,7 +51,6 @@ const DEFAULT_QUICK_NAV_PATHS = ["/char", "/db", "/levelup", "/db/resource", "/r
 
 /** 用户选择的快捷导航路径（顺序即展示顺序，localStorage 持久化）。 */
 const quickNavPaths = useLocalStorage<string[]>("home.quickNavPaths", [...DEFAULT_QUICK_NAV_PATHS])
-// 快捷导航自定义弹窗显示状态
 const showCustomizeNav = ref(false)
 
 /**
@@ -129,7 +128,6 @@ const DEFAULT_SECTION_ORDER: HomeSectionId[] = SECTION_DEFS.map(def => def.id)
 // 板块排序 / 显隐（localStorage 持久化；v2 键使旧版已持久化的默认顺序作废，改用新默认）
 const sectionOrder = useLocalStorage<HomeSectionId[]>("home.sectionOrder.v2", DEFAULT_SECTION_ORDER)
 const sectionHidden = useLocalStorage<HomeSectionId[]>("home.sectionHidden.v2", [])
-// 是否处于板块编辑模式
 const editingSections = ref(false)
 
 /**
@@ -274,9 +272,7 @@ async function checkUpdate() {
 <template>
     <div class="h-full flex flex-col">
         <ScrollArea class="h-full">
-            <!-- 主视觉面板：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
             <header class="relative border-b-2 border-primary bg-base-100/50">
-                <!-- 引导线网格（装饰性，随主题明暗） -->
                 <div
                     class="pointer-events-none absolute inset-0"
                     style="
@@ -288,7 +284,6 @@ async function checkUpdate() {
                     "
                     aria-hidden="true"
                 />
-                <!-- 右上角斜切楔形 -->
                 <span
                     class="pointer-events-none absolute top-0 right-0 h-12 w-12 bg-primary max-md:h-9 max-md:w-9 [clip-path:polygon(100%_0,100%_100%,0_0)]"
                     aria-hidden="true"
@@ -313,7 +308,6 @@ async function checkUpdate() {
                         </a>
                     </p>
                     <div class="flex flex-wrap gap-3">
-                        <!-- 下载入口指向站内下载页（安卓 APK 与 Windows 版都在那里）；悬停浮层与 download 页扫码卡同款 -->
                         <div class="group relative inline-flex">
                             <SRouterLink
                                 v-if="!env.isApp"
@@ -355,14 +349,12 @@ async function checkUpdate() {
                             <Icon icon="ri:github-fill" class="h-5 w-5" />
                             <span>{{ t("home.starme") }}</span>
                         </a>
-                        <!-- 迷你游戏启动器（仅 app 端，与检查更新同一行靠右对齐） -->
                         <MiniGameLauncher v-if="env.isApp" class="ml-auto" />
                     </div>
                 </div>
             </header>
 
             <div class="mx-auto max-w-6xl px-5 py-8 pb-10">
-                <!-- 板块工具栏：编辑模式开关 / 恢复默认 -->
                 <div class="mb-6 flex items-center justify-end gap-2">
                     <span v-if="editingSections" class="mr-auto text-[0.6875rem] text-base-content/50">
                         {{ t("home.editHint") }}
@@ -394,7 +386,6 @@ async function checkUpdate() {
                 <div
                     class="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 lg:[grid-template-areas:'left_right']"
                 >
-                    <!-- 左列（分栏时同列堆叠；单列时经 contents 拆散为扁平顺序） -->
                     <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:[grid-area:left]">
                         <section v-for="def in leftSections" :key="def.id" class="min-w-0" :style="{ order: sectionIndex(def.id) }">
                             <HomeSectionHeader
@@ -414,7 +405,6 @@ async function checkUpdate() {
                         </section>
                     </div>
 
-                    <!-- 右列（分栏时独立高度，不撑开左列） -->
                     <div class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6 lg:[grid-area:right]">
                         <section v-for="def in rightSections" :key="def.id" class="min-w-0" :style="{ order: sectionIndex(def.id) }">
                             <HomeSectionHeader
@@ -433,7 +423,6 @@ async function checkUpdate() {
                     </div>
                 </div>
 
-                <!-- 已隐藏板块托盘（仅编辑模式展示） -->
                 <div v-if="editingSections" class="mt-10 rounded-xs border border-dashed border-base-content/20 p-4">
                     <div class="mb-3 flex items-center gap-2 text-[0.6875rem] font-semibold tracking-[0.3em] text-base-content/55 uppercase">
                         <Icon icon="ri:eye-off-line" class="h-4 w-4" />
@@ -462,14 +451,12 @@ async function checkUpdate() {
             </div>
         </ScrollArea>
 
-        <!-- 快捷导航自定义弹窗 -->
         <DialogRoot v-model:open="showCustomizeNav">
             <DialogPortal>
                 <DialogOverlay class="bg-gray-900/50 data-[state=open]:animate-overlayShow fixed inset-0 z-30" />
                 <DialogContent
                     class="data-[state=open]:animate-contentShow fixed top-1/2 left-1/2 z-100 flex max-h-[85vh] w-[90vw] max-w-112.5 translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-lg bg-base-100 shadow-lg"
                 >
-                    <!-- 弹窗头部 -->
                     <div class="shrink-0 p-6 pb-3">
                         <DialogTitle class="text-lg font-semibold text-base-content">
                             {{ t("home.customizeNavTitle") }}
@@ -479,7 +466,6 @@ async function checkUpdate() {
                         </DialogDescription>
                     </div>
 
-                    <!-- 功能选择列表 -->
                     <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
                         <div class="grid grid-cols-2 gap-2 max-md:grid-cols-1">
                             <button
@@ -494,7 +480,6 @@ async function checkUpdate() {
                                 "
                                 @click="toggleQuickNavItem(item)"
                             >
-                                <!-- 复选框图标 -->
                                 <span
                                     class="flex h-5 w-5 shrink-0 items-center justify-center rounded-xs border transition-colors duration-150"
                                     :class="
@@ -505,7 +490,6 @@ async function checkUpdate() {
                                 >
                                     <Icon v-if="quickNavPaths.includes(item.path)" icon="ri:check-line" class="h-3.5 w-3.5" />
                                 </span>
-                                <!-- 功能图标 -->
                                 <span
                                     class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xs"
                                     :class="
@@ -521,7 +505,6 @@ async function checkUpdate() {
                         </div>
                     </div>
 
-                    <!-- 底部操作栏 -->
                     <div class="shrink-0 border-t border-base-300 bg-base-100 px-6 py-4">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex gap-2">

@@ -83,6 +83,7 @@ import { createShardBuild1, shardBuild1, shardBuild1CharId } from "../packages/d
 import { buildTraceEffectTable } from "../packages/data/traceEffects"
 import { withWasmTranscendPayload } from "../packages/data/transcend-wasm"
 import { AST_VECTORS, createAstBuild } from "./ast-vectors"
+import { dedupeFixtures } from "./lib/fixture-dedupe"
 
 const TS_BASELINE: string = packageJson.version
 const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "crates", "dob-calc-core", "tests", "fixtures")
@@ -110,17 +111,25 @@ function toJson<T>(value: T): T {
 }
 
 /** 三件套输出：calculate / attributes / weapon（attributes 取 calculateWeaponAttributes
- * 口径，含充盈/召唤物转化后的最终值，与 Rust `evaluate_build` 的 result.attributes 同源）。 */
+ * 口径，含充盈/召唤物转化后的最终值）。 */
 function triple(build: CharBuild): { calculate: number; attributes: Record<string, number>; weapon: unknown } {
     const full = build.calculateWeaponAttributes() as unknown as Record<string, unknown>
     const { weapon, ...rest } = toJson(full)
     return { calculate: build.calculate(), attributes: rest as Record<string, number>, weapon: toJson(weapon ?? null) }
 }
 
+const caseDocs: Record<string, FixtureDoc> = {}
+
 function writeFixture(name: string, doc: FixtureDoc): void {
+    caseDocs[name] = doc
+}
+
+/** 全量用例合并写 `cases.json`（紧凑单行 + 结构级去重；Rust 侧 `load_fixture` 按键取出并展开 `$ref`）。 */
+function flushCaseFixtures(): void {
     mkdirSync(FIXTURE_DIR, { recursive: true })
-    writeFileSync(join(FIXTURE_DIR, `${name}.json`), `${JSON.stringify(doc, null, 2)}\n`)
-    console.log(`wrote ${name}.json`)
+    const { shared, cases } = dedupeFixtures(caseDocs)
+    writeFileSync(join(FIXTURE_DIR, "cases.json"), `${JSON.stringify({ shared, cases })}\n`)
+    console.log(`wrote cases.json（${Object.keys(caseDocs).length} 个用例，shared ${Object.keys(shared).length} 块）`)
 }
 
 function fullSettings(settings: CharSettings): Record<string, unknown> {
@@ -841,7 +850,7 @@ function extractOrdinaryPrefix(): void {
     }
 }
 
-/** 12 类武器面板 base（与引擎 `weapon_panel` 一致）。 */
+/** 12 类武器面板 base。 */
 const ORDINARY_MELEE_BASES = [
     "攻击",
     "暴击",
@@ -1026,12 +1035,10 @@ function extractModules(): void {
     }
     writeFileSync(join(FIXTURE_DIR, "modules.json"), JSON.stringify(modules))
     console.log("wrote modules.json")
-    // 升华 parity 夹具：基础模块 + 三个升华数据模块（全量导出键）。
-    // 同律武器技能聚合的内存突变由上面各用例的构筑构造顺带完成，与本文件共享同一份 charData
+    // 升华增量数据模块：只含三个升华数据模块（基础模块在 modules.json，建表时合并）
     writeFileSync(
         join(FIXTURE_DIR, "transcend_raw_data.json"),
         JSON.stringify({
-            ...modules,
             "dnaseasonequip.data": {
                 slots: seasonSlots,
                 rarities: seasonRarities,
@@ -1083,4 +1090,5 @@ extractOrdinaryMixedIndependent()
 extractOrdinaryAttackType()
 extractOrdinaryInheritCode()
 extractModules()
+flushCaseFixtures()
 console.log(`done, tsBaseline=${TS_BASELINE}`)

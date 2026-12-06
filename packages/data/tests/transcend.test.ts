@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest"
 import { affixes, talents, uniqueEquips } from "../d"
 import type { DnaSeasonAffix } from "../d/dnaseasonequip.data"
 import type { DnaSeasonTalent } from "../d/dnaseasonprogress.data"
-import { resetAdditionalDamageWarnings } from "../leveled/additionalDamage"
 import {
     addTranscendSkillLevels,
     buildTranscendTeamSides,
@@ -20,8 +19,6 @@ import {
     resolveGearEffects,
     resolveSignedValue,
     resolveTalentEffects,
-    type TranscendAttrMapping,
-    type TranscendAttrMeta,
     type TranscendResolveOptions,
 } from "../transcend"
 import { deriveTranscendDisplayValues, TRANSCEND_BUFF_MAP, TRANSCEND_BUFFS, TRANSEND_BUFFS, UNIQUE_AFFIX_MAP } from "../transcendBuffs"
@@ -41,6 +38,40 @@ const gear = (patch: Partial<TranscendGearEntry> & Pick<TranscendGearEntry, "slo
     ancient: false,
     finalMasterwork: false,
     ...patch,
+})
+
+/** 物品化装备组条目（组输入形状：slotId + item） */
+const equipped = (slotId: number, affixId: number, rollLevel = 1): TranscendEquippedGear => ({
+    slotId,
+    item: {
+        kind: "normal",
+        slotType: getTranscendSlotType(slotId),
+        rarityId: 5,
+        affixes: [{ affixId, rollLevel, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+        craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+    },
+})
+
+/** 多词条物品化装备（归一化输入形状：一件物品承载多条词条与 craft 状态） */
+const equippedRolls = (
+    slotId: number,
+    rolls: readonly { affixId: number; rollLevel?: number; ancient?: boolean }[],
+    craft?: { masterworkLevel: number; finalMasterworkAffixIndex?: number; temperingCount: number; enchantCount: number }
+): TranscendEquippedGear => ({
+    slotId,
+    item: {
+        kind: "normal",
+        slotType: getTranscendSlotType(slotId),
+        rarityId: 5,
+        affixes: rolls.map(roll => ({
+            affixId: roll.affixId,
+            rollLevel: roll.rollLevel ?? 1,
+            masterworkLevel: 0,
+            ancient: roll.ancient === true,
+            finalMasterwork: false,
+        })),
+        craft,
+    },
 })
 
 /** 唯一装槽型 → 装备位（1-7 与主控同号；8-11 对应协战一装备位 9-12） */
@@ -121,7 +152,7 @@ describe("升华槽位口径", () => {
 
     it("词缀兼容性并入随机词缀池：随机池与淬炼池不对称时取并集", () => {
         // 回归：昂扬 1017 随机池含头盔 / 护胸（randomSlotTypes [1,2,4,5]），淬炼池 201 只覆盖手套 / 靴子 / 耳环 / 项链；
-        // 曾按淬炼池单口径推导，昂扬装在护胸（槽型 2）上被误判不兼容而从属性中丢弃
+        // 按淬炼池单口径推导会把装在护胸（槽型 2）的昂扬误判不兼容而从属性中丢弃
         expect(affixes.find(item => item.id === 1017)?.randomSlotTypes).toEqual([1, 2, 4, 5])
         expect(getAffixSlotTypes(1017)).toEqual([1, 2, 3, 4, 5, 6])
         expect(isAffixCompatibleWithSlot(1017, 1)).toBe(true)
@@ -157,7 +188,7 @@ describe("升华槽位口径", () => {
     })
 })
 
-describe("R7 算例：词条数值公式", () => {
+describe("算例：词条数值公式", () => {
     it("算例 1：词缀 101 ATK，roll 25 + 精造 10 → 攻击 +193.6387%", () => {
         const result = resolveGearEffects([gear({ slotId: 3, affixId: 101, rollLevel: 25, masterworkLevel: 10 })], "main")
         expect(result.attrs.攻击).toBeCloseTo(1.9363868055, 9)
@@ -245,7 +276,7 @@ describe("R7 算例：词条数值公式", () => {
     })
 })
 
-describe("R7 算例：天赋取值", () => {
+describe("算例：天赋取值", () => {
     it("100010 Lv30：近战暴击/暴伤 + 昂扬 + 技能威力 + 技能效益", () => {
         const result = resolveTalentEffects([[100010, 30]])
         expect(result.attrs.普通近战暴击).toBeCloseTo(1.5, 9)
@@ -344,81 +375,11 @@ const CANONICAL_ATTR_NAMES = [
     "风属性增伤",
 ] as const
 
-/** 六种元素：英文枚举 ↔ 中文名 */
-const ELEMENT_PAIRS: Array<[string, string]> = [
-    ["Water", "水"],
-    ["Fire", "火"],
-    ["Wind", "风"],
-    ["Thunder", "雷"],
-    ["Light", "光"],
-    ["Dark", "暗"],
-]
+describe("规范属性名（上游导出）", () => {
+    const ELEMENTS = ["水", "火", "风", "雷", "光", "暗"]
 
-/**
- * 旧快照的 raw 引擎名（只看 attr 本身），必须全部仍可映射。
- * 期望只写关键字段，其余字段由 `toMatchObject` 放宽。
- */
-const LEGACY_ATTR_CASES: Array<[string, Partial<TranscendAttrMapping>]> = [
-    ["ATK", { key: "攻击", status: "exact" }],
-    ["DEF", { key: "防御", status: "exact" }],
-    ["MaxHp", { key: "生命", status: "exact" }],
-    ["MaxES", { key: "护盾", status: "exact" }],
-    ["MaxSp", { key: "神智", status: "exact" }],
-    ["SkillIntensity", { key: "技能威力", status: "exact" }],
-    ["SkillEfficiency", { key: "技能效益", status: "exact" }],
-    ["SkillSustain", { key: "技能耐久", status: "exact" }],
-    ["SkillRange", { key: "技能范围", status: "exact" }],
-    ["StrongValue", { key: "昂扬", status: "exact" }],
-    ["EnmityValue", { key: "背水", status: "exact" }],
-    ["HyperTriggerRate", { key: "充盈威力", status: "exact" }],
-    ["SpRecoverValue", { key: "神智回复", status: "exact" }],
-    ["WalkSpeedModifier", { key: "移动速度", status: "handwritten" }],
-    ["HpRecoverValue", { key: "生命回复", status: "handwritten" }],
-    ["HpRecoverValueModifierRate", { key: "生命恢复增幅", status: "handwritten" }],
-    ["DamagedRate", { key: "减伤", status: "exact", negate: true }],
-    ["DamageRate", { key: "增伤", status: "exact" }],
-    ["DamageRate_Melee_Normal", { key: "近战增伤", status: "exact" }],
-    ["DamageRate_Ranged_Normal", { key: "远程增伤", status: "exact" }],
-    ["DamageRate_Skill_Normal", { key: "技能伤害", status: "exact" }],
-    ["DamageRate_Summon_Normal", { key: "召唤物伤害", status: "exact" }],
-    ["DamageRate_Almighty", { key: "属性穿透", status: "exact" }],
-    ["DamageRate_NoTag_S0DamageRate", { key: "赛季增伤", status: "exact" }],
-    ...ELEMENT_PAIRS.map(
-        ([english, element]) =>
-            [`ATK_${english}`, { key: `${element}属性攻击`, status: "exact", element }] as [string, Partial<TranscendAttrMapping>]
-    ),
-    ...ELEMENT_PAIRS.map(
-        ([english, element]) =>
-            [`${english}DamageRate`, { key: `${element}属性增伤`, status: "exact", element }] as [string, Partial<TranscendAttrMapping>]
-    ),
-    ...ELEMENT_PAIRS.map(
-        ([english, element]) =>
-            [`BonusDamage_${english}`, { key: `${element}属性追伤`, status: "exact", element }] as [string, Partial<TranscendAttrMapping>]
-    ),
-]
-
-describe("规范属性名（U14 上游导出）", () => {
-    const ELEMENTS: Array<[string, string]> = [
-        ["Water", "水"],
-        ["Fire", "火"],
-        ["Wind", "风"],
-        ["Thunder", "雷"],
-        ["Light", "光"],
-        ["Dark", "暗"],
-    ]
-
-    it("canonical 与 legacy 输入落到同一属性键", () => {
-        const cases: Array<[string, string]> = [
-            ["ATK", "攻击"],
-            ["MaxHp", "生命"],
-            ["MaxSp", "神智"],
-            ["SpRecoverValue", "神智回复"],
-            ["HyperTriggerRate", "充盈威力"],
-            ["DamageRate_Almighty", "属性穿透"],
-            ["DamageRate_Skill_Normal", "技能伤害"],
-        ]
-        for (const [attr, key] of cases) {
-            expect(mapTranscendAttr(attr)).toEqual({ key, status: "exact" })
+    it("通用与伤害率规范名原样透传", () => {
+        for (const key of ["攻击", "生命", "神智", "神智回复", "充盈威力", "属性穿透", "技能伤害", "增伤", "近战增伤", "召唤物伤害"]) {
             expect(mapTranscendAttr(key)).toEqual({ key, status: "exact" })
         }
     })
@@ -432,102 +393,30 @@ describe("规范属性名（U14 上游导出）", () => {
         }
     })
 
-    it("武器攻击旧键 <scope>攻击 按词缀口径迁移到 <scope>基础攻击", () => {
-        for (const prefix of ["普通近战", "普通远程", "同律近战", "同律远程"]) {
-            expect(mapTranscendAttr(`${prefix}攻击`)).toEqual({ key: `${prefix}基础攻击`, status: "exact" })
-        }
-    })
-
     it("元素攻击规范名恢复元素限定", () => {
-        for (const [english, element] of ELEMENTS) {
+        for (const element of ELEMENTS) {
             expect(mapTranscendAttr(`${element}属性攻击`)).toEqual({
                 key: `${element}属性攻击`,
                 status: "exact",
                 element,
             })
-            expect(mapTranscendAttr(`ATK_${english}`).element).toBe(element)
         }
     })
 
-    it("元素增伤按 element 字段迁回 <元素>属性增伤（六种元素）", () => {
-        for (const [english, element] of ELEMENTS) {
-            expect(mapTranscendAttr("元素增伤", { element: english })).toEqual({
-                key: `${element}属性增伤`,
-                status: "exact",
-                element,
-            })
-            // 旧数据：元素写在 raw attr 里
-            expect(mapTranscendAttr(`${english}DamageRate`)).toEqual({
-                key: `${element}属性增伤`,
-                status: "exact",
-                element,
-            })
-        }
+    it("减伤规范名保留取反语义", () => {
+        expect(mapTranscendAttr("减伤")).toEqual({ key: "减伤", status: "exact", negate: true })
     })
 
-    it("追加伤害按 type 恢复元素分量（六种元素）", () => {
-        for (const [english, element] of ELEMENTS) {
-            expect(mapTranscendAttr("追加伤害", { type: english })).toEqual({
-                key: `${element}属性追伤`,
-                status: "handwritten",
-                partial: true,
-                element,
-                note: `${element}属性追伤按旧口径迁移计入`,
-            })
-            // 旧数据：元素写在 attr 后缀里
-            expect(mapTranscendAttr(`BonusDamage_${english}`)).toEqual({
-                key: `${element}属性追伤`,
-                status: "exact",
-                element,
-            })
-        }
-    })
-
-    it("追伤无元素信息时按自属性追伤兜底，不猜测元素", () => {
-        expect(mapTranscendAttr("元素增伤").key).toBe("")
-        expect(mapTranscendAttr("追加伤害")).toMatchObject({ key: "自属性追伤", status: "handwritten" })
-        expect(mapTranscendAttr("BonusDamage")).toMatchObject({ key: "自属性追伤", status: "handwritten" })
-    })
-
-    it("非元素追伤后缀（Normal / Attack）按自属性追伤计入并告警", () => {
-        resetAdditionalDamageWarnings()
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-        try {
-            for (const attr of ["BonusDamage_Normal", "BonusDamage_Attack"]) {
-                const mapping = mapTranscendAttr(attr)
-                expect(mapping, attr).toMatchObject({ key: "自属性追伤", status: "handwritten" })
-                expect(mapping.note, attr).toContain("非元素后缀")
-            }
-            expect(warn).toHaveBeenCalledWith(expect.stringContaining("BonusDamage_Normal"))
-            expect(warn).toHaveBeenCalledWith(expect.stringContaining("自属性追伤"))
-        } finally {
-            warn.mockRestore()
-        }
-    })
-
-    it("减伤规范名与旧名都保留取反语义", () => {
-        const expected = { key: "减伤", status: "exact", negate: true }
-        expect(mapTranscendAttr("减伤")).toEqual(expected)
-        expect(mapTranscendAttr("DamagedRate")).toEqual(expected)
-    })
-
-    it("元素弱点：`<Element>DamagedRate` 精确映射为 `<元素>属性弱点`，裸 DamagedRate 仍为减伤（U95）", () => {
-        for (const [english, element] of ELEMENTS) {
-            expect(mapTranscendAttr(`${english}DamagedRate`)).toEqual({
-                key: `${element}属性弱点`,
-                status: "exact",
-                element,
-            })
+    it("元素弱点规范名精确透传", () => {
+        for (const element of ELEMENTS) {
             expect(mapTranscendAttr(`${element}属性弱点`)).toEqual({ key: `${element}属性弱点`, status: "exact" })
         }
         expect(mapTranscendAttr("全属性弱点")).toEqual({ key: "全属性弱点", status: "exact" })
-        expect(mapTranscendAttr("DamagedRate")).toEqual({ key: "减伤", status: "exact", negate: true })
     })
 
-    it("真实数据：元素增伤按元素过滤，元素追伤对任意角色元素都计入（§132）", () => {
+    it("真实数据：元素增伤按元素过滤，元素追伤对任意角色元素都计入", () => {
         const damageBoost = resolveGearEffects([gear({ slotId: 1, affixId: 1032, rollLevel: 1 })], "main", { charElement: "水" })
         expect(damageBoost.attrs.水属性增伤).toBeCloseTo(0.05, 9)
-        expect(damageBoost.attrs.元素增伤).toBeUndefined()
         expect(damageBoost.entries[0].status).toBe("exact")
         const otherElement = resolveGearEffects([gear({ slotId: 1, affixId: 1032, rollLevel: 1 })], "main", { charElement: "火" })
         expect(otherElement.attrs.水属性增伤).toBeUndefined()
@@ -579,11 +468,9 @@ describe("规范属性名（U14 上游导出）", () => {
     })
 
     it("58 个规范名全部可映射，且与生成数据的 attr 集合相等", () => {
-        const elementLimited = new Set(["元素增伤"])
         const displayOnly = new Set(["生命回复", "生命恢复增幅", "移动速度"])
         for (const name of CANONICAL_ATTR_NAMES) {
-            const meta = elementLimited.has(name) ? { element: "Fire" } : undefined
-            const mapping = mapTranscendAttr(name, meta)
+            const mapping = mapTranscendAttr(name)
             expect(mapping.key, name).not.toBe("")
             expect(mapping.status, name).toBe(displayOnly.has(name) ? "handwritten" : "exact")
         }
@@ -593,43 +480,10 @@ describe("规范属性名（U14 上游导出）", () => {
         expect(new Set(CANONICAL_ATTR_NAMES)).toEqual(fromData)
     })
 
-    it("全部 legacy raw 名仍可映射（表驱动，含四类武器作用域）", () => {
-        for (const [attr, expected] of LEGACY_ATTR_CASES) {
-            expect(mapTranscendAttr(attr), attr).toMatchObject(expected)
-        }
-        for (const scope of ["CMelee", "CRanged", "UMelee", "URanged"]) {
-            for (const [raw, suffix] of [
-                ["WeaponATKModifierRate", "基础攻击"],
-                ["WeaponCRIModifierRate", "暴击"],
-                ["WeaponCRDModifierRate", "暴伤"],
-                ["TriggerProbModifierRate", "触发"],
-            ]) {
-                const key = `${raw}_${scope}`
-                const prefix = { CMelee: "普通近战", CRanged: "普通远程", UMelee: "同律近战", URanged: "同律远程" }[scope]
-                expect(mapTranscendAttr(key), key).toEqual({ key: `${prefix}${suffix}`, status: "exact" })
-            }
-        }
-    })
-
     it("canonical display-only 分支：只作展示的属性名", () => {
         for (const key of ["生命回复", "生命恢复增幅", "移动速度"]) {
             expect(mapTranscendAttr(key)).toEqual({ key, status: "handwritten", note: `${key}只作展示，不参与伤害计算` })
         }
-    })
-
-    it("元素恢复优先级：element → elementType → type", () => {
-        const meta = (patch: TranscendAttrMeta) => ({ type: "Wind", ...patch })
-        expect(mapTranscendAttr("元素增伤", meta({ element: "Water", elementType: "Fire", type: "Wind" })).element).toBe("水")
-        expect(mapTranscendAttr("元素增伤", meta({ elementType: "Fire", type: "Wind" })).element).toBe("火")
-        expect(mapTranscendAttr("元素增伤", meta({ type: "Thunder" })).element).toBe("雷")
-        // 单来源：element / elementType / type 任一均可恢复
-        expect(mapTranscendAttr("追加伤害", { element: "Dark" }).element).toBe("暗")
-        expect(mapTranscendAttr("追加伤害", { elementType: "Light" }).element).toBe("光")
-        expect(mapTranscendAttr("追加伤害", { type: "Wind" }).element).toBe("风")
-        // 中文元素值也可直接使用
-        expect(mapTranscendAttr("元素增伤", { element: "水" }).element).toBe("水")
-        // 无法识别时不放大到全元素
-        expect(mapTranscendAttr("元素增伤", { element: "Bogus" }).key).toBe("")
     })
 
     it("真实数据：六元素增伤词条（1032-1037）按独立元素键导出并过滤", () => {
@@ -673,7 +527,7 @@ describe("规范属性名（U14 上游导出）", () => {
         }
     })
 
-    it("元素专属伤害率按 exact 计入，不产生建模备注；旧 元素增伤 同样迁回独立元素键", () => {
+    it("元素专属伤害率按 exact 计入，不产生建模备注", () => {
         const cases: Array<[number, string]> = [
             [100210, "风"],
             [100230, "火"],
@@ -691,12 +545,6 @@ describe("规范属性名（U14 上游导出）", () => {
         const gearResult = resolveGearEffects([gear({ slotId: 1, affixId: 1032, rollLevel: 1 })], "main", { charElement: "水" })
         expect(gearResult.attrs.水属性增伤).toBeCloseTo(0.05, 9)
         expect(gearResult.modelingNotes).toEqual([])
-        // 旧折叠属性（元素增伤 + element）与独立元素键同口径，精确迁回
-        expect(mapTranscendAttr("元素增伤", { element: "水" })).toEqual({
-            key: "水属性增伤",
-            status: "exact",
-            element: "水",
-        })
         // 非 partial 的手写天赋只标 handwritten，不伪造 partial
         expect(resolveTalentEffects([[100010, 30]]).modelingNotes).toEqual([])
     })
@@ -712,8 +560,6 @@ describe("规范属性名（U14 上游导出）", () => {
 
     it("S0 伤害率映射到独立乘区 赛季增伤", () => {
         expect(mapTranscendAttr("增伤", { rateZone: "S0DamageRate" })).toEqual({ key: "赛季增伤", status: "exact" })
-        // 旧 raw 键路径同口径
-        expect(mapTranscendAttr("DamageRate_NoTag_S0DamageRate")).toEqual({ key: "赛季增伤", status: "exact" })
         // 上游导出的规范名本身即 赛季增伤
         expect(mapTranscendAttr("赛季增伤", { rateZone: "S0DamageRate" })).toEqual({ key: "赛季增伤", status: "exact" })
         // 无 rateZone 的 canonical 增伤仍为 exact
@@ -784,8 +630,8 @@ describe("规范属性名（U14 上游导出）", () => {
         try {
             expect(mapTranscendAttr("属性穿透", { rateZone: "Almighty" })).toEqual({ key: "属性穿透", status: "exact" })
             expect(warn).not.toHaveBeenCalled()
-            // 元素限定：分区声明被忽略，元素与手写状态保持
-            expect(mapTranscendAttr("元素增伤", { rateZone: "S0DamageRate", element: "火" })).toEqual({
+            // 元素限定：分区声明被忽略，元素与精确状态保持
+            expect(mapTranscendAttr("火属性增伤", { rateZone: "S0DamageRate" })).toEqual({
                 key: "火属性增伤",
                 status: "exact",
                 element: "火",
@@ -793,12 +639,6 @@ describe("规范属性名（U14 上游导出）", () => {
             expect(String(warn.mock.calls[0][0])).toContain("不能覆盖")
             // 减伤：保持取反语义，不得改写成赛季乘区
             expect(mapTranscendAttr("减伤", { rateZone: "S0DamageRate" })).toEqual({ key: "减伤", status: "exact", negate: true })
-            // 旧 raw 元素伤害率同样不被覆盖
-            expect(mapTranscendAttr("FireDamageRate", { rateZone: "S0DamageRate" })).toEqual({
-                key: "火属性增伤",
-                status: "exact",
-                element: "火",
-            })
         } finally {
             warn.mockRestore()
             resetRateZoneWarnings()
@@ -846,26 +686,15 @@ describe("规范属性名（U14 上游导出）", () => {
         expect(resolveSignedValue(0.2, false)).toBeCloseTo(0.2, 9)
     })
 
-    it("legacy 负例：ATK_Physical / 无作用域武器属性不落 exact", () => {
-        expect(mapTranscendAttr("ATK_Physical")).toMatchObject({ key: "", status: "handwritten" })
-        expect(mapTranscendAttr("WeaponATKModifierRate")).toMatchObject({ key: "", status: "handwritten" })
-        expect(mapTranscendAttr("WeaponATKModifierRate_Bogus")).toMatchObject({
-            key: "",
-            status: "handwritten",
-        })
-        // DamagedRate 的旧导出只有个体减伤形态，裸键即减伤
-        expect(mapTranscendAttr("DamagedRate")).toEqual({ key: "减伤", status: "exact", negate: true })
-        // 合法作用域后缀仍精确映射
-        expect(mapTranscendAttr("WeaponATKModifierRate_CMelee").key).toBe("普通近战基础攻击")
+    it("未登记属性名不落 exact：key 为空并标 handwritten", () => {
+        for (const attr of ["物理攻击", "普通近战攻击", "Bogus", "元素增伤", "追加伤害"]) {
+            expect(mapTranscendAttr(attr), attr).toMatchObject({ key: "", status: "handwritten" })
+        }
     })
 
     it("原型链键不穿透：constructor / toString 视为未登记", () => {
         for (const key of ["constructor", "toString"]) {
             expect(mapTranscendAttr(key), key).toMatchObject({ key: "", status: "handwritten" })
-            expect(mapTranscendAttr("元素增伤", { element: key }).key, key).toBe("")
-            const chase = mapTranscendAttr("追加伤害", { element: key })
-            expect(chase.element, key).toBeUndefined()
-            expect(chase.key, key).toBe("自属性追伤")
         }
     })
 })
@@ -921,7 +750,7 @@ describe("减伤正值告警", () => {
         const settings = createDefaultTranscendSettings()
         settings.enabled = true
         settings.talentLevels = [[990001, 1]]
-        settings.mainGear = [gear({ slotId: 7, affixId: 990106 })]
+        settings.mainGear = [equipped(7, 990106)]
         const effects = collectTranscendEffects(settings, "main", {
             tables: { talents: [positiveReductionTalent], affixes: [positiveReductionAffix] },
         })
@@ -937,22 +766,7 @@ describe("减伤正值告警", () => {
 })
 
 describe("属性映射", () => {
-    it("武器前缀词条按 attr 自带作用域落到四类武器作用域", () => {
-        expect(mapTranscendAttr("WeaponATKModifierRate_CMelee").key).toBe("普通近战基础攻击")
-        expect(mapTranscendAttr("WeaponCRIModifierRate_CRanged").key).toBe("普通远程暴击")
-        expect(mapTranscendAttr("WeaponCRDModifierRate_UMelee").key).toBe("同律近战暴伤")
-        expect(mapTranscendAttr("TriggerProbModifierRate_URanged").key).toBe("同律远程触发")
-    })
-
-    it("伤害率、元素攻击、追伤、展示型属性", () => {
-        expect(mapTranscendAttr("DamageRate_Almighty")).toEqual({ key: "属性穿透", status: "exact" })
-        expect(mapTranscendAttr("DamageRate_Skill_Normal").key).toBe("技能伤害")
-        expect(mapTranscendAttr("ATK")).toEqual({ key: "攻击", status: "exact" })
-        expect(mapTranscendAttr("ATK_Fire")).toEqual({ key: "火属性攻击", status: "exact", element: "火" })
-        expect(mapTranscendAttr("FireDamageRate")).toEqual({ key: "火属性增伤", status: "exact", element: "火" })
-        // 旧形状：元素写在 attr 后缀里；裸 BonusDamage 没有元素信息 → 自属性追伤
-        expect(mapTranscendAttr("BonusDamage_Fire")).toEqual({ key: "火属性追伤", status: "exact", element: "火" })
-        expect(mapTranscendAttr("BonusDamage")).toMatchObject({ key: "自属性追伤", status: "handwritten" })
+    it("元素追伤分量键与展示型属性规范名", () => {
         // 真实数据：Plan 2 六条元素追伤（1024-1029）精确映射到分量键
         const bonusElements: Record<number, string> = { 1024: "水", 1025: "火", 1026: "风", 1027: "雷", 1028: "光", 1029: "暗" }
         const bonusAffixes = affixes.filter(affix => bonusElements[affix.id])
@@ -965,16 +779,9 @@ describe("属性映射", () => {
             expect(result.attrs[`${element}属性追伤`]).toBeCloseTo(0.0834, 9)
         }
         // 展示型属性：原样计入引擎属性名，只作展示、不参与伤害
-        expect(mapTranscendAttr("WalkSpeedModifier")).toMatchObject({ key: "移动速度", status: "handwritten" })
-        expect(mapTranscendAttr("HpRecoverValue")).toMatchObject({ key: "生命回复", status: "handwritten" })
-        expect(mapTranscendAttr("HpRecoverValueModifierRate")).toMatchObject({
-            key: "生命恢复增幅",
-            status: "handwritten",
-        })
-    })
-
-    it("神智自然回复（SpRecoverValue）精确映射引擎属性", () => {
-        expect(mapTranscendAttr("SpRecoverValue")).toEqual({ key: "神智回复", status: "exact" })
+        expect(mapTranscendAttr("移动速度")).toMatchObject({ key: "移动速度", status: "handwritten" })
+        expect(mapTranscendAttr("生命回复")).toMatchObject({ key: "生命回复", status: "handwritten" })
+        expect(mapTranscendAttr("生命恢复增幅")).toMatchObject({ key: "生命恢复增幅", status: "handwritten" })
     })
 
     it("元素专属属性只在同元素角色上计入", () => {
@@ -986,7 +793,7 @@ describe("属性映射", () => {
 
 describe("充盈威力（HyperTriggerRate）精确映射", () => {
     it("属性按正式属性精确累加", () => {
-        expect(mapTranscendAttr("HyperTriggerRate")).toEqual({ key: "充盈威力", status: "exact" })
+        expect(mapTranscendAttr("充盈威力")).toEqual({ key: "充盈威力", status: "exact" })
     })
 
     it("5 条 Plan 4 充盈威力词条（3103/3113/3123/3133/3143）状态 exact 且无手写备注", () => {
@@ -1029,7 +836,7 @@ describe("Plan 4 手写词条", () => {
     })
 
     it("协战一 / 协战二各吃本组装备：同一词条两组分别计入、互不串组", () => {
-        const shared = (slotId: number) => gear({ slotId, affixId: 1501, rollLevel: 1 })
+        const shared = (slotId: number) => equipped(slotId, 1501)
         const settings = {
             enabled: true,
             talentLevels: [] as [number, number][],
@@ -1109,7 +916,7 @@ describe("Plan 4 手写词条", () => {
     })
 })
 
-describe("技能替换（U83b）", () => {
+describe("技能替换", () => {
     it("词条生效时收集替换：直接映射 / Buff 间接 / 武器技能", () => {
         const e = resolveGearEffects([gear({ slotId: 1, affixId: 180101 })], "main", { charId: 1801 })
         expect(e.skillReplacements[180101]).toEqual({ id: 180112, 名称: "“在一个暖和的午后”", 类型: "伤害" })
@@ -1182,7 +989,7 @@ describe("技能替换（U83b）", () => {
         const settings = {
             enabled: true,
             talentLevels: [] as [number, number][],
-            mainGear: [gear({ slotId: 1, affixId: 310201 })],
+            mainGear: [equipped(1, 310201)],
             assist1Gear: [],
             assist2Gear: [],
             gearVariants: [],
@@ -1211,7 +1018,7 @@ describe("升华设置归一化", () => {
         expect(normalizeTranscendSettings("bad")).toEqual(expected)
     })
 
-    it("按装备位重新分组、去重并钳制档位/精造", () => {
+    it("按装备位重新分组：跨列表同槽后者覆盖前者，越界槽位剔除，档位与精锻钳制", () => {
         const settings = normalizeTranscendSettings({
             enabled: true,
             talentLevels: [
@@ -1220,30 +1027,29 @@ describe("升华设置归一化", () => {
                 [999999, 5],
             ],
             mainGear: [
-                { slotId: 3, affixId: 101, rollLevel: 999, masterworkLevel: 99, ancient: true, finalMasterwork: true },
-                { slotId: 3, affixId: 101, rollLevel: 5, masterworkLevel: 3, ancient: false, finalMasterwork: false },
-                { slotId: 99, affixId: 101, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false },
-                { slotId: 1, affixId: 999999, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false },
+                equippedRolls(3, [{ affixId: 101, rollLevel: 999 }], { masterworkLevel: 99, temperingCount: 0, enchantCount: 0 }),
+                equippedRolls(99, [{ affixId: 101 }]),
+                equippedRolls(9, [{ affixId: 1510, rollLevel: 3 }]),
             ],
-            assist1Gear: [{ slotId: 9, affixId: 1510, rollLevel: 3, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
-            assist2Gear: [{ slotId: 13, affixId: 1510, rollLevel: 3, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+            assist1Gear: [equippedRolls(9, [{ affixId: 1510, rollLevel: 4 }])],
+            assist2Gear: [equippedRolls(13, [{ affixId: 1510, rollLevel: 3 }])],
         })
+        // 天赋按 id 去重（后者覆盖）并钳制到节点上限；未知节点剔除
         expect(settings.talentLevels).toEqual([[100010, 12]])
-        // 同一槽位同一词条只留最后一条；未知槽位/词条被剔除；roll 钳制到 totalValueLevel，精造钳制 0-10
+        // 主控组只留槽型一致的主控槽位：越界槽位（99）剔除；档位钳制 totalValueLevel，craft 精锻钳制 0-10
         expect(settings.mainGear).toEqual([
             {
                 slotId: 3,
                 item: {
                     kind: "normal",
                     slotType: 3,
-                    affixes: [{ affixId: 101, rollLevel: 5, masterworkLevel: 3, ancient: false, finalMasterwork: false, source: "base" }],
-                    // 装备级 craft 状态由 per-affix 精锻推导（旧数据归一化）
-                    craft: { masterworkLevel: 3, temperingCount: 0, enchantCount: 0 },
+                    affixes: [{ affixId: 101, rollLevel: 50, masterworkLevel: 10, ancient: false, finalMasterwork: false, source: "base" }],
+                    craft: { masterworkLevel: 10, temperingCount: 0, enchantCount: 0 },
+                    rarityId: 5,
                 },
             },
         ])
-        // 按 slotId 重新分组：9-12 协战一、13-16 协战二
-        expect(settings.mainGear).toHaveLength(1)
+        // 按 slotId 重新分组：9-12 协战一、13-16 协战二；跨列表同槽后者覆盖前者（assist1 的 4 档盖过 mainGear 的 3 档）
         expect(settings.assist1Gear).toEqual([
             {
                 slotId: 9,
@@ -1251,9 +1057,10 @@ describe("升华设置归一化", () => {
                     kind: "normal",
                     slotType: 8,
                     affixes: [
-                        { affixId: 1510, rollLevel: 3, masterworkLevel: 0, ancient: false, finalMasterwork: false, source: "random" },
+                        { affixId: 1510, rollLevel: 4, masterworkLevel: 0, ancient: false, finalMasterwork: false, source: "random" },
                     ],
                     craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+                    rarityId: 5,
                 },
             },
         ])
@@ -1267,6 +1074,7 @@ describe("升华设置归一化", () => {
                         { affixId: 1510, rollLevel: 3, masterworkLevel: 0, ancient: false, finalMasterwork: false, source: "random" },
                     ],
                     craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+                    rarityId: 5,
                 },
             },
         ])
@@ -1281,13 +1089,21 @@ describe("升华设置归一化", () => {
         const settings = normalizeTranscendSettings({
             enabled: true,
             talentLevels: [],
-            mainGear: [{ slotId: 3, affixId: 101, rollLevel: 1, masterworkLevel: 0, ancient: true, finalMasterwork: true }],
+            mainGear: [
+                equippedRolls(3, [{ affixId: 101, ancient: true }], {
+                    masterworkLevel: 10,
+                    finalMasterworkAffixIndex: 0,
+                    temperingCount: 0,
+                    enchantCount: 0,
+                }),
+            ],
             assist1Gear: [],
             assist2Gear: [],
         })
         const item = (settings.mainGear[0] as TranscendEquippedGear).item
         expect(item.affixes[0].ancient).toBe(false)
         expect(item.affixes[0].finalMasterwork).toBe(false)
+        expect(item.craft?.finalMasterworkAffixIndex).toBeUndefined()
     })
 
     it("每槽词条数超限时按 1 基础 + 4 随机截断（异常存档不能撑爆分享体积）", () => {
@@ -1300,7 +1116,12 @@ describe("升华设置归一化", () => {
         const settings = normalizeTranscendSettings({
             enabled: true,
             talentLevels: [],
-            mainGear: [baseAffixId, ...randomIds].map(affixId => gear({ slotId: 3, affixId })),
+            mainGear: [
+                equippedRolls(
+                    3,
+                    [baseAffixId, ...randomIds].map(affixId => ({ affixId }))
+                ),
+            ],
             assist1Gear: [],
             assist2Gear: [],
         })
@@ -1318,8 +1139,10 @@ describe("升华设置归一化", () => {
             enabled: true,
             talentLevels: [],
             mainGear: [
-                ...Array.from({ length: TRANSCEND_MAX_AFFIXES_PER_SLOT }, () => gear({ slotId: 3, affixId: duplicated })),
-                gear({ slotId: 3, affixId: legal }),
+                equippedRolls(3, [
+                    ...Array.from({ length: TRANSCEND_MAX_AFFIXES_PER_SLOT }, () => ({ affixId: duplicated })),
+                    { affixId: legal },
+                ]),
             ],
             assist1Gear: [],
             assist2Gear: [],
@@ -1329,13 +1152,18 @@ describe("升华设置归一化", () => {
         expect(affixIds.sort()).toEqual([duplicated, legal].sort())
     })
 
-    it("同槽重复条目保留后出现的配置（后者覆盖前者）", () => {
+    it("同物品重复词条去重：保留首次出现的位置，后者数值覆盖前者", () => {
         const compatible = affixes.filter(affix => isAffixCompatibleWithSlot(affix.id, 3)).map(affix => affix.id)
         const [affixId] = compatible
         const settings = normalizeTranscendSettings({
             enabled: true,
             talentLevels: [],
-            mainGear: [gear({ slotId: 3, affixId, rollLevel: 1 }), gear({ slotId: 3, affixId, rollLevel: 2 })],
+            mainGear: [
+                equippedRolls(3, [
+                    { affixId, rollLevel: 1 },
+                    { affixId, rollLevel: 2 },
+                ]),
+            ],
             assist1Gear: [],
             assist2Gear: [],
         })
@@ -1371,7 +1199,7 @@ describe("残缺配置守卫", () => {
             {
                 enabled: true,
                 talentLevels: [[100010, 30]],
-                mainGear: [gear({ slotId: 3, affixId: 101, rollLevel: 999 })],
+                mainGear: [equippedRolls(3, [{ affixId: 101, rollLevel: 999 }])],
                 assist1Gear: [],
                 assist2Gear: [],
             },
@@ -1379,7 +1207,8 @@ describe("残缺配置守卫", () => {
         )
         expect(normalized.talentLevels).toEqual([[100010, 30]])
         expect(normalized.mainGear).toHaveLength(1)
-        expect(normalized.mainGear[0]).toMatchObject({ slotId: 3, affixId: 101, rollLevel: 999 })
+        expect(normalized.mainGear[0].slotId).toBe(3)
+        expect((normalized.mainGear[0] as TranscendEquippedGear).item.affixes[0]).toMatchObject({ affixId: 101, rollLevel: 999 })
     })
 })
 
@@ -1461,7 +1290,7 @@ describe("BUFF 来源标识（名称不含 id）", () => {
         expect(two.buffs[0].buff.source?.slotId).toBe(7)
     })
 
-    it("TRANSEND_BUFFS 旧拼写作为别名仍可用", () => {
+    it("TRANSEND_BUFFS 拼写变体作为别名仍可用", () => {
         expect(TRANSEND_BUFFS).toBe(TRANSCEND_BUFFS)
     })
 })
@@ -1494,7 +1323,7 @@ describe("Plan 4 二元状态口径", () => {
         310201, 320301, 320302, 420101, 2040601,
     ]
 
-    it("数据/模型层不再出现旧状态与模糊文案", () => {
+    it("数据/模型层不出现废弃状态与模糊文案", () => {
         const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..")
         const files = [
             "packages/data/transcend.ts",
@@ -1617,7 +1446,7 @@ describe("Plan 4 角色限定（上游精确 charIds）", () => {
     it("collectTranscendEffects 经 teamSides 装备武器派生准入：主控未装备花宴时词条不生效", () => {
         const settings = createDefaultTranscendSettings()
         settings.enabled = true
-        settings.mainGear = [gear({ slotId: 6, affixId: 2030301 })]
+        settings.mainGear = [equipped(6, 2030301)]
         const collect = (meleeWeapon: number, rangedWeapon: number) =>
             collectTranscendEffects(settings, "main", {
                 teamSides: buildTranscendTeamSides({ charId: 3102, meleeWeapon, rangedWeapon }, 3102),
@@ -1632,7 +1461,7 @@ describe("Plan 4 角色限定（上游精确 charIds）", () => {
     })
 })
 
-describe("U93a 权威展示数值与效果事件元数据", () => {
+describe("权威展示数值与效果事件元数据", () => {
     /** 只有机制、没有可计算面板数值的 5 条（310201 技能替换；110201 / 150202 / 240101 / 2003 机制） */
     const MECH_ONLY = [2003, 110201, 150202, 240101, 310201]
 
@@ -1773,14 +1602,14 @@ describe("结果透出", () => {
         const settings = createDefaultTranscendSettings()
         settings.enabled = true
         // 词条不存在是数据层真实缺陷（始终告警）；槽型不兼容不再告警（准入只在 UI 层）
-        settings.mainGear = [gear({ slotId: 1, affixId: 999999 })]
+        settings.mainGear = [equipped(1, 999999)]
         const effects = collectTranscendEffects(settings, "main")
         expect(effects.warnings.join()).toContain("词条 999999 不存在")
         expect(effects.modelingNotes).toEqual([])
     })
 })
 
-describe("U136 同 id 随机 + 淬炼双行", () => {
+describe("同 id 随机 + 淬炼双行", () => {
     /** 护胸（槽型 2）可装生命词条 1003：双行数值应逐条累加 */
     const lifeRow = (source: "random" | "tempering") => gear({ slotId: 2, affixId: 1003, rollLevel: 1, source })
 
@@ -1876,8 +1705,8 @@ describe("专属词条同侧只生效一次（暗金唯一装）", () => {
         const settings = createDefaultTranscendSettings()
         settings.enabled = true
         // 2015 激昂号令（队友 other）：主控一件 + 协战一两件同暗金
-        settings.mainGear = [gear({ slotId: 8, affixId: 2015 })]
-        settings.assist1Gear = [gear({ slotId: 9, affixId: 2015 }), gear({ slotId: 10, affixId: 2015 })]
+        settings.mainGear = [equipped(8, 2015)]
+        settings.assist1Gear = [equipped(9, 2015), equipped(10, 2015)]
         const teamSides = [
             { side: "main" as const, charId: 3102, charElement: "光", active: true },
             { side: "assist1" as const, charId: 1501, charElement: "光", active: true },

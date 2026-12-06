@@ -106,8 +106,7 @@ impl Record {
                 return None;
             }
         }
-        // Narrow record, or a table that lost track of a hand-pushed field: scan, which is what
-        // this always used to do.
+        // Narrow record, or a table that lost track of a hand-pushed field: fall back to a scan.
         self.fields.iter().find(|(f, _)| *f == k).map(|(_, v)| v)
     }
 

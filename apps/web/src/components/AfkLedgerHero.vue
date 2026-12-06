@@ -37,9 +37,7 @@ const { manifest, error, hasGameDir, hovered } = useAfkAnimation(canvas, {
 
 <template>
     <div class="relative overflow-hidden rounded-xs border border-base-content/10 bg-base-100/60">
-        <!-- 画布铺满宽度；场景内容由引擎按固定宽度居中，不随容器等比放大 -->
         <canvas ref="canvas" class="block w-full" />
-        <!-- 掉落悬停提示：坐标与画布 CSS 像素一一对应 -->
         <div
             v-if="hovered"
             class="pointer-events-none absolute z-10 max-w-2/3 -translate-x-1/2 -translate-y-full truncate rounded-xs bg-base-100/95 px-2 py-0.5 text-[0.6875rem] whitespace-nowrap text-base-content shadow-md backdrop-blur-sm"
@@ -47,16 +45,13 @@ const { manifest, error, hasGameDir, hovered } = useAfkAnimation(canvas, {
         >
             {{ t(hovered.name) }}
         </div>
-        <!-- 没有游戏目录时的底纹：保留页头体积，不出现一块纯黑 -->
         <div
             v-if="!manifest"
             class="absolute inset-0 bg-linear-to-r from-base-content/5 via-base-content/3 to-base-content/5"
         />
-        <!-- 左侧渐隐遮罩：压住背景细节，标题才读得清 -->
         <div
             class="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-linear-to-r from-base-100/95 via-base-100/70 to-transparent"
         />
-        <!-- 标题压在动画上，左侧留出可读区 -->
         <div class="pointer-events-none absolute inset-0 flex flex-col justify-center gap-0.5 px-4">
             <span class="text-[0.625rem] font-semibold tracking-[0.3em] text-base-content/50 uppercase">{{ props.kicker }}</span>
             <span class="text-lg font-semibold text-base-content drop-shadow-sm">{{ props.title }}</span>

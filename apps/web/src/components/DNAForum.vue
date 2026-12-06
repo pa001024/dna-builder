@@ -75,7 +75,6 @@ defineExpose({
             <span class="loading loading-spinner loading-lg" />
         </div>
         <div v-if="gameConfig" class="space-y-3">
-            <!-- 游戏板块 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="FORUMS" :title="t('游戏板块')" />
                 <div class="mt-2 grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -93,7 +92,6 @@ defineExpose({
                 </div>
             </section>
 
-            <!-- 话题列表 -->
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="TOPICS" :title="t('话题列表')" />
                 <div class="mt-2 grid grid-cols-2 gap-1.5 md:grid-cols-3">

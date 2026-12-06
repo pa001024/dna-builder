@@ -115,7 +115,6 @@ const requested = computed(() => {
 <template>
     <span v-if="rows.length" class="mr-2 mb-2 inline-block w-full max-w-md align-top">
         <span class="flex flex-col overflow-hidden rounded-xs border border-base-content/15 bg-base-content/3 text-[0.6875rem] leading-5">
-            <!-- 条目头：位置归属的条目名与点位总数 -->
             <span class="flex items-center justify-between gap-2 border-b border-base-content/10 px-2.5 py-1.5">
                 <span class="min-w-0 truncate font-medium text-base-content/85">{{ t(groups[0].entryName) }}</span>
                 <span class="shrink-0 text-[0.625rem] tracking-wide text-base-content/45">{{
@@ -123,7 +122,6 @@ const requested = computed(() => {
                 }}</span>
             </span>
 
-            <!-- 位置行：一行一个子区域（或读物的一页） -->
             <span
                 v-for="row in rows"
                 :key="row.key"
@@ -139,7 +137,6 @@ const requested = computed(() => {
                 <SRouterLink v-if="row.to" :to="row.to" class="link link-primary shrink-0">{{ t("map-pos-link.jump") }}</SRouterLink>
             </span>
 
-            <!-- 超出展示上限的剩余位置只报数量，避免刷屏 -->
             <span v-if="hiddenRows" class="border-t border-base-content/10 px-2.5 py-1 text-[0.625rem] text-base-content/45">
                 {{ t("dbAgent.map.more", { count: hiddenRows }) }}
             </span>

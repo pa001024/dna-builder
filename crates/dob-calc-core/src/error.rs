@@ -6,7 +6,7 @@ pub enum CalcError {
     /// 角色 id 未在角色表中找到。
     #[error("未知角色：{0}")]
     UnknownChar(String),
-    /// 怪物 id 未在怪物表中找到（TS 严格口径：不回落默认怪）。
+    /// 怪物 id 未在怪物表中找到。
     #[error("未知怪物：{0}")]
     UnknownMonster(String),
     /// MOD id 未在 MOD 表中找到（下线 MOD 不跳过，直接报错）。

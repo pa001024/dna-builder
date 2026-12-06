@@ -10,7 +10,7 @@ import { DATA_PACK_FORMAT_MAJOR, normalizeDataPackMajor } from "../apps/web/src/
 import { computeRagFingerprints } from "../packages/data/rag/corpus"
 import { assertStorageConfig, getPublicUrl, putFile } from "./object-storage"
 
-/** 数据包覆盖的语言（RAG 指纹按语言各算一份，与服务端索引的语言口径一致） */
+/** 数据包覆盖的语言（RAG 指纹按语言各算一份） */
 const PACK_LANGS = ["zh", "en", "jp", "kr", "fr", "tc"] as const
 
 type PlainData = unknown

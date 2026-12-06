@@ -68,7 +68,6 @@ function openPreview(image: string) {
         @keydown.left.prevent="prev"
         @keydown.right.prevent="next"
     >
-        <!-- 滑动轨道（高度自适应：每张图按自身比例，最高不超过宽度的 3/4） -->
         <div class="flex items-start transition-transform duration-300 ease-out" :style="{ transform: `translateX(-${current * 100}%)` }">
             <div v-for="(image, index) in images" :key="index" class="relative @container w-full shrink-0">
                 <button type="button" class="block w-full cursor-zoom-in" @click="openPreview(image)">
@@ -80,7 +79,6 @@ function openPreview(image: string) {
                         class="h-auto max-h-[75cqw] w-full object-contain"
                     />
                 </button>
-                <!-- 放大提示 -->
                 <span
                     class="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-base-100/80 px-2 py-1 text-[0.6875rem] text-base-content/70 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100"
                 >
@@ -89,7 +87,6 @@ function openPreview(image: string) {
             </div>
         </div>
 
-        <!-- 左右切换按钮（hover / 聚焦时显示） -->
         <button
             type="button"
             class="btn btn-circle btn-ghost absolute left-2 top-1/2 -translate-y-1/2 bg-base-100/80 backdrop-blur-sm opacity-0 transition-opacity duration-200 hover:bg-primary hover:text-primary-content focus-visible:opacity-100 group-hover:opacity-100"
@@ -111,7 +108,6 @@ function openPreview(image: string) {
             <Icon icon="ri:arrow-right-line" class="size-5" />
         </button>
 
-        <!-- 计数 -->
         <span
             v-if="images.length > 1"
             class="absolute right-2 top-2 rounded-xs bg-base-100/80 px-1.5 py-0.5 font-orbitron text-[0.6875rem] tabular-nums text-base-content/70 backdrop-blur-sm"
@@ -120,7 +116,6 @@ function openPreview(image: string) {
             / {{ images.length }}
         </span>
 
-        <!-- 指示点 -->
         <div v-if="images.length > 1" class="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5">
             <button
                 v-for="(_, index) in images"
@@ -133,7 +128,6 @@ function openPreview(image: string) {
             />
         </div>
 
-        <!-- 大图预览（点击放大，manual 模式仅提供 openFromUrls） -->
         <ImagePreview ref="previewRef" manual thumb-url="" full-url="" />
     </div>
 </template>

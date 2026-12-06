@@ -5,6 +5,7 @@ import { createDefaultCharSettings, normalizeCharSettings } from "../charSetting
 import { buffMap, charMap } from "../d"
 import { LeveledBuff } from "../leveled"
 import { createTeamResolver } from "../teamResolver"
+import { getTranscendSlotType, type TranscendEquippedGear } from "../transcendGear"
 import { liseFireBuildCharId, liseFireBuildSettings } from "./fixtures/liseFireBuild"
 import { shardBuild1CharId, shardBuild1Settings } from "./fixtures/shardBuild1"
 
@@ -305,7 +306,7 @@ describe("validateAST 团队命名空间", () => {
     })
 })
 
-describe("P1/P2 隔离：协战命名空间 / 函数体 / 校验", () => {
+describe("协战命名空间隔离：伪字段 / 函数体 / 校验", () => {
     it("协战命名空间拒绝括号伪字段与 DOT伤害，不回落主控面板", () => {
         const settings = createTeamSettings()
         const main = createCharBuildFromSettings(MAIN_ID, settings)
@@ -370,7 +371,7 @@ describe("P1/P2 隔离：协战命名空间 / 函数体 / 校验", () => {
         expect(lise.validateAST(`${ASSIST_CHAR}::DOT伤害`)).toContain(`找不到标识符: "${ASSIST_CHAR}::DOT伤害"`)
     })
 
-    it("自身名伪字段锁定 U89a 后行为（U89b 定稿前）", () => {
+    it("自身名伪字段求值为 0 但 validate 通过，DOT伤害 走自身面板", () => {
         const settings = createTeamSettings()
         const main = createCharBuildFromSettings(MAIN_ID, settings)
         // 行为变更：收口前 `黎瑟::[攻击]` 走伪字段分支读主控面板（实测 866.99），现只读自身普通属性 → 0
@@ -473,7 +474,7 @@ describe("P1/P2 隔离：协战命名空间 / 函数体 / 校验", () => {
     })
 })
 
-describe("resolver 查询契约（U89b1-fix）", () => {
+describe("resolver 查询契约", () => {
     it("assistN.enabled 只控制合计参与，不拦截角色名::属性 查询", () => {
         const settings = createTeamSettings()
         const enabledValue = createCharBuildFromSettings(MAIN_ID, settings).evaluateAST(`${ASSIST_CHAR}::技能威力`)
@@ -529,15 +530,17 @@ describe("resolver 查询契约（U89b1-fix）", () => {
     })
 })
 
-describe("U99b E/Q/P 技能等级加成属性", () => {
+describe("E/Q/P 技能等级加成属性", () => {
     /** 主控家族被动技能等级词条 1040 满值：roll 1 + 太古 +2 + 最终精锻 +1 = 8（项链 = 装备位 6） */
-    const mainPassiveLevelGear = (slotId: number) => ({
+    const mainPassiveLevelGear = (slotId: number): TranscendEquippedGear => ({
         slotId,
-        affixId: 1040,
-        rollLevel: 1,
-        masterworkLevel: 0,
-        ancient: true,
-        finalMasterwork: true,
+        item: {
+            kind: "normal",
+            slotType: getTranscendSlotType(slotId),
+            rarityId: 5,
+            affixes: [{ affixId: 1040, rollLevel: 1, masterworkLevel: 0, ancient: true, finalMasterwork: false }],
+            craft: { masterworkLevel: 10, finalMasterworkAffixIndex: 0, temperingCount: 0, enchantCount: 0 },
+        },
     })
 
     /** 被动技能等级词条 1512 满值（按部位映射：协战典籍 = 装备位 11/15） */
@@ -627,14 +630,13 @@ describe("旧 fixture 回归", () => {
         }
     })
 
-    it("liseFireBuild golden：技能威力与目标值锁定（P1/P2 前后一致）", () => {
+    it("liseFireBuild golden：技能威力与目标值锁定", () => {
         const lise = createCharBuildFromSettings(liseFireBuildCharId, liseFireBuildSettings)
         // 扶疏Q 为来源面板光环：fixture 已补全扶疏自身威力 MOD（威力 3.58 / Q12 比例 0.34），
-        // 3.58×0.34=1.2172 触及 1.2 上限，替代旧静态 +1.2 模型
+        // 3.58×0.34=1.2172 触及 1.2 上限，动态比例取 min(威力×比例, 1.2)
         expect(lise.calculateAttributes().技能威力).toBeCloseTo(8.77376, 6)
         // 固定键复用后溯源全量 canonical 注入（煜明2/4/6溯、黎瑟·浴火4/6溯等原文效果按 buff 表直接生效），
-        // 属刻意的语义变更：目标值按新口径重录；
-        // 属性增伤并入元素池（与抗性/弱点加算）后再度重录：9790196284.918673 → 7800919852.49751
+        // 目标值是溯源全量 canonical 注入 + 属性增伤并入元素池（与抗性/弱点加算）口径下的锁定值
         expect(lise.calculate()).toBeCloseTo(7800919852.49751, 3)
     })
 })

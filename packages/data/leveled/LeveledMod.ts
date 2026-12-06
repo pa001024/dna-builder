@@ -164,10 +164,8 @@ export class LeveledMod implements Mod {
             throw new Error(typeof modid === "number" ? `MOD ID "${modid}" 未在静态表中找到` : "MOD 数据不能为空")
         }
 
-        // 保存原始MOD对象
         this._originalModData = modData
 
-        // 复制基础属性
         this.id = modData.id
         this.名称 = modData.名称
         this.系列 = modData.系列
@@ -187,16 +185,13 @@ export class LeveledMod implements Mod {
             this.buff.pt = "Mod"
         }
 
-        // 获取该品质MOD的等级上限
         this.maxLevel = LeveledMod.modQualityMaxLevel[this.品质] || 1
 
         // 词条数值只从原始数据的加成读取
         this._baseAttrKeys = Object.keys(modData.加成 ?? {})
 
-        // 设置等级（如果提供），否则设为等级上限
         this._等级 = modLv !== undefined ? Math.max(0, Math.min(this.maxLevel, modLv)) : this.maxLevel
 
-        // 更新属性
         this.updateProperties()
     }
 
@@ -252,7 +247,6 @@ export class LeveledMod implements Mod {
     set 等级(value: number) {
         this._等级 = Math.max(0, Math.min(this.maxLevel, value))
 
-        // 更新属性
         this.updateProperties()
     }
 

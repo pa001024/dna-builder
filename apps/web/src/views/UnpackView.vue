@@ -338,7 +338,6 @@ onMounted(async () => {
 
 <template>
     <div class="flex h-full min-h-0 w-full flex-col gap-4 p-4">
-        <!-- 操作区：外层区块卡（入场动画与 backdrop-blur 同元素，遵守动画祖先禁则） -->
         <section
             class="flex-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm animate-ef-rise motion-reduce:animate-none"
         >
@@ -366,9 +365,7 @@ onMounted(async () => {
             </SectionHeader>
         </section>
 
-        <!-- 双栏列表：stagger-rise 容器交错入场，blur 区块卡自行动画，无动画祖先包 blur 后代 -->
         <div class="grid min-h-0 w-full flex-1 gap-4 stagger-rise lg:grid-cols-2">
-            <!-- 左侧：pak 来源列表 -->
             <section
                 class="flex min-h-0 w-full flex-col overflow-hidden rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
             >
@@ -378,7 +375,6 @@ onMounted(async () => {
                     </template>
                 </SectionHeader>
 
-                <!-- 下划线搜索框 -->
                 <div class="relative">
                     <Icon icon="ri:search-line" class="absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-base-content/35" />
                     <input
@@ -394,7 +390,6 @@ onMounted(async () => {
                     </span>
                 </div>
 
-                <!-- 文件树容器（内层小卡） -->
                 <div class="mt-2.5 min-h-0 flex-1 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3">
                     <UnpackFileTree
                         class="h-full min-h-0"
@@ -406,7 +401,6 @@ onMounted(async () => {
                 </div>
             </section>
 
-            <!-- 右侧：合并后的包内文件总列表 -->
             <section
                 class="flex min-h-0 w-full flex-col overflow-hidden rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
             >
@@ -416,7 +410,6 @@ onMounted(async () => {
                     </template>
                 </SectionHeader>
 
-                <!-- 下划线搜索框 -->
                 <div class="relative">
                     <Icon icon="ri:search-line" class="absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-base-content/35" />
                     <input
@@ -432,7 +425,6 @@ onMounted(async () => {
                     </span>
                 </div>
 
-                <!-- 文件树容器（内层小卡） -->
                 <div class="mt-2.5 min-h-0 flex-1 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3 p-2">
                     <UnpackFileTree
                         class="h-full min-h-0"
@@ -445,7 +437,6 @@ onMounted(async () => {
         </div>
     </div>
 
-    <!-- 导出进度浮层：定位壳负责居中位移，毛玻璃卡自身播放入场动画 -->
     <div
         v-if="exportProgress !== null"
         class="fixed bottom-4 left-1/2 z-50 w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2"
@@ -460,7 +451,6 @@ onMounted(async () => {
         </div>
     </div>
 
-    <!-- 反编译进度浮层 -->
     <div
         v-if="luaProgress !== null"
         class="fixed bottom-4 left-1/2 z-50 w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2"
@@ -475,7 +465,6 @@ onMounted(async () => {
         </div>
     </div>
 
-    <!-- 打包进度浮层 -->
     <div
         v-if="packProgress !== null"
         class="fixed bottom-4 left-1/2 z-50 w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2"

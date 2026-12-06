@@ -477,10 +477,8 @@ onBeforeUnmount(() => {
             @keydown="onKeydown"
             @dragstart.prevent
         >
-            <!-- 原生滚动内容：四周各留半个视口，任意节点都能滚到视口中心 -->
             <div class="relative" :style="contentStyle">
                 <div class="absolute" :style="originStyle">
-                    <!-- 画布层：与游戏一致的 UMG 坐标（y 向下），缩放用 CSS zoom 保证文字清晰 -->
                     <div class="origin-top-left" :style="canvasStyle">
                         <svg
                             class="pointer-events-none absolute top-0 left-0 overflow-visible"
@@ -548,7 +546,6 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <!-- 工具条：缩放 / 居中当前 / 显示全部 -->
         <div class="absolute top-3 right-3 z-20 flex flex-col gap-1.5">
             <button type="button" class="btn btn-circle btn-xs" :title="t('db-transcendence.talent.zoom_in')" @click="zoomBy(ZOOM_STEP)">
                 <Icon icon="ri:add-line" class="size-3.5" />
@@ -574,7 +571,6 @@ onBeforeUnmount(() => {
             </button>
         </div>
 
-        <!-- 匹配数 + 操作提示 -->
         <div class="pointer-events-none absolute top-3 left-3 z-20 flex flex-col gap-1">
             <span class="badge badge-sm border-base-content/15 bg-base-100/80 font-mono text-[0.625rem]">
                 {{ t("db-transcendence.talent.match_count", { count: matchedCount }) }}

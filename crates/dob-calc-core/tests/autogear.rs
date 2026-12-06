@@ -1,23 +1,17 @@
 //! 升华装备自动生成（`dobcc_autogear`）原生搜索的行为测试。
-//!
 //! 数据用 `transcend_raw_data.json`（基础模块 + 三个升华数据模块），设置用
 //! `transcend_raw_case.json` 的线上存储形态；先把激活变体同步到顶层三组并去掉变体
-//! （与 TS 请求准备同口径），再跑原生搜索。
+//! ，再跑原生搜索。
 
 mod common;
 
 use dob_calc_core::autogear::{AutogearRequest, AutogearSide, GearSide, autogear};
 use dob_calc_core::config::CharSettings;
-use dob_calc_core::session::BuildPayload;
 use dob_calc_core::tables::BuildTables;
 use serde_json::{Value, json};
 
 fn tables() -> BuildTables {
-    let path = common::fixture_dir().join("transcend_raw_data.json");
-    let text = std::fs::read_to_string(&path).expect("缺少升华数据夹具");
-    BuildPayload::from_json(&text)
-        .expect("升华数据夹具建表失败")
-        .tables
+    common::transcend_tables()
 }
 
 /// 升华装备数据模块（断言用；与建表同源）。

@@ -16,7 +16,6 @@ pub fn get_game_install() -> String {
     #[cfg(target_os = "windows")]
     {
         use winreg::{RegKey, enums::*};
-        // 读取注册表
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
         let key = "Software\\Hero Games\\Duet Night Abyss";
         let sk = hkcu.open_subkey(key);
@@ -26,7 +25,6 @@ pub fn get_game_install() -> String {
                 .map(|x| x.unwrap())
                 .filter(|x| x.ends_with("EMLauncher.exe"))
             {
-                // 截取文件夹路径
                 let parts: Vec<&str> = file.split("\\").collect();
                 let dir = &parts[..parts.len() - 1].join("\\");
                 let game_dir = dir.to_string() + "\\DNA Game\\EM.exe";

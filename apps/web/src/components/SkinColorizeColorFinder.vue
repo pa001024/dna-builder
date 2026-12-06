@@ -137,7 +137,6 @@ onBeforeUnmount(() => {
 <template>
     <SourceDetailDialog v-model="open">
         <div class="space-y-3">
-            <!-- 目标颜色：色轮取色 + 参考图主色 -->
             <section class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                 <SectionHeader no-animate compact kicker="TARGET" title="目标颜色" class="pr-7">
                     <template #trailing>
@@ -204,7 +203,6 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <!-- 相似色结果：按 ΔE 升序 -->
             <section class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                 <SectionHeader no-animate compact kicker="MATCH" title="相似色板" :count="results.length" />
 

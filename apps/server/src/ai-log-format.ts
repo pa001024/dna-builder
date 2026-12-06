@@ -50,7 +50,7 @@ export const DEFAULT_MAX_CONTENT_CHARS = 100_000
  */
 export const AI_LOG_IMAGE_PLACEHOLDER = "[image omitted]"
 
-/** 日志记录里保留的对话消息（字段与 OpenAI 兼容格式一致，不做语义裁剪）。 */
+/** 日志记录里保留的对话消息（OpenAI 兼容格式，不做语义裁剪）。 */
 export interface AiLogMessage {
     role: string
     content?: unknown

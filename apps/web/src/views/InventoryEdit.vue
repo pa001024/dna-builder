@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { DNAAPI, DNAModesBean, DNARoleShowBean } from "dna-api"
 import { useTranslation } from "i18next-vue"
-// 引入必要的依赖
 import { computed, ref } from "vue"
 import { useGameText } from "@/composables/useGameText"
 import { LeveledMod, LeveledModHelper, LeveledWeapon, LeveledWeaponHelper, modData, weaponData } from "@/data"
@@ -17,9 +16,7 @@ const ui = useUIStore()
 const { t } = useTranslation()
 const { gpt } = useGameText()
 const syncing = ref(false)
-// 同步模式选择弹窗是否可见
 const showSyncModeDialog = ref(false)
-// 武器
 const allWeapons = weaponData.filter(v => !v.类型[0].startsWith("同律"))
 const weaponSearchQuery = ref("")
 const filteredWeapons = computed(() => {
@@ -30,11 +27,9 @@ const filteredWeapons = computed(() => {
 
     const query = weaponSearchQuery.value.trim()
     return mappedWeapons.filter(weapon => {
-        // 直接中文匹配
         if (weapon.名称.includes(query) || weapon.类别.includes(query)) {
             return true
         }
-        // 拼音匹配（全拼/首字母）
         const nameMatch = matchPinyin(weapon.名称, query).match
         if (nameMatch) return true
         const categoryMatch = matchPinyin(weapon.类别, query).match
@@ -48,11 +43,9 @@ const filteredInvWeapons = computed(() => {
         try {
             const weapon = LeveledWeaponHelper.fromId(+v)
             if (!inv.enableWeapons[weapon.类型 as keyof typeof inv.enableWeapons]) return false
-            // 直接中文匹配
             if (weapon.名称.includes(query) || weapon.类别.includes(query)) {
                 return true
             }
-            // 拼音匹配（全拼/首字母）
             const nameMatch = matchPinyin(weapon.名称, query).match
             if (nameMatch) return true
             const categoryMatch = matchPinyin(weapon.类别, query).match
@@ -65,7 +58,6 @@ const filteredInvWeapons = computed(() => {
         }
     })
 })
-// MOD
 const allMods = modData.map(v => LeveledModHelper.fromId(v.id))
 const modSearchQuery = ref("")
 const filteredMods = computed(() => {
@@ -76,7 +68,6 @@ const filteredMods = computed(() => {
 
     const query = modSearchQuery.value.trim()
     return mappedMods.filter(mod => {
-        // 直接中文匹配
         if (
             mod.名称.includes(query) ||
             mod.属性?.includes(query) ||
@@ -85,7 +76,6 @@ const filteredMods = computed(() => {
         ) {
             return true
         }
-        // 拼音匹配（全拼/首字母）
         const nameMatch = matchPinyin(mod.名称, query).match
         if (nameMatch) return true
         const propMatch = mod.属性 ? matchPinyin(mod.属性, query).match : false
@@ -102,14 +92,12 @@ const filteredSelectedMods = computed(() => {
     return Object.keys(inv.mods).filter(v => {
         try {
             const mod = LeveledModHelper.fromId(+v)
-            // 直接中文匹配
             if (
                 selectTypes.has(LeveledModHelper.getQuality(Number(v))) &&
                 (mod.名称.includes(query) || mod.属性?.includes(query) || mod.系列.includes(query))
             ) {
                 return true
             }
-            // 拼音匹配（全拼/首字母）
             const nameMatch = matchPinyin(mod.名称, query).match
             if (nameMatch && selectTypes.has(LeveledModHelper.getQuality(Number(v)))) return true
             const propMatch = mod.属性 ? matchPinyin(mod.属性, query).match : false
@@ -282,7 +270,6 @@ async function collectEquippedMods(api: DNAAPI, roleShow: DNARoleShowBean, inclu
         if (!res.is_success || !res.data?.charDetail?.modes) continue
         mergeModStats(mods, statsFromModes(res.data.charDetail.modes))
     }
-    // 额外同步所有武器已装备的魔之楔
     if (includeWeaponMods) {
         const seenWeapons = new Set<number>()
         const weapons = [...(roleShow.closeWeapons || []), ...(roleShow.langRangeWeapons || [])]
@@ -354,9 +341,7 @@ async function syncInventory(mode: SyncMode = "weapons") {
 // 特效编辑功能
 import { LeveledBuff } from "@/data"
 
-// 获取所有武器和MOD的buffs
 const allItemsWithBuffs = computed(() => {
-    // 获取所有武器
     const allWeapons = [...Object.keys(inv.meleeWeapons), ...Object.keys(inv.rangedWeapons)]
         .map(id => {
             try {
@@ -369,12 +354,10 @@ const allItemsWithBuffs = computed(() => {
         })
         .filter(item => item !== null) as LeveledWeapon[]
 
-    // 获取所有MOD
     const allMods = Object.keys(inv.mods).map(id => {
         return LeveledModHelper.fromId(+id)
     })
 
-    // 合并所有物品
     return [...allWeapons, ...allMods]
 })
 
@@ -421,7 +404,6 @@ const showExpCalculator = ref(false)
     <div class="relative h-full">
         <ScrollArea class="h-full">
             <div class="stagger-rise mx-auto flex max-w-6xl flex-col gap-4 p-4">
-                <!-- 工具栏 -->
                 <div class="flex justify-end gap-2">
                     <button
                         type="button"
@@ -454,7 +436,6 @@ const showExpCalculator = ref(false)
                     </button>
                 </div>
 
-                <!-- 拥有武器 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="WEAPONS" :title="t('inventory-edit.owned_weapons')">
                         <template #trailing>
@@ -521,7 +502,6 @@ const showExpCalculator = ref(false)
                     </div>
                 </section>
 
-                <!-- 拥有MOD -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="MODS" title="拥有魔之楔">
                         <template #trailing>
@@ -593,7 +573,6 @@ const showExpCalculator = ref(false)
                     </div>
                 </section>
 
-                <!-- 特效编辑 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="BUFFS" title="特效编辑">
                         <template #trailing>
@@ -628,7 +607,6 @@ const showExpCalculator = ref(false)
             </div>
         </ScrollArea>
 
-        <!-- 经验计算器（半透明全屏覆盖层） -->
         <div v-if="showExpCalculator" class="absolute inset-0 z-20 bg-base-100/85 backdrop-blur-md">
             <div class="absolute z-10 flex items-center p-2">
                 <button
@@ -679,7 +657,6 @@ const showExpCalculator = ref(false)
             </ScrollArea>
         </div>
 
-        <!-- 同步模式选择弹窗 -->
         <dialog class="modal" :class="{ 'modal-open': showSyncModeDialog }">
             <div class="modal-box bg-base-300 w-11/12 max-w-sm">
                 <h3 class="text-lg font-bold">{{ t("inventory.sync_mode_title") }}</h3>

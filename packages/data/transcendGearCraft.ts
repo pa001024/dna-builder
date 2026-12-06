@@ -19,7 +19,6 @@ import {
     resolveCraftTargets,
     resolveEnchantSnapshot,
     resolveInlayAffixId,
-    resolveLegacyGearCraftState,
     TRANSCEND_MASTERWORK_MAX,
     TRANSCEND_MAX_ITEM_AFFIXES,
     type TranscendCraftTargetContext,
@@ -238,10 +237,9 @@ function toCraftCount(value: unknown): number {
 }
 
 /**
- * 读取物品当前的装备级 craft 状态；缺省时按 per-affix 派生字段推导（不写回）。
- * 与归一化共享 `resolveCraftTargets`：满级 + `MaxAffixUpdateFunc`、旧物品多条 final 取首条可承载、
+ * 读取物品当前的装备级 craft 状态；缺省时全部归零（不写回）。
+ * 与归一化共享 `resolveCraftTargets`：满级 + `MaxAffixUpdateFunc`、
  * 淬炼 / 附魔排除基础 / 专属且互不同槽；目标被清除时对应次数归零（count>0 必有目标）。
- * 未归一化旧物品先按归一化同口径去重 / 裁剪（保持数组顺序），再解析目标（下标按同一数组位置映射）；
  * `craft: []` 与缺省同样按「无 craft」处理。附魔快照下标基于当前词条数组位置，
  * 与归一化 / `commitGearCraft` 同口径。
  * @param item 装备物品
@@ -303,15 +301,7 @@ export function getGearCraftState(
             ...(enchantSnapshot ? { enchantSnapshot } : {}),
         }
     }
-    return {
-        ...resolveLegacyGearCraftState(
-            item,
-            { affixes: resolved.affixes, slots: resolved.slots, inlays: resolved.inlays },
-            { preserveUnknown: options?.preserveUnknown === true }
-        ),
-        temperingCount: 0,
-        enchantCount: 0,
-    }
+    return { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 }
 }
 
 /** 精锻等级钳制到 0-10 */
@@ -728,9 +718,9 @@ export function applyFinalMasterwork(
     if (affixIndex === null) {
         const rawCraft = item.craft && typeof item.craft === "object" && !Array.isArray(item.craft) ? item.craft : undefined
         const hasRawFinal = rawCraft?.finalMasterworkAffixIndex !== undefined && rawCraft.finalMasterworkAffixIndex !== null
-        const hasLegacyFinal = rolls.some(roll => roll.finalMasterwork === true)
+        const hasStrayFinal = rolls.some(roll => roll.finalMasterwork === true)
         // 显式清除：即使未知最终目标在默认口径下已被判死，也要把它从物品上真正清掉
-        if (state.finalMasterworkAffixIndex === undefined && !hasRawFinal && !hasLegacyFinal) return item
+        if (state.finalMasterworkAffixIndex === undefined && !hasRawFinal && !hasStrayFinal) return item
         return commitGearCraft(
             item,
             rolls,

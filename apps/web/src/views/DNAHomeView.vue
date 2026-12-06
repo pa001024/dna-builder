@@ -120,7 +120,6 @@ function handleRefreshAll() {
 </script>
 <template>
     <div class="w-full h-full flex flex-col">
-        <!-- 顶部标签栏：方章切换 + 用户信息 + 刷新（半透明、hairline 分隔，无实底页头） -->
         <div
             class="flex-none flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-base-content/15 px-4 py-2.5 stagger-rise"
         >
@@ -221,7 +220,6 @@ function handleRefreshAll() {
             <DNAGameInfo v-if="activeTab === HOME_TABS.gameInfo" ref="gameInfoRef" nobtn />
             <DNAForum v-if="activeTab === HOME_TABS.forum" ref="forumRef" nobtn />
             <DNASignCalendar v-if="activeTab === HOME_TABS.signIn" ref="signCalendarRef" nobtn />
-            <!-- <DNAPropFlow v-if="activeTab === HOME_TABS.flowQuery" ref="propFlowRef" nobtn /> -->
         </ScrollArea>
     </div>
 </template>

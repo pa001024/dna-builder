@@ -376,7 +376,7 @@ async function generateSlot(
         }
         // 收益耗尽（无正收益）时用池内剩余合法词条补位，保证生成结果可以在游戏里做出来。
         // 补位优先生存类词条（有效生命组成 + 生命回复，同为零收益时防御向词条更有用），
-        // 同类内按池顺序（id 升序），与 Rust 引擎的 fill 口径一致；补位不改变最优解。
+        // 同类内按池顺序（id 升序）；补位不改变最优解。
         const affix = best ? randomPool.find(item => item.id === affixIdOf(best)) : pickFillerAffix(options)
         if (!affix) break
         selected.push(maxRoll(affix, "random"))

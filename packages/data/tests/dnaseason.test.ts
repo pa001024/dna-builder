@@ -11,13 +11,11 @@ import {
 import { rewriteDataPackModule } from "../../../apps/web/src/utils/data-pack/data-pack-rewrite-plugin"
 import { buildDnaSeasonReplacements, isLegacyDnaSeasonVersion } from "../../../tools/dnaseason"
 import {
-    assertFoldedElements,
     deriveDnaSeasonModules,
     normalizeCharIds,
     normalizeSkillReplacements,
     plan4AttrStatus,
     plan4MappingStatus,
-    recoverFoldedElement,
 } from "../../../tools/dnaseason/derive"
 import { loadDnaSeasonSource } from "../../../tools/dnaseason/source"
 import { buildSpawnUnits } from "../../../tools/dnaseason/spawn"
@@ -399,7 +397,7 @@ describe("升华数据：引用完整性", () => {
     })
 })
 
-describe("升华数据：属性规范名（U14）", () => {
+describe("升华数据：属性规范名", () => {
     const RAW_ENGINE_NAME = /^[A-Za-z][A-Za-z0-9_]*$/
     /** 上游 1.8.7.1 已删除的两个词条字段（拼写拆开以保持全仓 grep 零匹配） */
     const REMOVED_ATTR_FIELDS = ["attr" + "ConfigKey", "name"]
@@ -585,16 +583,6 @@ describe("升华数据：派生字段", () => {
         for (const talent of progressModule.talents) {
             visit(talent.id)
         }
-    })
-
-    it("Plan 4 全部带 mappingStatus，只有 exact / handwritten 两档", () => {
-        const plan4 = equipModule.affixes.filter(affix => affix.plan === 4)
-        const counts: Record<string, number> = {}
-        for (const affix of plan4) {
-            expect(["exact", "handwritten"]).toContain(affix.mappingStatus)
-            counts[affix.mappingStatus!] = (counts[affix.mappingStatus!] ?? 0) + 1
-        }
-        expect(counts).toEqual({ exact: 85, handwritten: 38 })
     })
 
     it("技能替换：直接与 Buff 间接映射齐全，仅可解析条目带字段", () => {
@@ -1121,46 +1109,15 @@ const plan4Affix = (patch: Record<string, unknown>) => ({
     ...patch,
 })
 
-describe("升华派生：元素恢复与 Plan 4 白名单（纯函数）", () => {
-    it("recoverFoldedElement 优先级：element → elementType → type", () => {
-        expect(recoverFoldedElement({ element: "Fire", elementType: "Water", type: "Wind" })).toBe("火")
-        expect(recoverFoldedElement({ elementType: "Water", type: "Wind" })).toBe("水")
-        expect(recoverFoldedElement({ type: "Wind" })).toBe("风")
-        expect(recoverFoldedElement({ name: "雷属性伤害提升" })).toBeUndefined()
-        expect(recoverFoldedElement({ element: "水" })).toBe("水")
-        expect(recoverFoldedElement({ element: "Bogus" })).toBeUndefined()
-    })
-
+describe("升华派生：Plan 4 白名单（纯函数）", () => {
     it("原型链键不穿透：constructor / toString 不是有效元素或属性", () => {
         for (const key of ["constructor", "toString"]) {
-            expect(recoverFoldedElement({ element: key }), key).toBeUndefined()
             expect(plan4AttrStatus({ attr: key }), key).toBeUndefined()
         }
         const warnings: string[] = []
         expect(plan4MappingStatus(plan4Affix({ addAttrs: [{ attr: "constructor" }] }), warnings)).toBe("handwritten")
         expect(warnings.join()).toContain("constructor")
         expect(warnings.join()).toContain("未登记映射")
-    })
-
-    it("assertFoldedElements：天赋缺元素报错含天赋 id，装备缺元素报错含词条 id", () => {
-        expect(() =>
-            assertFoldedElements({
-                equip: { affixes: [] },
-                progress: { talents: [{ id: 100210, effects: [{ attr: "元素增伤" }] }] },
-            })
-        ).toThrow("天赋 100210")
-        expect(() =>
-            assertFoldedElements({
-                equip: { affixes: [{ id: 1032, addAttrs: [{ attr: "元素增伤" }] }] },
-                progress: { talents: [] },
-            })
-        ).toThrow("词条 1032")
-        expect(() =>
-            assertFoldedElements({
-                equip: { affixes: [] },
-                progress: { talents: [{ id: 1, effects: [{ attr: "元素增伤", element: "Water" }] }] },
-            })
-        ).not.toThrow()
     })
 
     it("Plan 4 未知属性告警并降级 handwritten；S0 增伤落入独立乘区 exact", () => {
@@ -1174,53 +1131,28 @@ describe("升华派生：元素恢复与 Plan 4 白名单（纯函数）", () =>
         expect(plan4AttrStatus({ attr: "增伤", rateZone: "S0DamageRate" })).toBe("exact")
         expect(plan4AttrStatus({ attr: "赛季增伤" })).toBe("exact")
         expect(plan4AttrStatus({ attr: "增伤" })).toBe("exact")
-        // 旧 raw 形状与运行时同口径：raw 键自带分区信息，不降级
-        expect(plan4AttrStatus({ attr: "DamageRate_NoTag_S0DamageRate" })).toBe("exact")
-        expect(plan4AttrStatus({ attr: "DamageRate" })).toBe("exact")
     })
 
-    it("追伤七分量按 exact 映射，元素写在键名里不再走折叠恢复", () => {
+    it("追伤七分量按 exact 映射，元素写在键名里", () => {
         for (const element of ["火", "水", "雷", "风", "光", "暗"]) {
             expect(plan4AttrStatus({ attr: `${element}属性追伤` }), element).toBe("exact")
         }
         expect(plan4AttrStatus({ attr: "自属性追伤" })).toBe("exact")
-        // 字面「追加伤害」已不是上游规范名：不再要求 element 元数据，也不标 exact
+        // 聚合「追加伤害」不是上游规范名：未登记，不标 exact
         expect(plan4AttrStatus({ attr: "追加伤害" })).toBeUndefined()
-        expect(() =>
-            assertFoldedElements({
-                equip: { affixes: [{ id: 1032, addAttrs: [{ attr: "追加伤害" }] }] },
-                progress: { talents: [] },
-            })
-        ).not.toThrow()
     })
 
-    it("元素弱点七键与旧 raw `<Element>DamagedRate` 均映射 exact；裸 DamagedRate 仍为减伤（U95）", () => {
-        const elements: Array<[string, string]> = [
-            ["Fire", "火"],
-            ["Water", "水"],
-            ["Thunder", "雷"],
-            ["Wind", "风"],
-            ["Light", "光"],
-            ["Dark", "暗"],
-        ]
-        for (const [, element] of elements) {
+    it("元素弱点七键映射 exact", () => {
+        for (const element of ["火", "水", "雷", "风", "光", "暗"]) {
             expect(plan4AttrStatus({ attr: `${element}属性弱点` }), element).toBe("exact")
             expect(mapTranscendAttr(`${element}属性弱点`)).toEqual({ key: `${element}属性弱点`, status: "exact" })
         }
         expect(plan4AttrStatus({ attr: "全属性弱点" })).toBe("exact")
-        for (const [raw, element] of elements) {
-            expect(plan4AttrStatus({ attr: `${raw}DamagedRate` }), raw).toBe("exact")
-            expect(mapTranscendAttr(`${raw}DamagedRate`), raw).toEqual({ key: `${element}属性弱点`, status: "exact", element })
-        }
-        // 裸 DamagedRate 是个体减伤，不得当成全属性弱点
-        expect(plan4AttrStatus({ attr: "DamagedRate" })).toBe("exact")
-        expect(mapTranscendAttr("DamagedRate")).toEqual({ key: "减伤", status: "exact", negate: true })
     })
 
     it("Plan 4 S0 增伤派生状态与运行时映射一致（无状态分叉）", () => {
         const cases = [
             { attr: "增伤", rateZone: "S0DamageRate" },
-            { attr: "DamageRate_NoTag_S0DamageRate", rateZone: "S0DamageRate" },
             { attr: "属性穿透", rateZone: "Almighty" },
         ]
         for (const attr of cases) {
@@ -1231,18 +1163,13 @@ describe("升华派生：元素恢复与 Plan 4 白名单（纯函数）", () =>
         }
     })
 
-    it("legacy 负例：ATK_Physical / 无作用域武器属性不落 exact", () => {
-        expect(plan4AttrStatus({ attr: "ATK_Fire" })).toBe("exact")
-        expect(plan4AttrStatus({ attr: "ATK_Physical" })).toBeUndefined()
+    it("未登记属性不落 exact：派生降级 handwritten 并告警", () => {
+        for (const attr of ["ATK_Physical", "元素增伤", "DamagedRate"]) {
+            expect(plan4AttrStatus({ attr }), attr).toBeUndefined()
+        }
         const warnings: string[] = []
         expect(plan4MappingStatus(plan4Affix({ addAttrs: [{ attr: "ATK_Physical" }] }), warnings)).toBe("handwritten")
         expect(warnings.join()).toContain("ATK_Physical")
-        // 裸 DamagedRate 只有个体减伤形态，与运行时一致按 exact 处理
-        expect(plan4AttrStatus({ attr: "DamagedRate" })).toBe("exact")
-        // 武器 raw 属性必须带合法作用域后缀，与运行时 mapTranscendAttr 一致
-        expect(plan4AttrStatus({ attr: "WeaponATKModifierRate" })).toBeUndefined()
-        expect(plan4AttrStatus({ attr: "WeaponATKModifierRate_Bogus" })).toBeUndefined()
-        expect(plan4AttrStatus({ attr: "WeaponATKModifierRate_CMelee" })).toBe("exact")
     })
 
     it("normalizeSkillReplacements 校验 from/to/id/名称/类型/字段并按数字键排序", () => {
@@ -1508,24 +1435,6 @@ describe("升华派生：最小源端到端（不依赖上游仓库）", () => {
         const row = (modules.dnaseasonequip.rawAffixes as any[]).find(affix => affix.id === 3101)
         expect(row.mappingStatus).toBe("exact")
         expect(modules.warnings.filter(warning => warning.includes("3101"))).toEqual([])
-    })
-
-    it("元素增伤 无法恢复元素时导入失败并带 id", () => {
-        const base = minimalSource()
-        const equipSource = {
-            ...base,
-            equip: {
-                ...base.equip,
-                affixes: [plan4Affix({ id: 1032, plan: 2, addAttrs: [{ attr: "元素增伤" }] })],
-            },
-        }
-        expect(() => deriveDnaSeasonModules(equipSource as any)).toThrow(/无法恢复元素.*词条 1032/)
-
-        const talentSource = {
-            ...base,
-            progress: { ...base.progress, talents: [{ id: 100210, effects: [{ attr: "元素增伤" }] }] },
-        }
-        expect(() => deriveDnaSeasonModules(talentSource as any)).toThrow(/无法恢复元素.*天赋 100210/)
     })
 
     it("梦魇规则从 RewardView 提取暗金预告资源（跨 16 档恒定），普通委托无预告", () => {

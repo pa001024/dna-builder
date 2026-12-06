@@ -165,12 +165,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 3" :detail-open="Boolean(selectedEntry)" @collapse="selectEntry(null)">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedEntry }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -179,7 +177,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                         />
                     </div>
 
-                    <!-- 筛选带：大类方章（带页签图标） -->
                     <div class="flex-none border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                             <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40"
@@ -218,11 +215,9 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                         </div>
                     </div>
 
-                    <!-- 条目列表：按子类分组 -->
                     <ScrollArea class="flex-1">
                         <div class="space-y-4 p-3">
                             <section v-for="group in groupedEntries" :key="group.subTypeId" class="space-y-2">
-                                <!-- 子类章节头 -->
                                 <div class="flex items-center gap-2 px-1">
                                     <span class="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">SUBTYPE</span>
                                     <span class="text-xs font-semibold tracking-wide text-base-content/70">{{
@@ -274,14 +269,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
                                 </article>
                             </section>
 
-                            <!-- 空结果 -->
                             <p v-if="filteredEntries.length === 0" class="px-1 py-8 text-center text-xs text-base-content/50">
                                 {{ t("wiki-list.emptyResult") }}
                             </p>
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("wiki-list.totalCount", { count: filteredEntries.length }) }}
@@ -291,7 +284,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbw-item-active" })
             </template>
 
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedEntry" class="min-h-0 min-w-0 flex-2">
                     <DBWikiDetailItem :key="selectedEntryId" :entry="selectedEntry" />
                 </ScrollArea>

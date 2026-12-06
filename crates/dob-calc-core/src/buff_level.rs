@@ -1,5 +1,4 @@
-//! `等级来源` BUFF 的有效等级解析（对应 TS `CharBuildHelper.resolveBuffSkillLevel`）。
-//!
+//! `等级来源` BUFF 的有效等级解析。
 //! 有效技能等级 = 基础等级 + 该侧升华载荷三键 + 该侧溯源增量 + 该侧手动 / 自定义 BUFF 静态三键，
 //! 加总后一次性四舍五入并钳制 1-30。表达式引用其他构筑位技能时取来源侧等级（主控优先）。
 
@@ -87,7 +86,7 @@ fn manual_buff_record(
     Some(record.clone())
 }
 
-/// 手动 / 自定义 BUFF 的静态三键加成（条件 BUFF 与字符串表达式不计，与引擎同口径）。
+/// 手动 / 自定义 BUFF 的静态三键加成（条件 BUFF 与字符串表达式不计）。
 fn settings_buff_skill_attrs(
     tables: &BuildTables,
     buffs: &[(String, f64, Option<f64>)],

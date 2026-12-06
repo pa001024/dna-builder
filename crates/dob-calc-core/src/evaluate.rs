@@ -1,14 +1,12 @@
 //! 构筑求值的对外入口。
-//!
 //! 一次调用完成：装配构筑 → 算角色属性 → 算当前武器面板 → 求值目标函数。
 //! 对应的上游调用链是
 //! `createCharBuildFromSettings` → `new CharBuild` → `calculateWeaponAttributes`
 //! → `calculateTargetFunction` → `evaluateAST`。
-//!
 //! Q1 结论（同时见 models.rs `SkillPattern`）：`buff.data.ts` 真实 `技能` pattern 全集含
 //! 锚点模式 `狙击子弹|^伤害$`（^伤害$ 须精确全字匹配）；自研匹配器覆盖
 //! {字面量, `|` 交替, `^…$` 锚点, `.` / `.*`}，无需引入完整 `regex` 依赖
-//! （非法 pattern 回落字面量 `contains`，与 TS `compileBuffSkillPattern` 一致）。
+//! （非法 pattern 回落字面量 `contains`。
 
 use std::collections::HashMap;
 
@@ -131,7 +129,7 @@ impl PanelSelection {
 /// 面板请求：一个构筑 + 一组面板类型；同一构筑只装配一次，批量返回面板。
 #[derive(Debug, Clone)]
 pub struct PanelsRequest {
-    /// 角色 id（与 `BuildRequest` 同口径）。
+    /// 角色 id。
     pub char_id: i64,
     /// 构筑配置。
     pub settings: CharSettings,
@@ -141,7 +139,6 @@ pub struct PanelsRequest {
 
 impl PanelsRequest {
     /// 从请求 JSON 解析 `{charId, settings, panels?}`。
-    ///
     /// `panels` 支持 `char`（角色面板）与 `melee` / `ranged` / `skill`（武器面板）；
     /// 缺省或空数组时取全部武器槽。
     pub fn from_json(raw: &serde_json::Value) -> Result<Self, CalcError> {
@@ -173,7 +170,7 @@ fn compute_panels(
     selection: &PanelSelection,
 ) -> HashMap<String, AttrMap> {
     // BUFF attr 表达式可能写追伤等面板属性：先按角色属性刷新一次来源表，
-    // 否则面板请求早于求值时会漏算（与求值附带面板同口径）。
+    // 否则面板请求早于求值时会漏算。
     context.calculate_weapon_attributes(None);
     let need = |slot: WeaponRef| selection.slots.contains(&slot);
     let panels = context.weapon_panels_for(
@@ -246,8 +243,7 @@ impl From<DamageResult> for DamageBreakdown {
     }
 }
 
-/// 参与构筑的单条 BUFF（名称 + 生效范围）；对应上游 `LeveledBuff` 的展示字段。
-///
+/// 参与构筑的单条 BUFF（名称 + 生效范围）。
 /// 条件BUFF带生效范围：`技能` 字段名限定存 `skill`，`tag` 字段标签限定存 `tags`；
 /// 普通 BUFF 两者都为空。
 #[derive(Debug, Clone, Default)]
@@ -272,7 +268,7 @@ pub struct BuildResult {
     pub damage: Option<DamageBreakdown>,
     /// 目标函数表达式（回显用）。
     pub target_function: String,
-    /// 参与构筑的 BUFF（名称 + 生效范围）；对应上游 `LeveledBuff.技能` / `LeveledBuff.tag`。
+    /// 参与构筑的 BUFF（名称 + 生效范围）。
     /// 无条件普通 BUFF 的生效范围为空。
     pub buffs: Vec<BuffScope>,
     /// 求值失败原因（表达式语法错误等）；`None` 表示正常。
@@ -280,8 +276,7 @@ pub struct BuildResult {
 }
 
 /// 上游 `CharBuild.macros`：表达式里的词法级宏。
-///
-/// 表内容固定，进程级只建一次（原先每次解析都新建 17 项 HashMap）。
+/// 表内容固定，进程级只建一次。
 pub fn macros() -> &'static HashMap<String, String> {
     static MACROS: std::sync::LazyLock<HashMap<String, String>> = std::sync::LazyLock::new(|| {
         [
@@ -318,7 +313,6 @@ pub struct ExpressionResult {
 }
 
 /// 在已有上下文上求值（属性/面板走记忆化，`target_function` 为空时按 `伤害`）。
-///
 /// `evaluate_build_inner` 与 [`CalcSession`] 共用：前者现装配现算，后者复用装配。
 /// `panels` 为附带请求的面板数组：与目标值共用同一次装配，复用请求。
 fn evaluate_on_context(
@@ -326,8 +320,7 @@ fn evaluate_on_context(
     target_function: &str,
     panels: Option<&PanelSelection>,
 ) -> BuildResult {
-    // 角色属性（含 code 动态 BUFF 与充盈/召唤物转化后的最终值；对齐上游
-    // `calculateByBasename` 取 `calculateWeaponAttributes()` 的口径）
+    // 角色属性（含 code 动态 BUFF 与充盈/召唤物转化后的最终值）
     let weapon_result = context.calculate_weapon_attributes(None);
     let attributes = weapon_result.char.clone();
 
@@ -410,11 +403,9 @@ fn evaluate_build_inner(tables: &BuildTables, request: &BuildRequest) -> BuildRe
     )
 }
 
-/// 求值一份构筑；对应上游 `CharBuild.calculate()`。
-///
-/// `request.timeline` 存在时目标值走时间轴累计（`timeline::calculate_request`，
+/// 求值一份构筑。
+/// `request.timeline` 存在时目标值走时间轴累计（`timeline::calculate_request`）。
 /// 含护盾/血量状态机）；面板仍按当前配置算一次供展示。
-///
 /// 热路径收敛：解析只许构造期——
 /// `BuildContext::new` 一次装配（含技能字段表预建），`Evaluator::new`
 /// 一次建表，热路径 `evaluate` 零解析、零建表；批量入口共享一个 Evaluator。
@@ -435,7 +426,7 @@ fn evaluate_build_with_timeline(tables: &BuildTables, request: &BuildRequest) ->
     result
 }
 
-/// 批量求值表达式（对标 dob-app `evaluate_expressions_in_session`）：
+/// 批量求值表达式：
 /// 一次装配 + 一个 Evaluator 批量求值，逐条 catch 错误（失败项 value=None + error 文案）。
 pub fn evaluate_expressions(
     tables: &BuildTables,
@@ -487,7 +478,7 @@ pub fn evaluate_candidates(tables: &BuildTables, requests: &[BuildRequest]) -> V
         .collect()
 }
 
-/// 技能字段视图（`dobcc_skill_fields` 的结果元素）；对应上游字段表条目。
+/// 技能字段视图（`dobcc_skill_fields` 的结果元素）。
 #[derive(Debug, Clone, Default)]
 pub struct SkillFieldView {
     pub name: String,
@@ -500,7 +491,7 @@ pub struct SkillFieldView {
     pub damage_type: Option<String>,
 }
 
-/// 取某技能的结算字段表（`skill` 按名称或 safeName 匹配角色/武器技能；
+/// 取某技能的结算字段表（`skill` 按名称或 safeName 匹配角色/武器技能）。
 /// 未命中返回 `None`，调用方按上游口径记空表）。
 pub fn skill_fields_for(
     tables: &BuildTables,
@@ -549,7 +540,7 @@ pub fn panels_for(
         return None;
     }
     let mut context = BuildContext::new(tables, request.char_id, &settings)?;
-    // 面板请求可能早于求值：先按角色属性刷新来源表，避免 BUFF attr 表达式漏算（与 compute_panels 同口径）
+    // 面板请求可能早于求值：先按角色属性刷新来源表，避免 BUFF attr 表达式漏算
     context.calculate_weapon_attributes(None);
     Some(context.weapon_panels_for(true, true, true))
 }
@@ -564,7 +555,6 @@ fn fnv1a(mut hash: u64, bytes: &[u8]) -> u64 {
 }
 
 /// 协战 loadout 指纹：逐字段混入；`None` 与 `Some(默认)` 用首字节区分。
-///
 /// 字符串与集合都带长度前缀，避免相邻字段的字节拼接产生歧义。
 /// 溯源设置（关闭根源 / 层数覆盖率）混入指纹：两者都改变装配结果。
 fn mix_trace_settings(
@@ -738,7 +728,6 @@ fn fingerprint_transcend_effects(hash: &mut u64, effects: &crate::config::Transc
 }
 
 /// 升华载荷指纹：混入**所有存在**的侧（固定顺序 main → assist1 → assist2）。
-///
 /// `transcend_side` 只决定装配用哪侧，不限制指纹覆盖面：主控表达式可经 `角色名::属性` /
 /// `协战N::` 读取 peer 属性，而 peer 会按自己的侧应用载荷；若只混当前侧，
 /// `CalcSession`（`dobcc_calc_*`）会在协战载荷变化后命中旧缓存。
@@ -787,7 +776,6 @@ fn fingerprint_transcend(hash: &mut u64, settings: &CharSettings) {
 }
 
 /// 配置指纹：`assembly_only` 跳过目标函数、自定义变量与面板选择（它们不影响装配）。
-///
 /// 协战 loadout 参与装配，因此两种指纹都必须混入（`None` 与空 loadout 必须区分）。
 pub fn fingerprint_settings(
     settings: &CharSettings,
@@ -963,12 +951,10 @@ pub fn fingerprint_settings(
     hash
 }
 
-/// 同构筑复用会话；对应上游 `CharBuild` 实例的热复用（`calculate()` 缓存命中路径）。
-///
+/// 同构筑复用会话。
 /// 三档命中：求值指纹全同 → 直接返回上次结果；装配指纹相同（只差目标函数/自定义变量）
 /// → 复用上下文重跑求值（属性/面板记忆化命中）；否则重建。含 `timeline` 的请求不缓存，
 /// 透传 [`evaluate_build`]（时间轴内部自建上下文）。
-///
 /// 字段顺序即析构顺序：`context` 借用 `tables`，必须先声明先释放；
 /// `tables` 装箱保证堆地址稳定（会话移动不影响借用）。
 #[derive(Debug)]

@@ -146,7 +146,7 @@ function forgeLevelChunks(html: string): string[] {
     return html.split("data-calamity-forge-level").slice(1)
 }
 
-describe("U133 灾厄武器子区渲染", () => {
+describe("灾厄武器子区渲染", () => {
     it("逐档渲染 Lv / 技能名 / 描述 / 加成；同级两个效果在同一网格内真实两列", async () => {
         const html = await renderCalamityWeapons([forgeWeapon()])
         const chunks = forgeLevelChunks(html)
@@ -264,7 +264,7 @@ describe("U133 灾厄武器子区渲染", () => {
     })
 })
 
-describe("U133 子区标题键锁定 char-build.calamity_weapon", () => {
+describe("灾厄武器子区标题键 char-build.calamity_weapon", () => {
     it("en 渲染输出单数 Calamity Weapon，而非 database.forge 的复数 Calamity Weapons", async () => {
         const html = await renderCalamityWeapons([forgeWeapon()], i18nEn)
 
@@ -290,7 +290,7 @@ describe("U133 子区标题键锁定 char-build.calamity_weapon", () => {
     })
 })
 
-describe("U133 CharBuildView 接线", () => {
+describe("灾厄武器子区 CharBuildView 接线", () => {
     const view = readFileSync(new URL("../../views/CharBuildView.vue", import.meta.url), "utf8")
 
     it("数据源只取近战 / 远程武器", () => {

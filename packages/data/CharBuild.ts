@@ -1253,7 +1253,7 @@ export class CharBuild {
     /**
      * 作用域属性汇总表的外层缓存：把「来源 → 属性值」一次性展开，供属性查询直接取值。
      *
-     * 原实现对每次 `getTotalBonus` 调用都完整遍历一遍 MOD 与 BUFF，而一次计算里同一属性会被
+     * 每次 `getTotalBonus` 调用都完整遍历一遍 MOD 与 BUFF 代价过高：一次计算里同一属性会被
      * 反复查询（真实构筑下单次 `calculate()` 约 250 次），遍历次数与查询次数相乘。
      * 「按来源遍历」一次即可得到任意属性的值：来源只有 26 个 MOD + 25 条 BUFF，远少于
      * 「查询次数 × 来源数」，因此把来源按键展开成表，查询退化为按作用域取 Map。
@@ -1716,7 +1716,6 @@ export class CharBuild {
         const char = this.char
         const bonuses = this.getCharacterBonusVector()
 
-        // 计算各种加成
         let attackBonus = bonuses[characterBonusIndex.攻击]
         const attackAdd = bonuses[characterBonusIndex.固定攻击]
         const healthAdd = bonuses[characterBonusIndex.固定生命]
@@ -1733,7 +1732,6 @@ export class CharBuild {
         const efficiency = this.getCappedAttrTotal("技能效益")
         const range = this.getCappedAttrTotal("技能范围")
 
-        // 计算基础值为0的属性
         let boost = bonuses[characterBonusIndex.昂扬]
         let desperate = bonuses[characterBonusIndex.背水]
         let damageIncrease = bonuses[characterBonusIndex.增伤]
@@ -1855,7 +1853,6 @@ export class CharBuild {
         let defense = char.基础防御 * (1 + defenseBonus + this.resonanceGain)
         let sanity = char.基础神智 * (1 + sanityBonus)
 
-        // 应用属性攻击加成
         attack = attack * (1 + elemDamageBonus) + attackAdd
 
         // 结果处理
@@ -1952,7 +1949,6 @@ export class CharBuild {
         // 现有表达式语义不变：先按上限钳制，再跑条件 / attr 表达式 / code；
         // 需要未截断合计的转化类词条改读 `原技能范围` 等标识符。
         applyAttributeCaps(attrs)
-        // 应用MOD条件 如果有变化就再计算一次
         const condMods = this.charModsWithAura.filter(mod => mod.生效?.条件)
         if (this.applyCondition(attrs, condMods)) {
             return this.calculateAttributes(nocode)
@@ -2274,10 +2270,8 @@ export class CharBuild {
                     (1 + this.getTotalBonusMul("独立增伤", prefix)) -
                 1
 
-            // 应用MOD属性加成
             const modAttributeBonus = this.getTotalBonus(`${this.char.属性}MOD属性`)
             if (modAttributeBonus > 0) {
-                // 计算狮鹫百首契约者MOD属性加成
                 const modsBySeries = this.getElmSeriesCharMods()
                 ADDITIONAL_DAMAGE_ELEMENT_KEYS.forEach(key => {
                     // MOD 原始词条不走来源表：`自属性追伤` 词条按角色元素并入对应分量的加权
@@ -2330,7 +2324,6 @@ export class CharBuild {
             // 触发率数值允许溢出（可超过 100%）：溢出部分由 calculateWeaponDamage 封顶触发效果，
             // 并在下方按该武器作用域的充盈转化转为角色的充盈威力，因此此处不设上限。
             // 暴击率是「等级期望」输入：两位小数只用于展示，计算面板保留 Rate 段精度。
-            // 取整
             attack = Math.round(attack * 100) / 100
             critDamage = Math.round(critDamage * 100) / 100
             triggerRate = Math.round(triggerRate * 100) / 100
@@ -2464,7 +2457,6 @@ export class CharBuild {
         if (this.skillWeapon) {
             map.set("同律", this.skillWeapon)
         }
-        // add english alias
         map.set("melee", map.get("近战")!)
         map.set("ranged", map.get("远程")!)
         if (map.has("同律")) map.set("skill", map.get("同律")!)
@@ -2490,7 +2482,6 @@ export class CharBuild {
                 map.set("同律", this.calculateWeaponAttributes(this.skillWeapon, true, true, { panelSource: "skill" }).weapon)
             }
         }
-        // add english alias
         map.set("melee", map.get("近战")!)
         map.set("ranged", map.get("远程")!)
         if (map.has("同律")) map.set("skill", map.get("同律")!)
@@ -2915,7 +2906,6 @@ export class CharBuild {
     // 下列属性可以从角色穿透到武器
     static attrAllowCharToWeapon = new Set(["暴击", "暴伤", "触发", "攻速", "充盈转化", "召唤物攻击速度转化", "召唤物范围转化"])
 
-    // 获取总加成
     /**
      * 获取指定属性的总加成。
      * @param attribute 属性名
@@ -2938,21 +2928,17 @@ export class CharBuild {
         const prefixScope = this.getAttributePrefixScope(prefix)
         let bonus = 0
 
-        // 添加角色自带加成
         if (prefix === "角色" || attribute !== "攻击") {
             bonus += table.char.get(attribute) ?? 0
         }
 
-        // 添加近战武器加成
         if (prefixScope === "角色" || (prefixScope === "近战" && attribute !== "攻击")) {
             if (this.isWeaponForgeEffective(this.meleeWeapon)) bonus += table.melee.get(attribute) ?? 0
         }
-        // 添加远程武器加成
         if (prefixScope === "角色" || (prefixScope === "远程" && attribute !== "攻击")) {
             if (this.isWeaponForgeEffective(this.rangedWeapon)) bonus += table.ranged.get(attribute) ?? 0
         }
 
-        // 添加MOD加成
         bonus += this.sumModsFromTable(table, attribute, prefixScope, opts?.includeMods !== false)
 
         // 作用域判定只与 (attribute, prefixScope) 有关，逐条加成重复判定会退化成每次遍历
@@ -2962,7 +2948,6 @@ export class CharBuild {
         const scopeAllowsSharedPool =
             prefixScope === "角色" || (attribute !== "攻击" && attribute !== "增伤" && !isFactionBonusAttribute(attribute))
 
-        // 添加BUFF加成
         if (buffInScope && scopeAllowsSharedPool && opts?.includeBuffs !== false) {
             bonus += table.buffs.get(attribute) ?? 0
         }
@@ -2985,10 +2970,9 @@ export class CharBuild {
     /**
      * 归约角色公共加成。
      *
-     * 曾用「来源 × 属性」连续 f64 矩阵 + Wasm SIMD 列求和，实测在真实构筑上无收益：
-     * 矩阵构造（每来源逐属性取值并写入 f64）与跨 Wasm 内存搬运的成本远高于加法本身，
-     * 而加法只占其中极小一部分，向量化无从抵扣。改为按来源展开的属性表后，
-     * 40 个公共属性只是 40 次按作用域取表，成本低于原先任一实现（见 tools/benchmark-charbuild.ts）。
+     * 不用「来源 × 属性」连续 f64 矩阵 + Wasm SIMD 列求和：矩阵构造（每来源逐属性取值并写入
+     * f64）与跨 Wasm 内存搬运的成本远高于加法本身，而加法只占其中极小一部分，向量化无从抵扣。
+     * 按来源展开的属性表下，40 个公共属性只是 40 次按作用域取表。
      * @returns 顺序与 characterBonusAttributes 对齐的公共属性加成向量
      */
     private getCharacterBonusVector(): Float64Array {
@@ -2999,7 +2983,6 @@ export class CharBuild {
         let bonus = 0
         const prefixScope = this.getAttributePrefixScope(prefix)
 
-        // 添加MOD加成
         if (prefix === "角色" || !attribute.startsWith(prefix))
             mods.forEach(mod => {
                 if (prefixScope && mod.类型 !== prefixScope) return
@@ -3050,7 +3033,6 @@ export class CharBuild {
         return lazy
     }
 
-    // 获取总加成
     /**
      * 获取指定属性的乘法总加成（返回 1+总加成-1 的净增量）。
      * @param attribute 属性名
@@ -3064,7 +3046,6 @@ export class CharBuild {
         const prefixScope = this.getAttributePrefixScope(prefix)
         let bonus = 1
 
-        // 添加角色自带加成
         const charValue = this.char.加成?.[attribute]
         if (typeof charValue === "number") {
             bonus *= 1 + charValue || 0
@@ -3075,7 +3056,6 @@ export class CharBuild {
             bonus *= this.getScopedModsMulBonus(table, attribute, prefixScope)
         }
 
-        // 添加BUFF加成
         const buffInScope = this.isBuffAttributeInScope(attribute, prefixScope)
         const scopeAllowsSharedPool = prefixScope === "角色" || attribute !== "独立增伤"
         if (buffInScope && scopeAllowsSharedPool && opts?.includeBuffs !== false) {
@@ -3084,11 +3064,9 @@ export class CharBuild {
 
         return bonus - 1
     }
-    // 获取总加成
     private getTotalBonusReduce(attribute: string, prefix?: string): number {
         let bonus = 0
 
-        // 添加MOD加成
         this.mods.forEach(mod => {
             if (prefix && mod.类型 !== prefix) return
             if (typeof mod[attribute] === "number") {
@@ -3096,7 +3074,6 @@ export class CharBuild {
             }
         })
 
-        // 添加BUFF加成
         this.buffs.forEach(buff => {
             // 被已装备 MOD 禁用的 BUFF 不参与减伤聚合
             if (this.isBuffDisabled(buff)) return
@@ -3799,11 +3776,9 @@ export class CharBuild {
         return this.selectedSkill?.召唤物 !== undefined
     }
 
-    // 计算目标函数
     public calculateTargetFunction(attrs?: ReturnType<typeof this.calculateWeaponAttributes>, targetFunction?: string): number {
         const astInput = targetFunction || this.targetFunction || "伤害"
 
-        // 调用ast解析器解析目标函数表达式
         try {
             const result = this.evaluateAST(astInput, attrs)
             return result
@@ -3853,7 +3828,6 @@ export class CharBuild {
         try {
             const ast = parseAST(astInput, CharBuild.macros)
 
-            // 验证AST中的标识符是否存在
             const attrs = this.calculateWeaponAttributes()
 
             const weaponAttrs = this.getAllWeaponSkillsAttrs()
@@ -3909,7 +3883,6 @@ export class CharBuild {
                 return undefined
             }
 
-            // 递归验证AST节点
             const validateNode = (node: ASTNode): string | undefined => {
                 switch (node.type) {
                     case "property": {
@@ -4013,7 +3986,6 @@ export class CharBuild {
             }
             return undefined
         } catch (e: any) {
-            // 重新抛出错误，而不是返回
             return e.message || (e as string)
         }
     }
@@ -4294,7 +4266,7 @@ export class CharBuild {
             )?.find(v => v.safeName.includes(fieldName) || v.exprName.includes(fieldName))
         type TemporaryAttributes = Record<string, number>
         /**
-         * 字段攻击来源覆写（对应上游 BaseAttr：ATK_Char/ATK_Melee…）。
+         * 字段攻击来源覆写（BaseAttr 键：ATK_Char/ATK_Melee…）。
          * @param fieldName AST字段名
          * @param base 字段命名空间
          * @returns "角色"/"近战"/"远程"；未显式指定时返回 undefined（按当前归属行为）
@@ -4536,8 +4508,8 @@ export class CharBuild {
             const attackTypeDamageBonus = getWeaponAttackTypeBonus(key, fieldName, "增伤", skillContext)
             const attackTypeIndependentDamageBonus = getWeaponAttackTypeBonus(key, fieldName, "独立增伤", skillContext)
             // 技能池 + 有武器面板：触发期望按「武器面板触发 + 技能触发」封顶后的覆盖率结算（未触发 1 倍）。
-            // 不再重写面板触发区与属性增伤区：原写法把武器增伤/武器独立增伤乘进技能池、把武器追加伤害清零
-            // （丢了技能追伤）、把武器攻分量套在技能分量上，导致计算错误；现全部改为显式参数传入。
+            // 面板触发区与属性增伤区不能按旧路径重写：把武器增伤/武器独立增伤乘进技能池会把
+            // 武器追加伤害清零（丢了技能追伤）、把武器攻分量套在技能分量上，全部显式参数传入。
             const skillTriggerCoverage =
                 isSkillPool && weapon && weaponAttr
                     ? Math.min(1, Math.max(0, (skillAttrsContext.技能触发 || 0) + (weaponAttr.触发 ?? 0)))
@@ -4608,7 +4580,6 @@ export class CharBuild {
             // 使用统一计数器和单个正则表达式处理所有占位符
             let count = 0
 
-            // 匹配 {%} 或 {}
             let expr = format.replace(/\{%\}|\{\}/g, match => {
                 count++
                 const value = count % 2 === 1 ? value1 : value2
@@ -4621,7 +4592,6 @@ export class CharBuild {
                 }
             })
 
-            // 替换 × 为 * 以便计算
             expr = expr.replace(/×/g, "*")
 
             try {
@@ -4630,13 +4600,11 @@ export class CharBuild {
                 return Number.isNaN(result) ? value1 * baseValue : result
             } catch {
                 try {
-                    // 使用 Function 构造函数安全计算表达式
                     // 只允许基本算术运算
                     const safeExpr = expr.replace(/[^0-9+\-*/.()\s]/g, "")
                     const result = new Function(`return ${safeExpr}`)()
                     return Number.isNaN(result) ? value1 * baseValue : result
                 } catch {
-                    // 如果解析失败，返回 value1 * baseValue
                     return value1 * baseValue
                 }
             }
@@ -4769,7 +4737,7 @@ export class CharBuild {
             if (memberName === "未触发暴击" || memberName === "暴击未触发") return damage.higherCritNoTrigger || damage.expectedDamage
             if (memberName === "触发未暴击" || memberName === "未暴击触发") return damage.lowerCritTrigger || damage.expectedDamage
             if (memberName === "未暴击未触发" || memberName === "未触发未暴击") return damage.lowerCritNoTrigger || damage.expectedDamage
-            return 0 // 找不到成员默认0
+            return 0
         }
 
         /**
@@ -4798,7 +4766,6 @@ export class CharBuild {
             const field = getSkillAttr(fieldName, ns, skillContext)
 
             if (!field) return 0
-            // 计算技能基础伤害
             if (field.名称.endsWith("伤害") || field.名称.endsWith("治疗")) {
                 let baseDamage = 0
                 const value1 = field.值
@@ -4821,12 +4788,9 @@ export class CharBuild {
                     baseValue = currentAttrs.攻击 + patk
                 }
 
-                // 解析并计算表达式
                 if (typeof field.格式 === "string") {
-                    // 使用格式字符串和两个值计算
                     baseDamage = evaluateExpression(field.格式, value1, value2, baseValue)
                 } else {
-                    // 传统方式计算
                     baseDamage = value1 * baseValue + value2
                 }
 
@@ -4994,10 +4958,10 @@ export class CharBuild {
                     }
 
                     const memberName = node.property
-                    // `.原值`：取技能字段逐级原值，不乘伤害成员系数（与 Rust `member == "原值"` 同口径）
+                    // `.原值`：取技能字段逐级原值，不乘伤害成员系数
                     if (memberName === "原值") return objectValue
                     // `.初始值`：技能字段影响管线（技能威力等）与条件 BUFF 结算前的逐级原值；
-                    // 非技能字段对象回退对象值本身（与 Rust `member == "初始值"` 同口径）
+                    // 非技能字段对象回退对象值本身
                     if (memberName === "初始值") {
                         if (propertyContext) {
                             const field = getSkillAttr(
@@ -5020,7 +4984,6 @@ export class CharBuild {
                     ) {
                         return objectValue
                     }
-                    // 成员访问用于修改伤害计算方式
                     return (
                         objectValue *
                         evaluateMember(
@@ -5117,17 +5080,15 @@ export class CharBuild {
      * @returns 目标函数结果
      */
     public calculateOneTime(attrs?: ReturnType<typeof this.calculateWeaponAttributes>): number {
-        // 计算目标函数
         const final = this.calculateTargetFunction(attrs)
         let finalDamage = 0
-        // 计算防御乘区
         if (final > 0) {
             if (this.enemy.currentShield > 0) {
                 if (final >= this.enemy.currentShield) {
                     const { shieldDamage, overflow } = splitShieldDamage(final, this.enemy.currentShield)
                     this.enemy.currentShield = 0
-                    const after = this.calculateTargetFunction(attrs) // 重新计算一次生命值伤害
-                    const radio = final > 0 ? after / final : 0 // 破盾后 HP 份额的防御/状态比率
+                    const after = this.calculateTargetFunction(attrs)
+                    const radio = final > 0 ? after / final : 0
                     const hpDmg = overflow * radio
                     this.enemy.currentHP -= hpDmg
                     finalDamage = shieldDamage + hpDmg
@@ -5176,13 +5137,11 @@ export class CharBuild {
                 .map(i => i.buff)
         }
 
-        // 根据时间和hp数据计算当前生命值百分比
         function getHpPercentAtTime(time: number, hpData: [number, number][]): number {
             if (!hpData || hpData.length === 0) {
                 return 0
             }
 
-            // 处理时间超出范围的情况
             if (time <= hpData[0][0]) {
                 return hpData[0][1]
             }
@@ -5190,13 +5149,11 @@ export class CharBuild {
                 return hpData[hpData.length - 1][1]
             }
 
-            // 找到时间所在的区间
             for (let i = 0; i < hpData.length - 1; i++) {
                 const [time1, hp1] = hpData[i]
                 const [time2, hp2] = hpData[i + 1]
 
                 if (time >= time1 && time <= time2) {
-                    // 线性插值计算当前hp值
                     const ratio = (time - time1) / (time2 - time1)
                     return hp1 + (hp2 - hp1) * ratio
                 }
@@ -5208,7 +5165,6 @@ export class CharBuild {
         const initHpPercent = this.hpPercent
         const initBaseName = this.baseName
         skillItems.forEach(i => {
-            // 根据时间计算当前hpPercent
             if (timeline.hp?.length > 0) {
                 this.hpPercent = getHpPercentAtTime(i.time, timeline.hp)
             }
@@ -5265,10 +5221,8 @@ export class CharBuild {
             rangedMods: mods.filter(v => v.attrType === "远程"),
             skillMods: mods.filter(v => v.attrType.startsWith("同律")),
         }
-        // 处理互斥逻辑
         keys.forEach(key => {
             for (const mod of toAddMods[key]) {
-                // 记录互斥系列
                 if (CharBuild.exclusiveSeries.includes(mod.系列)) {
                     if (!this[`${key}ExclusiveSeries`].has(mod.系列)) {
                         mod.excludeSeries.forEach(series => this[`${key}ExclusiveSeries`].add(series))
@@ -5301,9 +5255,7 @@ export class CharBuild {
                 const index = this[key].findIndex(m => m?.equals(mod))
                 if (index !== -1) {
                     this[key] = this[key].splice(index, 1)
-                    // 移除互斥系列
                     mod.excludeSeries.forEach(series => this[`${key}ExclusiveSeries`].delete(series))
-                    // 移除互斥名称
                     this[`${key}ExclusiveNames`].delete(mod.名称)
                 }
             }
@@ -5996,7 +5948,6 @@ export class CharBuild {
         return rst
     }
     codeSwap(ids: number[]) {
-        // 交换顺序
         return ids.map((_, i) => ids[[1, 3, 4, 2, 5, 7, 8, 6][i] - 1])
     }
     /**
@@ -6527,7 +6478,6 @@ export class CharBuild {
                     return
                 }
                 while (localBuild[key].length < ModTypeMaxSlot[key]) {
-                    // 不添加收益0的MOD
                     if (maxedIncome <= 0) break
                     if (!addMod(key, maxed)) break
                     changed = true
@@ -6593,9 +6543,7 @@ export class CharBuild {
                 toIds(localBuild.skillMods),
             ].join("|")
         }
-        // 最大迭代次数
         const MAX_ITER = 20
-        // 最大化MOD直到不再有变化
         const visitedStates = new Set<string>()
         for (let index = 0; index < MAX_ITER; index++) {
             const signature = getBuildSignature()

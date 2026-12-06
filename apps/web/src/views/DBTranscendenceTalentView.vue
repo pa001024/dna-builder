@@ -180,7 +180,6 @@ watch(treeId, id => {
 
 <template>
     <div class="h-full flex flex-col">
-        <!-- 搜索 + 筛选：天赋树 / 节点类型 / 等级上限 -->
         <div class="flex-none space-y-3 border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
             <DbSearchBox v-model="searchKeyword" :placeholder="t('db-transcendence.talent.search_placeholder')" :count="filteredTalents.length" />
             <div class="flex flex-wrap gap-1.5">
@@ -214,7 +213,6 @@ watch(treeId, id => {
             </p>
         </div>
 
-        <!-- 节点视图：左列表 + 右详情 -->
         <div class="flex min-h-0 flex-1 flex-col">
             <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedTalent)" @collapse="selectedTalentId = 0">
                 <template #master>

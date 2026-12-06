@@ -131,7 +131,6 @@ function closeDetail(): void {
         <SplitView :desktop-ratio="1 / 2" :detail-open="hasSelection" @collapse="closeDetail">
             <template #master>
                 <div class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0" :class="{ 'sm:border-r border-base-content/10': hasSelection }">
-                    <!-- 检索带：下划线搜索 + 计数 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -140,7 +139,6 @@ function closeDetail(): void {
                         />
                     </div>
 
-                    <!-- 第一层：分组单选 -->
                     <div class="flex-none border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                             <button
@@ -158,7 +156,6 @@ function closeDetail(): void {
                             </button>
                         </div>
                     </div>
-                    <!-- 第二层：页签单选（无页签分组不渲染） -->
                     <div
                         v-if="selectedGroup.tabs?.length"
                         class="flex-none border-b border-base-content/15 px-4 py-3 stagger-rise"
@@ -181,7 +178,6 @@ function closeDetail(): void {
                         </div>
                     </div>
 
-                    <!-- 条目网格 -->
                     <ScrollArea class="flex-1">
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2 p-3">
                             <article
@@ -217,7 +213,6 @@ function closeDetail(): void {
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
@@ -228,7 +223,6 @@ function closeDetail(): void {
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧：对应实体的详情页 -->
                 <ScrollArea v-if="selectedChar" :key="`char-${selectedEntryId}`" class="min-h-0 min-w-0 flex-1">
                     <DBCharDetailItem :char="selectedChar" />
                 </ScrollArea>

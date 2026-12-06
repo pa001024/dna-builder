@@ -499,24 +499,19 @@ async fn download_chunk(
 
     let client = HTTP_CLIENT.clone();
 
-    // 计算实际下载的起始位置（支持断点续传）
     let actual_start = start + resume_offset;
 
-    // 如果已经下载完成，直接返回
     if actual_start > end {
         return Ok(resume_offset);
     }
 
-    // 构建Range 请求头
     let range_header = format!("bytes={}-{}", actual_start, end);
 
-    // 重试循环
     for retry in 0..MAX_RETRIES {
         if is_download_paused(filename) {
             return Err("download_paused".to_string());
         }
 
-        // 发送 Range 请求
         let response = with_extra_headers(
             client
                 .get(url)
@@ -530,13 +525,10 @@ async fn download_chunk(
 
         match response {
             Ok(resp) => {
-                // 检查响应状态
                 if resp.status() == reqwest::StatusCode::PARTIAL_CONTENT {
-                    // 获取响应体流
                     let mut stream = resp.bytes_stream();
                     let mut downloaded = 0u64;
 
-                    // 打开文件并定位到指定位置
                     let mut file = File::options()
                         .write(true)
                         .open(file_path)
@@ -545,7 +537,6 @@ async fn download_chunk(
                     file.seek(SeekFrom::Start(actual_start))
                         .map_err(|e| format!("分块 {} 定位文件位置失败: {}", chunk_index, e))?;
 
-                    // 读取并写入文件
                     while let Some(chunk) = stream.next().await {
                         if is_download_paused(filename) {
                             return Err("download_paused".to_string());
@@ -566,10 +557,8 @@ async fn download_chunk(
                             .emit(new_progress, current_chunk_downloaded >= end - start + 1)?;
                     }
 
-                    // 返回总共下载的字节数（包括之前已下载的部分）
                     return Ok(resume_offset + downloaded);
                 } else {
-                    // 响应状态错误，重试
                     if retry < MAX_RETRIES - 1 {
                         eprintln!(
                             "分块 {} 下载失败 (HTTP {})，{} 秒后重试 ({}/{})",
@@ -593,7 +582,6 @@ async fn download_chunk(
                 }
             }
             Err(e) => {
-                // 请求错误，重试
                 if retry < MAX_RETRIES - 1 {
                     eprintln!(
                         "分块 {} 请求错误: {}，{} 秒后重试 ({}/{})",
@@ -615,7 +603,6 @@ async fn download_chunk(
         }
     }
 
-    // 理论上不会到达这里
     Err("未知错误".to_string())
 }
 
@@ -629,15 +616,12 @@ async fn download_file_multithreaded(
     concurrent_threads: usize,
     extra_headers: &[(String, String)],
 ) -> Result<String, String> {
-    // 计算分块数量
     let num_chunks = total_size.div_ceil(DOWNLOAD_CHUNK_SIZE) as usize;
 
-    // 检查是否存在进度文件（断点续传）
     let progress_info = read_progress_file(file_path, total_size, DOWNLOAD_CHUNK_SIZE, num_chunks);
     let progress_info = if let Some(info) = progress_info {
         info
     } else {
-        // 创建新的进度文件
         create_progress_file(file_path, total_size, DOWNLOAD_CHUNK_SIZE, num_chunks)
             .map_err(|e| format!("创建进度文件失败: {}", e))?
     };
@@ -652,13 +636,11 @@ async fn download_file_multithreaded(
     file.set_len(total_size)
         .map_err(|e| format!("预分配文件空间失败: {}", e))?;
 
-    // 创建并发控制器
     let semaphore = Arc::new(tokio::sync::Semaphore::new(concurrent_threads.clamp(1, 32)));
     let file_path = file_path.to_path_buf();
     let url = url.to_string();
     let filename = filename.to_string();
 
-    // 创建进度跟踪（用于发送进度事件）
     let event_progress = Arc::new(std::sync::atomic::AtomicU64::new(0));
     let progress_emitter = Arc::new(DownloadProgressEmitter::new(
         app_handle.clone(),
@@ -666,17 +648,14 @@ async fn download_file_multithreaded(
         total_size,
     ));
 
-    // 计算已下载的总字节数
     let initial_downloaded: u64 = progress_info.chunks.iter().map(|c| c.downloaded).sum();
     let progress_store = Arc::new(DownloadProgressStore::new(
         &file_path,
         progress_info.clone(),
     ));
 
-    // 更新事件进度
     event_progress.store(initial_downloaded, std::sync::atomic::Ordering::Relaxed);
 
-    // 创建任务列表
     let mut tasks = Vec::with_capacity(num_chunks);
     // 分块任务在 tokio 里要求 'static，请求头需要在每个任务内各自持有
     let headers = extra_headers.to_vec();
@@ -684,7 +663,6 @@ async fn download_file_multithreaded(
     for i in 0..num_chunks {
         let chunk_info = &progress_info.chunks[i];
 
-        // 如果分块已完成，跳过
         if chunk_info.completed {
             continue;
         }
@@ -703,13 +681,11 @@ async fn download_file_multithreaded(
         let headers_clone = headers.clone();
 
         let task = tokio::spawn(async move {
-            // 获取信号量许可
             let _permit = semaphore_clone
                 .acquire()
                 .await
                 .map_err(|e| format!("获取并发许可失败: {}", e))?;
 
-            // 下载分块（传入断点续传偏移量）
             let downloaded = download_chunk(
                 &url_clone,
                 start,
@@ -766,7 +742,6 @@ async fn download_file_multithreaded(
         return Err(error);
     }
 
-    // 下载完成，删除进度文件
     delete_progress_file(&file_path);
 
     Ok(format!("成功下载文件到 {}", file_path.to_string_lossy()))
@@ -798,7 +773,6 @@ pub async fn download_file(
     let client = HTTP_CLIENT.clone();
     let extra_headers = headers.unwrap_or_default();
 
-    // 发送 HEAD 请求获取文件信息和 Range 支持
     let head_response = with_extra_headers(
         client
             .head(&url)
@@ -812,7 +786,6 @@ pub async fn download_file(
     let (total_size, accept_ranges) = match head_response {
         Ok(response) => {
             if response.status().is_success() {
-                // 直接从响应头读取 Content-Length
                 let length = response
                     .headers()
                     .get("content-length")
@@ -828,7 +801,6 @@ pub async fn download_file(
                     .to_string();
                 (length, ranges)
             } else {
-                // HEAD 请求失败，使用 GET 请求
                 let get_response = with_extra_headers(
                     client
                         .get(&url)
@@ -847,7 +819,6 @@ pub async fn download_file(
                     ));
                 }
 
-                // 直接从响应头读取 Content-Length
                 let length = get_response
                     .headers()
                     .get("content-length")
@@ -865,7 +836,6 @@ pub async fn download_file(
             }
         }
         Err(_) => {
-            // HEAD 请求失败，使用 GET 请求
             let get_response = client
                 .get(&url)
                 .header(reqwest::header::USER_AGENT, GAME_LAUNCHER_USER_AGENT)
@@ -881,7 +851,6 @@ pub async fn download_file(
                 ));
             }
 
-            // 直接从响应头读取 Content-Length
             let length = get_response
                 .headers()
                 .get("content-length")
@@ -899,14 +868,11 @@ pub async fn download_file(
         }
     };
 
-    // 获取当前工作目录
     let current_dir =
         std::env::current_dir().map_err(|e| format!("Failed to get current directory: {}", e))?;
 
-    // 创建文件路径
     let file_path = current_dir.join(&filename);
 
-    // 确保父目录存在
     if let Some(parent_dir) = file_path.parent() {
         if !parent_dir.exists() {
             fs::create_dir_all(parent_dir)
@@ -923,7 +889,6 @@ pub async fn download_file(
             total_size,
             total_size / (1024 * 1024)
         );
-        // 使用多线程下载
         return download_file_multithreaded(
             app_handle.clone(),
             &url,
@@ -936,7 +901,6 @@ pub async fn download_file(
         .await;
     }
 
-    // 单线程下载
     let response = with_extra_headers(
         client
             .get(&url)
@@ -948,7 +912,6 @@ pub async fn download_file(
     .await
     .map_err(|e| format!("Failed to send request: {}", e))?;
 
-    // 检查响应状态
     if !response.status().is_success() {
         return Err(format!(
             "Failed to download file: HTTP {}",
@@ -956,31 +919,25 @@ pub async fn download_file(
         ));
     }
 
-    // 创建文件
     let mut file = File::create(&file_path).map_err(|e| format!("Failed to create file: {}", e))?;
     file.set_len(total_size)
         .map_err(|e| format!("预分配文件空间失败: {}", e))?;
     let _ = create_progress_file(&file_path, total_size, total_size.max(1), 1)?;
 
-    // 获取响应体流
     let mut stream = response.bytes_stream();
     let progress_emitter = DownloadProgressEmitter::new(app_handle.clone(), &filename, total_size);
 
-    // 已下载字节数
     let mut downloaded = 0u64;
 
-    // 读取并写入文件，同时发送进度更新
     while let Some(chunk) = stream.next().await {
         if is_download_paused(&filename) {
             return Err("download_paused".to_string());
         }
         let chunk = chunk.map_err(|e| format!("Failed to read chunk: {}", e))?;
 
-        // 写入文件
         file.write_all(&chunk)
             .map_err(|e| format!("Failed to write file: {}", e))?;
 
-        // 更新已下载字节数
         downloaded += chunk.len() as u64;
         progress_emitter.emit(downloaded, downloaded >= total_size)?;
     }

@@ -32,7 +32,7 @@ import {
     type TraceStack,
 } from "./traceEffects"
 import { buildTranscendTeamSides, collectTranscendEffects, TRANSCEND_BUFF_SOURCE, type TranscendModelingNote } from "./transcend"
-import { isEquippedGear, type TranscendGearGroup, toStoredGearItem } from "./transcendGear"
+import { type TranscendGearGroup, toStoredGearItem } from "./transcendGear"
 import {
     createDefaultTranscendSettings,
     getActiveGearVariant,
@@ -374,12 +374,6 @@ function normalizeCustomVariables(value: unknown): [string, string][] {
     return result
 }
 
-/** 旧版全局目标表达式 / 自定义变量：构筑位字段缺失或非法时的迁移来源 */
-interface TranscendSideExpressions {
-    targetFunction: string
-    customVariables: [string, string][]
-}
-
 /** 逐条复制自定义变量，避免多个构筑位共享同一数组 */
 function cloneCustomVariables(value: readonly [string, string][]): [string, string][] {
     return value.map(([name, expression]) => [name, expression] as [string, string])
@@ -403,9 +397,6 @@ function normalizeDotSettings(value: unknown, base: DotFrequencySettings): DotFr
             typeof raw.forceOwnAdditionalDamage === "boolean" ? raw.forceOwnAdditionalDamage : base.forceOwnAdditionalDamage === true,
     }
 }
-
-/** 无 legacy 回退来源时使用的空表达式（未归一化输入直接净化 / 计算路径） */
-const EMPTY_SIDE_EXPRESSIONS: TranscendSideExpressions = { targetFunction: "", customVariables: [] }
 
 /**
  * 归一化手动 BUFF 列表：只保留 `[名称, 等级, 覆盖率?]`，名称按出现顺序去重（后者覆盖），
@@ -605,19 +596,12 @@ function resolveJointInjection(settings: TranscendBuildSettings): TranscendJoint
 
 /**
  * 归一化单个 loadout：钳制等级/精炼/技能，按需净化角色/武器 id，角色无效或显式禁用时关闭。
- * 目标表达式与自定义变量优先取构位自己的值；旧存档 / 未归一化输入缺字段或类型非法时回退到旧全局值。
  * @param input 原始 loadout
  * @param base 缺省值（字段缺失时沿用）
- * @param legacy 旧版全局目标表达式 / 自定义变量
  * @param preserve 是否保留数据表里不存在的 id
  * @returns 归一化后的 loadout
  */
-function normalizeSideLoadout(
-    input: unknown,
-    base: TranscendSideLoadout,
-    legacy: TranscendSideExpressions,
-    preserve: boolean
-): TranscendSideLoadout {
+function normalizeSideLoadout(input: unknown, base: TranscendSideLoadout, preserve: boolean): TranscendSideLoadout {
     const raw = input && typeof input === "object" && !Array.isArray(input) ? (input as Partial<TranscendSideLoadout>) : {}
     const charId = normalizeRefId(raw.charId, base.charId, id => charMap.has(id), charMap.size === 0, preserve, 0)
     // 关闭的根源列表按角色上限归一化（逐根源开关，无累积口径）
@@ -636,10 +620,10 @@ function normalizeSideLoadout(
         rangedWeaponRefine: clampInt(raw.rangedWeaponRefine, 0, WEAPON_REFINE_MAX, base.rangedWeaponRefine),
         extraMastery: normalizeExtraMastery(raw.extraMastery, base.extraMastery, charId),
         baseName: typeof raw.baseName === "string" ? raw.baseName : base.baseName,
-        targetFunction: typeof raw.targetFunction === "string" ? raw.targetFunction : legacy.targetFunction,
+        targetFunction: typeof raw.targetFunction === "string" ? raw.targetFunction : base.targetFunction,
         customVariables: Array.isArray(raw.customVariables)
             ? normalizeCustomVariables(raw.customVariables)
-            : cloneCustomVariables(legacy.customVariables),
+            : cloneCustomVariables(base.customVariables),
         dotSettings: normalizeDotSettings(raw.dotSettings, base.dotSettings),
         // 三段都可禁用：显式 false 或角色无效时不参与合计（旧存档主控缺 enabled 时为 true）
         enabled: raw.enabled !== false && charId > 0,
@@ -648,8 +632,6 @@ function normalizeSideLoadout(
 
 /**
  * 归一化独立升华构筑设置：钳制等级/技能/精炼并补齐结构，装备走 `normalizeTranscendSettings`。
- * 兼容 v1（平铺词条）与 v2（完整物品配置）：数据表可用时 v1 自动迁移为 v2 物品，
- * 数据表为空（安全模式 / 缺包）时保留 v1 条目，下次加载重试；草案阶段不写版本号字段。
  *
  * 两种口径（见 `TranscendNormalizeOptions.preserveUnknownIds`）：
  * - 读取 / 持久化（`preserveUnknownIds: true`）：未知 char / weapon / enemy id 原样保留；
@@ -669,16 +651,11 @@ export function normalizeTranscendBuildSettings(
     if (!input || typeof input !== "object" || Array.isArray(input)) return base
     const preserve = options?.preserveUnknownIds === true
     const raw = input as Partial<TranscendBuildSettings>
-    // 旧存档 / 旧分享只有顶层全局值：作为各构筑位缺字段时的迁移来源
-    const legacy: TranscendSideExpressions = {
-        targetFunction: typeof raw.targetFunction === "string" ? raw.targetFunction : "",
-        customVariables: normalizeCustomVariables(raw.customVariables),
-    }
-    const main = normalizeSideLoadout(raw.main, base.main, legacy, preserve)
+    const main = normalizeSideLoadout(raw.main, base.main, preserve)
     const normalized: TranscendBuildSettings = {
         main,
-        assist1: normalizeSideLoadout(raw.assist1, base.assist1, legacy, preserve),
-        assist2: normalizeSideLoadout(raw.assist2, base.assist2, legacy, preserve),
+        assist1: normalizeSideLoadout(raw.assist1, base.assist1, preserve),
+        assist2: normalizeSideLoadout(raw.assist2, base.assist2, preserve),
         transcend: normalizeTranscendSettings(raw.transcend, datasets),
         buffs: normalizeBuffList(raw.buffs),
         petId: normalizeRefId(raw.petId, base.petId, id => petMap.has(id), petMap.size === 0, preserve, 0),
@@ -701,13 +678,12 @@ export function normalizeTranscendBuildSettings(
 }
 
 /**
- * 持久化装备组：物品只保留可复现源字段（展示快照与派生字段由读取端归一化重建），
- * v1 平铺条目（安全模式残留）原样保留。
+ * 持久化装备组：物品只保留可复现源字段（展示快照与派生字段由读取端归一化重建）。
  * @param group 装备组
  * @returns 裁剪后的装备组
  */
 function compactGearGroup(group: TranscendGearGroup): TranscendGearGroup {
-    return group.map(entry => (isEquippedGear(entry) ? { slotId: entry.slotId, item: toStoredGearItem(entry.item) } : entry))
+    return group.map(entry => ({ slotId: entry.slotId, item: toStoredGearItem(entry.item) }))
 }
 
 /**
@@ -828,12 +804,10 @@ export function parseTranscendBuildShare(text: string): TranscendBuildSharePaylo
 
 /**
  * 防御性 loadout 形状归一化：只补齐结构与数值范围，不净化 id（未知 id 由 `createTranscendBuild` 判为不可构建）。
- * 目标表达式 / 自定义变量按「本位 → legacy 顶层旧值 → 默认空值」回退。
  * @param input 原始 loadout（可能残缺 / 脏数据）
- * @param legacy 旧版全局目标表达式 / 自定义变量
  * @returns 结构完整的 loadout；形状不是对象时为 null
  */
-function sanitizeSideLoadout(input: unknown, legacy: TranscendSideExpressions = EMPTY_SIDE_EXPRESSIONS): TranscendSideLoadout | null {
+function sanitizeSideLoadout(input: unknown): TranscendSideLoadout | null {
     if (!input || typeof input !== "object" || Array.isArray(input)) return null
     const raw = input as Partial<TranscendSideLoadout>
     const charId = toId(raw.charId)
@@ -852,10 +826,8 @@ function sanitizeSideLoadout(input: unknown, legacy: TranscendSideExpressions = 
         rangedWeaponRefine: clampInt(raw.rangedWeaponRefine, 0, WEAPON_REFINE_MAX, WEAPON_REFINE_MAX),
         extraMastery: typeof raw.extraMastery === "string" ? raw.extraMastery.trim() : "",
         baseName: typeof raw.baseName === "string" ? raw.baseName : "",
-        targetFunction: typeof raw.targetFunction === "string" ? raw.targetFunction : legacy.targetFunction,
-        customVariables: Array.isArray(raw.customVariables)
-            ? normalizeCustomVariables(raw.customVariables)
-            : cloneCustomVariables(legacy.customVariables),
+        targetFunction: typeof raw.targetFunction === "string" ? raw.targetFunction : "",
+        customVariables: Array.isArray(raw.customVariables) ? normalizeCustomVariables(raw.customVariables) : [],
         dotSettings: normalizeDotSettings(raw.dotSettings, defaultDotFrequencySettings),
         enabled: raw.enabled !== false && charId > 0,
     }
@@ -878,12 +850,7 @@ export function createTranscendBuild(
     side: TranscendSlotGroup = "main"
 ): TranscendSideBuild | null {
     if (!settings || typeof settings !== "object") return null
-    // 未归一化输入（旧存档 / 旧分享 / 直接构造）缺 per-side 字段时回退到顶层旧值
-    const legacy: TranscendSideExpressions = {
-        targetFunction: typeof settings.targetFunction === "string" ? settings.targetFunction : "",
-        customVariables: normalizeCustomVariables(settings.customVariables),
-    }
-    const loadout = sanitizeSideLoadout(settings[side], legacy)
+    const loadout = sanitizeSideLoadout(settings[side])
     if (!loadout) return null
     // 未知角色 / 武器会让引擎抛错：与未知角色一致返回 null，交给调用方按「该段不可计算」处理
     if (!charMap.has(loadout.charId)) return null
@@ -892,9 +859,9 @@ export function createTranscendBuild(
     const char = LeveledCharHelper.fromId(loadout.charId, loadout.charLevel)
     // 队友限定增益按三侧上下文跨位注入：三侧统一走 `sanitizeSideLoadout`（数字字符串 charId 与当前侧同口径）
     const sideLoadouts = {
-        main: side === "main" ? loadout : sanitizeSideLoadout(settings.main, legacy),
-        assist1: side === "assist1" ? loadout : sanitizeSideLoadout(settings.assist1, legacy),
-        assist2: side === "assist2" ? loadout : sanitizeSideLoadout(settings.assist2, legacy),
+        main: side === "main" ? loadout : sanitizeSideLoadout(settings.main),
+        assist1: side === "assist1" ? loadout : sanitizeSideLoadout(settings.assist1),
+        assist2: side === "assist2" ? loadout : sanitizeSideLoadout(settings.assist2),
     }
     const teamSides = buildTranscendTeamSides(sideLoadouts)
     // 武器来源 BUFF 按三侧装备派生（升华玩法没有 MOD，mods 恒为空）

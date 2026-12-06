@@ -114,6 +114,5 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <!-- overflow-hidden：tooltip 贴边时不能把滚动容器撑出横向滚动条，否则宽度回跳会触发 resize 抖动 -->
     <div ref="element" class="overflow-hidden" :style="{ height: height ?? '220px' }" />
 </template>

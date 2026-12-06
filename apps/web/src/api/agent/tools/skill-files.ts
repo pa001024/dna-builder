@@ -50,7 +50,7 @@ function parseReadParams(args: Record<string, unknown>): ReadFileParams {
     return params
 }
 
-/** `skill` 工具的定义（结构与加载纪律对齐 ZCode 的 Skill 工具 meta） */
+/** `skill` 工具的定义 */
 const SKILL_DEFINITION: AgentToolDefinition = {
     name: "skill",
     description: `在主对话中执行技能

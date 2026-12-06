@@ -1,11 +1,10 @@
-//! U91e 升华效果 parity：请求携带 TS 生成的逐侧载荷，Rust 装配后与 TS 逐值对比。
-//!
+//! U91e 升华效果 parity：请求携带逐侧载荷，装配后逐值对比。
 //! 夹具 `transcend_parity.json` 由 TS 侧生成（`.tmp/gen-transcend-parity.ts`）：
 //! `settings.transcendEffects` 是 `buildWasmTranscendPayload` 的生产形态输出
-//! （U147：`excludesCarried`/`excludesTrace` 双标，装备来源 / 溯源由 Rust 从完整 settings 原生派生，
+//! （U147：`excludesCarried`/`excludesTrace` 双标，装备来源 / 溯源由 Rust 从完整 settings 原生派生）。
 //! 载荷只承载升华效果与规则覆盖合成 BUFF），`expected.calculate` / `expected.attributes`
 //! 是 TS `createCharBuildFromSettings(...)` / `createAssistBuildFromSettings(..., { mainCharId })` 的实跑值。
-//! 协战用例经 `assemble_assist_side` 装配（与 `dobcc_income` target 条目同口径）。
+//! 协战用例经 `assemble_assist_side` 装配。
 //! 覆盖主控（天赋 + 装备 + 技能等级 + 技能替换）、协战两侧、关闭基线与协战命名空间探针。
 
 mod common;
@@ -87,7 +86,6 @@ fn skill_level_attr_sum(effects: &TranscendEffectSet, slot: usize) -> f64 {
 }
 
 /// 期望的技能等级加成（U126b）：本侧载荷 BUFF 三键 attr 的数值合计，
-/// 与 TS `CharBuild.calculateAttributes()` 的三键同源。
 fn expected_skill_level_bonus(settings: &CharSettings) -> [f64; 3] {
     let Some(effects) = settings
         .transcend_effects
@@ -220,7 +218,7 @@ fn transcend_parity_all_sides_and_disabled_baseline() {
         "非匹配元素弱点不得生效（{non_match} / {non_match_base}）"
     );
     // U95-fix + U101b：DOT ownFreq/otherFreq 同时非零，otherZone 只吃全属性弱点。
-    // §123 后其余属性种数由「六元素追伤非零项 ∪ 角色元素」推导，夹具已改为注入一条
+    // 其余属性种数由「六元素追伤非零项 ∪ 角色元素」推导；夹具注入一条
     // 非自身元素（水）追伤使 otherCount = 1，否则 otherFreq 恒 0、全属性弱点无从体现。
     let dot_zone_base = assert_case(&tables, "dotZoneBase", &fixture["dotZoneBase"]);
     let dot_zone_element = assert_case(&tables, "dotZoneElement", &fixture["dotZoneElement"]);
@@ -233,7 +231,7 @@ fn transcend_parity_all_sides_and_disabled_baseline() {
         dot_zone_all > dot_zone_element,
         "全属性弱点应同时提高 otherZone（{dot_zone_all} / {dot_zone_element}）"
     );
-    // 元素弱点七键必须全部进入属性表（零值也不得缺失），与 TS `CharAttr` 逐键一致
+    // 元素弱点七键必须全部进入属性表（零值也不得缺失）
     let weakness_request = request_of(&fixture["weakness"]);
     let weakness_attrs = evaluate_build(&tables, &weakness_request)
         .attributes
@@ -355,7 +353,7 @@ fn transcend_negative_skill_level_bonus_clamps_to_one() {
     };
     let fixture = load_fixture("transcend_parity");
     let section = &fixture["negativeSkillLevel"];
-    // 目标值 / 全属性表与 TS 逐值一致（属性 Q = -20，E/P = 0）
+    // 目标值 / 全属性表逐值一致（属性 Q = -20，E/P = 0）
     assert_case(&tables, "negativeSkillLevel", section);
     let request = request_of(section);
     let mut context =
@@ -524,7 +522,7 @@ fn transcend_income_and_panels_parity() {
         section["base"].as_f64().unwrap_or(f64::NAN),
         "income base",
     );
-    // 合成 BUFF 的移除收益：与 TS `calcEquippedBuffIncome`（clone 后按名过滤）同值
+    // 合成 BUFF 的移除收益
     let income = calc_equipped_buff_income(
         &tables,
         request.char_id,
@@ -618,7 +616,7 @@ fn transcend_skill_weapon_level_uses_boosted_levels() {
     });
     let boosted = BuildContext::new(&tables, char_id, &settings).expect("升华装配");
     let boosted_level = boosted.skill_weapon.as_ref().expect("同律武器").skill_level;
-    // Q 10 → 13，按同律武器技能等级上限 12 钳制（与 TS `_maxSkillLevel` 一致）
+    // Q 10 → 13，按同律武器技能等级上限 12 钳制
     assert_eq!(
         boosted_level, 12.0,
         "同律武器技能等级应使用叠加后的角色技能等级"
@@ -681,52 +679,6 @@ fn skill_level_payload(json: Value) -> TranscendEffectSet {
 }
 
 #[test]
-fn transcend_legacy_skill_level_payload_matches_buff_form() {
-    let Some(tables) = full_tables() else {
-        eprintln!("modules.json 缺失，跳过真实求值");
-        return;
-    };
-    let fixture = load_fixture("transcend_parity");
-    let request = request_of(&fixture["skillLevelBase"]);
-    // 旧载荷字段：解析期转成三键合成 BUFF，与等价三键 BUFF 载荷逐位一致
-    let legacy = with_payload(
-        &request.settings,
-        skill_level_payload(json!({"skillLevelBonus": [1, 10, -2]})),
-    );
-    let modern = with_payload(
-        &request.settings,
-        skill_level_payload(json!({
-            "buffs": [{
-                "data": {"名称": "合成·技能等级", "attr": {"E技能等级": 1, "Q技能等级": 10, "P技能等级": -2}},
-                "level": 1
-            }]
-        })),
-    );
-    let mut legacy_context =
-        BuildContext::new(&tables, request.char_id, &legacy).expect("旧载荷装配");
-    let mut modern_context =
-        BuildContext::new(&tables, request.char_id, &modern).expect("新载荷装配");
-    // 基础 [10,10,10] + [1,10,-2] = [11,20,8]（逐槽 round + 钳 1..30）
-    assert_eq!(legacy_context.char_skill_levels, [11.0, 20.0, 8.0]);
-    assert_eq!(modern_context.char_skill_levels, [11.0, 20.0, 8.0]);
-    assert_eq!(legacy_context.char.skills[1].level, 20.0);
-    let legacy_attrs = legacy_context.calculate_attributes(false, false).to_btree();
-    let modern_attrs = modern_context.calculate_attributes(false, false).to_btree();
-    for key in ["E技能等级", "Q技能等级", "P技能等级"] {
-        assert_close(
-            legacy_attrs.get(key).copied().unwrap_or(f64::NAN),
-            modern_attrs.get(key).copied().unwrap_or(f64::NAN),
-            &format!("旧载荷 vs 三键 BUFF {key}"),
-        );
-    }
-    assert_close(
-        legacy_attrs.get("Q技能等级").copied().unwrap_or(f64::NAN),
-        10.0,
-        "旧载荷 Q技能等级 面板",
-    );
-}
-
-#[test]
 fn transcend_skill_level_buffs_drive_levels_except_conditional() {
     let Some(tables) = full_tables() else {
         eprintln!("modules.json 缺失，跳过真实求值");
@@ -748,7 +700,7 @@ fn transcend_skill_level_buffs_drive_levels_except_conditional() {
     assert_eq!(context.char_skill_levels, [10.0, 15.0, 10.0]);
     assert_eq!(context.char.skills[1].level, 15.0, "Q 技能按新等级装配");
 
-    // 条件 BUFF（`技能` 限定）只作用于命中字段，不进全局来源表：等级不变（与 TS 同口径）
+    // 条件 BUFF（`技能` 限定）只作用于命中字段，不进全局来源表：等级不变
     let conditional = with_payload(
         &settings,
         skill_level_payload(json!({
@@ -766,7 +718,7 @@ fn transcend_skill_level_buffs_drive_levels_except_conditional() {
         "条件三键不进面板",
     );
 
-    // 字符串表达式三键只展示、不驱动等级（求值回写 props 后仍从加成中扣除，TS 同口径）
+    // 字符串表达式三键只展示、不驱动等级（求值回写 props 后仍从加成中扣除）
     let expression = with_payload(
         &settings,
         skill_level_payload(json!({
@@ -820,29 +772,6 @@ fn transcend_skill_level_returns_to_base_after_last_source_removed() {
     assert_eq!(context.char_skill_levels, [10.0, 10.0, 10.0]);
     assert_eq!(context.char.skills[1].level, 10.0);
     assert_eq!(context.skill_level_bonus(), [0.0, 0.0, 0.0]);
-}
-
-#[test]
-fn transcend_mixed_legacy_and_buff_payload_does_not_double_count() {
-    let Some(tables) = full_tables() else {
-        eprintln!("modules.json 缺失，跳过真实求值");
-        return;
-    };
-    let fixture = load_fixture("transcend_parity");
-    let request = request_of(&fixture["skillLevelBase"]);
-    let mut settings = request.settings.clone();
-    settings.transcend_effects = None;
-    // 新旧混包：已带 Q 三键 BUFF 时旧字段被忽略，最终 Q = 10 + 10（不是 +20）
-    let mixed = with_payload(
-        &settings,
-        skill_level_payload(json!({
-            "buffs": [{"data": {"名称": "新载荷等级", "attr": {"Q技能等级": 10}}, "level": 1}],
-            "skillLevelBonus": [0, 10, 0]
-        })),
-    );
-    let mut context = BuildContext::new(&tables, request.char_id, &mixed).expect("混包装配");
-    assert_eq!(context.char_skill_levels, [10.0, 20.0, 10.0]);
-    assert_close(context.skill_level_bonus()[1], 10.0, "混包 Q 加成");
 }
 
 #[test]

@@ -150,7 +150,6 @@ onBeforeUnmount(() => {
 <template>
     <div class="h-full overflow-y-auto">
         <div class="mx-auto w-full max-w-2xl pb-6">
-            <!-- 应用头：图标 + 名称 + 简介 + 标签（应用商店式） -->
             <header class="flex items-start gap-4 px-4 pt-5 pb-4">
                 <img
                     src="/app-icon.png"
@@ -169,7 +168,6 @@ onBeforeUnmount(() => {
                 </div>
             </header>
 
-            <!-- 主操作：按访问端互斥。移动端页内直接下载（3 秒倒计时）；桌面端下载 APK / Windows 版并在下方展示二维码 -->
             <div class="px-4">
                 <template v-if="canInstall">
                     <button
@@ -184,7 +182,6 @@ onBeforeUnmount(() => {
                     </button>
                     <p class="mt-2 text-center text-xs text-base-content/55">
                         <template v-if="started">{{ t("download.started") }}</template>
-                        <!-- 微信引导层挡在前面时倒计时不会启动，这里不显示倒计时文案，避免"倒计时没动"的误会 -->
                         <template v-else-if="release && !showWechatGuide">
                             <span class="font-orbitron font-semibold text-primary tabular-nums">{{ Math.max(0, countdown) }}</span>
                             {{ t("download.countdownUnit") }}
@@ -199,7 +196,6 @@ onBeforeUnmount(() => {
                     </div>
                 </template>
 
-                <!-- 桌面端：强调色给"下载 APK"（手机版安装包直链），Windows 版用非强调色放在右侧 -->
                 <div v-else-if="isDesktop" class="flex flex-wrap items-center gap-2">
                     <a v-if="release" class="btn btn-primary h-11 flex-1 rounded-full text-base font-semibold shadow-sm" :href="release.url">
                         <Icon icon="ri:download-2-line" class="text-base" />
@@ -231,7 +227,6 @@ onBeforeUnmount(() => {
 
             <hr class="mx-4 my-4 border-base-content/8" />
 
-            <!-- 应用信息 -->
             <section class="px-4">
                 <h2 class="mb-2 text-base font-semibold text-base-content">{{ t("download.infoTitle") }}</h2>
                 <dl class="overflow-hidden rounded-2xl border border-base-content/8 bg-base-100/60">
@@ -248,7 +243,6 @@ onBeforeUnmount(() => {
                 </dl>
             </section>
 
-            <!-- 手机扫码安装：仅桌面端（移动端在页内直接下载，不展示二维码） -->
             <section v-if="isDesktop" class="px-4 pt-4">
                 <h2 class="mb-2 text-base font-semibold text-base-content">{{ t("download.scanTitle") }}</h2>
                 <div class="flex items-center gap-4 rounded-2xl border border-base-content/8 bg-base-100/60 p-4">
@@ -257,7 +251,6 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <!-- 关于此应用 -->
             <section class="px-4 pt-4">
                 <h2 class="mb-2 text-base font-semibold text-base-content">{{ t("download.aboutTitle") }}</h2>
                 <div class="flex flex-col gap-3 rounded-2xl border border-base-content/8 bg-base-100/60 p-4">
@@ -271,7 +264,6 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <!-- 更新内容：仅在拿到发布清单后展示 -->
             <section v-if="release?.notes" class="px-4 pt-4">
                 <h2 class="mb-2 text-base font-semibold text-base-content">{{ t("download.notesTitle") }}</h2>
                 <p
@@ -281,7 +273,6 @@ onBeforeUnmount(() => {
                 </p>
             </section>
 
-            <!-- 安装提示 -->
             <section class="px-4 pt-4">
                 <h2 class="mb-2 text-base font-semibold text-base-content">{{ t("download.tipsTitle") }}</h2>
                 <ul class="flex flex-col gap-2 rounded-2xl border border-base-content/8 bg-base-100/60 p-4">
@@ -292,7 +283,6 @@ onBeforeUnmount(() => {
                 </ul>
             </section>
 
-            <!-- Windows 桌面版：移动端访客看不到上面的桌面按钮，这里补一个入口 -->
             <section v-if="!isDesktop" class="px-4 pt-4">
                 <div class="flex flex-col gap-3 rounded-2xl border border-base-content/8 bg-base-100/60 p-4">
                     <div class="flex items-center gap-2">
@@ -307,7 +297,6 @@ onBeforeUnmount(() => {
             </section>
         </div>
 
-        <!-- 微信内置浏览器引导：指向右上角的「···」 -->
         <div v-if="showWechatGuide" class="fixed inset-0 z-50 flex flex-col bg-black/75 p-5 backdrop-blur-sm">
             <div class="flex flex-col items-end gap-2 self-end text-right text-white">
                 <Icon icon="ri:arrow-right-up-line" class="animate-bounce text-5xl" />

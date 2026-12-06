@@ -269,7 +269,6 @@ onMounted(() => {
         </template>
         <OnlineBuildCard v-if="focusMode" :data="data" />
         <div v-else class="w-80 max-w-full space-y-1.5">
-            <!-- 角色过滤：由角色输入节点的 CHAR 端口提供 -->
             <div class="flex items-center gap-1.5 border border-base-content/10 bg-base-content/3 px-1.5 py-1">
                 <Icon icon="ri:user-line" class="size-3.5 shrink-0 text-base-content/40" />
                 <template v-if="filterChar">

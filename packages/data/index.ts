@@ -1,5 +1,3 @@
-// 导出所有模块
-
 export * from "./attr-limits"
 export * from "./buffSource"
 export * from "./CharBuild"

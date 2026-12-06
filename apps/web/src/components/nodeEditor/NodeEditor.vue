@@ -2022,11 +2022,9 @@ async function handleTransfer(charName: string) {
                 </button>
             </template>
         </DialogModel>
-        <!-- 左侧栏：节点库 / 画布 / 性能 三个标签页，可整体收起 -->
         <aside v-if="!sidebarCollapsed" class="flex w-full flex-none flex-col border-r border-base-content/10 bg-base-100 lg:w-56">
             <div class="flex h-8 flex-none items-center gap-1.5 border-b border-base-content/10 px-2">
                 <PaneTabs v-model="activePane" />
-                <!-- 移动端抽屉关闭：侧栏打开时画布工具栏不可见，只能在这里关 -->
                 <button
                     type="button"
                     class="ml-auto grid size-6 cursor-pointer place-items-center text-base-content/55 transition-colors duration-150 hover:bg-base-content/5 hover:text-primary active:scale-[0.95] lg:hidden"
@@ -2038,7 +2036,6 @@ async function handleTransfer(charName: string) {
                 </button>
             </div>
             <ScrollArea class="min-h-0 flex-1">
-                <!-- 节点库：可拖入画布的节点 -->
                 <div v-if="activePane === 'palette'" class="p-1.5">
                     <div class="flex items-center gap-1.5 px-1 py-1">
                         <Icon icon="ri:node-tree" class="size-3.5 text-base-content/50" />
@@ -2063,7 +2060,6 @@ async function handleTransfer(charName: string) {
                         </div>
                     </div>
                 </div>
-                <!-- 画布：当前图里的全部节点，点击选中并定位；拖动手柄实时调整层级 -->
                 <div v-else-if="activePane === 'canvas'" ref="graphNodeListEl" class="p-1.5">
                     <div class="flex items-center gap-1.5 px-1 py-1">
                         <Icon icon="ri:artboard-2-line" class="size-3.5 text-base-content/50" />
@@ -2092,7 +2088,6 @@ async function handleTransfer(charName: string) {
                         >
                             <Icon icon="ri:draggable" class="size-3.5" />
                         </button>
-                        <!-- 嵌套节点（思维导图主题绑定的节点）缩进一级并标注父级 -->
                         <span v-if="node.depth > 0" class="w-3 shrink-0" aria-hidden="true" />
                         <Icon v-if="node.depth > 0" icon="ri:node-tree" class="size-3 shrink-0 text-base-content/25" :title="`思维导图子节点`" />
                         <button
@@ -2137,11 +2132,9 @@ async function handleTransfer(charName: string) {
                         </button>
                     </div>
                 </div>
-                <!-- 性能：同步阶段 / worker 请求耗时与按节点的调用记录 -->
                 <PerformancePane v-else />
             </ScrollArea>
 
-            <!-- 拖拽中的节点副本 -->
             <div
                 v-if="draggingItem"
                 class="pointer-events-none fixed z-50 rounded-xs border border-base-content/20 bg-base-100/90 px-2 py-1 shadow-lg backdrop-blur-sm"
@@ -2158,15 +2151,12 @@ async function handleTransfer(charName: string) {
             </div>
         </aside>
 
-        <!-- 节点编辑器画布：移动端侧栏占满整屏时整列隐藏，桌面端始终与侧栏并排 -->
         <div
             class="relative min-w-0 flex-1 flex-col"
             :class="sidebarCollapsed ? 'flex' : 'hidden lg:flex'"
             @mousemove="trackCanvasPointer"
         >
-            <!-- 工具栏 -->
             <div class="flex flex-none flex-wrap items-center gap-1 border-b border-base-content/10 bg-base-100 px-2 py-1 sm:gap-1.5">
-                <!-- 侧栏收起 / 展开 -->
                 <button
                     type="button"
                     class="grid size-6 cursor-pointer place-items-center text-base-content/60 transition-colors duration-150 hover:bg-base-content/5 hover:text-primary"
@@ -2176,7 +2166,6 @@ async function handleTransfer(charName: string) {
                 >
                     <Icon :icon="sidebarCollapsed ? 'ri:contract-right-line' : 'ri:contract-left-line'" class="size-3.5" />
                 </button>
-                <!-- 移动端撤销 / 重做（无键盘、右键菜单时仍可操作） -->
                 <button
                     type="button"
                     class="grid size-6 cursor-pointer place-items-center text-base-content/55 transition-colors duration-150 hover:bg-base-content/5 hover:text-primary active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-30 sm:hidden"
@@ -2197,7 +2186,6 @@ async function handleTransfer(charName: string) {
                 >
                     <Icon icon="ri:arrow-right-line" class="size-3.5" />
                 </button>
-                <!-- 图名称 + 切换图合并：输入框改名，加号新建，切换图标切图 -->
                 <div class="hidden min-w-0 items-center gap-0.5 md:flex">
                     <input
                         v-model="store.currentGraphName"
@@ -2259,7 +2247,6 @@ async function handleTransfer(charName: string) {
                     <span class="hidden sm:inline">{{ t("deep-link.open_in_app") }}</span>
                 </OpenInAppButton>
 
-                <!-- 自动保存 -->
                 <label class="flex items-center gap-1 text-[0.6875rem] text-base-content/50" title="自动保存">
                     <input
                         id="auto-save"
@@ -2279,7 +2266,6 @@ async function handleTransfer(charName: string) {
                     />
                 </label>
 
-                <!-- 导入导出：移动端仅显示图标 -->
                 <div class="ml-auto flex items-center gap-0.5 sm:gap-1">
                     <button
                         class="flex h-6 cursor-pointer items-center gap-1 border border-base-content/10 bg-base-100 px-1.5 text-[0.625rem] text-base-content/65 transition-colors duration-150 hover:border-primary/40 hover:text-primary active:scale-[0.97]"
@@ -2365,7 +2351,6 @@ async function handleTransfer(charName: string) {
                     </button>
                 </div>
 
-                <!-- 删除确认对话框 -->
                 <dialog id="delete-graph-dialog" class="modal">
                     <div class="modal-box rounded-xs">
                         <h3 class="text-base font-bold">确认删除</h3>
@@ -2380,7 +2365,6 @@ async function handleTransfer(charName: string) {
                     </form>
                 </dialog>
 
-                <!-- 分享弹窗 -->
                 <DialogModel v-model="share_model_show" class="bg-base-300" @submit="confirmShare">
                     <div class="space-y-4">
                         <h3 class="text-xl font-bold">分享节点图</h3>
@@ -2421,7 +2405,6 @@ async function handleTransfer(charName: string) {
                     </template>
                 </DialogModel>
 
-                <!-- 浏览分享弹窗 -->
                 <DialogModel v-model="browse_open" class="max-w-4xl bg-base-200">
                     <div class="flex h-[70vh] flex-col">
                         <div class="mb-2 flex items-center justify-between">
@@ -2437,7 +2420,6 @@ async function handleTransfer(charName: string) {
                     </div>
                 </DialogModel>
 
-                <!-- 快捷键说明弹窗 -->
                 <DialogModel v-model="shortcutsHelpShow" class="max-w-xl bg-base-100">
                     <div class="flex items-center gap-2">
                         <Icon icon="ri:keyboard-line" class="size-4 text-primary" />
@@ -2466,14 +2448,11 @@ async function handleTransfer(charName: string) {
                     </template>
                 </DialogModel>
 
-                <!-- 节点图助手对话窗（悬浮按钮关闭，只走工具栏「AI 助手」入口） -->
                 <GraphChatDialog ref="graphChat" :chat-key="graphChatKey" :fab="false" />
             </div>
 
-            <!-- 隐藏的文件输入 -->
             <input ref="fileInput" type="file" accept=".json" class="hidden" @change="handleFileInputChange" />
 
-            <!-- 图数据加载层 -->
             <div
                 v-if="initializing"
                 class="absolute inset-0 z-20 grid place-items-center bg-base-100/75 backdrop-blur-sm"
@@ -2504,17 +2483,13 @@ async function handleTransfer(charName: string) {
                 @pane-context-menu="handlePaneContextMenu"
                 @delete="onDelete"
             >
-                <!-- 背景 -->
                 <Background pattern-color="#aaa" :gap="20" />
 
-                <!-- 控制按钮 -->
                 <Controls />
 
-                <!-- 小地图：移动端隐藏以避免遮挡画布 -->
                 <MiniMap class="hidden md:block" />
             </VueFlow>
 
-            <!-- 端口拖出未连接时的候选节点菜单 -->
             <div
                 v-if="connectMenu"
                 ref="connectMenuEl"
@@ -2572,7 +2547,6 @@ async function handleTransfer(charName: string) {
                 </div>
             </div>
 
-            <!-- 自定义右键菜单 -->
             <div
                 v-if="contextMenuVisible"
                 class="fixed z-50 rounded-xs border border-base-content/10 bg-base-100/95 p-1 shadow-lg outline-none backdrop-blur-sm"
@@ -2584,7 +2558,6 @@ async function handleTransfer(charName: string) {
                 @click.stop
                 @contextmenu.stop
             >
-                <!-- 撤销 / 重做 -->
                 <div
                     class="flex select-none items-center gap-1.5 px-2 py-1 text-[0.6875rem] leading-none transition-colors duration-150"
                     :class="store.canUndo ? 'cursor-pointer text-base-content/75 hover:bg-primary/10 hover:text-primary' : 'cursor-not-allowed text-base-content/30'"
@@ -2604,7 +2577,6 @@ async function handleTransfer(charName: string) {
                     <span class="ml-auto text-[0.625rem] opacity-60">Ctrl+Y</span>
                 </div>
                 <div class="my-1 h-px bg-base-content/10" />
-                <!-- 复制选项 -->
                 <div
                     v-if="contextMenuCopyable"
                     class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[0.6875rem] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
@@ -2615,7 +2587,6 @@ async function handleTransfer(charName: string) {
                     <span v-if="getSelectedNodes.length > 0" class="ml-1 text-xs opacity-70"> ({{ getSelectedNodes.length }}节点) </span>
                     <span class="ml-auto pl-3 text-[0.625rem] opacity-60">Ctrl+C</span>
                 </div>
-                <!-- 粘贴选项：剪贴板是导入码时「粘贴」改为「粘贴为MOD输入」 -->
                 <div
                     v-if="clipboardIsModCode"
                     class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[0.6875rem] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
@@ -2634,7 +2605,6 @@ async function handleTransfer(charName: string) {
                     粘贴
                     <span class="ml-auto pl-3 text-[0.625rem] opacity-60">Ctrl+V</span>
                 </div>
-                <!-- 删除选项：按右键命中的目标决定删除对象 -->
                 <div
                     v-if="contextMenuDelete"
                     class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[0.6875rem] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
@@ -2654,7 +2624,6 @@ async function handleTransfer(charName: string) {
                     刷新
                 </div>
                 <div class="my-1 h-px bg-base-content/10" />
-                <!-- 快捷键说明入口 -->
                 <div
                     class="group flex cursor-pointer select-none items-center gap-1.5 px-2 py-1 text-[0.6875rem] leading-none text-base-content/75 transition-colors duration-150 hover:bg-primary/10 hover:text-primary"
                     @click="openShortcutsHelp"

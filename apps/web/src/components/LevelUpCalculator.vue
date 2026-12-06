@@ -735,9 +735,7 @@ const dungeonTimeFields = [
     <div class="h-full relative">
         <ScrollArea class="h-full">
             <div class="max-w-7xl mx-auto p-4 md:p-6 flex flex-col gap-3">
-                <!-- ============ 输入区：养成计划 ============ -->
                 <section class="overflow-hidden rounded-xs border border-base-content/10 bg-base-100/60 backdrop-blur-sm">
-                    <!-- 页签导航 -->
                     <div class="px-4 pt-2">
                         <AniTabs
                             v-model="activePlanTab"
@@ -761,7 +759,6 @@ const dungeonTimeFields = [
                         </AniTabs>
                     </div>
 
-                    <!-- 上下文工具栏 -->
                     <div class="flex items-center gap-2 px-4 py-2.5 border-b border-base-content/10">
                         <template v-if="activePlanTab === 'chars'">
                             <button
@@ -834,7 +831,6 @@ const dungeonTimeFields = [
                         </button>
                     </div>
 
-                    <!-- ===== 角色面板 ===== -->
                     <div v-show="activePlanTab === 'chars'" class="p-3">
                         <div
                             v-if="chars.length"
@@ -845,7 +841,6 @@ const dungeonTimeFields = [
                                 :key="index"
                                 class="group flex items-center gap-3 px-4 py-3 hover:bg-primary/5 transition-colors duration-200"
                             >
-                                <!-- 左侧：标题行 + range 行 -->
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-3">
                                         <div
@@ -928,7 +923,6 @@ const dungeonTimeFields = [
                                         </button>
                                     </div>
                                 </div>
-                                <!-- 右侧独立删除列 -->
                                 <button
                                     class="inline-flex shrink-0 cursor-pointer items-center justify-center self-stretch px-2 text-base-content/30 transition-colors duration-150 hover:text-error"
                                     @click="removeChar(index)"
@@ -951,7 +945,6 @@ const dungeonTimeFields = [
                         </div>
                     </div>
 
-                    <!-- ===== 武器面板 ===== -->
                     <div v-show="activePlanTab === 'weapons'" class="p-3">
                         <div
                             v-if="weapons.length"
@@ -1027,7 +1020,6 @@ const dungeonTimeFields = [
                         </div>
                     </div>
 
-                    <!-- ===== 魔之楔面板 ===== -->
                     <div v-show="activePlanTab === 'mods'" class="p-3">
                         <div v-if="mods.length" class="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-2">
                             <div
@@ -1092,7 +1084,6 @@ const dungeonTimeFields = [
                             </button>
                         </div>
                     </div>
-                    <!-- ===== 估算配置面板 ===== -->
                     <div v-show="activePlanTab === 'settings'" class="p-3">
                         <div class="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2">
                             <label
@@ -1130,9 +1121,7 @@ const dungeonTimeFields = [
                     </div>
                 </section>
 
-                <!-- ============ 输出区 ============ -->
                 <template v-if="result">
-                    <!-- 概览：时间估算 + 副本次数 -->
                     <div class="grid grid-cols-1 xl:grid-cols-5 gap-3 items-start">
                         <section class="xl:col-span-2 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                             <SectionHeader no-animate compact kicker="ESTIMATE" title="预计养成时间">
@@ -1230,7 +1219,6 @@ const dungeonTimeFields = [
                         </section>
                     </div>
 
-                    <!-- 已过滤资源 -->
                     <div
                         v-if="excludedResources.size > 0"
                         class="flex flex-wrap items-center gap-2 rounded-xs border border-error/20 bg-error/5 px-4 py-2.5"
@@ -1258,7 +1246,6 @@ const dungeonTimeFields = [
                         </button>
                     </div>
 
-                    <!-- 总消耗 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="TOTAL" title="总消耗" :count="Object.keys(result.totalCost).length">
                             <template #trailing>
@@ -1277,7 +1264,6 @@ const dungeonTimeFields = [
                         </div>
                     </section>
 
-                    <!-- 消耗明细 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                         <SectionHeader no-animate compact kicker="DETAILS" title="消耗明细" />
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -1380,7 +1366,6 @@ const dungeonTimeFields = [
             </div>
         </ScrollArea>
 
-        <!-- 资源关系图全屏覆盖层 -->
         <div class="absolute inset-0 bg-base-100/85 backdrop-blur-md" v-if="isOpenGraph && result?.resourceTree">
             <div class="absolute z-1 flex items-center justify-center p-2">
                 <div
@@ -1401,7 +1386,6 @@ const dungeonTimeFields = [
         </div>
     </div>
 
-    <!-- 批量添加角色弹窗 -->
     <DialogModel v-model="isBatchAddCharsModalOpen" class="w-[80vw] max-w-200">
         <div class="w-full max-w-4xl">
             <h2 class="mb-1 text-lg font-semibold">批量添加角色</h2>
@@ -1475,7 +1459,6 @@ const dungeonTimeFields = [
         </template>
     </DialogModel>
 
-    <!-- 批量添加武器弹窗 -->
     <DialogModel v-model="isBatchAddWeaponsModalOpen" class="w-[80vw] max-w-200">
         <div class="w-full max-w-4xl">
             <h2 class="mb-1 text-lg font-semibold">批量添加武器</h2>
@@ -1548,13 +1531,11 @@ const dungeonTimeFields = [
         </template>
     </DialogModel>
 
-    <!-- 批量添加魔之楔弹窗 -->
     <DialogModel v-model="isBatchAddModalOpen" class="w-[80vw] max-w-200">
         <div class="w-full max-w-4xl">
             <h2 class="mb-1 text-lg font-semibold">批量添加魔之楔</h2>
             <p class="mb-4 text-xs text-base-content/50">选择要添加的魔之楔，然后点击确认添加</p>
 
-            <!-- 筛选和搜索 -->
             <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-base-content/10 pb-3">
                 <div class="ml-auto flex flex-wrap items-center gap-3">
                     <div class="relative w-40">
@@ -1594,7 +1575,6 @@ const dungeonTimeFields = [
                 </div>
             </div>
 
-            <!-- MOD列表 -->
             <div class="min-h-80 w-full pb-4 max-h-[60vh] overflow-auto">
                 <div
                     v-if="(['金', '紫', '蓝', '绿', '白'] as const).some(color => enableMods[color])"

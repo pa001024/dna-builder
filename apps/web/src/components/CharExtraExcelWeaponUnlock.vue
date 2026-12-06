@@ -46,7 +46,6 @@ function getResourceName(id: number): string {
     <section v-if="unlockList.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
         <SectionHeader no-animate compact kicker="UNLOCK" :title="t('UI_Armory_ExtraExcelWeponTitle')" />
 
-        <!-- 额外精通切换方章（与技能切换一致） -->
         <div class="mt-2 flex flex-wrap gap-1.5">
             <button
                 v-for="item in unlockList"

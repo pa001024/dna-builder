@@ -3946,7 +3946,6 @@ onBeforeUnmount(() => {
                         </button>
                     </div>
                 </div>
-                <!-- 计算模式切换方章 -->
                 <div class="mt-3 grid grid-cols-4 gap-1.5">
                     <button
                         class="shrink-0 cursor-pointer whitespace-nowrap rounded-xs border px-2 py-1.5 text-xs transition-colors duration-150 active:scale-[0.97]"

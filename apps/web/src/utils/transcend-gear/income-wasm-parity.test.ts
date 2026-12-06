@@ -47,7 +47,7 @@ beforeAll(() => {
     })
 })
 
-describe("wasm 收益引擎 parity（U146）", () => {
+describe("wasm 收益引擎 parity", () => {
     it("三侧启用空装备组：基准合计与 TS 一致", async () => {
         const settings = createIncomeTeamSettings(MAIN_ID, ASSIST1_ID, ASSIST2_ID)
         const { wasm, ts } = await wasmAndTs({ charId: MAIN_ID, settings, side: "main", baselineGear: [], candidates: [] })

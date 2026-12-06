@@ -1,5 +1,5 @@
 //! 实时日志分析：独立线程 tail `EM.log`，按行解析为结构化事件并分包上报前端。
-//! 解析口径逐字对照 `.tmp/log-analysis/oracle/emlog.cjs`，接口契约见 `.docs/log-analysis/ARCHITECTURE.md` 第 3 节。
+//! 接口契约见 `.docs/log-analysis/ARCHITECTURE.md` 第 3 节。
 
 use std::{
     borrow::Cow,
@@ -451,7 +451,7 @@ fn set_event_time(event: &mut LogEvent, time: f64) {
     }
 }
 
-/* ---------- 正则表（逐字移植参考解析器） ---------- */
+/* ---------- 候选行预筛正则表 ---------- */
 
 const PRE: &str = r"MonsterDeadAnimationEnd|Monster::RealOnDead|CurrentModelId is|EMMonsterSpawn|CreateAIUnit Type Monster|CreateUnitSuccess|CalculateMVP|OnDungeonFinish, DungeonId is|DungeonSettlement: OnLoaded|EnterDungeon callback|SystemGuide EnterDungeonEvent|InitDungeonComponent|SoloRaidComponent:Init|LevelId :|BattleNum =|预加载副本战斗资源|MapLevelName is|LogInit: Command Line|bEnableShippingLog|打中位置|PlayDeadAnimation|RealOnDungeonFinish|WBP_MainBar_C:Set|Character Name: BP_|ACharacterBase::Start RealUseSkill|RefreshRoleSkillButton|SendTaskbarDungeonStatus|LogTaskbarReward: DispatchJson:|OnRewardRateUpdate|OnEnterHardBoss|CurrentRegionId is|RiftComponent:";
 
@@ -734,7 +734,7 @@ impl<'a> std::ops::Index<usize> for GroupRef<'a> {
 }
 
 /// 各事件正则的捕获位置复用，避免每条候选行分配捕获存储。
-/// 手写化分支已不再使用 capture_locations；仅低频 regex 分支（rift/mvp/finish/settle/taskbar/reward）保留槽位。
+/// capture_locations 仅低频 regex 分支（rift/mvp/finish/settle/taskbar/reward）使用，手写化分支不走捕获存储。
 struct ParseScratch {
     factor: regex::CaptureLocations,
     finish: regex::CaptureLocations,
@@ -782,7 +782,6 @@ fn parse_payload<S: EventSink>(
     out: &mut S,
 ) {
     if line.contains("LevelId :") {
-        // 等价正则：LevelId : (\w+), LevelPackage : (\S+)
         let hit = scan_retry(line, "LevelId : ", |scan| {
             let id = scan.ident()?;
             if !scan.lit(", LevelPackage : ") {
@@ -802,7 +801,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("ACharacterBase::Start RealUseSkill") {
-        // 等价正则：ACharacterBase::Start RealUseSkill,Eid:(\d+),SkillI:(\d+),LocalRole:(\d+)
         if let Some(nums) = scan_lit_ints(
             line,
             &[
@@ -812,7 +810,7 @@ fn parse_payload<S: EventSink>(
                 "",
             ],
         ) {
-            // 只认起手：参考正则同时命中 Finish/RealStopSkill，会把每次施放放大 3 倍
+            // 只认起手：同时命中 Finish/RealStopSkill 会把每次施放放大 3 倍
             out.push(LogEvent::Skill {
                 t,
                 eid: nums[0],
@@ -825,7 +823,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("MonsterDeadAnimationEnd") {
-        // 等价正则：MonsterDeadAnimationEnd\. DamageCauserLocation=X=(-?[\d.]+) Y=(-?[\d.]+) Z=(-?[\d.]+)
         let loc = scan_retry(
             line,
             "MonsterDeadAnimationEnd. DamageCauserLocation=X=",
@@ -851,7 +848,6 @@ fn parse_payload<S: EventSink>(
             });
             return;
         }
-        // 等价正则：MonsterDeadAnimationEnd\. Monster (\S+?)_C_(\d+) Eid (-?\d+) CreateType is (\w*) CreatorId is (-?\d+)
         let full = scan_retry(line, "MonsterDeadAnimationEnd. Monster ", |scan| {
             scan.lazy_expand(|s| {
                 if !s.lit("_C_") {
@@ -885,7 +881,6 @@ fn parse_payload<S: EventSink>(
                 create_type: line[ctype.0..ctype.1].to_string(),
                 creator_id: int(&line[creator.0..creator.1]),
             });
-        // 等价正则：MonsterDeadAnimationEnd\. Monster (\S+?)_C_(\d+) Eid (-?\d+)
         } else if let Some((bp, (obj, eid))) =
             scan_retry(line, "MonsterDeadAnimationEnd. Monster ", |scan| {
                 scan.lazy_expand(|s| {
@@ -901,7 +896,7 @@ fn parse_payload<S: EventSink>(
                 })
             })
         {
-            // 参考解析器的精简兜底行没有 CreateType/CreatorId，用空值占位保住这次击杀
+            // 精简兜底行没有 CreateType/CreatorId，用空值占位保住这次击杀
             out.push(LogEvent::Death {
                 t,
                 bp: line[bp.0..bp.1].to_string(),
@@ -914,7 +909,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("PlayDeadAnimation") {
-        // 等价正则：PlayDeadAnimation\. Monster (BP_\S+?)_C_(\d+) Eid (-?\d+) CreateType is (\w*) CreatorId is (-?\d+)
         let detail = scan_retry(line, "PlayDeadAnimation. Monster ", |scan| {
             if !scan.lit("BP_") {
                 return None;
@@ -952,7 +946,6 @@ fn parse_payload<S: EventSink>(
                 creator_id: int(&line[creator.0..creator.1]),
             });
         }
-        // 等价正则：Monster (\S+?)_C_(\d+) PlayDeadAnimation\. DeathReason is (\w+)
         let reason = scan_retry(line, "Monster ", |scan| {
             scan.lazy_expand(|s| {
                 if !s.lit("_C_") {
@@ -977,7 +970,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("WBP_MainBar_C:SetName") {
-        // 等价正则：actor = WBP_MainBar_C:SetName\s+\S+\s+.*?(BP_\w+)\s*$；slot = WBP_MainBar_C:SetName\s+(\S+)
         // 行形如 `...SetName 1\tnil\tfalse\tBP_PlayerCharacter_C_2147478264`：\s*$ 与 .*? 共同决定
         // BP 捕获取「行尾去空白后最后一串连续 \w 且以 BP_ 开头」；逐词左起尝试与正则首位语义一致
         // （非 BP_ 开头的 \w 词在词内位置永远不会让 (BP_\w+) 命中，词首不会则全词不会）。
@@ -1021,7 +1013,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("Character Name: BP_") {
-        // 等价正则：Character Name: (BP_\w+?) Init Success.*?Eid:\s*(\d+)
         // `\w+?` 懒惰=\w 首段（\w 不含空格，扩展在首个空格必然停）；`.*?` 懒惰=其后首个 `Eid:`。
         let hit = scan_retry(line, "Character Name: BP_", |scan| {
             // 锚点已含 BP_，捕获组 (BP_\w+?) 需把前缀补回区间
@@ -1047,7 +1038,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("CreateAIUnit Type Monster") {
-        // 等价正则：CreateAIUnit Type Monster, UnitId (\d+), Eid (-?\d+)
         let hit = scan_retry(line, "CreateAIUnit Type Monster, UnitId ", |scan| {
             let unit = scan.digits()?;
             if !scan.lit(", Eid ") {
@@ -1066,7 +1056,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("CreateUnitSuccess") {
-        // 等价正则：CreateUnitSuccess\s+Eid:\s*(-?\d+)\s+UnitId:\s*(-?\d+)\s+UnitType:\s*(\w+)\s+Loc:\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)
         let hit = scan_retry(line, "CreateUnitSuccess", |scan| {
             if !scan.spaces() || !scan.lit("Eid:") {
                 return None;
@@ -1112,7 +1101,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("打中位置") {
-        // 等价正则：打中位置：V\(X=(-?[\d.]+), Y=(-?[\d.]+), Z=(-?[\d.]+)\)(?:.*?Pawn名字：([^,\s]+))?
         // 可选组语义：懒惰 .*? 总能匹配（可为空），故只要 `Pawn名字：` 在 ) 之后出现，捕获必然存在；
         // 捕获取首个出现位置之后、不含 `,`/空白的最长前缀（左侧首位语义，非字节序贪婪——已核对真实日志无歧义样本）。
         let hit = scan_retry(line, "打中位置：V(X=", |scan| {
@@ -1152,7 +1140,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("EMMonsterSpawn") {
-        // 等价正则：CalcTeamNeedSpawnMonsterInfos UnitSpawnId: (\d+) TotalNeed: (\d+) MembersNum: (\d+) ExpectedSum: (\d+) AliveSum: (\d+)
         if let Some(n) = scan_lit_ints(
             line,
             &[
@@ -1174,7 +1161,6 @@ fn parse_payload<S: EventSink>(
             });
             return;
         }
-        // 等价正则：配额对齐 UnitSpawnId: (\d+) NeedBeforeQuota: (\d+) QuotaLeft: (\d+) TotalNeed: (\d+)
         if let Some(n) = scan_lit_ints(
             line,
             &[
@@ -1194,7 +1180,6 @@ fn parse_payload<S: EventSink>(
             });
             return;
         }
-        // 等价正则：SpawnNextTeam 刷第 (\d+) 队 UnitSpawnId: (\d+) TeamLocs: (\d+)
         if let Some(n) = scan_lit_ints(
             line,
             &[
@@ -1214,7 +1199,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("CurrentRegionId is") {
-        // 等价正则：CurrentRegionId is\t(\d+)
         if let Some(n) = scan_lit_ints(line, &["CurrentRegionId is\t", ""]) {
             out.push(LogEvent::Region { t, region_id: n[0] });
         }
@@ -1277,7 +1261,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("OnRewardRateUpdate") {
-        // 等价正则：OnRewardRateUpdate\s+(Bonus|Exp)\s+(-?\d+)
         let hit = scan_retry(line, "OnRewardRateUpdate", |scan| {
             if !scan.spaces() {
                 return None;
@@ -1302,7 +1285,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("RefreshRoleSkillButton") {
-        // 等价正则：RefreshRoleSkillButton\s+\d+\s+(\d+)
         let hit = scan_retry(line, "RefreshRoleSkillButton", |scan| {
             if !scan.spaces() {
                 return None;
@@ -1322,7 +1304,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("预加载副本战斗资源") {
-        // 等价正则：预加载副本战斗资源，UnitId：(\d+)\s+加载数量：\s*(\d+)
         let hit = scan_retry(line, "预加载副本战斗资源，UnitId：", |scan| {
             let unit = scan.digits()?;
             if !scan.spaces() || !scan.lit("加载数量：") {
@@ -1360,7 +1341,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("InitDungeonComponent") {
-        // 等价正则：InitDungeonComponent 初始化成功！GameModeType: (\w+)
         let hit = scan_retry(
             line,
             "InitDungeonComponent 初始化成功！GameModeType: ",
@@ -1375,7 +1355,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("SystemGuide EnterDungeonEvent") {
-        // 等价正则：SystemGuide EnterDungeonEvent DungeonId:\s*(\d+)
         let hit = scan_retry(line, "SystemGuide EnterDungeonEvent DungeonId:", |scan| {
             scan.spaces0();
             scan.digits()
@@ -1424,7 +1403,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("MapLevelName is") {
-        // 等价正则：MapLevelName is (\S+)
         let hit = scan_retry(line, "MapLevelName is ", |scan| scan.word());
         if let Some(path) = hit {
             let raw = &line[path.0..path.1];
@@ -1434,7 +1412,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("EnterDungeon callback") {
-        // 等价正则：EnterDungeon callback, Ret is (\d+), DungeonId is (\d+)
         if let Some(n) = scan_lit_ints(
             line,
             &["EnterDungeon callback, Ret is ", ", DungeonId is ", ""],
@@ -1447,7 +1424,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("CurrentModelId is") {
-        // 等价正则：Monster (\S+?)_C_(\d+) CurrentModelId is (\d+)
         let hit = scan_retry(line, "Monster ", |scan| {
             scan.lazy_expand(|s| {
                 if !s.lit("_C_") {
@@ -1472,7 +1448,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("Monster::RealOnDead") {
-        // 等价正则：Monster::RealOnDead\s+(BP_\S+?)_C_(\d+)(?:,\s*(-?\d+))?
         let hit = scan_retry(line, "Monster::RealOnDead", |scan| {
             if !scan.spaces() {
                 return None;
@@ -1604,7 +1579,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("SetPhantomName") {
-        // 等价正则：NameKey\s+(\S+) / ContentEN\s+(\S+) / GetText\s+(.+?)\s*$（分支顺序 = else-if 顺序）
         if let Some(hit) = scan_retry(line, "SetPhantomName NameKey", |scan| {
             if !scan.spaces() {
                 return None;
@@ -1630,7 +1604,7 @@ fn parse_payload<S: EventSink>(
                 return None;
             }
             // (.+?)\s*$：懒惰扩展内容与行尾空白切分——尾随空白全归 \s* 时捕获最短；含内部空白的
-            // 最短切分即「去掉尾随空格/制表」后的首个非空白段。等价实现：剩余内容去尾随空白即捕获。
+            // 最短切分即「去掉尾随空格/制表」后的首个非空白段：剩余内容去尾随空白即捕获。
             let bytes = scan.b;
             let mut end = bytes.len();
             while end > scan.pos && matches!(bytes[end - 1], b' ' | b'\t') {
@@ -1646,7 +1620,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("SoloRaidComponent:Init") {
-        // 等价正则：SoloRaidComponent:Init FloorId\s+(\d+)\s+Level\s+(\d+)
         let floor = scan_retry(line, "SoloRaidComponent:Init FloorId", |scan| {
             if !scan.spaces() {
                 return None;
@@ -1665,7 +1638,6 @@ fn parse_payload<S: EventSink>(
                 level: int(&line[lv.0..lv.1]),
             });
         }
-        // 等价正则：SoloRaidComponent:Init!\s+(\d+)
         let init = scan_retry(line, "SoloRaidComponent:Init!", |scan| {
             if !scan.spaces() {
                 return None;
@@ -1697,7 +1669,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("OnEnterHardBoss") {
-        // 等价正则：OnEnterHardBoss\t(\d+)\t(\d+)
         if let Some(n) = scan_lit_ints(line, &["OnEnterHardBoss\t", "\t", ""]) {
             out.push(LogEvent::HbEnter {
                 t,
@@ -1708,7 +1679,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("BattleNum =") {
-        // 等价正则：Vote::: BattleNum = (\d+)
         if let Some(n) = scan_lit_ints(line, &["Vote::: BattleNum = ", ""]) {
             out.push(LogEvent::Vote {
                 t,
@@ -1718,7 +1688,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("LogInit: Command Line") {
-        // 等价正则：LogInit: Command Line: (.*)$（未锚定、.* 贪婪到行尾 ⇒ 取首个出现位置之后剩余全部）
         if let Some(at) = memchr::memmem::find(line.as_bytes(), b"LogInit: Command Line: ") {
             let rest = &line[at + "LogInit: Command Line: ".len()..];
             out.push(LogEvent::Cmd {
@@ -1729,7 +1698,6 @@ fn parse_payload<S: EventSink>(
         return;
     }
     if line.contains("bEnableShippingLog") {
-        // 等价正则：bEnableShippingLog (\w+), bForceEnableShippingLog (\w+), bEffectiveEnableShippingLog (\w+)
         let hit = scan_retry(line, "bEnableShippingLog ", |scan| {
             let enable = scan.ident()?;
             if !scan.lit(", bForceEnableShippingLog ") {
@@ -1757,11 +1725,11 @@ fn int(value: &str) -> i64 {
     value.parse().unwrap_or_default()
 }
 
-/// 等价于未锚定正则 `lit0(\d+)lit1(\d+)lit2` 的手写扫描（字面量与数字段交错、紧邻无间隔）：
+/// 未锚定 `lit0(\d+)lit1(\d+)lit2` 形态的手写扫描（字面量与数字段交错、紧邻无间隔）：
 /// lit0 在行内逐次出现位置尝试，其后每段必须是「紧邻的 \d+ 然后紧邻的下一个字面量」；
 /// 末尾多出的内容不影响（未锚定）；返回各 `(\d+)` 段，全部出现位置都失败即 None。
-/// 示例：regex `A,Eid:(\d+),S:(\d+)` ⇨ scan_lit_ints(line, &["A,Eid:", ",S:", ""])。
-/// 手写扫描器：在 `line` 从 `from` 起按字节推进，复刻简单正则段的提取语义。
+/// 示例：scan_lit_ints(line, &["A,Eid:", ",S:", ""]) 即扫描 `A,Eid:(\d+),S:(\d+)` 形态。
+/// 手写扫描器：在 `line` 从 `from` 起按字节推进。
 /// 所有方法返回是否成功；失败时调用方应放弃当前起始位置（与正则回溯到下一出现位置对齐）。
 struct Scan<'a> {
     b: &'a [u8],
@@ -1864,8 +1832,7 @@ impl<'a> Scan<'a> {
     }
 
     /// `(\S+?)` 懒惰扩展驱动：长度 1 起逐字节扩展非空白前缀，每个长度用 `cont` 试后续模式；
-    /// 前缀内字节必须是 `\S`（空格/制表外的字节；ASCII 空白不会出现于多字节 UTF-8 内部，
-    /// 与正则 `\S` 在纯 ASCII/中文内容下逐字节等价），遇空白或行尾即失败。
+    /// 前缀内字节必须是 `\S`（空格/制表外的字节；ASCII 空白不会出现于多字节 UTF-8 内部），遇空白或行尾即失败。
     /// 返回（前缀区间, cont 结果）；cont 需自行把 Scan 推进到前缀终点之后。
     fn lazy_expand<T>(
         &mut self,
@@ -1908,10 +1875,10 @@ fn scan_retry<T>(
     }
 }
 
-/// 等价于未锚定正则 `lit0(\d+)lit1(\d+)lit2` 的手写扫描（字面量与数字段交错、紧邻无间隔）：
+/// 未锚定 `lit0(\d+)lit1(\d+)lit2` 形态的手写扫描（字面量与数字段交错、紧邻无间隔）：
 /// lit0 在行内逐次出现位置尝试，其后每段必须是「紧邻的 \d+ 然后紧邻的下一个字面量」；
 /// 末尾多出的内容不影响（未锚定）；返回各 `(\d+)` 段，全部出现位置都失败即 None。
-/// 示例：regex `A,Eid:(\d+),S:(\d+)` ⇨ scan_lit_ints(line, &["A,Eid:", ",S:", ""])。
+/// 示例：scan_lit_ints(line, &["A,Eid:", ",S:", ""]) 即扫描 `A,Eid:(\d+),S:(\d+)` 形态。
 fn scan_lit_ints(line: &str, parts: &[&'static str]) -> Option<[i64; 6]> {
     let b = line.as_bytes();
     let lit0 = parts[0].as_bytes();
@@ -2036,7 +2003,7 @@ fn pre_filter(line: &[u8], pre: &regex::bytes::Regex) -> bool {
         return pre_filter_ts(line, 25, pre);
     }
     // 无时间戳行：`\t` 续行与空行永远不含候选关键字（真实日志 540 万行验证 0 候选），
-    // 其他形态（文件头 `LogTemp:`/`LogInit:`、oracle fixture 裸行）走 regex 兜底保召回。
+    // 其他形态（文件头 `LogTemp:`/`LogInit:`、裸行）走 regex 兜底保召回。
     match line.first() {
         None | Some(b'\t') => false,
         _ => pre.is_match(line),
@@ -2061,7 +2028,7 @@ fn valid_prefix_loose(bytes: &[u8]) -> bool {
 fn pre_filter_ts(line: &[u8], base: usize, pre: &regex::bytes::Regex) -> bool {
     let mut p = base;
     if line.get(p) == Some(&b'[') {
-        // 帧号 close 在数字节内；扫描失败就按无帧号处理（oracle fixture 有 `ts]Channel:` 无帧号形式）
+        // 帧号 close 在数字节内；扫描失败就按无帧号处理
         let end = (p + 9).min(line.len());
         for i in (p + 1)..end {
             if line[i] == b']' {
@@ -2071,7 +2038,7 @@ fn pre_filter_ts(line: &[u8], base: usize, pre: &regex::bytes::Regex) -> bool {
         }
     }
     if line.get(p) != Some(&b'L') {
-        // 非 `L` 开头 channel：oracle 测试 fixture 的 `[ts] Monster::RealOnDead ...` 裸行
+        // 非 `L` 开头 channel 的裸行
         // 与未来可能的异常行，用原 regex 兜底保证召回。
         return pre.is_match(line);
     }

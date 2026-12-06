@@ -166,23 +166,18 @@ const cardLayout = {
 
 <template>
     <div class="relative p-8 h-100 w-240 flex items-center justify-center" style="--spacing: min(0.4rem, calc(0.7vw / 2))">
-        <!-- 左侧卡片 (两行两列) -->
         <div class="absolute left-8 top-1/2 transform -translate-y-1/2">
             <div v-for="(row, rowIndex) in cardLayout.left" :key="rowIndex" class="flex gap-4 mb-4">
                 <div v-for="(index, colIndex) in row" :key="colIndex">
                     <div class="relative group" :class="{ 'translate-x-12': rowIndex === 0 }">
-                        <!-- 特殊形状卡片 -->
                         <div class="relative w-28 h-44 m-3 my-1 transition-transform duration-300 hover:scale-105">
-                            <!-- 背景层 -->
                             <div
                                 class="absolute inset-0 bottom-8 transform -skew-x-15 rounded-2xl rounded-bl-md rounded-tr-md bg-linear-to-b game-style-mod-view-item"
                                 :class="getQualityColor(mods[index]?.品质 || '白')"
                             ></div>
 
-                            <!-- 内容层 -->
                             <ShowProps v-if="mods[index]" :mod="mods[index]!" :eff="getModEff(mods[index]!)">
                                 <div class="relative h-full">
-                                    <!-- 耐受值和极性标签 (左侧卡片在右上角) -->
                                     <div class="absolute top-1 -right-3">
                                         <span
                                             class="text-xs bg-black/80 px-1.5 py-0.5 rounded-full flex items-center gap-0.5"
@@ -193,12 +188,10 @@ const cardLayout = {
                                         </span>
                                     </div>
 
-                                    <!-- 图标 -->
                                     <div class="flex justify-center translate-x-1 pt-2">
                                         <img :src="getModIcon(mods[index])" class="size-32 max-w-32 pointer-events-none" alt="" />
                                     </div>
 
-                                    <!-- 等级 -->
                                     <div class="absolute top-32 text-center text-lg -translate-x-2 flex items-center justify-center">
                                         <div v-for="i in 5" :key="i" class="scale-y-75 inline-block relative w-4 left-2">
                                             <span class="absolute size-3 left-0 inline-block bg-black rotate-45"></span>
@@ -208,7 +201,6 @@ const cardLayout = {
                                             ></span>
                                         </div>
                                     </div>
-                                    <!-- 信息 -->
                                     <div class="text-center -translate-x-6 font-semibold pt-3">
                                         <span>{{ mods[index].名称 }}</span>
                                         <span class="ml-2">+{{ mods[index].等级 }}</span>
@@ -221,23 +213,18 @@ const cardLayout = {
             </div>
         </div>
 
-        <!-- 右侧卡片 (两行两列) -->
         <div class="absolute right-8 top-1/2 transform -translate-y-1/2">
             <div v-for="(row, rowIndex) in cardLayout.right" :key="rowIndex" class="flex gap-4 mb-4">
                 <div v-for="(index, colIndex) in row" :key="colIndex">
                     <div class="relative group" :class="{ '-translate-x-12': rowIndex === 0 }">
-                        <!-- 特殊形状卡片 -->
                         <div class="relative w-28 h-44 m-3 my-1 transition-transform duration-300 hover:scale-105">
-                            <!-- 背景层 -->
                             <div
                                 class="absolute inset-0 bottom-8 transform skew-x-15 rounded-2xl rounded-bl-md rounded-tr-md bg-linear-to-b game-style-mod-view-item"
                                 :class="getQualityColor(mods[index]?.品质 || '白')"
                             ></div>
 
-                            <!-- 内容层 -->
                             <ShowProps v-if="mods[index]" :mod="mods[index]!" :eff="getModEff(mods[index]!)">
                                 <div class="relative h-full">
-                                    <!-- 耐受值和极性标签 (右侧卡片在右上角) -->
                                     <div class="absolute top-1 -left-3">
                                         <span
                                             class="text-xs bg-black/80 px-1.5 py-0.5 rounded-full flex items-center gap-0.5"
@@ -248,12 +235,10 @@ const cardLayout = {
                                         </span>
                                     </div>
 
-                                    <!-- 图标 -->
                                     <div class="flex justify-center translate-x-1 pt-2">
                                         <img :src="getModIcon(mods[index])" class="size-32 max-w-32 pointer-events-none" alt="" />
                                     </div>
 
-                                    <!-- 等级 -->
                                     <div
                                         v-if="mods[index].品质 === '金'"
                                         class="absolute top-32 text-center text-lg translate-x-6 flex items-center justify-center"
@@ -266,7 +251,6 @@ const cardLayout = {
                                             ></span>
                                         </div>
                                     </div>
-                                    <!-- 信息 -->
                                     <div class="text-center translate-x-4 font-semibold pt-3">
                                         <span>{{ mods[index].名称 }}</span>
                                         <span class="ml-2">+{{ mods[index].等级 }}</span>
@@ -279,12 +263,9 @@ const cardLayout = {
             </div>
         </div>
 
-        <!-- 中心区域 -->
         <div class="relative flex flex-col items-center">
-            <!-- 弧形进度条 -->
             <div class="absolute -top-40">
                 <svg class="w-52 h-24" viewBox="0 0 100 50">
-                    <!-- 背景弧形 (120度) -->
                     <path
                         d="M25,35 A30,30 0 0,1 75,35"
                         fill="none"
@@ -292,7 +273,6 @@ const cardLayout = {
                         stroke="rgba(255, 255, 255, 0.3)"
                         stroke-width="4"
                     />
-                    <!-- 进度弧形 (120度) -->
                     <path
                         d="M25,35 A30,30 0 0,1 75,35"
                         fill="none"
@@ -308,13 +288,11 @@ const cardLayout = {
                 </svg>
             </div>
 
-            <!-- 耐受值显示 -->
             <div class="absolute -top-20 text-center">
                 <div class="text-white text-lg font-bold">{{ displayCurrentVolume }}/{{ displaySumVolume }}</div>
                 <div class="text-white/70 text-sm">{{ t("game-style-mod.tolerance_value") }}</div>
             </div>
 
-            <!-- 中心圆形卡片 -->
             <ShowProps
                 :props="mods[cardLayout.center]!.getProperties()"
                 :title="`${t(mods[cardLayout.center]!.系列)}${t(mods[cardLayout.center]!.名称)}`"
@@ -328,17 +306,14 @@ const cardLayout = {
             >
                 <div class="transform transition-all duration-300 hover:scale-105 hover:border-white/70">
                     <div class="relative rounded-full border-4 border-white/40" v-if="mods[cardLayout.center]">
-                        <!-- 背景渐变 -->
                         <div
                             class="absolute inset-0 bg-linear-to-b rounded-full"
                             :class="getQualityColor(mods[cardLayout.center]?.品质 || '白')"
                         ></div>
 
-                        <!-- 弧形耐受值指示器 -->
                         <div
                             class="absolute -bottom-1 -right-1 w-8 h-8 bg-black/80 flex items-center justify-center rounded-full border-2 border-white/40"
                         >
-                            <!-- 耐受值和极性 -->
                             <span
                                 class="text-xs whitespace-nowrap flex items-center gap-0.5"
                                 :class="inferredTrendSet.has(cardLayout.center) ? 'text-green-500' : 'text-white'"
@@ -352,9 +327,7 @@ const cardLayout = {
                             </span>
                         </div>
 
-                        <!-- 卡片内容 -->
                         <div class="relative">
-                            <!-- 图标 -->
                             <img :src="getModIcon(mods[cardLayout.center]!)" class="size-32 max-w-32 pointer-events-none" alt="" />
                         </div>
                     </div>
@@ -362,13 +335,11 @@ const cardLayout = {
                         v-else
                         class="relative rounded-full border-4 border-white/40 transform transition-all duration-300 hover:scale-105 hover:border-white/70"
                     >
-                        <!-- 背景渐变 -->
                         <div
                             class="absolute inset-0 bg-linear-to-b rounded-full"
                             :class="getQualityColor(mods[cardLayout.center]?.品质 || '白')"
                         ></div>
                     </div>
-                    <!-- 信息 -->
                     <div v-if="mods[cardLayout.center]" class="text-center font-semibold pt-3">
                         <span>{{ mods[cardLayout.center]?.名称 }}</span>
                         <span class="ml-2">+{{ mods[cardLayout.center]?.等级 }}</span>

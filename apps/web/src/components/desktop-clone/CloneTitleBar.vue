@@ -166,7 +166,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <!-- 双击最大化由 Tauri 的 drag-region 内建处理，这里不要再挂 dblclick，否则会切换两次 -->
     <div class="relative flex h-11 w-full items-center gap-1 bg-base-200/80 px-1.5" data-tauri-drag-region>
         <div class="flex min-w-0 items-center gap-1.5 pl-1" data-tauri-drag-region>
             <span class="size-2 shrink-0 rounded-full" :class="statusTone" :title="statusLabel" />

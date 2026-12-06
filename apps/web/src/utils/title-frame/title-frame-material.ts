@@ -1,16 +1,11 @@
 /**
- * 称号框材质着色器（从游戏 pak 的 ShaderArchive 反编译后移植）。
+ * 称号框材质着色器。
  *
- * 数据来源与移植方式：
- *   1. `tools/export-title-frame-shaders.ts` 用 ResourceHash 定位每个基础材质的 shader map，
- *      导出全部 permutation 的 DXBC 并用 HLSLDecompiler 反编译成 HLSL；
- *   2. UE 打包时裁掉了 DXBC 的 RDEF 反射块，`UniformBufferLayoutInitializer` 也是空的，
- *      所以常量缓冲的槽位无法反查参数名——但 HLSL 里每个槽位的*用法*是唯一的，
- *      例如 `sin/cos(CB2_m0[7].z)` 绕 (0.577,0.577,0.577) 旋转色相即 HueShift、
- *      `exp2(log2(c) * CB2_m0[11].x)` 即 FinalPower。据此把槽位角色对齐到具名参数，
- *      运行时按名字绑定 `TitleFrameLayer.params` 里的取值。
- *   3. 两个分支开关（自定义图元数据 `CB0[148].x`、场景纹理 `CB1[119].w`）在 UMG 普通
- *      Image 上都是关闭的，因此移植的是 else 分支；屏幕空间折射与逐图元染色不做。
+ * 常量缓冲槽位按用途绑定到具名参数，运行时按名字绑定 `TitleFrameLayer.params` 里的取值：
+ * 例如 `sin/cos(CB2_m0[7].z)` 绕 (0.577,0.577,0.577) 旋转色相即 HueShift、
+ * `exp2(log2(c) * CB2_m0[11].x)` 即 FinalPower。两个分支开关（自定义图元数据 `CB0[148].x`、
+ * 场景纹理 `CB1[119].w`）在 UMG 普通 Image 上都是关闭的，因此这里只保留 else 分支；
+ * 屏幕空间折射与逐图元染色不做。
  *
  * 目前覆盖称号框里用量最大的两个基础材质（M_UIBasic、M_BasicVX01，约 121 个材质图层里的
  * 69 个），两者共用同一套 uniform 布局。
@@ -89,7 +84,7 @@ void main() {
 /**
  * 材质图层的片元着色器：M_UIBasic / M_BasicVX01 的主像素着色器。
  *
- * 与反编译结果的对应关系（`CB2_m0[i]` 是材质常量缓冲）：
+ * 槽位映射（`CB2_m0[i]` 是材质常量缓冲）：
  *   CB2[2].xy  → Main_U/V_Tiling          `mad(tiling, uv, -0.5)`
  *   CB2[4].xy  → Main_U/V_Scale           旋转后 UV 的除数（GLSL 里叫 uUvScale，避免与顶点阶段的 uScale 重名）
  *   CB2[5].xyz → MainColor                逐通道乘进颜色
@@ -180,7 +175,7 @@ void main() {
 /**
  * 鸟群类材质的片元着色器：M_PersonalInfo_Title_8 的主像素着色器。
  *
- * 与反编译结果的对应关系（只有 6 个材质槽位，角色唯一）：
+ * 槽位映射（只有 6 个材质槽位，角色唯一）：
  *   CB2[2].xy  → Main_U/V_Tiling            `mad(tiling, uv, -0.5)`
  *   CB2[3]     → DistortionUV               扰动图 UV 的 2×2 缩放
  *   CB2[5].xy  → 扰动图滚动速度

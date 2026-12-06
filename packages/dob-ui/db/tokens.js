@@ -18,7 +18,7 @@ export default {
         "--radius-selector": "0.125rem",
         "--radius-field": "0.125rem",
         "--radius-box": "0.125rem",
-        // 平面化：去掉 daisyUI 的立体投影与噪点贴图
+        // 平面化：无立体投影与噪点贴图
         "--depth": "0",
         "--noise": "0",
 

@@ -113,7 +113,7 @@ describe("analyzeLog 分段", () => {
 
     it("开始监听时刻晚于历史日志时，时间倒退修正不会放大跨度", () => {
         // 每条无时间戳行用当前时刻兜底后，历史事件看起来在 60 秒以前；
-        // 旧实现会让 offset 逐事件翻倍，最终 new Array(Infinity) 抛 Invalid array length。
+        // offset 若逐事件翻倍会把跨度放大到 new Array(Infinity)，抛 Invalid array length。
         const base = 1_795_263_216
         const events: AnalysisLogEvent[] = [
             ev(1_795_267_380, "cmd", { line: "-EnableShippingLog" }),
@@ -531,7 +531,7 @@ if (fixtureEvents && expected) {
             expect(session.composition.map(row => row.count)).toEqual(expectedSt.composition.map(row => row.n))
         })
 
-        it("P17：只统计 Start RealUseSkill（参考实现的 3 倍放大不计）", () => {
+        it("P17：只统计 Start RealUseSkill（Finish/RealStopSkill 不计，否则每次施放被放大 3 倍）", () => {
             const counts = new Map<number, number>()
             for (const group of session.skills) for (const row of group.skills) counts.set(row.skillId, row.count)
             expect(counts.get(410321)).toBe(49)
@@ -570,8 +570,8 @@ if (fixtureEvents && expected) {
             })
         })
 
-        it("P7：死亡行坐标关联后击杀点 10 个（参考实现只有 2 个）", () => {
-            // expected.points 由参考实现生成，只挂上 2 个坐标；修正后应为 10 个。
+        it("P7：死亡行坐标关联后击杀点 10 个", () => {
+            // 夹具原始点位只挂上 2 个坐标；坐标关联修正后应为 10 个。
             expect(expectedSt.points).toHaveLength(2)
             expect(session.space.kills).toHaveLength(10)
             for (const point of session.space.kills) {

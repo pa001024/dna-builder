@@ -6,7 +6,7 @@ import { type CharSettings, createDefaultCharSettings, normalizeCharSettings } f
  * 自动配装结果 settings 的合并口径：内核序列化是「变换后请求副本」的回吐，
  * 落盘时只允许回填搜索管理的字段（MOD 槽位 / 武器 / 特效等级），其余字段以调用方原始配置为真源。
  * 回归场景：被溯源规则覆盖的手动 BUFF（菲娜被动(团队)）在请求期被移入载荷，
- * 旧实现整体落盘内核结果时该 BUFF 永久丢失（实测 -3.9% 总目标）。
+ * 整体落盘内核结果会让该 BUFF 永久丢失（实测 -3.9% 总目标）。
  */
 
 /** 构造一份带手动 BUFF 与内核未知字段的配置 */

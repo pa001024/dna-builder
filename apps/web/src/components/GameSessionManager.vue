@@ -180,7 +180,6 @@ async function removeAccount(account: GameAccount) {
 
 <template>
     <div class="flex flex-col gap-4">
-        <!-- 登录缓存文件缺失提示 -->
         <div
             v-if="loginFileChecked && !loginFileExists"
             class="flex items-center gap-2 rounded-xs border border-warning/30 bg-warning/10 p-3 text-sm text-warning"
@@ -189,7 +188,6 @@ async function removeAccount(account: GameAccount) {
             {{ t("game-launcher.accountNoLoginFile") }}
         </div>
 
-        <!-- 添加账号入口 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ACCOUNT" :title="t('game-launcher.accountManage')" />
             <div class="flex items-center gap-2">
@@ -205,7 +203,6 @@ async function removeAccount(account: GameAccount) {
             </div>
         </section>
 
-        <!-- 账号列表 -->
         <section v-if="accounts?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LIST" :count="accounts.length" />
             <div class="flex flex-col gap-2">
@@ -221,7 +218,6 @@ async function removeAccount(account: GameAccount) {
                     :style="{ animationDelay: `${Math.min((accounts?.indexOf(account) ?? 0) * 40, 280)}ms` }"
                     @click="switchAccount(account)"
                 >
-                    <!-- 选中态主色竖条 -->
                     <span
                         class="absolute inset-y-0 left-0 w-0.75 bg-primary transition-opacity duration-200"
                         :class="account.id === Number(currentAccountId) ? 'opacity-100' : 'opacity-0'"
@@ -271,7 +267,6 @@ async function removeAccount(account: GameAccount) {
             {{ t("game-launcher.accountEmpty") }}
         </section>
 
-        <!-- 账号命名对话框 -->
         <dialog id="account_name_modal" class="modal" :class="{ 'modal-open': nameDialogVisible }">
             <div class="modal-box">
                 <h3 class="text-lg font-bold">{{ t("game-launcher.accountAdd") }}</h3>

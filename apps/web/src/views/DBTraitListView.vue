@@ -52,12 +52,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedTrait)" @collapse="selectTrait(null)">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedTrait }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -66,7 +64,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                         />
                     </div>
 
-                    <!-- 分组筛选方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                             <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">GROUP</span>
@@ -97,7 +94,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                         </div>
                     </div>
 
-                    <!-- 特质列表 -->
                     <ScrollArea class="flex-1">
                         <div class="space-y-2 p-3">
                             <article
@@ -112,7 +108,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                                 :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                 @click="selectTrait(entry.name)"
                             >
-                                <!-- 左侧主色强调条：选中时显现 -->
                                 <span
                                     class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                     :class="selectedTraitName === entry.name ? 'opacity-100' : 'opacity-0'"
@@ -161,7 +156,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
@@ -172,7 +166,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbtr-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedTrait" class="min-h-0 min-w-0 flex-1">
                     <DBTraitDetailItem :key="selectedTraitName" :trait="selectedTrait" />
                 </ScrollArea>

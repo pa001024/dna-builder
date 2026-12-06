@@ -1,11 +1,8 @@
 //! 构筑配置（`charSettings`）模型。
-//!
-//! 与上游 `src/composables/useCharSettings.ts` 的 `CharSettings` 对齐：
 //! 服务器上用 `JSON.stringify` 存进 `Build.charSettings`，因此这份结构就是
 //! 「构筑分享」的交换格式。字段名保持上游原样（驼峰），这样从 GraphQL 拿到的 JSON
 //! 可以零转换直接解析。
-//!
-//! 归一化规则（上游 `normalizeCharSettings`）：
+//! 归一化规则：
 //! - 只覆盖**确实存在**的键，且类型必须与默认值一致（数组整体替换、对象浅合并）；
 //! - `modVariantIndex` 决定读哪一份 MOD 配置：0 用 `charMods` 等旧字段，
 //!   1/2 从 `modVariants[i-1]` 取（缺失时回落配置 A，保证老存档不丢配置）。
@@ -82,13 +79,11 @@ fn parse_trace_stacks(value: Option<&Value>) -> TraceStacks {
     stacks
 }
 
-/// 协战位完整 loadout；与 TS `AssistCharSettings` 逐字段对齐（驼峰 JSON）。
-///
+/// 协战位完整 loadout。
 /// **纯 JSON 原始解析**：本结构拿不到 `BuildTables`，因此 TS `normalizeAssistSideSettings`
 /// 中依赖角色表的两项归一化——`baseName` 回退首个技能、`enabled` 的角色存在性——由
 /// peer 构建期统一完成（`BuildContext::build_peer_attributes` / `peer_base_name`）。
 /// 本层只保证类型 / 数值钳制与交换格式一致。
-///
 /// 角色 id / 武器 id 不在本结构内：`team1` / `team1Weapon`（或 2）仍是唯一真源。
 #[derive(Debug, Clone, PartialEq)]
 pub struct AssistSettings {
@@ -159,7 +154,6 @@ impl Default for AssistSettings {
 
 impl AssistSettings {
     /// 解析 `assist1` / `assist2`；缺失或非对象返回 `None`（未配置协战 loadout）。
-    ///
     /// 纯原始解析：`team` 只用于推断缺失的启用位（`Some(id > 0)`）；角色是否存在、
     /// `baseName` 是否属于该角色技能表由 peer 构建期校验。
     pub fn from_json(value: Option<&Value>, team: Option<i64>) -> Option<Self> {
@@ -330,7 +324,7 @@ impl AssistSettings {
             "useGlobal": self.use_global,
             "effectConfig": self.effect_config.iter().cloned().collect::<std::collections::BTreeMap<_, _>>(),
         });
-        // 溯源设置：缺省不写键，与 TS `stripEmptyTraceFields` 的紧凑形状一致
+        // 溯源设置：缺省不写键
         let object = value.as_object_mut().expect("JSON 对象字面量");
         if let Some(roots) = &self.trace_off_roots {
             if !roots.is_empty() {
@@ -347,7 +341,6 @@ impl AssistSettings {
     }
 
     /// 取指定槽位类型在激活变体下的数组；变体越界时回落到配置 A。
-    ///
     /// 与 `CharSettings::active_slots` 同一规则：变体存在即命中（空向量是清空待填中间态），
     /// 仅序号超出已有变体数时回落。
     pub fn active_slots(&self, slot: usize) -> &Vec<ModSlot> {
@@ -386,7 +379,7 @@ impl AssistSettings {
     }
 }
 
-/// 升华合成 BUFF 载荷：原始记录 + 等级 / 覆盖率（TS `new LeveledBuff(data, 1)` 的入参）。
+/// 升华合成 BUFF 载荷：原始记录 + 等级 / 覆盖率。
 #[derive(Debug, Clone, PartialEq)]
 pub struct TranscendBuff {
     pub data: Record,
@@ -410,9 +403,7 @@ impl TranscendBuff {
     }
 }
 
-/// 升华技能替换载荷：字段语义对齐 TS `SkillReplacement`。
-///
-/// `保留源字段` 只参与 TS 载荷合并（合并后不含字段改写），应用侧不读取。
+/// `保留源字段` 只参与载荷合并（合并后不含字段改写），应用侧不读取。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TranscendSkillReplacement {
     pub id: Option<i64>,
@@ -480,9 +471,6 @@ impl TranscendSkillReplacement {
     }
 }
 
-/// 旧版 `skillLevelBonus` 兼容转换出的合成 BUFF 名（新载荷不再携带该字段）。
-pub const LEGACY_SKILL_LEVEL_BUFF_NAME: &str = "旧载荷技能等级加成";
-
 /// 单个构筑位的升华效果集（主控 = 天赋 + 装备；协战 = 本组装备）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TranscendEffectSet {
@@ -493,24 +481,15 @@ pub struct TranscendEffectSet {
 
 impl TranscendEffectSet {
     /// 解析效果集；缺省字段按空处理。
-    ///
-    /// 兼容旧载荷：`skillLevelBonus` 在解析期转为一条带 `E/Q/P技能等级` attr 的合成 BUFF，
-    /// 进入标准属性管线，不静默丢弃；全零视同未携带。
     pub fn from_json(value: Option<&Value>) -> Self {
         let Some(object) = value.and_then(Value::as_object) else {
             return Self::default();
         };
-        let mut buffs: Vec<TranscendBuff> = object
+        let buffs: Vec<TranscendBuff> = object
             .get("buffs")
             .and_then(Value::as_array)
             .map(|items| items.iter().filter_map(TranscendBuff::from_json).collect())
             .unwrap_or_default();
-        // 双计防御：新载荷已带三键 BUFF 时忽略旧字段（过渡版本手工混包不应叠加两次）
-        if !buffs.iter().any(buff_has_skill_level_attr)
-            && let Some(legacy) = legacy_skill_level_buff(object.get("skillLevelBonus"))
-        {
-            buffs.push(legacy);
-        }
         let skill_replacements = object
             .get("skillReplacements")
             .and_then(Value::as_object)
@@ -537,45 +516,6 @@ impl TranscendEffectSet {
     }
 }
 
-/// 载荷 BUFF 是否已携带 `E/Q/P技能等级` 任一键（含字符串表达式键）。
-fn buff_has_skill_level_attr(buff: &TranscendBuff) -> bool {
-    let Some(attr) = buff.data.obj_ref("attr") else {
-        return false;
-    };
-    ["E技能等级", "Q技能等级", "P技能等级"]
-        .iter()
-        .any(|key| attr.value(key).is_some())
-}
-
-/// 旧载荷 `skillLevelBonus` → 三键合成 BUFF；全零 / 非法 / 未携带时返回 `None`。
-fn legacy_skill_level_buff(value: Option<&Value>) -> Option<TranscendBuff> {
-    let items = value?.as_array()?;
-    let mut attr = serde_json::Map::new();
-    for (slot, key) in ["E技能等级", "Q技能等级", "P技能等级"].iter().enumerate() {
-        let Some(number) = items.get(slot).and_then(Value::as_f64) else {
-            continue;
-        };
-        if number.is_finite() && number != 0.0 {
-            attr.insert((*key).to_string(), serde_json::json!(number));
-        }
-    }
-    if attr.is_empty() {
-        return None;
-    }
-    let mut data = serde_json::Map::new();
-    data.insert(
-        "名称".to_string(),
-        Value::String(LEGACY_SKILL_LEVEL_BUFF_NAME.to_string()),
-    );
-    data.insert("描述".to_string(), Value::String(String::new()));
-    data.insert("attr".to_string(), Value::Object(attr));
-    Some(TranscendBuff {
-        data: Record::from_map(data),
-        level: 1.0,
-        coverage: None,
-    })
-}
-
 /// 与构筑位对应的升华载荷集合；请求始终带 `main`，协战侧可选。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct TranscendPayload {
@@ -583,7 +523,7 @@ pub struct TranscendPayload {
     pub assist1: Option<TranscendEffectSet>,
     pub assist2: Option<TranscendEffectSet>,
     /// 载荷不含装备来源 BUFF：Rust 需从完整 settings 派生。
-    /// 缺省 `false` 兼容旧载荷（旧载荷已由 TS 合成 carried，不再派生以免双计）。
+    /// 缺省 `false` 视载荷为完整合成，不再派生以免双计。
     pub excludes_carried: bool,
     /// 载荷不含溯源 BUFF / 规则覆盖：Rust 需从完整 settings 派生。
     pub excludes_trace: bool,
@@ -646,7 +586,7 @@ pub struct CharSettings {
     pub is_rouge: bool,
     pub target_function: String,
     pub custom_variables: Vec<(String, String)>,
-    /// 技能等级 `[E, Q, 被动]`；对应上游 `CharSkillLevels`（老格式单个数字
+    /// 技能等级 `[E, Q, 被动]`
     /// 解析时已展开为三项相同，见 `normalize_skill_levels`）。
     pub char_skill_level: [f64; 3],
     pub extra_mastery: String,
@@ -759,8 +699,7 @@ impl Default for CharSettings {
 }
 
 impl CharSettings {
-    /// 从服务器下发的 `charSettings` JSON 解析；对应上游 `normalizeCharSettings`。
-    ///
+    /// 从服务器下发的 `charSettings` JSON 解析。
     /// 缺失或类型不符的键保持默认值，因此脏存档不会让整份配置失效。
     pub fn from_json(value: &Value) -> Self {
         let mut settings = Self::default();
@@ -950,7 +889,7 @@ impl CharSettings {
         settings.trace_off_roots = parse_trace_off_roots(object.get("traceOffRoots"));
         settings.trace_stacks = parse_trace_stacks(object.get("traceStacks"));
 
-        // hpPercent 钳制（上游构造时也做一次；`set_num!` 不滤 NaN，
+        // hpPercent 钳制（上游构造时也做一次；`set_num!` 不滤 NaN）。
         // NaN 经 `.clamp()` 传播为 NaN——非法输入的诚实口径，有限值与旧链一致）。
         settings.hp_percent = settings.hp_percent.clamp(0.0, 1.0);
 
@@ -968,7 +907,7 @@ impl CharSettings {
         settings
     }
 
-    /// 构筑是否启用升华：与 TS `isTranscendBuildEnabled` 同口径，只认 `transcend.enabled`。
+    /// 构筑是否启用升华：只认 `transcend.enabled`。
     /// 兼容序列化载荷的 `1/0` 编码与对象形态的 `true/false`。
     pub fn transcend_enabled(&self) -> bool {
         self.transcend_raw
@@ -1005,7 +944,6 @@ impl CharSettings {
     }
 
     /// 序列化回 TS `CharSettings` 交换格式（键名与 `from_json` 一一对应）。
-    ///
     /// 供自动配装结果落盘：调用方把返回的 `settings` 经 `BuildRequest{settings}` 回填。
     pub fn to_json_value(&self) -> Value {
         let slots = |slots: &[ModSlot]| {
@@ -1110,7 +1048,7 @@ impl CharSettings {
         value
     }
 
-    /// 当前激活变体的角色 MOD 槽位；对应上游 `getModVariantSlots(settings, "角色")`。
+    /// 当前激活变体的角色 MOD 槽位。
     pub fn char_slots(&self) -> &Vec<ModSlot> {
         self.slots_of(0)
     }
@@ -1136,7 +1074,6 @@ impl CharSettings {
     }
 
     /// 取指定槽位类型在激活变体下的数组（`slots_of` 的公开别名，供收益/配装复用）。
-    ///
     /// 上游 `getModVariantSlots` 口径：变体存在即命中，哪怕其向量为空（自动配装清空待填的中间态）；
     /// 仅变体越界（序号超出已有变体数）时回落到配置 A。
     pub fn active_slots(&self, slot: usize) -> &Vec<ModSlot> {
@@ -1161,11 +1098,9 @@ impl CharSettings {
     }
 
     /// 取指定槽位类型在激活变体下的可变数组；仅变体越界时回落到配置 A。
-    ///
-    /// 上游 `getModVariantSlots` 口径：变体存在即命中，空向量是自动配装清空待填的中间态，
+    /// 变体存在即命中，空向量是自动配装清空待填的中间态，
     /// 仍归属该 B/C 变体，不得回落配置 A（否则清空后读写会污染配置 A）。
-    ///
-    /// 与 `active_slots` 同口径：收益试算与自动配装的写操作必须落到读口径命中的那份数组，
+    /// 收益试算与自动配装的写操作必须落到读口径命中的那份数组，
     /// 否则变体 B/C 下的追加/移除/替换会改到配置 A，导致收益恒为 0。
     pub fn active_slots_mut(&mut self, slot: usize) -> &mut Vec<ModSlot> {
         let index = self.mod_variant_index;
@@ -1217,7 +1152,7 @@ impl CharSettings {
             .any(|(name, value)| *name == key && *value == 0.0)
     }
 
-    /// 读取 MOD 特效等级；对应上游 `getModBuffLvFromSetting`（含 `t:m:` 条件勾选）。
+    /// 读取 MOD 特效等级。
     pub fn mod_effect_level(&self, mod_id: i64) -> Option<f64> {
         if self.effect_toggle_off("m", mod_id) {
             return Some(0.0);
@@ -1229,7 +1164,7 @@ impl CharSettings {
             .map(|(_, value)| *value)
     }
 
-    /// 读取武器特效等级；对应上游 `getWBuffLvFromSetting`（含 `t:w:` 条件勾选）。
+    /// 读取武器特效等级。
     pub fn weapon_effect_level(&self, weapon_id: i64) -> Option<f64> {
         if self.effect_toggle_off("w", weapon_id) {
             return Some(0.0);
@@ -1270,7 +1205,6 @@ fn parse_slots(value: Option<&Value>, len: usize) -> Vec<ModSlot> {
 }
 
 /// 协战 MOD 槽解析：按 TS `normalizeModSlots` 口径接受有限数并取整 id / 等级。
-///
 /// 顶层 `parse_slots` 的 id 走共享 `json_id`（有限浮点按 `Math.round`，字符串不接受），
 /// 等级保持原样；协战这里再对等级取整，保证分数 id / 等级都不再整槽丢弃。
 fn parse_assist_slots(value: Option<&Value>, len: usize) -> Vec<ModSlot> {
@@ -1311,7 +1245,7 @@ fn clamp_integer(value: Option<&Value>, min: f64, max: f64, fallback: f64) -> f6
     number.round().clamp(min, max)
 }
 
-/// 浮点尾差归一化（保留 6 位）；对应上游 `roundBuffValue`。
+/// 浮点尾差归一化（保留 6 位）。
 fn round_buff_value(value: f64) -> f64 {
     let factor = 1_000_000.0;
     (value * factor).round() / factor
@@ -1342,7 +1276,6 @@ fn parse_assist_dot_settings(value: Option<&Value>, defaults: &DotSettings) -> D
 }
 
 /// 协战 MOD 变体：上游只保留 B/C 两份（`MOD_VARIANT_MAX_COUNT - 1`），非法条目补空变体。
-///
 /// 槽位与中枢都按 TS `normalizeModVariants` 取整（中枢保留 `> 0` 判定，序列化时写数字 0）。
 fn parse_assist_mod_variants(value: Option<&Value>) -> Vec<ModVariant> {
     let Some(items) = value.and_then(Value::as_array) else {
@@ -1368,7 +1301,7 @@ fn parse_assist_mod_variants(value: Option<&Value>) -> Vec<ModVariant> {
         .collect()
 }
 
-/// JSON 数值 → 整数 id；与 TS `Math.round` 口径一致（接受有限浮点并取整），字符串一律 `None`。
+/// JSON 数值 → 整数 id。
 pub(crate) fn json_id(value: &Value) -> Option<i64> {
     let Value::Number(number) = value else {
         return None;
@@ -1392,16 +1325,16 @@ fn optional_id(value: Option<&Value>) -> Option<i64> {
     value.and_then(json_id)
 }
 
-/// 技能等级下限；对应上游 `CHAR_SKILL_LEVEL_MIN`。
+/// 技能等级下限。
 pub const CHAR_SKILL_LEVEL_MIN: f64 = 1.0;
-/// 基础技能等级上限（游戏内升级 1–10）；对应上游 `CHAR_SKILL_LEVEL_BASE_MAX`。
+/// 基础技能等级上限（游戏内升级 1–10）。
 pub const CHAR_SKILL_LEVEL_BASE_MAX: f64 = 10.0;
-/// 有效技能等级上限；对应上游 `CHAR_SKILL_LEVEL_MAX`（源数据 `DataConst.MaxSkillLevel`）。
+/// 有效技能等级上限。
 pub const CHAR_SKILL_LEVEL_MAX: f64 = 30.0;
-/// 技能等级默认值（E/Q/被动均为 10 级）；对应上游 `CHAR_SKILL_LEVEL_DEFAULT`。
+/// 技能等级默认值（E/Q/被动均为 10 级）。
 pub const CHAR_SKILL_LEVEL_DEFAULT: f64 = 10.0;
 
-/// 基础等级钳制到 1-10 并取整；对应上游 `normalizeCharSkillLevels` 内的 `clamp`。
+/// 基础等级钳制到 1-10 并取整。
 fn clamp_skill_level(value: f64, fallback: f64) -> f64 {
     if !value.is_finite() {
         return fallback;
@@ -1411,8 +1344,7 @@ fn clamp_skill_level(value: f64, fallback: f64) -> f64 {
         .clamp(CHAR_SKILL_LEVEL_MIN, CHAR_SKILL_LEVEL_BASE_MAX)
 }
 
-/// 归一化基础技能等级为 `[E, Q, 被动]` 三元组；对应上游 `normalizeCharSkillLevels`。
-///
+/// 归一化基础技能等级为 `[E, Q, 被动]` 三元组。
 /// 兼容老格式：单个数字视为三项相同；数组缺项用首项补齐，各项钳制到 1-10
 /// 并取整（非有限值同样回落首项，首项非法时回落默认值）。
 pub fn normalize_skill_levels(value: &Value) -> [f64; 3] {
@@ -1437,7 +1369,6 @@ pub fn normalize_skill_levels(value: &Value) -> [f64; 3] {
 }
 
 /// 按角色技能索引取对应的技能等级（0→E，1→Q，2 及之后→被动）；
-/// 对应上游 `resolveCharSkillLevel`。
 pub fn resolve_skill_level(levels: &[f64; 3], index: i64) -> f64 {
     if index <= 0 {
         levels[0]
@@ -1666,7 +1597,6 @@ mod tests {
                         {"data": {"名称": "升华天赋·攻击", "attr": {"攻击": 0.3}}, "level": 1},
                         {"data": {"名称": "覆盖", "attr": {"攻击": 0.2}}, "level": 1, "coverage": 0.5}
                     ],
-                    "skillLevelBonus": [1, 10, 0],
                     "skillReplacements": {
                         "310201": {"id": 310212, "名称": "高温清扫", "字段改写": {"伤害": {"值": 9.03552}}, "移除字段": ["范围"]}
                     }
@@ -1676,18 +1606,8 @@ mod tests {
         }));
         assert_eq!(settings.transcend_side, TranscendSide::Assist2);
         let payload = settings.transcend_effects.expect("载荷");
-        // 旧字段 `skillLevelBonus` 转为三键合成 BUFF 追加在载荷 BUFF 之后
-        assert_eq!(payload.main.buffs.len(), 3);
+        assert_eq!(payload.main.buffs.len(), 2);
         assert_eq!(payload.main.buffs[1].coverage, Some(0.5));
-        let legacy = &payload.main.buffs[2].data;
-        assert_eq!(legacy.text("名称"), LEGACY_SKILL_LEVEL_BUFF_NAME);
-        assert_eq!(
-            legacy.obj("attr").num("E技能等级"),
-            Some(1.0),
-            "旧载荷 E 等级加成进入标准属性"
-        );
-        assert_eq!(legacy.obj("attr").num("Q技能等级"), Some(10.0));
-        assert_eq!(legacy.obj("attr").num("P技能等级"), None, "零值不生成键");
         let replacement = &payload.main.skill_replacements[&310201];
         assert_eq!(replacement.id, Some(310212));
         assert_eq!(replacement.name.as_deref(), Some("高温清扫"));
@@ -1699,26 +1619,13 @@ mod tests {
         // 效果集为空判定
         assert!(TranscendEffectSet::default().is_empty());
         assert!(!payload.main.is_empty());
-        // 全零旧字段视同未携带（不产生合成 BUFF，指纹与空载荷一致）
-        let zero = TranscendEffectSet::from_json(Some(&json!({"skillLevelBonus": [0, 0, 0]})));
-        assert!(zero.is_empty());
-        // 双计防御：载荷已带三键 BUFF 时忽略旧字段
-        let mixed = TranscendEffectSet::from_json(Some(&json!({
-            "buffs": [{"data": {"名称": "新载荷等级", "attr": {"Q技能等级": 10}}, "level": 1}],
-            "skillLevelBonus": [1, 10, 0]
-        })));
-        assert_eq!(
-            mixed.buffs.len(),
-            1,
-            "三键 BUFF 已存在时不得再合成旧字段 BUFF"
-        );
     }
 
     #[test]
     fn transcend_payload_is_not_serialized() {
         let settings = CharSettings::from_json(&json!({
             "transcendSide": "assist1",
-            "transcendEffects": {"main": {"skillLevelBonus": [1, 0, 0]}}
+            "transcendEffects": {"main": {"buffs": [{"data": {"名称": "x", "attr": {}}, "level": 1}]}}
         }));
         let value = settings.to_json_value();
         assert!(value.get("transcendEffects").is_none());

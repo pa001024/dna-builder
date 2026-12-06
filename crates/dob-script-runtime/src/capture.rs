@@ -172,7 +172,7 @@ pub fn check_color(hwnd: HWND, x: i32, y: i32, color: i32) -> bool {
 /// 检查并调整窗口大小。
 ///
 /// - `target_width/target_height` 为目标客户区宽高；
-/// - 当客户区尺寸不一致时，将窗口调整到目标尺寸（位置保持旧逻辑：移动到 0,0）。
+/// - 当客户区尺寸不一致时，将窗口调整到目标尺寸并移动到 0,0。
 pub fn check_size(hwnd: HWND, target_width: i32, target_height: i32) -> bool {
     use windows::Win32::Foundation::RECT;
     use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetWindowRect, MoveWindow};

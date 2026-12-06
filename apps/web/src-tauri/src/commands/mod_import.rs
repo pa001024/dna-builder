@@ -240,13 +240,11 @@ pub fn enable_mod(basedir: String, files: Vec<String>, mode: String) -> String {
 
 #[tauri::command]
 pub fn import_pic(path: String) -> Result<String, String> {
-    // 导入图片 转换为dataurl
     let mut file = File::open(&path).map_err(|e| format!("无法打开文件: {}", e))?;
     let mut buffer = Vec::new();
     file.read_to_end(&mut buffer)
         .map_err(|e| format!("读取文件失败: {}", e))?;
 
-    // 截取文件扩展名
     let ext = path
         .split(".")
         .last()

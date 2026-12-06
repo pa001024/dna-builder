@@ -35,7 +35,6 @@ async function selectPath(key: (typeof keys)[number]) {
     }
 }
 
-// 打开游戏所在目录
 const openGameDirectory = async () => {
     if (!game.path) {
         ui.showErrorMessage(t("game-launcher.selectGamePathFirst"))
@@ -58,7 +57,6 @@ const uninstallGame = async () => {
         ui.showErrorMessage(t("game-launcher.selectGamePathFirst"))
         return
     }
-    // 弹出自定义卸载确认框（含「保留用户设置」选项）
     const modal = document.getElementById("uninstall_modal") as HTMLDialogElement | null
     modal?.showModal()
 }
@@ -96,7 +94,6 @@ const confirmUninstall = async () => {
         await deleteFile(`${gameDir}.extracting`, true)
         await removeDirAll(`${gameDir}EM`)
         await removeDirAll(`${gameDir}Engine`)
-        // 将保留的用户设置目录移回原位
         if (uninstallKeepSettings.value && (await pathExists(backupDir))) {
             await renameFile(backupDir, savedDir)
         }
@@ -198,9 +195,7 @@ onMounted(async () => {
 
 <template>
     <div class="relative flex h-full flex-col overflow-hidden">
-        <!-- 顶部导航：悬浮于内容之上，让 GameUpdate 视频背景全屏 -->
         <nav class="absolute inset-x-0 top-0 z-20 border-b border-base-content/15 bg-base-100/60 backdrop-blur-sm">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -213,7 +208,6 @@ onMounted(async () => {
                 aria-hidden="true"
             />
             <div class="relative flex items-center gap-1">
-                <!-- 标签页：下划线指示，选中态主色；极窄下只留图标 -->
                 <button
                     type="button"
                     class="flex cursor-pointer items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm transition-colors -mb-px whitespace-nowrap"
@@ -361,10 +355,8 @@ onMounted(async () => {
             </div>
         </nav>
 
-        <!-- 游戏设置 -->
         <ScrollArea v-if="tab === 'setting'" class="flex-1">
             <div class="mx-auto w-full max-w-6xl space-y-4 px-4 pb-6 pt-16">
-                <!-- 启动路径 -->
                 <section
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     style="animation-delay: 0ms"
@@ -393,7 +385,6 @@ onMounted(async () => {
                                     </div>
                                 </div>
                             </div>
-                            <!-- 启动参数（仅游戏路径开启时显示） -->
                             <div
                                 v-if="key === 'path' && game.pathEnable"
                                 class="flex flex-row flex-wrap items-center justify-between gap-2 border-t border-base-content/10 pt-2"
@@ -414,7 +405,6 @@ onMounted(async () => {
                     </div>
                 </section>
 
-                <!-- 游戏选项 -->
                 <section
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     style="animation-delay: 70ms"
@@ -467,7 +457,6 @@ onMounted(async () => {
                     </div>
                 </section>
 
-                <!-- 桌面快捷方式 -->
                 <section
                     class="animate-ef-rise motion-reduce:animate-none rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
                     style="animation-delay: 140ms"
@@ -488,19 +477,16 @@ onMounted(async () => {
             </div>
         </ScrollArea>
 
-        <!-- 游戏更新：悬浮导航之下全屏展示（视频背景铺满窗口） -->
         <div v-if="tab === 'update'" class="h-full flex-1 overflow-hidden">
             <GameUpdate />
         </div>
 
-        <!-- 账号管理 -->
         <ScrollArea v-if="tab === 'account'" class="flex-1">
             <div class="mx-auto w-full max-w-6xl space-y-4 px-4 pb-6 pt-16">
                 <GameSessionManager />
             </div>
         </ScrollArea>
 
-        <!-- 自定义卸载游戏确认框 -->
         <dialog id="uninstall_modal" class="modal">
             <div class="modal-box">
                 <h3 class="text-lg font-bold flex items-center gap-2">

@@ -1214,7 +1214,7 @@ watch(
 )
 
 // ===== 技能 CD 倒计时浮窗 =====
-// 详细配置(任意多按键、客户区百分比位置、外观等)已拆到独立页面 src/views/SkillCdOverlayView.vue,
+// 详细配置(任意多按键、客户区百分比位置、外观等)在独立页面 SkillCdOverlayView，
 // 设置页只保留总开关、运行状态与入口。
 const skillCdOverlayBusy = ref(false)
 const skillCdOverlayError = ref("")
@@ -1315,7 +1315,6 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <!-- 滚动双栏布局：目录 + 内容区滚动联动由 ScrollSpyLayout 接管，区块仍用 data-scroll-section 声明 -->
     <ScrollSpyLayout ref="scrollLayoutRef" :items="settingNavItems" nav-kicker="SETTINGS" :nav-description="t('setting.desc')">
         <div class="mx-auto flex max-w-2xl flex-col gap-4 p-4">
             <section data-scroll-section="appearance" class="flex flex-col">
@@ -1360,7 +1359,6 @@ onUnmounted(() => {
                             </span>
                             <input v-model="setting.windowTrasnparent" type="checkbox" class="toggle toggle-secondary" />
                         </div>
-                        <!-- 自定义底图：上传图片作为全局背景 -->
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
@@ -1369,7 +1367,6 @@ onUnmounted(() => {
                                 <div class="text-xs text-base-content/50">{{ t("setting.customBackgroundTip") }}</div>
                             </span>
                             <div class="flex shrink-0 items-center gap-2">
-                                <!-- 预览图：hover 显示「更换」覆盖层，点击触发文件选择，替代独立更换按钮 -->
                                 <button
                                     v-if="setting.customWallpaper"
                                     type="button"
@@ -1395,7 +1392,6 @@ onUnmounted(() => {
                             </div>
                         </div>
                         <input ref="wallpaperFileInput" type="file" accept="image/*" class="hidden" @change="onWallpaperFileChange" />
-                        <!-- 底图透明度：仅设置了底图后展示 -->
                         <div
                             v-if="setting.customWallpaper"
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
@@ -1417,7 +1413,6 @@ onUnmounted(() => {
                                 <span class="w-8 text-right text-xs">{{ Math.round(setting.customWallpaperOpacity * 100) }}%</span>
                             </div>
                         </div>
-                        <!-- 底图模糊度：仅设置了底图后展示 -->
                         <div
                             v-if="setting.customWallpaper"
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
@@ -1439,7 +1434,6 @@ onUnmounted(() => {
                                 <span class="w-8 text-right text-xs">{{ setting.customWallpaperBlur }}px</span>
                             </div>
                         </div>
-                        <!-- 自定义字体：选择系统字体或上传字体文件（OPFS），空值恢复默认 -->
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
@@ -1796,7 +1790,6 @@ onUnmounted(() => {
                     :style="{ animationDelay: '0.03s' }"
                 >
                     <div class="flex flex-col gap-2">
-                        <!-- 主开关 -->
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
@@ -1822,7 +1815,6 @@ onUnmounted(() => {
                             </div>
                         </div>
 
-                        <!-- 可信网络确认 -->
                         <label
                             class="flex cursor-pointer items-center gap-2.5 rounded-xs border px-2.5 py-2 transition-colors"
                             :class="
@@ -1842,7 +1834,6 @@ onUnmounted(() => {
                             </span>
                         </label>
 
-                        <!-- 运行中面板：地址 / 已配对设备 -->
                         <template v-if="lanSync.running && lanSync.status">
                             <div
                                 class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
@@ -1898,7 +1889,6 @@ onUnmounted(() => {
                     :style="{ animationDelay: '0.03s' }"
                 >
                     <div class="flex flex-col gap-2">
-                        <!-- 自动清理总开关 -->
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
@@ -1908,7 +1898,6 @@ onUnmounted(() => {
                             </span>
                             <div class="flex shrink-0 items-center gap-2">
                                 <span v-if="setting.memCleanBusy" class="loading loading-spinner loading-xs" />
-                                <!-- 保持常挂载：定时清理在开关获焦时启动也不会卸载控件，避免键盘焦点丢失 -->
                                 <input
                                     type="checkbox"
                                     class="toggle toggle-secondary"
@@ -1920,7 +1909,6 @@ onUnmounted(() => {
                             </div>
                         </div>
 
-                        <!-- 清理间隔 -->
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
@@ -1940,7 +1928,6 @@ onUnmounted(() => {
                             />
                         </div>
 
-                        <!-- 当前游戏内存占用：折线图 + 实时值 -->
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
@@ -1978,7 +1965,6 @@ onUnmounted(() => {
                             </div>
                         </div>
 
-                        <!-- 触发阈值 -->
                         <div
                             class="flex items-center justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
@@ -1998,7 +1984,6 @@ onUnmounted(() => {
                             />
                         </div>
 
-                        <!-- 立即清理与上次结果 -->
                         <div
                             class="flex items-start justify-between gap-2 rounded-xs border border-base-content/10 bg-base-content/3 px-2.5 py-2"
                         >
@@ -2076,7 +2061,6 @@ onUnmounted(() => {
                         </button>
                     </div>
 
-                    <!-- 图片缓存：常驻展示当前图片包加载状态，下载进度也在这里 -->
                     <div v-if="env.isApp" class="mt-2">
                         <div class="flex items-center justify-between gap-2">
                             <div class="flex min-w-0 items-center gap-2 text-xs text-base-content/60">
@@ -2233,7 +2217,6 @@ onUnmounted(() => {
                                 </div>
                             </div>
                         </div>
-                        <!-- 分页条：超过一页时展示 -->
                         <div v-if="dataPackTotalPages > 1" class="mt-3 flex items-center justify-center gap-1.5">
                             <button
                                 type="button"

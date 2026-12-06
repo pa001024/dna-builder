@@ -190,7 +190,6 @@ const dungeonLabel = computed(() => {
 
 <template>
     <div class="min-w-0">
-        <!-- 月份行：按周列对齐（标签列宽 + 列号 × (格+距)） -->
         <div class="relative mb-1 h-4 overflow-hidden" :style="{ paddingLeft: `${LABEL_W}px` }">
             <span
                 v-for="label in monthLabels"
@@ -202,7 +201,6 @@ const dungeonLabel = computed(() => {
             </span>
         </div>
         <div class="flex" :style="{ gap: `${GAP}px` }">
-            <!-- 星期行标签：只标 一/三/五，与 GitHub 一致 -->
             <div
                 class="flex w-5 shrink-0 flex-col text-[0.625rem] text-base-content/40"
                 :style="{ gap: `${GAP}px`, lineHeight: `${cell}px` }"
@@ -214,7 +212,6 @@ const dungeonLabel = computed(() => {
                 </span>
             </div>
             <div ref="gridBox" class="relative min-w-0 flex-1 overflow-x-auto">
-                <!-- p-px：给 ring 高亮留 1px 余量，边缘格子的描边不会被 overflow 裁掉 -->
                 <div class="grid grid-flow-col grid-rows-7 p-px" :style="{ width: `${gridWidth + 2}px`, gap: `${GAP}px` }">
                     <Tooltip v-for="day in gridDays" :key="day.dayStart" :tooltip="day.tip">
                         <button
@@ -233,7 +230,6 @@ const dungeonLabel = computed(() => {
                 </div>
             </div>
         </div>
-        <!-- 图例与当前副本 -->
         <div class="mt-1 flex items-center gap-2 text-[0.625rem] text-base-content/40">
             <span v-if="dungeonLabel" class="min-w-0 truncate">{{ dungeonLabel }}</span>
             <span class="ml-auto inline-flex items-center gap-1">

@@ -854,14 +854,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <!--
-        简洁模式的全部外观都由 Tailwind 工具类表达，本组件不再保留任何自定义 CSS
-        （仅有的自定义动画 mote-rise 放在全局 style.css 的 @theme 里）。
-        需要运行时注入的只有三样东西：
-        1) 根节点上的 --sc-* 调色板与元素强调色（供任意值写法 var(--sc-*) 消费）；
-        2) 视差变量 --sc-px / --sc-py（由指针驱动的归一化 -1..1）；
-        3) 每个尘埃粒子的时长/延迟/漂移（伪随机生成，没法预先写成类）。
-    -->
     <div
         ref="rootEl"
         class="sc relative isolate flex h-full w-full flex-col overflow-hidden bg-transparent text-(--sc-text)"
@@ -870,26 +862,20 @@ onBeforeUnmount(() => {
         @pointerleave="onPointerLeave"
         @pointercancel="onPointerLeave"
     >
-        <!-- 场景层：立绘 / 地面网格 / 辉光 / 尘埃 / 扫描线 / 暗角，全部纯装饰 -->
         <div
             class="sc-scene pointer-events-none absolute inset-0 z-0 overflow-hidden bg-[radial-gradient(120%_90%_at_50%_6%,var(--sc-accent-18),transparent_62%)]"
             aria-hidden="true"
         >
-            <!-- 角色立绘（CDN 大图）：视差幅度最小，读作「远处的战场」 -->
             <div
                 class="sc-illust absolute top-[-6%] right-[-4%] bottom-[-6%] left-[18%] bg-(image:--sc-illust) bg-position-[center_22%] bg-cover opacity-42 will-change-transform mask-[linear-gradient(90deg,transparent,#000_26%,#000_74%,transparent)] filter-[saturate(0.92)_contrast(1.04)] transform-[translate3d(calc(var(--sc-px,0)*-16px),calc(var(--sc-py,0)*-10px),0)_scale(1.04)] motion-reduce:transform-none"
             />
-            <!-- 立绘底部渐隐，避免与地面网格硬接 -->
             <div class="absolute inset-0 bg-[linear-gradient(180deg,transparent_52%,rgba(4,6,12,0.32))]" />
-            <!-- 透视地面网格：科幻 HUD 的空间基准面 -->
             <div
                 class="absolute bottom-[-18%] left-1/2 ml-[-95%] h-[62%] w-[190%] bg-[repeating-linear-gradient(90deg,var(--sc-accent-42)_0_1px,transparent_1px_72px),repeating-linear-gradient(0deg,var(--sc-accent-30)_0_1px,transparent_1px_56px)] opacity-34 mask-[radial-gradient(120%_86%_at_50%_100%,#000_12%,transparent_72%)] transform-[perspective(560px)_rotateX(70deg)] origin-[50%_100%]"
             />
-            <!-- 元素辉光：随指针同向位移，制造光晕在场景中的纵深 -->
             <div
                 class="absolute top-[44%] left-1/2 size-[min(62vw,720px)] bg-[radial-gradient(circle,var(--sc-accent-26)_0%,transparent_62%)] opacity-70 will-change-transform transform-[translate(-50%,-50%)_translate3d(calc(var(--sc-px,0)*26px),calc(var(--sc-py,0)*20px),0)] motion-reduce:transform-[translate(-50%,-50%)]"
             />
-            <!-- 尘埃：自下而上缓慢上浮的微粒 -->
             <div class="absolute inset-0">
                 <span
                     v-for="mote in MOTES"
@@ -898,15 +884,12 @@ onBeforeUnmount(() => {
                     :style="mote.style"
                 />
             </div>
-            <!-- 扫描线：加一层 CRT 质感 -->
             <div
                 class="absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.06)_0_1px,transparent_1px_3px)] opacity-16 mix-blend-overlay"
             />
-            <!-- 暗角：把视觉焦点收进中央 -->
             <div class="absolute inset-0 bg-[radial-gradient(120%_88%_at_50%_46%,transparent_58%,rgba(0,0,0,0.3)_100%)]" />
         </div>
 
-        <!-- 顶部 HUD：身份 + 浏览分享 + 模式切换 -->
         <header
             class="sc-head relative z-3 flex flex-wrap items-center gap-2.5 border-b border-(--sc-line) bg-[linear-gradient(180deg,rgba(6,10,20,0.72),rgba(6,10,20,0.24))] px-4 pt-3.5 pb-2 backdrop-blur-md"
         >
@@ -951,7 +934,6 @@ onBeforeUnmount(() => {
                     <Icon icon="ri:file-list-line" class="size-3.5" />
                     {{ t("char-build.simple_browse") }}
                 </button>
-                <!-- 模式切换：当前模式为静态标识，另一模式为可点按钮 -->
                 <div
                     class="sc-mode flex flex-none gap-0.5 border border-(--sc-line) bg-white/4 p-0.5"
                     role="group"
@@ -974,7 +956,6 @@ onBeforeUnmount(() => {
             </div>
         </header>
 
-        <!-- 浏览构筑分享：复用专业模式「配装分享」的列表组件，本组件本身不写构筑数据 -->
         <DialogModel v-model="browseBuildsShow" class="w-11/12 max-w-5xl bg-base-100/85 backdrop-blur-md">
             <div class="flex h-[68vh] min-h-72 flex-col">
                 <div class="flex flex-none items-center gap-2 border-b border-base-content/10 pb-3">
@@ -990,7 +971,6 @@ onBeforeUnmount(() => {
             </template>
         </DialogModel>
 
-        <!-- 数据未就绪：保持同样的场景，只把主体换成载入提示 -->
         <div v-if="!ready" class="sc-boot relative z-2 flex flex-1 flex-col items-center justify-center gap-4.5">
             <span
                 class="sc-boot-ring size-11.5 animate-spin rounded-full border-2 border-(--sc-line) border-t-(--sc-accent) [animation-duration:1.1s] motion-reduce:animate-none"
@@ -1006,7 +986,6 @@ onBeforeUnmount(() => {
             class="sc-body relative z-2 grid min-h-0 flex-1 content-start gap-2.5 overflow-y-auto overscroll-contain px-3.5 pt-2.5 pb-24 grid-cols-[minmax(0,1fr)] [grid-template-areas:'stage'_'identity'_'mods'_'stats'_'output'] auto-rows-min lg:grid-cols-[minmax(230px,0.86fr)_minmax(0,1.7fr)_minmax(280px,1fr)] lg:content-stretch lg:gap-3.5 lg:px-4 lg:pt-3.5 lg:pb-4 lg:auto-rows-auto lg:[grid-template-areas:'identity_stage_mods'_'stats_stage_mods'_'output_output_mods']"
             @scroll.passive="onBodyScroll"
         >
-            <!-- 装配舞台 -->
             <section
                 class="sc-stage relative flex min-h-85 flex-col overflow-hidden border border-(--sc-line) bg-[radial-gradient(78%_58%_at_50%_42%,var(--sc-accent-14),transparent_70%),linear-gradient(180deg,rgba(10,16,30,0.62),rgba(4,6,12,0.34))] backdrop-blur-sm [clip-path:polygon(14px_0,100%_0,100%_calc(100%-14px),calc(100%-14px)_100%,0_100%,0_14px)] [grid-area:stage] lg:min-h-110"
                 data-section="stage"
@@ -1034,7 +1013,6 @@ onBeforeUnmount(() => {
                             </div>
                             <div class="sc-core-meta relative z-1 text-center">
                                 <div class="sc-core-name text-base font-bold tracking-[0.08em]">{{ t(charName) }}</div>
-                                <!-- 头像下方：武器精通（自带精通 + 已解锁的额外精通武器，额外项描边强调色以区分） -->
                                 <div
                                     v-if="masteryItems.length"
                                     class="sc-core-sub mt-1 flex flex-wrap items-baseline justify-center gap-x-1.5 gap-y-1 text-[0.625rem] leading-[1.4] tracking-widest text-(--sc-accent-soft)"
@@ -1086,7 +1064,6 @@ onBeforeUnmount(() => {
                                     <span
                                         class="sc-weapon-icon grid size-10 flex-none place-items-center overflow-hidden border border-(--sc-line) bg-black/40 [clip-path:polygon(8px_0,100%_0,100%_calc(100%-8px),calc(100%-8px)_100%,0_100%,0_8px)]"
                                     >
-                                        <!-- 特殊同律武器没有真实图标，用技能图标做遮罩并按强调色着色（与专业模式同规则） -->
                                         <span
                                             v-if="slot.maskUrl"
                                             class="sc-weapon-mask size-full bg-(--sc-accent-soft)"
@@ -1121,7 +1098,6 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <!-- 角色身份 -->
             <section
                 class="sc-panel sc-identity flex flex-col gap-2.5 border border-(--sc-line) bg-[rgba(6,10,20,0.6)] bg-[linear-gradient(165deg,rgba(255,255,255,0.055),rgba(255,255,255,0.012))] p-3 backdrop-blur-sm [clip-path:polygon(12px_0,100%_0,100%_calc(100%-12px),calc(100%-12px)_100%,0_100%,0_12px)] [grid-area:identity]"
                 data-section="identity"
@@ -1168,7 +1144,6 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <!-- 协战：队友与队友武器（两者都未配置时整块不渲染） -->
                 <template v-if="hasTeam">
                     <div class="sc-subhead flex items-center gap-2 text-[0.625rem] tracking-[0.24em] text-(--sc-accent-soft) uppercase">
                         <span>{{ t("char-build.team") }}</span>
@@ -1180,7 +1155,6 @@ onBeforeUnmount(() => {
                             :key="member.slot"
                             class="sc-team-slot grid grid-cols-[28px_minmax(0,1fr)_28px_minmax(0,1fr)] items-center gap-1.5"
                         >
-                            <!-- 队友头像/名字：关联过构筑时点击弹窗查看其魔之楔（未关联则保持原样） -->
                             <span
                                 class="sc-team-avatar grid size-7 place-items-center overflow-hidden border border-(--sc-line-strong) bg-black/38 data-[empty=1]:border-dashed data-[empty=1]:opacity-62"
                                 :data-empty="member.charName ? '' : '1'"
@@ -1202,7 +1176,6 @@ onBeforeUnmount(() => {
                                     t(`${member.element}属性`)
                                 }}</span>
                             </span>
-                            <!-- 队友武器：同一份关联构筑，点击后定位到武器魔之楔 -->
                             <span
                                 class="sc-team-weapon grid size-7 place-items-center overflow-hidden border border-(--sc-line-strong) bg-black/38 border-dashed data-[empty=1]:opacity-62"
                                 :data-empty="member.weaponName ? '' : '1'"
@@ -1229,7 +1202,6 @@ onBeforeUnmount(() => {
                 </template>
             </section>
 
-            <!-- 魔之楔装配 -->
             <section
                 class="sc-panel sc-mods flex flex-col gap-2.5 border border-(--sc-line) bg-[rgba(6,10,20,0.6)] bg-[linear-gradient(165deg,rgba(255,255,255,0.055),rgba(255,255,255,0.012))] p-3 backdrop-blur-sm [clip-path:polygon(12px_0,100%_0,100%_calc(100%-12px),calc(100%-12px)_100%,0_100%,0_12px)] [grid-area:mods]"
                 data-section="mods"
@@ -1258,7 +1230,6 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
                 <template v-if="currentModTab.available">
-                    <!-- 每个槽位都带名称，仅凭图标无法区分同系列魔之楔 -->
                     <div class="sc-modgrid grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-1.5">
                         <div
                             v-for="(mod, index) in activeModSlots"
@@ -1329,7 +1300,6 @@ onBeforeUnmount(() => {
                                 / {{ capacity.cap }}</b
                             >
                         </div>
-                        <!-- 社区代码：当前页签这套魔之楔的短代码，右侧方形按钮一键复制 -->
                         <div class="sc-code-row flex items-stretch gap-1.5">
                             <span
                                 class="sc-code flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden border border-(--sc-line) bg-black/30 px-1.5 py-1"
@@ -1362,7 +1332,6 @@ onBeforeUnmount(() => {
                 </p>
             </section>
 
-            <!-- 核心属性 -->
             <section
                 class="sc-panel sc-stats flex flex-col gap-2.5 border border-(--sc-line) bg-[rgba(6,10,20,0.6)] bg-[linear-gradient(165deg,rgba(255,255,255,0.055),rgba(255,255,255,0.012))] p-3 backdrop-blur-sm [clip-path:polygon(12px_0,100%_0,100%_calc(100%-12px),calc(100%-12px)_100%,0_100%,0_12px)] [grid-area:stats]"
                 data-section="stats"
@@ -1384,7 +1353,6 @@ onBeforeUnmount(() => {
                 <p v-else class="sc-note m-0 text-[0.6875rem] leading-[1.6] text-(--sc-text-dim)">—</p>
             </section>
 
-            <!-- 伤害输出：标题取目标函数、数值取整按千分位，与榜单页面保持一致 -->
             <section
                 class="sc-output flex flex-wrap items-center gap-3.5 border border-(--sc-accent-34) bg-[rgba(6,10,20,0.6)] bg-[radial-gradient(90%_160%_at_6%_50%,var(--sc-accent-18),transparent_70%),linear-gradient(120deg,rgba(255,255,255,0.05),rgba(255,255,255,0.01))] backdrop-blur-sm px-3.5 py-3 [clip-path:polygon(16px_0,100%_0,100%_calc(100%-16px),calc(100%-16px)_100%,0_100%,0_16px)] [grid-area:output]"
                 data-section="output"
@@ -1409,7 +1377,6 @@ onBeforeUnmount(() => {
             </section>
         </div>
 
-        <!-- 移动端底部页签 -->
         <nav
             v-if="ready"
             class="sc-tabs absolute right-0 bottom-0 left-0 z-4 flex border-t border-(--sc-line) bg-[linear-gradient(0deg,rgba(4,6,12,0.86),rgba(4,6,12,0.6))] px-2 pt-1.5 backdrop-blur-md pb-[calc(6px+env(safe-area-inset-bottom,0px))] lg:hidden"
@@ -1427,7 +1394,6 @@ onBeforeUnmount(() => {
             </button>
         </nav>
 
-        <!-- 协战构筑弹窗：本地 assistN 优先，空 loadout 时回退到关联的在线构筑（teleport 到 body，渲染位置不影响版面） -->
         <TeamBuildDialog
             v-model="teamBuildShow"
             :build-id="teamBuildId"

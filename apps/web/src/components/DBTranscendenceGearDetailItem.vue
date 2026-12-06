@@ -471,7 +471,6 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 档案头：唯一装用装备图标，词缀用方案徽记 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
             <div
                 class="pointer-events-none absolute inset-0"
@@ -529,13 +528,11 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             </div>
         </header>
 
-        <!-- 描述：Plan 4 被动与技能等级词条都有文案；desc-only 标题已承载效果文本时不再重复 -->
         <section v-if="showDesc" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('common.description')" />
             <p class="text-sm leading-relaxed text-base-content/80"><RichText :text="descMarkup" /></p>
         </section>
 
-        <!-- 固定属性块：无属性数值与手写建模数值时不渲染 -->
         <section v-if="attrRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('db-transcendence.gear.attr_value')" />
             <div class="space-y-1.5">
@@ -568,7 +565,6 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             </div>
         </section>
 
-        <!-- 效果参数：目标 / 触发 / 持续 / 概率 / 层数；无事件元数据时不渲染 -->
         <section v-if="effectRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="EFFECT PARAMS" :title="t('db-transcendence.gear.effect_params')" />
             <div class="space-y-1.5">
@@ -584,7 +580,6 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             </div>
         </section>
 
-        <!-- 本地建模说明：只读展示，不参与计算 -->
         <p
             v-if="noteText"
             class="rounded-xs border border-base-content/20 bg-base-content/3 px-2.5 py-1.5 text-[0.6875rem] leading-relaxed text-base-content/55"
@@ -593,7 +588,6 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             <span class="text-base-content/45">{{ t("db-transcendence.gear.notes") }}：</span>{{ noteText }}
         </p>
 
-        <!-- 效果信息：激活技能 / 技能替换（技能等级已归入属性数值的标准属性） -->
         <section
             v-if="isPlan4 && (activateRows.length || replacementRows.length)"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -651,7 +645,6 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             </div>
         </section>
 
-        <!-- 适用角色：头像 + 名称，ID 不进正文 -->
         <section v-if="applicableChars.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="CHARS" :title="t('db-transcendence.gear.applicable_chars')" :count="applicableChars.length" />
             <div class="flex flex-wrap gap-2">
@@ -672,7 +665,6 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             </div>
         </section>
 
-        <!-- 关联来源：所属唯一装与镶嵌物均可跳转 -->
         <section v-if="uniqueOwners.length || inlaySources.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SOURCES" :title="t('db-transcendence.gear.sources')" />
             <div class="space-y-2">
@@ -714,7 +706,6 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             </div>
         </section>
 
-        <!-- 适用槽型：无映射时不渲染；装备位编号只在基础页展示 -->
         <section v-if="slotRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SLOTS" :title="t('db-transcendence.gear.applicable_slots')" :count="slotRows.length" />
             <div class="flex flex-wrap gap-1.5">
@@ -730,7 +721,6 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             </div>
         </section>
 
-        <!-- 数值公式：属性区已有范围时不重复；无可展示参数时整段不渲染 -->
         <section v-if="formulaRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="FORMULA" :title="t('db-transcendence.gear.formula')" />
             <div class="grid gap-1.5 sm:grid-cols-2">
@@ -745,7 +735,6 @@ function formatFunc(func: { Multi?: number; Add?: number } | undefined): string 
             </div>
         </section>
 
-        <!-- R7 计算器：无可计算数值或没有可编辑项时不渲染 -->
         <section v-if="showCalculator" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="CALCULATOR" :title="t('db-transcendence.gear.calc')" />
             <DBTranscendenceAffixCalc :key="affix.id" :affix="affix" />

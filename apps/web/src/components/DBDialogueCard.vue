@@ -95,7 +95,6 @@ function getImpressionCheckEntries(option: DialogueOption): Array<{ regionId: nu
 </script>
 
 <template>
-    <!-- 内层小卡：hover 轻浮起；播放中切换 primary 强调态 -->
     <div
         :data-quest-dialogue-id="dialogue.id"
         class="space-y-1 rounded-xs border bg-base-content/3 p-2.5 transition-[transform,box-shadow,border-color,background-color] duration-200 hover:-translate-y-px hover:shadow-[0_0_6px_color-mix(in_srgb,var(--color-base-content)_8%,transparent)]"

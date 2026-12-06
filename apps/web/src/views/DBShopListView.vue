@@ -101,9 +101,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 3" :detail-open="Boolean(selectedShop)" @collapse="selectShop(null)">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0" :class="{ 'sm:border-r border-base-content/10': selectedShop }">
-                    <!-- 检索带：下划线搜索 + 计数 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -112,7 +110,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                         />
                     </div>
 
-                    <!-- 商店列表 -->
                     <ScrollArea class="flex-1">
                         <div class="p-3 space-y-2">
                             <div
@@ -133,14 +130,12 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                 :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                 @click="selectShop(shop)"
                             >
-                                <!-- 左侧主色强调条：选中时显现 -->
                                 <span
                                     class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                     :class="selectedShopId === shop.id ? 'opacity-100' : 'opacity-0'"
                                     aria-hidden="true"
                                 />
                                 <div class="p-3">
-                                    <!-- 名称行：名称 + 幽灵 ID -->
                                     <div class="flex items-baseline gap-2">
                                         <h3
                                             class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -150,7 +145,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                         </h3>
                                         <CopyID :id="shop.id" class="ml-auto shrink-0" />
                                     </div>
-                                    <!-- 元信息行：主标签 / 子标签 / 商品总数 -->
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <span class="tabular-nums">{{
                                             t("db-shop-list.main_tabs", { count: shop.mainTabs.length })
@@ -165,7 +159,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                         </span>
                                     </div>
 
-                                    <!-- 标签命中摘要 -->
                                     <div
                                         v-if="searchResultMap.get(shop.id)?.tabSnippets.length"
                                         class="mt-1.5 flex flex-wrap gap-1 text-[0.6875rem] leading-none"
@@ -181,7 +174,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                                         </span>
                                     </div>
 
-                                    <!-- 命中商品：点击直接切到该商品所在标签页与时间点 -->
                                     <ul v-if="getVisibleItemHits(shop).length" class="mt-1.5 space-y-0.5">
                                         <li v-for="hit in getVisibleItemHits(shop)" :key="hit.itemId">
                                             <button
@@ -222,7 +214,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
@@ -233,7 +224,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbs-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedShop" class="min-h-0 min-w-0 flex-2" :key="selectedShopId">
                     <DBShopDetailItem :shop="selectedShop" :key="selectedShopId" />
                 </ScrollArea>

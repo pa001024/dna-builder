@@ -338,7 +338,6 @@ function unequipCurrentWeapon() {
 
 <template>
     <div class="flex h-full flex-col overflow-hidden">
-        <!-- 检索带：下划线搜索 + 计数 + 排序/卸下方章 + 分类方章 -->
         <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3">
             <div class="flex flex-wrap items-center gap-2">
                 <div class="relative min-w-0 flex-1">
@@ -389,7 +388,6 @@ function unequipCurrentWeapon() {
             </div>
         </div>
 
-        <!-- 武器网格：虚拟滚动，DOM 只保留可视区内的卡片 -->
         <div v-if="displayedWeapons.length === 0" class="flex flex-1 flex-col items-center justify-center py-24 text-base-content/50">
             <Icon icon="ri:emotion-sad-line" class="mb-5 h-14 w-14 opacity-40" />
             <p class="text-base">{{ t("weapon-list.noResults") }}</p>
@@ -414,13 +412,11 @@ function unequipCurrentWeapon() {
                 :title="isCalamityBlocked(weapon as Weapon) ? t('weapon-list.calamityConflictHint') : undefined"
                 @click="selectWeapon(weapon as Weapon)"
             >
-                <!-- 武器类型色条：悬停时显现 -->
                 <div
                     class="absolute inset-x-0 top-0 z-10 h-0.5 bg-linear-to-r opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                     :class="elementColors[(weapon as Weapon).类型[0]] || 'from-gray-400 to-gray-600'"
                 />
 
-                <!-- 武器立绘 -->
                 <div class="relative aspect-square overflow-hidden bg-base-200">
                     <ImageFallback
                         :src="LeveledWeapon.url((weapon as Weapon).icon)"
@@ -431,7 +427,6 @@ function unequipCurrentWeapon() {
                         <Icon icon="ri:sword-line" class="h-full w-full opacity-50" />
                     </ImageFallback>
 
-                    <!-- 幽灵序号 + 类型徽记 -->
                     <span
                         class="absolute left-1.5 top-1.5 z-10 bg-base-100/55 px-[0.35rem] py-[0.15rem] text-xl font-black leading-none tracking-[-0.02em] tabular-nums text-base-content/60 backdrop-blur-[2px] transition-colors duration-200 group-hover:text-primary/75"
                     >
@@ -444,10 +439,8 @@ function unequipCurrentWeapon() {
                         {{ weaponTypeNames[(weapon as Weapon).类型[0]] }}
                     </span>
 
-                    <!-- 悬停遮罩 -->
                     <div class="absolute inset-0 bg-black/0 transition-all duration-300 group-hover:bg-black/20" />
 
-                    <!-- 灾厄唯一锁：另一槽位已装备灾厄武器时，本卡不可再装备 -->
                     <div
                         v-if="isCalamityBlocked(weapon as Weapon)"
                         class="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 bg-base-300/70 backdrop-blur-[1px]"
@@ -459,7 +452,6 @@ function unequipCurrentWeapon() {
                     </div>
                 </div>
 
-                <!-- 武器信息 -->
                 <div class="flex flex-1 flex-col gap-1.5 p-2.5">
                     <h3 class="flex items-center gap-2 text-sm font-bold transition-colors duration-200 group-hover:text-primary">
                         <img
@@ -470,13 +462,11 @@ function unequipCurrentWeapon() {
                         <span class="truncate">{{ t((weapon as Weapon).名称) }}</span>
                     </h3>
 
-                    <!-- 伤害类型 + 熔炼：元信息行；伤害类型固定占位，熔炼文案过长时省略 -->
                     <p class="flex min-h-4 items-center gap-2 text-[0.625rem] tracking-wide text-base-content/40">
                         <span v-if="(weapon as Weapon).伤害类型" class="shrink-0">{{ t((weapon as Weapon).伤害类型) }}</span>
                         <span v-if="(weapon as Weapon).熔炼" class="min-w-0 truncate">{{ gpt((weapon as Weapon).熔炼, 5) }}</span>
                     </p>
 
-                    <!-- 配装收益：分片计算途中显示占位，就绪后显示真实收益 -->
                     <div v-if="charBuild" class="flex items-center gap-1.5 text-xs">
                         <Icon icon="ri:bar-chart-line" class="h-3.5 w-3.5 shrink-0 text-primary/80" />
                         <span class="text-base-content/50">{{ t("weapon-list.income") }}:</span>
@@ -486,7 +476,6 @@ function unequipCurrentWeapon() {
                         <span v-else class="font-orbitron text-[0.8125rem] font-semibold text-base-content/25">…</span>
                     </div>
 
-                    <!-- 底部属性条：标签 + 数值纵排（与怪物卡片同构），数值占满格宽不挤图标 -->
                     <div class="mt-auto grid grid-cols-3 gap-1 border-t border-base-content/10 pt-1.5">
                         <div class="flex min-w-0 flex-col gap-0.5" :title="t('暴击')">
                             <span class="truncate text-[0.625rem] text-base-content/50">{{ t("暴击") }}</span>
@@ -503,7 +492,6 @@ function unequipCurrentWeapon() {
                     </div>
                 </div>
 
-                <!-- 选中主色竖条 -->
                 <div
                     class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                     :class="isSelected(weapon as Weapon) ? 'opacity-100' : 'opacity-0'"
@@ -511,7 +499,6 @@ function unequipCurrentWeapon() {
             </button>
         </VirtualList>
 
-        <!-- 底部统计条 -->
         <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
             <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                 共

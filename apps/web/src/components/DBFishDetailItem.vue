@@ -75,9 +75,7 @@ const fishSpots = computed(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -89,7 +87,6 @@ const fishSpots = computed(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -107,7 +104,6 @@ const fishSpots = computed(() => {
                 </SRouterLink>
                 <CopyID :id="fish.id" />
             </div>
-            <!-- 鱼图：底色按稀有度渐变 -->
             <div class="relative mt-3 flex justify-center">
                 <img
                     :src="`/imgs/res/T_Fish_${fish.icon}.webp`"
@@ -117,7 +113,6 @@ const fishSpots = computed(() => {
             </div>
         </header>
 
-        <!-- 基础信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="STATS" :title="t('common.basic_info')" />
             <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
@@ -138,19 +133,16 @@ const fishSpots = computed(() => {
             </div>
         </section>
 
-        <!-- 描述 -->
         <section v-if="fishResource?.desc" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('resource.description')" />
             <div class="text-sm leading-6 whitespace-pre-wrap text-base-content/85">{{ gt(fishResource.desc) }}</div>
         </section>
 
-        <!-- 背景 -->
         <section v-if="fishResource?.desc2" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="BACKGROUND" :title="t('resource.background')" />
             <div class="text-sm leading-6 whitespace-pre-wrap text-base-content/85">{{ gt(fishResource.desc2) }}</div>
         </section>
 
-        <!-- 出现时间 / 变异概率 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="APPEARANCE" :title="t('db-fish-detail.appearance_info')" />
             <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -170,7 +162,6 @@ const fishSpots = computed(() => {
             </div>
         </section>
 
-        <!-- 授渔以鱼 -->
         <section v-if="s2bFish" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="TRANSFORM" :title="t('db-fish-spot.s2b')" />
             <div class="flex items-center gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
@@ -187,7 +178,6 @@ const fishSpots = computed(() => {
             </div>
         </section>
 
-        <!-- 出现鱼池及权重 -->
         <section v-if="fishSpots.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SPOTS" :title="t('db-fish-detail.appearing_spots')" />
             <div class="space-y-1.5">

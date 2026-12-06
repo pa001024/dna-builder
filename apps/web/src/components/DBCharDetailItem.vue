@@ -684,9 +684,7 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 角色档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -698,7 +696,6 @@ onBeforeUnmount(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -726,7 +723,6 @@ onBeforeUnmount(() => {
                     </div>
                     <p v-if="char.别名" class="mt-1.5 text-sm text-base-content/55">{{ t(char.别名) }}</p>
 
-                    <!-- 元信息行：元素 / 阵营 / 版本 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span class="inline-flex items-center gap-1.5">
                             <img class="h-5 w-2.5 object-cover" :src="LeveledChar.elementUrl(char.属性)" :alt="t(`${char.属性}属性`)" />
@@ -741,7 +737,6 @@ onBeforeUnmount(() => {
                             <span class="font-mono tabular-nums">v{{ char.版本 }}</span>
                         </template>
                     </div>
-                    <!-- 档案行：精通 / 出生地 / 势力 / 生日 -->
                     <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-base-content/50">
                         <span>{{ char.精通.map(m => t(m)).join("、") }}</span>
                         <template v-if="char.出生地">
@@ -761,13 +756,11 @@ onBeforeUnmount(() => {
             </div>
         </header>
 
-        <!-- 等级调整 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')" />
             <LevelSlider v-model="currentLevel" />
         </section>
 
-        <!-- 基础属性 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('char-build.base_attr')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -782,7 +775,6 @@ onBeforeUnmount(() => {
             </div>
         </section>
 
-        <!-- 加成属性 -->
         <section v-if="bonusAttributes.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="BONUS" :title="t('char-build.bonus_attr')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -803,7 +795,6 @@ onBeforeUnmount(() => {
 
         <CharTraceShow :char="char" />
 
-        <!-- 溯源突破消耗 -->
         <section
             v-if="char.第七溯源消耗 && char.第七溯源消耗.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -819,7 +810,6 @@ onBeforeUnmount(() => {
             </div>
         </section>
 
-        <!-- 特质（派遣标签）：图标按标签分组着色，未达突破阶段的等级整体变暗并标注解锁条件 -->
         <section v-if="charTraits.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="TRAITS" :title="t('特质')" />
             <div class="grid grid-cols-1 gap-1.5 md:grid-cols-2">
@@ -828,7 +818,6 @@ onBeforeUnmount(() => {
                     :key="trait.名称"
                     class="flex items-start gap-2.5 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                 >
-                    <!-- 图标底板：与游戏一致——非 Special 组为纯色底 + 白字，Special 组为金底 + 深棕字 + 金色流光 -->
                     <div
                         class="relative size-10 shrink-0 overflow-hidden rounded-xs"
                         :class="trait.active ? '' : 'opacity-30'"
@@ -881,7 +870,6 @@ onBeforeUnmount(() => {
             </div>
         </section>
 
-        <!-- 专武 -->
         <section
             v-if="exclusiveWeapon && leveledExclusiveWeapon"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -901,7 +889,6 @@ onBeforeUnmount(() => {
                 </template>
             </SectionHeader>
 
-            <!-- 武器名片 -->
             <div class="mb-2 flex items-center gap-3 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                 <ImageFallback
                     :src="leveledExclusiveWeapon.url"
@@ -923,7 +910,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- 基础属性 -->
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-4">
                 <div
                     v-for="attr in exclusiveWeaponAttrs"
@@ -935,7 +921,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- 熔炼效果 -->
             <div v-if="exclusiveWeapon.熔炼" class="mt-2.5">
                 <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("属性") }}</div>
                 <div class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm leading-relaxed text-base-content/85">
@@ -944,7 +929,6 @@ onBeforeUnmount(() => {
             </div>
         </section>
 
-        <!-- 同律武器 -->
         <section
             v-if="char.同律武器 && char.同律武器.length > 0"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -979,7 +963,6 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
 
-                    <!-- 基础属性 / 继承说明 -->
                     <div
                         v-if="leveledWeapon.inherit"
                         class="mt-2.5 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5 text-sm text-base-content/85"
@@ -1004,7 +987,6 @@ onBeforeUnmount(() => {
 
         <CharExtraExcelWeaponUnlock :char="char" />
 
-        <!-- 皮肤 / 档案 / 语音 / 获取方式：无 SectionHeader，靠注解进滚动目录 -->
         <section
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
             data-scroll-section="extra"
@@ -1105,7 +1087,6 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-else-if="activeBottomTab === 'voice'" class="mt-2 space-y-3">
-                <!-- 语音语言选择方章 -->
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
                     <button
                         v-for="option in voiceLocaleOptions"
@@ -1178,7 +1159,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- 获取方式：直接内嵌该角色碎片资源的 DB 资源详情（含获取途径列表） -->
             <div v-else-if="activeBottomTab === 'source' && charFragmentResource" class="mt-2">
                 <DBResourceDetailItem :resource="charFragmentResource" />
             </div>

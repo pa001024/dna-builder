@@ -163,19 +163,15 @@ watch(
 
 <template>
     <div class="flex min-h-0 flex-col">
-        <!-- 加载中 -->
         <div v-if="!mod && loading" class="flex-1 flex items-center justify-center opacity-60">
             <span class="loading loading-spinner loading-md"></span>
         </div>
-        <!-- 加载失败 / 未找到 -->
         <div v-else-if="!mod" class="flex-1 flex flex-col items-center justify-center gap-2 text-base-content/50">
             <Icon icon="ri:file-zip-line" class="size-12 opacity-40" />
             <span class="text-sm">{{ t("mods-detail.loadFailed") }}</span>
         </div>
         <template v-else>
-            <!-- 头部：标题 + 基本信息（首页设计语言：纸面 + 主色强调线 + 引导网格 + 斜切楔形） -->
             <header class="relative flex-none overflow-hidden border-b-2 border-primary bg-base-100">
-                <!-- 引导线网格（装饰性，随主题明暗） -->
                 <div
                     class="pointer-events-none absolute inset-0"
                     style="
@@ -187,7 +183,6 @@ watch(
                     "
                     aria-hidden="true"
                 />
-                <!-- 右上角斜切楔形 -->
                 <span
                     class="pointer-events-none absolute top-0 right-0 h-10 w-10 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                     aria-hidden="true"
@@ -216,7 +211,6 @@ watch(
                             <Icon icon="ri:close-line" class="size-4" />
                         </button>
                     </div>
-                    <!-- 基本信息 -->
                     <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-base-content/60">
                         <span class="flex items-center gap-1">
                             <Icon icon="ri:user-line" class="size-3.5" />
@@ -259,10 +253,8 @@ watch(
                 </div>
             </header>
 
-            <!-- 滚动内容区 -->
             <ScrollArea class="flex-1 min-h-0">
                 <div class="p-4 flex flex-col gap-4">
-                    <!-- 封面（高度上限为宽度的 3/4：扁图按自身比例以更低高度显示，竖图等比缩小并居中；点击放大） -->
                     <div class="group relative @container overflow-hidden rounded-xs border border-base-content/10 bg-base-200/50">
                         <button
                             v-if="mod.coverUrl"
@@ -275,26 +267,21 @@ watch(
                         <div v-else class="flex aspect-4/3 w-full items-center justify-center opacity-50">
                             <Icon icon="ri:image-line" class="size-12" />
                         </div>
-                        <!-- 放大提示 -->
                         <span
                             v-if="mod.coverUrl"
                             class="pointer-events-none absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-base-100/80 px-2 py-1 text-[0.6875rem] text-base-content/70 opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100"
                         >
                             <Icon icon="ri:zoom-in-line" class="size-3.5" />
                         </span>
-                        <!-- 大图预览（点击放大，manual 模式仅提供 openFromUrls） -->
                         <ImagePreview ref="coverPreviewRef" manual thumb-url="" full-url="" />
                     </div>
-                    <!-- 描述（markdown 渲染） -->
                     <div v-if="mod.description" class="mod-markdown text-sm" v-html="renderMarkdown(mod.description)"></div>
 
-                    <!-- 预览图轮播（左右按钮切换） -->
                     <div class="space-y-2">
                         <div class="text-xs text-base-content/80">{{ t("game-mod-detail.preview_image") }}</div>
                         <ImageCarousel v-if="(mod.images?.length ?? 0) > 0" :images="mod.images || []" :alt="mod.name" />
                     </div>
 
-                    <!-- 版本列表 -->
                     <div v-if="mod.versions?.length" class="flex flex-col gap-1.5">
                         <div class="text-sm font-semibold flex items-center gap-1.5">
                             <Icon icon="ri:stack-line" class="size-4 text-primary" />
@@ -310,7 +297,6 @@ watch(
                                 <div class="flex items-center gap-1.5 flex-wrap">
                                     <span class="text-sm font-medium">{{ version.version }}</span>
                                     <span v-if="index === 0" class="badge badge-xs badge-primary">{{ t("game-launcher.latest") }}</span>
-                                    <!-- 本地安装状态：该版本即本地已安装版本，或本地安装版本落后于最新版 -->
                                     <span v-if="isVersionInstalled(installedRecord, version.id)" class="badge badge-xs badge-success gap-1">
                                         <Icon icon="ri:check-line" class="size-3" />
                                         {{ t("game-launcher.installed") }}
@@ -328,7 +314,6 @@ watch(
                                 </div>
                                 <div v-if="version.changelog" class="text-xs opacity-70 line-clamp-2">{{ version.changelog }}</div>
                             </div>
-                            <!-- 队列中：显示该版本的进度，点击可取消 -->
                             <div v-if="versionTask(version)" class="flex items-center gap-1.5 flex-none">
                                 <span class="loading loading-spinner loading-xs"></span>
                                 <span class="text-xs font-orbitron tabular-nums">
@@ -343,7 +328,6 @@ watch(
                                 </button>
                             </div>
                             <template v-else-if="isApp && isLoggedIn">
-                                <!-- 已安装该版本：点击可重新下载 -->
                                 <button
                                     v-if="isVersionInstalled(installedRecord, version.id)"
                                     class="btn btn-sm btn-ghost btn-square tooltip tooltip-left"
@@ -361,14 +345,11 @@ watch(
                                     <Icon icon="ri:download-2-line" class="size-4" />
                                 </button>
                             </template>
-                            <!-- 未登录：单个版本也给出登录入口，点击就地登录 -->
                             <LoginButton v-else-if="isApp" variant="ghost" :label="t('game-launcher.loginToDownload')" :icon="false" />
                         </div>
                     </div>
 
-                    <!-- 下载安装属桌面端管理功能：web 端仅提示，不提供入口 -->
                     <template v-if="isApp">
-                        <!-- 队列中：最新版整体进度 -->
                         <div v-if="latestTask" class="flex flex-col gap-1.5 rounded-xs border border-primary/40 bg-primary/5 px-3 py-2.5">
                             <div class="flex items-center gap-2 text-sm">
                                 <span v-if="latestTask.status === 'pending'" class="flex items-center gap-1.5 opacity-70">
@@ -394,7 +375,6 @@ watch(
                             <progress class="progress progress-primary h-1.5 w-full" :value="latestTask.progress ?? 0" max="100" />
                         </div>
                         <template v-else-if="isLoggedIn">
-                            <!-- 已下载：与远端最新版一致，点击可重新下载 -->
                             <button
                                 v-if="installState === 'installed'"
                                 class="btn btn-outline tooltip tooltip-top"
@@ -404,7 +384,6 @@ watch(
                                 <Icon icon="ri:check-line" class="size-4 text-success" />
                                 {{ installedLabel() }}
                             </button>
-                            <!-- 可更新：直接更新到远端最新版 -->
                             <button v-else-if="installState === 'outdated'" class="btn btn-warning" @click="download.enqueue(mod)">
                                 <Icon icon="ri:refresh-line" class="size-4" />
                                 {{ updateLabel(mod) }}
@@ -414,7 +393,6 @@ watch(
                                 {{ t("game-launcher.downloadLatest") }}
                             </button>
                         </template>
-                        <!-- 未登录：下载需要账号，点击就地登录 -->
                         <LoginButton v-else variant="ghost" size="md" :label="t('game-launcher.loginToDownload')" />
                     </template>
                     <div

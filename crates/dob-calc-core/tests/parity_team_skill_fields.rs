@@ -1,10 +1,8 @@
-//! U105：协战技能字段求值 parity（TS `teamResolver.skillFieldOf` ↔ Rust peer 求值）。
-//!
+//! U105：协战技能字段求值 parity。
 //! 基准值全部来自 TS `normalizeCharSettings` + `createCharBuildFromSettings` 实跑
 //! （`.tmp/u105-print.ts`）；`SETTINGS` 是 TS 归一化后落盘的完整配置：
 //! 主控黎瑟（4101）+ 协战 1 号菲娜（1801）+ 自定义 BUFF `U105菲娜Q`
 //! （`attr: {"火属性追伤": "下午茶开始了::追加伤害倍率"}`）。
-//!
 //! 覆盖：Q 等级 10 / 12 / 30 逐级取值、三种命名空间写法、未知命名空间、自身同名优先、
 //! 缺武器、peer 内团队命名空间隔离、`/` 技能名走 safeName / 表达式标识符。
 
@@ -37,7 +35,7 @@ fn tables() -> BuildTables {
         .tables
 }
 
-/// 注入 BUFF（注册表在夹具里没有自定义条目，与 TS 侧 `buffMap.set` 同口径）。
+/// 注入 BUFF（注册表在夹具里没有自定义条目）。
 fn with_buff(
     mut tables: BuildTables,
     name: &str,
@@ -178,7 +176,7 @@ fn namespace_spellings_and_rejections() {
     assert_eq!(value, Some(0.0));
     assert!(error.is_none(), "forceAttr 不应报错：{error:?}");
 
-    // 技能命名空间没有函数语义（TS 抛 `技能命名空间不支持函数`）。
+    // 技能命名空间没有函数语义。
     let (value, error) = eval(&tables, &request, &format!("{SKILL}::min(1)"));
     assert!(value.is_none(), "技能命名空间函数应失败");
     assert!(
@@ -193,7 +191,7 @@ fn namespace_spellings_and_rejections() {
     assert_eq!(value, Some(0.0));
     assert!(error.is_none(), "槽位别名不应报错：{error:?}");
 
-    // 未知技能名 → 无效命名空间（TS 同路径）。
+    // 未知技能名 → 无效命名空间。
     let (value, error) = eval(&tables, &request, "不存在的技能::追加伤害倍率");
     assert!(value.is_none());
     assert!(
@@ -251,7 +249,7 @@ fn missing_weapon_and_unconfigured_team_are_zero() {
     assert!(result.error.is_none(), "缺武器不应报错：{:?}", result.error);
     assert_eq!(chase_of_panel(&result, "melee"), 0.0);
 
-    // 完全未配置协战：技能名不是命名空间 → 整条表达式失败（TS 同路径）。
+    // 完全未配置协战：技能名不是命名空间 → 整条表达式失败。
     let mut solo = settings(10.0);
     solo["team1"] = serde_json::json!("-");
     solo["team1Weapon"] = serde_json::json!("-");

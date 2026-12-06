@@ -358,7 +358,7 @@ export interface LogRiftBossDeadEvent extends LogEventBase {
     k: "riftBossDead"
 }
 
-/** 结构化战斗日志事件（与 Rust 后端的 `k` 判别联合一一对应）。 */
+/** 结构化战斗日志事件（`k` 判别联合，与后端共用）。 */
 export type LogEvent =
     | LogCmdEvent
     | LogDiagEvent

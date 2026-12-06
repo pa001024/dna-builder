@@ -213,20 +213,19 @@ const AFFIX_ATTR_DROPPED_FIELDS = new Set(["tag", "individualRateZone"])
  * 武器作用域的攻击力规范名：上游 `<作用域>攻击` 缺「基础」二字（官方名是普通近战武器**基础**攻击力），
  * 且基础攻击与精确 ATK（攻势）不是一个乘区，导入期统一改写到带「基础」的规范键。
  */
-const LEGACY_WEAPON_ATTACK_ATTRS: Record<string, string> = Object.fromEntries(
+const UPSTREAM_WEAPON_ATTACK_ATTRS: Record<string, string> = Object.fromEntries(
     ["普通近战", "普通远程", "同律近战", "同律远程"].map(prefix => [`${prefix}攻击`, `${prefix}基础攻击`])
 )
 
 /**
- * 词缀 / 天赋属性名的导入期规范化：上游错误的 `<作用域>攻击` 改写到 `<作用域>基础攻击`。
- * 运行时 `mapTranscendAttr` 对旧包仍有同名别名，双轨保证任意年代的数据同口径。
+ * 词缀 / 天赋属性名的导入期规范化：上游缺「基础」的 `<作用域>攻击` 改写到 `<作用域>基础攻击`。
  * @param attr 上游属性名
  * @returns 规范化后的属性名
  */
 export function canonicalizeWeaponAttackAttr(attr: unknown): unknown {
     if (typeof attr !== "string") return attr
     // constructor / toString 等原型链键不能用 [] 索引查表：会命中继承函数
-    return Object.hasOwn(LEGACY_WEAPON_ATTACK_ATTRS, attr) ? LEGACY_WEAPON_ATTACK_ATTRS[attr] : attr
+    return Object.hasOwn(UPSTREAM_WEAPON_ATTACK_ATTRS, attr) ? UPSTREAM_WEAPON_ATTACK_ATTRS[attr] : attr
 }
 
 /**
@@ -530,155 +529,17 @@ const PLAN4_WEAPON_ATTRS = new Set(
 const PLAN4_HANDWRITTEN_ATTRS = new Set(["生命回复", "生命恢复增幅", "移动速度"])
 
 /**
- * 元素限定属性：上游规范名不单独携带元素，按手写部分覆盖处理。
- * 追伤按 `<元素>属性追伤` 分量输出，元素写在键名里，不走折叠恢复；
- * 历史数据中的字面 `追加伤害` 由运行时 `transcend.ts` 按 element 元数据迁移。
- */
-const FOLDED_ELEMENT_ATTRS = new Set(["元素增伤"])
-const PLAN4_ELEMENT_LIMITED_ATTRS = FOLDED_ELEMENT_ATTRS
-
-/** 元素英文枚举 ↔ 中文名 */
-const ELEMENT_ENUM_TO_CN: Record<string, string> = {
-    Fire: "火",
-    Water: "水",
-    Thunder: "雷",
-    Wind: "风",
-    Light: "光",
-    Dark: "暗",
-}
-
-/** 原型链键（`constructor` / `toString` 等）不得穿透为有效元素 */
-function elementEnumToCn(value: unknown): string | undefined {
-    return typeof value === "string" && Object.hasOwn(ELEMENT_ENUM_TO_CN, value) ? ELEMENT_ENUM_TO_CN[value] : undefined
-}
-
-/**
- * 折叠属性（元素增伤）的元素恢复，优先级与运行时一致：
- * `element` → `elementType` → `type`。
- * @param attr 上游属性节点
- * @returns 中文元素名；无法恢复时为 undefined
- */
-export function recoverFoldedElement(attr: Json): string | undefined {
-    for (const key of ["element", "elementType", "type"]) {
-        const value = attr?.[key]
-        const mapped = elementEnumToCn(value)
-        if (mapped) return mapped
-        if (typeof value === "string" && Object.values(ELEMENT_ENUM_TO_CN).includes(value)) return value
-    }
-    return undefined
-}
-
-/**
- * 元素增伤 必须能恢复元素：上游 `element` 或本地化文案变更时直接失败，
- * 避免导入出没有元素限定的数据（运行时只会丢弃，不会放大到全元素）。
- */
-export function assertFoldedElements(source: Pick<DnaSeasonSource, "equip" | "progress">): void {
-    const missing: string[] = []
-    for (const affix of source.equip.affixes ?? []) {
-        for (const attr of affix.addAttrs ?? []) {
-            if (FOLDED_ELEMENT_ATTRS.has(attr?.attr) && !recoverFoldedElement(attr)) missing.push(`词条 ${affix.id}`)
-        }
-    }
-    for (const talent of source.progress.talents ?? []) {
-        for (const effect of talent.effects ?? []) {
-            if (FOLDED_ELEMENT_ATTRS.has(effect?.attr) && !recoverFoldedElement(effect)) missing.push(`天赋 ${talent.id}`)
-        }
-    }
-    if (missing.length > 0) {
-        throw new Error(`元素增伤 无法恢复元素：${missing.join("、")}（检查上游 element 字段）`)
-    }
-}
-
-/** 旧快照的 raw 伤害率键（含配置后缀）：运行时同样可落到具体规范名 */
-const PLAN4_LEGACY_DAMAGE_RATE_KEYS = new Set([
-    "DamageRate_Melee_Normal",
-    "DamageRate_Ranged_Normal",
-    "DamageRate_Skill_Normal",
-    "DamageRate_Summon_Normal",
-    "DamageRate_Almighty",
-    "DamageRate_NoTag_S0DamageRate",
-])
-
-/** 兼容历史数据：引擎原始名（不作为导出口径） */
-const PLAN4_LEGACY_EXACT_ATTRS = new Set([
-    "ATK",
-    "MaxHp",
-    "MaxES",
-    "DEF",
-    "MaxSp",
-    "SkillIntensity",
-    "SkillEfficiency",
-    "SkillSustain",
-    "SkillRange",
-    "StrongValue",
-    "EnmityValue",
-    "HyperTriggerRate",
-    "SpRecoverValue",
-])
-
-/** 旧快照兼容：武器 raw 属性必须带合法作用域后缀（`<Raw>_CMelee` 等），与运行时 `mapTranscendAttr` 一致 */
-const PLAN4_LEGACY_WEAPON_ATTRS = new Set([
-    "WeaponATKModifierRate",
-    "WeaponCRIModifierRate",
-    "WeaponCRDModifierRate",
-    "TriggerProbModifierRate",
-])
-
-/** 武器作用域后缀（旧 raw attr 自带 `_` 后第二段） */
-const LEGACY_WEAPON_SCOPES = new Set(["CMelee", "CRanged", "UMelee", "URanged"])
-
-/** 旧快照兼容：六种元素攻击 raw 后缀（`ATK_<Element>`） */
-const PLAN4_LEGACY_ELEMENT_ATTACKS = new Set(["Fire", "Water", "Thunder", "Wind", "Light", "Dark"].map(element => `ATK_${element}`))
-
-/** 兼容历史数据：元素弱点 raw 后缀（`<Element>DamagedRate`，运行时映射为 `<元素>属性弱点`） */
-const PLAN4_LEGACY_ELEMENT_DAMAGED_RATES = new Set(
-    ["Fire", "Water", "Thunder", "Wind", "Light", "Dark"].map(element => `${element}DamagedRate`)
-)
-
-/** 旧快照兼容：只作展示的 raw 引擎名 */
-const PLAN4_LEGACY_HANDWRITTEN_ATTRS = new Set(["HpRecoverValue", "HpRecoverValueModifierRate", "WalkSpeedModifier"])
-
-/**
  * 单条 Plan 4 属性的映射状态。
  * @param attr 上游属性配置
  * @returns 映射状态；无法识别时返回 undefined 由调用方告警并降级
  */
 export function plan4AttrStatus(attr: Json): Plan4MappingStatus | undefined {
-    // 状态判定与落盘同口径：上游错误的 `<作用域>攻击` 先规范化，避免旧名被判成未登记手写
+    // 状态判定与落盘同口径：上游缺「基础」的 `<作用域>攻击` 先规范化，与落盘键一致
     attr = { ...attr, attr: canonicalizeWeaponAttackAttr(attr.attr) }
-    if (PLAN4_HANDWRITTEN_ATTRS.has(attr.attr) || PLAN4_ELEMENT_LIMITED_ATTRS.has(attr.attr)) {
+    if (PLAN4_HANDWRITTEN_ATTRS.has(attr.attr)) {
         return "handwritten"
     }
     if (PLAN4_EXACT_ATTRS.has(attr.attr) || PLAN4_ELEMENT_ATTACKS.has(attr.attr) || PLAN4_WEAPON_ATTRS.has(attr.attr)) {
-        return "exact"
-    }
-    // 旧快照兼容：attr 仍是 raw 引擎名
-    if (PLAN4_LEGACY_HANDWRITTEN_ATTRS.has(attr.attr)) {
-        return "handwritten"
-    }
-    if (attr.attr === "DamageRate" || PLAN4_LEGACY_DAMAGE_RATE_KEYS.has(attr.attr)) {
-        // 运行时对所有 `DamageRate*` 都能落到具体分区或通用增伤，纯伤害率分区（含 S0）均为精确映射
-        return "exact"
-    }
-    // 旧快照的裸 DamagedRate 只有个体减伤形态，运行时映射为 减伤
-    if (attr.attr === "DamagedRate") {
-        return "exact"
-    }
-    // 旧快照的 `<Element>DamagedRate` 映射为对应 `<元素>属性弱点`
-    if (PLAN4_LEGACY_ELEMENT_DAMAGED_RATES.has(attr.attr)) {
-        return "exact"
-    }
-    if (PLAN4_LEGACY_WEAPON_ATTRS.has(attr.attr)) {
-        // 裸 raw 武器键没有作用域信息，derive 不得标 exact
-        return undefined
-    }
-    for (const raw of PLAN4_LEGACY_WEAPON_ATTRS) {
-        if (!attr.attr.startsWith(`${raw}_`)) continue
-        // 旧快照的 raw 武器键必须自带 `<Raw>_<Scope>` 作用域
-        const scope = attr.attr.slice(raw.length + 1)
-        return LEGACY_WEAPON_SCOPES.has(scope) ? "exact" : undefined
-    }
-    if (PLAN4_LEGACY_EXACT_ATTRS.has(attr.attr) || PLAN4_LEGACY_ELEMENT_ATTACKS.has(attr.attr)) {
         return "exact"
     }
     return undefined
@@ -1041,7 +902,6 @@ function deriveRiftModule(source: Json, spawnUnits: Record<number, number[]>, wa
 /** 把 4 个上游 JSON 派生为 4 个数据模块的变量表（纯函数，可重复调用）。 */
 export function deriveDnaSeasonModules(source: DnaSeasonSource): DnaSeasonModules {
     validateSource(source)
-    assertFoldedElements(source)
     const warnings: string[] = []
     const season = deriveSeasonModule(source.season, source.rewardViews, source.uniequipPreviewResourceIds, warnings)
     const equip = deriveEquipModule(source.equip, warnings)

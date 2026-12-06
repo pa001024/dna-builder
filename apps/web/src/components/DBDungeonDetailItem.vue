@@ -870,9 +870,7 @@ watch(
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 详情头部：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -884,7 +882,6 @@ watch(
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -938,7 +935,6 @@ watch(
             </div>
         </header>
 
-        <!-- 赛季难度档选择：页面级控件（等级与奖励联动都只跟档位走），梦魇/委托共用，深链 ?tier=N -->
         <section v-if="seasonTierRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DIFFICULTY" :title="t('db-transcendence.overview.tiers')">
                 <template #trailing>
@@ -967,11 +963,9 @@ watch(
             </div>
         </section>
 
-        <!-- 页签切换：螺旋入口副本本体没有奖励/怪物/波次数据，整块隐藏（其他副本行为不变） -->
         <template v-if="!isRiftDungeon">
             <AniTabs v-model="activeTab" :tabs="detailTabs" />
 
-        <!-- 无尽副本区间调整（赛季副本整体隐藏：波次奖励不产出，怪物等级只跟难度档不随波次走） -->
         <section v-if="isEndlessDungeon && !activeSeasonTier" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ENDLESS" :title="t('db-dungeon-detail.endless_dungeon_settings')" />
             <template v-if="isIronSurvivalDungeon">
@@ -1038,7 +1032,6 @@ watch(
         </section>
 
         <template v-if="activeTab === 'monster'">
-            <!-- 普通怪物 -->
             <section v-if="dungeon.m?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="MONSTERS" :title="t('db-dungeon-detail.normal_monsters')">
                     <template #trailing>
@@ -1047,7 +1040,6 @@ watch(
                         }}</span>
                     </template>
                 </SectionHeader>
-                <!-- 等级展示：赛季副本按难度档（页首档位控件，怪物等级只跟档位走），其余副本按滑块/无尽区间 -->
                 <div class="mt-2 mb-3">
                     <div class="flex items-center gap-4">
                         <span class="min-w-12 shrink-0 text-[0.8125rem] font-semibold text-primary">Lv. {{ monsterTabLevel }}</span>
@@ -1077,7 +1069,6 @@ watch(
                 </div>
             </section>
 
-            <!-- 特殊怪物 -->
             <section v-if="dungeon.sm?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="ELITE" :title="t('db-dungeon-detail.elite_monsters')">
                     <template #trailing>
@@ -1125,7 +1116,6 @@ watch(
                     </div>
                 </section>
 
-                <!-- 怪物波次 -->
                 <section v-if="dungeon.spawn?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="WAVES" :title="t('db-dungeon-detail.monster_waves')">
                         <template #trailing>
@@ -1527,7 +1517,6 @@ watch(
                 </div>
             </section>
             <template v-else>
-                <!-- 赛季难度档奖励：只显示页首选中的难度档（梦魇/委托共用），掉落随档位联动 -->
                 <section v-if="activeSeasonTierReward" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="SEASON REWARD" :title="t('db-transcendence.nest.tiers')" />
                     <div class="mt-2">
@@ -1540,7 +1529,6 @@ watch(
                     </div>
                 </section>
 
-                <!-- 梦魇 Boss 特定暗金掉落：跨 16 档恒定，独立于档位奖励另起一段（游戏内道具弹窗同款结构） -->
                 <section v-if="seasonUniqueEquip" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="UNIQUE EQUIP" :title="t('暗金升华装备')" />
                     <div class="mt-2">
@@ -1568,7 +1556,6 @@ watch(
                     </div>
                     <div v-else class="mt-2 text-sm text-base-content/70">{{ t("db-dungeon-detail.no_cumulative_reward") }}</div>
                 </section>
-                <!-- 深境探险奖励表 -->
                 <DBIronSurvivalDetailItem
                     v-if="ironSurvivalDungeonData[dungeon.id]"
                     :dungeon-id="dungeon.id"
@@ -1576,7 +1563,6 @@ watch(
                     :start-level="selectedIronStartLevel"
                     :end-level="selectedIronEndLevel"
                 />
-                <!-- 奖励列表 -->
                 <section v-if="useDungeonTableRewards && dungeon.r?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="REWARDS" :title="t('db-dungeon-detail.reward_list')" />
                     <div class="mt-2 space-y-3">
@@ -1585,13 +1571,11 @@ watch(
                             :key="`${item.reward.id}-${item.indices.join('-')}`"
                             class="rounded-xs border border-base-content/10 bg-base-content/3 p-2 transition-colors duration-200 hover:border-primary/40 hover:bg-base-content/5"
                         >
-                            <!-- 使用 RewardItem 组件显示奖励 -->
                             <RewardItem :reward="item.reward" :header="`${formatRewardIndexRanges(item.indices)} 奖励组`" />
                         </div>
                     </div>
                 </section>
 
-                <!-- 特殊奖励 -->
                 <section v-if="useDungeonTableRewards && dungeon.sr?.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="SPECIAL" :title="t('db-dungeon-detail.special_reward')">
                         <template #trailing>
@@ -1606,7 +1590,6 @@ watch(
                             :key="reward.id"
                             class="rounded-xs border border-base-content/10 bg-base-content/3 p-2 transition-colors duration-200 hover:border-primary/40 hover:bg-base-content/5"
                         >
-                            <!-- 使用 RewardItem 组件显示奖励 -->
                             <RewardItem :reward="reward" :header="t('db-dungeon-detail.special_reward_group')" />
                         </div>
                     </div>
@@ -1619,7 +1602,6 @@ watch(
                     {{ t("db-dungeon-detail.no_reward_data") }}
                 </div>
 
-                <!-- 赛季扩展字段：梦魇钥匙 / 委托规则（静态信息，与难度档无关） -->
                 <section v-if="nest || commission" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader
                         no-animate
@@ -1659,7 +1641,6 @@ watch(
         </template>
         </template>
 
-        <!-- 螺旋副本入口（/db/dungeon/24001|24002 等无楼层上下文的场景）：给出迷境类型入口，避免空页 -->
         <section
             v-if="isRiftDungeon && !riftFloor"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -1681,9 +1662,6 @@ watch(
             </div>
         </section>
 
-        <!-- 赛季扩展字段已并入奖励页签：难度档奖励在页签顶部，梦魇钥匙/委托规则在页签底部 -->
-
-        <!-- 螺旋迷境楼层字段：楼层身份 / 副本切换 / 基础信息（未传 riftFloor 时不渲染） -->
         <template v-if="riftFloor">
             <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <SectionHeader no-animate compact kicker="RIFT FLOOR" :title="t('db-transcendence.rift.floor_title', { n: riftFloor.floor })">
@@ -1740,12 +1718,10 @@ watch(
                 </div>
             </section>
 
-            <!-- §99：楼层详情三页签（奖励默认 / 怪物 / 精英） -->
             <div data-rift-tabs>
                 <AniTabs v-model="riftTab" :tabs="riftTabs" />
             </div>
 
-            <!-- 奖励：通关奖励 + 挑战与掉落加成 + 跳层 -->
             <template v-if="riftTab === 'reward'">
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="REWARD" :title="t('db-transcendence.rift.rewards')" />
@@ -1788,7 +1764,6 @@ watch(
                 </section>
             </template>
 
-            <!-- 怪物：首领 + 每个普通刷怪组一个子页签，只显示该组卡片 -->
             <template v-else-if="riftTab === 'monster'">
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <div data-rift-monster-tabs>
@@ -1809,7 +1784,6 @@ watch(
                 </section>
             </template>
 
-            <!-- 精英：来源提示 + 种类数 + 精英池卡片（前 24 组） -->
             <template v-else>
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="ELITE" :title="t('db-transcendence.rift.elite_pool')" :count="riftFloor.eliteGroups.length" />

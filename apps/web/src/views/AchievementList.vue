@@ -288,7 +288,6 @@ function getAchievementIcon(category: string) {
 
 <template>
     <div class="flex h-full flex-col">
-        <!-- 顶部操作栏：hairline 检索带 -->
         <div class="flex-none border-b border-base-content/15 px-4 py-2.5">
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-baseline gap-3">
@@ -300,7 +299,6 @@ function getAchievementIcon(category: string) {
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <!-- 清空按钮 -->
                     <button
                         type="button"
                         class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-xs border border-base-content/15 px-2.5 text-xs font-medium text-base-content/70 transition-colors duration-150 hover:border-error/50 hover:text-error"
@@ -309,7 +307,6 @@ function getAchievementIcon(category: string) {
                         <Icon icon="ri:delete-bin-line" class="h-4 w-4" />
                         {{ t("achievement.clear") }}
                     </button>
-                    <!-- 导入按钮 -->
                     <button
                         type="button"
                         class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-xs border border-base-content/15 px-2.5 text-xs font-medium text-base-content/70 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
@@ -318,7 +315,6 @@ function getAchievementIcon(category: string) {
                         <Icon icon="ri:download-2-line" class="h-4 w-4" />
                         {{ t("achievement.import") }}
                     </button>
-                    <!-- 导出按钮 -->
                     <button
                         type="button"
                         class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-xs border border-base-content/15 px-2.5 text-xs font-medium text-base-content/70 transition-colors duration-150 hover:border-primary/50 hover:text-primary"
@@ -331,13 +327,10 @@ function getAchievementIcon(category: string) {
             </div>
         </div>
 
-        <!-- 主内容区 -->
         <div class="flex flex-1 overflow-hidden">
-            <!-- 左侧分类区 -->
             <div class="w-64 shrink-0 overflow-hidden border-r border-base-content/10">
                 <ScrollArea class="h-full">
                     <div class="space-y-0.5 p-2">
-                        <!-- 全部分类选项 -->
                         <button
                             type="button"
                             class="relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-xs px-3 py-2.5 text-left transition-colors duration-150"
@@ -375,7 +368,6 @@ function getAchievementIcon(category: string) {
                                     {{ categoryFinishedCounts[category] || 0 }}/{{ achievements.length }}
                                 </div>
                             </div>
-                            <!-- 选中态左侧主色竖条 -->
                             <span
                                 class="absolute inset-y-1 left-0 w-0.75 rounded-full bg-primary transition-opacity duration-150"
                                 :class="selectedCategory === category ? 'opacity-100' : 'opacity-0'"
@@ -386,9 +378,7 @@ function getAchievementIcon(category: string) {
                 </ScrollArea>
             </div>
 
-            <!-- 右侧成就列表 -->
             <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
-                <!-- 筛选区：外层区块卡 -->
                 <div class="mx-4 mt-4 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <Select
@@ -404,7 +394,6 @@ function getAchievementIcon(category: string) {
                             </SelectItem>
                         </Select>
 
-                        <!-- 开关方章：未完成优先 -->
                         <button
                             type="button"
                             class="btn btn-xs"
@@ -417,7 +406,6 @@ function getAchievementIcon(category: string) {
                         >
                             {{ t("achievement.unfinishedFirst") }}
                         </button>
-                        <!-- 开关方章：隐藏已完成 -->
                         <button
                             type="button"
                             class="btn btn-xs"
@@ -430,7 +418,6 @@ function getAchievementIcon(category: string) {
                         >
                             {{ t("achievement.hideCompleted") }}
                         </button>
-                        <!-- 开关方章：全选当前筛选 -->
                         <button
                             type="button"
                             class="btn btn-xs"
@@ -444,7 +431,6 @@ function getAchievementIcon(category: string) {
                             {{ t("achievement.selectAllCurrentPage") }}
                         </button>
 
-                        <!-- 下划线搜索 -->
                         <div class="relative ml-auto w-52">
                             <Icon icon="ri:search-line" class="absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-base-content/35" />
                             <input
@@ -457,7 +443,6 @@ function getAchievementIcon(category: string) {
                     </div>
                 </div>
 
-                <!-- 成就列表：卡片等高，走虚拟滚动，DOM 只保留可视区内的条目 -->
                 <VirtualList
                     v-if="filteredAchievements.length > 0"
                     ref="achievementList"
@@ -497,15 +482,10 @@ function getAchievementIcon(category: string) {
                             />
                         </div>
 
-                        <!--
-                            描述固定占用两行高度：卡片高度必须与数据无关，
-                            否则高低参差的卡片会让虚拟列表的后续条目错位。
-                        -->
                         <div class="mb-3 line-clamp-2 h-[2lh] text-sm leading-relaxed text-base-content/65">
                             {{ t(achievement.描述) }}
                         </div>
 
-                        <!-- 页脚同样不换行：分类徽记与奖励行各自保持单行，挤不下时整体隐藏 -->
                         <div class="flex flex-nowrap items-end justify-between gap-2 overflow-hidden border-t border-base-content/8 pt-2.5">
                             <span
                                 v-if="achievement.分类"
@@ -527,7 +507,6 @@ function getAchievementIcon(category: string) {
                     </div>
                 </VirtualList>
 
-                <!-- 空状态 -->
                 <div v-else class="flex flex-1 flex-col items-center justify-center text-base-content/45">
                     <Icon icon="ri:trophy-line" class="mb-4 h-12 w-12 opacity-40" />
                     <p class="text-sm">{{ t("achievement-list.no_match") }}</p>

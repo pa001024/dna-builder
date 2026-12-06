@@ -53,7 +53,7 @@ type AggregatedPlayer = {
 const writeLocks = new Map<string, Promise<void>>()
 
 /**
- * 静态词条倍率，与前端 packages/data/d/race-lottery.data.ts 保持一致。
+ * 静态词条倍率。
  * 服务端独立部署，无法共享前端数据文件，因此在此维护一份用于自动计算。
  */
 const OUTSIDE_BUFF_EFFECT: Record<number, number> = {
@@ -71,7 +71,7 @@ const OUTSIDE_BUFF_EFFECT: Record<number, number> = {
     2006: 0.5,
 }
 
-/** 基础速度兜底值，与前端静态 defaultSpeed 一致。 */
+/** 基础速度兜底值。 */
 const DEFAULT_BASE_SPEED = 1
 
 /** 支持的服务器。 */
@@ -581,7 +581,7 @@ function multiplyBuffEffects(buffIds: readonly number[], baseSpeed: number): num
 
 /**
  * 按前端相同的逻辑计算某选手的最终速度：基础速度 × 已知外部词条倍率。
- * 基础速度缺失时回退为静态默认值 1（与前端 defaultSpeed 一致）。
+ * 基础速度缺失时回退为静态默认值 1。
  * @param playerId 选手 ID。
  * @param aggregatedEntries 当日各选手聚合词条。
  * @param baseSpeeds 各选手基础速度。
@@ -600,7 +600,7 @@ function computePlayerFinalSpeed(
 
 /**
  * 获取某日期的有效最终速度：管理员手动记录优先，否则由当日提交数据自动计算。
- * 自动计算与前端一致：基础速度取前一天的有效最终速度（缺失回退 1），再乘以当日已知词条倍率；
+ * 自动计算：基础速度取前一天的有效最终速度（缺失回退 1），再乘以当日已知词条倍率；
  * 若前一天无任何有效速度，则基础速度整体回退为默认值 1。当日无提交数据时不自动计算。
  * @param date 日期。
  * @param dataDir 数据目录。

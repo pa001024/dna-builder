@@ -1,8 +1,5 @@
 //! 属性汇总：`calculateAttributes` 与 `calculateWeaponAttributes` 的移植。
-//!
 //! 这是整个构筑求值里最容易出的地方——数值全部由这一段决定，因此每个乘区、
-//! 每次取整、每处 `Math.min` 上限都逐条对齐上游 `CharBuild.ts` L1089-1589。
-//!
 //! 三处「看起来多余但必须保留」的细节：
 //! 1. `Math.round(x * 100) / 100`：攻击力两位小数截断，链式乘算后会显出差异；
 //! 2. `技能效益` 上限 1.75、`技能范围` 上限 2.8、`技能耐久` 上限 4；
@@ -20,7 +17,7 @@ use super::models::{
     AttrMap, BuffFieldConditional, EffectCodeBuff, is_multiplicative_attr, round2, round3,
 };
 
-/// 面板属性上限（与 TS `applyAttributeCaps` 同口径）。
+/// 面板属性上限。
 fn apply_skill_attr_caps(attrs: &mut AttrMap) {
     for (key, limit) in limits::CAPPED_SKILL_ATTRS {
         if let Some(value) = attrs.get_mut(key) {
@@ -34,8 +31,7 @@ fn uncapped_skill_attrs(attrs: &AttrMap) -> [f64; 4] {
     limits::CAPPED_SKILL_ATTRS.map(|(key, _)| attrs.get(key).copied().unwrap_or(0.0))
 }
 
-/// 武器属性汇总结果；对应上游 `CharAttr & { weapon?: WeaponAttr }`。
-///
+/// 武器属性汇总结果。
 /// 上游把武器面板塞在同一个对象的 `weapon` 键上，这里拆成两个表：
 /// 角色侧属性按名字取，武器面板单独一张，避免「键名撞车」与拼前缀取值。
 #[derive(Debug, Clone, Default)]
@@ -52,7 +48,6 @@ pub struct WeaponAttributes {
 // 上游口径「前缀为[狮鹫][百首][契约者]的魔之楔」：换生灵 / 海妖（羽翼）系不加权，勿回填
 const ELEMENT_SERIES: &[&str] = &["狮鹫", "百首", "契约者"];
 /// 拼接前缀属性键（如 `近战攻击`、`暗MOD属性`）；命中静态表时零分配，未命中则回退到拼接。
-///
 /// 覆盖本文件实际用到的全部 `(前缀, 基名)` 组合：武器前缀（`近战`/`远程`/
 /// `同律近战`/`同律远程`）× 12 种武器基名，以及 6 种元素 × `MOD属性`；
 /// 其余组合走 `format!` 回退分支，行为与原来逐处拼接完全一致。
@@ -147,8 +142,7 @@ fn prefixed<'a>(prefix: &'a str, base: &'static str) -> Cow<'a, str> {
 }
 
 impl<'a> BuildContext<'a> {
-    /// 角色属性汇总；对应上游 `calculateAttributes(nocode, attrApplied)`。
-    ///
+    /// 角色属性汇总。
     /// 递归语义逐字对照（spec §6.4(3)）：
     /// ```ts
     /// if (this.applyCondition(attrs, condMods)) return this.calculateAttributes(nocode)
@@ -162,9 +156,8 @@ impl<'a> BuildContext<'a> {
     /// `attrApplied=true` 的那一轮不再刷新 attr（掐断 `attr→属性→attr` 互触发），
     /// 但条件变更仍可再触发整份重算。有限状态（MOD 条件开/关 × attr 值收敛）
     /// 保证终止；病态 code 循环由 `dynamic` 解释器侧的步数上限兜底。
-    ///
     /// `nocode` 为 true 时跳过 `code` 动态 BUFF（武器侧复用角色属性时用）。
-    /// `attr_applied` 用于避免 `attr` 刷新与条件重算的无限递归（上游同款参数）。
+    /// `attr_applied` 用于避免 `attr` 刷新与条件重算的无限递归。
     pub fn calculate_attributes(&mut self, nocode: bool, attr_applied: bool) -> AttrMap {
         let key = self.memo_key(nocode as u8 | (attr_applied as u8) << 1);
         let version = self.memo.version;
@@ -197,8 +190,7 @@ impl<'a> BuildContext<'a> {
     }
 
     /// `code` 之前的属性基座（条件 MOD / BUFF attr 收敛后）。
-    ///
-    /// `nocode` 变体在旧实现里各算一遍基座，两边逐位相同；这里按
+    /// `nocode` 与 `code` 两种求值路径的基座逐位相同，按
     /// `attr_applied + 重入标志` 单独记忆，`code` 施加放在外层。
     fn base_attributes_cached(&mut self, attr_applied: bool) -> AttrMap {
         crate::prof!("attributes::calculate_attributes");
@@ -236,7 +228,7 @@ impl<'a> BuildContext<'a> {
                 let applied = self.apply_buff_attr(&attrs, &uncapped_attrs);
                 if applied || self.memo.version != version_before_buff {
                     if pass >= MAX_ATTR_PASSES {
-                        // 病态振荡兜底：取最后一轮（对齐上游「最后一遍生效」的结果）
+                        // 病态振荡兜底：取最后一轮
                         break attrs;
                     }
                     continue;
@@ -250,7 +242,7 @@ impl<'a> BuildContext<'a> {
         attrs
     }
 
-    /// 属性汇总主体（不含条件 / attr / code）；对应上游 `calculateAttributes` 的 ①②③④⑤ 阶段。
+    /// 属性汇总主体（不含条件 / attr / code）。
     fn base_attributes(&mut self) -> AttrMap {
         crate::prof!("attributes::base_attributes");
         // 来源表随状态版本重建（MOD 属性可能被条件改写）
@@ -288,7 +280,7 @@ impl<'a> BuildContext<'a> {
         let mut light_damage_increase = self.total_bonus("光属性增伤", "角色", true);
         let mut dark_damage_increase = self.total_bonus("暗属性增伤", "角色", true);
         // 元素弱点：与敌人抗性同区加算，正值 = 受到该元素伤害提高；六元素 + 全属性均插入，
-        // 保持与 TS `CharAttr` 逐键一致（伤害结算只读取角色元素 + 全属性）
+        // 保持
         let fire_weakness = self.total_bonus("火属性弱点", "角色", true);
         let water_weakness = self.total_bonus("水属性弱点", "角色", true);
         let thunder_weakness = self.total_bonus("雷属性弱点", "角色", true);
@@ -327,8 +319,8 @@ impl<'a> BuildContext<'a> {
         let mut summon_independent = self.total_bonus("召唤物独立增伤", "角色", true);
 
         // 乘法 / 独立递减类
-        // 无视防御是加算比例（多条来源直接相加后一起削防御），不走乘法聚合；对齐上游把
-        // `getTotalBonusMul` 改回 `getTotalBonus` 的调整。
+        // 无视防御是加算比例（多条来源直接相加后一起削防御），不走乘法聚合，
+        // 走 `getTotalBonus` 加算而非 `getTotalBonusMul`。
         let ignore_defense = self.total_bonus("无视防御", "角色", true);
         let skill_ignore_defense = self.total_bonus("技能无视防御", "角色", true);
         let independent = self.total_bonus_mul("独立增伤", "角色", true);
@@ -385,7 +377,7 @@ impl<'a> BuildContext<'a> {
             boost += mod_attribute_bonus * weighted("昂扬");
             desperate += mod_attribute_bonus * weighted("背水");
             damage_increase += mod_attribute_bonus * weighted("增伤");
-            // 上游同口径：MOD 属性加权只作用于同名键——元素限定键只吃各自键
+            // MOD 属性加权只作用于同名键——元素限定键只吃各自键
             fire_damage_increase += mod_attribute_bonus * weighted("火属性增伤");
             water_damage_increase += mod_attribute_bonus * weighted("水属性增伤");
             thunder_damage_increase += mod_attribute_bonus * weighted("雷属性增伤");
@@ -536,8 +528,7 @@ impl<'a> BuildContext<'a> {
         self.run_dynamic_buff_codes(attrs, None).0
     }
 
-    /// 已装备 MOD / 武器的特效 code 列表；对应上游 `getEffectCodeBuffs`。
-    ///
+    /// 已装备 MOD / 武器的特效 code 列表。
     /// 用户勾选 BUFF 的 code 走 `dynamic_buffs`；特效 code 挂在装备实例上，
     /// 随装备更换与特效等级（含武器熔炼生效状态）动态变化，因此每次计算时现取：
     /// 只收已生效（特效等级 > 0，武器还需熔炼生效）的条目；
@@ -582,13 +573,11 @@ impl<'a> BuildContext<'a> {
         out
     }
 
-    /// 跑一遍全部动态 BUFF 的 `code`；对应上游 `calculateAttributes` 末尾的 dynamicBuffs 循环。
-    ///
+    /// 跑一遍全部动态 BUFF 的 `code`。
     /// 关键语义（JS 的对象别名）：上游 `getAllWeaponsAttrs` 对「名称与被选武器相同」的槽位
     /// **复用同一个面板对象**，因此 `weaponAttr` 与 `skillWeaponAttr` 常常是同一份数据
     /// （被选武器是同律武器时），`code` 写其中一个、另一个也变。
     /// 这里把被选武器槽位统一用 `weaponAttr` 一个键，跑完再把它镜像回对应的槽位键。
-    ///
     /// 注意不能按「没有动态 BUFF」提前返回：MOD / 武器特效的 code 与动态 BUFF 同批执行
     /// （上游 `[...dynamicBuffs, ...effectCodeBuffs]`），只挂特效 code 的构筑同样要跑。
     fn run_dynamic_buff_codes(
@@ -606,7 +595,7 @@ impl<'a> BuildContext<'a> {
                     buff.code.clone()
                 }
             })
-            // 特效 code 同口径并入全局属性（条件限定的改由字段级条件合并应用）
+            // 特效 code 并入全局属性（条件限定的改由字段级条件合并应用）
             .chain(self.effect_code_buffs().into_iter().filter_map(|effect| {
                 if !effect.is_field_conditional() && !effect.code.is_empty() {
                     Some(effect.code)
@@ -676,8 +665,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 差分条件codeBUFF（带 `技能`/`tag` 的动态属性 BUFF）在全局属性上产生的顶层属性增量；
-    /// 对应上游 `getScopedCodeBuffConditionals`。
-    ///
     /// 以当前全局属性（不含条件codeBUFF，应用点已跳过）为基线逐条跑 code，
     /// 把数值差转成可合并的增量：乘法池属性（独立增伤系列等）存乘法因子对应的净增量，
     /// 其余属性存平值差。code 对武器面板等嵌套对象的修改不参与差分（沿用全局 code 的现有口径）。
@@ -773,8 +760,7 @@ impl<'a> BuildContext<'a> {
         entries
     }
 
-    /// `code` 沙盒的面板键别名组；对应上游 `getAllWeaponsAttrs` 的 JS 引用语义。
-    ///
+    /// `code` 沙盒的面板键别名组。
     /// - `weaponAttr` 与被选武器那一槽是同一个面板对象；
     /// - 继承型同律不持有独立面板：`skillWeaponAttr` 与被继承的普通武器槽位是同一个对象，
     ///   动态 code 只允许操作这份普通面板。
@@ -817,8 +803,7 @@ impl<'a> BuildContext<'a> {
         groups
     }
 
-    /// 同律武器槽的面板；对应上游 `getAllWeaponsAttrs` 的逐槽重算。
-    ///
+    /// 同律武器槽的面板。
     /// 继承型同律在面板计算入口已解析为被继承武器，逐槽算出的面板数值与
     /// 被继承武器的普通面板逐项一致；沙盒槽位的「同一对象」语义由 `code_alias_groups` 承担。
     fn all_weapon_attrs(&mut self) -> [Option<AttrMap>; 4] {
@@ -846,7 +831,6 @@ impl<'a> BuildContext<'a> {
 }
 
 /// `code` 沙盒的武器面板初始键表。
-///
 /// 四个沙盒键**全部**登记：上游那四个名字指向的对象都在 sandbox 里
 /// （`weaponAttr` 与「被选武器那一槽」是同一对象），少了任何一个都会让
 /// 形如 `if(skillWeaponAttr){…}` 的 `code` 整段跳过——数据里确实有这种写法。
@@ -874,7 +858,6 @@ fn code_field_attrs(
 }
 
 /// 同步别名组：组内各键在上游是**同一个对象**，任一写入对其它键都可见。
-///
 /// 用「增量求和」模拟引用语义：先算出组内各键相对 [before] 的逐属性增量，
 /// 累加到基准值上，再写回组内所有键。数据里的 `code` 都是 `+=` / `*=` 这类增量写法，
 /// 该模型与共享对象的行为一致。
@@ -908,7 +891,7 @@ fn sync_alias_group(
             *merged.entry(attribute).or_insert(0.0) += delta;
         }
     }
-    // 基准键自身的增量已经包含在 `merged` 里，其余键直接对齐
+    // 基准键自身的增量已经包含在 `merged` 里，其余键直接同步
     for key in alias {
         field_attrs.insert(key.clone(), merged.clone());
     }
@@ -917,7 +900,6 @@ fn sync_alias_group(
 
 impl<'a> BuildContext<'a> {
     /// `code` 环境的只读基础值子对象（`char` / `weapon` / `meleeWeapon` / …）。
-    ///
     /// 内容只依赖角色与武器的基础值（装备更换会整体重建上下文），建立一次即缓存。
     fn code_bases(&mut self) -> std::sync::Arc<HashMap<String, AttrMap>> {
         crate::prof!("attributes::code_bases");
@@ -962,13 +944,12 @@ impl<'a> BuildContext<'a> {
         map
     }
 
-    /// 武器属性汇总；对应上游 `calculateWeaponAttributes(weapon, nocode, nochar)`。
+    /// 武器属性汇总。
     pub fn calculate_weapon_attributes(&mut self, weapon: Option<WeaponRef>) -> WeaponAttributes {
         self.calculate_weapon_attributes_raw(weapon, false, false)
     }
 
     /// 武器属性汇总主体。
-    ///
     /// `nocode` 跳过动态 BUFF（`getAllWeaponsAttrs` 这类只取面板的调用用）；
     /// `nochar` 只算武器面板、不写角色侧汇总（同上）。
     pub fn calculate_weapon_attributes_raw(
@@ -1017,7 +998,7 @@ impl<'a> BuildContext<'a> {
             result.weapon = Some(target);
             // 继承型同律不持有独立面板：直接解析为被继承的普通武器，
             // 面板计算全部走普通武器口径（基础值、MOD 槽位、近战/远程与 `普通*` 前缀加成），
-            // `同律*` 前缀加成不进入继承型同律面板；对应上游 `resolveInheritWeapon`。
+            // `同律*` 前缀加成不进入继承型同律面板。
             let effective = self.inherited_target(target);
             let ordinary_prefix = self.ordinary_panel_prefix(effective);
             let prefix = self.weapon_prefix_ref(effective);
@@ -1077,14 +1058,14 @@ impl<'a> BuildContext<'a> {
         result.char = char;
         result.panel = panel;
         // `自属性追伤` 是输入侧别名：动态 code 对面板的写入在输出前折进角色元素分量，
-        // 面板不携带该键（对齐上游 `foldSelfAdditionalDamage` + `recomputeAdditionalDamage`）
+        // 面板不携带该键
         if let Some(panel) = result.panel.as_mut() {
             crate::additional_damage::finalize_panel(panel, &self.char.element);
         }
         result
     }
 
-    /// 全部武器面板；对应上游 `getAllWeaponSkillsAttrs`（键为 `近战`/`远程`/`同律` + 英文别名）。
+    /// 全部武器面板。
     pub fn all_weapon_panels(&mut self) -> HashMap<String, AttrMap> {
         self.weapon_panels_for(true, true, true)
     }
@@ -1145,7 +1126,6 @@ impl<'a> BuildContext<'a> {
             }
         }
         // 选中槽位 code 回填：命中选中武器实例的键用全量面板覆盖
-        //（对齐上游求值上下文/旧 SDK `context_panels` 口径，含 code 修正）。
         // 重入保护：全量重算内部的 code 沙盒装配会再次进入本函数，
         // 重入时跳过回填（返回裸槽位面板，与回填前行为一致）。
         if !self.panels_correcting {
@@ -1231,7 +1211,7 @@ impl<'a> BuildContext<'a> {
 
     /// 取远程武器多重射击（1 开始）：供技能字段 影响:"多重" 读取。
     /// 直接读已算好的武器面板时传该面板，避免重复汇总；缺省时按当前构筑现算
-    ///（nochar 口径，只取面板）。无远程武器时为 1；对应上游 `getRangedMulti`。
+    ///（nochar 口径，只取面板）。无远程武器时为 1。
     pub fn ranged_multi(&mut self, ranged_panel: Option<f64>) -> f64 {
         if let Some(multi) = ranged_panel {
             return multi;
@@ -1244,7 +1224,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 全部武器面板，并把「被选武器的面板」换成带 `code` 改写的那一份。
-    ///
     /// 上游 `getAllWeaponSkillsAttrs` 里被选武器那一项取自 `attrs.weapon`（已跑过 code）。
     pub fn all_weapon_panels_with_selected(
         &mut self,
@@ -1281,8 +1260,7 @@ impl<'a> BuildContext<'a> {
         map
     }
 
-    /// 武器面板本体；对应上游 `calculateWeaponAttributes` 中 `if (weapon) { … }` 那一段。
-    ///
+    /// 武器面板本体。
     /// `ordinary_prefix`（`普通近战`/`普通远程`）由**面板来源**决定：
     /// 普通面板与继承型同律面板（按继承方向）携带，非继承的同律面板传 `None`。
     fn weapon_panel(
@@ -1328,7 +1306,7 @@ impl<'a> BuildContext<'a> {
                 .unwrap_or_default(),
             _ => self.melee_weapon.damage_type.clone(),
         };
-        // 分型 MOD 与升华词缀同桶1 加算稀释（TS 同口径）
+        // 分型 MOD 与升华词缀同桶1 加算稀释
         base_attack_bonus += self.total_bonus("物理", prefix, true)
             + if damage_type.is_empty() {
                 0.0
@@ -1379,7 +1357,7 @@ impl<'a> BuildContext<'a> {
             * (1.0 + self.total_bonus_mul("独立增伤", prefix, true))
             - 1.0;
 
-        // `属性MOD属性` 对追伤分量的加权（与上游 `getModsBonus` 同口径：只读分量键）
+        // `属性MOD属性` 对追伤分量的加权
         let mod_attribute_bonus = self.total_bonus(
             &prefixed(self.char.element.as_str(), "MOD属性"),
             "角色",
@@ -1459,7 +1437,7 @@ impl<'a> BuildContext<'a> {
             ammo_base,
         ) = self.weapon_bases_of(target);
 
-        // 桶1 与桶2 异桶连乘，精通独立一层（TS 同序）
+        // 桶1 与桶2 异桶连乘，精通独立一层
         let attack = base_attack * (1.0 + base_attack_bonus) * (1.0 + attack_bonus) * atk_ratio;
         let crit_rate = base_crit * (1.0 + crit_bonus);
         let crit_damage = base_crit_damage * (1.0 + crit_damage_bonus);
@@ -1491,7 +1469,7 @@ impl<'a> BuildContext<'a> {
         // 面板输出前由 `fold_self` 折进角色元素分量并移除该键
         panel.insert(SELF_ADDITIONAL_DAMAGE_KEY, 0.0);
         panel.insert(LEGACY_ADDITIONAL_DAMAGE_KEY, additional_damage);
-        // 追伤种类（只读内部计数）：非零六元素分量种数，随聚合同口径维护
+        // 追伤种类（只读内部计数）：非零六元素分量种数，随聚合维护
         panel.insert(crate::additional_damage::COUNT_KEY, crate::additional_damage::count_types(&panel));
         panel.insert("装填", reload);
         panel.insert("弹匣", magazine);
@@ -1554,7 +1532,7 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    /// 同律武器有继承关系时，取被继承武器；对应上游 `resolveInheritWeapon`。
+    /// 同律武器有继承关系时，取被继承武器。
     /// 解析之后全部走普通武器口径（基础值、MOD 槽位、近战/远程与 `普通*` 前缀加成），
     /// `同律*` 前缀加成对继承型同律不生效。
     pub(crate) fn inherited_target(&self, target: WeaponRef) -> WeaponRef {
@@ -1573,7 +1551,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 普通武器面板的专属前缀（`普通近战`/`普通远程`）。
-    ///
     /// `普通<prefix><attr>` 只加成普通武器面板；继承型同律在面板计算入口已解析为被继承武器
     ///（见 `inherited_target`），到达这里的一定是解析后的槽位，非继承的同律武器返回 `None`。
     fn ordinary_panel_prefix(&self, source: WeaponRef) -> Option<&'static str> {
@@ -1592,7 +1569,7 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    /// 武器类别的借用版本，避免面板计算逐次克隆；对应上游武器 `category`。
+    /// 武器类别的借用版本，避免面板计算逐次克隆。
     pub fn weapon_category_ref(&self, target: WeaponRef) -> &str {
         match target {
             WeaponRef::Melee => &self.melee_weapon.category,
@@ -1651,7 +1628,7 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    /// 参与充盈威力汇总的武器；对应上游 `getAllFullnessWeapons`。
+    /// 参与充盈威力汇总的武器。
     /// 真值 FillHyperTriggerRateInfo 只有近战/远程两槽；非继承同律作为社区扩展保留（待 Layer 确认）。
     pub fn fullness_weapons(&self) -> Vec<WeaponRef> {
         let mut result = Vec::new();
@@ -1672,7 +1649,7 @@ impl<'a> BuildContext<'a> {
         result
     }
 
-    /// 单把武器的触发率与充盈转化；对应上游 `getWeaponFullness`。
+    /// 单把武器的触发率与充盈转化。
     pub fn weapon_fullness(&self, target: WeaponRef) -> (f64, f64) {
         let prefix: &str = self.weapon_prefix_ref(target);
         if prefix.is_empty() {
@@ -1703,7 +1680,7 @@ impl<'a> BuildContext<'a> {
         total
     }
 
-    /// 单把武器的攻速与召唤物攻速转化；对应上游 `getWeaponSummonSpeed`。
+    /// 单把武器的攻速与召唤物攻速转化。
     fn weapon_summon_speed(&self, target: WeaponRef) -> (f64, f64) {
         let prefix: &str = self.weapon_prefix_ref(target);
         if prefix.is_empty() {
@@ -1760,7 +1737,7 @@ mod alias_tests {
     }
 
     /// 三键别名组（继承型同律：weaponAttr / meleeWeaponAttr / skillWeaponAttr 同一对象）：
-    /// 对任一键的写入按增量合并后全组对齐，组外键不受影响。
+    /// 对任一键的写入按增量合并后同步全组，组外键不受影响。
     #[test]
     fn sync_alias_group_merges_three_key_inherit_group() {
         let panels: [Option<AttrMap>; 4] = [None, Some(panel(100.0)), Some(panel(50.0)), Some(panel(100.0))];

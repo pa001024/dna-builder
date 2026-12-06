@@ -68,7 +68,6 @@ export class LeveledChar {
 
         this._originalCharData = charData
 
-        // 复制基础属性
         this.id = charData.id
         this.icon = charData.icon || ""
         this.名称 = charData.名称
@@ -103,7 +102,6 @@ export class LeveledChar {
     }
 
     set 等级(value: number) {
-        // 确保等级在1-80之间
         if (value !== undefined) {
             const _new = Math.max(1, Math.min(80, value))
             if (this._等级 !== _new) {
@@ -118,10 +116,8 @@ export class LeveledChar {
      * @param level 角色等级
      */
     updatePropertiesByLevel(level: number): void {
-        // 确保等级在1-80之间
         const clampedLevel = Math.max(1, Math.min(80, level))
 
-        // 找到当前等级对应的倍数
         const multiplier = CommonLevelUp[clampedLevel - 1]
 
         // 更新属性（基础神智不受等级影响）

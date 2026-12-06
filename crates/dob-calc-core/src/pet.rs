@@ -18,7 +18,6 @@ pub const PET_ACTIVE_BUFF_SUFFIX: &str = "(主动)";
 pub const TRAIT_BUFF_NAME_PREFIX: &str = "魔灵潜质:";
 
 /// 归一化潜质槽位（`petTrait.ts: normalizeTraitSlots`，行号见 TS 锚点 236-259）。
-///
 /// 固定 `TRAIT_SLOT_COUNT` 槽、剔除非法/重复槽位（同一基础潜质只保留第一个），
 /// 有效槽位压紧到前列、空槽补 `None`。入参做形状校验（脏数据丢弃不抛错）。
 pub fn normalize_trait_slots(
@@ -53,7 +52,6 @@ pub fn normalize_trait_slots(
 }
 
 /// 取某潜质档位的魔灵技能等级加成（`petSkillLevelBonus`；只有「老道」`bid 1030` 为 +1）。
-///
 /// `dob-app` 把它内化为 `trait_pet_level_bonus` 的硬编码计数；这里按表查
 /// `pet_traits[bid][level]` 记录的玩法效果，还原 `petTrait.ts: TRAIT_PET_LEVEL_BONUS` 表驱动口径。
 pub fn trait_pet_level_bonus_of(tables: &super::tables::BuildTables, bid: i64, level: f64) -> f64 {
@@ -63,7 +61,7 @@ pub fn trait_pet_level_bonus_of(tables: &super::tables::BuildTables, bid: i64, l
     let Some(record) = levels.get(&(level as u32)) else {
         return 0.0;
     };
-    // 「老道」档位：记录名含「老道」即 +1（与 `context.rs: trait_pet_level_bonus` 的 `bid == 1030` 同效，
+    // 「老道」档位：记录名含「老道」即 +1（与 `context.rs: trait_pet_level_bonus` 的 `bid == 1030` 同效）。
     // 但不硬编码 id，改名/换 id 时随表走；双重保险：bid 1030 也直接认 +1）。
     if bid == 1030 {
         return 1.0;
@@ -93,7 +91,6 @@ pub fn effective_pet_level(
 }
 
 /// 按给定的魔灵 CD 缩减解析主动技生效覆盖率（`petTrait.ts: getCoverageFromCdReduce`）。
-///
 /// 自动模式按 `持续 / (原始冷却 × (1 - 缩减))`；无法自动计算（无主动技/无时长/冷却为 0）
 /// 时退回手动值；结果钳 `0-1`。`duration`/`base_cd` 由调用方按 `BuildContext` 的
 /// `pet_active_duration`/`pet_base_cd` 取（本函数只做纯口径换算，便于单测）。
@@ -126,7 +123,6 @@ pub fn coverage_from_cd_reduce(
 }
 
 /// 潜质槽位批量构造为构筑 BUFF（`petTrait.ts: collectTraitBuffs`）。
-///
 /// 空槽 / 无对应 BUFF 的潜质（如「拾取范围」玩法潜质）跳过；等级取槽位等级。
 pub fn collect_trait_buffs(
     tables: &super::tables::BuildTables,
@@ -163,7 +159,6 @@ pub fn collect_trait_buffs(
 }
 
 /// 组装所选魔灵在构筑中生效的 BUFF（`petTrait.ts: collectPetBuffs`）。
-///
 /// 被动按魔灵名、主动技按 `魔灵名(主动)`；等级取生效技能等级，主动技按覆盖率缩放。
 /// 未登记对应 BUFF 的魔灵（如闪亮系列）自然返回空。
 pub fn collect_pet_buffs(

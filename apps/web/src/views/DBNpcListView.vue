@@ -408,7 +408,6 @@ const selectedNpcIndex = computed(() => filteredNpcs.value.findIndex(result => r
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedNpc }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 + 过滤器开关方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -418,7 +417,6 @@ const selectedNpcIndex = computed(() => filteredNpcs.value.findIndex(result => r
                             :count="filteredNpcs.length"
                         />
 
-                        <!-- 过滤器开关方章 -->
                         <div class="mt-3 flex flex-wrap gap-1.5">
                             <button
                                 type="button"
@@ -474,7 +472,6 @@ const selectedNpcIndex = computed(() => filteredNpcs.value.findIndex(result => r
                         </div>
                     </div>
 
-                    <!-- 列表 -->
                     <div
                         v-if="filteredNpcs.length === 0"
                         class="flex flex-1 flex-col items-center justify-center gap-4 text-base-content/45"
@@ -502,7 +499,6 @@ const selectedNpcIndex = computed(() => filteredNpcs.value.findIndex(result => r
                             :style="{ minHeight: `${npcCardHeight}px`, animationDelay: `${Math.min(index * 30, 300)}ms` }"
                             @click="selectNpc(npcResult.npc)"
                         >
-                            <!-- 左侧主色强调条：选中时显现 -->
                             <span
                                 class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                 :class="selectedNpcId === npcResult.npc.id ? 'opacity-100' : 'opacity-0'"
@@ -589,7 +585,6 @@ const selectedNpcIndex = computed(() => filteredNpcs.value.findIndex(result => r
                         </article>
                     </VirtualList>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                             共 <b class="font-orbitron text-sm font-semibold text-primary">{{ filteredNpcs.length }}</b> 个 NPC
@@ -598,7 +593,6 @@ const selectedNpcIndex = computed(() => filteredNpcs.value.findIndex(result => r
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedNpc" class="min-h-0 min-w-0 flex-2">
                     <DBNpcDetailItem :key="selectedNpc.id" :npc="selectedNpc" />
                 </ScrollArea>

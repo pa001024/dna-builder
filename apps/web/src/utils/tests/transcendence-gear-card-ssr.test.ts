@@ -98,7 +98,7 @@ async function renderSquareCard(target: TranscendGearItemConfig): Promise<string
     return renderToString(app)
 }
 
-describe("U106 方形卡数值行：T / A / +F", () => {
+describe("方形卡数值行：T / A / +F", () => {
     it("T50 A5 +10F 全部渲染，F 为黄色", async () => {
         const html = await renderSquareCard(gearItem())
 
@@ -126,7 +126,7 @@ describe("U106 方形卡数值行：T / A / +F", () => {
     })
 })
 
-describe("U106 详情卡：保持原文字格式（缩写不适用）", () => {
+describe("详情卡：保持原文字格式（缩写不适用）", () => {
     it("头部仍为「强度 50」「精锻 10级」，不出现 T/A/F token", async () => {
         const html = await renderItemCard(gearItem())
 
@@ -157,7 +157,7 @@ describe("U106 详情卡：保持原文字格式（缩写不适用）", () => {
     })
 })
 
-describe("U120-fix：预览卡底部 Shift 提示行", () => {
+describe("预览卡底部 Shift 提示行", () => {
     it("预览卡底部渲染 data-gear-shift-hint 与文案（zh-CN）", async () => {
         const html = await renderItemCard(gearItem())
 

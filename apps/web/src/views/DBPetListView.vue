@@ -144,7 +144,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedPet || selectedPetEntry }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -153,9 +152,7 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                         />
                     </div>
 
-                    <!-- 筛选条件 -->
                     <div class="flex-none space-y-3 border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
-                        <!-- 类型筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                             <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t("common.type") }}</span>
                             <button
@@ -184,7 +181,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                             </button>
                         </div>
 
-                        <!-- 品质筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                             <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t("common.quality") }}</span>
                             <button
@@ -217,7 +213,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
 
                     <ScrollArea class="flex-1">
                         <div class="p-3">
-                            <!-- 空状态 -->
                             <div
                                 v-if="filteredPets.length === 0"
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
@@ -238,32 +233,27 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                                     :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                     @click="selectedPetId = (item as Pet | PetEntry).id"
                                 >
-                                    <!-- 左侧主色强调条：选中时显现 -->
                                     <span
                                         class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                         :class="selectedPetId === item.id ? 'opacity-100' : 'opacity-0'"
                                         aria-hidden="true"
                                     />
                                     <div class="flex items-start gap-3 p-3">
-                                        <!-- 图标（稀有度渐变底） -->
                                         <div
                                             class="size-12 shrink-0 overflow-hidden rounded-xs bg-linear-15"
                                             :class="getPetIconGradientClass(item as Pet | PetEntry)"
                                         >
-                                            <!-- 显示潜质图标 -->
                                             <template v-if="selectedType === 999 && 'icon' in item">
                                                 <img
                                                     :src="`/imgs/webp/T_Armory_Pet_Attr_${item.icon}.webp`"
                                                     class="h-full w-full object-cover"
                                                 />
                                             </template>
-                                            <!-- 显示普通魔灵图标 -->
                                             <template v-else-if="'icon' in item && '名称' in item">
                                                 <img :src="LeveledPet.url(item.icon)" class="h-full w-full object-cover" />
                                             </template>
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <!-- 潜质信息显示 -->
                                             <template v-if="selectedType === 999 && 'name' in item">
                                                 <h3
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -275,7 +265,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                                                     {{ gt(item.desc) }}
                                                 </div>
                                             </template>
-                                            <!-- 普通魔灵信息显示 -->
                                             <template v-else-if="'名称' in item">
                                                 <h3
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -293,7 +282,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                                             </template>
                                         </div>
                                     </div>
-                                    <!-- 普通魔灵技能显示 -->
                                     <template v-if="selectedType !== 999 && '主动' in item">
                                         <div v-if="item.主动" class="mt-2 px-3 pb-3 text-[0.6875rem] leading-relaxed text-base-content/55">
                                             <div>{{ t("pet_detail.active_short") }}: {{ formatSkillDescription(item, "主动") }}</div>
@@ -307,7 +295,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("pet_detail.total_prefix") }}
@@ -318,7 +305,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbp-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedPet" class="min-h-0 min-w-0 flex-1">
                     <DBPetDetailItem :key="selectedPetId" :pet="selectedPet" />
                 </ScrollArea>

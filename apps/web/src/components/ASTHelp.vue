@@ -551,7 +551,6 @@ const badgeColors: Record<string, string> = {
 
 <template>
     <div class="flex h-[80vh] flex-col overflow-hidden">
-        <!-- 顶部标题栏 -->
         <div class="flex items-center gap-3 border-b border-base-content/15 bg-base-100/40 px-4 py-3">
             <div class="flex h-9 w-9 items-center justify-center rounded-xs bg-linear-to-br from-primary/20 to-accent/20 text-primary">
                 <Icon icon="ri:function-line" class="h-5 w-5" />
@@ -569,9 +568,7 @@ const badgeColors: Record<string, string> = {
         </div>
 
         <div class="flex min-h-0 flex-1 gap-4 p-4">
-            <!-- 左侧：帮助内容 -->
             <div class="w-[46%] min-w-0 space-y-3 overflow-y-auto pr-1 stagger-rise">
-                <!-- 点击插入提示 -->
                 <div
                     class="flex items-center gap-2 rounded-xs border border-dashed border-base-content/15 bg-base-content/3 px-3 py-2 text-xs text-base-content/55"
                 >
@@ -579,7 +576,6 @@ const badgeColors: Record<string, string> = {
                     <span>{{ t("ast-help.insertHint") }}</span>
                 </div>
 
-                <!-- 表达式语法 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="SYNTAX" :title="t('ast-help.syntaxTitle')" />
                     <div class="space-y-1.5 text-sm leading-relaxed text-base-content/70">
@@ -595,7 +591,6 @@ const badgeColors: Record<string, string> = {
                     </div>
                 </section>
 
-                <!-- 运算符 / 函数 / 关键字 / 伤害类型 / 命名空间（全部可点击插入） -->
                 <section
                     v-for="group in referenceGroups"
                     :key="group.key"
@@ -620,7 +615,6 @@ const badgeColors: Record<string, string> = {
                     </div>
                 </section>
 
-                <!-- 属性修改 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('ast-help.attrTitle')" />
                     <div class="mt-1 flex items-center gap-2">
@@ -664,7 +658,6 @@ const badgeColors: Record<string, string> = {
                     </div>
                 </section>
 
-                <!-- 示例表达式 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="EXAMPLES" :title="t('ast-help.examplesTitle')" />
                     <div class="mt-1 space-y-1.5">
@@ -684,7 +677,6 @@ const badgeColors: Record<string, string> = {
                     </div>
                 </section>
 
-                <!-- 内置宏 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="MACROS" :title="t('ast-help.macrosTitle')" />
                     <div class="mt-1 space-y-1.5">
@@ -701,14 +693,12 @@ const badgeColors: Record<string, string> = {
                 </section>
             </div>
 
-            <!-- 右侧：表达式编辑器 + AST -->
             <div class="flex min-w-0 flex-1 flex-col gap-4">
                 <section class="flex min-h-0 flex-1 flex-col rounded-xs border border-base-content/10 bg-base-100/60 p-4 shadow-sm">
                     <label class="mb-2 flex items-center gap-2 text-sm font-semibold text-base-content/90">
                         <Icon icon="ri:pencil-line" class="h-4 w-4 text-primary" />
                         {{ t("ast-help.inputLabel") }}
                     </label>
-                    <!-- CodeMirror 编辑器：AST 专用上色器，点击插入不丢失光标，光标事件驱动上下文提示；Ctrl/退格按字段整段删除 -->
                     <div class="h-44 shrink-0 overflow-hidden rounded-xs border border-base-content/15 bg-base-content/3">
                         <CodeEditor
                             ref="codeEditorRef"

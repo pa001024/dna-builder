@@ -61,17 +61,13 @@ const currentMonster = computed(() => {
 </script>
 <template>
     <div class="absolute inset-0 pointer-events-none select-none font-sans text-white">
-        <!-- HUD: Player Status (Bottom Center) -->
         <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 w-125">
-            <!-- Buff Icons Area -->
             <div class="flex gap-2 mb-2 flex-wrap justify-center">
-                <!-- Active Buffs from Engine -->
                 <div
                     v-for="(buff, idx) in playerStats.activeBuffs"
                     :key="idx"
                     class="bg-indigo-500/80 border border-indigo-300 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-lg shadow-indigo-500/50"
                 >
-                    <!-- <Flame size="12" fill="currentColor" /> -->
                     {{ buff }}
                 </div>
 
@@ -83,13 +79,11 @@ const currentMonster = computed(() => {
                 </div>
             </div>
 
-            <!-- HP Bar -->
             <div class="w-full h-6 bg-slate-900/80 rounded-full border border-slate-700 relative overflow-hidden">
                 <div
                     class="h-full bg-linear-to-r from-green-600 to-emerald-400 transition-all duration-200"
                     :style="{ width: `${(playerStats.currentHP / playerStats.maxHP) * 100}%` }"
                 />
-                <!-- Shield Overlay -->
                 <div
                     class="absolute top-0 left-0 h-full bg-blue-500/30 border-r border-blue-400 transition-all duration-200"
                     :style="{ width: `${(playerStats.currentShield / playerStats.maxShield) * 100}%` }"
@@ -101,7 +95,6 @@ const currentMonster = computed(() => {
                 </div>
             </div>
 
-            <!-- Sanity Bar (Mana) -->
             <div class="w-full h-3 bg-slate-900/80 rounded-full border border-slate-700 relative overflow-hidden mt-1">
                 <div
                     class="h-full bg-linear-to-r from-purple-600 to-fuchsia-400 transition-all duration-200"
@@ -112,7 +105,6 @@ const currentMonster = computed(() => {
                 </div>
             </div>
 
-            <!-- Electric Energy (Passive) -->
             <div class="flex items-center gap-2 w-full mt-1">
                 <Icon icon="ri:flashlight-line" class="text-yellow-400" />
                 <div class="flex-1 h-2 bg-slate-900/50 rounded-full overflow-hidden">
@@ -125,7 +117,6 @@ const currentMonster = computed(() => {
             </div>
         </div>
 
-        <!-- --- HUD: Top Right DPS --- -->
         <div class="absolute top-4 right-4 bg-black/40 backdrop-blur-sm p-4 rounded-xl border border-white/10 text-right">
             <div class="flex items-center justify-end gap-2 text-slate-300 text-xs font-bold uppercase tracking-wider mb-1">
                 <Icon icon="ri:line-chart-line" /> {{ t("game-overlay.statistics") }}
@@ -136,7 +127,6 @@ const currentMonster = computed(() => {
             <div class="text-xs text-slate-400 font-mono">总计: {{ dps.total.toLocaleString() }}</div>
         </div>
 
-        <!-- --- HUD: Top Left Settings --- -->
         <div class="absolute top-4 left-4 pointer-events-auto">
             <button
                 class="p-3 bg-slate-800/80 hover:bg-slate-700 border border-slate-600 rounded-xl text-white transition-colors duration-200"
@@ -146,9 +136,7 @@ const currentMonster = computed(() => {
             </button>
         </div>
 
-        <!-- --- Monster Health Bars (Screen Space) --- -->
         <template v-for="m in monsters" :key="m.id">
-            <!-- Use calculated screen position from engine -->
             <div
                 v-if="m.screenPosition && isOnScreen(m.screenPosition)"
                 class="absolute flex flex-col items-center w-24 pointer-events-none"
@@ -158,7 +146,6 @@ const currentMonster = computed(() => {
                     transform: 'translate(-50%, -50%)',
                 }"
             >
-                <!-- 状态效果 -->
                 <div v-if="m.statusEffects && m.statusEffects.length > 0" class="flex gap-1 mt-1">
                     <div
                         v-for="(effect, idx) in m.statusEffects"
@@ -167,7 +154,6 @@ const currentMonster = computed(() => {
                         :style="{ backgroundColor: effect.color }"
                     >
                         {{ effect.label }}
-                        <!-- 持续时间圆环 -->
                         <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 36 36">
                             <path
                                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
@@ -193,7 +179,6 @@ const currentMonster = computed(() => {
             </div>
         </template>
 
-        <!-- 伤害数字 -->
         <div
             v-for="t in floatingTexts.filter(t => t.screenPosition)"
             :key="t.id"
@@ -209,7 +194,6 @@ const currentMonster = computed(() => {
             {{ t.text }}
         </div>
 
-        <!-- 设置 -->
         <dialog v-if="isSettingsOpen" class="modal modal-open pointer-events-auto">
             <div class="bg-slate-800 border border-slate-700 p-8 rounded-3xl w-full max-w-md shadow-2xl">
                 <h2 class="text-2xl font-bold text-white mb-6 flex items-center gap-2">

@@ -2317,7 +2317,7 @@ const SKILL_FIELD_EXTRA_KEYS = ["削韧", "Boss削韧", "延迟", "卡肉", "取
 /** 走「秒」单位的附加键（其余按原始数值给出） */
 const SKILL_FIELD_SECOND_KEYS = new Set<string>(["延迟", "卡肉", "取消", "连段"])
 
-/** 无 `格式` 时按绝对值呈现的字段（与前端 `formatSkillProp` 的 propRegex 同口径） */
+/** 无 `格式` 时按绝对值呈现的字段（同 `formatSkillProp` 的 propRegex） */
 const SKILL_FIELD_ABSOLUTE_VALUE_PROP = /神智消耗|神智回复$/
 
 /**

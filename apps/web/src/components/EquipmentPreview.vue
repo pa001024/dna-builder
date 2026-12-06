@@ -93,7 +93,6 @@ function formatCharAttrValue(key: string, value: number): string {
 }
 </script>
 <template>
-    <!-- 角色头部信息 -->
     <div class="mb-5 mt-2 border-b border-base-content/10 pb-4">
         <div class="flex gap-4">
             <div class="relative h-20 w-20 shrink-0 overflow-hidden rounded-xs border border-primary/30">
@@ -140,9 +139,7 @@ function formatCharAttrValue(key: string, value: number): string {
         </div>
     </div>
 
-    <!-- 属性展示 -->
     <div class="space-y-6">
-        <!-- 角色属性 -->
         <div>
             <SectionHeader number="01" kicker="STATS" :title="t('char-build.char_attributes')" no-animate>
                 <template #trailing>
@@ -151,7 +148,6 @@ function formatCharAttrValue(key: string, value: number): string {
                     >
                 </template>
             </SectionHeader>
-            <!-- 技能伤害主值：独占一行醒目展示 -->
             <div class="mb-2 flex items-center justify-between gap-2 rounded-xs border border-primary/30 bg-primary/10 px-2.5 py-2">
                 <div class="font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/50">
                     {{ charSettings.baseName }}{{ charBuild.selectedSkill?.召唤物?.名称 ? ` [${charBuild.selectedSkill?.召唤物?.名称}]` : "" }}
@@ -161,7 +157,6 @@ function formatCharAttrValue(key: string, value: number): string {
                     <span class="hidden group-hover:inline">{{ Math.round(totalDamage * 0.95) }}~{{ Math.round(totalDamage * 1.05) }}</span>
                 </div>
             </div>
-            <!-- 属性网格：自适应多列，宽屏 4-5 列，窄屏 2-3 列 -->
             <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
                 <div
                     v-for="[key, val] in Object.entries(attributes).filter(([k, v]) => !['召唤物攻击速度', '召唤物范围'].includes(k) && isAttrValueVisible(v))"
@@ -174,7 +169,6 @@ function formatCharAttrValue(key: string, value: number): string {
             </div>
         </div>
 
-        <!-- 召唤物属性 -->
         <div v-if="summonAttributes">
             <SectionHeader
                 number="02"
@@ -194,7 +188,6 @@ function formatCharAttrValue(key: string, value: number): string {
             </div>
         </div>
 
-        <!-- 武器属性 -->
         <div v-if="charBuild.selectedWeapon && weaponAttrs">
             <SectionHeader number="03" kicker="WEAPON" :title="t('char-build.weapon_attributes')" no-animate />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-1.5">
@@ -212,7 +205,6 @@ function formatCharAttrValue(key: string, value: number): string {
             </div>
         </div>
 
-        <!-- MOD展示 -->
         <template v-for="key in ['charMods', 'meleeMods', 'rangedMods', 'skillMods'] satisfies (keyof CharBuild)[]" :key="key">
             <div v-if="charBuild[key].filter(v => v).length > 0">
                 <SectionHeader number="04" kicker="MODS" :title="`${t(`char-build.${key.slice(0, -4)}`)}MOD`" no-animate />
@@ -230,7 +222,6 @@ function formatCharAttrValue(key: string, value: number): string {
                         :key="mod.mod.名称"
                         class="relative flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-100/70 px-3 py-2 text-sm"
                     >
-                        <!-- 重复数量角标（右上角） -->
                         <span
                             v-if="mod.count > 1"
                             class="absolute -top-2 -right-2 inline-flex h-5 min-w-5 items-center justify-center rounded-xs bg-primary px-1 font-orbitron text-[0.6875rem] font-semibold text-primary-content tabular-nums"
@@ -243,7 +234,6 @@ function formatCharAttrValue(key: string, value: number): string {
             </div>
         </template>
 
-        <!-- BUFF展示 -->
         <div v-if="charBuild.buffs.length > 0">
             <SectionHeader number="05" kicker="BUFFS" title="BUFF" no-animate />
             <div class="flex flex-wrap gap-1.5">

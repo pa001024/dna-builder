@@ -127,7 +127,6 @@ function getDraftProductIcon(draft: Draft): string {
             </div>
         </div>
 
-        <!-- 设计稿详情弹窗（标题由 DBDraftDetailItem 档案头承担） -->
         <SourceDetailDialog v-model="showDetailDialog">
             <DBDraftDetailItem v-if="selectedSource" :draft="selectedSource" />
         </SourceDetailDialog>

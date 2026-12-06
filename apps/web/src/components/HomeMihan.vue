@@ -86,12 +86,10 @@ onUnmounted(() => {
 
 <template>
     <div>
-        <!-- 加载中：首次拉取尚未完成 -->
         <div v-if="initialLoading" class="flex justify-center py-8">
             <span class="loading loading-spinner loading-lg" />
         </div>
 
-        <!-- 空状态 -->
         <div
             v-else-if="!hasData"
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"
@@ -109,7 +107,6 @@ onUnmounted(() => {
             </button>
         </div>
 
-        <!-- 三种密函类型卡片 -->
         <div v-else class="grid gap-2 md:grid-cols-3">
             <div v-for="(list, typeIndex) in missions" :key="typeIndex">
                 <div class="mb-2 flex items-center gap-2">
@@ -142,7 +139,6 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <!-- 状态条：下次刷新倒计时 + 过期提示 + 刷新 / 推送设置 -->
         <div class="mt-3 flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2">
             <Icon icon="ri:time-line" class="h-4 w-4 shrink-0 text-primary" />
             <span class="text-xs whitespace-nowrap text-base-content/70">{{ t("resizeableWindow.nextRefresh") }}</span>
@@ -186,7 +182,6 @@ onUnmounted(() => {
             </button>
         </div>
 
-        <!-- 推送设置面板（可折叠） -->
         <div v-if="settingsOpen" class="mt-2 rounded-xs border border-base-content/10 bg-base-100/60 p-3">
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <label class="flex cursor-pointer items-center gap-2 py-0">

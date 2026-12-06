@@ -248,9 +248,7 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 魔之楔档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -262,7 +260,6 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -288,7 +285,6 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                         </SRouterLink>
                         <CopyID :id="mod.id" />
                         <span class="ml-auto inline-flex"><AddToLevelUpButton kind="mod" :id="mod.id" /></span>
-                        <!-- 极性 / 耐受方章 -->
                         <div
                             v-if="mod.极性 || mod.耐受"
                             class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/15 bg-base-content/3 px-2 py-0.5 font-mono text-xs tabular-nums text-base-content/70"
@@ -298,7 +294,6 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
                         </div>
                     </div>
 
-                    <!-- 元信息行：类型 / 属性 / 限定 / 版本 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span>{{ t(leveledMod.类型) }}</span>
                         <template v-if="leveledMod.属性">
@@ -318,13 +313,11 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
             </div>
         </header>
 
-        <!-- 等级调整 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LEVEL" :title="t('等级调整')" />
             <LevelSlider v-model="currentLevel" :step="1" :min="0" :max="leveledMod.maxLevel" />
         </section>
 
-        <!-- 效果 -->
         <section v-if="effectText" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="EFFECT" title="效果" />
             <div class="text-sm leading-relaxed text-base-content/85">
@@ -341,7 +334,6 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 属性 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ATTRIBUTES" title="属性" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -358,7 +350,6 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 条件属性 -->
         <section v-if="leveledMod.生效" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="CONDITIONAL" title="条件属性" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -375,7 +366,6 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 技能替换 -->
         <section
             v-if="skillReplaceCompareGroups.length"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -414,7 +404,6 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 转换概率 -->
         <section v-if="modConvertRates.length > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="CONVERT" title="转换概率" />
             <div class="space-y-2 text-sm">
@@ -437,15 +426,11 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 升级消耗 -->
         <section v-if="currentLevel > 0" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="COST" title="升级消耗" />
             <div class="space-y-2">
-                <!-- 深红凝珠 -->
                 <ResourceCostItem name="深红凝珠" :value="totalCrimsonPearlCost" />
-                <!-- 铜币 -->
                 <ResourceCostItem name="铜币" :value="totalGoldCost" />
-                <!-- 金色魔之楔消耗（仅金色魔之楔且等级大于5时） -->
                 <div
                     v-if="leveledMod.品质 === '金' && currentLevel > 5 && mod.消耗 && mod.消耗.length > 0"
                     class="flex flex-wrap items-center gap-2"
@@ -458,7 +443,6 @@ const skillReplaceCompareGroups = computed<SkillReplaceCompareGroup[]>(() => {
             </div>
         </section>
 
-        <!-- 来源 -->
         <section
             v-if="
                 modDraftSources.length > 0 ||

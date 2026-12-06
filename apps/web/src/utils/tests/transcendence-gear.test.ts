@@ -197,7 +197,7 @@ describe("效果事件元数据", () => {
     })
 })
 
-describe("U93a 展示数值抽查（DISPLAY 条目）", () => {
+describe("展示数值抽查（DISPLAY 条目）", () => {
     it("210101 / 310201 / 320301 / 320302 / 2012", () => {
         // 210101 的追击已是可计算收益（30% × 12000% 按技能倍率加数 36 折算）；320302 仍受紊乱层数限制，只登记 excluded token
         expect(getAffixModeledValues(210101)).toEqual([
@@ -239,7 +239,21 @@ describe("U93a 展示数值抽查（DISPLAY 条目）", () => {
 })
 
 describe("装备词条条件勾选列表（EFFECTS 区）", () => {
-    const transcend = { enabled: true, mainGear: [{ slotId: 6, affixId: 320302 }] } as unknown as TranscendSettings
+    const transcend = {
+        enabled: true,
+        mainGear: [
+            {
+                slotId: 6,
+                item: {
+                    kind: "normal",
+                    slotType: 6,
+                    rarityId: 5,
+                    affixes: [{ affixId: 320302, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+                    craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+                },
+            },
+        ],
+    } as unknown as TranscendSettings
 
     it("列出主控装备中带条件勾选的暗金 BUFF，并按 effectConfig 回显状态", () => {
         const on = collectGearEffectConditions({ transcend, side: "main", charId: 3203, charElement: "火" })
@@ -362,7 +376,7 @@ describe("values 行作用域标注（字段 / 标签限定）", () => {
     })
 })
 
-describe("U139 列表数值提示补属性名（key + value）", () => {
+describe("列表数值提示补属性名（key + value）", () => {
     const byId = (id: number) => affixes.find(affix => affix.id === id)!
     /** zh-CN 真实口径的作用域文案：与 translation.json 一致 */
     const translate = (key: string, options?: Record<string, unknown>) => {

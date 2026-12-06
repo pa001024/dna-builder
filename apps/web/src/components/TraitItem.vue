@@ -194,7 +194,6 @@ function handleMouseUp(event: MouseEvent) {
 }
 </script>
 <template>
-    <!-- 扁平行：左图标 / 中名称与效果 / 右收益；左侧色条标稀有度 -->
     <div
         class="group relative flex w-full cursor-pointer items-center gap-2 rounded-xs border border-l-2 border-base-content/15 bg-base-200/60 px-2 py-1.5 backdrop-blur-sm transition-colors duration-200"
         :class="[trait ? getRarityHoverBorder(trait.r) : 'border-dashed border-base-content/25', trait ? getRarityAccent(trait.r) : '']"
@@ -228,7 +227,6 @@ function handleMouseUp(event: MouseEvent) {
             </div>
         </ShowProps>
 
-        <!-- 空槽位：虚线占位 + 提示文案 -->
         <div v-else class="flex min-w-0 flex-1 items-center gap-2 text-base-content/40">
             <span class="grid size-8 shrink-0 place-items-center rounded-xs border border-dashed border-base-content/25">
                 <Icon icon="ri:add-line" class="size-4" />
@@ -236,12 +234,10 @@ function handleMouseUp(event: MouseEvent) {
             <span class="truncate text-xs">{{ t("char-build.traits_empty_slot") }}</span>
         </div>
 
-        <!-- 收益：与魔之楔槽位一致，靠右对齐 -->
         <span v-if="trait && income" class="shrink-0 font-orbitron text-xs tabular-nums text-base-content/80">
             {{ format100r(income, 1) }}
         </span>
 
-        <!-- 移除按钮：命中区略大于可视范围，hover 变红 -->
         <button
             v-if="trait && !noremove"
             type="button"

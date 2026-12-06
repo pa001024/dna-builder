@@ -92,7 +92,6 @@ function setBuildMode(mode: "override" | "append") {
 <template>
     <BaseNode :id="id" :data="data" :type="type" :selected="selected">
         <div class="w-57.5 max-w-full space-y-1 text-[0.6875rem]">
-            <!-- 构筑输入合并模式 -->
             <div v-if="hasBuildInput" class="flex items-center gap-1">
                 <span class="shrink-0 text-[0.625rem] text-base-content/45">构筑输入</span>
                 <button
@@ -111,7 +110,6 @@ function setBuildMode(mode: "override" | "append") {
                     {{ mode.label }}
                 </button>
             </div>
-            <!-- 状态信息 -->
             <div v-if="!hasMissingInputs && !data.charBuild" class="text-center">
                 <span
                     :class="{
@@ -124,19 +122,16 @@ function setBuildMode(mode: "override" | "append") {
                 </span>
             </div>
 
-            <!-- 缺少输入列表 -->
             <div v-if="hasMissingInputs">
                 <div class="mb-0.5 font-medium text-red-600">{{ t("node-editor.coreCalc.missingInputs") }}</div>
                 <ul class="list-inside list-disc text-[0.625rem] text-red-500">
                     <li v-for="input in data.missingInputs" :key="input">{{ input }}</li>
                 </ul>
             </div>
-            <!-- 错误信息 -->
             <div v-else-if="data.error">
                 <div class="mb-0.5 font-medium text-red-600">{{ t("node-editor.coreCalc.errorInfo") }}</div>
                 <div class="text-[0.625rem] text-red-500">{{ data.error }}</div>
             </div>
-            <!-- 技能选择 -->
             <div v-else-if="data.charBuild">
                 <div class="mb-0.5 text-[0.625rem] text-base-content/45">{{ t("node-editor.coreCalc.defaultSkill") }}</div>
                 <Select

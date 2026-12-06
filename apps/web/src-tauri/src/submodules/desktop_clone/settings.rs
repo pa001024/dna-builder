@@ -14,12 +14,12 @@ static SAVE_SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU6
 pub const SETTINGS_FILE: &str = "desktop-clone.json";
 pub const SETTINGS_VERSION: u32 = 1;
 
-/// 克隆窗口最小逻辑尺寸（与窗口构建参数保持一致）。
+/// 克隆窗口最小逻辑尺寸。
 ///
 /// 低于 16:9 视口所需高度是允许的：画面按 letterbox 收缩，不会被非等比拉伸。
 pub const MIN_WINDOW_WIDTH: f64 = 500.0;
 pub const MIN_WINDOW_HEIGHT: f64 = 281.0;
-/// 标题栏逻辑高度（与前端 `h-11` 一致）：比例锁定与预设都要在视口之外加回这段。
+/// 标题栏逻辑高度：比例锁定与预设都要在视口之外加回这段。
 pub const TITLE_BAR_HEIGHT: f64 = 44.0;
 /// 克隆窗口默认逻辑尺寸：视口 1280×720 + 标题栏。
 pub const DEFAULT_WINDOW_WIDTH: f64 = 1280.0;

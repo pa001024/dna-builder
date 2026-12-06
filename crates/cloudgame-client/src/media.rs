@@ -148,7 +148,7 @@ impl MfDecoder {
         Self::build(codec, width, height, None)
     }
 
-    /// 硬件解码：MFT 直出 DXGI 纹理（对应官方 WebCodecs hardwareAcceleration）。
+    /// 硬件解码：MFT 直出 DXGI 纹理。
     pub fn new_hw(
         codec: i32,
         width: u32,
@@ -171,7 +171,7 @@ impl MfDecoder {
             let transform: IMFTransform =
                 CoCreateInstance(&clsid, None, CLSCTX_INPROC_SERVER).context("create decoder MFT")?;
 
-            // 官方 WebCodecs 用 optimizeForLatency；不设时 MFT 会缓冲约 30 帧再批量吐。
+            // 低延迟模式；不设时 MFT 会缓冲约 30 帧再批量吐。
             // MF_LOW_LATENCY 是管道提示，H264 MFT 真正认的是 ICodecAPI 的低延迟码流参数。
             if let Ok(attrs) = transform.GetAttributes() {
                 let r = attrs.SetUINT32(&MF_LOW_LATENCY, 1);

@@ -32,7 +32,6 @@ const book = computed(() => booksData.find(item => item.id === bookId.value))
 <template>
     <div class="h-full flex flex-col">
         <ScrollSpyLayout auto nav-kicker="DATABASE" v-if="book" class="flex-1">
-            <!-- 居中容器：与首页一致的纸面排版宽度 -->
             <div class="mx-auto max-w-6xl px-4 py-4 md:px-5">
                 <div>
                     <DBBookDetailItem :book="book" :initial-resource-id="resourceId" />

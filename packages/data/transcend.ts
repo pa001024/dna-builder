@@ -6,12 +6,7 @@ import type { DnaSeasonAffix, DnaSeasonAffixAttr } from "./d/dnaseasonequip.data
 import type { DnaSeasonTalent } from "./d/dnaseasonprogress.data"
 import type { Buff, BuffTeammateScope } from "./data-types"
 import { isGearEffectToggleOn } from "./effectLv"
-import {
-    ADDITIONAL_DAMAGE_ELEMENT_KEYS,
-    SELF_ADDITIONAL_DAMAGE_KEY,
-    warnLegacyAdditionalDamage,
-    warnUnknownChaseSuffix,
-} from "./leveled/additionalDamage"
+import { ADDITIONAL_DAMAGE_ELEMENT_KEYS, SELF_ADDITIONAL_DAMAGE_KEY } from "./leveled/additionalDamage"
 import { LeveledBuff } from "./leveled/LeveledBuff"
 import { mergeSkillReplacement, type SkillReplacement } from "./leveled/LeveledSkill"
 import { isSkillLevelAttrKey, resolveEffectiveSkillLevels, SKILL_LEVEL_ATTR_KEYS } from "./skillLevels"
@@ -53,57 +48,11 @@ function lookup<T>(table: Record<string, T>, key: string | undefined): T | undef
     return key !== undefined && Object.hasOwn(table, key) ? table[key] : undefined
 }
 
-/** 元素英文键 → 游戏内元素名 */
-const ELEMENT_NAMES: Record<string, string> = {
-    Fire: "火",
-    Water: "水",
-    Thunder: "雷",
-    Wind: "风",
-    Light: "光",
-    Dark: "暗",
-}
+/** 武器作用域前缀（普通 / 同律 × 近战 / 远程） */
+const WEAPON_SCOPE_PREFIXES = ["普通近战", "普通远程", "同律近战", "同律远程"] as const
 
-/** 武器细分类型（旧数据 raw 后缀 / 新数据 type 枚举）→ 武器作用域前缀 */
-const WEAPON_SCOPE_PREFIX: Record<string, string> = {
-    CMelee: "普通近战",
-    CRanged: "普通远程",
-    UMelee: "同律近战",
-    URanged: "同律远程",
-}
-
-/** 武器前缀类词条（旧 raw attr → 属性后缀，仅旧快照会命中） */
-const WEAPON_ATTR_SUFFIX: Record<string, string> = {
-    // 官方名含「基础」（普通近战武器基础攻击力）：与精确 ATK（攻势）不是一个乘区，键必须带「基础」
-    WeaponATKModifierRate: "基础攻击",
-    WeaponCRIModifierRate: "暴击",
-    WeaponCRDModifierRate: "暴伤",
-    TriggerProbModifierRate: "触发",
-}
-
-/**
- * 旧规范名的别名：`<作用域>攻击` 是早期少「基础」二字的错误规范名（上游没有不带「基础」的版本），
- * 在升华语境下只能来自 WeaponATKModifierRate 词缀 / 天赋，迁回带「基础」的新规范键。
- * 自定义 BUFF 不经过本映射，`<作用域>攻击` 裸键的既有语义不变。
- */
-const LEGACY_WEAPON_ATTACK_ALIASES: Record<string, string> = Object.fromEntries(
-    Object.values(WEAPON_SCOPE_PREFIX).map(prefix => [`${prefix}攻击`, `${prefix}基础攻击`])
-)
-
-/** 通用属性词条（旧 raw 引擎名 → 规范名，仅旧快照会命中） */
-const BASE_ATTR_KEYS: Record<string, string> = {
-    ATK: "攻击",
-    MaxHp: "生命",
-    MaxES: "护盾",
-    DEF: "防御",
-    MaxSp: "神智",
-    SkillIntensity: "技能威力",
-    SkillEfficiency: "技能效益",
-    SkillSustain: "技能耐久",
-    SkillRange: "技能范围",
-    StrongValue: "昂扬",
-    EnmityValue: "背水",
-    HyperTriggerRate: "充盈威力",
-}
+/** 武器作用域属性后缀（官方名含「基础」：普通近战武器基础攻击力与精确 ATK 不是一个乘区，键必须带「基础」） */
+const WEAPON_ATTR_SUFFIXES = ["基础攻击", "暴击", "暴伤", "触发"] as const
 
 /**
  * 元素专属伤害率规范名：上游按元素分量输出独立键，元素仅对匹配元素的角色生效。
@@ -125,22 +74,8 @@ const ELEMENT_DAMAGE_ATTRS: Record<string, string> = {
  */
 const ELEMENT_WEAKNESS_ATTRS: Record<string, string> = Object.fromEntries(ELEMENT_WEAKNESS_KEYS.map(key => [key, key.slice(0, 1)]))
 
-/**
- * 元素追伤规范名：键本身已区分元素；追伤是 otherMore 全局因子，不按角色元素过滤。
- * 旧数据 `追加伤害` + element / `BonusDamage_<Element>` 迁回同一分量键。
- */
+/** 元素追伤规范名：键本身已区分元素；追伤是 otherMore 全局因子，不按角色元素过滤 */
 const ELEMENT_CHASE_ATTRS = new Set<string>(ADDITIONAL_DAMAGE_ELEMENT_KEYS)
-
-/** 伤害率键（旧 raw 键含配置后缀）→ 规范名；规范名本身也可直接作为 attr */
-const DAMAGE_RATE_KEYS: Record<string, string> = {
-    DamageRate_Melee_Normal: "近战增伤",
-    DamageRate_Ranged_Normal: "远程增伤",
-    DamageRate_Skill_Normal: "技能伤害",
-    DamageRate_Summon_Normal: "召唤物伤害",
-    DamageRate_Almighty: "属性穿透",
-    DamageRate_NoTag_S0DamageRate: "赛季增伤",
-    DamageRate: "增伤",
-}
 
 /**
  * 伤害率分区（`rateZone`）→ 独立乘区属性键。
@@ -157,7 +92,7 @@ const RATE_ZONE_ATTR_KEYS: Record<string, string> = {
  * 元素限定（元素增伤 / `<元素>DamageRate`）、减伤与取反语义不在其列：
  * 分区声明不得改写这些属性的过滤与取反口径。
  */
-const RATE_ZONE_OVERRIDABLE_ATTRS = new Set(["增伤", "属性穿透", "赛季增伤", "DamageRate"])
+const RATE_ZONE_OVERRIDABLE_ATTRS = new Set(["增伤", "属性穿透", "赛季增伤"])
 
 /** 已告警的 rateZone 事件（未知分区 / 分区冲突）：映射逐条调用，同一事件只告警一次 */
 const warnedRateZones = new Set<string>()
@@ -177,25 +112,31 @@ function warnRateZoneOnce(key: string, message: string): void {
     console.warn(message)
 }
 
-/**
- * 只作展示的回复 / 移速属性（旧 raw 引擎名）：可原样计入，但不参与伤害计算。
- */
-const DISPLAY_ONLY_ATTRS: Record<string, string> = {
-    HpRecoverValue: "生命回复",
-    HpRecoverValueModifierRate: "生命恢复增幅",
-    WalkSpeedModifier: "移动速度",
-}
-
-/** 只作展示的规范名（上游直接输出规范名） */
-const DISPLAY_ONLY_KEYS = new Set(Object.values(DISPLAY_ONLY_ATTRS))
+/** 只作展示的规范名：可原样计入，但不参与伤害计算 */
+const DISPLAY_ONLY_KEYS = new Set(["生命回复", "生命恢复增幅", "移动速度"])
 
 /**
  * 上游 `attr` 直接输出规范名，这些值可原样作为 CharBuild 属性键。
  * 元素限定（元素增伤 / `<元素>属性攻击` / `<元素>属性弱点`）与减伤另行处理。
  */
 const CANONICAL_ATTR_KEYS = new Set<string>([
-    ...Object.values(BASE_ATTR_KEYS),
-    ...Object.values(DAMAGE_RATE_KEYS),
+    "攻击",
+    "生命",
+    "护盾",
+    "防御",
+    "神智",
+    "技能威力",
+    "技能效益",
+    "技能耐久",
+    "技能范围",
+    "昂扬",
+    "背水",
+    "充盈威力",
+    "增伤",
+    "近战增伤",
+    "远程增伤",
+    "技能伤害",
+    "召唤物伤害",
     ...Object.keys(ELEMENT_DAMAGE_ATTRS),
     ...Object.keys(ELEMENT_WEAKNESS_ATTRS),
     ALL_ELEMENT_WEAKNESS_KEY,
@@ -206,8 +147,8 @@ const CANONICAL_ATTR_KEYS = new Set<string>([
     ...SKILL_LEVEL_ATTR_KEYS,
 ])
 
-for (const prefix of Object.values(WEAPON_SCOPE_PREFIX)) {
-    for (const suffix of Object.values(WEAPON_ATTR_SUFFIX)) {
+for (const prefix of WEAPON_SCOPE_PREFIXES) {
+    for (const suffix of WEAPON_ATTR_SUFFIXES) {
         CANONICAL_ATTR_KEYS.add(`${prefix}${suffix}`)
     }
 }
@@ -217,22 +158,7 @@ function canonicalElementAttack(attr: string): string | undefined {
     const suffix = "属性攻击"
     if (!attr.endsWith(suffix)) return undefined
     const element = attr.slice(0, -suffix.length)
-    return Object.values(ELEMENT_NAMES).includes(element) ? element : undefined
-}
-
-/** 上游元素枚举 / 中文元素名 → 中文元素名 */
-function normalizeElement(value?: string): string | undefined {
-    if (!value) return undefined
-    return lookup(ELEMENT_NAMES, value) ?? (Object.values(ELEMENT_NAMES).includes(value) ? value : undefined)
-}
-
-/**
- * 从上游元数据恢复元素限定：旧数据把 `<Element>DamageRate` 收敛为 `元素增伤`、
- * 追伤收敛为 `追加伤害`，元素只剩在元数据里（按元数据迁回 `<元素>属性追伤`）。
- * 优先级：`element`（机读字段）→ `elementType` → `type`。
- */
-function elementFromMeta(meta?: TranscendAttrMeta): string | undefined {
-    return normalizeElement(meta?.element) ?? normalizeElement(meta?.elementType) ?? normalizeElement(meta?.type)
+    return (Object.values(ELEMENT_DAMAGE_ATTRS) as readonly string[]).includes(element) ? element : undefined
 }
 
 /** 技能类型 → `charSkillLevel` 下标（E / Q / 被动） */
@@ -723,8 +649,8 @@ export function resolveSignedValue(value: number, negate?: boolean): number {
  * 把上游属性映射到 CharBuild 属性键。
  * `rateZone` 先于属性名与只读属性判定：未登记的分区（含空串）降级为手写 + 部分覆盖并附说明，
  * 已知分区只覆盖纯伤害率属性，避免改写元素限定 / 减伤 / 取反语义。
- * @param attr 上游属性名（规范名；仍兼容旧 raw 引擎名）
- * @param meta 属性元数据：元素限定与伤害率分区只能从这里恢复
+ * @param attr 上游属性名（规范名）
+ * @param meta 属性元数据：伤害率分区只能从这里恢复
  * @returns 映射结果；不可映射时 key 为空串、status 为 `handwritten`（需人工裁决）
  */
 export function mapTranscendAttr(attr: string, meta?: TranscendAttrMeta): TranscendAttrMapping {
@@ -741,7 +667,7 @@ export function mapTranscendAttr(attr: string, meta?: TranscendAttrMeta): Transc
             warnRateZoneOnce(`unknown:${rateZone}`, `[transcend] 未登记的伤害率分区 ${rateZone}，按常规属性映射降级`)
         }
     }
-    const mapping = mapTranscendAttrByName(attr, meta)
+    const mapping = mapTranscendAttrByName(attr)
     if (degradedZone === undefined) return mapping
     // 未登记分区不得静默标精确：降级为手写 + 部分覆盖（UI 徽章 / modelingNotes 随状态透出）
     return {
@@ -755,34 +681,12 @@ export function mapTranscendAttr(attr: string, meta?: TranscendAttrMeta): Transc
 }
 
 /** 属性名映射本体（不含 rateZone 分区覆盖） */
-function mapTranscendAttrByName(attr: string, meta?: TranscendAttrMeta): TranscendAttrMapping {
-    const displayOnly = lookup(DISPLAY_ONLY_ATTRS, attr) ?? (DISPLAY_ONLY_KEYS.has(attr) ? attr : undefined)
-    if (displayOnly) {
-        return { key: displayOnly, status: "handwritten", note: `${displayOnly}只作展示，不参与伤害计算` }
+function mapTranscendAttrByName(attr: string): TranscendAttrMapping {
+    if (DISPLAY_ONLY_KEYS.has(attr)) {
+        return { key: attr, status: "handwritten", note: `${attr}只作展示，不参与伤害计算` }
     }
-    if (attr === "减伤" || attr === "DamagedRate") {
+    if (attr === "减伤") {
         return { key: "减伤", status: "exact", negate: true }
-    }
-    if (attr === "元素增伤") {
-        // 旧数据折叠形态：`<Element>DamageRate` 的字面值 + element 元数据，迁回 `<元素>属性增伤`（与独立元素键同口径）
-        const element = elementFromMeta(meta)
-        if (!element) return { key: "", status: "handwritten", note: "元素增伤的元素无法识别" }
-        return { key: `${element}属性增伤`, status: "exact", element }
-    }
-    if (attr === "追加伤害") {
-        // 旧分享 / 旧包：元素只存在元数据里，按元素迁回分量键；无元素时按自属性追伤兜底并告警
-        const element = elementFromMeta(meta)
-        if (!element) {
-            warnLegacyAdditionalDamage("升华旧数据「追加伤害」")
-            return { key: SELF_ADDITIONAL_DAMAGE_KEY, status: "handwritten", note: "旧数据未标注元素，按自属性追伤计入" }
-        }
-        return {
-            key: `${element}属性追伤`,
-            status: "handwritten",
-            partial: true,
-            element,
-            note: `${element}属性追伤按旧口径迁移计入`,
-        }
     }
     const elementDamage = lookup(ELEMENT_DAMAGE_ATTRS, attr)
     if (elementDamage) return { key: attr, status: "exact", element: elementDamage }
@@ -790,62 +694,7 @@ function mapTranscendAttrByName(attr: string, meta?: TranscendAttrMeta): Transce
     if (ELEMENT_CHASE_ATTRS.has(attr)) return { key: attr, status: "exact" }
     const attackElement = canonicalElementAttack(attr)
     if (attackElement) return { key: attr, status: "exact", element: attackElement }
-    // 旧快照 / 旧包的错误规范名（缺「基础」）迁回正确键，语义随键名一并修正（词缀桶1 独立乘区）
-    const legacyWeaponAttack = lookup(LEGACY_WEAPON_ATTACK_ALIASES, attr)
-    if (legacyWeaponAttack) return { key: legacyWeaponAttack, status: "exact" }
     if (CANONICAL_ATTR_KEYS.has(attr)) return { key: attr, status: "exact" }
-
-    const base = lookup(BASE_ATTR_KEYS, attr)
-    if (base) return { key: base, status: "exact" }
-
-    if (attr === "DamageRate" || Object.hasOwn(DAMAGE_RATE_KEYS, attr)) {
-        return { key: lookup(DAMAGE_RATE_KEYS, attr)!, status: "exact" }
-    }
-
-    const weaponSuffix = lookup(WEAPON_ATTR_SUFFIX, attr)
-    if (weaponSuffix) {
-        // 旧快照的武器 raw 名必须自带作用域后缀（`<Raw>_CMelee`）；无后缀时无法恢复作用域
-        const prefix = lookup(WEAPON_SCOPE_PREFIX, attr.split("_")[1])
-        if (prefix) return { key: `${prefix}${weaponSuffix}`, status: "exact" }
-        return { key: "", status: "handwritten", note: `${attr} 缺少武器作用域，无法映射` }
-    }
-    for (const [raw, suffix] of Object.entries(WEAPON_ATTR_SUFFIX)) {
-        if (!attr.startsWith(`${raw}_`)) continue
-        const prefix = lookup(WEAPON_SCOPE_PREFIX, attr.slice(raw.length + 1))
-        if (prefix) return { key: `${prefix}${suffix}`, status: "exact" }
-        return { key: "", status: "handwritten", note: `${attr} 缺少合法武器作用域，无法映射` }
-    }
-
-    if (attr.startsWith("ATK_")) {
-        const element = lookup(ELEMENT_NAMES, attr.slice(4))
-        if (element) return { key: `${element}属性攻击`, status: "exact", element }
-    }
-    // 元素弱点：`<Element>DamagedRate` → `<元素>属性弱点`；裸 `DamagedRate` 仍走上面的 `减伤`
-    if (attr.endsWith("DamagedRate")) {
-        const element = lookup(ELEMENT_NAMES, attr.slice(0, -"DamagedRate".length))
-        if (element) return { key: `${element}属性弱点`, status: "exact", element }
-    }
-    // 旧快照：raw `<Element>DamageRate` 与新数据独立元素键同口径，直接落到 `<元素>属性增伤`
-    if (attr.endsWith("DamageRate")) {
-        const element = lookup(ELEMENT_NAMES, attr.slice(0, -"DamageRate".length))
-        if (element) return { key: `${element}属性增伤`, status: "exact", element }
-    }
-    // 元素追伤：`BonusDamage_<Element>` → 分量键；裸 `BonusDamage` 没有元素信息 → 自属性追伤
-    if (attr === "BonusDamage" || attr.startsWith("BonusDamage_")) {
-        const suffix = attr.slice("BonusDamage_".length)
-        const element = lookup(ELEMENT_NAMES, suffix)
-        if (element) return { key: `${element}属性追伤`, status: "exact", element }
-        if (attr === "BonusDamage") {
-            warnLegacyAdditionalDamage("升华旧数据「BonusDamage」")
-            return { key: SELF_ADDITIONAL_DAMAGE_KEY, status: "handwritten", note: "裸 BonusDamage 无元素信息，按自属性追伤计入" }
-        }
-        // 非元素后缀（如 BonusDamage_Normal / BonusDamage_Attack）：无元素信息 → 自属性追伤
-        warnUnknownChaseSuffix(attr)
-        return { key: SELF_ADDITIONAL_DAMAGE_KEY, status: "handwritten", note: `非元素后缀「${suffix}」按自属性追伤计入` }
-    }
-    if (attr === "SpRecoverValue") {
-        return { key: "神智回复", status: "exact" }
-    }
     return { key: "", status: "handwritten", note: `${attr} 未登记映射` }
 }
 
@@ -1538,7 +1387,7 @@ export function collectTranscendEffects(
     const talentsResult = side === "main" ? resolveTalentEffects(talentLevels, options) : undefined
     // 三组一人一套：各构筑位只读取自己的装备组
     const gearEntries = getTranscendSideGearGroup(settings, side)
-    // v1 平铺词条与 v2 物品统一展平：物品含专属 / 普通词条与按槽型解析的宝石词条
+    // 物品按孔位与词条展平：含专属 / 普通词条与按槽型解析的宝石词条
     const flattened = flattenEquippedGear(Array.isArray(gearEntries) ? gearEntries : [])
     const gearResult = resolveGearEffects(flattened.entries, side, resolveSideOptions(options, side))
     // 协战未配置角色时既不做来源也不做受益方（目标函数「启用」开关不参与，停用仍照常收发队友 BUFF）

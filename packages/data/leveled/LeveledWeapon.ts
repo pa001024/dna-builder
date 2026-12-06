@@ -15,7 +15,6 @@ export function setLeveledWeaponResolver(resolver: LeveledWeaponResolver) {
  * LeveledWeapon类 - 继承Weapon接口，添加等级和精炼属性和动态属性计算
  */
 export class LeveledWeapon {
-    // 基础Weapon属性
     id: number
     名称: string
     类型: string
@@ -38,7 +37,6 @@ export class LeveledWeapon {
      * 两处都会推进本计数，供上层属性汇总表判断派生快照是否过期。
      */
     static propertiesRevision = 0
-    // 新增属性
     倍率 = 1
     弹片数?: number
     射速?: number
@@ -49,15 +47,12 @@ export class LeveledWeapon {
     // 武器熔炼效果文案（上游的「模板 + 各档取值」，展示时按精炼等级求值）
     效果?: ParamText
 
-    // 等级和精炼属性
-    _等级: number = 80 // 武器等级，默认80级
-    _精炼: number = 5 // 武器精炼等级，默认5级
+    _等级: number = 80
+    _精炼: number = 5
     get hasForge() {
         return !!(this._originalWeaponData.熔炉 && this._originalWeaponData.熔炉.length > 0)
     }
-    // 原始武器对象
     _originalWeaponData: Weapon
-    // 精炼等级上限（目前武器精炼等级上限固定为5）
     static _maxRefineLevel: number = 5
 
     static get emptyWeapon(): LeveledWeapon {
@@ -120,10 +115,8 @@ export class LeveledWeapon {
                 typeof weaponId === "number" || typeof weaponId === "string" ? `武器 "${weaponId}" 未在静态表中找到` : "武器数据不能为空"
             )
         }
-        // 保存原始武器对象和类型
         this._originalWeaponData = weaponData
 
-        // 复制基础属性
         this.id = weaponData.id
         this.名称 = weaponData.名称
         this.描述 = weaponData.描述
@@ -157,20 +150,15 @@ export class LeveledWeapon {
             this.buff.pt = "Weapon"
         }
 
-        // 初始化倍率相关属性为undefined
         this.弹片数 = undefined
         this.射速 = weaponData.射击间隔 ? +(1 / weaponData.射击间隔).toFixed(4) : undefined
         this.基础装填 = weaponData.装填 || 0
         this.基础弹匣 = weaponData.弹匣
         this.基础弹药 = weaponData.最大弹药
 
-        // 设置精炼等级（如果提供），否则设为5
         this._精炼 = this.hasForge ? 0 : Math.max(0, Math.min(LeveledWeapon._maxRefineLevel, 精炼 ?? 5))
-
-        // 设置武器等级（如果提供），否则设为80
         this._等级 = Math.max(1, Math.min(80, 等级 ?? 80))
 
-        // 更新属性
         this.updateProperties()
     }
 
@@ -182,10 +170,7 @@ export class LeveledWeapon {
     }
 
     set 等级(value: number) {
-        // 确保等级在1到80之间
         this._等级 = Math.max(1, Math.min(80, value))
-
-        // 更新属性
         this.updateProperties()
     }
 
@@ -202,10 +187,7 @@ export class LeveledWeapon {
             this.updateProperties()
             return
         }
-        // 确保精炼等级在0到精炼等级上限之间
         this._精炼 = Math.max(0, Math.min(LeveledWeapon._maxRefineLevel, value))
-
-        // 更新属性
         this.updateProperties()
     }
 
@@ -216,7 +198,6 @@ export class LeveledWeapon {
     updateProperties(): void {
         // 属性被改写：推进版本号，让上层的属性汇总表知道自己的快照已过期
         LeveledWeapon.propertiesRevision++
-        // 根据武器等级调整基础攻击
         const clampedLevel = Math.max(1, Math.min(80, this._等级))
         this.基础攻击 = +(this._originalWeaponData.攻击 * CommonLevelUp[clampedLevel - 1]).toFixed(2)
 
@@ -224,7 +205,6 @@ export class LeveledWeapon {
         const refineLevel = this.hasForge ? 5 : this._精炼
         const shouldScaleAdditions = !this.hasForge
 
-        // 根据精炼等级调整属性
         this.baseProperties.forEach(prop => {
             const originalValue = this._originalWeaponData.加成?.[prop]
             if (originalValue !== undefined) {

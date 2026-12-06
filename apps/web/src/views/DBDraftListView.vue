@@ -118,12 +118,10 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedDraft)" @collapse="selectedDraftId = 0">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedDraft }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -132,9 +130,7 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                         />
                     </div>
 
-                    <!-- 筛选条件 -->
                     <div class="flex-none space-y-3 border-b border-base-content/15 px-4 py-3 stagger-rise" style="animation-delay: 0.05s">
-                        <!-- 类型筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                             <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t("common.type") }}</span>
                             <button
@@ -163,7 +159,6 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                             </button>
                         </div>
 
-                        <!-- 稀有度筛选 -->
                         <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                             <span class="mr-1 shrink-0 text-[0.625rem] text-base-content/40">{{ t("common.rarity") }}</span>
                             <button
@@ -194,7 +189,6 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                         </div>
                     </div>
 
-                    <!-- 设计稿列表 -->
                     <VirtualList
                         class="flex-1"
                         :items="filteredDrafts"
@@ -214,14 +208,12 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                             :style="{ minHeight: `${rowHeight}px`, animationDelay: `${Math.min(index * 30, 300)}ms` }"
                             @click="selectedDraftId = draft.id"
                         >
-                            <!-- 左侧主色强调条：选中时显现 -->
                             <span
                                 class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                 :class="selectedDraftId === draft.id ? 'opacity-100' : 'opacity-0'"
                                 aria-hidden="true"
                             />
                             <div class="flex items-start gap-3 p-3">
-                                <!-- 产物图标：底色按稀有度渐变 -->
                                 <ImageFallback
                                     :src="getDraftIconUrl(draft)"
                                     :alt="t(draft.n)"
@@ -233,7 +225,6 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-start justify-between gap-3">
                                         <div class="min-w-0">
-                                            <!-- 名称行：稀有度已由图标底色渐变表示 -->
                                             <div class="flex items-baseline gap-2">
                                                 <h3
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -242,7 +233,6 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                                     {{ t(draft.n) }}
                                                 </h3>
                                             </div>
-                                            <!-- 元信息行：类型 / 版本 / 制造时长 -->
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55"
                                             >
@@ -256,7 +246,6 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                                             </div>
                                         </div>
                                     </div>
-                                    <!-- 属性行：产物数量 / 批量 / 无限 / 隐藏 / ID -->
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55">
                                         <span
                                             >{{ t("db-draft-list.output_count") }}
@@ -272,7 +261,6 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                         </article>
                     </VirtualList>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
@@ -283,7 +271,6 @@ const selectedDraftIndex = computed(() => filteredDrafts.value.findIndex(draft =
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedDraft" class="min-h-0 min-w-0 flex-1">
                     <DBDraftDetailItem :key="selectedDraftId" :draft="selectedDraft" />
                 </ScrollArea>

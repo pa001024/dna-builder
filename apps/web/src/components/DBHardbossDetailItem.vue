@@ -497,9 +497,7 @@ function getHardbossIcon(boss: HardBoss): string {
 
 <template>
     <div v-if="bossDetail" class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 详情头部：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -511,7 +509,6 @@ function getHardbossIcon(boss: HardBoss): string {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -539,7 +536,6 @@ function getHardbossIcon(boss: HardBoss): string {
             </div>
         </header>
 
-        <!-- 怪物信息 -->
         <section v-if="monsters.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="MONSTERS" :title="t('db-hardboss-detail.monster_info')">
                 <template #trailing>
@@ -560,7 +556,6 @@ function getHardbossIcon(boss: HardBoss): string {
             </div>
         </section>
 
-        <!-- 时间轴 -->
         <TimePointFilter
             v-if="hardbossTimePoints.length > 0"
             v-model:enabled="timeFilterEnabled"
@@ -575,7 +570,6 @@ function getHardbossIcon(boss: HardBoss): string {
             :compare-label="previousSelectedTimePoint?.label ?? null"
         />
 
-        <!-- 密函预览 -->
         <section
             v-if="hardbossWalnutRewardCosts.length"
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
@@ -601,7 +595,6 @@ function getHardbossIcon(boss: HardBoss): string {
             </div>
         </section>
 
-        <!-- 等级奖励列表：v-for 按难度批量重复，退出滚动目录 -->
         <section
             v-for="diff in filteredDiffs"
             :key="diff.id"
@@ -660,7 +653,6 @@ function getHardbossIcon(boss: HardBoss): string {
                                 {{ getRewardStatusText(dr.StartTime, dr.EndTime).text }}
                             </span>
                         </div>
-                        <!-- 使用 RewardItem 组件显示奖励 -->
                         <div v-for="reward in [getRewardDetails(dr.RewardView)].filter(v => !!v)" :key="reward.id" class="pl-2">
                             <RewardItem :reward="reward" header />
                         </div>

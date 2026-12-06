@@ -679,7 +679,7 @@ function toNumberArray(value: unknown): number[] {
 }
 
 /**
- * 获取动态奖励状态文本（对齐 DB 页面逻辑）。
+ * 获取动态奖励状态文本。
  * @param startTime 开始时间（秒级时间戳）
  * @param endTime 结束时间（秒级时间戳）
  * @returns 状态文本
@@ -771,7 +771,7 @@ function getRewardGroupMap(): Map<number, Record<string, unknown>> {
 }
 
 /**
- * 递归展开奖励树（与 DB 页面逻辑保持一致）。
+ * 递归展开奖励树。
  * @param rewardId 奖励组 ID
  * @param visited 已访问奖励 ID，防止循环
  * @param parentProbability 父节点概率
@@ -1045,7 +1045,7 @@ function getDatasetRawRecords(dataset: DatasetName): Record<string, unknown>[] {
 }
 
 /**
- * 生成副本奖励名称摘要（对齐 DB 页面逻辑）。
+ * 生成副本奖励名称摘要。
  * @param record 副本记录
  * @returns 奖励名称摘要
  */
@@ -1179,7 +1179,6 @@ function normalizeHardbossRecord(record: Record<string, unknown>): Record<string
         })
     }
 
-    // Boss 主记录：展开每个难度的动态奖励。
     if (sourceTag === "hardboss.hardBossMap" || Array.isArray(record.diff)) {
         const diff = Array.isArray(record.diff) ? (record.diff as Array<Record<string, unknown>>) : []
         const diffResolved = diff.map(item => {
@@ -1201,7 +1200,6 @@ function normalizeHardbossRecord(record: Record<string, unknown>): Record<string
         }
     }
 
-    // 动态奖励组记录：将对象值还原为奖励列表并展开。
     if (sourceTag === "hardboss.dynamicRewardMap") {
         const dynamicRewards = Object.values(record)
             .filter(isHardbossDynamicRewardItem)
@@ -1565,7 +1563,6 @@ function expandWhatIsThisKeywords(keyword: string): string[] {
             const canonicalNormalized = canonicalText.toLowerCase()
             const aliases = aliasList.map(item => item.trim()).filter(Boolean)
 
-            // 命中标准名时，扩展到它的别名。
             if (normalized === canonicalNormalized) {
                 aliases.forEach(alias => {
                     const aliasNormalized = alias.toLowerCase()
@@ -1576,7 +1573,6 @@ function expandWhatIsThisKeywords(keyword: string): string[] {
                 return
             }
 
-            // 命中别名时，回推到标准名（满足“搜 A 出 B”）。
             if (aliases.some(alias => alias.toLowerCase() === normalized) && !visited.has(canonicalNormalized)) {
                 queue.push(canonicalText)
             }

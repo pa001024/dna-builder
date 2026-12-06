@@ -462,7 +462,7 @@ mod platform {
         Ok(None)
     }
 
-    /// 解析函数地址（参考 AHK `GetDllProcAddress` 行为）。
+    /// 解析函数地址：`dllunc` 形式先按 DLL 名加载模块再取函数地址；裸函数名在已加载模块中查找。
     fn _resolve_proc_address(name: &str) -> Result<(usize, Option<HMODULE>), String> {
         if let Some((dll_name, function_name)) = name.rsplit_once('\\') {
             if dll_name.trim().is_empty() || function_name.trim().is_empty() {

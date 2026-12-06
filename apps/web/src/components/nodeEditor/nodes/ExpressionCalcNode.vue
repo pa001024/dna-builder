@@ -60,9 +60,7 @@ watch(
         :title="t('node-editor.expressionCalc.title')"
         :description="t('node-editor.expressionCalc.description')"
     >
-        <!-- 节点内容 -->
         <div class="w-55 max-w-full space-y-1.5">
-            <!-- 表达式输入 -->
             <div>
                 <label class="mb-0.5 block text-[0.625rem] text-base-content/45">{{ t("node-editor.expressionCalc.expression") }}</label>
                 <input
@@ -76,7 +74,6 @@ watch(
                 />
             </div>
 
-            <!-- 输入数量设置 -->
             <div class="flex items-center gap-2">
                 <span class="text-[0.625rem] text-base-content/45">{{ t("node-editor.expressionCalc.inputCount") }}</span>
                 <NumberRowInput
@@ -90,13 +87,11 @@ watch(
                 />
             </div>
 
-            <!-- 计算结果预览 -->
             <div>
                 <div class="text-[0.625rem] text-base-content/45">{{ t("node-editor.expressionCalc.result") }}</div>
                 <div class="font-orbitron text-[0.8125rem] font-bold tabular-nums text-primary">{{ formatDamage(result) }}</div>
             </div>
 
-            <!-- 错误信息 -->
             <div v-if="data.error" class="text-[0.625rem] text-red-500">{{ data.error }}</div>
         </div>
     </BaseNode>

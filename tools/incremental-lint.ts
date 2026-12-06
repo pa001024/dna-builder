@@ -55,8 +55,6 @@ const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const WEB_ROOT = path.join(PROJECT_ROOT, "apps", "web")
 /** Web 应用的根 tsconfig（类型检查 program 的 include / paths 口径以它为准） */
 const WEB_TSCONFIG = path.join(WEB_ROOT, "tsconfig.json")
-/** 数据包源码目录：原 src/data 已独立为 workspace 包 packages/data */
-const DATA_PKG_DIR = path.join(PROJECT_ROOT, "packages", "data")
 /** 临时文件目录（已被 .gitignore 忽略），指纹缓存放这里 */
 const TMP_DIR = path.join(PROJECT_ROOT, ".tmp")
 /** 改动指纹缓存文件 */
@@ -455,7 +453,7 @@ async function listWebFiles(include: string[], exclude: string[]): Promise<strin
 
 /**
  * 枚举数据包（packages/data）内除数据集外的 TS 源文件。
- * 它们原先被根 tsconfig 的 `src/**` 覆盖，独立成包后必须显式枚举，
+ * 独立成包后不在根 tsconfig 的 `src/**` 覆盖内，必须显式枚举，
  * 否则 CharBuild / leveled / mcp / rag 等模块会掉出类型检查。
  *
  * @returns 相对工程根的 posix 路径（已排序）

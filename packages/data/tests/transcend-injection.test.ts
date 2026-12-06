@@ -3,7 +3,7 @@ import { createAssistBuildFromSettings, createCharBuildFromSettings, resolveTran
 import { createBuildFromSnapshot, createWorkerSnapshot } from "../CharBuildSnapshot"
 import { type CharSettings, createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import { charMap } from "../d"
-import type { TranscendGearEntry, TranscendSettings } from "../transcendSettings"
+import { getTranscendSlotType, type TranscendEquippedGear, type TranscendSettings } from "../transcendSettings"
 
 const MAIN_CHAR = "希尔妲"
 const ASSIST_CHAR = "扶疏"
@@ -22,14 +22,17 @@ function charSkillName(charId: number, index = 0) {
     return name
 }
 
-/** 构造一条升华装备词条（默认最低档位） */
-function gear(patch: Partial<TranscendGearEntry> & Pick<TranscendGearEntry, "slotId" | "affixId">): TranscendGearEntry {
+/** 物品化装备组条目（组输入形状：slotId + item；一条装备位承载多条词条行） */
+function equipped(slotId: number, ...affixIds: number[]): TranscendEquippedGear {
     return {
-        rollLevel: 1,
-        masterworkLevel: 0,
-        ancient: false,
-        finalMasterwork: false,
-        ...patch,
+        slotId,
+        item: {
+            kind: "normal",
+            slotType: getTranscendSlotType(slotId),
+            rarityId: 5,
+            affixes: affixIds.map(affixId => ({ affixId, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false })),
+            craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+        },
     }
 }
 
@@ -66,14 +69,14 @@ function enableTranscend(settings: CharSettings, patch: Partial<TranscendSetting
     return settings
 }
 
-describe("升华效果注入（U91a）", () => {
+describe("升华效果注入", () => {
     it("总开关关闭：效果为空，构建与未配置升华逐值一致", () => {
         const plain = createTeamSettings()
         const configured = createTeamSettings()
         configured.transcend = {
             ...configured.transcend,
             talentLevels: [[100001, 1]],
-            mainGear: [gear({ slotId: 3, affixId: 101 })],
+            mainGear: [equipped(3, 101)],
         }
         const base = createCharBuildFromSettings(MAIN_ID, plain)
         const build = createCharBuildFromSettings(MAIN_ID, configured)
@@ -90,7 +93,7 @@ describe("升华效果注入（U91a）", () => {
         const plain = createTeamSettings()
         const settings = enableTranscend(createTeamSettings(), {
             talentLevels: [[100001, 1]],
-            mainGear: [gear({ slotId: 3, affixId: 101 }), gear({ slotId: 3, affixId: 1038 })],
+            mainGear: [equipped(3, 101, 1038)],
         })
         const base = createCharBuildFromSettings(MAIN_ID, plain)
         const build = createCharBuildFromSettings(MAIN_ID, settings)
@@ -99,7 +102,7 @@ describe("升华效果注入（U91a）", () => {
         expect(build.skillLevel).toEqual([11, 10, 10])
 
         // 设置里的基础等级被钳到 10，词条 +1 后有效等级 11
-        const capped = enableTranscend(createTeamSettings(), { mainGear: [gear({ slotId: 3, affixId: 1038 })] })
+        const capped = enableTranscend(createTeamSettings(), { mainGear: [equipped(3, 1038)] })
         capped.charSkillLevel = [30, 30, 30]
         expect(createCharBuildFromSettings(MAIN_ID, capped).skillLevel).toEqual([11, 10, 10])
     })
@@ -107,9 +110,9 @@ describe("升华效果注入（U91a）", () => {
     it("协战只吃自己组装备：不吃天赋，也不吃主控 / 另一协战的装备", () => {
         const settings = enableTranscend(createTeamSettings(), {
             talentLevels: [[100001, 1]],
-            mainGear: [gear({ slotId: 3, affixId: 101 })],
-            assist1Gear: [gear({ slotId: 9, affixId: 1506 })],
-            assist2Gear: [gear({ slotId: 13, affixId: 1506 })],
+            mainGear: [equipped(3, 101)],
+            assist1Gear: [equipped(9, 1506)],
+            assist2Gear: [equipped(13, 1506)],
         })
         const assist = createAssistBuildFromSettings(settings, "assist1")!
         const assistNoGear = createAssistBuildFromSettings(
@@ -131,7 +134,7 @@ describe("升华效果注入（U91a）", () => {
     })
 
     it("skillReplacements 进入角色技能（希尔妲 310201 → 310212）", () => {
-        const settings = enableTranscend(createTeamSettings(), { mainGear: [gear({ slotId: 1, affixId: 310201 })] })
+        const settings = enableTranscend(createTeamSettings(), { mainGear: [equipped(1, 310201)] })
         const build = createCharBuildFromSettings(MAIN_ID, settings)
 
         expect(build.skillReplacements[310201]).toMatchObject({ id: 310212 })
@@ -141,7 +144,7 @@ describe("升华效果注入（U91a）", () => {
     })
 
     it("skillReplacements 进入同律武器技能（2040601 → 2040603）", () => {
-        const settings = enableTranscend(createTeamSettings(), { mainGear: [gear({ slotId: 6, affixId: 2040601 })] })
+        const settings = enableTranscend(createTeamSettings(), { mainGear: [equipped(6, 2040601)] })
         settings.rangedWeapon = 20406
         const build = createCharBuildFromSettings(MAIN_ID, settings)
 
@@ -154,7 +157,7 @@ describe("升华效果注入（U91a）", () => {
         const settings = createTeamSettings()
         settings.targetFunction = `${ASSIST_CHAR}::技能威力`
         const plainAssist = createAssistBuildFromSettings(settings, "assist1")!
-        enableTranscend(settings, { assist1Gear: [gear({ slotId: 9, affixId: 1506 })] })
+        enableTranscend(settings, { assist1Gear: [equipped(9, 1506)] })
         const build = createCharBuildFromSettings(MAIN_ID, settings)
         const assist = createAssistBuildFromSettings(settings, "assist1")!
 
@@ -166,7 +169,7 @@ describe("升华效果注入（U91a）", () => {
     it("worker 快照往返保留 transcend、效果 BUFF 与技能替换，数值不变", () => {
         const settings = enableTranscend(createTeamSettings(), {
             talentLevels: [[100001, 1]],
-            mainGear: [gear({ slotId: 3, affixId: 101 }), gear({ slotId: 1, affixId: 310201 }), gear({ slotId: 6, affixId: 1040 })],
+            mainGear: [equipped(3, 101), equipped(1, 310201), equipped(6, 1040)],
         })
         const build = createCharBuildFromSettings(MAIN_ID, settings)
         const snapshot = createWorkerSnapshot(build)
@@ -185,7 +188,7 @@ describe("升华效果注入（U91a）", () => {
     it("resolveTranscendEffectsForSettings：省略构筑位按主控，协战位不吃天赋", () => {
         const settings = enableTranscend(createTeamSettings(), {
             talentLevels: [[100001, 1]],
-            mainGear: [gear({ slotId: 3, affixId: 101 })],
+            mainGear: [equipped(3, 101)],
         })
         const main = resolveTranscendEffectsForSettings(settings, "main", { charId: MAIN_ID })
         const assist = resolveTranscendEffectsForSettings(settings, "assist1", { charId: ASSIST_ID })

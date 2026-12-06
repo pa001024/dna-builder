@@ -151,7 +151,6 @@ onMounted(async () => {
 <template>
     <div class="h-full w-full overflow-y-auto">
         <div class="stagger-rise flex w-full flex-col gap-3 p-4">
-            <!-- 工具栏：监听控制、对局切换与设置入口 -->
             <div class="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2 backdrop-blur-sm">
                 <button class="btn btn-xs btn-primary" type="button" :disabled="store.running" @click="handleStart">
                     <Icon icon="ri:play-fill" class="size-3.5" />
@@ -188,7 +187,6 @@ onMounted(async () => {
                     {{ fmtInt(store.eventCount) }}
                 </span>
 
-                <!-- 对局切换放在工具栏中间，只留最近三场，其余收进「更多」 -->
                 <div class="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
                     <span v-if="hasSessions" class="shrink-0 text-[0.6875rem] tracking-wide text-base-content/50">
                         {{ t("log-analysis.sessions") }}
@@ -280,7 +278,6 @@ onMounted(async () => {
                     </Popover>
                 </div>
 
-                <!-- 打开指定日志文件：从文件头解析，不改变默认游戏日志路径 -->
                 <button
                     type="button"
                     class="btn btn-xs btn-square shrink-0 border-base-content/15"
@@ -291,7 +288,6 @@ onMounted(async () => {
                     <Icon icon="ri:folder-open-line" class="size-3.5" />
                 </button>
 
-                <!-- 配置入口：点开才展示 -->
                 <Popover v-model="settingsOpen" as-child side="bottom" :title="t('log-analysis.settings')" noconfirm>
                     <button
                         type="button"
@@ -346,7 +342,6 @@ onMounted(async () => {
                 </Popover>
             </div>
 
-            <!-- 错误提示条 -->
             <div
                 v-if="store.lastError || store.analysisError"
                 class="flex items-start gap-2 rounded-xs border border-error/40 bg-error/5 px-3 py-2 text-xs text-error"
@@ -355,7 +350,6 @@ onMounted(async () => {
                 <span class="min-w-0 break-all">{{ store.lastError || store.analysisError }}</span>
             </div>
 
-            <!-- 未开始监听 -->
             <section v-if="!store.hasData && !store.running" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <div class="flex flex-col items-center py-6 text-center">
                     <Icon icon="ri:file-list-line" class="mb-3 size-10 text-base-content/25" />
@@ -379,7 +373,6 @@ onMounted(async () => {
                 </div>
             </section>
 
-            <!-- 已监听但尚未识别到对局 -->
             <section v-else-if="!hasSessions" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                 <div class="flex flex-col items-center py-6 text-center">
                     <Icon icon="ri:time-line" class="mb-3 size-10 text-primary/40" />

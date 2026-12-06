@@ -1,5 +1,5 @@
 import { CharBuild, type CharBuildOptions, type DotFrequencySettings } from "./CharBuild"
-import { type CharSettings, type CharSkillLevels, normalizeCharSkillLevels, normalizeEffectiveSkillLevels } from "./charSettings"
+import { type CharSettings, type CharSkillLevels, normalizeCharSkillLevels } from "./charSettings"
 import type { Buff, Char, Mod, SkillReplacement, Weapon } from "./data-types"
 import { LeveledBuff } from "./leveled/LeveledBuff"
 import { LeveledChar } from "./leveled/LeveledChar"
@@ -7,12 +7,8 @@ import { LeveledMod } from "./leveled/LeveledMod"
 import type { Monster } from "./leveled/LeveledMonster"
 import { LeveledMonster } from "./leveled/LeveledMonster"
 import { LeveledWeapon } from "./leveled/LeveledWeapon"
-import { normalizeSkillLevelBonus, SKILL_LEVEL_ATTR_KEYS } from "./skillLevels"
 import { normalizeTraceStacks, resolveTraceOffRoots } from "./traceEffects"
 import { normalizeTranscendSettings } from "./transcendSettings"
-
-/** 旧快照技能等级加成迁移 BUFF 名称（不与数据 BUFF / 用户可选名称冲突） */
-const LEGACY_SKILL_LEVEL_BUFF = "旧快照技能等级加成"
 
 export type ModSnapshot = {
     data: Mod
@@ -35,12 +31,8 @@ export interface CharBuildWorkerSnapshot {
         data: Char
         level: number
     }
-    /** 基础技能等级 `[E, Q, 被动]`：兼容老快照的单个数字；缺省时按旧快照反推 */
+    /** 基础技能等级 `[E, Q, 被动]`（兼容数组前的单个数字形态） */
     baseSkillLevel?: CharSkillLevels | number
-    /** 有效技能等级 `[E, Q, 被动]`：外部读数兼容（新快照仍写最终值） */
-    skillLevel?: CharSkillLevels | number
-    /** 旧快照的技能等级加成（已废弃）：仅在缺 `baseSkillLevel` 时用于反推基础值 */
-    skillLevelBonus?: CharSkillLevels
     hpPercent: number
     resonanceGain: number
     auraMod?: ModSnapshot
@@ -88,7 +80,7 @@ export interface CharBuildWorkerSnapshot {
  *
  * 构筑实例里嵌着配装页设置的引用（customVariables 等按引用存入），深层代理的数组
  * 直接 structuredClone 会抛 DataCloneError；JSON 读取能穿透代理，回来的是保证可克隆的
- * 纯数据。undefined 字段会被丢弃，重建侧一律按缺省处理，与之前保持一致。
+ * 纯数据。undefined 字段会被丢弃，重建侧一律按缺省处理。
  * @param snapshot 快照原文
  * @returns 可安全跨线程的纯数据快照
  */
@@ -139,9 +131,6 @@ export function createWorkerSnapshot(charBuild: CharBuild): CharBuildWorkerSnaps
             level: charBuild.char.等级,
         },
         baseSkillLevel: [...charBuild.baseSkillLevel] as CharSkillLevels,
-        // 兼容读数取 getSkillLevel 的有效值（触发二次解析，避免原地改 BUFF 后写出陈旧值）；
-        // 新读取方只用 `baseSkillLevel + buffs` 重建
-        skillLevel: [charBuild.getSkillLevel(0), charBuild.getSkillLevel(1), charBuild.getSkillLevel(2)] as CharSkillLevels,
         hpPercent: charBuild.hpPercent,
         resonanceGain: charBuild.resonanceGain,
         auraMod: createModSnapshot(charBuild.auraMod || null),
@@ -176,7 +165,7 @@ export function createWorkerSnapshot(charBuild: CharBuild): CharBuildWorkerSnaps
         dotSettings: { ...charBuild.dotSettings },
         petBaseCd: charBuild.petBaseCd,
         // 原始配置随快照带到 worker：收益请求据此走 wasm，技能等级统一为三项数组；
-        // 升华配置补齐为完整结构（缺省 = 关闭），wasm 门控与 TS 回退读同一份
+        // 升华配置补齐为完整结构（缺省 = 关闭）：wasm 门控与回退路径读同一份
         settings: charBuild.settings
             ? {
                   ...charBuild.settings,
@@ -196,30 +185,6 @@ export function createWorkerSnapshot(charBuild: CharBuild): CharBuildWorkerSnaps
 }
 
 /**
- * 旧快照迁移：`skillLevel` 已是最终值、`skillLevelBonus` 是加成，
- * 反推基础值并补一条三键合成 BUFF，保证等级与面板读数不变。
- * @param snapshot 旧快照
- * @returns 基础等级与补齐后的 BUFF 列表
- */
-function migrateLegacySkillLevel(snapshot: CharBuildWorkerSnapshot): {
-    baseSkillLevel: CharSkillLevels
-    buffs: CharBuildWorkerSnapshot["buffs"]
-} {
-    const final = normalizeEffectiveSkillLevels(snapshot.skillLevel ?? 10)
-    const bonus = normalizeSkillLevelBonus(snapshot.skillLevelBonus)
-    if (!bonus.some(Boolean)) return { baseSkillLevel: final, buffs: snapshot.buffs }
-    const base = final.map((value, index) => value - bonus[index]) as CharSkillLevels
-    const name = snapshot.buffs.some(buff => buff.data.名称 === LEGACY_SKILL_LEVEL_BUFF)
-        ? `${LEGACY_SKILL_LEVEL_BUFF}·迁移`
-        : LEGACY_SKILL_LEVEL_BUFF
-    const attr = Object.fromEntries(SKILL_LEVEL_ATTR_KEYS.map((key, index) => [key, bonus[index]]).filter(([, value]) => value !== 0))
-    return {
-        baseSkillLevel: base,
-        buffs: [...snapshot.buffs, { data: { 名称: name, 描述: "旧快照技能等级加成迁移", attr }, level: 1 }],
-    }
-}
-
-/**
  * 从可结构化克隆的快照恢复构筑实例。
  * @param snapshot 构筑快照
  * @returns 构筑实例
@@ -231,14 +196,9 @@ export function createBuildFromSnapshot(snapshot: CharBuildWorkerSnapshot) {
         leveled.setForgeEffective(weapon.forgeEffective)
         return leveled
     }
-    // 新快照写基础值；旧快照只有最终值 + 加成，需反推并补合成 BUFF（避免双计 / 掉等级）
-    const restored =
-        snapshot.baseSkillLevel === undefined
-            ? migrateLegacySkillLevel(snapshot)
-            : { baseSkillLevel: normalizeCharSkillLevels(snapshot.baseSkillLevel), buffs: snapshot.buffs }
     const options: CharBuildOptions = {
         char: new LeveledChar(snapshot.char.data, snapshot.char.level),
-        skillLevel: restored.baseSkillLevel,
+        skillLevel: normalizeCharSkillLevels(snapshot.baseSkillLevel),
         hpPercent: snapshot.hpPercent,
         resonanceGain: snapshot.resonanceGain,
         auraMod: createMod(snapshot.auraMod || null) || undefined,
@@ -246,7 +206,7 @@ export function createBuildFromSnapshot(snapshot: CharBuildWorkerSnapshot) {
         meleeMods: snapshot.meleeMods.map(createMod),
         rangedMods: snapshot.rangedMods.map(createMod),
         skillMods: snapshot.skillMods.map(createMod),
-        buffs: restored.buffs.map(buff => {
+        buffs: snapshot.buffs.map(buff => {
             const leveled = new LeveledBuff(buff.data, buff.level)
             if (buff.coverage !== undefined) {
                 leveled.coverage = buff.coverage

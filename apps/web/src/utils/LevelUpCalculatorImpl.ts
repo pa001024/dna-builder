@@ -54,19 +54,15 @@ function calculateSingleCharLevelUp(char: CharExt, config: CharLevelUpConfig): L
     const currentBreakthrough = breakthroughPoint.findIndex(point => point >= currentLevel)
     const targetBreakthrough = breakthroughPoint.findIndex(point => point >= targetLevel)
 
-    // 计算等级升级消耗
     const levelUpCost = calculateExpLevelUp(currentLevel, targetLevel, charLevelUpExpCost, "战斗旋律")
 
-    // 计算突破消耗
     const breakthroughCost = calculateCharBreakthrough(char, currentBreakthrough, targetBreakthrough)
 
-    // 计算技能升级消耗
     const skillCosts =
         config.skills?.map((skillConfig, index) =>
             calculateSkillLevelUp(char.技能[index], skillConfig.currentLevel, skillConfig.targetLevel)
         ) || []
 
-    // 合并总消耗
     const totalCost = mergeCosts(levelUpCost, breakthroughCost, ...skillCosts)
 
     return {
@@ -112,19 +108,15 @@ function calculateSingleWeaponLevelUp(
     const currentBreakthrough = breakthroughPoint.findIndex(point => point >= currentLevel)
     const targetBreakthrough = breakthroughPoint.findIndex(point => point >= targetLevel)
 
-    // 计算等级升级消耗
     const levelUpCost = calculateExpLevelUp(currentLevel, targetLevel, weaponLevelUpExpCost, "武器说明书")
 
-    // 计算突破消耗
     let breakthroughCost = {} as ResourceCost
     if (weapon) {
         breakthroughCost = calculateWeaponBreakthrough(weapon, currentBreakthrough, targetBreakthrough)
     }
 
-    // 计算锻造消耗
     const craftCost = weapon ? calculateWeaponCraft(weapon, resourceDraftMap, currentRefine, targetRefine) : {}
 
-    // 合并总消耗
     const totalCost = mergeCosts(levelUpCost, breakthroughCost, craftCost)
 
     return {
@@ -155,7 +147,6 @@ function generateResourceTree(
     const baseStart = Math.max(0, currentLevel)
     const baseEnd = Math.min(modQualityMaxLevel[mod.品质], targetLevel)
 
-    // 计算1-5级基础升级消耗
     const crimsonPearlCosts = [300, 600, 900, 1200, 1500, 3000, 4500, 6000, 7500, 9000]
     const goldCosts = [1500, 3000, 4500, 6000, 7500, 15000, 22500, 30000, 37500, 45000]
 
@@ -169,7 +160,6 @@ function generateResourceTree(
         }
     }
 
-    // 创建根节点
     const root: ResourceTreeNode = {
         id: `mod-${mod.id}`,
         name: mod.名称,
@@ -179,7 +169,6 @@ function generateResourceTree(
         children: [],
     }
 
-    // 添加基础升级消耗
     if (crimsonPearlTotal > 0) {
         root.children!.push({
             id: `mod-${mod.id}-resource-深红凝珠`,
@@ -198,7 +187,6 @@ function generateResourceTree(
         })
     }
 
-    // 处理设计稿和材料
     const draft = mod.draft
     const costDraft = mod.costDraft
     // 密函金奖直接开成品（新版本）：本体与增幅全部按成品计，只展示线索消耗，跳过图纸链
@@ -222,7 +210,6 @@ function generateResourceTree(
     }
     if (costDraft) {
         const processDraft = (d: Draft, multiplier: number, parent: ResourceTreeNode) => {
-            // 添加设计稿信息
             if (d.t === "Mod") {
                 const draftNames = mod.消耗?.length ? mod.消耗.map(id => modDraftMap.get(id)?.n || String(id)) : `设计稿: ${d.n}`
                 if (draftNames.length > 1) console.log(draftNames)
@@ -235,7 +222,6 @@ function generateResourceTree(
                 })
             }
 
-            // 计算锻造材料
             if (d.m) {
                 const goldCost = d.m * multiplier
                 const existingGold = parent.children?.find(child => child.id === `mod-${mod.id}-resource-铜币`)
@@ -256,7 +242,6 @@ function generateResourceTree(
                     const itemAmount = item.c * multiplier
 
                     if (item.t === "Mod") {
-                        // 魔之楔材料
                         const modChild: ResourceTreeNode = {
                             id: `mod-${mod.id}-draft-${d.id}-mod-${item.id}`,
                             name: item.n,
@@ -267,13 +252,11 @@ function generateResourceTree(
                         }
                         parent.children!.push(modChild)
 
-                        // 递归处理魔之楔材料
                         const subMod = modDraftMap.get(item.id)
                         if (subMod) {
                             processDraft(subMod, itemAmount, modChild)
                         }
                     } else if (item.t === "Resource" && item.id !== 20029 && item.id !== 20032) {
-                        // 资源材料（排除固定支架和冷却液）
                         const resourceChild: ResourceTreeNode = {
                             id: `mod-${mod.id}-draft-${d.id}-resource-${item.id}`,
                             name: item.n,
@@ -283,13 +266,11 @@ function generateResourceTree(
                         }
                         parent.children!.push(resourceChild)
 
-                        // 递归处理资源材料
                         const subResource = resourceDraftMap.get(item.id)
                         if (subResource) {
                             processDraft(subResource, itemAmount, resourceChild)
                         }
                     } else {
-                        // 其他材料
                         parent.children!.push({
                             id: `mod-${mod.id}-draft-${d.id}-${item.t}-${item.id}`,
                             name: item.n,
@@ -301,7 +282,6 @@ function generateResourceTree(
             }
         }
 
-        // 计算金色魔之楔的增幅消耗
         let selfGold = count
         let totalGold = 0
         if (mod.品质 === "金" && targetLevel > 5) {
@@ -332,7 +312,6 @@ function generateResourceTree(
                 selfGold = totalGold
             }
 
-            // 添加委托密函线索消耗
             if (mod.walnut) {
                 root.children!.push({
                     id: `mod-${mod.id}-resource-委托密函线索`,
@@ -342,7 +321,6 @@ function generateResourceTree(
                 })
             }
 
-            // 添加商店材料消耗
             if (mod.shop) {
                 root.children!.push({
                     id: `mod-${mod.id}-resource-${mod.shop.price}`,
@@ -367,7 +345,6 @@ function generateResourceTree(
             }
         }
 
-        // 处理设计稿
         processDraft(costDraft, totalGold, root)
     }
 
@@ -388,9 +365,7 @@ function calculateSingleModLevelUp(
 ): LevelUpResult {
     const { currentLevel, targetLevel, count } = config
 
-    // 统一计算魔之楔升级消耗
     const totalCost = calculateModLevelUpCost(mod, modDraftMap, resourceDraftMap, currentLevel, targetLevel, count)
-    // 生成资源依赖树
     const resourceTree = generateResourceTree(mod, modDraftMap, resourceDraftMap, config)
     const details = {
         levelUp: totalCost,
@@ -414,16 +389,13 @@ export function calculateCharLevelUp(chars: CharExt[], config: LevelUpCalculator
         return getDefaultResult()
     }
 
-    // 确保配置数量与角色数量匹配
     const configs = config.chars.slice(0, chars.length)
 
-    // 计算每个角色的消耗
     const results = chars.map((char, index) => {
         const charConfig = configs[index] || configs[0] // 如果配置不足，使用第一个配置
         return calculateSingleCharLevelUp(char, charConfig)
     })
 
-    // 合并结果
     return mergeResults(results)
 }
 
@@ -442,16 +414,13 @@ export function calculateWeaponLevelUp(
         return getDefaultResult()
     }
 
-    // 确保配置数量与武器数量匹配
     const configs = config.weapons.slice(0, weapons.length)
 
-    // 计算每个武器的消耗
     const results = weapons.map((weapon, index) => {
         const weaponConfig = configs[index] || configs[0] // 如果配置不足，使用第一个配置
         return calculateSingleWeaponLevelUp(weapon, resourceDraftMap, weaponConfig)
     })
 
-    // 合并结果
     return mergeResults(results)
 }
 
@@ -471,16 +440,13 @@ export function calculateModLevelUp(
         return getDefaultResult()
     }
 
-    // 确保配置数量与魔之楔数量匹配
     const configs = config.mods.slice(0, mods.length)
 
-    // 计算每个魔之楔的消耗
     const results = mods.map((mod, index) => {
         const modConfig = configs[index] || configs[0] // 如果配置不足，使用第一个配置
         return calculateSingleModLevelUp(mod, modDraftMap, resourceDraftMap, modConfig)
     })
 
-    // 合并结果
     return mergeResults(results)
 }
 
@@ -504,25 +470,19 @@ function getDefaultResult(): LevelUpResult {
  * @returns 合并后的养成资源消耗结果
  */
 function mergeResults(results: LevelUpResult[]): LevelUpResult {
-    // 合并总消耗
     const totalCost = results.reduce((acc, result) => {
         return mergeCosts(acc, result.totalCost)
     }, {} as ResourceCost)
 
-    // 合并详情
     const details = results.reduce(
         (acc, result) => {
-            // 合并等级升级消耗
             acc.levelUp = mergeCosts(acc.levelUp, result.details.levelUp)
 
-            // 合并突破消耗
             acc.breakthrough = mergeCosts(acc.breakthrough || {}, result.details.breakthrough || {})
 
-            // 合并锻造消耗（如果有）
             if (result.details.craft) {
                 acc.craft = mergeCosts(acc.craft || {}, result.details.craft)
             }
-            // 合并技能升级消耗（如果有）
             if (result.details.skills) {
                 acc.skills = mergeCosts(acc.skills || {}, result.details.skills)
             }
@@ -535,10 +495,8 @@ function mergeResults(results: LevelUpResult[]): LevelUpResult {
         } as LevelUpResult["details"]
     )
 
-    // 合并资源依赖树
     let resourceTree: ResourceTreeNode | undefined
     if (results.length > 0) {
-        // 创建一个根节点来包含所有结果的资源树
         resourceTree = {
             id: "root",
             name: "总资源依赖",
@@ -547,14 +505,12 @@ function mergeResults(results: LevelUpResult[]): LevelUpResult {
             children: [],
         }
 
-        // 将每个结果的资源树添加为子节点
         results.forEach(result => {
             if (result.resourceTree) {
                 resourceTree!.children!.push(result.resourceTree)
             }
         })
 
-        // 如果没有子节点，将 resourceTree 设为 undefined
         if (resourceTree.children!.length === 0) {
             resourceTree = undefined
         }
@@ -579,12 +535,10 @@ function calculateExpLevelUp(currentLevel: number, targetLevel: number, expArray
     let totalExp = 0
     currentLevel = Math.max(currentLevel, 1)
     targetLevel = Math.min(targetLevel, 80)
-    // 计算从当前等级到目标等级所需的总经验
     for (let level = currentLevel; level < targetLevel; level++) {
         totalExp += expArray[level - 1]
     }
 
-    // 计算铜币消耗
     const cashCost = totalExp * CashToExpRate
     function calculateExpBooks(
         totalExp: number,
@@ -594,7 +548,6 @@ function calculateExpLevelUp(currentLevel: number, targetLevel: number, expArray
     } {
         const expBooks: { [bookName: string]: number } = {}
 
-        // 经验书类型和经验值
         const bookValues = {
             一: 500,
             二: 2000,
@@ -604,7 +557,6 @@ function calculateExpLevelUp(currentLevel: number, targetLevel: number, expArray
 
         let remainingExp = totalExp
 
-        // 不使用四阶经验书
         // 1. 按8:3比例消耗一组（武器说明书·二: 8, 武器说明书·三: 3）
         const groupExp = bookValues.二 * 8 + bookValues.三 * 3
         const groups = Math.floor(remainingExp / groupExp)
@@ -653,7 +605,6 @@ function calculateExpLevelUp(currentLevel: number, targetLevel: number, expArray
 function calculateCharBreakthrough(char: CharExt, currentBreakthrough: number, targetBreakthrough: number): ResourceCost {
     const cost: ResourceCost = {}
 
-    // 计算突破消耗
     if (char.突破 && Array.isArray(char.突破)) {
         for (let i = currentBreakthrough; i < targetBreakthrough; i++) {
             const breakthroughCost = char.突破[i]
@@ -676,7 +627,6 @@ function calculateCharBreakthrough(char: CharExt, currentBreakthrough: number, t
 function calculateWeaponBreakthrough(weapon: WeaponExt, currentBreakthrough: number, targetBreakthrough: number): ResourceCost {
     const cost: ResourceCost = {}
 
-    // 计算突破消耗
     if (weapon.突破 && Array.isArray(weapon.突破)) {
         for (let i = currentBreakthrough; i < targetBreakthrough; i++) {
             const breakthroughCost = weapon.突破[i]
@@ -732,14 +682,12 @@ function calculateWeaponCraft(
     const cost: ResourceCost = {}
     const needRefine = Math.max(0, targetRefine - currentRefine)
 
-    // 查找武器设计稿
     const draft = weapon.draft
     const hasForge = !!(weapon.熔炉 && weapon.熔炉.length > 0)
     if (weapon.walnut && !hasForge) {
         cost.委托密函线索 = ((cost.委托密函线索 as number) || 0) + 100 * (needRefine + 1)
     }
     function calcDraftCost(d: Draft, n = 1) {
-        // 计算锻造材料
         if (d.m) {
             cost.铜币 = (cost.铜币 || 0) + d.m * n
         }
@@ -824,7 +772,6 @@ function calculateModLevelUpCost(
     targetLevel: number,
     count: number = 1
 ): ResourceCost {
-    // 计算1-5级基础升级消耗
     const baseStart = Math.max(0, currentLevel)
     const baseEnd = Math.min(modQualityMaxLevel[mod.品质], targetLevel)
     if (baseStart === baseEnd) return {}
@@ -876,7 +823,6 @@ function calculateModLevelUpCost(
         let selfGold = n
         let totalGold = 0
         if (mod.品质 === "金" && targetLevel > 5 && !sub) {
-            // 计算6-10级增幅消耗（仅金色魔之楔）
             const ampStart = Math.max(5, currentLevel) - 5 // 转换为增幅索引 (0-4)
             const ampEnd = Math.min(10, targetLevel) - 5 // 转换为增幅索引 (0-4)
 

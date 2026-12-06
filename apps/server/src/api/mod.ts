@@ -23,7 +23,7 @@ export const MAX_MOD_FILE_SIZE = 1024 * 1024 * 1024
 /** 预览图（非封面）数量上限。 */
 export const MAX_MOD_IMAGES = 9
 
-/** 与 GraphQL 层一致的 JWT 密钥（机器指纹）。 */
+/** JWT 密钥（机器指纹）。 */
 const MOD_JWT_SECRET = machineIdSync()
 
 /**

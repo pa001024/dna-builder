@@ -223,7 +223,7 @@ describe("Calc.worker 溯源收益请求", () => {
         expect(passive.incomes["main:3"]).toBeGreaterThan(1e-6)
     })
 
-    it("同一根源的层数 / 覆盖率计入收益（U115）：level 3 > level 1 > 0，覆盖率 0.5 介于两者之间", async () => {
+    it("同一根源的层数 / 覆盖率计入收益：level 3 > level 1 > 0，覆盖率 0.5 介于两者之间", async () => {
         const berenika = charMap.get("贝蕾妮卡")!
         const make = (traceStacks: [number, number, number?][]) =>
             normalizeCharSettings({
@@ -247,7 +247,7 @@ describe("Calc.worker 溯源收益请求", () => {
         expect(half.incomes["main:1"]).toBeLessThan(full.incomes["main:1"])
     })
 
-    it("2 根源规则计入收益（U116）：持有 菲娜被动(团队) 时关闭收益更高，未持有只剩 4 溯源层数差", async () => {
+    it("2 根源规则计入收益：持有 菲娜被动(团队) 时关闭收益更高，未持有只剩 4 溯源层数差", async () => {
         const withTeam = feinaSettings({ buffs: [[FEINA_PASSIVE_TEAM_BUFF, 1]], traceOffRoots: [] })
         const held = await requestTraceIncome(withTeam, [{ key: "main:2", side: "main", root: 2, active: true }])
         expect(held.engine).toBe("ts")

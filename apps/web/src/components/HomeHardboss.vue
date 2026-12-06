@@ -106,14 +106,12 @@ onUnmounted(() => {
 
 <template>
     <div class="space-y-2">
-        <!-- 周本刷新倒计时条 -->
         <div class="flex items-center gap-2 rounded-xs border border-base-content/10 bg-base-100/60 px-3 py-2">
             <Icon icon="ri:refresh-line" class="h-4 w-4 shrink-0 text-primary" />
             <span class="text-xs whitespace-nowrap text-base-content/70">{{ t("home.hardbossWeeklyReset") }}</span>
             <span class="ml-auto font-orbitron text-sm font-semibold text-primary tabular-nums">{{ timeStr(zhouben) }}</span>
         </div>
 
-        <!-- Boss 奖励卡片：当前奖励 → 下次轮换新增 -->
         <div v-for="section in sections" :key="section.key" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3">
             <div class="flex items-center gap-2.5">
                 <img
@@ -138,7 +136,6 @@ onUnmounted(() => {
             </div>
 
             <div class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-2.5">
-                <!-- 当前生效奖励 -->
                 <div v-for="slot in section.slots" :key="`current-${slot.key}`" class="flex w-11 shrink-0 flex-col items-center gap-0.5">
                     <SRouterLink v-if="slot.currentItem" :to="rewardLink(slot.currentItem)" :title="slot.currentItem.name" class="block">
                         <img
@@ -153,7 +150,6 @@ onUnmounted(() => {
                     </span>
                 </div>
 
-                <!-- 下次轮换新增奖励 -->
                 <template v-if="hasAnyNextReward(section)">
                     <span class="mx-0.5 flex h-9 items-center text-base-content/25" aria-hidden="true">
                         <Icon icon="ri:arrow-right-line" class="h-3.5 w-3.5" />
@@ -186,7 +182,6 @@ onUnmounted(() => {
             </div>
         </div>
 
-        <!-- 空状态 -->
         <div
             v-if="!sections.length"
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"

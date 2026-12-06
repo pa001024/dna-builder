@@ -43,8 +43,6 @@ function toggle() {
         class="collapse overflow-hidden rounded-xs border bg-base-100/55 shadow-sm backdrop-blur-sm transition-colors duration-200"
         :class="[collapseClass, isOpen ? 'border-base-content/15' : 'border-base-content/10']"
     >
-        <!-- 头部行自身即容器（@container）：kicker 的显隐按「本行的实际宽度」判断，
-             与视口断点无关 —— 本组件经常被放进只占屏幕一部分的面板里 -->
         <div
             class="group/cs @container relative flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors duration-200 hover:bg-primary/5"
             :aria-expanded="isOpen"
@@ -65,7 +63,6 @@ function toggle() {
             <span v-if="number" class="h-4 w-px bg-base-content/15" aria-hidden="true" />
             <div class="flex min-w-0 items-baseline gap-2.5">
                 <h2 class="truncate text-base leading-tight font-semibold text-base-content">{{ title }}</h2>
-                <!-- kicker 是装饰性英文小标：本行放不下时优先让位给标题（容器宽度 < @md 448px 时隐藏） -->
                 <span v-if="kicker" class="hidden font-mono text-[0.625rem] tracking-[0.25em] text-base-content/35 uppercase @md:inline">
                     {{ kicker }}
                 </span>

@@ -189,11 +189,8 @@ function onThumbKeydown(event: KeyboardEvent, which: "start" | "end"): void {
 
 <template>
     <div ref="trackRef" class="dual-range relative cursor-pointer touch-none select-none" @pointerdown="onTrackPointerDown">
-        <!-- 轨道（复刻 daisyUI range 轨道：currentColor 10% 混合） -->
         <div class="dual-range-track"></div>
-        <!-- 已选区间高亮（复刻 daisyUI range 进度填充：currentColor 整条高度） -->
         <div class="dual-range-fill" :style="{ left: `${startPercent}%`, width: `${Math.max(0, endPercent - startPercent)}%` }"></div>
-        <!-- 起始端滑块头 -->
         <div
             role="slider"
             tabindex="0"
@@ -210,7 +207,6 @@ function onThumbKeydown(event: KeyboardEvent, which: "start" | "end"): void {
             @pointercancel="onThumbPointerUp"
             @keydown="event => onThumbKeydown(event, 'start')"
         ></div>
-        <!-- 结束端滑块头 -->
         <div
             role="slider"
             tabindex="0"
@@ -231,7 +227,7 @@ function onThumbKeydown(event: KeyboardEvent, which: "start" | "end"): void {
 </template>
 
 <style scoped>
-/* 复刻 daisyUI range range-primary range-xs 的视觉：主题变量驱动，跟随当前主题切换 */
+/* 视觉规格对齐 range-primary range-xs：主题变量驱动，跟随当前主题切换 */
 .dual-range {
     --range-thumb-size: calc(var(--size-selector, 0.25rem) * 4);
     --range-p: 0.25rem;
@@ -258,7 +254,7 @@ function onThumbKeydown(event: KeyboardEvent, which: "start" | "end"): void {
     background-color: color-mix(in oklab, currentColor 10%, #0000);
 }
 
-/* 已选区间高亮：复刻 range 的进度填充（currentColor、与滑块头同高、被容器圆角裁剪） */
+/* 已选区间高亮：currentColor、与滑块头同高、被容器圆角裁剪 */
 .dual-range-fill {
     position: absolute;
     top: 0;
@@ -266,7 +262,7 @@ function onThumbKeydown(event: KeyboardEvent, which: "start" | "end"): void {
     background-color: currentColor;
 }
 
-/* 滑块头：复刻 daisyUI 滑块头的圆角、描边与深度阴影 */
+/* 滑块头：圆角、描边与深度阴影 */
 .dual-range-thumb {
     position: absolute;
     top: 50%;

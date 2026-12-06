@@ -42,7 +42,6 @@ watchEffect(() => {
 </script>
 <template>
     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
-        <!-- 章节头：标题 + 技能等级滑杆 -->
         <SectionHeader no-animate compact kicker="SKILLS" :title="t('技能')">
             <template #trailing>
                 <div class="flex items-center gap-2">
@@ -59,7 +58,6 @@ watchEffect(() => {
             </template>
         </SectionHeader>
 
-        <!-- 技能切换方章 -->
         <div class="mt-2 flex flex-wrap gap-1.5">
             <button
                 v-for="skill in char.技能"
@@ -78,7 +76,6 @@ watchEffect(() => {
         </div>
 
         <div v-if="selectedSkill" class="mt-3 text-sm">
-            <!-- 技能图标 + 类型 + CD -->
             <div class="flex items-center gap-2.5">
                 <div
                     alt="技能图标"
@@ -100,10 +97,8 @@ watchEffect(() => {
                 </button>
             </div>
 
-            <!-- 技能描述 -->
             <p class="mt-2.5 leading-relaxed text-base-content/85">{{ t(selectedSkill.描述 || "") }}</p>
 
-            <!-- 技能行为（可展开显示 skill.行为 字段） -->
             <div v-if="selectedSkill?.skillData.行为 && expandedBehavior[selectedSkill.safeName]" class="mt-2.5">
                 <button
                     type="button"
@@ -132,7 +127,6 @@ watchEffect(() => {
                 </button>
             </div>
 
-            <!-- 术语解释 -->
             <div v-if="selectedSkill.术语解释" class="mt-3 space-y-2">
                 <div
                     v-for="(value, key) in selectedSkill.术语解释"
@@ -146,7 +140,6 @@ watchEffect(() => {
 
             <SkillFields :skill="selectedSkill" />
 
-            <!-- 子技能区域 -->
             <div v-if="selectedSkill.skillData.子技能 && selectedSkill.skillData.子技能.length > 0" class="mt-4">
                 <div class="mb-2 text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-base-content/45">{{ t("子技能") }}</div>
                 <div class="grid grid-cols-1 gap-2 md:grid-cols-2">

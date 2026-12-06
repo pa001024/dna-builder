@@ -495,10 +495,6 @@ onBeforeUnmount(() => {
         @mouseleave="onGroupMouseLeave"
         @mousemove="onGroupMouseMove"
     >
-        <!--
-            分组标题行：kicker 徽记 + 元信息 + hairline。
-            窄栏（分组只占少数格）下 hairline 必须留在标题同一行收缩，不能换行成第二行的长横线。
-        -->
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
             <div class="flex min-w-0 flex-1 items-center gap-3">
                 <p class="inline-flex shrink-0 items-center gap-2 text-[0.625rem] font-semibold text-base-content/60 uppercase">
@@ -521,7 +517,6 @@ onBeforeUnmount(() => {
             </button>
         </div>
 
-        <!-- 卡片网格（收起态仅第一行；列数翻倍，卡片等比例缩小） -->
         <ul
             ref="gridEl"
             class="mt-3 flex-1 grid gap-2"
@@ -538,7 +533,6 @@ onBeforeUnmount(() => {
             </li>
         </ul>
 
-        <!-- 层叠收纳：超出第一行的卡片错位堆叠（事件穿透，不参与交互） -->
         <div v-if="hasStack && !isExpanded" ref="stackEl" class="pointer-events-none absolute z-10">
             <div
                 v-for="(entry, index) in stackedEntries"

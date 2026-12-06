@@ -69,7 +69,6 @@ onBeforeUnmount(() => window.removeEventListener("pointerdown", handleOutside, t
 </script>
 
 <template>
-    <!-- 标题栏即拖动把手：拖它移动整个导图节点；按钮各自标 nodrag 以免误触 -->
     <div class="flex h-8 cursor-grab items-center gap-1 overflow-hidden border-b border-base-content/10 px-2 active:cursor-grabbing">
         <Icon icon="ri:node-tree" class="size-3.5 shrink-0 text-base-content/55" title="思维导图" />
         <span class="shrink-0 font-mono text-[0.625rem] text-base-content/35">{{ props.nodeCount }}</span>

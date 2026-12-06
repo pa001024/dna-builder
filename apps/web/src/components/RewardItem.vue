@@ -236,7 +236,6 @@ function shouldRenderRewardNode(item: RewardItemType | null): boolean {
 </script>
 
 <template>
-    <!-- reward 解析失败（模型编造了不存在的奖励组 id）的降级提示，与 DBAICard / DBMapLink 口径一致 -->
     <div
         v-if="!reward"
         class="inline-flex max-w-full flex-col gap-1 rounded-xs border border-dashed border-base-content/20 p-2.5 text-left text-[0.6875rem] leading-5 text-base-content/45"
@@ -255,7 +254,6 @@ function shouldRenderRewardNode(item: RewardItemType | null): boolean {
                 <span v-if="reward.totalP">{{ t("reward-item.total_capacity", { count: reward.totalP }) }}</span>
             </span>
         </div>
-        <!-- 递归奖励显示：同一资源可作为多条独立掉落出现（如保底 100% + 概率 55%），key 必须带序号 -->
         <template v-for="(item, itemIndex) in getRenderableRewardChildren(reward)" :key="`${itemIndex}-${item.id}-${item.t}`">
             <template v-if="shouldRenderRewardNode(item)">
                 <div class="flex items-start gap-2 text-xs">
@@ -292,7 +290,6 @@ function shouldRenderRewardNode(item: RewardItemType | null): boolean {
                             <span v-if="item.c !== undefined" class="text-base-content/70">x{{ item.c }}</span>
                             <span v-if="isFixedRewardGroup(item)" class="text-base-content/70">{{ t("reward-item.fixed") }}</span>
                             <span v-if="getParentShareText(item)" class="text-base-content/70">{{ getParentShareText(item) }}</span>
-                            <!-- 显示掉落模式 -->
                             <span
                                 v-if="item.t === 'Reward'"
                                 class="badge badge-sm"
@@ -302,7 +299,6 @@ function shouldRenderRewardNode(item: RewardItemType | null): boolean {
                                 <span v-if="item.totalP">{{ t("reward-item.total_capacity", { count: item.totalP }) }}</span>
                             </span>
                         </div>
-                        <!-- 递归显示子奖励 -->
                         <div v-if="getRenderableRewardChildren(item).length" class="pl-4 mt-1 space-y-1">
                             <RewardItem :reward="item" :type-filter="typeFilter" />
                         </div>

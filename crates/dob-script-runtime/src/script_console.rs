@@ -164,7 +164,7 @@ fn value_to_console_string(value: &JsValue, context: &mut Context) -> JsResult<S
     format_js_value(value, context, &mut seen, 0)
 }
 
-/// 控制台格式化器（基于 boa_runtime 实现改造）。
+/// 控制台格式化器：把 JS 值格式化为类控制台输出（字符串原样、对象展开为可读的键值结构）。
 fn formatter(data: &[JsValue], context: &mut Context) -> JsResult<String> {
     match data {
         [] => Ok(String::new()),

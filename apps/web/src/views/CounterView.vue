@@ -138,7 +138,6 @@ onUnmounted(() => {
 <template>
     <ScrollArea class="h-full">
         <div class="flex flex-col gap-4 p-4">
-            <!-- 工具条：外层区块卡；新建为主操作（主色实底），全部重置为次操作（描边） -->
             <div
                 class="flex flex-wrap items-center gap-3 rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm animate-ef-rise motion-reduce:animate-none"
             >
@@ -223,7 +222,6 @@ onUnmounted(() => {
                                 />
                             </div>
 
-                            <!-- 加减控件：功能与布局不变，仅归一视觉（- 描边次操作 / + 主色实底主操作） -->
                             <div class="mt-4 flex items-center justify-between gap-4">
                                 <button
                                     class="flex-1 cursor-pointer rounded-xs border border-base-content/20 py-2.5 text-lg font-semibold leading-none text-base-content/70 transition-all duration-150 hover:border-primary/60 hover:text-primary active:scale-[0.98]"

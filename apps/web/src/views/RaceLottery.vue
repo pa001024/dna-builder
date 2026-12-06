@@ -1208,7 +1208,6 @@ onMounted(async () => {
             </main>
         </div>
 
-        <!-- 赛跑模拟全屏覆盖层 -->
         <div v-if="isSimulatorOpen" class="absolute inset-0 z-50 bg-base-100/85 backdrop-blur-md">
             <RaceLotterySimulator :players="simulatorPlayers" @close="isSimulatorOpen = false" />
         </div>

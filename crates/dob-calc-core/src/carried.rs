@@ -1,5 +1,4 @@
-//! 装备来源 BUFF：由三侧武器 / 魔之楔按 `条件` 自动派生（TS `carriedBuffs.ts` 的 Rust 实现）。
-//!
+//! 装备来源 BUFF：由三侧武器 / 魔之楔按 `条件` 自动派生。
 //! 目标函数「启用」开关（`assistN.enabled` / `mainTargetEnabled`）只决定该侧是否计入合计，
 //! 不参与来源与受益判定：停用的协战照样提供装备 BUFF（§158）。
 
@@ -227,7 +226,7 @@ fn find_provided_source(
 pub const OWNER_NAMESPACE: &str = "持有者";
 
 /// 持有者命名空间：`attr` 表达式里的 `持有者::` 替换成装备持有者的角色名
-/// （持有者 = 装备该 MOD / 武器的角色；缺角色时返回 `None`，与 TS `bindOwnerNamespace` 同口径）。
+/// （持有者 = 装备该 MOD / 武器的角色；缺角色时返回 `None`）。
 fn bind_owner_namespace(
     tables: &BuildTables,
     buff: &Record,
@@ -262,7 +261,6 @@ fn bind_owner_namespace(
 }
 
 /// 收集某构筑位应获得的装备来源 BUFF（按来源侧顺序 main → assist1 → assist2）。
-///
 /// `target` 为受益构筑位：`条件.队友 = other` 不作用于来源侧自身，`self` 不跨侧。
 pub fn collect_carried_buffs(
     tables: &BuildTables,
@@ -321,7 +319,7 @@ pub fn collect_carried_buffs(
                 .unwrap_or(1.0);
             let mut raw =
                 bind_owner_namespace(tables, buff, source.char_id).unwrap_or_else(|| buff.clone());
-            // 结构化来源写进原始记录（与 TS `createCarriedBuffs` 同口径）：
+            // 结构化来源写进原始记录：
             // 收益按「名称 + 来源身份」精确移除时依赖数据自带的 `source`。
             raw.insert(
                 "source",
@@ -338,7 +336,7 @@ pub fn collect_carried_buffs(
     result
 }
 
-/// 来源侧稳定 key（与 TS 派生 key 无关，仅用于去重）。
+/// 来源侧稳定 key。
 fn side_key(side: TranscendSide) -> &'static str {
     match side {
         TranscendSide::Main => "main",

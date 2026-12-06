@@ -1,7 +1,6 @@
-//! 溯源效果：从 `CharSettings` 与静态溯源表直接派生（TS `traceEffects.ts` 的 Rust 实现）。
-//!
-//! 静态溯源表由 TS 数据层导出到 wasm modules（`traceEffects`，含手写 BUFF 派生 + 精确表合并），
-//! Rust 不解析中文原文；逐根源开关 / 层数 / 覆盖率 / 规则与技能等级属性键的语义逐条对齐 TS：
+//! 溯源效果：从 `CharSettings` 与静态溯源表直接派生。
+//! 静态溯源表由数据层导出到 wasm modules（`traceEffects`，含手写 BUFF 派生 + 精确表合并），
+//! Rust 不解析中文原文；语义口径：
 //! - 逐根源开关：各根源独立生效，效果 / 层数档位 / 规则只看所属根源是否开启；
 //! - 数字为每层数值 × 等级 × 覆盖率；数组按等级取档 × 覆盖率；
 //!   技能等级三键永不缩放（半个技能等级不存在）；
@@ -255,7 +254,7 @@ fn resolve_off_roots(
     (off, active)
 }
 
-/// `*溯` 手写条目是否恰是「所属角色名 + 数字 + 溯」的固定键（已由结构化溯源接管，TS `isHiddenLegacyTraceBuff` 同口径）。
+/// `*溯` 手写条目是否恰是「所属角色名 + 数字 + 溯」的固定键（已由结构化溯源接管）。
 pub fn is_legacy_trace_buff_name(tables: &BuildTables, owner_id: i64, name: &str) -> bool {
     let Some(record) = tables.chars.get(&owner_id) else {
         return false;
@@ -275,7 +274,7 @@ pub fn is_legacy_trace_buff_name(tables: &BuildTables, owner_id: i64, name: &str
 }
 
 /// 固定键 `*溯` 条目的持有角色是否已在队内：持有者在队时其溯源区自动注入，
-/// 手动条目（任意侧）不再注入（TS `isTeamLegacyTraceBuff` 同口径）；持有者不在队时仍可跨角色借用。
+/// 手动条目（任意侧）不再注入；持有者不在队时仍可跨角色借用。
 pub fn is_team_legacy_trace_buff(
     tables: &BuildTables,
     owner_id: i64,
@@ -463,7 +462,7 @@ fn resolve_trace_attr_value(value: &TraceValue, layers: f64) -> TraceValue {
     }
 }
 
-/// 按根源等级 / 覆盖率物化单条溯源属性（与 BUFF 等级语义同口径，TS `materializeTraceAttrValue`）：
+/// 按根源等级 / 覆盖率物化单条溯源属性：
 /// 数字 × 等级 × 覆盖率；数组按等级取档（钳 1..长度）× 覆盖率；技能等级三键不缩放；
 /// 表达式不按等级缩放（自带量纲），但乘覆盖率（与 BUFF `applyAttr` 的覆盖率口径一致），
 /// 以乘法前缀的形式拼进表达式。
@@ -604,7 +603,6 @@ fn side_settings(
 }
 
 /// 收集某构筑位应注入的溯源效果（buff + 手动 BUFF 字段覆盖）。
-///
 /// 停用（目标函数「启用」）不参与收发判定（§158）。
 pub fn collect_trace_effects(
     tables: &BuildTables,

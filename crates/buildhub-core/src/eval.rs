@@ -120,8 +120,8 @@ impl Frame {
 
 /// Free list of frame slot vectors.
 ///
-/// A call used to allocate its `Vec<Value>` every time; at ~1e5 calls per evaluation that was the
-/// largest allocation source. Buffers come back on exit, so after the first evaluation the pool
+/// Allocating a fresh `Vec<Value>` per call would be the largest allocation source at ~1e5 calls
+/// per evaluation. Buffers come back on exit, so after the first evaluation the pool
 /// holds exactly as many vectors as the deepest call chain needs.
 #[derive(Default)]
 pub struct FramePool {

@@ -1,8 +1,7 @@
 //! 应用自更新：exe 差量包检查、断点下载、SHA-256 校验、解压暂存与安装替换。
 //!
-//! 与 `tauri-plugin-updater` 的整包 MSI 更新不同，这里只下载 exe 的 zip 包
-//! （安装目录里的 DLL 等文件不参与更新），并复用 magpie 的 Windows 替换策略：
-//! 先等旧进程退出，再 rename 旧 exe 为 `.old`、把暂存 exe 换入，最后重新拉起。
+//! 只下载 exe 的 zip 包（安装目录里的 DLL 等文件不参与更新），不做整包替换。
+//! 替换策略：先等旧进程退出，再 rename 旧 exe 为 `.old`、把暂存 exe 换入，最后重新拉起。
 
 use std::{
     collections::HashMap,
@@ -16,7 +15,7 @@ use semver::Version;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-/// 应用标识，与 tauri.conf.json 的 identifier 保持一致（暂存目录按它隔离）
+/// 应用标识（暂存目录按它隔离）
 const APP_IDENTIFIER: &str = "com.pa.dna-builder";
 /// 覆盖更新源的测试用环境变量，多个地址用逗号分隔
 const FEED_ENV: &str = "DNA_BUILDER_UPDATE_FEED";
@@ -92,7 +91,7 @@ struct ExeAsset {
     sha256: String,
 }
 
-/// 当前可执行文件版本（Cargo.toml 与 tauri.conf.json 同步维护）
+/// 当前可执行文件版本
 pub fn current_version() -> Version {
     Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo.toml 版本号必须是合法 semver")
 }
@@ -241,7 +240,7 @@ fn full_installer_url(feed: &RawFeed) -> Option<String> {
         .and_then(|asset| asset.url.clone())
 }
 
-/// 从 feed 中取出 exe 包地址，兼容 magpie 风格（顶层字段）与 tauri 风格（platforms）。
+/// 从 feed 中取出 exe 包地址，兼容顶层字段与 `platforms` 两种格式。
 fn select_exe_asset(feed: &RawFeed) -> Option<ExeAsset> {
     if let (Some(url), Some(sha256)) = (&feed.url, &feed.sha256) {
         if !sha256.is_empty() {

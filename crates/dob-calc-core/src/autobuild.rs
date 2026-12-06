@@ -1,32 +1,27 @@
 //! 自动配装（`CharBuild.autoBuild`，`CharBuild.ts:5109-5532`）。
-//!
 //! 有界启发式搜索：保留槽压紧 → 追加收益评分 → 条件 MOD 组合 → 武器轮换，
 //! 20 轮 / 状态重复终止，只接受真实总目标提升。
-//!
 //! 候选评估走**增量上下文**：基础构筑只装配一次，每个候选克隆上下文并追加一个
 //! MOD（`BuildContext::with_extra_mod`，记录/武器/BUFF 全部共享，来源表增量累加），
 //! 不再逐候选重建 `BuildContext`。
 //! 同分随机已移除（确定性选择：同收益同属性数取输入序第一个），结果可复现。
-//!
 //! # 候选筛查职责边界
-//!
 //! 在内核内的（本文件实现）：
-//! - 类型筛查（`isModSlotCompatible` 类型分支：同律槽兼容「同律近战/远程」，
+//! - 类型筛查（`isModSlotCompatible` 类型分支：同律槽兼容「同律近战/远程」）。
 //!   其余精确匹配；`CharBuild.ts:5021-5028`）；
 //! - 极性过滤（`filterEquipableMods` 的 `polarity` 参数，`5097-5098`）；
 //! - 元素属性（`isModSlotCompatible` 的 `属性` 分支：`mod.属性` 须等于角色属性，`5030`）；
-//! - 限定（`isModSlotCompatible` 的 `限定` 分支：角色槽按角色 id/名/属性，
+//! - 限定（`isModSlotCompatible` 的 `限定` 分支：角色槽按角色 id/名/属性）。
 //!   武器槽按类别/伤害类型，`5031-5041`）；
-//! - 互斥（`isModEquipable`：`modExclusionGroup` 系列组 + 非契约者名称互斥，
+//! - 互斥（`isModEquipable`：`modExclusionGroup` 系列组 + 非契约者名称互斥）。
 //!   `5073-5075`；组展开 `换生灵↔海妖`、`榛子↔黄衣`、`囚狼(id>1e5)→囚狼1` 自互斥）；
 //! - 契约者（同系列允许同名共存，`5075`）；
 //! - 数量上限（`counts < availableCount`，`5076`）。
-//!
 //! 留调用方的（不在内核内）：耐受/极化上限（`getModCost*`，纯展示层约束）、
-//! 库存可用数（`getAvailableCount` 回调的业务侧实现；内核只收 `count` 上限，
+//! 库存可用数（`getAvailableCount` 回调的业务侧实现；内核只收 `count` 上限）。
 //! `ModCandidate.count`，`5094-5099` 的调用方侧）、中枢（光环）槽装配、
 //! 变体 A/B/C 选择（`modVariantIndex` 由 `settings` 携带，见 `config.rs`）、
-//! 技能替换 MOD 的替换表改写（装配期 `replace_weapon_skills` 已处理，
+//! 技能替换 MOD 的替换表改写（装配期 `replace_weapon_skills` 已处理）。
 //! 候选侧无需重复筛查）。
 
 use super::config::CharSettings;
@@ -200,7 +195,7 @@ impl AutobuildRequest {
     }
 }
 
-/// 武器候选（等级/精炼缺省最大值；`CharBuildHelper.ts:126` 与 `income::WeaponCandidate` 同口径）。
+/// 武器候选（等级/精炼缺省最大值）。
 #[derive(Debug, Clone)]
 pub struct AutobuildWeaponCandidate {
     pub id: i64,
@@ -226,7 +221,6 @@ pub struct AutobuildOptions {
 }
 
 /// 批量单调用形状（spec §4.1；热循环禁逐候选 JSON/FFI 往返，spec §12.2）。
-///
 /// `seed` 保留字段形状：同分随机已移除（确定性选择），该字段不再影响结果。
 #[derive(Debug, Clone)]
 pub struct AutobuildRequest {
@@ -246,7 +240,7 @@ pub struct AutobuildResult {
     pub iters: usize,
 }
 
-/// 在已有上下文上求顶层值（无时间轴走单次伤害状态机，与 `calculate_with_settings` 同口径）。
+/// 在已有上下文上求顶层值（无时间轴走单次伤害状态机）。
 fn context_value(context: &mut BuildContext<'_>, timeline: Option<&RawTimelineData>) -> f64 {
     match timeline {
         Some(timeline) => context.calculate_with_timeline(timeline),
@@ -323,7 +317,7 @@ fn candidate_buff_level(
 }
 
 /// 槽位静态兼容（`isModSlotCompatible:5021-5041`，不含已装互斥与数量）。
-/// 参数按 TS `isModSlotCompatible` 调用形逐项展开（13 项对齐 `5021-5041` 判定所需上下文，
+/// 参数逐项展开（13 项：MOD 槽位兼容判定所需上下文）。
 /// 打包成 struct 反而与上游签名失配）；`too_many_arguments` 系对签需要，允许保留。
 #[allow(clippy::too_many_arguments)]
 fn slot_compatible(
@@ -529,7 +523,6 @@ fn build_signature(settings: &CharSettings) -> String {
 }
 
 /// 自动配装主循环（`autoBuild:5109-5532`；`MAX_ITER = 20`，`5517`）。
-///
 /// 保留槽压紧（`5121-5128`）→ 条件预热（`prioritizeConditionMods:5321-5381` 的
 /// 保持总目标口径的简化版：逐个试装条件候选，只保留真实总目标提升）→
 /// 武器轮换（`findMaxMelee/findMaxRanged:5383-5401`，类别过滤 + 只接受提升）→
@@ -640,10 +633,9 @@ pub fn autobuild(tables: &BuildTables, request: &AutobuildRequest) -> AutobuildR
 }
 
 /// 逐件保留件回填原下标（结果槽位数组与原始勾选下标同空间，二次搜索沿用下标不失真）。
-///
 /// 压紧的种子把保留件放在致密数组最前（顺序与 `positions` 升序一一对应），搜索只在后部
 /// 追加、替换也落在原位，因此回填时取前 k 件放回原下标、其余件按当前顺序顺次填入剩余空位。
-/// 数组长度固定为槽位容量（8/4，与 TS `normalizeModSlots` 的固定长度空洞模型一致），
+/// 数组长度固定为槽位容量（8/4
 /// 空位以 null 占位——序列化/归一化全链路保洞，勾选下标跨轮次永远指向同一件。
 fn restore_preserved_positions(settings: &mut CharSettings, preserved_positions: &[(ModSlotKey, Vec<usize>)]) {
     for (key, positions) in preserved_positions {
@@ -844,13 +836,13 @@ fn next_round<'a>(
         if exhausted {
             continue;
         }
-        // 最优一换：轮询每个非 preserve 槽位 × 可装备候选，取总目标最高的一换执行。
-        // 旧逻辑只试边际最低的末位，条件联动下经常换错件/换不上，导致早停在局部最优。
+        // 最优一换：轮询每个非 preserve 槽位 × 可装备候选，取总目标最高的一换执行；
+        // 只试边际最低的末位会在条件联动下换错件/换不上，早停在局部最优。
         let init_len = init_counts[key.index()];
         let slot_len = slots_of(&context.settings, key).len();
-        // 展平探查：每槽一次外层移除探查，内层候选打分共用移除态（旧代码每候选
-        // 一次内外双层存取）；打分值即替换后总目标（同逻辑构筑），全量重建只物化
-        // 全局唯一胜者。求值路径与旧代码一致，严格 `>` 口径与首个最优保留不变。
+        // 展平探查：每槽一次外层移除探查，内层候选打分共用移除态，免去逐候选
+        // 内外双层存取；打分值即替换后总目标（同逻辑构筑），全量重建只物化
+        // 全局唯一胜者。严格 `>` 口径，同分保留首个最优。
         let mut best_swap: Option<(usize, ModCandidate, f64)> = None;
         for index in init_len..slot_len {
             if slots_of(&context.settings, key)
@@ -975,7 +967,6 @@ struct ScanEnv<'a> {
 }
 
 /// 可装备候选（`getModCandidates` 的筛查部分：类型/极性/元素/限定/互斥/数量；不含收益）。
-///
 /// `find_max_candidate` 与条件预热共用。
 fn equipable_candidates(
     env: &ScanEnv<'_>,
@@ -1035,8 +1026,7 @@ struct ConditionDeficit {
 }
 
 /// 候选 MOD 在当前构筑下试装后条件是否生效（`checkModEffective:4025-4034`）。
-///
-/// 候选恒视为不在场：探查上下文追加后判定（与上游 `clone().applyMods()` 同口径）。
+/// 候选恒视为不在场：探查上下文追加后判定。
 fn candidate_effective(
     tables: &BuildTables,
     context: &mut BuildContext<'_>,
@@ -1069,7 +1059,6 @@ fn candidate_effective(
 }
 
 /// 条件缺口（`getConditionDeficits:5277-5319`）。
-///
 /// `attrs` 为当前构筑属性（不含候选）；`leveled` 为候选满级实例（自身值来源）。
 /// `*id` 条件无缺口概念（上游 `attrs["*id"]` 非数字直接跳过）。
 fn condition_deficits(
@@ -1141,7 +1130,6 @@ fn slot_name(key: ModSlotKey) -> &'static str {
 }
 
 /// 条件预热（`prioritizeConditionMods:5321-5381`）：缺口驱动，用普通 MOD 补齐条件。
-///
 /// 每轮 `next()` 开头调用（武器轮换后、追加前）。返回是否发生变化。
 #[allow(clippy::too_many_arguments)]
 fn prioritize_condition_mods(

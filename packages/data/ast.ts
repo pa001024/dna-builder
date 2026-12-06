@@ -56,14 +56,14 @@ export enum TokenType {
     NUMBER,
     IDENTIFIER, // [幻象]伤害, max 等
     OPERATOR, // +, -, *, /, %, //
-    DOT, // . (成员访问)
-    DOUBLE_COLON, // :: (命名空间访问)
-    LPAREN, // (
-    RPAREN, // )
-    COMMA, // ,
-    COLON, // :
-    LBRACE, // {
-    RBRACE, // }
+    DOT,
+    DOUBLE_COLON,
+    LPAREN,
+    RPAREN,
+    COMMA,
+    COLON,
+    LBRACE,
+    RBRACE,
     BANG, // ! (强制属性运算符，后缀)
     /** 空白片段：仅位置扫描（如按字段删除）会返回，语法分析不会看到 */
     WHITESPACE,
@@ -95,7 +95,6 @@ class Tokenizer {
 
         const char = this.input[this.position]
 
-        // 数字处理
         if (/\d/.test(char)) {
             let value = ""
             while (this.position < this.input.length && /[\d.]/.test(this.input[this.position])) {
@@ -120,13 +119,10 @@ class Tokenizer {
                 }
             }
 
-            // 检查是否是宏定义,进行精准匹配替换
             if (this.macros.has(value)) {
                 const replacement = this.macros.get(value)!
-                // 将替换的文本插入到输入流中
                 this.input = this.input.slice(0, this.position - value.length) + replacement + this.input.slice(this.position)
                 this.position -= value.length
-                // 递归获取替换后的token
                 return this.getNextToken()
             }
 
@@ -135,7 +131,6 @@ class Tokenizer {
 
         // 运算符处理
 
-        // 处理多字符运算符
         if (char === "/") {
             if (this.position + 1 < this.input.length && this.input[this.position + 1] === "/") {
                 this.position += 2
@@ -161,7 +156,6 @@ class Tokenizer {
             return { type: TokenType.DOT, value: ".", position: this.position - 1 }
         }
 
-        // 处理双冒号 ::
         if (char === ":") {
             if (this.position + 1 < this.input.length && this.input[this.position + 1] === ":") {
                 this.position += 2
@@ -238,7 +232,6 @@ class Parser {
         while (this.match(TokenType.OPERATOR, "+") || this.match(TokenType.OPERATOR, "-")) {
             const operator = this.previous().value
 
-            // 检查运算符后是否有足够的操作数
             if (this.isAtEnd() || this.check(TokenType.OPERATOR) || this.check(TokenType.RPAREN) || this.check(TokenType.COMMA)) {
                 throw new Error(`运算符 '${operator}' 后缺少操作数`)
             }
@@ -267,7 +260,6 @@ class Parser {
         ) {
             const operator = this.previous().value
 
-            // 检查运算符后是否有足够的操作数
             if (this.isAtEnd() || this.check(TokenType.OPERATOR) || this.check(TokenType.RPAREN) || this.check(TokenType.COMMA)) {
                 throw new Error(`运算符 '${operator}' 后缺少操作数`)
             }
@@ -311,13 +303,11 @@ class Parser {
             const name = this.previous().value
             let namespace: string | undefined
 
-            // 检查是否有命名空间前缀 (xxx::yyy)
             if (this.match(TokenType.DOUBLE_COLON)) {
                 namespace = name
                 const nextToken = this.consume(TokenType.IDENTIFIER, "命名空间 '::' 后缺少标识符")
                 const actualName = nextToken.value
 
-                // 检查是否为函数调用
                 if (this.match(TokenType.LPAREN)) {
                     const args: ASTNode[] = []
                     if (!this.check(TokenType.RPAREN)) {
@@ -341,7 +331,6 @@ class Parser {
                     })
                 }
             } else {
-                // 检查是否为函数调用
                 if (this.match(TokenType.LPAREN)) {
                     const args: ASTNode[] = []
                     if (!this.check(TokenType.RPAREN)) {
@@ -356,7 +345,6 @@ class Parser {
                         args,
                     }
                 } else {
-                    // 属性 (支持 ! 后缀强制按属性解析)
                     node = this.applyForceAttrSuffix({
                         type: "property",
                         name,

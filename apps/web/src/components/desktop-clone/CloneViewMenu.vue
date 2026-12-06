@@ -57,7 +57,6 @@ function onToggle(event: Event, apply: (checked: boolean) => void) {
 </script>
 
 <template>
-    <!-- 打开菜单时原生 RDP 子窗口已被隐藏，透明底可用于点击收起 -->
     <div v-if="open" class="fixed inset-0 z-30" @click="emit('close')" />
     <div
         v-if="open"

@@ -1097,8 +1097,7 @@ mod runtime_state_tests {
 
     #[test]
     /// 快照必须自洽：running 与 paths/count 始终一致，不受原子 bool 瞬时值影响。
-    /// 回归“停止按钮偶现点不动”：旧实现先读 bool 再锁表，启动瞬间可读到运行中但路径为空，
-    /// 前端同步后永久禁用停止按钮。
+    /// 必须先锁表再读：启动瞬间若先读 bool 再锁表，可读到运行中但路径为空，前端同步后会永久禁用停止按钮。
     fn runtime_info_snapshot_is_consistent() {
         let saved_bool = SCRIPT_RUNNING.load(Ordering::Acquire);
         let saved_map = SCRIPT_RUNNING_PATH_COUNTS

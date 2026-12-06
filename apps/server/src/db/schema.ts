@@ -1203,7 +1203,7 @@ export const gameMods = sqliteTable(
             .$default(() => false),
         createdAt: integer("created_at").$default(now),
         /**
-         * 内容最后更新时间，仅在发布/版本/元数据等实质变更时显式写入 schema.now()（与 builds 一致）。
+         * 内容最后更新时间，仅在发布/版本/元数据等实质变更时显式写入 schema.now()。
          * 刻意不使用 $onUpdate：下载计数、浏览量等计数器自增不属于内容更新，不应把 MOD 顶到「最近更新」列表最前。
          */
         updateAt: integer("update_at"),
@@ -1262,7 +1262,7 @@ export const gameModVersionsRelations = relations(gameModVersions, ({ one }) => 
 /**
  * AI 中转接口的每日用量与费用（按「用户 + 北京自然日」聚合）。
  *
- * 用途：`/api/v1/chat/completions` 代理改为登录账号计费后，
+ * 用途：`/api/v1/chat/completions` 代理按登录账号计费：
  * 每次请求前按本表当日累计费用判断是否还在每日额度内，请求完成后把本次用量原子累加进来。
  *
  * 费用用「微元」整数存储（1 元 = 1_000_000 微元）而不是浮点数：

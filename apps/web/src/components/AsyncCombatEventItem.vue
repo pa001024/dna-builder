@@ -37,7 +37,6 @@ const activeDungeon = computed(() => asyncCombatDungeons.value.find(dungeon => d
     <section v-if="activeDungeon" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
         <SectionHeader no-animate compact kicker="ASYNC COMBAT" :title="t('event.async_combat')" :count="`${asyncCombatDungeons.length}`" />
 
-        <!-- 副本切换：按 dungeons 数组顺序 -->
         <div v-if="asyncCombatDungeons.length > 1" class="mt-3">
             <AniTabs
                 v-model="activeDungeonId"
@@ -50,7 +49,6 @@ const activeDungeon = computed(() => asyncCombatDungeons.value.find(dungeon => d
             />
         </div>
 
-        <!-- 当前副本头：完整名 + 等级 + 跳转 -->
         <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
             <SRouterLink :to="`/db/dungeon/${activeDungeon.id}`" class="link link-primary text-sm font-semibold">
                 {{ t(activeDungeon.n) }}
@@ -61,7 +59,6 @@ const activeDungeon = computed(() => asyncCombatDungeons.value.find(dungeon => d
             <CopyID :id="activeDungeon.id" />
         </div>
 
-        <!-- 复用副本详情（含异步战斗奖励计算器、怪物与波次） -->
         <DBDungeonDetailItem :key="activeDungeon.id" :dungeon="activeDungeon" />
     </section>
 </template>

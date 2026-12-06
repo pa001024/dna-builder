@@ -1,7 +1,5 @@
 //! 等级化模型：把静态记录包装成「带等级 / 精炼 / 覆盖率状态、能按等级曲线求值」的实例。
-//!
-//! 逐条对齐上游 `src/data/leveled/`。几处必须精确复刻的语义（错了数字就不对）：
-//!
+//! 几处必须精确的语义（错了数字就不对）：
 //! 1. **属性值 = 满级值 / (上限 + 1) × (等级 + 1)**（MOD / BUFF）；
 //! 2. **`神智回复` / `最大耐受` 要 `ceil`**，其余不取整；
 //! 3. **耐受**：`id > 100000` 是「原始 + 上限 - 等级」，否则「原始 - 上限 + 等级」；
@@ -49,7 +47,6 @@ pub fn mod_quality_max_level(quality: &str) -> f64 {
 }
 
 /// `Math.round(x * 100) / 100`：上游用于攻击力等两位小数截断。
-///
 /// 必须经 `js_round`：Rust `f64::round` 是 half-away-from-zero，
 /// 与 JS `Math.round`（half-up 向 `+∞`）在负数 `.5` 处相反。
 pub fn round2(value: f64) -> f64 {
@@ -76,12 +73,10 @@ pub fn js_round(value: f64) -> f64 {
 }
 
 /// JS `Number.prototype.toFixed(digits)` 精确语义（ECMA-262 `Number::to_fixed`）。
-///
 /// 对 f64 的**精确二进制值**做十进制展开，在第 `digits` 位后 half-up（远离零），
 /// 再转回最近 f64。不能用 `(x·10^d).round()/10^d` 近似：`x·10^d` 的乘法舍入会吃掉
 /// 真实二进制尾（实测 `2.675→2.67`、`21.345→21.34`、`0.1234565→0.123456`、
 /// `-0.5→-1` 均与朴素版相反）。
-///
 /// TS 调用点：`LeveledWeapon.射速/基础攻击`（`toFixed(4/2)`）、`LeveledMod` 等级缩放
 /// （`toFixed(4)`）、`roundBuffValue`（`toFixed(6)` 覆盖率/自定义 BUFF）；`%` 展示不进计算。
 /// `digits > 100` 按上游抛错语义返回 `NaN`（调用点恒为 2/4/6，不会触发）；
@@ -179,7 +174,6 @@ fn decimal_mul_small(digits: &mut Vec<u8>, m: u8) {
     }
 }
 /// 大端十进制位 ÷ 小整数（精确：余数化为新增小数位，`point` 递增）。
-///
 /// 不变量：`digits`（大端整数）`× 10^-point` 恒等于真实值。
 /// 长除后余数 `r`：真实值 = `商 + r/d × 10^-point`，余数展开为小数位；
 /// `d=2` 时至多两轮终止（余数 ∈ {0,1} → 展开 {0,5}，余恒 0）。
@@ -250,7 +244,7 @@ fn decimal_to_f64(digits: &[u8], scale: i64) -> f64 {
     text.parse::<f64>().unwrap_or(0.0)
 }
 
-/// 判断属性是否为乘法池属性（按 Π(1+v) 聚合）；对应上游 `isMultiplicativeAttr`。
+/// 判断属性是否为乘法池属性（按 Π(1+v) 聚合）。
 pub fn is_multiplicative_attr(prop: &str) -> bool {
     matches!(prop, "无视防御" | "技能无视防御" | "技能倍率乘数") || prop.ends_with("独立增伤")
 }
@@ -260,7 +254,7 @@ pub type AttrMap = crate::attrmap::AttrMap;
 
 // ============================ 角色 ============================
 
-/// 角色实例；对应上游 `LeveledChar`。
+/// 角色实例。
 #[derive(Debug, Clone)]
 pub struct LeveledChar {
     pub id: i64,
@@ -289,10 +283,9 @@ pub struct LeveledChar {
 }
 
 impl LeveledChar {
-    /// 从记录构建；对应上游 `new LeveledChar(charData, level)`。
-    ///
+    /// 从记录构建。
     /// `level` 为 `None` 时取 80（上游 `等级 ?? 80`）。
-    /// `skill_levels` 为技能等级 `[E, Q, 被动]` 三元组（上游 `skillLevel`，
+    /// `skill_levels` 为技能等级 `[E, Q, 被动]` 三元组（上游 `skillLevel`）。
     /// 各技能按索引取等级：0→E，1→Q，2 及之后→被动）。
     pub fn new(
         raw: Record,
@@ -347,7 +340,7 @@ impl LeveledChar {
         char
     }
 
-    /// 设置等级；对应上游 `set 等级`。等级钳制到 1-80。
+    /// 设置等级。等级钳制到 1-80。
     pub fn set_level(&mut self, value: f64, common_level_up: &[f64]) {
         let next = value.clamp(1.0, 80.0);
         self.level = next;
@@ -374,8 +367,7 @@ impl LeveledChar {
 
 // ============================ 技能 ============================
 
-/// 技能字段（等级化后 `值` / `值2` 已经是标量）；对应上游 `LeveledSkillField`。
-///
+/// 技能字段（等级化后 `值` / `值2` 已经是标量）。
 #[derive(Debug, Clone)]
 pub struct SkillField {
     pub base: std::sync::Arc<SkillFieldBase>,
@@ -394,7 +386,7 @@ pub struct SkillFieldBase {
     /// 受哪些角色属性影响（`技能威力,技能效益` 这类逗号分隔串）。
     pub influence: String,
     pub format: Option<String>,
-    /// `基础`：显式指定的攻击来源面板（角色/近战/远程，对应上游 BaseAttr）。
+    /// `基础`：显式指定的攻击来源面板（角色/近战/远程）。
     pub attack_base: Option<String>,
     /// `属性`：格式串里含「生命 / 防御」时派生出的属性基数来源。
     pub attr_prop: Option<String>,
@@ -414,8 +406,7 @@ impl std::ops::Deref for SkillField {
     }
 }
 
-/// 条件BUFF的字段级属性增量；对应上游 `BuffFieldConditional`。
-///
+/// 条件BUFF的字段级属性增量。
 /// 带 `技能` 时字段名匹配（支持 `|` 交替多技能）命中，带 `tag` 时字段标签命中
 /// （如 `["充盈"]`，命中任一标签即满足）；两者都有时需同时命中。命中后把 `props`
 /// 合并进该字段的独立求值上下文。
@@ -430,7 +421,7 @@ pub struct BuffFieldConditional {
 }
 
 impl BuffFieldConditional {
-    /// 判断条件条目是否命中指定字段；对应上游 `LeveledSkill.matchesFieldConditional`。
+    /// 判断条件条目是否命中指定字段。
     pub fn matches(&self, field_name: &str, field_tags: &[String]) -> bool {
         let has_skill = self.skill.as_ref().is_some_and(|skill| !skill.is_empty());
         if has_skill {
@@ -449,8 +440,7 @@ impl BuffFieldConditional {
     }
 }
 
-/// 装备特效的 `code` 动态 BUFF；对应上游 `getEffectCodeBuffs` 返回的条目。
-///
+/// 装备特效的 `code` 动态 BUFF。
 /// `技能`/`tag` 限定的改由字段级条件合并应用（调用方按是否有条件分流）。
 #[derive(Debug, Clone)]
 pub struct EffectCodeBuff {
@@ -468,14 +458,12 @@ impl EffectCodeBuff {
     }
 }
 
-/// 技能名匹配模式；对应上游 `compileBuffSkillPattern`（`new RegExp(技能)`，非法时退字面量）。
-///
+/// 技能名匹配模式。
 /// 只实现数据包实际用到的正则子集：`|` 交替、行首/行尾锚点 `^` `$`、`.` / `.*`、
 /// 反斜杠转义元字符。`packages/data/d/buff.data.ts` 的 `技能` 全集为
 /// `"月猎|日食"`、`"狙击子弹|^伤害$"` 与 7 条纯字面量，上述子集可完整表达
 /// （`^伤害$` 走「全串相等」快路径）；超出子集的写法按上游「非法 pattern」口径
 /// 退化为字面量子串匹配。
-///
 /// `pattern` 在 `conditional_buff_props_list` 装配期一次预编译，
 /// 热路径 `matches` 零编译、零分配。
 #[derive(Debug, Clone, Default)]
@@ -706,8 +694,7 @@ mod skill_pattern_tests {
     }
 }
 
-/// 把条件BUFF属性增量合并进属性视图（不改原对象）；对应上游 `LeveledSkill.mergeConditionalProps`。
-///
+/// 把条件BUFF属性增量合并进属性视图（不改原对象）。
 /// 乘法池属性（独立增伤系列等）按 Π(1+v) 乘法叠加，其余按加算；键不存在时按 0 起算。
 pub fn merge_conditional_props(base: &AttrMap, props: &AttrMap) -> AttrMap {
     let mut merged = base.clone();
@@ -744,7 +731,7 @@ mod conditional_props_tests {
     }
 }
 
-/// 命中字段的条件BUFF增量合并；对应上游 `getFieldsWithAttr` 里的
+/// 命中字段的条件BUFF增量合并
 /// `matched.reduce((current, c) => mergeConditionalProps(current, c.props), attrs)`。
 fn merge_field_conditional_attrs(
     attrs: &AttrMap,
@@ -764,7 +751,7 @@ fn merge_field_conditional_attrs(
 }
 
 /// 无 `影响` 伤害字段的条件倍率改写：`值 × Π(1+技能倍率乘数) + Σ技能倍率加数`。
-/// 只统计命中该字段的条件 BUFF（武器字段不吃全局技能倍率）；对应上游 `LeveledSkill.getConditionalRate`。
+/// 只统计命中该字段的条件 BUFF（武器字段不吃全局技能倍率）。
 fn field_conditional_rate(
     conditional_props: &[BuffFieldConditional],
     field_name: &str,
@@ -802,7 +789,6 @@ fn field_conditional_rate(
 }
 
 /// 名称 → 表达式标识符；镜像 TS `toExprIdentifier`。
-///
 /// `/` 换 `_`，词法器不接受的字符剔除（保留字母 / 数字 / 下划线 / 汉字 / `·` / `[]`），
 /// 数字开头补 `_`，清洗后为空返回 `_`。
 pub fn to_expr_identifier(name: &str) -> String {
@@ -829,7 +815,7 @@ pub fn to_expr_identifier(name: &str) -> String {
     cleaned
 }
 
-/// 技能实例；对应上游 `LeveledSkill`。
+/// 技能实例。
 #[derive(Debug, Clone)]
 pub struct LeveledSkill {
     pub id: i64,
@@ -852,7 +838,7 @@ pub struct LeveledSkill {
 }
 
 impl LeveledSkill {
-    /// 从技能记录构建；对应上游 `new LeveledSkill(skillData, 等级, 武器名)`。
+    /// 从技能记录构建。
     pub fn new(
         raw: Record,
         level: Option<f64>,
@@ -895,7 +881,7 @@ impl LeveledSkill {
         skill
     }
 
-    /// 设置技能等级；对应上游 `set 等级`（钳制到 1-30）。
+    /// 设置技能等级。
     pub fn set_level(&mut self, value: f64) {
         self.level = value.clamp(1.0, 30.0);
         self.update_properties();
@@ -992,8 +978,7 @@ impl LeveledSkill {
             .find(|field| field.safe_name.contains(field_name) || field.name.contains(field_name))
     }
 
-    /// 应用技能四维后的字段表；对应上游 `getFieldsWithAttr`。
-    ///
+    /// 应用技能四维后的字段表。
     /// 规则（注意每条的边界）：技能倍率赋值优先；`技能范围` 只乘 1 次；
     /// `技能效益` 与 `技能耐久` 同时影响时按 `max(0.25, (2 - 效益) / 耐久)`；
     /// 只有效益时按 `2 - 效益`；`技能速度` 影响时按 `值 / 技能速度`（不取整）；
@@ -1126,9 +1111,8 @@ impl LeveledSkill {
         result
     }
 
-    /// 召唤物字段；对应上游 `getSummonAttrs`。
-    ///
-    /// 参数 `_unused` 仅为保持与上游同形的调用位置；改由 `summon_map` 计算。
+    /// 召唤物字段。
+    /// 参数 `_unused` 仅为保持调用位置兼容；改由 `summon_map` 计算。
     fn summon_fields(&self, attrs: &AttrMap, _unused: &mut u32) -> Vec<SkillField> {
         let Some(map) = self.summon_map(attrs) else {
             return Vec::new();
@@ -1162,7 +1146,7 @@ impl LeveledSkill {
             .collect()
     }
 
-    /// 召唤物派生属性；对应上游 `getSummonAttrsMap`。
+    /// 召唤物派生属性。
     pub fn summon_map(&self, attrs: &AttrMap) -> Option<SummonMap> {
         let summon = self.summon.as_ref()?;
         // 召唤物攻速 / 范围已由 `calculate_weapon_attributes` 汇总成 0 起始的增量
@@ -1203,7 +1187,7 @@ impl LeveledSkill {
         })
     }
 
-    /// 召唤物持续时间字段；对应上游 `召唤物持续时间`（正则 `/召唤物.*持续时间/`）。
+    /// 召唤物持续时间字段。
     pub fn summon_duration(&self) -> Option<(f64, String)> {
         self.fields
             .iter()
@@ -1215,7 +1199,7 @@ impl LeveledSkill {
     }
 }
 
-/// 召唤物派生属性；对应上游 `getSummonAttrsMap` 的返回值。
+/// 召唤物派生属性。
 #[derive(Debug, Clone)]
 pub struct SummonMap {
     pub name: String,
@@ -1234,7 +1218,7 @@ pub struct SummonMap {
 /// 条件属性条目：属性名 + 标量值 + `[倍率, 上限]` 对（预解析缓存用）。
 pub type ConditionProp = (String, Option<f64>, Option<(f64, f64)>);
 
-/// MOD 实例；对应上游 `LeveledMod`。
+/// MOD 实例。
 #[derive(Debug, Clone)]
 pub struct LeveledMod {
     pub id: i64,
@@ -1300,12 +1284,12 @@ const MOD_EXCLUDE_PROPERTIES: &[&str] = &[
 ];
 
 impl LeveledMod {
-    /// 从表项构建；对应上游 `LeveledModHelper.fromId(id, 等级, buffLv)`。
+    /// 从表项构建。
     pub fn from_source(source: &ModSource, level: Option<f64>, buff_lv: Option<f64>) -> Self {
         Self::build(&source.data, source.effect.as_ref(), level, buff_lv)
     }
 
-    /// 从记录构建；对应上游 `new LeveledMod(modData, modLv, buffLv, effectData)`。
+    /// 从记录构建。
     pub fn build(
         raw: &Record,
         effect: Option<&Record>,
@@ -1370,7 +1354,7 @@ impl LeveledMod {
         instance
     }
 
-    /// 重新计算等级相关属性；对应上游 `updateProperties`。
+    /// 重新计算等级相关属性。
     pub fn update_properties(&mut self) {
         // 耐受：架势 MOD（id > 100000）随等级提高而降低
         self.tolerance = if self.id > 100_000 {
@@ -1379,7 +1363,7 @@ impl LeveledMod {
             self.raw_tolerance - self.max_level + self.level
         };
 
-        // 词条属性（`加成` 表：数组按等级取各档绝对值，数值按线性缩放；
+        // 词条属性（`加成` 表：数组按等级取各档绝对值，数值按线性缩放）。
         // 老包扁平值沿用旧口径）。
         let bonus_table = self.raw.obj("加成");
         let from_bonus = !bonus_table.is_empty();
@@ -1502,7 +1486,6 @@ impl LeveledMod {
         self.has_condition = !self.condition_conditions.is_empty();
 
         // 效果层：`@` 前缀进 BUFF 层（buffProps），其余归一化进 MOD 层。
-        //
         // 取值口径与上游一致：读的是**已按 buffLv / 覆盖率算过的 BUFF 属性值**
         // （`buff[prop]`），再按 MOD 自身等级缩放缓释——两段等级是独立的，
         // 直接读原始记录会漏掉 buffLv 这一段。
@@ -1534,7 +1517,6 @@ impl LeveledMod {
     }
 
     /// 把效果表里的武器作用域属性归一化为 MOD 自身属性。
-    ///
     /// 与 MOD 同类型的属性前缀会被剥掉（如 `近战增伤` 挂在近战 MOD 上 = `增伤`）；
     /// 其他槽位前缀直接丢弃（不跨槽位）。
     fn resolve_effect_property(&self, property: &str) -> Option<String> {
@@ -1547,7 +1529,7 @@ impl LeveledMod {
         Some(property.to_string())
     }
 
-    /// `addAttr`：MOD 层属性（不含 BUFF 层）；对应上游 `addAttr`。
+    /// `addAttr`：MOD 层属性（不含 BUFF 层）。
     pub fn add_attr(&self) -> AttrMap {
         self.props.clone()
     }
@@ -1566,7 +1548,7 @@ impl LeveledMod {
         &self.kind
     }
 
-    /// 取单一 MOD 层属性；对应上游 `getAddAttrValue`。
+    /// 取单一 MOD 层属性。
     pub fn add_attr_value(&self, attribute: &str) -> Option<f64> {
         if MOD_EXCLUDE_PROPERTIES.contains(&attribute) {
             return None;
@@ -1582,8 +1564,7 @@ impl LeveledMod {
 
 // ============================ BUFF ============================
 
-/// 按等级把一条 BUFF 数值写入属性表；对应上游 `updatePropertiesByLevel` 的单键口径。
-///
+/// 按等级把一条 BUFF 数值写入属性表。
 /// `@` 前缀剥离后归属 BUFF 层；数组按 `maxValue[min(x, len) - lx]` 取档，
 /// 数值按 `满级值 / a * (1 + (x - lx) / b)` 缩放。
 /// 参数按调用形逐项展开（9 项：表/键/值/等级/`a`/`b`/`lx`/倍率/覆盖率，打包反而失配）；
@@ -1626,7 +1607,7 @@ fn insert_scaled_buff_value(
     props.insert(property, current);
 }
 
-/// BUFF / 特效实例；对应上游 `LeveledBuff`。
+/// BUFF / 特效实例。
 #[derive(Debug, Clone)]
 pub struct LeveledBuff {
     pub name: String,
@@ -1644,13 +1625,13 @@ pub struct LeveledBuff {
     pub ratio: f64,
     /// 覆盖率（0-1）。
     pub coverage: f64,
-    /// 条件BUFF（技能限定）：只作用于名称匹配该模式的字段（支持 `|` 交替多技能，
-    /// 如 `月猎|日食`），不参与全局属性汇总；对应上游 `LeveledBuff.技能`。
+    /// 条件BUFF（技能限定）：只作用于名称匹配该模式的字段（支持 `|` 交替多技能）。
+    /// 如 `月猎|日食`），不参与全局属性汇总。
     pub skill: Option<String>,
     /// `skill` 的预编译匹配模式（构造期一次，条件缓存重建时直接复用）。
     pub skill_pattern: Option<SkillPattern>,
     /// 条件BUFF（字段标签限定）：只作用于 tag 含任一限定标签的字段（如 `充盈`），
-    /// 不参与全局属性汇总；对应上游 `LeveledBuff.tag`。
+    /// 不参与全局属性汇总。
     pub tag: Vec<String>,
     /// 互斥魔之楔 id：装备其中任一 MOD 时本 BUFF 失效（上游 `禁用`）。
     /// 用于 MOD 与 BUFF 提供同一增益的场景（如 海妖 / 换生灵 系列），避免重复计算。
@@ -1697,7 +1678,7 @@ const BUFF_EXCLUDE_PROPERTIES: &[&str] = &[
 ];
 
 impl LeveledBuff {
-    /// 从记录构建；对应上游 `new LeveledBuff(buffData, 等级)`。
+    /// 从记录构建。
     pub fn new(raw: Record, level: Option<f64>) -> Self {
         let lx = raw.num("lx");
         let mx = raw.num("mx");
@@ -1739,7 +1720,7 @@ impl LeveledBuff {
                     Some(SkillPattern::compile(&skill_text))
                 }
             },
-            // 字段标签限定支持标量与数组两种写法（与 `Record::texts` 同口径）
+            // 字段标签限定支持标量与数组两种写法
             tag: raw.texts("tag"),
             disabled_by: raw
                 .nums("禁用")
@@ -1753,7 +1734,7 @@ impl LeveledBuff {
             },
             attr_expressions: {
                 // 只收字符串表达式；数字 / 数字数组由 `update_properties` 按等级物化进 `props`
-                // （对应 TS `updatePropertiesByLevel`），这里再转成表达式会被 `apply_attr` 二次乘覆盖率。
+                // ，这里再转成表达式会被 `apply_attr` 二次乘覆盖率。
                 let attr = raw.obj("attr");
                 attr.keys()
                     .into_iter()
@@ -1776,7 +1757,7 @@ impl LeveledBuff {
         instance
     }
 
-    /// 设置等级（钳制到 `lx`-`mx`）并重算属性；对应上游 `set 等级`。
+    /// 设置等级（钳制到 `lx`-`mx`）并重算属性。
     pub fn set_level(&mut self, value: f64) {
         let mut level = value;
         if let Some(lx) = self.lx {
@@ -1787,8 +1768,7 @@ impl LeveledBuff {
         self.update_properties();
     }
 
-    /// 重新计算属性；对应上游 `updatePropertiesByLevel`，结果写入 `props`（即 `values` 表）。
-    ///
+    /// 重新计算属性。
     /// 数值有两个来源：新格式的 `attr` 数值表（静态值与动态表达式混存），与老数据包的
     /// 直接挂载键；动态表达式（string 值）不在此处求值，由 `apply_attr` 按属性上下文刷新。
     pub fn update_properties(&mut self) {
@@ -1840,7 +1820,7 @@ impl LeveledBuff {
         self.props = props;
     }
 
-    /// 属性键（已剥离 `@` 前缀）；对应上游 `properties`。
+    /// 属性键（已剥离 `@` 前缀）。
     pub fn property_keys(&self) -> Vec<String> {
         self.props.keys().map(str::to_string).collect()
     }
@@ -1851,7 +1831,7 @@ impl LeveledBuff {
             || self.raw.obj("attr").contains(&format!("@{}", property))
     }
 
-    /// 源数值表中是否含动态表达式（string 值）；对应上游 `hasDynamicAttr`，供收益计算区分静态/动态 BUFF。
+    /// 源数值表中是否含动态表达式（string 值）。
     pub fn has_dynamic_attr(&self) -> bool {
         !self.attr_expressions.is_empty()
     }
@@ -1861,8 +1841,7 @@ impl LeveledBuff {
         self.skill.is_some() || !self.tag.is_empty()
     }
 
-    /// 按上下文刷新 `attr` 声明的属性；对应上游 `applyAttr`。
-    ///
+    /// 按上下文刷新 `attr` 声明的属性。
     /// `evaluate` 由调用方注入求值函数（需要走完整构筑上下文，含临时属性与伤害字段）。
     /// 返回是否发生变更。
     pub fn apply_attr<F>(&mut self, attrs: &AttrMap, mut evaluate: F) -> bool
@@ -1910,7 +1889,7 @@ impl CheckedIndex for f64 {
 
 // ============================ 武器 ============================
 
-/// 武器实例；对应上游 `LeveledWeapon`。
+/// 武器实例。
 #[derive(Debug, Clone)]
 pub struct LeveledWeapon {
     pub id: i64,
@@ -1942,7 +1921,7 @@ pub struct LeveledWeapon {
     pub forge_effective: bool,
     pub buff: Option<Box<LeveledBuff>>,
     pub raw: Record,
-    /// 武器技能（已按武器技能等级取值）；对应上游 `LeveledWeapon.技能`。
+    /// 武器技能（已按武器技能等级取值）。
     pub skills: Vec<LeveledSkill>,
     /// 弹道类型（有射线伤害字段时为「非弹道」）。
     pub trajectory: Option<String>,
@@ -1977,9 +1956,8 @@ pub const WEAPON_EXCLUDE_PROPERTIES: &[&str] = &[
 ];
 
 impl LeveledWeapon {
-    /// 未装备的空武器占位；对应上游 `LeveledWeapon.emptyWeapon`。
-    ///
-    /// 模板进程级只建一次（原先每次 `json!` 现建 + `build` 全算）。
+    /// 未装备的空武器占位。
+    /// 模板进程级只建一次。
     pub fn empty() -> Self {
         static EMPTY: std::sync::LazyLock<LeveledWeapon> = std::sync::LazyLock::new(|| {
             let raw = Record::from_value(&serde_json::json!({
@@ -1991,7 +1969,7 @@ impl LeveledWeapon {
         EMPTY.clone()
     }
 
-    /// 从表项构建；对应上游 `LeveledWeaponHelper.fromId(...)`。
+    /// 从表项构建。
     pub fn from_source(
         source: &WeaponSource,
         refine: Option<f64>,
@@ -2009,7 +1987,7 @@ impl LeveledWeapon {
         )
     }
 
-    /// 从记录构建；对应上游 `new LeveledWeapon(...)`。
+    /// 从记录构建。
     pub fn build(
         raw: &Record,
         effect: Option<&Record>,
@@ -2099,7 +2077,7 @@ impl LeveledWeapon {
         self.update_properties(common_level_up);
     }
 
-    /// 重新计算等级 / 精炼相关属性；对应上游 `updateProperties`。
+    /// 重新计算等级 / 精炼相关属性。
     pub fn update_properties(&mut self, common_level_up: &[f64]) {
         let level = self.level.clamp(1.0, 80.0);
         let multiplier = common_level_up
@@ -2141,7 +2119,7 @@ impl LeveledWeapon {
         }
     }
 
-    /// 设置熔炼潜能是否生效；对应上游 `setForgeEffective`。
+    /// 设置熔炼潜能是否生效。
     pub fn set_forge_effective(&mut self, effective: bool) {
         self.forge_effective = !self.has_forge || effective;
         self.buff_props = if self.forge_effective {
@@ -2152,7 +2130,6 @@ impl LeveledWeapon {
     }
 
     /// `加成` 缩放后的属性（**不含**效果层 `buffProps`）。
-    ///
     /// 上游 `bonusSourceTable` 的 `table.melee` / `table.ranged` 是直接遍历武器实例的
     /// 自有数值键得到的，而 `buffProps` 是实例上的一个**对象字段**（不是数值键），
     /// 因此效果层只会进 `weaponBuffProps` 桶、不会重复进 `melee` / `ranged`。
@@ -2164,7 +2141,7 @@ impl LeveledWeapon {
         self.props.clone()
     }
 
-    /// `addAttr`：`加成` 属性 + 效果层；对应上游 `addAttr`（供展示与 `code` 取词条用）。
+    /// `addAttr`：`加成` 属性 + 效果层。
     pub fn add_attr(&self) -> AttrMap {
         let mut result = AttrMap::new();
         if !self.forge_effective {
@@ -2196,7 +2173,7 @@ fn round4(value: f64) -> f64 {
     (value * 10_000.0).round() / 10_000.0
 }
 
-/// 同律武器实例；对应上游 `LeveledSkillWeapon`。
+/// 同律武器实例。
 #[derive(Debug, Clone)]
 pub struct LeveledSkillWeapon {
     pub id: i64,
@@ -2222,7 +2199,7 @@ pub struct LeveledSkillWeapon {
 }
 
 impl LeveledSkillWeapon {
-    /// 从记录构建；对应上游 `new LeveledSkillWeapon(...)`。
+    /// 从记录构建。
     pub fn build(
         raw: &Record,
         skill_level: Option<f64>,
@@ -2281,7 +2258,7 @@ impl LeveledSkillWeapon {
         instance
     }
 
-    /// 重算基础攻击；对应上游 `updateProperties`。
+    /// 重算基础攻击。
     pub fn update_properties(&mut self, common_level_up: &[f64]) {
         let level = self.level.clamp(1.0, 80.0);
         let multiplier = common_level_up
@@ -2303,7 +2280,7 @@ fn instance_skill_level(level: Option<f64>) -> f64 {
 
 // ============================ 怪物 ============================
 
-/// 怪物实例；对应上游 `LeveledMonster`。
+/// 怪物实例。
 #[derive(Debug, Clone)]
 pub struct LeveledMonster {
     pub id: i64,
@@ -2321,10 +2298,9 @@ pub struct LeveledMonster {
 }
 
 impl LeveledMonster {
-    /// 从记录构建；对应上游 `new LeveledMonster(数据, 等级, isRouge, hpMultiplier, useSeasonVariant)`。
-    ///
+    /// 从记录构建。
     /// `use_season_variant` 且记录含 `s` 覆盖表时，`s` 各键以绝对值并入基准记录
-    /// （对应 TS `{ ...mData, ...mData.s }`），随后一切读取都以并入后的记录为准。
+    /// ，随后一切读取都以并入后的记录为准。
     pub fn build(
         raw: Record,
         level: f64,
@@ -2339,8 +2315,7 @@ impl LeveledMonster {
                 raw.insert(&key, value);
             }
         }
-        // 与 TS 构造函数同序：先按血量倍率初始化 hp/es，等级化缩放只在 `set 等级` 改值时触发，
-        // 因此 1 级怪保持基础值（TS 的 setter 同样跳过 level==初始值 的缩放）
+        // 因此 1 级怪保持基础值
         let hp_multiplier = if hp_multiplier.is_finite() && hp_multiplier != 0.0 {
             hp_multiplier
         } else {
@@ -2361,7 +2336,7 @@ impl LeveledMonster {
         instance
     }
 
-    /// 设置等级（钳制到曲线表长）；对应上游 `set 等级`。
+    /// 设置等级（钳制到曲线表长）。
     pub fn set_level(&mut self, value: f64, mob_level_up: &[[f64; 5]]) {
         let next = value.clamp(1.0, mob_level_up.len() as f64);
         if self.level != next {
@@ -2594,7 +2569,7 @@ mod tests {
 
     #[test]
     fn monster_season_variant_overrides_base_stats() {
-        // 季节变体：`s` 各键以绝对值并入基准记录（TS `{ ...mData, ...mData.s }`），
+        // 季节变体：`s` 各键以绝对值并入基准记录，
         // 等级缩放只作用于 hp/es，防御取并入后的绝对值。
         // 行 1 = 1 级（hp 倍率 0.5，但 1 级按 TS 口径不缩放，保持基础值）；行 2 = 2 级（hp 倍率 2.0）
         let mob_level_up = vec![[1.0, 0.5, 0.5, 1.0, 1.0], [1.0, 2.0, 2.0, 3.0, 3.0]];
@@ -2626,7 +2601,6 @@ mod tests {
     }
 
     /// 舍入链锁定（spec §6.2）：JS `Math.round` / `toFixed` 精确语义。
-    ///
     /// 口径：`Math.round` 的 `.5` 向 `+∞`（`round(-1.5) == -1`，与 Rust `f64::round`
     /// 一致，绝非 banker's rounding）；`toFixed` 是精确二进制值十进制展开后 half-up
     /// （远离零），绝非 `(x·10^d).round()/10^d`（`2.675→2.67` 等多处相反）。

@@ -138,7 +138,6 @@ function applyPointer(event: PointerEvent) {
         @pointerup="handlePointerUp"
         @pointercancel="handlePointerUp"
     >
-        <!-- 客户区网格(25% / 50% / 75%) -->
         <div
             class="pointer-events-none absolute inset-0 opacity-50"
             style="
@@ -148,7 +147,6 @@ function applyPointer(event: PointerEvent) {
                 background-size: 25% 25%;
             "
         />
-        <!-- 浮窗缩略方块(左上角即锚点) -->
         <div
             data-overlay-marker
             class="absolute flex items-center gap-0.5 overflow-hidden rounded-xs border px-0.5"
@@ -162,7 +160,6 @@ function applyPointer(event: PointerEvent) {
                 >&nbsp;{{ label }}&nbsp;</span
             >
         </div>
-        <!-- 未检测到游戏窗口提示 -->
         <div v-if="!gameFound" class="pointer-events-none absolute inset-x-0 bottom-0 bg-warning/15 px-2 py-0.5 text-[0.6875rem] text-warning">
             {{ t("skill-cd-pos-picker.no_game_window") }}
         </div>

@@ -1,9 +1,6 @@
 //! 构筑求值的内部状态：把数据表 + 配置装配成一份可反复查询的构筑对象。
-//!
-//! 对应上游 `CharBuild` 实例化后的状态部分（构造函数 + `set char` + `mods` 派生列表 +
 //! `bonusSourceTable`）。上游把这一切揉在一个可变类里，并用「版本号」做缓存失效；
 //! 这里是**一次性构建、只读查询**，因此不需要缓存层——直接算好各张展开表即可。
-//!
 //! 顺序敏感迭代路径清单（全 crate 统一放在这里）：
 //! - 顺序**敏感**（保序：Vec 键值对 / 数组原序 / 记录 `keys()` 原序，不引新依赖）：
 //!   1. `run_dynamic_buff_codes` 全局 code 按 `dynamic_buffs` 装配序逐条施加
@@ -15,7 +12,7 @@
 //!      AST 求值 `field_of` 取首个命中（models.rs / ast_eval.rs）；
 //!   5. 同律武器聚合 `aggregate_skill_weapon_fields` 按角色技能数组原序收集伤害字段；
 //!   6. `CHARACTER_BONUS_ATTRIBUTES` 40 项顺序即上游 `characterBonusAttributes` 原序
-//!      （仅用于遍历求和，顺序本身不影响数值，保序为对齐可读性）。
+//!      （仅用于遍历求和，顺序本身不影响数值，保序便于阅读 diff）。
 //! - 顺序**不敏感**（保留 `BTreeMap`/`HashMap`，求和/查表语义与顺序无关）：
 //!   `AttrMap`（BTreeMap，有序快照利于断言）、`BonusSourceTable` 各池的加和、
 //!   `weapons_by_base` / `weapon_panels` / `damage_cache` / `conditional_buff_cache` 查表。
@@ -58,7 +55,7 @@ fn default_enemy_record() -> Record {
     RECORD.clone()
 }
 
-/// 槽位别名：`协战1` / `assist1` 等价（与 TS `teamResolver.ts` 的 `SIDE_ALIASES` 一致）。
+/// 槽位别名：`协战1` / `assist1` 等价。
 fn is_side_alias(namespace: &str) -> bool {
     matches!(namespace, "协战1" | "assist1" | "协战2" | "assist2")
 }
@@ -103,8 +100,7 @@ fn scope_bucket_index(scope: &str) -> Option<usize> {
     }
 }
 
-/// 「来源 → 属性」汇总表；对应上游 `buildBonusSourceTable`。
-///
+/// 「来源 → 属性」汇总表。
 /// 字段名与上游一致，便于对照阅读。
 #[derive(Debug, Clone, Default)]
 pub struct BonusSourceTable {
@@ -145,7 +141,6 @@ impl AssistSide {
 }
 
 /// 构筑实例：一次性装配完成的只读快照。
-///
 /// `Clone` 供时间轴/收益/自动配装的 `clone().applyBuffs` 等价路径（见 `timeline.rs`）；
 /// 热循环应避免克隆。
 #[derive(Debug, Clone)]
@@ -167,13 +162,13 @@ pub struct BuildContext<'a> {
     pub skill_weapon: Option<LeveledSkillWeapon>,
     /// 全部 BUFF 实例（装配序，唯一存身处；纯 `code` 也在内，聚合循环按槽位语义过滤）。
     pub buffs: Vec<LeveledBuff>,
-    /// 与 `buffs` 下标对齐的生效标记：BUFF 数据 `禁用` 命中任一已装备 MOD id 时为 false，
+    /// 与 `buffs` 下标一一对应的生效标记：BUFF 数据 `禁用` 命中任一已装备 MOD id 时为 false，
     /// 不参与属性汇总 / 减伤 / 乘法 / 条件 / code 施加。MOD 增删后由
     /// [`Self::refresh_buff_activation`] 重算。
     pub buff_active: Vec<bool>,
     /// 动态槽位：`buffs` 的下标（装配序），取代整表深拷贝。
     pub dynamic_buffs: Vec<usize>,
-    /// 装配期剔除的 BUFF（收益计算的移除口径；对应上游 clone 后过滤合并 BUFF 表）。
+    /// 装配期剔除的 BUFF（收益计算的移除口径）。
     /// 只覆盖 settings.buffs 装配不到的来源：潜质（settings.traits）、魔灵（settings.pet_id）、
     /// 装备派生 / 溯源 / 升华合成 BUFF；常规 BUFF 仍走调用方的 settings 克隆剔除。
     /// 带结构化来源的条目按「名称 + 来源身份」精确匹配，其余按名整体剔除。其余路径恒为空。
@@ -183,7 +178,7 @@ pub struct BuildContext<'a> {
     pub mods: Vec<usize>,
     /// 基础加成表。
     pub source_table: BonusSourceTable,
-    /// 条件BUFF字段级增量缓存；对应上游 `scopedCodeConditionalsCache`。
+    /// 条件BUFF字段级增量缓存。
     /// 一次性构建的上下文里只需防同一次求值内重复差分。
     pub(crate) conditional_props_cache: Option<Vec<BuffFieldConditional>>,
     /// 技能字段表缓存（`Evaluator::new` 输入三元组的版本键缓存）。
@@ -192,7 +187,7 @@ pub struct BuildContext<'a> {
     /// 上游 `createAstEvalContext` 每次重建，本移植为批量复用同一会话而缓存
     /// （单次求值仍是冷构建，行为一致）。
 
-    /// 条件 code 差分基线是否正在计算中（重入保护标志，对应上游 `scopedCodeComputing`）。
+    /// 条件 code 差分基线是否正在计算中（重入保护标志）。
     /// 基线计算内部经 attr 型 BUFF 的表达式求值会再次进入差分函数，
     /// 此时直接返回空（基线本就不含条件 code），同时掐断无限递归。
     pub(crate) scoped_code_computing: bool,
@@ -214,7 +209,6 @@ pub struct BuildContext<'a> {
     /// 协战技能命名空间索引（命名空间 → 协战位）：构建一次，表达式求值期零扫描。
     peer_skill_index: std::sync::OnceLock<HashMap<String, AssistSide>>,
     /// restricted peer 的全局技能命名空间集合（全部角色，值恒不可解析）：
-    /// 与 TS restricted resolver 一致，跨侧技能引用按干净的 0 求值而不是报无效命名空间。
     restricted_skill_names: std::sync::OnceLock<HashSet<String>>,
     /// 当前上下文是否为协战 peer：团队命名空间统一按不可解析处理（自身角色名除外）。
     pub restricted_namespaces: bool,
@@ -251,7 +245,6 @@ pub struct SkillLists {
 }
 
 /// 属性计算记忆化。
-///
 /// `version` 在任何会影响属性结果的状态变更（条件 MOD 改写、BUFF attr 刷新、
 /// BUFF 入列、字段表 / 条件缓存重建）时递增；结果只在「计算期间版本未变」时入表，
 /// 命中即与重算逐位一致。
@@ -323,8 +316,7 @@ pub(crate) enum ModProbePlacement {
 }
 
 impl<'a> BuildContext<'a> {
-    /// 装配一份构筑；对应上游 `createCharBuildFromSettings` + `new CharBuild(...)`。
-    ///
+    /// 装配一份构筑。
     /// 返回 `None` 表示关键数据缺失（角色记录/武器记录查不到），调用方应提示而不是崩。
     /// 请求未携带 `transcendEffects` 载荷时，装备来源 BUFF 由 Rust 按完整 settings 直接派生。
     pub fn new(tables: &'a BuildTables, char_id: i64, settings: &CharSettings) -> Option<Self> {
@@ -351,8 +343,7 @@ impl<'a> BuildContext<'a> {
         )
     }
 
-    /// 带 BUFF 排除集的装配：收益计算的移除口径用（对应上游 clone 后按名过滤合并 BUFF 表）。
-    ///
+    /// 带 BUFF 排除集的装配：收益计算的移除口径用。
     /// 排除集只作用于 settings.buffs 装配不到的来源（潜质 / 魔灵 / 派生 / 合成 BUFF）
     /// （常规 BUFF 由调用方在 settings 克隆上剔除）；其余调用方走 `new`（空集逐位一致）。
     pub fn new_excluding(
@@ -393,7 +384,7 @@ impl<'a> BuildContext<'a> {
             .get(&lookup_id)
             .or_else(|| tables.chars.get(&char_id))?;
         // 装配起点只用基础等级：`E/Q/P技能等级` 属性池在 BUFF / MOD 汇总后二次装配
-        // 不改 `settings.char_skill_level`（自动配装会把 settings 序列化回填，
+        // 不改 `settings.char_skill_level`（自动配装会把 settings 序列化回填）。
         // 改写会重复叠加）。
         let transcend_effects = settings
             .transcend_effects
@@ -483,7 +474,7 @@ impl<'a> BuildContext<'a> {
             }
         }
 
-        // 升华词条技能替换先于同律武器派生：同律吃替换后的字段（与 TS `set char` 同顺序）
+        // 升华词条技能替换先于同律武器派生：同律吃替换后的字段
         if let Some(effects) = transcend_effects {
             crate::transcend::apply_skill_replacements(
                 &mut context.char.skills,
@@ -498,7 +489,7 @@ impl<'a> BuildContext<'a> {
         let ranged_mods = build_mods(tables, settings.ranged_slots(), settings, false).ok()?;
         let skill_mods = build_mods(tables, settings.skill_slots(), settings, false).ok()?;
         context.aura_mod = {
-            // 中枢 0/缺省 = 无中枢（TS `auraMod=0` 不装配）；只有正数 id 才查表。
+            // 中枢 0/缺省 = 无中枢；只有正数 id 才查表。
             let aura = settings.variant_aura();
             if aura > 0 {
                 build_mods(tables, &[Some((aura, 10.0))], settings, true)
@@ -509,7 +500,7 @@ impl<'a> BuildContext<'a> {
             }
         };
 
-        // 武器（TS 严格口径：未知武器整份失败，spec §6.4(2) 查表入口一致性）
+        // 武器
         context.melee_weapon = build_weapon(
             tables,
             settings.melee_weapon,
@@ -545,7 +536,7 @@ impl<'a> BuildContext<'a> {
         context.sync_inherited_skill_weapon();
 
         // BUFF：配置里的 BUFF + 自定义 BUFF（未知手动 BUFF 静默丢弃、旧存档兼容；MOD / 武器 / 怪物仍整份失败）
-        // 装备来源：载荷声明 `excludesCarried` 时从完整 settings 派生；旧载荷已含 carried，跳过避免双计。
+        // 装备来源：载荷声明 `excludesCarried` 时从完整 settings 派生；否则视载荷为完整合成，不再派生以免双计。
         // 溯源仅在未带 `transcendEffects` 载荷时派生，载荷路径已由 TS 合成。
         let derive_carried = settings
             .transcend_effects
@@ -563,7 +554,7 @@ impl<'a> BuildContext<'a> {
         } else {
             Vec::new()
         };
-        // 溯源：载荷声明 `excludesTrace` 时从完整 settings 派生；旧载荷已含 trace，跳过避免双计。
+        // 溯源：载荷声明 `excludesTrace` 时从完整 settings 派生；否则视载荷为完整合成，不再派生以免双计。
         let derive_trace = settings
             .transcend_effects
             .as_ref()
@@ -588,9 +579,9 @@ impl<'a> BuildContext<'a> {
         // BUFF 生效标记：MOD 数据先装配，`禁用` 互斥可一次性定下初始状态
         context.refresh_buff_activation();
         // 技能等级属性化：BUFF / MOD / 自定义 BUFF 的 `E/Q/P技能等级`
-        // 汇总后二次装配角色技能与同律武器（此前先用基础等级装配）
+        // 汇总后二次装配角色技能与同律武器
         context.refresh_skill_levels();
-        // 怪物（TS 严格口径：未知怪物整份失败，见 spec §6.4(1)）
+        // 怪物
         context.enemy = build_enemy(tables, settings).ok()?;
 
         // 协战武器类别
@@ -622,7 +613,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 命名空间是否为团队命名空间。
-    ///
     /// 主控只认已配置协战角色名 + 槽位别名（镜像 `createTeamResolver(role="main")`）；
     /// 协战 peer 认**全部角色名** + 槽位别名（restricted 语义，`attrOf` 恒不可用）。
     pub fn is_team_namespace(&self, namespace: &str) -> bool {
@@ -638,9 +628,7 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 团队命名空间对应的协战位；未注册（含未配置任何协战）返回 `None`。
-    ///
     /// 角色名重名按 assist1 → assist2 取名；槽位别名在任一侧配置了有效角色 id 时全量注册，
-    /// 与 TS `createTeamResolver` 的 `index` 顺序一致。
     pub fn team_side_of(&self, namespace: &str) -> Option<AssistSide> {
         let teams = [self.settings.team1, self.settings.team2];
         if !teams.iter().flatten().any(|id| *id > 0) {
@@ -664,7 +652,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 协战位的最新属性表（惰性装配 + 每侧最多一次）。
-    ///
     /// `None` 表示该侧不可查询（`teamN` / `teamNWeapon` 未配置、角色或武器查不到）。
     /// `assistN.enabled` 不参与本函数：停用的协战仍可被 `角色名::属性` 查询。
     pub fn peer_attributes(&mut self, side: AssistSide) -> Option<&AttrMap> {
@@ -686,8 +673,7 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 协战技能命名空间对应的协战位（名称 / safeName / 表达式标识符，assist1 优先）。
-    ///
-    /// 与 TS `createTeamResolver` 的 `getSkillIndex` 同口径：只看已配置的 `teamN`，
+    /// 只看已配置的 `teamN`，
     /// 不看该侧能否装配 build（缺武器时命名空间仍注册，求值恒 0）；peer 上下文内无协战。
     /// 索引按上下文构建一次并缓存（表达式求值的每个命名空间属性都会查询）。
     pub fn peer_skill_side_of(&self, namespace: &str) -> Option<AssistSide> {
@@ -757,8 +743,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 协战技能字段值：在协战 peer 上下文中求值 `${exprName}::${field}.原值`。
-    ///
-    /// 与 TS `teamResolver.skillFieldOf` 同语义：命名空间按名称 / safeName / 表达式标识符消歧后
     /// 统一用表达式标识符求值；peer 内团队命名空间仍为 0。不可解析返回 `None`（调用方按 0）。
     pub fn peer_skill_field(
         &mut self,
@@ -828,13 +812,12 @@ impl<'a> BuildContext<'a> {
         .filter(|id| *id > 0)
     }
 
-    /// 角色名（与 TS `charMap.get(charId)` 一致，不做 6 位 id 右移）。
+    /// 角色名（不做 6 位 id 右移）。
     fn char_name(&self, char_id: i64) -> Option<&str> {
         self.tables.chars.get(&char_id)?.str_ref("名称")
     }
 
-    /// 魔灵生效技能等级；对应上游 `getEffectivePetLevel`。
-    ///
+    /// 魔灵生效技能等级。
     /// = 突破等级 + 潜质加成（如「老道」+1），钳制到 0-4。该值同时是魔灵技能 BUFF 的等级。
     pub fn effective_pet_level(&self) -> f64 {
         let base = if self.settings.pet_level.is_finite() {
@@ -845,8 +828,7 @@ impl<'a> BuildContext<'a> {
         (base + self.trait_pet_level_bonus()).clamp(0.0, 4.0)
     }
 
-    /// 潜质带来的魔灵技能等级加成；对应上游 `getTraitPetLevelBonus`。
-    ///
+    /// 潜质带来的魔灵技能等级加成。
     /// 只有「老道」（基础潜质 id 1030）提供 +1——这类效果无法用属性表达。
     fn trait_pet_level_bonus(&self) -> f64 {
         self.settings
@@ -857,7 +839,7 @@ impl<'a> BuildContext<'a> {
             .count() as f64
     }
 
-    /// 魔灵主动技的原始冷却（秒）；对应上游 `getPetBaseCd`。
+    /// 魔灵主动技的原始冷却（秒）。
     pub fn pet_base_cd(&self) -> f64 {
         if self.settings.pet_id == 0 {
             return 0.0;
@@ -869,8 +851,7 @@ impl<'a> BuildContext<'a> {
             .unwrap_or(0.0)
     }
 
-    /// 魔灵主动技的效果持续时间（秒）；对应上游 `getPetActiveDuration`。
-    ///
+    /// 魔灵主动技的效果持续时间（秒）。
     /// 数据里没有独立的持续字段，时长写在描述里（形如「持续{}秒」）：
     /// 数出该占位符在描述中的序号，再取 `主动.值[序号][档位]`。
     fn pet_active_duration(&self, level_index: f64) -> f64 {
@@ -922,7 +903,7 @@ impl<'a> BuildContext<'a> {
         slots[pick].as_f64().unwrap_or(0.0)
     }
 
-    /// 潜质提供的魔灵CD缩减总和；对应上游 `getTraitCdReduce`。
+    /// 潜质提供的魔灵CD缩减总和。
     pub fn trait_cd_reduce(&self) -> f64 {
         let mut reduce = 0.0;
         for (bid, level) in self.settings.traits.iter().flatten() {
@@ -952,8 +933,7 @@ impl<'a> BuildContext<'a> {
         reduce.clamp(0.0, 1.0)
     }
 
-    /// 魔灵主动技的生效覆盖率；对应上游 `resolvePetCoverage`。
-    ///
+    /// 魔灵主动技的生效覆盖率。
     /// 自动模式按「效果持续时间 / 实际冷却（原始冷却 × (1 - 缩减)）」；
     /// 无法自动计算（无主动技 / 无时长占位符 / 冷却为 0）时退回手动值。
     fn resolve_pet_coverage(&self, _pet: &Record, level_index: f64) -> f64 {
@@ -979,7 +959,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 按当前角色技能等级重建同律武器（装配起点与技能等级二次装配共用）。
-    ///
     /// 关键：数据包里同律武器**没有** `技能` 字段——它的技能是上游在运行时
     /// 从角色技能里筛出来拼的（`CharBuild.set char`）：
     /// 取 `同律武器.skill`（默认 `[1]`，即下标 1 的角色技能）作为来源技能，
@@ -990,12 +969,11 @@ impl<'a> BuildContext<'a> {
             self.skill_weapon = None;
             return;
         };
-        // 同律技能等级取来源技能的最终等级（无来源时退回被动等级，
-        // 与 Python SDK 口径一致；上游 `resolveCharSkillLevel(this.skillLevel, syncSourceIndex)`）。
-        // 注意：必须在聚合技能写回前读取原始 `skill` 下标（上游同顺序）。
+        // 同律技能等级取来源技能的最终等级（无来源时退回被动等级）。
+        // 与 Python SDK 口径一致。
+        // 注意：必须在聚合技能写回前读取原始 `skill` 下标。
         let sync_index = skill_sync_source_index(&raw);
-        // 上游 TS 无条件覆盖 `uweaponData.技能`（`set char` 每次重算）。
-        // 必须同样无条件重写：TS 引擎会**原地改共享武器记录**塞入烘焙过的聚合技能，
+        // 聚合技能必须无条件重写：求值会话的共享武器记录可能已被塞入烘焙过的聚合技能，
         // 这份记录随后被序列进 wasm 会话 tables；若因记录里已有 `技能` 就跳过聚合，
         // 整份会话就被钉死在第一个 UI 构筑的技能等级上（收益计算失真）。
         if let Some(aggregated) = aggregate_skill_weapon_fields(&raw, &self.char) {
@@ -1010,8 +988,7 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 技能等级属性池 `[E, Q, P]`：=`E/Q/P技能等级` 属性的**静态数值**聚合（不是最终等级）。
-    ///
-    /// 对应 TS `getStaticSkillLevelBonus`：字符串表达式 attr 在 `apply_buff_attr` 求值后
+    /// 字符串表达式 attr 在 `apply_buff_attr` 求值后
     /// 会回写 `props`，这里扣掉；被 MOD 禁用 / 条件 BUFF 本就不进来源表，扣减同样跳过。
     pub fn skill_level_bonus(&mut self) -> [f64; 3] {
         self.ensure_source_table();
@@ -1038,9 +1015,8 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 按 `E/Q/P技能等级` 属性池二次装配技能等级。
-    ///
-    /// 最终等级 = `clamp(round(base + Σ三键), 1..30)`（与 TS `resolveEffectiveSkillLevels`
-    /// 同口径）；等级变化时用 `char_cached` 重建角色技能、重放技能替换、重建同律武器。
+    /// 最终等级 = `clamp(round(base + Σ三键), 1..30)`；
+    /// 等级变化时用 `char_cached` 重建角色技能、重放技能替换、重建同律武器。
     /// 幂等：属性池不变时重复调用不再重建。
     pub fn refresh_skill_levels(&mut self) {
         // 不按「加成为零」提前返回：最后一个三键来源被移除时（MOD 回滚 / BUFF 失效）
@@ -1080,7 +1056,7 @@ impl<'a> BuildContext<'a> {
         self.skill_lists = std::sync::OnceLock::new();
     }
 
-    /// 同律武器继承近战/远程时同步伤害类型；对应上游 `syncInheritedSkillWeapon`。
+    /// 同律武器继承近战/远程时同步伤害类型。
     fn sync_inherited_skill_weapon(&mut self) {
         let Some(skill_weapon) = self.skill_weapon.as_mut() else {
             return;
@@ -1116,11 +1092,9 @@ impl<'a> BuildContext<'a> {
             .for_side(self.settings.transcend_side)
     }
 
-    /// 装配 BUFF 列表；对应上游构造函数里的 `buffs` / `dynamicBuffs` 划分。
-    ///
+    /// 装配 BUFF 列表。
     /// 上游口径：有 `code` **且**没有普通属性的 BUFF 只进 `dynamicBuffs`；
     /// 有 `code` 但同时有普通属性的复合 BUFF 两边都进（普通属性先汇总，code 后施加）。
-    /// TS 工厂口径：配置点名的手动 BUFF 查不到时静默丢弃（旧存档引用已删行的兼容）。
     /// 魔灵潜质 / 魔灵本体按存在性跳过（玩法潜质与未实装被动不产生属性）。
     fn build_buffs(
         &mut self,
@@ -1162,11 +1136,11 @@ impl<'a> BuildContext<'a> {
                 custom
             } else {
                 let Some(raw) = self.tables.buffs.get(name).cloned() else {
-                    // TS 工厂口径：已删行的旧引用静默丢弃（旧存档兼容）
+                    // 已删行的旧引用静默丢弃（旧存档兼容）
                     continue;
                 };
                 if filter_manual_buffs {
-                    // 武器 / 魔之楔自动提供的同名条目、在队角色已被溯源接管的旧 `*溯` 条目：不再手动注入（TS 工厂同口径）
+                    // 武器 / 魔之楔自动提供的同名条目、在队角色已被溯源接管的旧 `*溯` 条目：不再手动注入
                     let auto_provided = raw.obj("条件").value("武器").is_some()
                         || !raw.obj("条件").nums("魔之楔").is_empty();
                     let own_legacy_trace = raw.id("id").is_some_and(|owner_id| {
@@ -1230,7 +1204,7 @@ impl<'a> BuildContext<'a> {
             let Some(raw) = self.tables.buffs.get(&buff_name).cloned() else {
                 continue;
             };
-            // 收益移除口径：潜质 BUFF 排除（上游 `魔灵潜质:激进` 这类移除此前恒为 0）。
+            // 收益移除口径：潜质 BUFF 的移除收益恒为 0，直接排除。
             if self.is_buff_excluded(&buff_name, &raw) {
                 continue;
             }
@@ -1290,7 +1264,7 @@ impl<'a> BuildContext<'a> {
             }
         }
 
-        // 装备来源 BUFF：与 TS 同序（手动 BUFF → 潜质 → 魔灵 → 装备来源 → 溯源 / 升华）
+        // 装备来源 BUFF（手动 BUFF → 潜质 → 魔灵 → 装备来源 → 溯源 / 升华的顺序）
         {
             crate::prof!("build_buffs::carried");
             for buff in carried {
@@ -1307,7 +1281,7 @@ impl<'a> BuildContext<'a> {
             }
         }
 
-        // 升华合成 BUFF 追加在最后：与 TS 工厂同序（手动 BUFF → 潜质 → 魔灵 → 升华）
+        // 升华合成 BUFF 追加在最后（手动 BUFF → 潜质 → 魔灵 → 升华的顺序）
         if let Some(effects) = self.transcend_effects() {
             crate::prof!("build_buffs::transcend");
             crate::transcend::append_buffs(&mut buffs, &effects.buffs, &self.excluded_buffs);
@@ -1325,7 +1299,7 @@ impl<'a> BuildContext<'a> {
             .collect();
     }
 
-    /// 命中率：取某属性的总加成（加法）；对应上游 `getTotalBonus`。
+    /// 命中率：取某属性的总加成（加法）。
     pub fn total_bonus(&self, attribute: &str, prefix: &str, include_mods: bool) -> f64 {
         crate::prof!("context::total_bonus");
         // 聚合只读：`追加伤害` 只由七分量求和产生，不接受任何独立输入
@@ -1375,7 +1349,7 @@ impl<'a> BuildContext<'a> {
 
         let buff_in_scope = is_buff_in_scope(attribute, scope);
         // 近战/远程作用域下 攻击/增伤/阵营增伤 只取该作用域自身的加成，不叠加通用池
-        // （阵营增伤与 增伤 同口径：角色侧已含 BUFF，武器面板只取本槽 MOD，避免 BUFF 重复计入）
+        // （角色侧已含 BUFF，武器面板只取本槽 MOD，避免 BUFF 重复计入）
         let shared_pool = scope == "角色"
             || (attribute != "攻击"
                 && attribute != "增伤"
@@ -1406,9 +1380,8 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 同 `total_bonus`，但**不含 BUFF 共享池**（BUFF / MOD 效果层 / 武器效果层）。
-    ///
     /// 攻击细分乘区按来源做精确度短路时，由 `attack_type_buff_bonus` 单独聚合 BUFF，
-    /// 避免同一 BUFF 被多个候选键重复计入（对应上游 `getTotalBonus(..., { includeBuffs: false })`）。
+    /// 避免同一 BUFF 被多个候选键重复计入。
     pub fn total_bonus_without_buffs(
         &self,
         attribute: &str,
@@ -1457,7 +1430,7 @@ impl<'a> BuildContext<'a> {
         bonus
     }
 
-    /// 同 `total_bonus_mul`，但**不含 BUFF 共享池**（对应上游 `includeBuffs: false`）。
+    /// 同 `total_bonus_mul`，但**不含 BUFF 共享池**。
     pub fn total_bonus_mul_without_buffs(
         &self,
         attribute: &str,
@@ -1477,7 +1450,7 @@ impl<'a> BuildContext<'a> {
     }
 
     /// BUFF 共享池在攻击细分乘区上的合计：同一来源命中多个候选键时只取最精确的一档（短路），
-    /// 不逐层累加；不同来源之间互不影响。对应上游 `getWeaponAttackTypeBuffBonus`。
+    /// 不逐层累加；不同来源之间互不影响。
     /// @param keys 候选键（从最精确到最宽泛）
     /// @param multiplicative 是否按独立乘区 `Π(1+v)` 聚合
     pub fn attack_type_buff_bonus(&self, keys: &[String], multiplicative: bool) -> f64 {
@@ -1487,7 +1460,7 @@ impl<'a> BuildContext<'a> {
             if !self.is_buff_active(index) {
                 continue;
             }
-            // 与 `buffs_mul_bonus` / 来源表同口径：code-only 动态 BUFF 不进共享池。
+            // code-only 动态 BUFF 不进共享池。
             if !Self::in_plain_slot(buff) {
                 continue;
             }
@@ -1509,8 +1482,7 @@ impl<'a> BuildContext<'a> {
     }
 
     /// MOD 效果层（`mods_buff_props`）与武器效果层（`weapon_buff_props`）在攻击细分乘区上的合计。
-    /// 与 BUFF 共享池同口径：每层按候选键精确度短路，只取最精确的一档，避免同一效果被多层重复计入。
-    /// 对应上游 `getWeaponAttackTypeEffectBonus`。
+    /// 每层按候选键精确度短路，只取最精确的一档，避免同一效果被多层重复计入。
     pub fn attack_type_effect_bonus(&self, keys: &[String]) -> f64 {
         crate::prof!("context::attack_type_effect_bonus");
         let mut total = 0.0;
@@ -1528,7 +1500,7 @@ impl<'a> BuildContext<'a> {
         total
     }
 
-    /// MOD 词条合计；对应上游 `sumModsFromTable`。
+    /// MOD 词条合计。
     fn sum_mods(&self, attribute: &str, scope: &str, include_mods: bool) -> f64 {
         crate::prof!("context::sum_mods");
         if !include_mods {
@@ -1574,7 +1546,7 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    /// 该作用域的 MOD 列表；对应上游 `getScopedMods`。
+    /// 该作用域的 MOD 列表。
     pub fn scoped_mods(&self, scope: &str) -> Vec<&LeveledMod> {
         self.iter_mods()
             .filter(|mod_| mod_.in_scope(scope))
@@ -1601,7 +1573,7 @@ impl<'a> BuildContext<'a> {
             .chain(self.aura_mod.iter_mut())
     }
 
-    /// MOD 乘法聚合 `Π(1+v)`；对应上游 `getScopedModsMulBonus`。
+    /// MOD 乘法聚合 `Π(1+v)`。
     pub fn scoped_mods_mul_bonus(&self, attribute: &str, scope: &str) -> f64 {
         crate::prof!("context::scoped_mods_mul_bonus");
         let mut product = 1.0;
@@ -1614,7 +1586,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 指定作用域的 MOD 词条合计（只含 MOD，不含 BUFF / 武器效果）；
-    /// 对应上游 `getModsScopeBonus`。
     pub fn scoped_mods_bonus(&self, attribute: &str, scope: &str) -> f64 {
         if scope.is_empty() {
             self.source_table
@@ -1645,7 +1616,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 重算全部 BUFF 的生效标记；返回是否有变化。
-    ///
     /// 生效状态只由「已装备 MOD id」与 BUFF 数据的 `禁用` 决定，MOD 增删后必须重算；
     /// 状态变化会使来源表失效（调用方据此走全量重建）。
     pub fn refresh_buff_activation(&mut self) -> bool {
@@ -1674,7 +1644,7 @@ impl<'a> BuildContext<'a> {
             .filter_map(|index| self.buffs.get(*index))
     }
 
-    /// 全部 BUFF 的乘法聚合 `Π(1+v)`；对应上游 `getBuffsMulBonus`。
+    /// 全部 BUFF 的乘法聚合 `Π(1+v)`。
     pub fn buffs_mul_bonus(&self, attribute: &str) -> f64 {
         let mut product = 1.0;
         for (index, buff) in self.buffs.iter().enumerate() {
@@ -1696,7 +1666,7 @@ impl<'a> BuildContext<'a> {
         product
     }
 
-    /// 减伤（独立递减）；对应上游 `getTotalBonusReduce`。
+    /// 减伤（独立递减）。
     pub fn total_bonus_reduce(&self, attribute: &str, prefix: Option<&str>) -> f64 {
         crate::prof!("context::total_bonus_reduce");
         let mut bonus = 0.0;
@@ -1730,7 +1700,7 @@ impl<'a> BuildContext<'a> {
         bonus
     }
 
-    /// 乘法加成净增量；对应上游 `getTotalBonusMul`。
+    /// 乘法加成净增量。
     pub fn total_bonus_mul(&self, attribute: &str, prefix: &str, include_mods: bool) -> f64 {
         crate::prof!("context::total_bonus_mul");
         let scope = prefix_scope(prefix);
@@ -1750,7 +1720,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 清掉属性派生缓存（条件增量 + 技能字段表）。
-    ///
     /// 每个 `memo.bump*` 同步点必须同步调用：派生缓存的键是 `memo.version`，
     /// 状态变更（条件 MOD 改写、BUFF attr 刷新、BUFF 入列/等级变更）不清空就会静默读旧值。
     /// 调用方自查清单：`apply_conditions` / `apply_buff_attr`（条件改写分支）、
@@ -1759,8 +1728,7 @@ impl<'a> BuildContext<'a> {
         self.conditional_props_cache = None;
     }
 
-    /// 取当前构筑全部条件BUFF的字段级属性增量列表；对应上游 `getConditionalBuffPropsList`。
-    ///
+    /// 取当前构筑全部条件BUFF的字段级属性增量列表。
     /// 静态条件BUFF按 `技能` + `tag` 聚合同条件的数值（乘法池属性按 Π(1+v) 合并，其余加算），
     /// 再并上条件codeBUFF的差分增量（见 `scoped_code_buff_conditionals`）。
     /// 供 `fields_with_attr` 在字段值计算处（如 技能倍率乘数）应用条件BUFF。
@@ -1821,9 +1789,8 @@ impl<'a> BuildContext<'a> {
         list
     }
 
-    /// 汇总命中字段的条件BUFF属性增量；对应上游 `getConditionalBuffProps`。
-    ///
-    /// 条件BUFF只在求值字段命中条件（字段名匹配 `技能`，支持 `|` 交替多技能；
+    /// 汇总命中字段的条件BUFF属性增量。
+    /// 条件BUFF只在求值字段命中条件（字段名匹配 `技能`，支持 `|` 交替多技能）。
     /// 或字段标签命中 `tag`）时，把其数值属性叠加进该字段的属性上下文；
     /// 乘法池属性按 Π(1+v) 聚合后以净增量形式返回，与 minusAttr 的乘法逆元口径一致。
     pub fn conditional_buff_props(
@@ -1851,7 +1818,7 @@ impl<'a> BuildContext<'a> {
         result
     }
 
-    /// 推进装配期状态（对应上游 `getFieldsWithAttr(attrs)` 的副作用）：
+    /// 推进装配期状态：
     /// 属性收敛（条件 MOD / BUFF attr）+ 条件BUFF增量缓存定格。
     /// 技能字段表由求值会话按需（用到的技能）现建，装配期不预热。
     pub fn refresh_skill_fields(&mut self) {
@@ -1863,7 +1830,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 全部技能（角色技能 + 武器技能，含 MOD 技能替换）；顺序与上游 `allSkills` 一致。
-    ///
     /// 惰性链式迭代（角色 → 近战 → 远程 → 同律），零拷贝。
     pub fn all_skills(&self) -> impl DoubleEndedIterator<Item = &LeveledSkill> + '_ {
         let lists = self.lists();
@@ -1914,7 +1880,7 @@ impl<'a> BuildContext<'a> {
     fn lists(&self) -> &SkillLists {
         self.skill_lists.get_or_init(|| {
             crate::prof!("context::skill_lists");
-            // 升华词条替换与 MOD 同源时 MOD 优先（TS `replaceWeaponSkills` 口径）
+            // 升华词条替换与 MOD 同源时 MOD 优先
             let affix = self
                 .transcend_effects()
                 .map(|effects| &effects.skill_replacements)
@@ -1971,12 +1937,12 @@ impl<'a> BuildContext<'a> {
         &self.lists().skill
     }
 
-    /// 武器面板键 → 武器；对应上游 `getAllWeaponsByBase`。
+    /// 武器面板键 → 武器。
     pub fn weapons_by_base(&self) -> &HashMap<String, WeaponRef> {
         &self.lists().by_base
     }
 
-    /// 解析命名空间为技能引用；对应上游 `resolveSkillContext`（不克隆技能）。
+    /// 解析命名空间为技能引用。
     pub fn resolve_skill_ref(&self, namespace: &str) -> Option<&LeveledSkill> {
         let alias = match namespace {
             "E" | "e" => Some(0usize),
@@ -1998,7 +1964,7 @@ impl<'a> BuildContext<'a> {
             .unwrap_or(namespace)
     }
 
-    /// 解析命名空间为技能上下文；对应上游 `resolveSkillContext`。
+    /// 解析命名空间为技能上下文。
     pub fn resolve_skill_context(&self, namespace: &str) -> Option<LeveledSkill> {
         let alias = match namespace {
             "E" | "e" => Some(0usize),
@@ -2014,12 +1980,12 @@ impl<'a> BuildContext<'a> {
             .cloned()
     }
 
-    /// 取（或计算）角色属性；对应上游 `calculateAttributes()`。
+    /// 取（或计算）角色属性。
     pub fn attrs(&mut self) -> AttrMap {
         self.calculate_attributes(false, false)
     }
 
-    /// 取（或计算）武器属性；对应上游 `calculateWeaponAttributes()`。
+    /// 取（或计算）武器属性。
     pub fn weapon_attrs(
         &mut self,
         weapon: Option<WeaponRef>,
@@ -2027,8 +1993,7 @@ impl<'a> BuildContext<'a> {
         self.calculate_weapon_attributes(weapon)
     }
 
-    /// BUFF 的 `attr` 声明刷新（依赖角色属性）；对应上游 `applyBuffAttr`。
-    ///
+    /// BUFF 的 `attr` 声明刷新（依赖角色属性）。
     /// 返回是否发生变更。`attr` 里的表达式按**完整构筑上下文**求值
     /// （上游即 `this.evaluateAST(expression, {...attrs})`）。
     /// 每个 BUFF 的表达式按「不含该 BUFF 自身贡献」的属性求值：封顶属性回放后重新取上限，
@@ -2144,8 +2109,7 @@ impl<'a> BuildContext<'a> {
         changed
     }
 
-    /// MOD 条件属性的判定与应用；对应上游 `applyCondition` + `getConditionValues`。
-    ///
+    /// MOD 条件属性的判定与应用。
     /// 返回是否有 MOD 的属性发生变化（需要重算一遍属性）。
     pub fn apply_conditions(&mut self, attrs: &AttrMap) -> bool {
         crate::prof!("context::apply_conditions");
@@ -2179,7 +2143,7 @@ impl<'a> BuildContext<'a> {
         changed
     }
 
-    /// 统计「近战 + 远程 + 同律（非继承）+ 队友」的武器类别数量；对应上游 `getConditionValues`。
+    /// 统计「近战 + 远程 + 同律（非继承）+ 队友」的武器类别数量。
     pub(crate) fn condition_values(&self) -> HashMap<String, f64> {
         let mut values: HashMap<String, f64> = HashMap::new();
         if !self.melee_weapon.is_empty() {
@@ -2224,8 +2188,7 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    /// 条件是否生效（纯判定，不写回）；对应上游 `LeveledMod.checkCondition`。
-    ///
+    /// 条件是否生效（纯判定，不写回）。
     /// `apply_mod_condition` 与自动配装的条件预热共用。
     pub(crate) fn check_mod_condition(
         conditions: &[(String, String, f64)],
@@ -2349,8 +2312,7 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    /// 有效的自定义函数定义；对应上游 `getValidCustomFunctions`。
-    ///
+    /// 有效的自定义函数定义。
     /// 键形如 `f(x) = …` 的归为函数，其余归为变量；同名函数取**后出现**的那个
     /// （与上游 `Map` 的覆盖语义一致）。
     pub fn valid_custom_functions(&self) -> HashMap<String, (Vec<String>, String)> {
@@ -2363,7 +2325,7 @@ impl<'a> BuildContext<'a> {
         map
     }
 
-    /// 有效的自定义变量（排除函数定义）；对应上游 `getValidCustomVariables`。
+    /// 有效的自定义变量（排除函数定义）。
     pub fn valid_custom_variables(&self) -> Vec<(String, String)> {
         self.settings
             .custom_variables
@@ -2387,7 +2349,6 @@ impl<'a> BuildContext<'a> {
 
 /// peer 技能名归一化：不在该角色技能表时回退首个技能（镜像 `normalizeAssistSideSettings`）。
 fn peer_base_name_of(tables: &BuildTables, char_id: i64, base_name: &str) -> String {
-    // 与 TS `charMap.get(Math.round(teamId))` 一致：不做 6 位 id 右移
     let Some(record) = tables.chars.get(&char_id) else {
         return String::new();
     };
@@ -2482,7 +2443,6 @@ fn derive_peer_settings(
 }
 
 /// 按 `createAssistBuildFromSettings` 口径装配某一协战侧的 peer 上下文。
-///
 /// 收益计算的逐侧目标值求值与 `build_peer_context` 共用同一装配：
 /// restricted 命名空间、跨侧装备来源 / 溯源 / `等级来源` 均从主控完整 settings 派生。
 /// 返回 `None` 表示该侧不可查询（未配置角色 / 无武器 / 缺 loadout / 装配失败）。
@@ -2502,8 +2462,7 @@ pub fn assemble_assist_side<'a>(
         AssistSide::Assist2 => settings.team2_weapon,
     }
     .filter(|id| *id > 0)?;
-    // 与 TS `createAssistBuildFromSettings` 的 `if (!assist) return undefined` 一致：
-    // teamN 有效但 assistN 缺失时该侧不可查询（TS 归一化路径总会补默认 loadout）。
+    // teamN 有效但 assistN 缺失时该侧不可查询（归一化路径总会补默认 loadout）。
     let assist = match side {
         AssistSide::Assist1 => settings.assist1.as_ref(),
         AssistSide::Assist2 => settings.assist2.as_ref(),
@@ -2550,8 +2509,7 @@ pub fn assemble_assist_side<'a>(
     Some(Box::new(peer))
 }
 
-/// 判断一个自定义变量键是否是函数定义（`f(x) = …`）；对应上游 `parseCustomFunctionDefinition`。
-///
+/// 判断一个自定义变量键是否是函数定义（`f(x) = …`）。
 /// 形如 `名称(参数1, 参数2)`，参数名不能重复、不能为空；不匹配时返回 `None`
 /// （此时该键按普通变量处理）。
 pub fn parse_custom_function(key: &str) -> Option<(String, Vec<String>)> {
@@ -2578,7 +2536,7 @@ pub fn parse_custom_function(key: &str) -> Option<(String, Vec<String>)> {
 }
 
 impl<'a> BuildContext<'a> {
-    /// 构建加成来源表；对应上游 `buildBonusSourceTable`。
+    /// 构建加成来源表。
     /// 来源表按状态版本惰性重建。
     pub fn ensure_source_table(&mut self) {
         if self.memo.source_version != Some(self.memo.version) {
@@ -2740,7 +2698,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 追加一个 MOD 候选并重建派生状态；返回新上下文（共享不可变数据，克隆廉价）。
-    ///
     /// 自动配装的热循环用它替代「每次候选重跑 `BuildContext::new`」：
     /// 武器/角色/BUFF 装配结果和记录 `Arc` 全部复用，只重算来源表与失效缓存。
     pub fn with_extra_mod(
@@ -2794,7 +2751,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 纯数值 BUFF 探针：临时追加一条 BUFF 求值，返回后恢复全部可变属性并失效缓存。
-    ///
     /// 自动配装的候选词条只追加普通数值属性（不改变装配结构），用它替代逐候选
     /// `BuildContext::new`：热路径只重建来源表 / 重算属性。进入时快照 `attr` 表达式 BUFF
     /// 与 MOD 的属性（求值期会被条件 / 表达式改写），退出时弹出探针并恢复快照，
@@ -2838,10 +2794,9 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 已装备 BUFF 移除探针：把命中实例标记为失效后重算，求值后恢复全部可变状态。
-    ///
     /// 装配期排除集只过滤 BUFF 列表本身（不动 MOD / 武器 / 技能替换），因此移除等价于
     /// 「生效标记置 false + 重建来源表 / 技能等级」。`source` 缺省按名整体移除
-    /// （对应 `settings.buffs.retain` + 排除集）；提供时按「名称 + 来源身份」精确移除。
+    /// ；提供时按「名称 + 来源身份」精确移除。
     /// 无命中返回 `None`（全量口径下移除为空操作，收益为 0）。
     pub(crate) fn with_buff_remove_probe<R>(
         &mut self,
@@ -2849,7 +2804,7 @@ impl<'a> BuildContext<'a> {
         source: Option<&crate::buff_exclusion::SourceIdentity>,
         evaluate: impl FnOnce(&mut Self) -> R,
     ) -> Option<R> {
-        // 与装配期排除集同口径：名称 + 结构化来源身份（缺省按名整体移除）
+        // 排除条目：名称 + 结构化来源身份（缺省按名整体移除）
         let exclusion = crate::buff_exclusion::BuffExclusion {
             name: name.to_string(),
             source: source.cloned(),
@@ -3118,8 +3073,7 @@ fn chase_source_key<'a>(key: &'a str, char_element: &str) -> Option<&'a str> {
 }
 
 /// 把单个 MOD 的词条累加进来源表（全量重建与增量追加共用）。
-///
-/// 追伤折叠与上游 `accumulate` 同口径：`自属性追伤` 是输入侧别名，
+/// 追伤折叠口径：`自属性追伤` 是输入侧别名，
 /// 按角色自身元素并入 `<元素>属性追伤`；聚合 `追加伤害` 只读，不作为输入。
 fn add_mod_to_source(table: &mut BonusSourceTable, mod_: &LeveledMod, char_element: &str) {
     let scope = mod_.attr_type();
@@ -3171,8 +3125,7 @@ pub enum WeaponRef {
     Skill,
 }
 
-/// 按 MOD 技能替换表替换武器技能；对应上游 `replaceWeaponSkillsByMods`。
-///
+/// 按 MOD 技能替换表替换武器技能。
 /// 升华词条替换（`affix`）同源时 MOD 优先：MOD 命中即不再应用词条载荷。
 fn replace_weapon_skills(
     skills: &[LeveledSkill],
@@ -3219,7 +3172,7 @@ fn replace_weapon_skills(
         .collect()
 }
 
-/// 属性是否落在当前作用域内；对应上游 `isBuffAttributeInScope`。
+/// 属性是否落在当前作用域内。
 pub fn is_buff_in_scope(attribute: &str, scope: &str) -> bool {
     let attribute_scope = prefix_scope(attribute);
     if attribute_scope == "近战" || attribute_scope == "远程" || attribute_scope.starts_with("同律")
@@ -3230,7 +3183,6 @@ pub fn is_buff_in_scope(attribute: &str, scope: &str) -> bool {
 }
 
 /// 敌方阵营（monster.f，见 game-const Faction）→ 阵营增伤属性键。
-///
 /// 1=秽兽→秽兽增伤，2=海伯利亚帝国→军团增伤，3=神弃者同盟→神弃者增伤，
 /// 4=艾利西安传颂会→神使增伤，5=华胥→华胥增伤；未知阵营返回 `None`（仅泛化 `歧视` 生效）。
 pub fn faction_bonus_key_for_enemy(faction: i64) -> Option<&'static str> {
@@ -3244,7 +3196,7 @@ pub fn faction_bonus_key_for_enemy(faction: i64) -> Option<&'static str> {
     }
 }
 
-/// 是否阵营增伤属性（含泛化兜底 `歧视`）：武器作用域下不吃共享池（与 攻击/增伤 同口径）。
+/// 是否阵营增伤属性（含泛化兜底 `歧视`）：武器作用域下不吃共享池。
 pub fn is_faction_bonus_attribute(attribute: &str) -> bool {
     matches!(
         attribute,
@@ -3252,8 +3204,7 @@ pub fn is_faction_bonus_attribute(attribute: &str) -> bool {
     )
 }
 
-/// 同律技能的来源技能索引；对应上游 `skillIds.find(整数 && >= 0) ?? 2`。
-///
+/// 同律技能的来源技能索引。
 /// `skill` 缺失时上游按 `[1]` 处理（即取 Q 等级）。
 fn skill_sync_source_index(weapon: &Record) -> i64 {
     let Some(Value::Array(items)) = weapon.value("skill") else {
@@ -3323,14 +3274,11 @@ fn filter_regex_matches(pattern: &str, text: &str) -> bool {
 }
 
 /// 把角色技能里属于同律武器的伤害字段汇成一条「同律武器伤害」技能；
-/// 对应上游 `CharBuild.set char` 中 `uweaponData.技能 = [uweaponSkillData]` 那段。
-///
-/// 规则（逐条对齐上游）：
+/// 规则：
 /// - 来源技能：`同律武器.skill`（下标数组，默认 `[1]`）指向的角色技能；
 /// - 取字段条件：名称匹配 `同律武器.filter`（正则，默认 `伤害`）**且**以「伤害」结尾；
 /// - 技能名取同律武器名，图标取第一个来源技能的图标。
-///
-/// 返回 `None` 只留作签名兼容：当前实现恒为 `Some`（与上游无条件覆盖同口径）。
+/// 返回 `None` 只留作签名兼容：当前实现恒为 `Some`。
 fn aggregate_skill_weapon_fields(weapon: &Record, char: &LeveledChar) -> Option<serde_json::Value> {
     // 来源技能下标（默认 `[1]`，即第二个角色技能；`includes` 按 SameValueZero
     // 比对，非整数下标不命中任何技能）。
@@ -3349,7 +3297,7 @@ fn aggregate_skill_weapon_fields(weapon: &Record, char: &LeveledChar) -> Option<
     };
     // `filter` 是**正则**源码（上游 `field.名称.match(uweaponData.filter || "伤害")`）。
     // 数据实态只有字面量 / `|` 分支 / `^` `$` 锚 / 字符转义（如 `疑星落|星河寥落`），
-    // 用最小 JS 正则子集对齐；其余语法退化为转义后的字面量匹配。
+    // 只实现数据实态用到的最小正则子集；其余语法退化为转义后的字面量匹配。
     let filter = weapon.str_or_empty("filter").to_string();
     let source: Vec<&LeveledSkill> = indices
         .iter()
@@ -3399,8 +3347,7 @@ fn aggregate_skill_weapon_fields(weapon: &Record, char: &LeveledChar) -> Option<
     }))
 }
 
-/// 从配置构造 MOD 列表；对应上游 `LeveledModHelper.fromId(id, 等级, buffLv)`。
-///
+/// 从配置构造 MOD 列表。
 /// TS 严格口径（spec §6.4(2)）：下线 MOD 直接报错，由 [`BuildContext::new`] 转为 `None`。
 fn build_mods(
     tables: &BuildTables,
@@ -3427,7 +3374,7 @@ fn build_mods(
     Ok(result)
 }
 
-/// MOD 特效等级；对应上游 `getModBuffLvFromSetting`。
+/// MOD 特效等级。
 fn effect_level_for_mod(
     tables: &BuildTables,
     settings: &CharSettings,
@@ -3452,8 +3399,7 @@ fn effect_level_for_mod(
     }
 }
 
-/// 从配置构造武器；对应上游 `LeveledWeaponHelper.fromId(...)`。
-///
+/// 从配置构造武器。
 /// TS 严格口径（spec §6.4(2) 的查表入口一致性）：配置点名的武器 id 查不到时整份失败，
 /// 由 [`BuildContext::new`] 转为 `None`；`id == 0` 仍表示未装备，返回空武器。
 fn build_weapon(
@@ -3486,7 +3432,7 @@ fn build_weapon(
     )
 }
 
-/// 武器特效等级；对应上游 `getWBuffLvFromSetting`（限定元素不符时为 0）。
+/// 武器特效等级。
 fn weapon_effect_level(
     tables: &BuildTables,
     settings: &CharSettings,
@@ -3514,8 +3460,7 @@ fn weapon_effect_level(
     }
 }
 
-/// 目标怪物；对应上游 `new LeveledMonster(enemyId, enemyLevel)`。
-///
+/// 目标怪物。
 /// TS 严格口径：查不到怪物时返回 [`crate::error::CalcError::UnknownMonster`]，
 /// 由外层（[`BuildContext::new`]）转为 `None`（调用方决定回退策略，见 spec §6.4(1)）。
 fn build_enemy(
@@ -3528,7 +3473,7 @@ fn build_enemy(
             settings.enemy_id
         )));
     };
-    // 启用升华的构筑按梦乡（赛季）变体结算敌人属性（怪物 `s` 覆盖表），与 TS `CharBuild` 同口径
+    // 启用升华的构筑按梦乡（赛季）变体结算敌人属性（怪物 `s` 覆盖表）
     let use_season_variant = settings.transcend_enabled();
     Ok(tables.templates.monster_cached(
         settings.enemy_id,

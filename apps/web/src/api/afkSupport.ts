@@ -1,9 +1,9 @@
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 
-/** 事件通道名，与 Rust 侧 `submodules/afk_bridge.rs` 的常量保持一致。 */
+/** 事件通道名（`submodules/afk_bridge.rs` 双端常量）。 */
 export const AFK_EVENT_NAME = "afk-support://event"
-/** 连接状态通道名，与 Rust 侧常量保持一致。 */
+/** 连接状态通道名（双端常量）。 */
 export const AFK_STATUS_NAME = "afk-support://status"
 /** 官方工具与游戏之间的管道名（仅用于展示与排查）。2026-12-01 更新前是 `TBH_RewardPipe`。 */
 export const AFK_PIPE_NAME = "\\\\.\\pipe\\AFKSupport_RewardPipe"

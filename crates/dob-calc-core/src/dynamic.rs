@@ -1,19 +1,15 @@
 //! BUFF 动态属性（`code` 字段）的解释器。
-//!
 //! 数据包里有一批 BUFF 的 `code` 是一段 JS 片段，形如：
-//!
 //! ```js
 //! if(weaponAttr) weaponAttr.追加伤害 *= enemy.等级<200 ? 1 : 1/(1+(enemy.等级-190)*0.05)
 //! var c=char.基础攻击*(1+charMods.攻击)*(1+属性攻击), t=Math.floor(Math.min(攻击,c)/100); if(t>0){生命+=t*1000;攻击-=t*100}
 //! if(技能范围>1)技能威力+=技能范围-1,技能范围=1
 //! 召唤物独立增伤=(1+召唤物独立增伤)*(1+Math.max(0,召唤物攻击速度))-1
 //! ```
-//!
 //! 上游用 `new Function("attr", "with(attr){…;return attr}")` 跑在浏览器里。
 //! App 侧不可能内嵌 JS 引擎（体积 + 平台风险），但**不能**简单跳过——
 //! 这些 BUFF 真实影响数字（如「权火将熄5熔」给同律武器加暴击/暴伤/触发、
 //! 「法露茜Q」把攻击转化为生命）。因此这里实现一个覆盖数据实际用法的子集解释器：
-//!
 //! - 语句：`var a=1,b=2`（多声明）、`if(…) 语句`、`if(…){…}`、`if…else …`、`return`、表达式语句；
 //! - 表达式：`a = b` / `a += b` 等赋值、逗号序列 `a+=1,b=2`（值为最后一项、副作用按序发生）、
 //!   三元 `? :`、比较、`&&` / `||`、一元 `! - +`、`Math.min/max/floor/ceil/round/abs`、
@@ -21,7 +17,6 @@
 //! - 对象：`char` / `weapon` / `meleeWeapon` / `rangedWeapon` / `skillWeapon`（只读基础值），
 //!   `weaponAttr` / `meleeWeaponAttr` / `rangedWeaponAttr` / `skillWeaponAttr`（可写武器面板），
 //!   `charMods` / `meleeMods` / `rangedMods` / `skillMods`（只读 MOD 词条），`enemy`（只读）。
-//!
 //! 三处必须与 JS 语义严格一致的细节（否则数字会偏）：
 //! 1. **未定义的标识符读作 0**（上游用 Proxy 把未配置词条兜成 0，避免 `NaN` 污染整段计算）；
 //! 2. **`||` / `&&` 返回操作数本身而不是布尔值**，即 `(1+暴击)||0` 在暴击为 0 时给 1、为 0.5 时给 1.5；
@@ -34,7 +29,6 @@ use std::sync::Arc;
 use super::models::AttrMap;
 
 /// `code` 的执行环境：一张可读写的属性视图 + 若干子对象。
-///
 /// 子对象表用 `Arc` 共享（写时复制）：同一条 `code` 链上的 `bases` / `mod_attrs`
 /// 通常只读，逐条 code 传递不再复制整表。
 pub struct CodeEnv<'a> {
@@ -71,7 +65,7 @@ pub struct CodeOutcome {
 /// 解析结果缓存（同一 `code` 只解析一次；超上限整体清空）。
 type ParsedCache = std::cell::RefCell<HashMap<String, std::rc::Rc<Result<Vec<Statement>, String>>>>;
 
-/// 执行一段 `code`；对应上游 `LeveledBuff.applyDynamicAttr` 的可变部分。
+/// 执行一段 `code`。
 pub fn run_code(code: &str, env: &mut CodeEnv<'_>) -> CodeOutcome {
     crate::prof!("dynamic::run_code");
     thread_local! {
@@ -249,7 +243,6 @@ impl CodeParser {
     }
 
     /// 纯前缀匹配，**不做**「后一个字符不是标识符」的约束。
-    ///
     /// 运算符必须用这个：`x*=enemy.等级` 里 `*=` 后面紧跟标识符，
     /// 用 [Self::starts_with] 会误判成「不匹配」而把 `*` 交给上层报错。
     fn matches_prefix(&self, keyword: &str) -> bool {
@@ -882,7 +875,7 @@ fn read_member(root: &str, property: &str, env: &CodeEnv<'_>) -> f64 {
     if root == "enemy" {
         return env.enemy.get(property).copied().unwrap_or(0.0);
     }
-    // 未定义对象读 0（对齐上游的零值兜底）
+    // 未定义对象读 0
     0.0
 }
 

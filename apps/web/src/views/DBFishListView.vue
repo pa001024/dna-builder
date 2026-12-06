@@ -107,12 +107,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
             @collapse="closeFishDetail"
         >
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedSpot || selectedFish }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 + 列表类型方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -120,7 +118,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                             :count="selectedType===0?filteredSpots.length:filteredFish.length"
                         />
 
-                        <!-- 列表类型切换方章 -->
                         <div class="mt-3 flex flex-wrap gap-1.5">
                             <button
                                 type="button"
@@ -149,7 +146,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                         </div>
                     </div>
 
-                    <!-- 钓鱼点 / 鱼列表 -->
                     <ScrollArea class="flex-1">
                         <div class="p-3 space-y-2">
                             <template v-if="selectedType === 0">
@@ -165,7 +161,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                                     :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                     @click="selectSpot(spot.id)"
                                 >
-                                    <!-- 左侧主色强调条：选中时显现 -->
                                     <span
                                         class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                         :class="selectedSpotId === spot.id ? 'opacity-100' : 'opacity-0'"
@@ -176,7 +171,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                                             <img :src="getSpotIcon(spot.icon)" class="h-full w-full object-cover" />
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <!-- 名称行：名称 + 幽灵 ID -->
                                             <div class="flex items-baseline gap-2">
                                                 <h3
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -186,7 +180,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                                                 </h3>
                                                 <CopyID :id="spot.id" class="ml-auto shrink-0" />
                                             </div>
-                                            <!-- 元信息行 -->
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55"
                                             >
@@ -209,7 +202,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                                     :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                     @click="selectFish(fish.id)"
                                 >
-                                    <!-- 左侧主色强调条：选中时显现 -->
                                     <span
                                         class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                         :class="selectedFishId === fish.id ? 'opacity-100' : 'opacity-0'"
@@ -220,7 +212,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                                             <img :src="`/imgs/res/T_Fish_${fish.icon}.webp`" class="h-full w-full object-cover" />
                                         </div>
                                         <div class="min-w-0 flex-1">
-                                            <!-- 名称行：名称 + 幽灵 ID -->
                                             <div class="flex items-baseline gap-2">
                                                 <h3
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -230,7 +221,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                                                 </h3>
                                                 <CopyID :id="fish.id" class="ml-auto shrink-0" />
                                             </div>
-                                            <!-- 元信息行 -->
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55"
                                             >
@@ -243,7 +233,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("db-fish-list.spot_count", { count: filteredSpots.length }) }}
@@ -252,12 +241,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbf-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧：钓鱼池详情 -->
                 <div v-if="selectedSpot" class="min-h-0 min-w-0 flex-2 overflow-hidden">
                     <DBFishSpotDetailItem :key="selectedSpotId" :spot="selectedSpot" />
                 </div>
 
-                <!-- 右侧：鱼详情 -->
                 <ScrollArea v-if="selectedFish" class="min-h-0 min-w-0 flex-1">
                     <DBFishDetailItem :key="selectedFishId" :fish="selectedFish" />
                 </ScrollArea>

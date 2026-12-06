@@ -138,7 +138,6 @@ onMounted(() => {
             </template>
         </AdminPageHeader>
 
-        <!-- 主台账：连续表面 + 竖细线分栏 -->
         <div class="grid grid-cols-2 border-b border-base-content/10 md:grid-cols-3 xl:grid-cols-6">
             <component
                 :is="counter.path ? 'button' : 'div'"
@@ -188,7 +187,6 @@ onMounted(() => {
             <span>{{ statsError }}</span>
         </p>
 
-        <!-- 模块总览：与侧栏同一套编号，把「数字台账」接到「去哪改」 -->
         <section class="mt-5">
             <div class="mb-3 flex items-center gap-3">
                 <span class="font-orbitron text-[0.6875rem] font-semibold tabular-nums text-primary">15</span>
@@ -225,7 +223,6 @@ onMounted(() => {
             </div>
         </section>
 
-        <!-- 最近活动：连续记录流，序号 + 动作 + 时间 -->
         <section class="mt-5">
             <div class="mb-2 flex items-center gap-3">
                 <span class="font-orbitron text-[0.6875rem] font-semibold tabular-nums text-primary">{{ recentActivities.length }}</span>

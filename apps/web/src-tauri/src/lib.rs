@@ -18,7 +18,7 @@ pub fn run() {
 
     let mut app = tauri::Builder::default();
     // 单实例必须最先注册：插件按注册顺序运行，它要在 deep-link 插件就绪前接管二次启动
-    // （对应 dob-app 的 launchMode=singleTop；deep-link 特性把新实例的参数先喂给 deep-link 插件）
+    // （deep-link 特性把新实例的参数先喂给 deep-link 插件）
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         app = app.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {

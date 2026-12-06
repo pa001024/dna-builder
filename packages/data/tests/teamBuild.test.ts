@@ -9,6 +9,7 @@ import {
     type TeamBuildQuery,
     type TeamBuildQueryResult,
 } from "../teamBuild"
+import { getTranscendSlotType, type TranscendEquippedGear } from "../transcendGear"
 
 /** 主控配置：协战一位指向 1101 + 近战武器 */
 function createMainSettings(patch: Partial<CharSettings> = {}): CharSettings {
@@ -109,13 +110,15 @@ describe("协战构筑：链接路径", () => {
     })
 
     it("升华配置以当前页为准：linked 自带的 transcend 不采纳，协战只吃自己组装备", async () => {
-        const gear = (slotId: number) => ({
+        const gear = (slotId: number): TranscendEquippedGear => ({
             slotId,
-            affixId: 1506,
-            rollLevel: 1,
-            masterworkLevel: 0,
-            ancient: false,
-            finalMasterwork: false,
+            item: {
+                kind: "normal",
+                slotType: getTranscendSlotType(slotId),
+                rarityId: 5,
+                affixes: [{ affixId: 1506, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false }],
+                craft: { masterworkLevel: 0, temperingCount: 0, enchantCount: 0 },
+            },
         })
         const main = createMainSettings({ team1Build: "build-transcend" })
         main.transcend = {

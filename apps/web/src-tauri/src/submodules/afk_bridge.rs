@@ -1,7 +1,7 @@
 //! 小小狩月人（官方工具 `AFKSupport.exe`）奖励管道接收端：传输与运行状态。
 //!
 //! 协议见 `specs/afk-support-protocol.md`：官方工具与游戏之间用命名管道
-//! `\\.\pipe\AFKSupport_RewardPipe` 通讯（2026-12-01 客户端更新前为 `TBH_RewardPipe`），
+//! `\\.\pipe\AFKSupport_RewardPipe` 通讯，
 //! **游戏是客户端、工具是服务端**，单向 UTF-8、一行一个 JSON、无握手无 ACK。
 //! 因此本模块实现的是「服务端」：建实例、等连接、
 //! 把字节流交给 [`super::afk_protocol`] 切帧解码，再通过 Tauri 事件推给前端。
@@ -26,14 +26,13 @@ use tokio::io::AsyncReadExt;
 #[cfg(windows)]
 use tokio::net::windows::named_pipe::{PipeMode, ServerOptions};
 
-/// 管道路径。名字来自官方 `Res/config/app.json` 的 `pipeName`，游戏侧写死。
-/// 2026-12-01 更新前是 `\\.\pipe\TBH_RewardPipe`。
+/// 管道路径。游戏侧写死。
 pub const AFK_PIPE_NAME: &str = r"\\.\pipe\AFKSupport_RewardPipe";
 /// 单条事件的前端事件名。
 pub const AFK_EVENT_NAME: &str = "afk-support://event";
 /// 连接状态变化的前端事件名。
 pub const AFK_STATUS_NAME: &str = "afk-support://status";
-/// 管道断开后的重建间隔（与官方 `PipeServer` 的 1 s 一致）。
+/// 管道断开后的重建间隔 1 秒。
 #[cfg(windows)]
 const RECONNECT_DELAY: Duration = Duration::from_millis(1000);
 /// 读缓冲大小。
@@ -183,7 +182,7 @@ pub async fn stop_afk_bridge(app: &AppHandle) -> AfkBridgeStatus {
     snapshot()
 }
 
-/// 管道服务主循环：建实例 → 等连接 → 逐行读 → 断开后重建（与官方 `PipeServer.RunAsync` 同构）。
+/// 管道服务主循环：建实例 → 等连接 → 逐行读 → 断开后重建。
 ///
 /// 只负责 I/O 与解码，事件与状态都通过回调抛出，因此可以在不启动 Tauri 的情况下做端到端测试。
 ///
@@ -201,7 +200,7 @@ async fn serve_loop(
             .first_pipe_instance(true)
             .pipe_mode(PipeMode::Byte)
             .access_inbound(true)
-            // 与官方 PipeDirection.In 一致：客户端只有写权限
+            // 客户端只有写权限，服务端仅入站
             .access_outbound(false)
             .max_instances(1)
             .in_buffer_size(65536)
@@ -260,7 +259,7 @@ async fn serve_loop(
                 }
             }
         }
-        // 官方 ReadLine 在 EOF 时会返回最后一个不完整的行，这里保持一致
+        // EOF 时缓冲区里最后一个不完整的行仍按一帧上报
         if let Some(rest) = splitter.finish() {
             dispatch_line(rest, &mut on_event);
         }

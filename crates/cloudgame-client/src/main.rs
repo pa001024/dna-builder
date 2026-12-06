@@ -131,7 +131,7 @@ async fn main() -> Result<()> {
     }
     let api = api::SdkApi::new(session.device_num.clone());
 
-    // --probe：抓官方客户端真实协议字节
+    // --probe：抓客户端真实协议字节
     if flag("--probe") {
         let msgs = probe::capture(&session)?;
         std::fs::write("probe-capture.json", msgs.join("\n"))?;
@@ -210,7 +210,7 @@ async fn main() -> Result<()> {
         return Ok(());
     }
 
-    // 官方页面每次加载都会用 LOGIN_CACHE_INTERNAL.phoneToken 静默续期：
+    // 每次加载都会用 LOGIN_CACHE_INTERNAL.phoneToken 静默续期：
     // autoLogin.lg → getToken.lg，其 access_token 就是云游戏 API 的 cToken（play/user 直接可用）。
     // cToken 有效期 48h（getToken.expires_in=172800），不续期会在启动时 30002。
     if current_id.is_some() && !session.phone.is_empty() && !session.phone_token.is_empty() {
@@ -224,7 +224,7 @@ async fn main() -> Result<()> {
         }
     }
 
-    // 官方登录后立即拉 user/info：ctoken 失效(30002)时清空登录态走重登，
+    // ctoken 失效(30002)时清空登录态走重登，
     // 同时用 playCardEnable 决定 play.lg 的 queueType（2=畅玩卡，1=免费时长）。
     let mut user_info: Option<Value> = None;
     if current_id.is_some() && !session.ctoken.is_empty() {
@@ -241,7 +241,7 @@ async fn main() -> Result<()> {
             Err(e) => tracing::warn!("user/info 请求失败: {e:#}"),
         }
     }
-    // 官方 startGame：playCardEnable → queueType=畅玩卡通道，否则免费时长通道
+    // playCardEnable → queueType=畅玩卡通道，否则免费时长通道
     let queue_type = if user_info.as_ref().is_some_and(|v| truthy(v.get("playCardEnable"))) {
         QUEUE_TYPE_CARD
     } else {
@@ -305,7 +305,7 @@ async fn main() -> Result<()> {
     let game_id = prod.get("gameId").and_then(Value::as_str).unwrap_or("").to_string();
     tracing::info!("init: gateway={gateway} tenant={tenant_key} game={game_id}");
 
-    // 节点：官方在 play 之前做线路测速（租户全量线路的 WebSocket RTT），
+    // 节点：play 之前做线路测速（租户全量线路的 WebSocket RTT），
     // 推荐模式取最小 ping；用户在控制中心选过的线路优先。测速放后台线程，
     // 避免窗口/加载页推迟出现。
     let saved_node = store.get(&active_id).map(|p| p.node.clone()).unwrap_or_default();
@@ -322,7 +322,7 @@ async fn main() -> Result<()> {
     ui::set_sessions(tabs, active_id.clone());
     let frame = Arc::new(Mutex::new(Option::<Frame>::None));
     let mouse_mode = std::sync::Arc::new(std::sync::atomic::AtomicU8::new(0));
-    // 游戏坐标系 = 实际码流分辨率（官方 gameWidth/gameHeight），不是握手时的请求分辨率
+    // 游戏坐标系 = 实际码流分辨率（gameWidth/gameHeight），不是握手时的请求分辨率
     let game_size = Arc::new(Mutex::new((w as u32, h as u32)));
     // 视频显示区（客户区去掉自绘标题栏），窗口缩放时同步给服务端作为出流分辨率
     let video_area = Arc::new(Mutex::new((w as u32, h as u32)));
@@ -366,7 +366,7 @@ async fn main() -> Result<()> {
         let mut play = allocate(&api, &session, &gateway, &node_now, ping.clone(), w, h, queue_type).await?;
         // 路由线程与本进程的连接循环共享：连接代际 + 本代握手上下文（重连/换线要换）
         let conn_gen = Arc::new(std::sync::atomic::AtomicU64::new(0));
-        // 实例是否真正启动过（收到首帧）：官方 mIsStart，决定重连用 auth 还是仍是首次握手
+        // 实例是否真正启动过（收到首帧），决定重连用 auth 还是仍是首次握手
         let started_once = Arc::new(std::sync::atomic::AtomicBool::new(false));
         // 服务端踢下线：实例已结束，重连按钮必须重新 play 而不是 transport 重连
         let kicked = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -415,7 +415,7 @@ async fn main() -> Result<()> {
                     let mut decoder: Option<media::MfDecoder> = None;
                     let mut codec = 1i32;
                     let mut dims = (0u32, 0u32);
-                    // 官方解码 worker 的 r 门控:重建解码器后只接受关键帧，delta 期间丢掉并请求关键帧
+                    // 解码 worker 的 r 门控:重建解码器后只接受关键帧，delta 期间丢掉并请求关键帧
                     let mut await_key = true;
                     let mut last_key_req = std::time::Instant::now()
                         .checked_sub(std::time::Duration::from_secs(1))
@@ -524,7 +524,7 @@ async fn main() -> Result<()> {
                         }
                         let pending = vq2.fetch_sub(1, std::sync::atomic::Ordering::Relaxed).saturating_sub(1);
                         if data.is_empty() { continue; }
-                        // 官方 v_decoder_worker 的 r 门控:重建/丢流后只解关键帧，
+                        // v_decoder_worker 的 r 门控:重建/丢流后只解关键帧，
                         // delta 一律丢掉并每 200ms 重新请求关键帧
                         if key {
                             await_key = false;
@@ -538,7 +538,7 @@ async fn main() -> Result<()> {
                             }
                             continue;
                         }
-                        // 官方在 decodeQueueSize>=15 时 flush 队列再等关键帧；
+                        // decodeQueueSize>=15 时 flush 队列再等关键帧；
                         // 这里等价于丢弃积压(不喂缺参考帧的 delta)并重建解码器
                         if !key && pending >= 15 {
                             static FL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -719,7 +719,7 @@ async fn main() -> Result<()> {
             // roleReport 里要写回当前账号的昵称
             let report_id = startup_id.clone();
             std::thread::spawn(move || {
-                // 官方在 GameRestart 后 ~2s(画面恢复)重发 initData/login
+                // GameRestart 后 ~2s(画面恢复)重发 initData/login
                 let mut restart_at: Option<std::time::Instant> = None;
                 // 连接代际：每次（重）连接 +1；protoVersion 每代只答一次，首帧每代重做
                 let mut hs_gen: Option<u64> = None;
@@ -750,7 +750,7 @@ async fn main() -> Result<()> {
                             });
                         }
                         WgcEvent::Video { key, data } => {
-                            // 每代连接的第一帧：官方 6038 → intercept_app + initData/login + 心跳
+                            // 每代连接的第一帧：6038 → intercept_app + initData/login + 心跳
                             if ff_gen != Some(gen_now) {
                                 ff_gen = Some(gen_now);
                                 tracing::info!("first video frame (gen {gen_now}) -> intercept_app+initData/login+hb");
@@ -821,7 +821,7 @@ async fn main() -> Result<()> {
                                         mouse_mode.store(mode, std::sync::atomic::Ordering::Relaxed);
                                     }
                                     if cmd.cmd == "protoVersion" {
-                                        // 官方 h.by 单次守卫按“每次连接”重置：重连要重新握手
+                                        // 单次守卫按“每次连接”重置：重连要重新握手
                                         let (info_gen, info) = {
                                             let g = conn_info_ev.lock().unwrap();
                                             (g.gen, g.clone())
@@ -838,10 +838,10 @@ async fn main() -> Result<()> {
                                         }
                                     }
                                     if cmd.cmd == "BusinessData" {
-                                        // 官方:收到 BusinessData 末尾必回 BusinessDataConfirm(arg)
+                                        // 收到 BusinessData 末尾必回 BusinessDataConfirm(arg)
                                         let c = proto::SimpleCmd { cmd: "BusinessDataConfirm".into(), arg: cmd.arg.clone(), ..Default::default() };
                                         let _ = eng.send(WgcCmd::Protobuf { sid: 0, data: c.encode() });
-                                        // 游戏业务数据（官方 messageDetail BusinessData → onGameData）：
+                                        // 游戏业务数据（messageDetail BusinessData）：
                                         // openBrowser / roleReport 等都走 data 字段（base64url JSON）
                                         tracing::info!("BusinessData arg={:?} data={:?}",
                                             &cmd.arg[..cmd.arg.len().min(120)],
@@ -859,18 +859,18 @@ async fn main() -> Result<()> {
                                         }
                                     }
                                     if cmd.cmd == "BitrateChange" {
-                                        // 服务端切分辨率后游戏坐标系跟着变（官方 configs.gameWidth/gameHeight = arg2）
+                                        // 服务端切分辨率后游戏坐标系跟着变（configs.gameWidth/gameHeight = arg2）
                                         if let Some((gw, gh)) = parse_wxh(&cmd.arg2) {
                                             update_game_size(&game_size_ev, gw, gh);
                                             ui::set_stream_size(gw, gh);
                                         }
                                     }
                                     if cmd.cmd == "回测延时" {
-                                        // 官方 WelinkHeartBeat 回包：timeDelay → networkDelay
+                                        // WelinkHeartBeat 回包：timeDelay → networkDelay
                                         ui::heartbeat_recv();
                                     }
                                     if cmd.cmd == "GSProxyHeartbeat" {
-                                        // 官方 gsProxyHeartBeat 回包：3s 内没再来即判定服务端失联
+                                        // gsProxyHeartBeat 回包：3s 内没再来即判定服务端失联
                                         ui::gs_beat_recv();
                                     }
                                     if is_kick_cmd(&cmd.cmd) {
@@ -885,7 +885,7 @@ async fn main() -> Result<()> {
                                 tracing::info!("wgc msg kind={kind} a={:?} b={:?}",
                                     String::from_utf8_lossy(&a).chars().take(400).collect::<String>(),
                                     String::from_utf8_lossy(&b).chars().take(200).collect::<String>());
-                                // 游戏 → 客户端数据（官方 onGameData）：a/b 任一可能是 base64url(JSON)
+                                // 游戏 → 客户端数据：a/b 任一可能是 base64url(JSON)
                                 match decode_game_msg(&a).or_else(|| decode_game_msg(&b)) {
                                     Some(v) => handle_game_data(&v, &report_id),
                                     None => tracing::warn!("kind={kind} 游戏数据解码失败"),
@@ -904,10 +904,9 @@ async fn main() -> Result<()> {
             });
         }
 
-        // 音频输出
         audio_out(pcm_rx);
 
-        // WelinkHeartBeat(测延时):官方 onDataChannelOpen 起每 2s（跨重连常驻）
+        // WelinkHeartBeat(测延时):onDataChannelOpen 起每 2s（跨重连常驻）
         welink_heartbeat(&engine.sender());
 
         // ---------- 连接循环：首次连接 / 进程内重连 / 换线路（不重启进程） ----------
@@ -967,7 +966,7 @@ async fn main() -> Result<()> {
                 drop(cs_tx);
                 drop(cd_tx);
             }
-            // 官方顺序：close_session → on_disconnect
+            // close_session → on_disconnect
             let _ = engine.send(WgcCmd::CloseSession { sid: 0 });
             let _ = engine.send(WgcCmd::OnDisconnect { sid: 0 });
             ui::set_restart_loading(false);
@@ -1113,7 +1112,7 @@ async fn pick_node(game_id: &str) -> Result<String> {
 }
 
 
-/// 服务端主动断开（官方 Offline/GameExit/踢下线 及 V2 变体）。
+/// 服务端主动断开（Offline/GameExit/踢下线 及 V2 变体）。
 fn is_kick_cmd(cmd: &str) -> bool {
     matches!(cmd, "Offline" | "GameExit" | "踢下线" | "OfflineV2" | "GameExitV2")
 }
@@ -1138,7 +1137,7 @@ fn kick_message(code: &str, msg: &str) -> String {
     }
 }
 
-/// 官方 `handleLink`：游戏内活动等链接交给系统默认浏览器打开。
+/// 游戏内活动等链接交给系统默认浏览器打开。
 fn open_in_browser(url: &str) {
     use windows::core::HSTRING;
     use windows::Win32::UI::Shell::ShellExecuteW;
@@ -1150,7 +1149,7 @@ fn open_in_browser(url: &str) {
     }
 }
 
-/// 游戏 → 客户端消息（官方 onGameData）：roleReport / openBrowser / keyboardInput 等。
+/// 游戏 → 客户端消息：roleReport / openBrowser / keyboardInput 等。
 fn handle_game_data(v: &Value, report_id: &str) {
     let ty = v.get("type").and_then(Value::as_str).unwrap_or("");
     tracing::info!("game data: {}", v.to_string().chars().take(600).collect::<String>());
@@ -1166,7 +1165,7 @@ fn handle_game_data(v: &Value, report_id: &str) {
                 });
             }
         }
-        // 官方 handleLink：{type:"openBrowser",plat:"pcWeb",data:{url}}
+        // {type:"openBrowser",plat:"pcWeb",data:{url}}
         "openBrowser" => {
             let plat = v.get("plat").and_then(Value::as_str).unwrap_or("");
             let url = v.get("data").and_then(|d| d.get("url")).and_then(Value::as_str)
@@ -1187,7 +1186,7 @@ fn handle_game_data(v: &Value, report_id: &str) {
 }
 
 /// BusinessData.data 有两种形态：base64url(JSON) 文本，或嵌套的 SimpleCmd 二进制
-/// （官方 `Qm(data)` 反序列化后再取字段，见 welink `messageDetail` 的 BusinessData 分支）。
+/// （反序列化后再取字段）。
 fn decode_business(raw: &[u8]) -> Option<Value> {
     if let Some(v) = decode_game_msg(raw) {
         return Some(v);
@@ -1201,7 +1200,7 @@ fn decode_business(raw: &[u8]) -> Option<Value> {
     decode_game_msg(&inner.data)
 }
 
-/// 游戏 → 客户端数据：base64url(JSON) 文本或直接 JSON 字节。官方 `JU` = 去空白 →
+/// 游戏 → 客户端数据：base64url(JSON) 文本或直接 JSON 字节。去空白 →
 /// `-_` 换 `+/` → 去非 base64 字符 → base64 → utf8。
 fn decode_game_msg(raw: &[u8]) -> Option<Value> {
     if raw.is_empty() {
@@ -1257,7 +1256,7 @@ async fn cancel_queue(http: &reqwest::Client, url: &str, token: &str) {
     }
 }
 
-/// 官方 WeLinkQueue 1.0.4 checkDispatchInfo：sdkMsg 含 "queuing" 才进排队，
+/// sdkMsg 含 "queuing" 才进排队，
 /// 先校验 seatNo/queuingSize/token，内嵌数值立即上屏；随后立即查一次、每 10s 轮询，
 /// data.sdkMsg 非空才算排到；任一 200/4000 刷新 30s 超时，其他 code 取消并失败。
 async fn wait_queue(gateway: &str, sdk_msg: Value) -> Result<Value> {
@@ -1275,7 +1274,7 @@ async fn wait_queue(gateway: &str, sdk_msg: Value) -> Result<Value> {
     if parsed.get("identiType").and_then(Value::as_str) != Some("queuing") {
         return Ok(sdk_msg);
     }
-    // 官方 valid：seatNo/queuingSize != -1、token 非空非 "{}"、已配置 IspUrl
+    // 排到才算数：seatNo/queuingSize != -1、token 非空非 "{}"、已配置 IspUrl
     let seat0 = as_i64(parsed.get("seatNo")).unwrap_or(-1);
     let size0 = as_i64(parsed.get("queuingSize")).unwrap_or(-1);
     let token = parsed.get("token").and_then(Value::as_str).unwrap_or("").to_string();
@@ -1305,7 +1304,7 @@ async fn wait_queue(gateway: &str, sdk_msg: Value) -> Result<Value> {
             if code == 200 || code == 4000 {
                 last_ok = std::time::Instant::now();
                 let data = r.get("data").cloned().unwrap_or(Value::Null);
-                // 官方 `l && l.sdkMsg`：空串 / null 不算排到
+                // `l && l.sdkMsg`：空串 / null 不算排到
                 if let Some(m) = data.get("sdkMsg").filter(|v| has_sdk_msg(v)) {
                     tracing::info!("queue done");
                     return Ok(m.clone());
@@ -1326,7 +1325,7 @@ async fn wait_queue(gateway: &str, sdk_msg: Value) -> Result<Value> {
             cancel_queue(&http, &cancel, &token).await;
             anyhow::bail!("排队失败，请重试");
         }
-        // 官方 10s 固定间隔（首轮立即），轮询本身耗时不计入间隔
+        // 10s 固定间隔（首轮立即），轮询本身耗时不计入间隔
         let wait = std::time::Duration::from_secs(10).saturating_sub(started.elapsed());
         tokio::time::sleep(wait).await;
     }
@@ -1380,7 +1379,7 @@ fn sdp_json(gsm_token: &str, user_id: &str) -> String {
 }
 
 /// protoVersion 应答（DISPATCH 默认分支）：LocalIm + PackedData + ChannelType。
-/// 官方三分支互斥：mIsStart→auth/authV2；DISPATCH(默认)→PackedData；DIRECT→ClientOnline。
+/// 三分支互斥：mIsStart→auth/authV2；DISPATCH(默认)→PackedData；DIRECT→ClientOnline。
 /// intercept_app/initData/login/SDKHeartBeat 是首帧(6038)之后才发的。
 fn send_session_msgs(eng: &std::sync::mpsc::Sender<WgcCmd>, gsm_token: &str, user_id: &str, packed_data: &str, _sdk_msg: &Value, _device_uuid: &str) {
     let local_im = proto::SimpleCmd { cmd: "LocalIm".into(), arg: "1".into(), ..Default::default() };
@@ -1388,7 +1387,7 @@ fn send_session_msgs(eng: &std::sync::mpsc::Sender<WgcCmd>, gsm_token: &str, use
 
     let sdp = sdp_json(gsm_token, user_id);
     if packed_data.is_empty() {
-        // packedData 缺失 → 官方 DIRECT 分支发 ClientOnline（保底，正常流程走不到）
+        // packedData 缺失 → DIRECT 分支发 ClientOnline（保底，正常流程走不到）
         tracing::warn!("sdkMsg.packedData 为空");
     } else {
         let _ = eng.send(WgcCmd::Protobuf {
@@ -1397,7 +1396,7 @@ fn send_session_msgs(eng: &std::sync::mpsc::Sender<WgcCmd>, gsm_token: &str, use
         });
     }
 
-    // R1()/w(): ChannelType 硬编码字节（官方 protoVersion 后必发）
+    // ChannelType 硬编码字节（protoVersion 后必发）
     let channel_type = proto::SimpleCmd {
         cmd: "ChannelType".into(),
         arg: "主通道".into(),
@@ -1439,7 +1438,7 @@ struct ConnInfo {
     sdk: Value,
 }
 
-/// 官方 JS 的真值判断（playCardEnable 可能是 bool / 0|1 / 字符串）。
+/// playCardEnable 可能是 bool / 0|1 / 字符串，按真值判断。
 fn truthy(v: Option<&Value>) -> bool {
     match v {
         Some(Value::Bool(b)) => *b,
@@ -1454,11 +1453,11 @@ fn truncate_json(v: &Value, n: usize) -> String {
     s.chars().take(n).collect()
 }
 
-/// play.lg queueType：免费时长通道 / 畅玩卡通道（官方按 playCardEnable 选择）。
+/// play.lg queueType：免费时长通道 / 畅玩卡通道。
 const QUEUE_TYPE_FREE: i64 = 1;
 const QUEUE_TYPE_CARD: i64 = 2;
 
-/// sdkMsg 有实质内容：null / 空串不算排到（官方 `l && l.sdkMsg`）。
+/// sdkMsg 有实质内容：null / 空串不算排到。
 fn has_sdk_msg(v: &Value) -> bool {
     match v {
         Value::Null => false,
@@ -1499,7 +1498,7 @@ async fn allocate(
         queue_type,
         ping,
     };
-    // 官方 checkQueue：play.lg 只调一次，失败按 codes / weilinSdkStatus 分支，不自动重试
+    // play.lg 只调一次，失败按 codes / weilinSdkStatus 分支，不自动重试
     let play_resp = api.play(&req).await.context("play.lg")?;
     tracing::info!("play.lg: {}", truncate_json(&play_resp, 600));
     let codes = as_i64(play_resp.get("codes")).unwrap_or(0);
@@ -1552,7 +1551,7 @@ async fn allocate(
             .and_then(|l| l.get("lineIp").and_then(Value::as_str).map(str::to_string))
             .unwrap_or_else(|| raw.to_string())
     };
-    // 官方:gsVer 主版本 >=5 用 gsPort,否则 webRtcPort
+    // gsVer 主版本 >=5 用 gsPort,否则 webRtcPort
     let gs_major: i64 = sdk.get("gsVer").and_then(Value::as_str).unwrap_or("")
         .split('.').next().and_then(|s| s.parse().ok()).unwrap_or(0);
     let (port_key, port) = if gs_major >= 5 {
@@ -1572,7 +1571,7 @@ async fn allocate(
     Ok(PlayCtx { gs_ip, port, gsm_token, user_id, packed, hashes, sdk })
 }
 
-/// 重连应答（官方 mIsStart && gsmToken 分支）：LocalIm + auth + authV2 + ChannelType。
+/// 重连应答：LocalIm + auth + authV2 + ChannelType。
 /// 注意这条路径**不发 PackedData**。
 fn send_reconnect_msgs(eng: &std::sync::mpsc::Sender<WgcCmd>, gsm_token: &str, user_id: &str) {
     let local_im = proto::SimpleCmd { cmd: "LocalIm".into(), arg: "1".into(), ..Default::default() };
@@ -1607,9 +1606,9 @@ fn send_reconnect_msgs(eng: &std::sync::mpsc::Sender<WgcCmd>, gsm_token: &str, u
     let _ = eng.send(WgcCmd::Protobuf { sid: 0, data: channel_type.encode() });
 }
 
-/// 首帧(6038)触发的发送集：intercept_app + initData/login + 起心跳定时器（官方时序）。
+/// 首帧(6038)触发的发送集：intercept_app + initData/login + 起心跳定时器。
 fn on_first_frame(eng: &std::sync::mpsc::Sender<WgcCmd>, session: &auth::Session, game_id: String) {
-    // R4(): intercept_app（官方在 6038/onDataChannelOpen 发）
+    // intercept_app（6038/onDataChannelOpen 发）
     let intercept = proto::SimpleCmd {
         cmd: "intercept_app".into(),
         arg: "{\"transFile\":true,\"transJson\":true,\"transTxt\":false}".into(),
@@ -1619,7 +1618,7 @@ fn on_first_frame(eng: &std::sync::mpsc::Sender<WgcCmd>, session: &auth::Session
 
     send_game_msgs_tx(eng, session, game_id);
 
-    // gsProxyHeartBeat: SDKHeartBeat 每 1s（官方 onDataChannelOpen 起）。
+    // gsProxyHeartBeat: SDKHeartBeat 每 1s。
     // 重连会再次走到这里，心跳线程只起一次
     static HB_STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if !HB_STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) {
@@ -1632,7 +1631,7 @@ fn on_first_frame(eng: &std::sync::mpsc::Sender<WgcCmd>, session: &auth::Session
     }
 }
 
-/// WelinkHeartBeat:官方硬编码字节(测延时),connect 成功后每 2s。
+/// WelinkHeartBeat:固定字节(测延时),connect 成功后每 2s。
 fn welink_heartbeat(eng: &std::sync::mpsc::Sender<WgcCmd>) {
     let e2 = eng.clone();
     std::thread::spawn(move || loop {
@@ -1647,11 +1646,11 @@ fn welink_heartbeat(eng: &std::sync::mpsc::Sender<WgcCmd>) {
     });
 }
 
-/// 游戏内 initData/login 的 SendDataToGame 序号：官方 gameDataIndex 单调递增，重启后继续累加。
+/// 游戏内 initData/login 的 SendDataToGame 序号单调递增，重启后继续累加。
 static GAME_DATA_IDX: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 fn send_game_msgs_tx(eng: &std::sync::mpsc::Sender<WgcCmd>, session: &auth::Session, game_id: String) {
-    // 官方 page 的 cloud_app_msg：埋点上下文，游戏侧只做透传
+    // cloud_app_msg：埋点上下文，游戏侧只做透传
     let cloud_app_msg = serde_json::json!({
         "#device_key": session.device_num,
         "#os": "WINDOWS",
@@ -1687,7 +1686,7 @@ fn send_game_msgs_tx(eng: &std::sync::mpsc::Sender<WgcCmd>, session: &auth::Sess
         sid: 0,
         data: proto::send_data_to_game_cmd(&init_data, idx).encode(),
     });
-    // 官方 loginGame 用的是 sdkLoginResult.accessToken(USDK token)，不是 CSDK_ACCESS_TOKEN
+    // loginGame 用 sdkLoginResult.accessToken(USDK token)，不是 CSDK_ACCESS_TOKEN
     let login = serde_json::json!({
         "type": "login", "plat": "pcWeb",
         "data": {
@@ -1742,7 +1741,7 @@ fn audio_out(rx: std::sync::mpsc::Receiver<Vec<u8>>) {
     });
 }
 
-/// 鼠标捕获状态。cursor 为游戏（码流）坐标系，mouse 为官方 mouseX/mouseY 累计原始位移。
+/// 鼠标捕获状态。cursor 为游戏（码流）坐标系，mouse 为累计原始位移。
 struct Mouse {
     captured: bool,
     mouse_x: i32,
@@ -1769,7 +1768,7 @@ fn update_game_size(g: &Mutex<(u32, u32)>, w: u32, h: u32) {
     }
 }
 
-/// 首帧/重启后按官方时序下发码率档位与当前窗口对应的出流分辨率。
+/// 首帧/重启后下发码率档位与当前窗口对应的出流分辨率。
 fn send_stream_controls(eng: &std::sync::mpsc::Sender<WgcCmd>, area: &Mutex<(u32, u32)>) {
     let (_, min, max) = control::QUALITY[ui::quality()];
     control::set_bitrate_range(eng, min, max);
@@ -2164,7 +2163,7 @@ fn run_window(
     let mut surface = softbuffer::Surface::new(&context, window.clone())
         .map_err(|e| anyhow::anyhow!("softbuffer surface: {e}"))?;
 
-    // 顶部自绘标题栏：视频从 title_h 开始，鼠标坐标也要减去这段
+    // 视频从 title_h 开始，鼠标坐标也要减去这段
     let mut title_h = ui::title_height(window.scale_factor());
     TITLE_H.store(title_h, std::sync::atomic::Ordering::Relaxed);
     let hwnd = {
@@ -2295,7 +2294,7 @@ fn run_window(
                 // 光标在标题栏时不进入捕获：捕获只能由渲染区内的点击触发
                 let over_video = title_h == 0 || last_cursor.1 >= title_h as f64;
                 apply_mode(&window, &mut mouse, mode, grab_armed && over_video);
-                // 官方 U(): 单次增量 clamp ±127 后累计，累计值本身不截断
+                // 单次增量 clamp ±127 后累计，累计值本身不截断
                 let dx = (delta.0 as i32).clamp(-127, 127);
                 let dy = (delta.1 as i32).clamp(-127, 127);
                 mouse.mouse_x = mouse.mouse_x.saturating_add(dx);
@@ -2563,7 +2562,7 @@ fn run_window(
                     }
                 }
                 WindowEvent::MouseWheel { delta, .. } => {
-                    // 官方:(…, Z3.MOUSE_WHEEL=4, Z3.MOUSE_WHEEL=4, ±120) —— value 归一化
+                    // (…, MOUSE_WHEEL=4, MOUSE_WHEEL=4, ±120) —— value 归一化
                     let d = match delta {
                         winit::event::MouseScrollDelta::LineDelta(_, y) => y,
                         winit::event::MouseScrollDelta::PixelDelta(p) => p.y as f32,
@@ -2685,7 +2684,7 @@ fn run_window(
                     {
                         let pixels: &mut [u32] = &mut buf;
                         if !has_frame {
-                            // 与官方网页一致的加载中画面：黑底 + 29 帧精灵图循环
+                            // 加载中画面：黑底 + 29 帧精灵图循环
                             loading::draw(
                                 pixels,
                                 dw,
@@ -2768,7 +2767,6 @@ fn run_window(
                         }
                     }
                 }
-                // 采样实时接收码率 / 呈现帧率（标题栏状态区显示）
                 ui::sample_stats();
                 // 重连 / 游戏重启：切回 loading 页（覆盖冻结的最后一帧），新首帧到达后清除
                 let restarting = ui::restart_loading();
@@ -2826,7 +2824,7 @@ fn run_window(
                 }
                 // UI 侧看门狗只在服务端心跳失联时判定（loading 期间不判）。
                 // 不能按“有没有视频帧/媒体包”判定：游戏加载界面会短暂 FPS 0，音频也未必持续。
-                // 官方 Sc=3000：收到过 GSProxyHeartbeat 后 3s 没再收到 → 服务端失联
+                // 收到过 GSProxyHeartbeat 后 3s 没再收到 → 服务端失联
                 let watch = !ui::restart_loading();
                 if watch && ui::conn() == ui::Conn::Connected && ui::gs_beat_idle_ms() > 3000 {
                     tracing::warn!("{}s 未收到 GSProxyHeartbeat，判定断线", ui::gs_beat_idle_ms() / 1000);
@@ -2885,7 +2883,6 @@ fn run_window(
                         }
                     }
                 }
-                // 标题栏 / 面板内容变化才重绘
                 let scale = window.scale_factor() as f32;
                 let gpu = gpu_active.load(std::sync::atomic::Ordering::Relaxed);
                 let full = window.fullscreen().is_some();

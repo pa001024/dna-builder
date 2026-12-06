@@ -50,7 +50,7 @@ function displayValue(settings: CharSettings, label: string, key: string): numbe
     return displayed.values[key]
 }
 
-describe("已选 BUFF 展示值（U116-fix）", () => {
+describe("已选 BUFF 展示值", () => {
     it("菲娜满溯源：已选 菲娜被动(团队) 展示 0.45；关闭 2 根源回落 0.30", () => {
         expect(displayValue(feinaSettings(), FEINA_PASSIVE_TEAM_BUFF, "增伤")).toBeCloseTo(0.45, 10)
         expect(displayValue(feinaSettings({ traceOffRoots: [2] }), FEINA_PASSIVE_TEAM_BUFF, "增伤")).toBeCloseTo(0.3, 10)

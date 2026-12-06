@@ -131,12 +131,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedDungeon)" @collapse="selectDungeon(null)">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedDungeon }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 + 过滤器开关方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -144,7 +142,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                             :count="filteredDungeons.length"
                         />
 
-                        <!-- 过滤器开关方章 + 筛选器：常驻可清除选择框 -->
                         <div class="mt-3 flex flex-wrap gap-1.5">
                             <button
                                 type="button"
@@ -185,10 +182,8 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                         </div>
                     </div>
 
-                    <!-- 副本列表 -->
                     <ScrollArea class="flex-1">
                         <div class="p-3">
-                            <!-- 空状态 -->
                             <div
                                 v-if="filteredDungeons.length === 0"
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
@@ -209,7 +204,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                                     :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                     @click="selectDungeon(dungeon)"
                                 >
-                                    <!-- 左侧主色强调条：选中时显现 -->
                                     <span
                                         class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                         :class="selectedDungeonId === dungeon.id ? 'opacity-100' : 'opacity-0'"
@@ -223,7 +217,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                                             class="h-9 w-4 shrink-0 self-start object-cover rounded-xs"
                                         />
                                         <div class="min-w-0 flex-1">
-                                            <!-- 名称行：元素 + 名称 + 类型徽记 -->
                                             <div class="flex items-baseline gap-2">
                                                 <h3
                                                     class="truncate text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -236,7 +229,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                                             <div v-if="dungeon.desc" class="mt-0.5 truncate text-[0.6875rem] text-base-content/45">
                                                 <RichText :text="gt(dungeon.desc)" />
                                             </div>
-                                            <!-- 元信息行：类型 / 等级 / 怪物统计 -->
                                             <div
                                                 class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55"
                                             >
@@ -260,7 +252,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
@@ -271,7 +262,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdu-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedDungeon" class="min-h-0 min-w-0 flex-1">
                     <DBDungeonDetailItem :key="selectedDungeonId" :dungeon="selectedDungeon" />
                 </ScrollArea>

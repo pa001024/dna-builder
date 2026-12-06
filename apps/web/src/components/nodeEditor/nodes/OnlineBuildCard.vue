@@ -191,7 +191,6 @@ const updatedAtText = computed(() => {
 
 <template>
     <div class="w-170 max-w-full select-none">
-        <!-- 构筑数据解析失败 / 未选择构筑：保持与卡片一致的外框，给出可读的空态 -->
         <div
             v-if="!settings || !charInfo"
             class="flex min-h-72 flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/20 bg-base-100/50 px-6 py-10 text-center backdrop-blur-sm"
@@ -205,7 +204,6 @@ const updatedAtText = computed(() => {
 
         <div v-else class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 shadow-lg backdrop-blur-sm">
             <div class="grid grid-cols-[150px_repeat(3,minmax(0,1fr))] gap-2.5">
-                <!-- 栏目标题：角色 / 协战同伴 -->
                 <div class="flex items-baseline gap-2 border-b border-base-content/10 pb-1.5">
                     <span class="font-orbitron text-[0.625rem] font-bold text-primary">01</span>
                     <span class="text-xs font-semibold tracking-[0.18em] text-base-content">角色</span>
@@ -217,7 +215,6 @@ const updatedAtText = computed(() => {
                     <span class="h-px flex-1 bg-base-content/10" aria-hidden="true" />
                 </div>
 
-                <!-- 主角色立绘：跨两行，与右侧 1:1 卡片对齐 -->
                 <div class="relative row-span-2 min-h-0 overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3">
                         <img
                             v-if="charBust && !bustFailed"
@@ -252,7 +249,6 @@ const updatedAtText = computed(() => {
                         </div>
                 </div>
 
-                <!-- 卡片区：六张 1:1 卡片，与立绘跨行、构筑信息跨列共用同一网格 -->
                     <template v-for="(item, index) in gridSlots" :key="item?.key ?? `empty-${index}`">
                         <div
                             v-if="item"
@@ -302,7 +298,6 @@ const updatedAtText = computed(() => {
                         </div>
                     </template>
 
-                    <!-- 技能卡：角色三个技能（E / Q / 被动），各自展示图标、名称与等级 -->
                     <div class="flex min-h-0 flex-col rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
                         <div class="text-[0.5625rem] tracking-[0.2em] text-base-content/45">技能</div>
                         <div class="mt-1.5 flex flex-col gap-1">
@@ -327,7 +322,6 @@ const updatedAtText = computed(() => {
                         </div>
                     </div>
 
-                    <!-- 魔灵 -->
                     <div v-if="petItem" class="relative aspect-square self-start overflow-hidden rounded-xs border border-base-content/10 bg-base-content/3">
                         <img
                             :src="petItem.image"
@@ -354,7 +348,6 @@ const updatedAtText = computed(() => {
                         </div>
                     </div>
 
-                    <!-- 右下角：构筑信息（占据两列，对应游戏卡里的背包方案位） -->
                     <div
                         class="col-span-2 flex min-h-0 flex-col gap-1.5 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                     >

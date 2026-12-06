@@ -471,7 +471,6 @@ nextTick(initPlayer)
             @waiting="handleWaiting"
         />
 
-        <!-- 弹幕层 -->
         <div v-show="showDanmaku" ref="danmakuLayerRef" class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
             <template v-for="item in activeDanmakuList" :key="item.id">
                 <span
@@ -502,7 +501,6 @@ nextTick(initPlayer)
             </template>
         </div>
 
-        <!-- 中央播放按钮 -->
         <div class="absolute inset-0 flex items-center justify-center pointer-events-none" :class="isPlaying ? 'opacity-0' : 'opacity-100'">
             <button
                 v-if="!isPlaying"
@@ -515,7 +513,6 @@ nextTick(initPlayer)
             </button>
         </div>
 
-        <!-- 顶部标题 -->
         <div
             v-if="title"
             class="pointer-events-none absolute inset-x-0 top-0 p-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
@@ -523,7 +520,6 @@ nextTick(initPlayer)
             <span class="truncate rounded-xs bg-black/55 px-2 py-1 text-xs text-white/90 backdrop-blur-sm">{{ title }}</span>
         </div>
 
-        <!-- 底部控制条 -->
         <div
             class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-2 pb-1.5 pt-6 transition-opacity duration-200"
             :class="isPlaying ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'"
@@ -606,7 +602,6 @@ nextTick(initPlayer)
                 </button>
             </div>
 
-            <!-- 弹幕发送框 -->
             <div v-if="sendable && showDanmaku" class="flex items-center gap-1.5 pt-1.5">
                 <input
                     v-model="danmakuInput"
@@ -622,7 +617,6 @@ nextTick(initPlayer)
             </div>
         </div>
 
-        <!-- 加载/错误提示 -->
         <div v-if="isLoading" class="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-white/70">
             正在加载视频
         </div>

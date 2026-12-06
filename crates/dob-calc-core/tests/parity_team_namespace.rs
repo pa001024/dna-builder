@@ -1,5 +1,4 @@
 //! U89d2：协战 peer 重建与 `角色名::属性` 求值 parity。
-//!
 //! 基准值来自真实的 TS `normalizeCharSettings` + `createCharBuildFromSettings` 实跑
 //! （`.tmp/u89d2-baseline.ts`，TS 1.5.5）；`SETTINGS` 是 TS 归一化后原样落盘的配置，
 //! 不是手写期望值。覆盖：角色名 / 槽位别名 / 括号伪字段 / DOT / 未配置 / 无武器 /
@@ -269,7 +268,7 @@ fn restricted_peer_team_references_are_zero() {
 #[test]
 fn peer_base_name_falls_back_to_first_skill() {
     let tables = tables();
-    // 脏存档：baseName 为空 / 不在扶疏技能表 → peer 回退首个技能（TS normalizeAssistSideSettings）。
+    // 脏存档：baseName 为空 / 不在扶疏技能表 → peer 回退首个技能。
     let mut dirty = settings();
     dirty["assist1"]["baseName"] = serde_json::json!("不存在的技能");
     let request = make_request(&dirty, "");
@@ -307,7 +306,7 @@ fn assist_slot_levels_are_rounded() {
 #[test]
 fn numeric_string_team_ids_are_unconfigured() {
     let tables = tables();
-    // TS `readSide` 只认 number：数字字符串原样保留 → 视作未配置。Rust 必须同口径。
+    // 只认 number：数字字符串原样保留 → 视作未配置。
     let mut legacy = settings();
     legacy["team1"] = serde_json::json!("2401");
     legacy["team1Weapon"] = serde_json::json!("10302");
@@ -335,7 +334,7 @@ fn fractional_team_ids_round_like_ts() {
     let request = make_request(&fractional, &format!("{ASSIST_NAME}::技能威力"));
     assert_eq!(request.settings.team1, Some(ASSIST_ID));
     assert_eq!(request.settings.team1_weapon, Some(10302));
-    // peer 口径与 TS `createAssistBuildFromSettings` 一致（2.1）。注：TS 主控构造的
+    // peer 口径。注：TS 主控构造的
     // `teamWeaponCategories` 未取整，分数 teamWeapon 会在 TS 侧抛错；该既有 TS 缺口不在本单元。
     assert_rel(
         evaluate_build(&tables, &request).target_value,
@@ -496,7 +495,7 @@ fn request_settings(value: &Value) -> dob_calc_core::config::CharSettings {
 fn peer_ranged_weapon_variant_and_missing_buff() {
     let tables = tables();
 
-    // 远程单武器落远程槽（TS 实跑 技能威力 2.1）。
+    // 远程单武器落远程槽。
     let mut ranged = settings();
     ranged["team1Weapon"] = serde_json::json!(20601);
     let ranged_request = make_request(&ranged, "");
@@ -531,7 +530,7 @@ fn peer_ranged_weapon_variant_and_missing_buff() {
         "协战 B 变体",
     );
 
-    // 下线 BUFF 只跳过自身（TS createCharBuildFromSettings 逐条 catch），其余属性仍可查询。
+    // 下线 BUFF 只跳过自身，其余属性仍可查询。
     let mut missing_buff = settings();
     missing_buff["assist1"]["buffs"] = serde_json::json!([["不存在的BUFF", 1], ["菲娜4溯", 10]]);
     let missing_buff_request = make_request(&missing_buff, "");
@@ -558,7 +557,7 @@ fn assist_settings_default_matches_ts_shape() {
     assert_eq!(assist.skill_mods.len(), 4);
 }
 
-/// 未绑定的装备持有者占位命名空间（`持有者::`）与 TS 同口径：按 0 求值且不报错。
+/// 未绑定的装备持有者占位命名空间（`持有者::`）：按 0 求值且不报错。
 #[test]
 fn unbound_owner_namespace_evaluates_zero_without_error() {
     let tables = tables();

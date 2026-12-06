@@ -213,7 +213,6 @@ function handleMouseUp(event: MouseEvent) {
 }
 </script>
 <template>
-    <!-- 条状模式：横向一行（图标 + 名称/等级 + 耐受），高度与 dob-ui 按钮同档位，可与同排按钮对齐 -->
     <div
         v-if="variant === 'bar'"
         class="nodrag group/mod relative flex min-w-0 cursor-pointer items-center gap-1.5 rounded-xs border transition-colors duration-200"
@@ -231,7 +230,6 @@ function handleMouseUp(event: MouseEvent) {
                 >
                     <img class="size-full object-cover" :src="mod.url" :alt="mod.名称" />
                 </span>
-                <!-- 名称 / 等级 / 耐受共用一条基线，避免不同字体（等宽等级）在 flex 居中时上下错位 -->
                 <span class="flex min-w-0 items-baseline gap-1.5">
                     <span class="min-w-0 truncate text-[0.9em] font-semibold leading-none text-base-content/80">{{ t(mod.名称) }}</span>
                     <span v-if="!nolv" class="shrink-0 font-mono text-[0.85em] leading-none tabular-nums text-base-content/50">Lv.{{ mod.等级 }}</span>
@@ -248,13 +246,11 @@ function handleMouseUp(event: MouseEvent) {
                 </span>
             </div>
         </ShowProps>
-        <!-- 空槽位：虚线占位 -->
         <span v-else class="flex min-w-0 items-center gap-1 text-base-content/40 transition-colors duration-200 group-hover/mod:text-primary/80">
             <Icon icon="ri:add-line" :style="{ width: `${barMetrics.icon}px`, height: `${barMetrics.icon}px` }" class="shrink-0" />
             <span class="truncate text-[0.9em] leading-none">{{ t("char-build.simple_aura") }}</span>
         </span>
     </div>
-    <!-- 方形卡片：固定高度（aspect-square），底部信息半透明叠加，hover 无位移动画，避免闪烁 -->
     <div
         v-else
         class="nodrag group/mod relative flex aspect-square w-full cursor-pointer items-center justify-center rounded-xs border bg-base-200/60 backdrop-blur-sm transition-colors duration-200"
@@ -265,11 +261,8 @@ function handleMouseUp(event: MouseEvent) {
     >
         <ShowProps v-if="mod" :mod="mod" :eff="charBuild?.checkModEffective(mod) || mod.getCondition()">
             <div class="relative h-full w-full overflow-hidden rounded-xs">
-                <!-- MOD 图 -->
                 <img class="h-full w-full object-cover" :src="mod.url" :alt="mod.名称" />
-                <!-- 悬停遮罩 -->
                 <div class="absolute inset-0 bg-black/0 transition-colors duration-300 group-hover/mod:bg-black/15" />
-                <!-- 极性 + 耐受：极化槽位绿色半价，异极性惩罚槽位红色×1.5 -->
                 <div
                     class="pointer-events-none absolute top-2 left-2 z-10 flex items-center text-xs"
                     :class="{ 'text-success': polset, 'text-error': penalized }"
@@ -278,14 +271,11 @@ function handleMouseUp(event: MouseEvent) {
                     {{ penalized ? Math.ceil(mod.耐受 * 1.5) : polset ? Math.ceil(mod.耐受 / 2) : mod.耐受 }}
                 </div>
 
-                <!-- 底部信息条：半透明叠加，固定高度（hover 等级控件原地覆盖，不撑高） -->
                 <div class="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-base-100/25 px-2 py-2 backdrop-blur-sm">
-                    <!-- 名称 -->
                     <div class="flex items-center gap-1 text-sm leading-tight font-bold text-base-content/80">
                         <Icon v-if="selected" icon="ri:checkbox-circle-fill" class="shrink-0 text-primary" />
                         <span class="truncate">{{ t(mod.名称) }}</span>
                     </div>
-                    <!-- 状态行：固定高度 -->
                     <div class="relative h-6 text-xs leading-8 text-base-content/80">
                         <div
                             class="absolute inset-0 flex items-center justify-between gap-1"
@@ -304,7 +294,6 @@ function handleMouseUp(event: MouseEvent) {
                     </div>
                 </div>
 
-                <!-- 悬停等级/数量输入：绝对定位叠加于底部，不撑高 -->
                 <div
                     v-if="control && (selected || selected === undefined)"
                     class="absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-0.5 bg-base-100/25 px-1 py-1 opacity-0 transition-opacity duration-200 group-hover/mod:opacity-100"
@@ -331,7 +320,6 @@ function handleMouseUp(event: MouseEvent) {
             </div>
         </ShowProps>
 
-        <!-- 空槽位：虚线占位 + 左上角槽位序号，悬停转主色 -->
         <template v-else>
             <div class="flex h-full w-full items-center justify-center text-base-content/30 transition-colors duration-200 group-hover/mod:text-primary/80">
                 <Icon icon="ri:add-line" class="size-7" />
@@ -345,7 +333,6 @@ function handleMouseUp(event: MouseEvent) {
             </span>
         </template>
 
-        <!-- 稀有度斜切楔形（右上角，颜色区分品质） -->
         <span
             v-if="mod"
             class="pointer-events-none absolute top-0 right-0 z-10 h-8 w-8 [clip-path:polygon(100%_0,100%_100%,0_0)]"
@@ -353,7 +340,6 @@ function handleMouseUp(event: MouseEvent) {
             aria-hidden="true"
         />
 
-        <!-- 删除判定区：比可视楔形更大的命中区，hover 时右上角变红，点击删除 -->
         <button
             v-if="mod && !noremove"
             type="button"
@@ -361,7 +347,6 @@ function handleMouseUp(event: MouseEvent) {
             :title="t('common.delete')"
             @click.stop="emit('removeMod')"
         >
-            <!-- hover 时右上角变红（覆盖稀有度楔形） -->
             <span
                 class="pointer-events-none absolute top-3 right-3 h-8 w-8 bg-error opacity-0 transition-opacity duration-200 group-hover/rm:opacity-90 [clip-path:polygon(100%_0,100%_100%,0_0)]"
             />

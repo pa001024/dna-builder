@@ -113,7 +113,6 @@ const filterDPSList = (dpsList: DPS[]) => {
         <div class="container mx-auto px-4 py-6">
             <h1 class="text-3xl font-bold mb-6 text-center">{{ t("dps-view.rankTitle") }}</h1>
 
-            <!-- 筛选和搜索区域 -->
             <div class="bg-white rounded-lg shadow-md p-4 mb-6">
                 <div class="flex flex-wrap gap-4 items-center">
                     <div class="flex-1 min-w-50">
@@ -136,9 +135,7 @@ const filterDPSList = (dpsList: DPS[]) => {
                 </div>
             </div>
 
-            <!-- DPS列表和Tier List -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Tier List -->
                 <div class="lg:col-span-1">
                     <div class="bg-white rounded-lg shadow-md p-4">
                         <h2 class="text-xl font-bold mb-4">{{ t("dps-view.tierList") }}</h2>
@@ -203,7 +200,6 @@ const filterDPSList = (dpsList: DPS[]) => {
                                         </div>
                                     </div>
 
-                                    <!-- 详细信息 -->
                                     <div class="mt-3 text-sm">
                                         <div v-if="dpsItem.buildId" class="mb-1">
                                             <span class="font-semibold">{{ t("dps-view.buildId") }}:</span> {{ dpsItem.buildId }}
@@ -219,7 +215,6 @@ const filterDPSList = (dpsList: DPS[]) => {
                                 </div>
                             </div>
 
-                            <!-- 无数据状态 -->
                             <div v-else class="text-center py-10 text-gray-500">
                                 <p>{{ t("dps-view.empty") }}</p>
                             </div>

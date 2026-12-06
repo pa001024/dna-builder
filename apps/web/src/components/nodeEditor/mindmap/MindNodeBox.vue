@@ -89,7 +89,6 @@ const boundFrameStyle = computed(() => ({ color: color.value }))
 </script>
 
 <template>
-    <!-- 绑定画布节点的主题：盒子本身透明，真实节点由 Vue Flow 画在同一位置 -->
     <div
         v-if="bound"
         class="mind-node mind-node--bound absolute rounded-xs"
@@ -102,7 +101,6 @@ const boundFrameStyle = computed(() => ({ color: color.value }))
         :style="{ ...boxStyle, ...boundFrameStyle }"
         :data-mind-id="node.id"
     >
-        <!-- 展开/折叠圆点：位于节点下方，悬停时出现；折叠后带子主题数量常驻 -->
         <button
             v-if="hasChildren"
             type="button"
@@ -154,7 +152,6 @@ const boundFrameStyle = computed(() => ({ color: color.value }))
             </div>
         </div>
 
-        <!-- 展开/折叠圆点：位于节点下方，悬停或选中时出现；折叠后带子主题数量常驻 -->
         <button
             v-if="hasChildren"
             type="button"

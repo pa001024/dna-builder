@@ -40,7 +40,7 @@ export function encodeModCode(flag: "C" | "W", ownerId: number, slots: readonly 
 /**
  * 解析游戏社区魔之楔导入码。
  * 只接受完整的 8 槽（角色另带中枢）或 4 槽（同律武器）代码，避免把普通文本误判成导入码。
- * 旧代码可能把中枢顶进普通槽位：与 CharBuild.importCode 一样，普通槽位里与中枢相同的 id 会被清除。
+ * 分享码可能把中枢混进普通槽位：与 CharBuild.importCode 一样，普通槽位里与中枢相同的 id 会被清除。
  * @param input 剪贴板文本（允许夹杂空白 / 换行）
  * @returns 解析结果；不是合法导入码时返回 null
  */

@@ -22,9 +22,7 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 线索档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -36,7 +34,6 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -60,10 +57,8 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
             </div>
         </header>
 
-        <!-- 调查墙画框：线索配图 + 名牌，对齐游戏内的呈现 -->
         <DBStringBoardPlate v-if="platePics.length" :pics="platePics" :title="entry.clue.name" />
 
-        <!-- 归属信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SOURCE" :title="t('clue-detail.sourceSection')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -82,13 +77,11 @@ const unlockCondition = computed(() => (props.entry.pageUnlock ? conditionsMap[p
             </div>
         </section>
 
-        <!-- 解锁条件 -->
         <section v-if="unlockCondition" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="UNLOCK" :title="t('clue-detail.unlockCondition')" />
             <ConditionItem :condition="unlockCondition" />
         </section>
 
-        <!-- 内容条目 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="RECORDS" :title="t('clue-detail.records')" />
             <p v-if="entry.clue.contents.length === 0" class="text-xs text-base-content/50">{{ t("clue-detail.emptyRecords") }}</p>

@@ -113,9 +113,7 @@ async function submitComment() {
         const res = await api.createComment(post, commentContent.value.trim())
 
         if (res.is_success) {
-            // 清空输入框
             commentContent.value = ""
-            // 重新加载帖子详情以获取最新评论
             await loadPostDetail()
             ui.showSuccessMessage(t("dna-post.commentPublished"))
         } else {
@@ -146,7 +144,6 @@ async function uploadPostAbyssUsage() {
 </script>
 <template>
     <div class="w-full h-full flex flex-col">
-        <!-- 顶栏：返回 + 版块 + 管理员动作（hairline 分隔，无实底页头） -->
         <div class="flex flex-none items-center gap-2.5 border-b border-base-content/15 px-4 py-2.5">
             <button
                 type="button"
@@ -176,16 +173,13 @@ async function uploadPostAbyssUsage() {
             </button>
         </div>
 
-        <!-- 内容区域 -->
         <div class="flex-1 overflow-auto">
             <div v-if="loading" class="flex h-full items-center justify-center">
                 <span class="loading loading-spinner loading-lg" />
             </div>
 
             <div v-else-if="postRes?.postDetail" class="stagger-rise space-y-3 p-3 sm:p-4">
-                <!-- 帖子档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
                 <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-                    <!-- 引导线网格（装饰性，随主题明暗） -->
                     <div
                         class="pointer-events-none absolute inset-0"
                         style="
@@ -197,7 +191,6 @@ async function uploadPostAbyssUsage() {
                         "
                         aria-hidden="true"
                     />
-                    <!-- 右上角斜切楔形 -->
                     <span
                         class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                         aria-hidden="true"
@@ -230,7 +223,6 @@ async function uploadPostAbyssUsage() {
                                 <span class="h-3 w-px bg-base-content/20" aria-hidden="true" />
                                 <span>{{ postRes.postDetail.postTime }}</span>
                             </div>
-                            <!-- 帖子元信息 -->
                             <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/50">
                                 <span class="tabular-nums"
                                     >{{ t("dna-post.browse") }} {{ postRes.postDetail.browseCount }}</span
@@ -245,7 +237,6 @@ async function uploadPostAbyssUsage() {
                                     >{{ t("dna-post.favorite") }} {{ postRes.postDetail.collectionCount }}</span
                                 >
                             </div>
-                            <!-- 帖子标签 -->
                             <div class="mt-2 flex flex-wrap gap-1.5">
                                 <span
                                     v-if="postRes.postDetail.isElite === 1"
@@ -284,7 +275,6 @@ async function uploadPostAbyssUsage() {
                     </div>
                 </header>
 
-                <!-- 帖子内容 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="CONTENT" />
                     <div class="select-text">
@@ -292,7 +282,6 @@ async function uploadPostAbyssUsage() {
                     </div>
                 </section>
 
-                <!-- 评论区 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader
                         no-animate
@@ -301,14 +290,12 @@ async function uploadPostAbyssUsage() {
                         :title="t('dna-post.commentsTitle', { count: comments.length })"
                     />
 
-                    <!-- 评论列表 -->
                     <div class="space-y-2">
                         <div
                             v-for="comment in comments"
                             :key="comment.commentId"
                             class="rounded-xs border border-base-content/10 bg-base-content/3 p-2.5"
                         >
-                            <!-- 评论头部 -->
                             <div class="mb-2 flex items-center gap-2.5">
                                 <SRouterLink :to="`/dna/mine/${comment.userId}`" class="shrink-0 cursor-pointer">
                                     <img
@@ -342,12 +329,10 @@ async function uploadPostAbyssUsage() {
                                 >
                             </div>
 
-                            <!-- 评论内容 -->
                             <div class="mb-2.5 text-sm text-base-content">
                                 <DNAPostContent :contents="comment.commentContent" />
                             </div>
 
-                            <!-- 评论操作 -->
                             <div class="flex items-center gap-4 text-xs text-base-content/60">
                                 <button
                                     type="button"
@@ -365,7 +350,6 @@ async function uploadPostAbyssUsage() {
                                 </button>
                             </div>
 
-                            <!-- 回复列表 -->
                             <div v-if="comment.replyVos && comment.replyVos.length > 0" class="mt-2.5 space-y-1.5">
                                 <div
                                     v-for="reply in comment.replyVos"
@@ -383,14 +367,12 @@ async function uploadPostAbyssUsage() {
                             </div>
                         </div>
 
-                        <!-- 无评论提示 -->
                         <div v-if="comments.length === 0" class="py-8 text-center">
                             <p class="mb-2 text-sm text-base-content/60">{{ t("dna-post-detail.no_comments") }}</p>
                             <p class="text-xs text-base-content/40">{{ t("dna-post-detail.be_first_commenter") }}</p>
                         </div>
                     </div>
 
-                    <!-- 加载更多按钮 -->
                     <div v-if="commentHasNext" class="mt-3 flex justify-center">
                         <button
                             type="button"
@@ -408,7 +390,6 @@ async function uploadPostAbyssUsage() {
                         </button>
                     </div>
 
-                    <!-- 发表评论 -->
                     <div class="mt-3 border-t border-base-content/15 pt-3">
                         <div class="mb-2 text-[0.6875rem] tracking-wide text-base-content/55">
                             {{ t("dna-post-detail.post_comment") }}

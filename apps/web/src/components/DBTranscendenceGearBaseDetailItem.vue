@@ -165,7 +165,6 @@ const noteKeys = [
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 档案头：基础名的槽位图标 + 名称 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
             <div
                 class="pointer-events-none absolute inset-0"
@@ -204,7 +203,6 @@ const noteKeys = [
             </div>
         </header>
 
-        <!-- 强度：固定词条档位与随机词条 roll 区间共用 -->
         <section v-if="profile" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="POWER" :title="t('db-transcendence.gear.power')">
                 <template #trailing>
@@ -223,7 +221,6 @@ const noteKeys = [
             <p class="mt-1.5 text-[0.6875rem] text-base-content/45">{{ t("db-transcendence.gear.strength_plan2_formula") }}</p>
         </section>
 
-        <!-- 固定词条：槽位 BaseAffixId（Plan 1），恒 1 条，单值 -->
         <section v-if="baseAffix" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="FIXED" :title="t('db-transcendence.gear.fixed_affix')" />
             <div class="flex flex-wrap items-center gap-2 rounded-xs border border-base-content/10 bg-base-content/3 p-2.5">
@@ -241,7 +238,6 @@ const noteKeys = [
             <p class="mt-1.5 text-[0.6875rem] text-base-content/45">{{ t("db-transcendence.gear.fixed_affix_note") }}</p>
         </section>
 
-        <!-- 词缀池：随机词缀池（实测部位表）与淬炼池（槽位池）分开展示 -->
         <section
             v-for="section in poolSections"
             :key="section.key"
@@ -250,7 +246,6 @@ const noteKeys = [
         >
             <SectionHeader no-animate compact :kicker="section.kicker" :title="t(section.titleKey)" :count="section.total" />
 
-            <!-- 淬炼池按池分 tab；随机池单组不显示 tab -->
             <div v-if="section.groups.length > 1" class="flex flex-wrap items-center gap-1.5" role="tablist" :aria-label="t(section.titleKey)">
                 <button
                     v-for="group in section.groups"
@@ -306,7 +301,6 @@ const noteKeys = [
                     </div>
                 </div>
 
-                <!-- 排斥关系：只列当前分组，按词条给出不可共存的词缀 -->
                 <div v-if="section.active.exclusionRelations.length" class="mt-2 rounded-xs border border-warning/25 bg-warning/5 p-2.5" data-base-exclusive>
                     <div class="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <p class="text-[0.6875rem] font-semibold text-warning/80">{{ t("db-transcendence.gear.exclusion_relations") }}</p>
@@ -337,7 +331,6 @@ const noteKeys = [
             </template>
         </section>
 
-        <!-- 条数：品质 1–5 选择，随机 0–4 / 含固定共 1–5 -->
         <section v-if="profile" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="COUNT" :title="t('db-transcendence.gear.base_count_title')">
                 <template #trailing>
@@ -369,7 +362,6 @@ const noteKeys = [
             </p>
         </section>
 
-        <!-- 脚注：随机池 / 淬炼池口径、Plan 3、强度不改条数、暗金不在本页 -->
         <section v-if="profile" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="NOTES" :title="t('db-transcendence.gear.notes')" />
             <ul class="space-y-1 text-[0.6875rem] leading-relaxed text-base-content/55">

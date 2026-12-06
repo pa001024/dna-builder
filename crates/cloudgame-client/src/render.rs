@@ -1,5 +1,5 @@
 //! D3D11 硬件路径：MF 解码器直出 DXGI 纹理，VideoProcessor 做 NV12→BGRA 与缩放后呈现。
-//! 对应官方 JS 的 WebCodecs(硬解) + WebGL/GPU 合成。
+//! WebCodecs(硬解) + WebGL/GPU 合成。
 
 #![cfg(target_os = "windows")]
 
@@ -278,7 +278,6 @@ impl GpuSink {
             // 输入 BT.709 limited(bitfield: YCbCr_Matrix=1, Nominal_Range=2)
             let cs_in = D3D11_VIDEO_PROCESSOR_COLOR_SPACE { _bitfield: (1 << 3) | (2 << 5) };
             self.vc.VideoProcessorSetStreamColorSpace(&vp, 0, &cs_in);
-            // 输出 full-range RGB
             let cs_out = D3D11_VIDEO_PROCESSOR_COLOR_SPACE { _bitfield: 0 };
             self.vc.VideoProcessorSetOutputColorSpace(&vp, &cs_out);
             // 裁掉宏块对齐的行(如 1600x912 → 1600x900)
@@ -489,7 +488,7 @@ impl GpuSink {
                 }
                 ctx.CopySubresourceRegion(&bb, 0, ov.x, ov.y, 0, &ov.tex, 0, None);
             }
-            // 同步到垂直空白（官方 JS 走 rAF）。DO_NOT_WAIT：DWM 长时间不释放后备缓冲时
+            // 同步到垂直空白。DO_NOT_WAIT：DWM 长时间不释放后备缓冲时
             // （最大化↔无边框全屏切换）Present 会永久阻塞解码线程，画面冻结而声音继续；
             // 此时返回 DXGI_ERROR_WAS_STILL_DRAWING，跳过这一帧即可，线程继续跑看门狗/重画。
             if self.frame_wait != 0 {
@@ -533,7 +532,7 @@ impl GpuSink {
             self.device.CreateTexture2D(&desc, None, Some(&mut tex)).context("nv12 texture")?;
             let tex = tex.context("no texture")?;
             let context: ID3D11DeviceContext = self.device.GetImmediateContext()?;
-            // 紧凑 NV12:Y(tw*th) + UV(tw*th/2)，行 pitch = tw
+            // NV12 按紧凑布局上传：行 pitch = tw
             if data.len() >= (tw as usize * th as usize * 3 / 2) {
                 context.UpdateSubresource(&tex, 0, None, data.as_ptr() as *const _, tw, 0);
             }

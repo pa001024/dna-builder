@@ -39,7 +39,6 @@ function openMobileDrawer() {
 defineExpose({ closeMobileDrawer, openMobileDrawer })
 </script>
 <template>
-    <!-- 桌面端侧边栏 -->
     <div class="h-full hidden sm:flex">
         <div ref="target" class="flex flex-col space-y-1 py-2 px-2 h-full">
             <button
@@ -73,12 +72,9 @@ defineExpose({ closeMobileDrawer, openMobileDrawer })
         </div>
     </div>
 
-    <!-- 移动端抽屉式导航 - 使用daisyUI drawer -->
     <div class="sm:hidden">
-        <!-- daisyUI drawer -->
         <input id="my-drawer-1" v-model="mobileDrawerOpen" type="checkbox" class="drawer-toggle" />
         <div class="drawer-side z-50">
-            <!-- 抽屉头部 -->
             <label for="my-drawer-1" aria-label="close sidebar" class="drawer-overlay" />
             <ul class="menu bg-base-100/50 backdrop-blur-sm min-h-full w-72 p-4">
                 <li>
@@ -88,7 +84,6 @@ defineExpose({ closeMobileDrawer, openMobileDrawer })
                     </h2>
                 </li>
                 <li><div class="divider my-2" /></li>
-                <!-- 导航菜单 -->
                 <template v-for="tab in orderedTabs" :key="tab.name">
                     <li v-if="tab.name && tab.show !== false && tab.path">
                         <RouterLink
@@ -102,7 +97,6 @@ defineExpose({ closeMobileDrawer, openMobileDrawer })
                     </li>
                 </template>
                 <li><div class="divider my-2" /></li>
-                <!-- 底部操作 -->
                 <li>
                     <RouterLink
                         to="/game-accounts"

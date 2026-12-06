@@ -1,10 +1,6 @@
 //! 已装备潜质 / 魔灵 BUFF 的移除收益（`income::calc_equipped_buff_income`）口径回归。
-//!
-//! 背景：`buff_remove` 此前只剔 `settings.buffs`，潜质（`settings.traits` 组装）与
-//! 魔灵被动/主动（`settings.pet_id` 派生）删了个寂寞、`without == base` 导致收益恒为 0
-//! （潜质「激进/振奋」在面板上明明生效：暴击率 193% 含 +24%，浴火被动2公式可对上）。
-//! 现经装配排除集剔除（`BuildContext::new_excluding`），与上游 clone 后按名过滤一致。
-//!
+//! 潜质（`settings.traits` 组装）与魔灵被动/主动（`settings.pet_id` 派生）经装配排除集
+//! 剔除（`BuildContext::new_excluding`）。
 //! 基线值取自 TS：同一份 `dobapp_lieseBathfire1` 配置（黎瑟·浴火 + 激进/振奋/老道/激昂 +
 //! 紫晶艾尔芙 + 被动2）下 `CharBuild.calcEquippedBuffIncome`（见 `.tmp/expected-incomes.ts`）。
 //! 常规 BUFF（被动2）用例锁定 `retain` + 排除集叠加后行为不变。
@@ -44,8 +40,7 @@ fn equipped_trait_removal_income_matches_ts() {
     };
     let request = fixture_request();
     let base = build_value(&tables, request.char_id, &request.settings, None);
-    // 潜质此前恒为 0：激进约 +3.90%，振奋约 +4.31%（TS 值）。
-    // 2026-12-05 CRI 保留 Rate 段精度后按当前 TS 重采。
+    // 潜质收益锚点：激进约 +4.0%，振奋约 +4.3%。
     for (name, expected) in [
         ("魔灵潜质:激进", 0.04017014634841809),
         ("魔灵潜质:振奋", 0.04312778224172331),
@@ -72,7 +67,6 @@ fn equipped_pet_removal_income_matches_ts() {
     };
     let request = fixture_request();
     let base = build_value(&tables, request.char_id, &request.settings, None);
-    // 魔灵被动/主动此前同样恒为 0（settings.pet_id 派生，retain 够不到）。
     for (name, expected) in [
         ("紫晶艾尔芙", 0.16254715590585778),
         ("紫晶艾尔芙(主动)", 0.026451665151372428),
@@ -99,8 +93,7 @@ fn equipped_regular_buff_removal_unchanged() {
     };
     let request = fixture_request();
     let base = build_value(&tables, request.char_id, &request.settings, None);
-    // 常规 BUFF 走 settings.buffs：retain + 排除集叠加后与 TS 一致（约 +692.08%）。
-    // 2026-12-05 CRI 保留 Rate 段精度后按当前 TS 重采（原 6.925094632651642）。
+    // 常规 BUFF 走 settings.buffs：retain + 排除集叠加后。
     let income = calc_equipped_buff_income(
         &tables,
         request.char_id,

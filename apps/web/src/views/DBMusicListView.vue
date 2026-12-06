@@ -91,12 +91,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 2" :detail-open="Boolean(selectedSheet)" @collapse="closeSelectedSheet">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedSheet }"
                 >
-                    <!-- 检索带：下划线搜索 + 匹配计数 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -105,10 +103,8 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                         />
                     </div>
 
-                    <!-- 乐谱列表（按专辑分组） -->
                     <ScrollArea class="flex-1">
                         <div class="p-3">
-                            <!-- 空状态 -->
                             <div
                                 v-if="filteredScoreGroups.length === 0"
                                 class="flex flex-col items-center justify-center py-20 text-base-content/45"
@@ -119,7 +115,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
 
                             <div v-else class="space-y-5">
                                 <section v-for="(group, groupIndex) in filteredScoreGroups" :key="group.score.id" class="space-y-2">
-                                    <!-- 专辑头：封面 + ALBUM 徽记 + 名称 + 曲目计数 -->
                                     <div
                                         class="flex items-center gap-3 border-b pb-2 transition-colors duration-200 animate-ef-rise motion-reduce:animate-none"
                                         :class="isGroupActive(group) ? 'border-primary/40' : 'border-base-content/10'"
@@ -148,7 +143,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                                 >
                                                     {{ t(group.score.name) }}
                                                 </h3>
-                                                <!-- CopyID 是 fragment 根，布局类需外包一层 -->
                                                 <span class="ml-auto shrink-0">
                                                     <CopyID :id="group.score.id" />
                                                 </span>
@@ -162,7 +156,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                         </span>
                                     </div>
 
-                                    <!-- 专辑曲目表：序号 + 曲名 -->
                                     <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-1.5">
                                         <button
                                             v-for="(sheet, index) in group.music"
@@ -177,13 +170,11 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                             :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                             @click="selectedSheetId = sheet.id"
                                         >
-                                            <!-- 左侧主色强调条：选中时显现 -->
                                             <span
                                                 class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                                 :class="selectedSheetId === sheet.id ? 'opacity-100' : 'opacity-0'"
                                                 aria-hidden="true"
                                             />
-                                            <!-- 序号行 + hover 打开箭头 -->
                                             <span class="flex items-center gap-2">
                                                 <span
                                                     class="font-mono text-[0.625rem] tabular-nums tracking-wider transition-colors duration-200"
@@ -196,7 +187,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                                                     class="ml-auto size-3 shrink-0 -translate-x-1 text-primary opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100"
                                                 />
                                             </span>
-                                            <!-- 曲名 -->
                                             <span
                                                 class="mt-0.5 block text-sm font-medium leading-tight wrap-break-word transition-colors duration-200"
                                                 :class="selectedSheetId === sheet.id ? 'text-primary' : 'text-base-content/85'"
@@ -210,7 +200,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
@@ -226,7 +215,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbmu-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedSheet" class="min-h-0 min-w-0 flex-1">
                     <DBMusicDetailItem :key="selectedSheetId" :music="selectedSheet" class="flex-1" />
                 </ScrollArea>

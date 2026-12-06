@@ -1,5 +1,4 @@
 //! C ABI（wasm/cdylib 用）。
-//!
 //! 全 `#[no_mangle] pub unsafe extern "C"`，`memory` 导出，空 imports 可实例化。
 //! `dobcc_evaluate` 恒返回合法 JSON 信封 `{"ok":true,"result":{…}}` /
 //! `{"ok":false,"error":"…"}`，调用方用 `dobcc_dealloc(ptr, out_len)` 释放。
@@ -41,7 +40,6 @@ fn export_text(text: String, out_len: *mut usize) -> *mut u8 {
 }
 
 /// 从线性内存分配一段字节，返回指针。
-///
 /// # Safety
 /// 返回指针在 `dobcc_dealloc` 前有效；长度必须与释放时一致。
 #[unsafe(no_mangle)]
@@ -53,7 +51,6 @@ pub unsafe extern "C" fn dobcc_alloc(size: usize) -> *mut u8 {
 }
 
 /// 释放由 `dobcc_alloc` / `dobcc_evaluate` 返回的字节。
-///
 /// # Safety
 /// ptr 必须是本模块的返回值且尚未被释放。
 #[unsafe(no_mangle)]
@@ -68,7 +65,6 @@ pub unsafe extern "C" fn dobcc_dealloc(ptr: *mut u8, size: usize) {
 }
 
 /// 打开求值会话：把调用方注好的模块 JSON 建表，返回会话句柄；0 = 失败。
-///
 /// # Safety
 /// `tables_ptr` 必须指向 `tables_len` 字节的可读线性内存（UTF-8 模块 JSON）。
 #[unsafe(no_mangle)]
@@ -88,10 +84,8 @@ pub unsafe extern "C" fn dobcc_open_session(tables_ptr: *const u8, tables_len: u
 }
 
 /// 在会话里求值一份构筑，恒返回合法 JSON 信封，长度写 `out_len`。
-///
 /// 请求 JSON：`{charId, settings, seed?, timeline?}`。
 /// 信封：`{"ok":true,"result":{…}}` / `{"ok":false,"error":"…"}`。
-///
 /// # Safety
 /// `req_ptr` 必须指向 `req_len` 字节的可读内存；`out_len` 必须可写。
 /// 返回指针用 `dobcc_dealloc(ptr, out_len)` 释放。
@@ -195,7 +189,6 @@ fn build_result_json(result: &crate::evaluate::BuildResult) -> serde_json::Value
 }
 
 /// 关闭会话并释放其表；重复关闭安全。
-///
 /// # Safety
 /// `session` 为 `dobcc_*` 建表调用返回的会话句柄（`0` 表示空会话，直接返回）；
 /// 本函数只做映射移除，不解引用任何裸指针，任意线程调用安全。
@@ -205,11 +198,9 @@ pub unsafe extern "C" fn dobcc_close_session(session: u64) {
 }
 
 /// 打开计算会话：复用表会话的表建 `CalcSession`，返回计算句柄；0 = 失败。
-///
-/// 同构筑重复求值时复用装配与记忆化状态（对标 TS `CharBuild` 实例热复用），
+/// 同构筑重复求值时复用装配与记忆化状态，
 /// 只差目标函数/自定义变量时约十微秒级，全同请求约一微秒级。
 /// 句柄绑定创建线程（`BuildContext` 含 `Rc` 缓存）；跨线程使用返回无效句柄错误。
-///
 /// # Safety
 /// `session` 为 `dobcc_open_session` 返回的表会话句柄；本函数不解引用裸指针。
 #[unsafe(no_mangle)]
@@ -221,9 +212,7 @@ pub unsafe extern "C" fn dobcc_calc_open(session: u64) -> u64 {
 }
 
 /// 在计算会话里求值一份构筑，恒返回合法 JSON 信封（同 `dobcc_evaluate` 约定）。
-///
 /// 请求 JSON：`{charId, settings, seed?, timeline?}`（含 `timeline` 时不缓存，透传全量）。
-///
 /// # Safety
 /// `req_ptr` 必须指向 `req_len` 字节的可读内存；`out_len` 必须可写。
 /// 返回指针用 `dobcc_dealloc(ptr, out_len)` 释放。
@@ -253,7 +242,6 @@ fn calc_evaluate_envelope(calc: u64, req_ptr: *const u8, req_len: usize) -> Stri
 }
 
 /// 关闭计算会话；重复关闭安全。
-///
 /// # Safety
 /// `calc` 为 `dobcc_calc_open` 返回的计算句柄（`0` 直接返回）；
 /// 只做映射移除，不解引用任何裸指针。
@@ -263,10 +251,8 @@ pub unsafe extern "C" fn dobcc_calc_close(calc: u64) {
 }
 
 /// 取某技能的结算字段表，恒返回合法 JSON 信封（同 `dobcc_evaluate` 约定）。
-///
-/// 请求 JSON：`{charId, settings, skill?}`（`skill` 按名称或 safeName 匹配；
+/// 请求 JSON：`{charId, settings, skill?}`（`skill` 按名称或 safeName 匹配）。
 /// 缺省/未命中时 `fields` 为空数组）。
-///
 /// # Safety
 /// 与 `dobcc_evaluate` 同（`req_ptr` 可读 `req_len` 字节，`out_len` 可写，返回指针需释放）。
 #[unsafe(no_mangle)]
@@ -316,14 +302,12 @@ fn skill_fields_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> St
 }
 
 /// 取武器面板，恒返回合法 JSON 信封（同 `dobcc_evaluate` 约定）。
-///
 /// 请求 JSON：
 /// - `{charId, settings, panels?: ["char" | "melee" | "ranged" | "skill", …]}`：独立面板请求，
-///   同一构筑只装配一次，按请求批量返回（角色面板键为 `char`，武器面板键为槽名，
+///   同一构筑只装配一次，按请求批量返回（角色面板键为 `char`，武器面板键为槽名）。
 ///   没有对应武器的槽位缺席）；
 /// - 不带 `panels` 时沿用 inspect 口径，返回上游 `weapon_panels` 的全量键集
 ///   （近战/远程/同律 + melee/ranged/skill + 各武器技能名）。
-///
 /// # Safety
 /// 与 `dobcc_evaluate` 同（`req_ptr` 可读 `req_len` 字节，`out_len` 可写，返回指针需释放）。
 #[unsafe(no_mangle)]
@@ -394,9 +378,7 @@ fn panels_json(
 }
 
 /// 在会话里跑整轮自动配装，恒返回合法 JSON 信封（同 `dobcc_evaluate` 约定）。
-///
 /// 请求 JSON：`{base: BuildRequest, candidates, options, seed}`（见 spec §4.1）。
-///
 /// # Safety
 /// `req_ptr` 必须指向 `req_len` 字节的可读内存；`out_len` 必须可写。
 /// 返回指针用 `dobcc_dealloc(ptr, out_len)` 释放。
@@ -438,9 +420,7 @@ fn autobuild_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> Strin
 }
 
 /// 在会话里生成整套升华装备（分阶段贪心 + 全槽回溯），恒返回合法 JSON 信封。
-///
 /// 请求 JSON：`{charId, settings, targetSides, sides}`（见 `autogear::AutogearRequest`）。
-///
 /// # Safety
 /// 与 `dobcc_autobuild` 同（`req_ptr` 可读 `req_len` 字节，`out_len` 可写，返回指针需释放）。
 #[unsafe(no_mangle)]
@@ -474,7 +454,6 @@ fn autogear_envelope(session: u64, req_ptr: *const u8, req_len: usize) -> String
 
 /// 收益批量：`targetSides` 非空时走团队合计口径（`items` 仅 `buff_add`，`data` 携原始
 /// BUFF 载荷、`side` 为持有侧）；缺省维持单构筑 `base` + 候选条目口径。
-///
 /// # Safety
 /// 与 `dobcc_autobuild` 同（`req_ptr` 可读 `req_len` 字节，`out_len` 可写，返回指针需释放）。
 #[unsafe(no_mangle)]
@@ -840,7 +819,7 @@ fn income_item_value(
             let level = num("level");
             let coverage = num("coverage").unwrap_or(1.0);
             // 静态表已删行的旧引用（在线构筑携带的过期名称）：追加等于无操作，收益按 0 处理，
-            // 不阻断整批收益计算（对齐装配期 `build_buffs` 的静默跳过口径）
+            // 不阻断整批收益计算
             let Some(raw) = payload.buffs.get(name).cloned() else {
                 return Ok(0.0);
             };

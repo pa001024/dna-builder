@@ -98,7 +98,6 @@ async function loadPosts(page = 1) {
 </script>
 <template>
     <div class="w-full h-full flex flex-col">
-        <!-- 顶栏：返回 + 标题 + 计数（hairline 分隔，无实底页头） -->
         <div class="flex flex-none items-center gap-2.5 border-b border-base-content/15 px-4 py-2.5">
             <button
                 type="button"
@@ -113,7 +112,6 @@ async function loadPosts(page = 1) {
             <span class="shrink-0 font-orbitron text-sm font-semibold text-primary tabular-nums">{{ postList.length }}</span>
         </div>
 
-        <!-- 内容区域 -->
         <ScrollArea class="flex-1" @loadref="r => (scrollContainer = r)">
             <div class="p-3 sm:p-4">
                 <div v-if="postList.length > 0" class="space-y-2">

@@ -2951,15 +2951,11 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
 </script>
 
 <template>
-    <!-- 数据就绪前整页不求值：简洁/专业视图、全部弹窗（含常挂载的 AutoBuild）都挂在
-         isCharBuildReady 门后，所有构筑 API 消费只在门后发生。真无数据形态（未安装数据包）
-         落到 fallback；DD2 直读形态与已水合形态都有数据，不会进这里。 -->
     <div v-if="!isCharBuildReady" class="flex h-full flex-col items-center justify-center gap-2">
         <span v-if="!isCharMissing" class="loading loading-spinner loading-md" />
         <span class="text-sm text-base-content/60">{{ notReadyHint }}</span>
     </div>
     <template v-else>
-        <!-- Tour 组件 -->
         <VTour
             ref="tour"
             :steps="steps"
@@ -2971,7 +2967,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             @on-tour-end="tourStore.markTourCompleted('char-build')"
         />
 
-        <!-- 表达式字段拖拽 / 放置：浮动标签（内容 = 将要插入的字符串，跟随指针）+ 触控抓起的提示条（挂到 body，避免被滚动容器裁剪） -->
         <Teleport to="body">
             <div
                 v-if="exprFloatingPayload"
@@ -3032,7 +3027,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             :level="charSettings.enemyLevel"
             @select="selectEnemy"
         />
-        <!-- 配装分享弹窗 -->
         <DialogModel v-model="share_model_show" @submit="confirmShare">
             <div class="space-y-4">
                 <SectionHeader no-animate compact kicker="SHARE" :title="t('char-build.share_build')" />
@@ -3064,7 +3058,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                 </div>
             </div>
         </DialogModel>
-        <!-- 简洁模式：独立的全屏 HUD 装配总览（默认），与专业模式互斥渲染 -->
         <CharBuildSimpleView
             v-if="buildViewMode === 'simple'"
             :char-build="charBuild"
@@ -3075,13 +3068,11 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             @use-build="applyLoadedSettings"
         />
         <div v-else data-agent-scope="page" data-agent-page="char-build" class="h-full flex flex-col relative">
-            <!-- 背景图 -->
             <div
                 class="pointer-events-none absolute inset-0 opacity-40"
                 :style="{ backgroundImage: `url(${charBuild.char.bustUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }"
             />
             <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-base-100/10 via-transparent to-base-100/50" aria-hidden="true" />
-            <!-- 顶栏（layout 级，无外边距）：身份 · 实时结果 · 分组工具栏 -->
             <header
                 data-tour="top-actions"
                 data-agent-exclude="chrome"
@@ -3135,7 +3126,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </div>
                         </div>
                     </div>
-                    <!-- xs：工具栏限宽 + 横向滚动；sm+：按内容换行。按钮按用途分组，名称走 title -->
                     <div
                         class="flex min-w-0 max-w-[60%] shrink-0 flex-nowrap items-center gap-1 overflow-x-auto sm:max-w-none sm:flex-wrap sm:overflow-visible"
                     >
@@ -3299,7 +3289,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                 :data-char-layout="targetDock === 'right' ? 'three-column' : 'two-column'"
                 @scroll.capture.passive="onMainScroll"
             >
-                <!-- 侧边栏 -->
                 <ScrollArea
                     id="char-build-scroll1"
                     data-agent-scope="sidebar"
@@ -3308,9 +3297,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                     :class="targetDock === 'right' ? 'lg:w-auto min-w-0' : 'sm:w-92'"
                 >
                     <div class="m-2 flex flex-col gap-4">
-                        <!-- 两行页签：主控 5 个（角色 / 近战 / 远程 / 同律 / 额外精通），协战各 3 个 -->
                         <BuildTabRows data-tour="char-tabs" :rows="charTabRows" :active-key="leftTabKey" @select="selectLeftTab" />
-                        <!-- 角色 -->
                         <CharPanel
                             v-if="leftTabKey === 'main:char'"
                             data-char-tab-panel="main-char"
@@ -3319,7 +3306,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             :source-names="sourceSideNames"
                         />
 
-                        <!-- 武器 -->
                         <WeaponTab
                             v-if="leftTabKey === 'main:melee' && !meleeWeaponEmpty"
                             data-char-tab-panel="main-melee"
@@ -3329,7 +3315,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             :char-build="charBuild"
                             :attributes="attributes"
                         />
-                        <!-- 近战武器空槽：与已装备卡片一致的“点击名称+切换图标”换装入口 -->
                         <div
                             v-else-if="leftTabKey === 'main:melee'"
                             data-char-tab-panel="main-melee"
@@ -3358,7 +3343,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             :char-build="charBuild"
                             :attributes="attributes"
                         />
-                        <!-- 远程武器空槽：与已装备卡片一致的“点击名称+切换图标”换装入口 -->
                         <div
                             v-else-if="leftTabKey === 'main:ranged'"
                             data-char-tab-panel="main-ranged"
@@ -3385,7 +3369,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             :char-build="charBuild"
                             :attributes="attributes"
                         />
-                        <!-- 同律武器继承槽位为空：保持同卡片头部点击切换继承武器 -->
                         <div
                             v-else-if="leftTabKey === 'main:skillweapon'"
                             data-char-tab-panel="main-skillweapon"
@@ -3420,7 +3403,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             <p class="flex items-start gap-2 text-xs text-base-content/50"><Icon icon="ri:sword-line" class="mt-0.5 size-3.5 shrink-0 opacity-60" />{{ t("char-build.skill_weapon_empty_desc") }}</p>
                         </div>
 
-                        <!-- 主控额外精通（替代页签行尾的加号圆钮） -->
                         <CharExtraMasteryPanel
                             v-if="leftTabKey === 'main:extra'"
                             :char-id="charBuild.char.id"
@@ -3428,7 +3410,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             @update:value="charSettings.extraMastery = $event"
                         />
 
-                        <!-- 协战一：角色 / 武器 / 额外精通 -->
                         <CharPanel
                             v-if="leftTabKey === 'assist1:char'"
                             data-char-tab-panel="assist-char"
@@ -3460,7 +3441,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             @update:value="updateAssistLoadout('assist1', { extraMastery: $event })"
                         />
 
-                        <!-- 协战二：角色 / 武器 / 额外精通 -->
                         <CharPanel
                             v-if="leftTabKey === 'assist2:char'"
                             data-char-tab-panel="assist-char"
@@ -3492,7 +3472,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             @update:value="updateAssistLoadout('assist2', { extraMastery: $event })"
                         />
 
-                        <!-- 目标函数卡：停靠左栏 / 浮动 / 吸附右侧第三栏三态，内容由 FloatingTargetCard 提供 -->
                         <FloatingTargetCard
                             v-if="targetDock === 'left' && targetSides && targetSideBuilds && charTeamSnapshot"
                             :sides="targetSides"
@@ -3506,7 +3485,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             @update-loadout="onTargetPatch"
                             @recall="recallTargetCard"
                         />
-                        <!-- 目标卡已浮动 / 已吸附：左栏留一行占位，点击召回 -->
                         <button
                             v-else-if="targetDock !== 'left'"
                             type="button"
@@ -3527,7 +3505,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         </button>
                     </div>
                 </ScrollArea>
-                <!-- 正文 -->
                 <ScrollArea
                     id="char-build-scroll2"
                     data-agent-scope="main"
@@ -3536,7 +3513,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                     :class="targetDock === 'right' ? '' : 'sm:flex-1'"
                 >
                     <div class="space-y-3 p-2 pb-6">
-                        <!-- 章节导航：按功能分组的跳转条（吸顶），点击展开并定位章节 -->
                         <nav
                             ref="sectionNavRef"
                             data-section-nav
@@ -3566,7 +3542,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             <span class="text-xs font-semibold text-base-content/70">{{ t("char-build.group_build") }}</span>
                             <span class="h-px flex-1 bg-linear-to-r from-base-content/15 to-transparent" aria-hidden="true" />
                         </div>
-                        <!-- 基本设置卡片：我方 / 敌方两栏 + 背水昂扬曲线 -->
                         <CollapsibleSection
                             data-section="basic"
                             class="scroll-mt-14"
@@ -3687,7 +3662,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </div>
                         </CollapsibleSection>
 
-                        <!-- MOD配置区域：一个编辑器服务全部上下文，槽位 / 构筑 / 变体 / 导入导出都随左栏页签切换（主控四类槽位 + 协战角色与单武器） -->
                         <CollapsibleSection
                             data-section="mods"
                             class="scroll-mt-14"
@@ -3701,7 +3675,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             @toggle="toggleSection('mods')"
                         >
                             <div class="mt-2" :data-mod-context="`${modSide}:${modType}`">
-                                <!-- 可编辑时渲染编辑器；主控武器槽 / 同律继承槽为空时改为提示 -->
                                 <ModEditer
                                     v-if="!modEditorHint"
                                     :mods="modEditorMods"
@@ -3734,7 +3707,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </div>
                         </CollapsibleSection>
 
-                        <!-- 升华装备（头部 toggle 开启时才渲染；关闭即隐藏且不参与计算） -->
                         <CollapsibleSection
                             data-section="transcendGear"
                             class="scroll-mt-14"
@@ -3761,7 +3733,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </div>
                         </CollapsibleSection>
 
-                        <!-- 升华天赋（仅主控生效） -->
                         <CollapsibleSection
                             data-section="transcendTalent"
                             class="scroll-mt-14"
@@ -3785,7 +3756,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </div>
                         </CollapsibleSection>
 
-                        <!-- 升华词缀收益排行（随机 ∪ 淬炼词缀叠加到当前构筑的边际收益，基础/精锻/太古/终锻分列） -->
                         <CollapsibleSection
                             data-section="transcendAffixIncome"
                             class="scroll-mt-14"
@@ -3803,7 +3773,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </div>
                         </CollapsibleSection>
 
-                        <!-- MODBUFF列表 -->
                         <CollapsibleSection
                             data-section="effects"
                             class="scroll-mt-14"
@@ -3830,7 +3799,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </template>
                         </CollapsibleSection>
 
-                        <!-- BUFF列表 -->
                         <CollapsibleSection
                             data-section="buffs"
                             class="scroll-mt-14"
@@ -3843,7 +3811,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             @toggle="toggleSection('buffs')"
                         >
                             <template v-if="deferredSectionsMounted">
-                            <!-- 与原构筑页共用同一份 buff 区（队伍 → 魔灵 → 潜质 → BUFF → 自定义 BUFF） -->
                             <BuffSectionBody
                                 :char-settings="charSettings"
                                 :char-build="charBuild"
@@ -3878,7 +3845,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             <span class="text-xs font-semibold text-base-content/70">{{ t("char-build.group_analysis") }}</span>
                             <span class="h-px flex-1 bg-linear-to-r from-base-content/15 to-transparent" aria-hidden="true" />
                         </div>
-                        <!-- 动作序列 -->
                         <CollapsibleSection
                             data-section="actions"
                             class="scroll-mt-14"
@@ -3894,7 +3860,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </template>
                         </CollapsibleSection>
 
-                        <!-- 装配预览 -->
                         <CollapsibleSection
                             data-section="preview"
                             class="scroll-mt-14"
@@ -3920,7 +3885,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             <span class="text-xs font-semibold text-base-content/70">{{ t("char-build.group_reference") }}</span>
                             <span class="h-px flex-1 bg-linear-to-r from-base-content/15 to-transparent" aria-hidden="true" />
                         </div>
-                        <!-- 配装分享 -->
                         <CollapsibleSection
                             data-section="share"
                             class="scroll-mt-14"
@@ -3937,7 +3901,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 @use-build="applyLoadedSettings"
                             />
                         </CollapsibleSection>
-                        <!-- 角色详情 -->
                         <CollapsibleSection
                             data-section="detail"
                             class="scroll-mt-14"
@@ -3955,7 +3918,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             </div>
                         </CollapsibleSection>
 
-                        <!-- 评论 -->
                         <CollapsibleSection
                             data-section="comments"
                             class="scroll-mt-14"
@@ -3975,7 +3937,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                         </CollapsibleSection>
                     </div>
                 </ScrollArea>
-                <!-- 第三栏：吸附右侧的目标函数卡（1:2:1 的右侧 1 份） -->
                 <ScrollArea
                     v-if="targetDock === 'right'"
                     data-agent-scope="target"
@@ -4001,7 +3962,6 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             </div>
         </div>
 
-        <!-- 浮动态：窗口自身 Teleport 到 body，卡片位置 / 拖动由 FloatingWindow 负责 -->
         <FloatingTargetCard
             v-if="targetDock === 'floating' && targetSides && targetSideBuilds && charTeamSnapshot"
             :sides="targetSides"
@@ -4016,10 +3976,8 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             @recall="recallTargetCard"
         />
 
-        <!-- AI对话助手 -->
         <AIChatDialog v-if="setting.showAIChat" :char-build="charBuild" />
 
-        <!-- 协战构筑导入（顶层 setting → 内嵌 setting） -->
         <CharAssistImportDialog
             v-if="assistImportSide && assistImportTarget"
             :open="!!assistImportSide"

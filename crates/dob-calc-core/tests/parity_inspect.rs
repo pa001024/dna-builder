@@ -1,5 +1,4 @@
 //! `dobcc_skill_fields` / `dobcc_panels` 端口测试（spec §4.1 扩展）。
-//!
 //! 口径：
 //! - panels 键集含 近战/远程/melee/ranged（e2e_shard 无同律武器，同律键缺席合法）；
 //! - 任取一个武器技能名调 skill_fields，字段非空且全有限；未知技能返回空表。

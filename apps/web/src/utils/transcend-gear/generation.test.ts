@@ -17,7 +17,6 @@ import {
     type TranscendGearItemConfig,
     uniqueEquips,
 } from "@/data"
-import { getAffixDataUiType } from "@/utils/transcend-build"
 import { getAffixCapabilities } from "@/utils/transcendence-gear"
 import {
     canUseUniqueRarity,
@@ -1063,7 +1062,6 @@ describe("名称与展示", () => {
 describe("词缀能力与宝石", () => {
     it("宝石 / 专属 / 未知分类由数据引用推导，无养成控件", () => {
         // 宝石词缀按镶嵌引用判定（不维护 affixId 白名单）；展平条目带 gemId
-        expect(getAffixDataUiType(3101)).toBe("gem")
         expect(getAffixCapabilities({ affixId: 3101, gemId: 7001101, socketIndex: 0 }).type).toBe("gem")
         expect(getAffixCapabilities({ affixId: 3101, gemId: 7001101, socketIndex: 0 }).editable).toBe(false)
         expect(getAffixCapabilities({ affixId: 2001 }).type).toBe("unique")

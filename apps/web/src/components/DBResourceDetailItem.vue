@@ -160,9 +160,7 @@ function getResourceIconUrl(icon: string): string {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 资源档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -174,7 +172,6 @@ function getResourceIconUrl(icon: string): string {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -202,7 +199,6 @@ function getResourceIconUrl(icon: string): string {
                         </SRouterLink>
                         <CopyID :id="resource.id" />
                     </div>
-                    <!-- 计数行：获取途径 / 地图点位 -->
                     <div class="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-base-content/60">
                         <span v-if="sourceCounts" class="inline-flex items-center gap-1.5">
                             {{ t("resource.source") }}
@@ -222,25 +218,21 @@ function getResourceIconUrl(icon: string): string {
             </div>
         </header>
 
-        <!-- 资源描述 -->
         <section v-if="resource.desc" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('resource.description')" />
             <div class="text-sm leading-6 whitespace-pre-wrap text-base-content/90">{{ gt(resource.desc) }}</div>
         </section>
 
-        <!-- 背景故事 -->
         <section v-if="resource.desc2" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LORE" :title="t('resource.background')" />
             <div class="text-sm leading-6 whitespace-pre-wrap text-base-content/90">{{ gt(resource.desc2) }}</div>
         </section>
 
-        <!-- 礼包奖励 -->
         <section v-if="packReward" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="PACK" :title="t('resource.packReward')" />
             <RewardItem :reward="packReward" header />
         </section>
 
-        <!-- 自选奖励 -->
         <section v-if="optReward" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SELECT" :title="t('resource.selectReward')" />
             <div class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-base-content/70">
@@ -250,7 +242,6 @@ function getResourceIconUrl(icon: string): string {
             <RewardItem v-if="optRewardRoot" :reward="optRewardRoot" />
         </section>
 
-        <!-- 关联书籍 -->
         <section v-if="bookLink && bookTarget" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="BOOK" :title="t('resource.book')" />
             <div class="flex items-center gap-2">
@@ -261,7 +252,6 @@ function getResourceIconUrl(icon: string): string {
             </div>
         </section>
 
-        <!-- 关联鱼类 -->
         <section v-if="fishLink && fishTarget" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="FISHING" :title="t('resource.fish')" />
             <div class="flex items-center gap-2">
@@ -272,7 +262,6 @@ function getResourceIconUrl(icon: string): string {
             </div>
         </section>
 
-        <!-- 关联乐谱 -->
         <section v-if="musicTarget && musicLink" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="MUSIC" :title="t('resource.music')" />
             <div class="flex items-center gap-3">
@@ -308,7 +297,6 @@ function getResourceIconUrl(icon: string): string {
             </div>
         </section>
 
-        <!-- 获取途径：官方 access 摘要卡片 + 各类详细来源，样式与来源卡片统一 -->
         <section
             class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm"
             v-if="

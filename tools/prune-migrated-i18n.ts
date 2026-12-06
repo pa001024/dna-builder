@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url"
 
 /** 仓库根：本文件位于 `<root>/tools/` 下，与调用方 cwd 无关 */
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-/** 上游数据仓库根目录候选（与 import-i18n-data.ts 保持一致） */
+/** 上游数据仓库根目录候选 */
 const UPSTREAM_CANDIDATES = [path.resolve(REPO_ROOT, "..", "DuetNightAbyssData2"), "D:/dev/DuetNightAbyssData2"]
 /** 上游 i18n 目录（相对上游根目录） */
 const UPSTREAM_I18N_DIR = path.join("final", "i18n")
@@ -41,7 +41,7 @@ const LOCALE_DIRS = [
     { locale: "zh-TW", upstream: "tc" },
 ] as const
 
-/** 上游承载零散文案对照表的文件名（与 import-i18n-data.ts 的 TRANSLATION_SOURCE_FILE 一致） */
+/** 上游承载零散文案对照表的文件名 */
 const TRANSLATION_SOURCE_FILE = "translation.json"
 
 /**

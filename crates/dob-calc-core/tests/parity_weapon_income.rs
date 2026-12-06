@@ -1,5 +1,4 @@
 //! P1：武器收益（源 `packages/data/tests/weapon-income.test.ts` + `weapon_income.json`）。
-//!
 //! 口径：7 用例回归锚点（当前武器收益 0 / 无特效负收益 / 特效等级参与 /
 //! 元素限定 / 空武器负收益 / 零基线 0 / 全特效有限）；income 入口待 FlowPort
 //! `income.rs` 落地后补求值断言，本文件先做夹具存档断言。
@@ -45,7 +44,7 @@ fn weapon_income_anchors() {
     assert!(!incomes.is_empty(), "收益表不应为空");
     let first_gain = incomes[0][1].as_f64().unwrap_or(f64::NAN);
     assert_eq!(first_gain, 0.0);
-    // 全部收益有限（TS 原断言：不应出现非有限值）。
+    // 全部收益有限。
     for entry in &incomes {
         assert!(
             entry[1].as_f64().is_some_and(f64::is_finite),

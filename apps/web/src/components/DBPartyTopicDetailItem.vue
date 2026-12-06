@@ -921,7 +921,6 @@ onBeforeUnmount(() => {
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
         <header class="relative z-10 border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -933,7 +932,6 @@ onBeforeUnmount(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -962,7 +960,6 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
 
-                <!-- 剧情语音设置 -->
                 <div ref="voiceSettingsRef" class="relative shrink-0">
                     <button
                         type="button"
@@ -995,7 +992,6 @@ onBeforeUnmount(() => {
             </div>
         </header>
 
-        <!-- 基础信息 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="BASIC" :title="t('common.basic_info')" />
 
@@ -1045,13 +1041,11 @@ onBeforeUnmount(() => {
                 <div class="text-sm leading-relaxed text-base-content/85">{{ formatStoryText(partyTopic.memoryDesc) }}</div>
             </div>
         </section>
-        <!-- 奖励 -->
         <section v-if="partyTopicReward" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="REWARD" :title="t('db-party-topic.rewards')" />
             <RewardItem :reward="partyTopicReward" />
         </section>
 
-        <!-- 消耗资源 -->
         <section v-if="consumeEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="COST" :title="t('db-party-topic.resource_cost')" />
 
@@ -1065,7 +1059,6 @@ onBeforeUnmount(() => {
             </div>
         </section>
 
-        <!-- 剧情对话 -->
         <section v-if="partyTopicDialogueRows.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DIALOGUE" :title="t('db-party-topic.dialogue_title', { num: dialogueRows.length })">
                 <template #trailing>
@@ -1210,7 +1203,6 @@ onBeforeUnmount(() => {
                 {{ dialogueRows.length ? t("db-party-topic.dialogue_chain_empty") : t("db-party-topic.dialogue_empty") }}
             </div>
 
-            <!-- 剧情媒体标记：BGM 试听 -->
             <div v-if="mediaMarkerRows.length" class="mt-2 space-y-2">
                 <div class="text-[0.6875rem] font-semibold tracking-wide text-accent">{{ t("db-party-topic.bgm_media_section") }}</div>
                 <div
@@ -1263,7 +1255,6 @@ onBeforeUnmount(() => {
             <audio ref="bgmAudioRef" class="hidden" preload="none" @ended="handleBgmEnded" @pause="handleBgmPause" />
         </section>
 
-        <!-- 阅读模式：光阴集剧情对话连读（跟随当前分支） -->
         <ReaderModeOverlay v-model="readerOpen" :title="readerTitle" :subtitle="readerSubtitle">
             <ReaderDialogueBody :lines="partyTopicReaderLines" />
         </ReaderModeOverlay>

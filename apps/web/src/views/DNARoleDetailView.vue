@@ -89,7 +89,6 @@ async function loadRoleDetail() {
 </script>
 <template>
     <div class="w-full h-full flex flex-col">
-        <!-- 顶栏：返回 + 标题（hairline 分隔，无实底页头） -->
         <div class="flex flex-none items-center gap-2.5 border-b border-base-content/15 px-4 py-2.5">
             <button
                 type="button"
@@ -103,16 +102,13 @@ async function loadRoleDetail() {
             </h1>
         </div>
 
-        <!-- 内容区域 -->
         <div class="flex-1 overflow-auto">
             <div v-if="loading" class="flex h-full items-center justify-center">
                 <span class="loading loading-spinner loading-lg" />
             </div>
 
             <div v-else-if="charDetail" class="stagger-rise space-y-3 p-3 sm:p-4">
-                <!-- 角色档案头：立绘横幅 + 纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
                 <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-                    <!-- 引导线网格（装饰性，随主题明暗） -->
                     <div
                         class="pointer-events-none absolute inset-0"
                         style="
@@ -124,12 +120,10 @@ async function loadRoleDetail() {
                         "
                         aria-hidden="true"
                     />
-                    <!-- 右上角斜切楔形 -->
                     <span
                         class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                         aria-hidden="true"
                     />
-                    <!-- 角色立绘横幅 -->
                     <div v-if="charDetail.paint" class="relative mb-4">
                         <img
                             :src="charDetail.paint"
@@ -190,7 +184,6 @@ async function loadRoleDetail() {
                     </div>
                 </header>
 
-                <!-- 角色属性 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="ATTRIBUTES" :title="t('dna-role-detail.char_attributes')" />
                     <div class="grid grid-cols-2 gap-1.5 md:grid-cols-4">
@@ -277,7 +270,6 @@ async function loadRoleDetail() {
                     </div>
                 </section>
 
-                <!-- 角色技能 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="SKILLS" :title="t('技能')" />
                     <div class="grid grid-cols-1 gap-1.5 md:grid-cols-3">
@@ -302,7 +294,6 @@ async function loadRoleDetail() {
                     </div>
                 </section>
 
-                <!-- 溯源 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="TRACE" :title="t('dna-role-detail.char_trace')" />
                     <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -341,7 +332,6 @@ async function loadRoleDetail() {
                     </div>
                 </section>
 
-                <!-- 魔之楔 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
                     <SectionHeader no-animate compact kicker="MODS" :title="t('魔之楔')" />
                     <div class="flex items-center justify-center gap-2">
@@ -355,7 +345,6 @@ async function loadRoleDetail() {
                 </section>
             </div>
 
-            <!-- 错误状态 -->
             <div v-else class="flex h-full items-center justify-center">
                 <div class="text-center">
                     <p class="mb-4 text-sm text-base-content/60">{{ t("dna-role-detail.load_failed") }}</p>

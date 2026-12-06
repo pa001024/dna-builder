@@ -34,12 +34,10 @@ onMounted(fetchChangelog)
 
 <template>
     <section>
-        <!-- 加载状态 -->
         <div v-if="loading" class="flex justify-center py-8">
             <span class="loading loading-spinner loading-lg" />
         </div>
 
-        <!-- 空状态 -->
         <div
             v-else-if="versions.length === 0"
             class="flex flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-base-content/15 py-8 text-base-content/45"
@@ -48,7 +46,6 @@ onMounted(fetchChangelog)
             <span class="text-sm">{{ t("home.noupdate") }}</span>
         </div>
 
-        <!-- 版本列表 -->
         <div v-else class="space-y-1.5">
             <div v-for="version in versions" :key="version.version" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3">
                 <div class="font-orbitron text-[0.8125rem] font-semibold text-primary tabular-nums">{{ version.version }}</div>

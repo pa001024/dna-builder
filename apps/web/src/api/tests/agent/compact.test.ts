@@ -66,7 +66,7 @@ describe("上下文用量估算", () => {
         expect(estimateTextTokens("")).toBe(0)
     })
 
-    it("按模型名解析上下文窗口（对齐 ZCode 内置模型表）", () => {
+    it("按模型名解析上下文窗口", () => {
         expect(resolveModelContextWindow("glm-4.6v-flash")).toBe(131_072)
         expect(resolveModelContextWindow("glm-4.6")).toBe(200_000)
         expect(resolveModelContextWindow("glm-4.7-flash")).toBe(200_000)

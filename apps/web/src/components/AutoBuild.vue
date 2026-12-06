@@ -390,7 +390,7 @@ async function buildMods() {
         })
         if (id !== workerRequestId) return
         let settings = (data.settings ?? baseSettings) as CharSettings | undefined
-        // 生成装备 + 回溯：wasm 路径携带完整 settings（含 transcend），TS 路径没有则跳过
+        // 生成装备 + 回溯：wasm 路径携带完整 settings（含 transcend），回退路径没有则跳过
         if (gearGenerationActive.value && settings && data.engine === "wasm") {
             settings = await generateGearInto(id, settings)
             data = await postCalcRequest({ ...payload, settings: settings as CalcAutobuildRequest["settings"] }, message => {
@@ -519,7 +519,6 @@ async function copyDiagnostics() {
 </script>
 <template>
     <div class="stagger-rise space-y-3">
-        <!-- 说明行 + 计算中状态 -->
         <div class="flex items-center justify-between gap-2">
             <p class="text-[0.6875rem] tracking-wide text-base-content/50">{{ t("autobuild.desc") }}</p>
             <span v-if="gearEngine" class="shrink-0 rounded-xs bg-base-content/5 px-1.5 py-0.5 text-[0.625rem] text-base-content/55">
@@ -569,7 +568,6 @@ async function copyDiagnostics() {
         </section>
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SETTINGS" />
-            <!-- 开关方章 -->
             <div class="flex flex-wrap items-center gap-1.5">
                 <button
                     type="button"
@@ -639,7 +637,6 @@ async function copyDiagnostics() {
                     {{ option.label }}
                 </button>
             </div>
-            <!-- 保留 MOD：逐件勾选当前构筑已装备件 -->
             <div class="mt-3 space-y-2">
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                     <span class="mr-1 shrink-0 text-[0.6875rem] tracking-wide text-base-content/55">{{ t("autobuild.preserveTypes") }}</span>
@@ -683,7 +680,6 @@ async function copyDiagnostics() {
             </div>
         </section>
 
-        <!-- 武器 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="WEAPONS" :title="t('char-build.weapon')" />
             <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -692,7 +688,6 @@ async function copyDiagnostics() {
             </div>
         </section>
 
-        <!-- 各 MOD 类型区块 -->
         <section
             v-for="key in effectiveIncludeTypes"
             :key="key"
@@ -710,7 +705,6 @@ async function copyDiagnostics() {
             </div>
         </section>
 
-        <!-- 日志 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="LOG" :title="t('autobuild.log')">
                 <template #trailing>

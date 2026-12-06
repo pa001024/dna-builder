@@ -25,10 +25,8 @@ pub async fn export_binary_file(
     file_path: String,
     binary_content: Vec<u8>,
 ) -> Result<String, String> {
-    // 创建文件路径
     let path = Path::new(&file_path);
 
-    // 确保父目录存在
     if let Some(parent) = path.parent() {
         if !parent.exists() {
             fs::create_dir_all(parent)
@@ -36,7 +34,6 @@ pub async fn export_binary_file(
         }
     }
 
-    // 写入二进制内容到文件
     let mut file = File::create(path).map_err(|e| format!("Failed to create file: {}", e))?;
     file.write_all(&binary_content)
         .map_err(|e| format!("Failed to write binary content: {}", e))?;
@@ -75,7 +72,6 @@ pub async fn read_text_file(file_path: String) -> Result<String, String> {
 pub async fn write_text_file(file_path: String, content: String) -> Result<String, String> {
     let path = Path::new(&file_path);
 
-    // 确保父目录存在
     if let Some(parent) = path.parent() {
         if !parent.exists() {
             fs::create_dir_all(parent)
@@ -159,7 +155,6 @@ pub async fn cleanup_temp_dir(temp_dir: String) -> Result<String, String> {
         return Ok(format!("临时目录不存在: {}", temp_dir));
     }
 
-    // 遍历目录，只删除文件，保留目录结构
     if let Ok(entries) = fs::read_dir(path) {
         for entry in entries {
             if let Ok(entry) = entry {
@@ -268,7 +263,6 @@ pub async fn rename_file(old_path: String, new_path: String) -> Result<String, S
         return Err(format!("目标文件已存在: {}", new_path));
     }
 
-    // 自动创建目标目录的父目录结构
     if let Some(parent) = new.parent() {
         if !parent.exists() {
             fs::create_dir_all(parent).map_err(|e| format!("创建目标目录失败: {}", e))?;
@@ -304,8 +298,8 @@ pub async fn delete_file(file_path: String, force: Option<bool>) -> Result<Strin
 
         // 将路径转换为 Windows 需要的格式（双 null 终止的宽字符串）
         let mut from = file_path.encode_utf16().collect::<Vec<u16>>();
-        from.push(0); // 添加 null 终止符
-        from.push(0); // 双 null 终止符
+        from.push(0);
+        from.push(0); // 双 null 结尾（多字符串格式要求）
 
         let mut op = SHFILEOPSTRUCTW {
             hwnd: HWND::default(),
@@ -390,12 +384,9 @@ pub fn watch_file(file_path: String, app_handle: tauri::AppHandle) -> Result<Str
 
     // 克隆文件路径用于闭包
     let file_path_clone = file_path.clone();
-    // 监听文件
     hotwatch
         .watch(&file_path, move |event: Event| {
-            // 检查事件类型
             if let EventKind::Modify(_) = event.kind {
-                // 文件被修改，发送事件到前端
                 let _ = app_handle.emit("file-changed", &file_path_clone);
             }
         })

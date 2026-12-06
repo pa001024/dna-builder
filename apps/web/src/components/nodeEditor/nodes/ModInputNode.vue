@@ -526,7 +526,6 @@ const codeOwner = computed(() => {
                     {{ t(item.name) }}
                 </button>
                 <div class="ml-auto flex items-center gap-1">
-                    <!-- 接入构筑时只读展示构筑实体；未接入时可点击选择筛选上下文 -->
                     <component
                         :is="charBuild ? 'div' : 'button'"
                         :type="charBuild ? undefined : 'button'"

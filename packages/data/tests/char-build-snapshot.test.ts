@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest"
-import { createAssistBuildFromSettings, createBuffFromSettings, createCharBuildFromSettings } from "../CharBuildHelper"
-import { type CharBuildWorkerSnapshot, createBuildFromSnapshot, createWorkerSnapshot } from "../CharBuildSnapshot"
+import { createAssistBuildFromSettings, createCharBuildFromSettings } from "../CharBuildHelper"
+import { createBuildFromSnapshot, createWorkerSnapshot } from "../CharBuildSnapshot"
 import { createDefaultCharSettings, normalizeCharSettings } from "../charSettings"
 import { charMap } from "../d"
+import { getTranscendSlotType, type TranscendEquippedGear } from "../transcendGear"
 
 const MAIN_CHAR = "黎瑟"
 const ASSIST_CHAR = "扶疏"
@@ -20,6 +21,33 @@ function charSkillName(charId: number, index = 0) {
     if (!name) throw new Error(`角色 ${charId} 缺少第 ${index} 个技能`)
     return name
 }
+
+/** 物品化升华装备：craft 提供精锻 / 最终精锻权威状态 */
+const equipped = (
+    slotId: number,
+    affixes: readonly { affixId: number; ancient?: boolean }[],
+    finalIndex?: number
+): TranscendEquippedGear => ({
+    slotId,
+    item: {
+        kind: "normal",
+        slotType: getTranscendSlotType(slotId),
+        rarityId: 5,
+        affixes: affixes.map(affix => ({
+            affixId: affix.affixId,
+            rollLevel: 1,
+            masterworkLevel: 0,
+            ancient: affix.ancient === true,
+            finalMasterwork: false,
+        })),
+        craft: {
+            masterworkLevel: finalIndex === undefined ? 0 : 10,
+            finalMasterworkAffixIndex: finalIndex,
+            temperingCount: 0,
+            enchantCount: 0,
+        },
+    },
+})
 
 /**
  * 主控 + 1 号协战（等级 70）配置：用于验证 worker 快照往返后跨角色表达式仍按协战面板求值。
@@ -97,7 +125,7 @@ describe("worker 快照的跨角色表达式往返", () => {
     })
 })
 
-describe("worker 快照的升华配置往返（U91a）", () => {
+describe("worker 快照的升华配置往返", () => {
     it("保留 settings.transcend、升华效果 BUFF 与技能替换，重建数值一致", () => {
         const charId = charMap.get("希尔妲")!.id
         const settings = normalizeCharSettings({
@@ -108,10 +136,7 @@ describe("worker 快照的升华配置往返（U91a）", () => {
             transcend: {
                 enabled: true,
                 talentLevels: [[100001, 1]],
-                mainGear: [
-                    { slotId: 1, affixId: 310201, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false },
-                    { slotId: 3, affixId: 101, rollLevel: 1, masterworkLevel: 0, ancient: false, finalMasterwork: false },
-                ],
+                mainGear: [equipped(1, [{ affixId: 310201 }]), equipped(3, [{ affixId: 101 }])],
             },
         })
         const build = createCharBuildFromSettings(charId, settings)
@@ -141,7 +166,7 @@ describe("worker 快照的升华配置往返（U91a）", () => {
         settings.transcend = {
             ...settings.transcend,
             enabled: true,
-            mainGear: [{ slotId: 6, affixId: 1040, rollLevel: 1, masterworkLevel: 0, ancient: true, finalMasterwork: true }],
+            mainGear: [equipped(6, [{ affixId: 1040, ancient: true }], 0)],
         }
         const build = createCharBuildFromSettings(charId, settings)!
         expect(build.baseSkillLevel).toEqual([10, 10, 10])
@@ -150,8 +175,6 @@ describe("worker 快照的升华配置往返（U91a）", () => {
 
         const snapshot = createWorkerSnapshot(build)
         expect(snapshot.baseSkillLevel).toEqual([10, 10, 10])
-        expect(snapshot.skillLevel).toEqual([10, 10, 18])
-        expect(snapshot).not.toHaveProperty("skillLevelBonus")
 
         const restored = createBuildFromSnapshot(snapshot)
         expect(restored.baseSkillLevel).toEqual([10, 10, 10])
@@ -162,56 +185,9 @@ describe("worker 快照的升华配置往返（U91a）", () => {
         expect(restored.calculateAttributes().E技能等级).toBe(0)
         expect(restored.buffs.some(buff => buff.名称 === "升华装备·项链·P技能等级")).toBe(true)
     })
-
-    it("旧快照（最终等级 + skillLevelBonus）反推基础值并补合成 BUFF", () => {
-        const charId = charMap.get("希尔妲")!.id
-        const settings = createDefaultCharSettings()
-        settings.baseName = charSkillName(charId, 1)
-        settings.charSkillLevel = [10, 10, 10]
-        settings.meleeWeapon = 10302
-        settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
-        settings.transcend = {
-            ...settings.transcend,
-            enabled: true,
-            mainGear: [{ slotId: 6, affixId: 1040, rollLevel: 1, masterworkLevel: 0, ancient: true, finalMasterwork: true }],
-        }
-        const snapshot = JSON.parse(
-            JSON.stringify(createWorkerSnapshot(createCharBuildFromSettings(charId, settings)!))
-        ) as CharBuildWorkerSnapshot
-        // 还原旧快照形状：无 baseSkillLevel / 有 skillLevelBonus / 目标合成 BUFF 尚未存在
-        snapshot.baseSkillLevel = undefined
-        snapshot.skillLevel = [10, 10, 18]
-        snapshot.skillLevelBonus = [0, 0, 8]
-        snapshot.buffs = snapshot.buffs.filter(buff => !buff.data.名称.endsWith("技能等级"))
-
-        const restored = createBuildFromSnapshot(snapshot)
-        expect(restored.baseSkillLevel).toEqual([10, 10, 10])
-        expect(restored.skillLevel).toEqual([10, 10, 18])
-        expect(restored.getSkillLevel(2)).toBe(18)
-        expect(restored.calculateAttributes().P技能等级).toBe(8)
-        expect(restored.buffs.some(buff => buff.名称 === "旧快照技能等级加成")).toBe(true)
-    })
-
-    it("新快照兼容字段取有效值：原地加三键 BUFF 后未计算也不陈旧", () => {
-        const charId = charMap.get("希尔妲")!.id
-        const settings = createDefaultCharSettings()
-        settings.baseName = charSkillName(charId, 1)
-        settings.charSkillLevel = [10, 10, 10]
-        settings.meleeWeapon = 10302
-        settings.traceOffRoots = [1, 2, 3, 4, 5, 6, 7]
-        const build = createCharBuildFromSettings(charId, settings)!
-        expect(build.skillLevel).toEqual([10, 10, 10])
-        // 原地加三键 BUFF：不调用 calculate / getSkillLevel，快照仍应写有效值
-        build.buffs.push(createBuffFromSettings("自定义BUFF", 1, [["P技能等级", 8]])!)
-        const snapshot = createWorkerSnapshot(build)
-        expect(snapshot.baseSkillLevel).toEqual([10, 10, 10])
-        expect(snapshot.skillLevel).toEqual([10, 10, 18])
-        // 新读取方仍只用 baseSkillLevel + buffs 重建
-        expect(createBuildFromSnapshot(snapshot).skillLevel).toEqual([10, 10, 18])
-    })
 })
 
-describe("worker 快照的溯源关闭列表（U113）", () => {
+describe("worker 快照的溯源关闭列表", () => {
     const FEINA_ID = charMap.get("菲娜")!.id
 
     /** 菲娜主控配置：带 Q 追加伤害，可指定关闭的根源 */
@@ -251,7 +227,7 @@ describe("worker 快照的溯源关闭列表（U113）", () => {
         expect(restored.skillLevel).toEqual(build.skillLevel)
     })
 
-    it("快照携带 traceStacks：覆盖率 / 等级随重建生效（U115）", () => {
+    it("快照携带 traceStacks：覆盖率 / 等级随重建生效", () => {
         const settings = normalizeCharSettings({
             ...createDefaultCharSettings(),
             meleeWeapon: 10206,

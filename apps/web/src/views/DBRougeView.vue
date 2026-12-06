@@ -382,7 +382,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                     :class="{ 'sm:border-r border-base-content/10': selectedItem }"
                 >
                     <div class="flex-none space-y-2 border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
-                        <!-- 子分类方章 -->
                         <div class="flex flex-wrap gap-1.5">
                             <button
                                 v-for="tab in activeTabs"
@@ -505,7 +504,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                 </button>
                             </div>
                         </div>
-                        <!-- 下划线搜索 + 计数 -->
                         <DbSearchBox
                             v-model="searchKeyword"
                             :placeholder="t('db-rouge.search_placeholder')"
@@ -513,7 +511,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                         />
                     </div>
 
-                    <!-- 条目列表 -->
                     <ScrollArea class="flex-1">
                         <div class="grid gap-2 p-3">
                             <article
@@ -528,7 +525,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                                 :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                 @click="selectItem(item)"
                             >
-                                <!-- 左侧主色强调条：选中时显现 -->
                                 <span
                                     class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                     :class="selectedId === item.id ? 'opacity-100' : 'opacity-0'"
@@ -581,7 +577,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-center text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("common.total_count") }}
@@ -592,7 +587,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbrg-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedItem" class="min-h-0 min-w-0 flex-1">
                     <DBRougeLikeDetailItem :key="selectedId" v-if="selectedLikeItem" :item="selectedLikeItem" :kind="kind" />
                 </ScrollArea>

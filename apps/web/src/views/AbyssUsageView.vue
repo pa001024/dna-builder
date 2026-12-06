@@ -890,7 +890,6 @@ onMounted(async () => {
     <ScrollArea class="h-full">
         <div class="mx-auto flex max-w-7xl flex-col gap-4 p-4 sm:p-5">
             <div class="stagger-rise flex flex-col gap-4">
-                <!-- 赛季信息卡：外层区块卡 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
                     <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                         <div class="min-w-0 space-y-2">
@@ -967,7 +966,6 @@ onMounted(async () => {
                     </div>
                 </section>
 
-                <!-- 角色使用率：外层区块卡 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
                     <SectionHeader kicker="ROLE USAGE" :title="t('abyss-usage.char_usage_rate')" :count="lineupTotal" />
                     <p class="mb-3 text-xs leading-relaxed text-base-content/50">
@@ -1010,7 +1008,6 @@ onMounted(async () => {
                 </section>
 
                 <div class="grid gap-4 lg:grid-cols-2">
-                    <!-- 最常用阵容：外层区块卡 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
                         <SectionHeader kicker="TOP LINEUPS" :title="t('abyss-usage.most_used_team')" />
                         <p class="mb-3 text-xs text-base-content/50">{{ t("abyss-usage.top_deploy_team") }}</p>
@@ -1052,7 +1049,6 @@ onMounted(async () => {
                         </div>
                     </section>
 
-                    <!-- 配队助手：外层区块卡 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
                         <SectionHeader kicker="TEAM ASSISTANT" :title="t('abyss-usage.team_builder')" />
                         <p class="mb-3 text-xs text-base-content/50">{{ t("abyss-usage.query_char_teams") }}</p>
@@ -1123,7 +1119,6 @@ onMounted(async () => {
                 </div>
 
                 <div class="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
-                    <!-- 槽位统计：外层区块卡 -->
                     <section
                         v-for="section in slotStatSections"
                         :key="section.key"
@@ -1163,7 +1158,6 @@ onMounted(async () => {
                     </section>
                 </div>
 
-                <!-- 历练等级分布：外层区块卡 -->
                 <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
                     <SectionHeader kicker="LEVEL DIST" :title="t('abyss-usage.level_distribution')">
                         <template #trailing>
@@ -1200,7 +1194,6 @@ onMounted(async () => {
                 </section>
 
                 <div class="grid gap-4 lg:grid-cols-2">
-                    <!-- 角色溯源分布：外层区块卡 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
                         <SectionHeader kicker="TRACE DIST" title="角色溯源分布" />
                         <div class="space-y-2">
@@ -1252,7 +1245,6 @@ onMounted(async () => {
                         </div>
                     </section>
 
-                    <!-- 武器熔铸分布：外层区块卡 -->
                     <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm sm:p-4">
                         <SectionHeader kicker="REFORGE DIST" title="武器熔铸分布" />
                         <div class="space-y-2">

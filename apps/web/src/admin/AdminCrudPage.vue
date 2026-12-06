@@ -562,7 +562,6 @@ onMounted(() => {
             </template>
         </AdminPageHeader>
 
-        <!-- 统计开本：只放接口能给口径的量（总数 + 本页条数 + 页码），不做推算 -->
         <div class="flex border-b border-base-content/10">
             <div :class="ADMIN_STAT_CELL" class="pl-0">
                 <p :class="ADMIN_STAT_LABEL">Total</p>
@@ -602,7 +601,6 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- 检索条：下划线输入 + 方章筛选 + 方章按钮 -->
         <div
             v-if="config.searchPlaceholder || (config.filters && config.filters.length > 0)"
             class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-base-content/10 py-2.5"
@@ -625,7 +623,6 @@ onMounted(() => {
             </div>
 
             <template v-for="filter in config.filters || []" :key="filter.key">
-                <!-- 下拉型筛选用方章组，避免引入第二套表单控件 -->
                 <div v-if="filter.type === 'select'" class="flex flex-wrap items-center gap-1">
                     <span v-if="filter.label" class="mr-0.5 shrink-0 text-[0.65625rem] tracking-wide text-base-content/40">{{ filter.label }}</span>
                     <button
@@ -660,7 +657,6 @@ onMounted(() => {
             <span class="ml-auto font-orbitron text-[0.6875rem] tabular-nums text-base-content/40">{{ total }} 条</span>
         </div>
 
-        <!-- 批量操作条 -->
         <div
             v-if="config.selectable && selectedItems.length > 0"
             class="flex flex-wrap items-center gap-2 border-b border-base-content/10 bg-primary/5 px-1 py-1.5"

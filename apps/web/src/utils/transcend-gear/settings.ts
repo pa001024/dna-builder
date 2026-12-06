@@ -2,10 +2,8 @@ import {
     getTranscendGearGroupKeyOfSlot,
     getTranscendSideGearGroup,
     isEquippedGear,
-    isLegacyGearEntry,
     syncActiveGearVariant,
     type TranscendEquippedGear,
-    type TranscendGearEntry,
     type TranscendGearGroup,
     type TranscendGearItemConfig,
     type TranscendSettings,
@@ -13,10 +11,7 @@ import {
     withGearItem,
 } from "@/data"
 
-/**
- * 升华装备组读写：物品级槽位操作（装备 / 卸下 / 孔位更新）。
- * 装备组可能同时含 v1 平铺条目（安全模式 / 缺包时的暂存形态），写入时原样保留其它槽位。
- */
+/** 升华装备组读写：物品级槽位操作（装备 / 卸下 / 孔位更新） */
 
 /**
  * 取构筑位对应的装备组：三组一人一套（主控 1-8 / 协战一 9-12 / 协战二 13-16）。
@@ -71,21 +66,7 @@ export function getEquippedItem(group: readonly unknown[] | null | undefined, sl
 }
 
 /**
- * 取某装备位的 v1 平铺条目（仅在数据表不可用、尚未迁移时存在）。
- * @param group 装备组
- * @param slotId 装备位
- * @returns 平铺条目
- */
-export function getLegacySlotEntries(group: readonly unknown[] | null | undefined, slotId: number): TranscendGearEntry[] {
-    const result: TranscendGearEntry[] = []
-    for (const raw of Array.isArray(group) ? group : []) {
-        if (isLegacyGearEntry(raw) && Math.round(raw.slotId) === Math.round(slotId)) result.push(raw)
-    }
-    return result
-}
-
-/**
- * 替换某装备位的物品：移除该槽全部旧物品 / 旧词条后写入新物品；其它槽位（含 v1 条目）原样保留。
+ * 替换某装备位的物品：移除该槽全部旧物品后写入新物品；其它槽位原样保留。
  * @param group 装备组
  * @param slotId 装备位
  * @param item 新物品；null 表示卸下

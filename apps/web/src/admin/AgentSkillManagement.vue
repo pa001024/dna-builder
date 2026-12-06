@@ -117,14 +117,12 @@ onMounted(loadSkills)
             </template>
         </AdminPageHeader>
 
-        <!-- 技能库路径：数据放正文，不进副标题 -->
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-base-content/10 py-2">
             <span :class="ADMIN_LABEL">Skill Dir</span>
             <span :class="[ADMIN_MONO, 'text-base-content/70']">server/skills/&lt;技能名&gt;/</span>
             <span class="text-[0.65625rem] text-base-content/35">版本由 git 管理</span>
         </div>
 
-        <!-- 统计开本：技能总数 / 文件总数 / 包总体积 -->
         <div class="flex border-b border-base-content/10">
             <div :class="[ADMIN_STAT_CELL, 'pl-0']">
                 <p :class="ADMIN_STAT_LABEL">Skills</p>
@@ -152,7 +150,6 @@ onMounted(loadSkills)
             </div>
         </div>
 
-        <!-- 检索条：下划线输入 + 方章按钮 -->
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-base-content/10 py-2.5">
             <div class="relative w-full max-w-72">
                 <Icon icon="ri:search-line" class="absolute top-1/2 left-0 h-3.5 w-3.5 -translate-y-1/2 text-base-content/35" />

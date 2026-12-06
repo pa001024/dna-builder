@@ -100,7 +100,7 @@ describe("库存弹窗：无独立孔位入口与编辑焦点归还", () => {
     })
 })
 
-describe("方形卡：官方角标口径（U106 起 pips 全上下文）", () => {
+describe("方形卡：官方角标口径（pips 全上下文）", () => {
     const source = componentSource("TranscendGearSquareCard.vue")
     const template = templateOf(source)
 
@@ -172,14 +172,14 @@ describe("最终精锻黄点从图标角标移除（词条行官方贴图保留�
     })
 })
 
-describe("U97-fix P3 收口", () => {
+describe("黄点清理收口", () => {
     it("isFinalMasterworkGearIconLine 已删除（黄点移除后生产零引用）", () => {
         const source = readFileSync(fileURLToPath(new URL("../transcend-gear/display.ts", import.meta.url)), "utf8")
         expect(source).not.toContain("isFinalMasterworkGearIconLine")
     })
 })
 
-describe("U100：装备槽位 @container 响应式与 MOD 字号对齐", () => {
+describe("装备槽位 @container 响应式与 MOD 字号对齐", () => {
     const section = componentSource("TranscendGearSection.vue")
     const slot = componentSource("TranscendGearSlot.vue")
     const slotTemplate = templateOf(slot)
@@ -275,7 +275,7 @@ describe("U100：装备槽位 @container 响应式与 MOD 字号对齐", () => {
     })
 })
 
-describe("U106：T/A/F 数值行与孔位右下标", () => {
+describe("T/A/F 数值行与孔位右下标", () => {
     const slot = componentSource("TranscendGearSlot.vue")
     const slotTemplate = templateOf(slot)
     const square = componentSource("TranscendGearSquareCard.vue")

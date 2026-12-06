@@ -507,7 +507,7 @@ function formatMessageTime(timestamp: number): string {
 /**
  * 把用户提问里的技能提及（`$名称`）切成文本 / 技能片段。
  *
- * 对齐 ZCode 的气泡呈现：`$名称` 渲染成一枚带图标的 chip，而不是把 markdown
+ * `$名称` 渲染成一枚带图标的 chip，而不是把 markdown
  * 原文（`[$名称](/名称/SKILL.md)`）暴露给用户。落库内容保持 canonical 原文不变。
  * @param text 用户提问原文
  * @returns 片段序列
@@ -1026,11 +1026,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <!-- 消息滚动区：无背景；内容贴底（靠下显示），消息变多后自然向上滚动 -->
     <div ref="scrollerRef" class="db-chat-scroll min-h-0 flex-1 overflow-y-auto" @scroll="handleScroll">
         <div class="flex min-h-full flex-col justify-end">
             <div class="mx-auto w-full max-w-3xl px-1 pb-1">
-                <!-- 空状态：给出可直接照抄的提问示例 -->
                 <div v-if="!props.messages.length" class="py-2">
                     <p v-if="props.emptyKicker" class="text-[0.6875rem] uppercase tracking-[0.28em] text-base-content/35">
                         {{ props.emptyKicker }}
@@ -1043,9 +1041,7 @@ onBeforeUnmount(() => {
 
                 <ul v-else class="flex flex-col gap-5">
                     <li v-for="message in props.messages" :key="message.id" class="group/msg">
-                        <!-- 用户提问：右对齐，hairline 边框区分 -->
                         <div v-if="message.role === 'user'" class="flex flex-col items-end gap-1.5">
-                            <!-- 附图排在正文之前：与发给模型的顺序一致，也符合「先看图再看问题」 -->
                             <div v-if="message.images?.length" class="flex max-w-[80%] flex-wrap justify-end gap-2">
                                 <img
                                     v-for="(image, index) in message.images"
@@ -1056,10 +1052,6 @@ onBeforeUnmount(() => {
                                 />
                             </div>
 
-                            <!--
-                              用户提问：技能提及（`$名称`）渲染成一枚带图标的 chip，
-                              markdown 原文（`[$名称](/名称/SKILL.md)`）只留在落库内容与发往模型的正文里。
-                            -->
                             <p
                                 v-if="message.content"
                                 class="db-selectable max-w-[80%] border border-base-content/15 bg-base-content/5 px-3 py-2 text-sm leading-6 whitespace-pre-wrap"
@@ -1076,7 +1068,6 @@ onBeforeUnmount(() => {
                                 </template>
                             </p>
 
-                            <!-- 时间戳 + 操作：均仅悬停该条消息时显示，右侧对齐与气泡对齐 -->
                             <div
                                 class="mt-1 flex h-4 items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100"
                             >
@@ -1095,11 +1086,6 @@ onBeforeUnmount(() => {
                             </div>
                         </div>
 
-                        <!--
-                          上下文压缩边界：一条分隔线。摘要正文不进消息流（历史还在下方滚动区里），
-                          模型侧以边界摘要替代边界之前的消息——两边看到的不是同一份内容，这条线就是分界。
-                          中文文案不用 font-mono（见 db-style 禁则）。
-                        -->
                         <div v-else-if="message.role === 'system'" class="flex items-center gap-3 py-1">
                             <span class="h-px min-w-0 flex-1 bg-base-content/12" />
                             <span class="flex shrink-0 items-center gap-1.5 text-[0.6875rem] tracking-wide text-base-content/40">
@@ -1109,13 +1095,8 @@ onBeforeUnmount(() => {
                             <span class="h-px min-w-0 flex-1 bg-base-content/12" />
                         </div>
 
-                        <!-- 助手回复：执行过程（思考可折叠 + 连续工具调用合并折叠）+ markdown 正文 -->
                         <div v-else class="flex flex-col items-start gap-2">
                             <div v-if="traceItems(message).length || liveReasoningOf(message)" class="flex w-full flex-col gap-1">
-                                <!--
-                                  过程已完成：整块思考 / 工具调用收成一行并展示耗时，
-                                  点击展开查看完整过程；正在流式输出的那条始终铺开，不受此折叠控制。
-                                -->
                                 <button
                                     v-if="!isLiveMessage(message)"
                                     type="button"
@@ -1139,7 +1120,6 @@ onBeforeUnmount(() => {
 
                                 <template v-if="isLiveMessage(message) || expandedProcessIds.includes(message.id)">
                                     <template v-for="item in traceItems(message)" :key="item.key">
-                                        <!-- 思考：默认折叠，标题右侧给末行预览；展开后完整显示 -->
                                         <div v-if="item.kind === 'reasoning'" class="flex flex-col gap-1">
                                             <button
                                                 type="button"
@@ -1175,10 +1155,6 @@ onBeforeUnmount(() => {
                                             </p>
                                         </div>
 
-                                        <!--
-                                          工具调用：单次调用直接铺成一行；连续多次调用合并成一条总览，
-                                          展开后逐条查看参数与结果（参考 Codex 的过程折叠方式）。
-                                        -->
                                         <div v-else class="flex flex-col gap-1">
                                             <button
                                                 v-if="itemTraces(item).length > 1"
@@ -1227,11 +1203,6 @@ onBeforeUnmount(() => {
                                                 "
                                             >
                                                 <li v-for="trace in itemTraces(item)" :key="trace.id" class="flex flex-col">
-                                                    <!--
-                                                      带结果原文（后台日志回放 / 新版落库）时整行可点击展开；
-                                                      未展开时参数单行截断，展开后看完整参数与结果原文。
-                                                      实时旧数据没有结果原文，行保持纯展示
-                                                    -->
                                                     <component
                                                         :is="trace.result ? 'button' : 'div'"
                                                         :type="trace.result ? 'button' : undefined"
@@ -1268,7 +1239,6 @@ onBeforeUnmount(() => {
                                                         />
                                                     </component>
 
-                                                    <!-- 展开后的完整参数与结果原文（无则不渲染对应段）；db-selectable 允许选中复制 -->
                                                     <div
                                                         v-if="trace.result && expandedToolKeys.includes(toolDetailKey(message.id, trace.id))"
                                                         class="db-selectable mt-0.5 flex flex-col gap-1 border-l border-base-content/12 pl-2.5"
@@ -1286,7 +1256,6 @@ onBeforeUnmount(() => {
                                         </div>
                                     </template>
 
-                                    <!-- 流式过程中尚未收尾的思考段落 -->
                                     <div v-if="liveReasoningOf(message)" class="flex items-baseline gap-1.5">
                                         <Icon icon="ri:refresh-line" class="h-3 w-3 shrink-0 translate-y-0.5 animate-spin text-primary" />
                                         <span class="shrink-0 text-[0.625rem] uppercase tracking-[0.2em] text-primary/70">{{
@@ -1315,11 +1284,6 @@ onBeforeUnmount(() => {
                                 {{ t(label("searching")) }}
                             </p>
 
-                            <!--
-                              挂起的提问卡片：模型调用了 ask_user，等用户选择或输入。
-                              只在最后一条助手消息上渲染——它是这条回复的一部分，
-                              历史的提问卡片（已从库里恢复）点击后只能当新一轮提问发出。
-                            -->
                             <DBAskUserPanel
                                 v-if="pendingAskOf(message)"
                                 class="w-full max-w-xl"
@@ -1330,14 +1294,12 @@ onBeforeUnmount(() => {
                                 @skip="emit('skip')"
                             />
 
-                            <!-- 时间戳 + token 用量 + 操作：均仅悬停该条回复时显示，左侧对齐与正文对齐 -->
                             <div
                                 class="flex h-4 items-center gap-1.5 opacity-0 transition-opacity duration-200 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100"
                             >
                                 <span class="text-[0.625rem] tabular-nums text-base-content/35">
                                     {{ formatMessageTime(message.createdAt) }}
                                 </span>
-                                <!-- 本条回复的输入 / 输出、费用与耗时：与时间同行的小字（含中文，不用 font-mono） -->
                                 <span v-if="statsNoteOf(message)" class="text-[0.625rem] tabular-nums text-base-content/35">
                                     {{ statsNoteOf(message) }}
                                 </span>
@@ -1352,7 +1314,6 @@ onBeforeUnmount(() => {
                                 </button>
                             </div>
 
-                            <!-- 元信息小字（后台日志回放用）：token 数 / 费用 / 耗时 / 失败原因，前端实时对话不渲染 -->
                             <p v-if="message.metaNote" class="font-mono text-[0.625rem] leading-4 text-base-content/35">
                                 {{ message.metaNote }}
                             </p>

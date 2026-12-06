@@ -343,7 +343,12 @@ describe("淬炼", () => {
             slots: [{ id: 3, baseAffixId: 101, maxInlayCount: 2, temperAffixPoolIds: [201, 203, 205] }],
             rarities: [{ id: 5, craftTypes: [1, 2, 3, 4, 5, 6, 7] }],
         }
-        const noFormulaItem = item({ slotType: 3, rarityId: 5, affixes: [roll(101), roll(1201, { source: "tempering" })] })
+        const noFormulaItem = item({
+            slotType: 3,
+            rarityId: 5,
+            affixes: [roll(101), roll(1201)],
+            craft: { masterworkLevel: 0, temperingAffixIndex: 1, temperingCount: 1, enchantCount: 0 },
+        })
         expect(getGearCraftState(noFormulaItem, noFormulaDatasets).temperingAffixIndex).toBe(1)
         const refused = setTemperingAncient(noFormulaItem, true, noFormulaDatasets)
         expect(refused).toBe(noFormulaItem)
@@ -363,6 +368,7 @@ describe("淬炼", () => {
                     roll(1024, { source: "tempering" }),
                     roll(1025, { source: "tempering" }),
                 ],
+                craft: { masterworkLevel: 0, temperingAffixIndex: 6, temperingCount: 1, enchantCount: 0 },
             }),
             undefined,
             { warnings }
@@ -443,6 +449,7 @@ describe("淬炼与随机词条同 id 共存", () => {
                     roll(1001, { rollLevel: 7, source: "tempering" }),
                     roll(1001, { rollLevel: 9, source: "tempering" }),
                 ],
+                craft: { masterworkLevel: 0, temperingAffixIndex: 2, temperingCount: 1, enchantCount: 0 },
             }),
             undefined,
             { warnings }
@@ -831,31 +838,6 @@ describe("孔位 / 镶嵌 / 拆取", () => {
 })
 
 describe("归一化 craft 状态", () => {
-    it("旧物品（无 craft）按 per-affix 值推导：精锻取最大，最终目标取第一条可生效词条", () => {
-        const warnings: string[] = []
-        const normalized = normalizeGearItem(
-            item({
-                slotType: 3,
-                affixes: [
-                    roll(101, { masterworkLevel: 10 }),
-                    roll(1001, { masterworkLevel: 2, finalMasterwork: true }),
-                    roll(1002, { masterworkLevel: 4, finalMasterwork: true }),
-                ],
-            }),
-            undefined,
-            { warnings }
-        )!
-        expect(normalized.craft).toEqual({
-            masterworkLevel: 10,
-            finalMasterworkAffixIndex: normalized.affixes.findIndex(entry => entry.affixId === 1001),
-            temperingCount: 0,
-            enchantCount: 0,
-        })
-        expect(normalized.affixes.every(entry => entry.masterworkLevel === 10)).toBe(true)
-        expect(normalized.affixes.filter(entry => entry.finalMasterwork)).toHaveLength(1)
-        expect(warnings.some(message => message.includes("最终精锻目标有 2 条"))).toBe(true)
-    })
-
     it("craft 索引越界 / 未满级 / 目标无公式时钳制并报告", () => {
         const warnings: string[] = []
         const outOfRange = normalizeGearItem(
@@ -1107,19 +1089,7 @@ describe("归一化告警与提示词条保留", () => {
         expect(warnings.some(message => message.includes("只保留 1025"))).toBe(true)
     })
 
-    it("多条附魔来源只告警一次；craft 索引越界 / 目标被裁剪写明确告警", () => {
-        const enchantWarnings: string[] = []
-        const duplicated = normalizeGearItem(
-            item({
-                slotType: 3,
-                affixes: [roll(101), roll(1001, { source: "enchant" }), roll(1002, { source: "enchant" })],
-            }),
-            undefined,
-            { warnings: enchantWarnings }
-        )!
-        expect(enchantWarnings.filter(message => message.includes("附魔词条有"))).toHaveLength(1)
-        expect(duplicated.craft?.enchantAffixIndex).toBe(duplicated.affixes.findIndex(entry => entry.affixId === 1001))
-
+    it("craft 索引越界 / 目标被裁剪写明确告警", () => {
         const indexWarnings: string[] = []
         const outOfRange = normalizeGearItem(
             item({
@@ -1149,13 +1119,13 @@ describe("归一化告警与提示词条保留", () => {
         expect(trimmedWarnings.some(message => message.includes("craft.finalMasterworkAffixIndex 指向的词条 1005 已被裁剪"))).toBe(true)
     })
 
-    it("旧物品非法 final 在 setGearMasterworkLevel 提交时也被清空", () => {
-        const legacy = item({
+    it("无 craft 物品的杂散 final 标记在 setGearMasterworkLevel 提交时被清空", () => {
+        const stray = item({
             slotType: 3,
             rarityId: 5,
             affixes: [roll(101, { masterworkLevel: 10, finalMasterwork: true }), roll(1001, { masterworkLevel: 10 })],
         })
-        const committed = setGearMasterworkLevel(legacy, 10)
+        const committed = setGearMasterworkLevel(stray, 10)
         expect(committed.craft?.finalMasterworkAffixIndex).toBeUndefined()
         expect(committed.affixes.every(entry => entry.finalMasterwork === false)).toBe(true)
     })
@@ -1174,24 +1144,11 @@ describe("复检：目标解析一致性与边界", () => {
         expect(setGearMasterworkLevel(crossSeason, 5)).toBe(crossSeason)
     })
 
-    it("旧物品多条 final：跳过不可承载的前一条，与归一化同样取首条可承载", () => {
-        const legacy = item({
-            slotType: 3,
-            affixes: [
-                roll(101, { masterworkLevel: 10, finalMasterwork: true }),
-                roll(1001, { masterworkLevel: 10, finalMasterwork: true }),
-            ],
-        })
-        const normalized = normalizeGearItem(legacy)!
-        const expected = normalized.affixes.findIndex(entry => entry.affixId === 1001)
-        expect(normalized.craft?.finalMasterworkAffixIndex).toBe(expected)
-        expect(getGearCraftState(legacy).finalMasterworkAffixIndex).toBe(expected)
-    })
-
     it("未知最终目标：默认判死，preserveUnknown 下与归一化一致保留", () => {
         const unknown = item({
             slotType: 3,
             affixes: [roll(101, { masterworkLevel: 10 }), roll(999999, { masterworkLevel: 10, finalMasterwork: true })],
+            craft: { masterworkLevel: 10, finalMasterworkAffixIndex: 1, temperingCount: 0, enchantCount: 0 },
         })
         expect(normalizeGearItem(unknown)!.craft?.finalMasterworkAffixIndex).toBeUndefined()
         expect(getGearCraftState(unknown).finalMasterworkAffixIndex).toBeUndefined()
@@ -1273,74 +1230,19 @@ describe("复检：目标解析一致性与边界", () => {
     })
 })
 
-describe("未归一化旧物品与归一化同口径", () => {
-    it("乱序多条 final：状态与归一化选首条可承载词条", () => {
-        const legacy = item({
-            slotType: 3,
-            affixes: [
-                roll(1002, { masterworkLevel: 10, finalMasterwork: true }),
-                roll(1001, { masterworkLevel: 10, finalMasterwork: true }),
-            ],
-        })
-        const normalized = normalizeGearItem(legacy)!
-        const normalizedFinalId = normalized.affixes[normalized.craft!.finalMasterworkAffixIndex!].affixId
-        const state = getGearCraftState(legacy)
-        expect(normalizedFinalId).toBe(1002)
-        expect(state.masterworkLevel).toBe(normalized.craft!.masterworkLevel)
-        expect(legacy.affixes[state.finalMasterworkAffixIndex!].affixId).toBe(normalizedFinalId)
-    })
-
-    it("多条淬炼 / 附魔来源：状态与归一化选输入顺序第一条", () => {
-        const legacy = item({
-            slotType: 3,
-            affixes: [
-                roll(1002, { source: "tempering" }),
-                roll(1001, { source: "tempering" }),
-                roll(1005, { source: "enchant" }),
-                roll(1004, { source: "enchant" }),
-            ],
-        })
-        const normalized = normalizeGearItem(legacy)!
-        const state = getGearCraftState(legacy)
-        expect(legacy.affixes[state.temperingAffixIndex!].affixId).toBe(normalized.affixes[normalized.craft!.temperingAffixIndex!].affixId)
-        expect(legacy.affixes[state.enchantAffixIndex!].affixId).toBe(normalized.affixes[normalized.craft!.enchantAffixIndex!].affixId)
-        expect(legacy.affixes[state.temperingAffixIndex!].affixId).toBe(1002)
-        expect(legacy.affixes[state.enchantAffixIndex!].affixId).toBe(1005)
-        expect(state.masterworkLevel).toBe(normalized.craft!.masterworkLevel)
-    })
-
-    it("超上限旧物品：被裁剪词条上的 final / 精锻不再被状态保留", () => {
-        const legacy = item({
-            slotType: 3,
-            affixes: [
-                roll(101),
-                roll(1001),
-                roll(1002),
-                roll(1003),
-                roll(1004),
-                roll(1005, { masterworkLevel: 10, finalMasterwork: true }),
-            ],
-        })
-        const normalized = normalizeGearItem(legacy)!
-        const state = getGearCraftState(legacy)
-        expect(normalized.affixes.some(entry => entry.affixId === 1005)).toBe(false)
-        expect(normalized.craft!.masterworkLevel).toBe(0)
-        expect(normalized.craft!.finalMasterworkAffixIndex).toBeUndefined()
-        expect(state.masterworkLevel).toBe(0)
-        expect(state.finalMasterworkAffixIndex).toBeUndefined()
-    })
-
-    it("craft: [] 按无 craft 处理：状态 / 展平与归一化一致", () => {
-        const legacy = item({
+describe("craft 状态边界与 preserveUnknown", () => {
+    it("craft: [] 按无 craft 处理：状态归零、展平不保留任何精锻 / 最终标记", () => {
+        const plain = item({
             slotType: 3,
             affixes: [roll(101, { masterworkLevel: 10 }), roll(1001, { masterworkLevel: 10, finalMasterwork: true })],
         })
-        const arrayCraft = { ...legacy, craft: [] as never }
-        const normalized = normalizeGearItem(legacy)!
+        const arrayCraft = { ...plain, craft: [] as never }
+        const normalized = normalizeGearItem(plain)!
+        expect(normalized.craft).toEqual({ masterworkLevel: 0, temperingCount: 0, enchantCount: 0 })
         expect(getGearCraftState(arrayCraft)).toEqual(normalized.craft)
         const entries = flattenEquippedGear([{ slotId: 3, item: arrayCraft }]).entries
-        expect(entries.map(entry => entry.masterworkLevel)).toEqual([10, 10])
-        expect(entries.filter(entry => entry.finalMasterwork).map(entry => entry.affixId)).toEqual([1001])
+        expect(entries.map(entry => entry.masterworkLevel)).toEqual([0, 0])
+        expect(entries.every(entry => entry.finalMasterwork === false)).toBe(true)
     })
 
     it("非有限次数（字符串 Infinity / NaN）归零，apply 不返回 Infinity", () => {
@@ -1380,6 +1282,7 @@ describe("未归一化旧物品与归一化同口径", () => {
                     roll(1001, { masterworkLevel: 10 }),
                     roll(999999, { masterworkLevel: 10, finalMasterwork: true }),
                 ],
+                craft: { masterworkLevel: 10, finalMasterworkAffixIndex: 2, temperingCount: 0, enchantCount: 0 },
             }),
             undefined,
             { preserveUnknown: true }
@@ -1413,6 +1316,7 @@ describe("未归一化旧物品与归一化同口径", () => {
                     roll(1001, { masterworkLevel: 10 }),
                     roll(999999, { masterworkLevel: 10, finalMasterwork: true }),
                 ],
+                craft: { masterworkLevel: 10, finalMasterworkAffixIndex: 2, temperingCount: 0, enchantCount: 0 },
             }),
             undefined,
             { preserveUnknown: true }
@@ -1431,23 +1335,23 @@ describe("未归一化旧物品与归一化同口径", () => {
         expect(clearedKeep.affixes.some(entry => entry.affixId === 999999)).toBe(true)
     })
 
-    it("仅 per-affix final 的 legacy 物品：applyFinalMasterwork(null) 默认 / preserveUnknown 都真正清空", () => {
-        const legacy = item({
+    it("无 craft 物品的杂散 final 标记：applyFinalMasterwork(null) 默认 / preserveUnknown 都真正清空", () => {
+        const stray = item({
             slotType: 3,
             rarityId: 5,
             affixes: [roll(101, { masterworkLevel: 10 }), roll(1001, { masterworkLevel: 10, finalMasterwork: true })],
         })
-        const cleared = applyFinalMasterwork(legacy, null)
-        expect(cleared).not.toBe(legacy)
-        expect(cleared.craft).toEqual({ masterworkLevel: 10, temperingCount: 0, enchantCount: 0 })
+        const cleared = applyFinalMasterwork(stray, null)
+        expect(cleared).not.toBe(stray)
+        expect(cleared.craft).toEqual({ masterworkLevel: 0, temperingCount: 0, enchantCount: 0 })
         expect(cleared.affixes.some(entry => entry.finalMasterwork)).toBe(false)
         expect(getGearCraftState(cleared, undefined, { preserveUnknown: true }).finalMasterworkAffixIndex).toBeUndefined()
 
-        const clearedKeep = applyFinalMasterwork(legacy, null, undefined, { preserveUnknown: true })
+        const clearedKeep = applyFinalMasterwork(stray, null, undefined, { preserveUnknown: true })
         expect(clearedKeep.craft?.finalMasterworkAffixIndex).toBeUndefined()
         expect(clearedKeep.affixes.some(entry => entry.finalMasterwork)).toBe(false)
 
-        // 无 rarityId 的 legacy 物品仍被统一品质门槛拒绝（既有模型限制：clear 路径同样不可达）
+        // 无 rarityId 的物品仍被统一品质门槛拒绝（既有模型限制：clear 路径同样不可达）
         const noRarity = item({
             slotType: 3,
             affixes: [roll(101, { masterworkLevel: 10 }), roll(1001, { masterworkLevel: 10, finalMasterwork: true })],
@@ -1463,6 +1367,7 @@ describe("未归一化旧物品与归一化同口径", () => {
                 slotType: 3,
                 rarityId: 5,
                 affixes: [roll(101, { masterworkLevel: 10 }), roll(999999, { masterworkLevel: 10, finalMasterwork: true })],
+                craft: { masterworkLevel: 10, finalMasterworkAffixIndex: 1, temperingCount: 0, enchantCount: 0 },
             }),
             undefined,
             { preserveUnknown: true }
@@ -1486,7 +1391,6 @@ describe("未归一化旧物品与归一化同口径", () => {
         expect(getGearEnchantTargets(inventory)).toEqual([1])
     })
 })
-
 describe("最终精锻真实数据公式", () => {
     const affixById = (affixId: number) => affixData.find(affix => affix.id === affixId)!
 

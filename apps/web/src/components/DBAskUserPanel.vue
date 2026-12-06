@@ -247,10 +247,6 @@ function handleCustomInput(questionId: string, event: Event) {
 </script>
 
 <template>
-    <!--
-      提问卡片：与结果面板同一套视觉语言——透明底、hairline 边框、直角。
-      放在消息流末尾，视觉上属于「助手抛回来的问题」。
-    -->
     <div class="db-ask-user border border-primary/30 bg-primary/5 px-3 py-2.5">
         <div class="flex items-center justify-between gap-2">
             <div class="flex min-w-0 items-baseline gap-2">
@@ -260,7 +256,6 @@ function handleCustomInput(questionId: string, event: Event) {
                 </p>
             </div>
 
-            <!-- 翻页器：多题时才出现，可在任意页之间来回翻 -->
             <div v-if="total > 1" class="flex shrink-0 items-center gap-0.5">
                 <button
                     type="button"
@@ -290,7 +285,6 @@ function handleCustomInput(questionId: string, event: Event) {
             </div>
         </div>
 
-        <!-- 一页只放一道题：选完一题自动前进，题与题之间不再互相干扰 -->
         <div v-if="current" class="mt-2 flex flex-col gap-1.5">
             <div class="flex flex-col gap-0.5">
                 <p class="text-sm leading-6 font-medium text-base-content/85">{{ current.header }}</p>
@@ -300,7 +294,6 @@ function handleCustomInput(questionId: string, event: Event) {
                 </p>
             </div>
 
-            <!-- 选项：单选点完翻页，多选只切换选中态 -->
             <div v-if="current.options.length" class="flex flex-wrap gap-1.5">
                 <button
                     v-for="option in current.options"
@@ -321,7 +314,6 @@ function handleCustomInput(questionId: string, event: Event) {
                 </button>
             </div>
 
-            <!-- 自由输入：始终提供，模型不能把用户锁死在选项里 -->
             <input
                 v-if="current.allowCustom"
                 :value="customText[current.id] ?? ''"
@@ -337,7 +329,6 @@ function handleCustomInput(questionId: string, event: Event) {
             />
         </div>
 
-        <!-- 底部操作：非末页前进；末页只有多选 / 纯输入题才需要提交按钮，单选点选项即提交 -->
         <div class="mt-2.5 flex items-center justify-between gap-3">
             <button
                 type="button"
@@ -363,7 +354,6 @@ function handleCustomInput(questionId: string, event: Event) {
                     {{ label("askNext") }}
                 </button>
 
-                <!-- 注意必须写 submitAll()：@click 直接绑函数名会把事件对象当成 allowPartial 传进去 -->
                 <button
                     v-else-if="showSubmit"
                     type="button"

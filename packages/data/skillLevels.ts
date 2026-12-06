@@ -3,7 +3,7 @@ import { CHAR_SKILL_LEVEL_DEFAULT, CHAR_SKILL_LEVEL_MAX, CHAR_SKILL_LEVEL_MIN, t
 /**
  * 技能等级属性键：属性值 = 技能等级加成 `+N`（可为负），最终等级 = `clamp(round(基础 + Σ三键), 1..30)`。
  * 等级驱动只认静态数值：BUFF 层的字符串表达式三键已在聚合时排除；MOD / 武器效果层的表达式三键
- * 目前会计入聚合（TS 与 Rust 同口径，现有数据无此类条目）。
+ * 目前会计入聚合（现有数据无此类条目）。
  */
 export const SKILL_LEVEL_ATTR_KEYS = ["E技能等级", "Q技能等级", "P技能等级"] as const
 
@@ -32,19 +32,6 @@ export const SKILL_TYPE_LEVEL_NAMES: Record<string, string> = {
  */
 export function getSkillLevelName(skillType: string): string {
     return SKILL_TYPE_LEVEL_NAMES[skillType] ?? ""
-}
-
-/**
- * 技能等级加成三元组归一化：缺失 / 非数字记 0，不钳制（加成可为负，最终等级统一钳制）。
- * @param bonus 原始加成（数字或三元组，可缺失）
- * @returns 归一化后的加成三元组
- */
-export function normalizeSkillLevelBonus(bonus?: number | readonly number[] | null): CharSkillLevels {
-    const read = (index: number) => {
-        const value = typeof bonus === "number" ? bonus : Array.isArray(bonus) ? bonus[index] : undefined
-        return typeof value === "number" && Number.isFinite(value) ? value : 0
-    }
-    return [read(0), read(1), read(2)]
 }
 
 /**

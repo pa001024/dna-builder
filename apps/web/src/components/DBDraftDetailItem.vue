@@ -132,9 +132,7 @@ const productDisplay = computed(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 设计稿档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -146,7 +144,6 @@ const productDisplay = computed(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -165,7 +162,6 @@ const productDisplay = computed(() => {
             </div>
         </header>
 
-        <!-- 基本信息 -->
         <section :class="sectionClass">
             <SectionHeader no-animate compact kicker="INFO" :title="t('draft-detail.basicInfo')" />
             <div class="grid grid-cols-2 gap-1.5 md:grid-cols-3">
@@ -210,13 +206,11 @@ const productDisplay = computed(() => {
             </div>
         </section>
 
-        <!-- 产物信息 -->
         <section :class="sectionClass">
             <SectionHeader no-animate compact kicker="PRODUCT" :title="t('draft-detail.product')" />
             <ResourceCostItem :name="productDisplay.name" :value="productDisplay.value" />
         </section>
 
-        <!-- 消耗资源 -->
         <section v-if="draft.x && draft.x.length > 0" :class="sectionClass">
             <SectionHeader no-animate compact kicker="MATERIALS" :title="t('draft-detail.materials')" />
             <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2 text-sm">
@@ -227,13 +221,11 @@ const productDisplay = computed(() => {
             </div>
         </section>
 
-        <!-- 获取途径 -->
         <section v-if="draftShopSources.length > 0" :class="sectionClass">
             <SectionHeader no-animate compact kicker="ACQUISITION" :title="t('draft-detail.acquisition')" />
             <ShopSource :shop-sources="draftShopSources" />
         </section>
 
-        <!-- 掉落来源 -->
         <section v-if="draftDungeons.length > 0" :class="sectionClass">
             <SectionHeader no-animate compact kicker="DROP SOURCES" :title="t('draft-detail.dropSources')" />
             <DungeonSource :dungeon-sources="draftDungeons" />

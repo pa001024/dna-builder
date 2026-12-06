@@ -319,15 +319,10 @@ function onGutterKeydown(event: KeyboardEvent): void {
 
 <template>
     <div ref="rootRef" class="flex min-h-0 flex-1 flex-col sm:flex-row">
-        <!-- 列表（master）面板：展开详情时为固定 px，收起时占满容器 -->
         <section class="flex min-h-0 min-w-0 flex-col overflow-hidden" :style="masterStyle">
             <slot name="master" />
         </section>
 
-        <!--
-            中间分隔条（在流内，固定 20px）：桌面端左右拖动调宽度，移动端上下拖动调高度。
-            点击（未拖动）收起详情。
-        -->
         <div
             v-if="detailOpen"
             ref="gutterRef"
@@ -346,7 +341,6 @@ function onGutterKeydown(event: KeyboardEvent): void {
             <Icon icon="ri:draggable" aria-hidden="true" class="pointer-events-none h-3.5 w-3.5" />
         </div>
 
-        <!-- 详情（detail）面板：占据分隔条外的全部剩余空间 -->
         <section v-if="detailOpen" class="flex min-h-0 min-w-0 flex-col overflow-hidden" :style="detailStyle">
             <slot name="detail" />
         </section>

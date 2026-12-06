@@ -1,18 +1,15 @@
 //! 伤害结算：统一结算 `calculateDamage` + 技能/武器两个薄包装。
-//!
-//! 对齐上游 `CharBuild.ts` 的 `calculateDamage`（`DamageCalcOptions`）：
+//! `calculateDamage` 结算口径（`DamageCalcOptions`）：
 //! - 双爆（暴击/触发期望）按伤害来源（字段归属）结算：有武器面板走武器双爆，
 //!   无武器（角色技能）不结算双爆；
 //! - 乘区与分量按字段 tag 结算：tag 含「技能」用技能伤害池 + 技能追伤 + 纯元素分量，
 //!   含「武器」用武器伤害池（角色增伤 + 武器增伤 + 武器伤害） + 武器攻分量；
 //! - 追伤分池：武器池取武器面板 `1 + Σ 七分量`，技能池只取 `1 + 技能追伤`，两者不交叉；
 //! - 无 tag 时按归属回退（有武器→武器池，无武器→技能池）。
-//!
 //! 两处**不在**这里的乘区需要特别注意：
 //! - **防御乘区**由字段层施加（`evaluateSkill` 里 `baseDamage * getDef(...)`），
 //!   见 [`crate::ast`]；这里只算到抗性为止；
 //! - **充盈乘区**同样由字段层统一施加（覆盖技能与武器两条分支）。
-//!
 //! 转换池（转属克 / 转属逆 / 转切割 / 转贯穿 / 转震荡 / 转灾厄）是这里最绕的一段：
 //! 六者共享同一个比例池，合计超过 100% 时等比重压缩，剩余部分按原始物理/元素比例结算。
 
@@ -28,7 +25,7 @@ use super::damage_truth::{
 };
 use super::models::AttrMap;
 
-/// 伤害明细；对应上游 `DamageResult`。
+/// 伤害明细。
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct DamageResult {
     pub lower_crit_no_trigger: f64,
@@ -49,7 +46,7 @@ pub struct DamageResult {
     pub element_damage: f64,
 }
 
-/// 统一结算选项；对应上游 `DamageCalcOptions`。
+/// 统一结算选项。
 #[derive(Debug, Clone, Default)]
 pub struct DamageCalcOptions<'a> {
     /// 伤害类型；缺省取武器的伤害类型，无武器时忽略（纯元素结算）。
@@ -76,9 +73,8 @@ const PHYSICAL_CONVERT_KEYWORDS: &[&str] = &["转切割", "转贯穿", "转震�
 /// 六元素名（顺序与 [`ADDITIONAL_DAMAGE_ELEMENT_KEYS`] 一致）。
 const ELEMENTS: [&str; 6] = ["火", "水", "雷", "风", "光", "暗"];
 
-/// 其余属性元素种数（对齐 TS `additionalDamageDotElementCount`）：
+/// 其余属性元素种数：
 /// `{角色元素} ∪ {六元素追伤非零项}` 去重后 - 1。
-///
 /// 自属性追伤并入角色元素桶、不新增元素；`技能追伤` 不计入。
 /// 非零按有限且 `!= 0` 判定（负值也视为存在该元素）。
 fn dot_other_element_count(panel: &AttrMap, char_element: &str) -> f64 {
@@ -99,7 +95,7 @@ const HP_TYPE_DAMAGE: &str = "贯穿";
 /// 敌方当前血量类型的触发系数（上游 `hpTypeCoefficients`）。
 const HP_TYPE_COEFFICIENT: f64 = 0.5;
 
-/// DOT 来源类型；对应上游 `DotSourceType`。
+/// DOT 来源类型。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DotSource {
     Skill,
@@ -108,7 +104,7 @@ pub enum DotSource {
     SkillWeapon,
 }
 
-/// 单个 DOT 来源的频率分解（求值用字段）；对应上游 `DotSourceConfig`。
+/// 单个 DOT 来源的频率分解（求值用字段）。
 #[derive(Debug, Clone)]
 pub struct DotSourceFreq {
     pub source: DotSource,
@@ -120,8 +116,7 @@ pub struct DotSourceFreq {
     other_elements: f64,
 }
 
-/// 构建单个 DOT 来源配置；对应上游 `calculateDotFrequencies` 内的 `buildSource`。
-///
+/// 构建单个 DOT 来源配置。
 /// 上限 = 1/(0.4×触发)；满足追加伤害条件时频率翻倍（不能超过上限）。
 fn build_dot_source(
     source: DotSource,
@@ -147,7 +142,7 @@ fn build_dot_source(
 }
 
 impl<'a> BuildContext<'a> {
-    /// 昂扬乘区；对应上游 `calculateBoostMultiplier`。
+    /// 昂扬乘区。
     pub fn boost_multiplier(&self, attrs: &AttrMap, hp_percent: Option<f64>) -> f64 {
         let boost = attrs.get("昂扬").copied().unwrap_or(0.0);
         let hp = hp_percent
@@ -156,8 +151,7 @@ impl<'a> BuildContext<'a> {
         1.0 + boost * hp
     }
 
-    /// 背水乘区；对应上游 `calculateDesperateMultiplier`。
-    ///
+    /// 背水乘区。
     /// 公式 `1 + 4 × 背水 × (1 - hp) × (1.5 - hp)`，血量下限钳制到 0.25。
     pub fn desperate_multiplier(&self, attrs: &AttrMap, hp_percent: Option<f64>) -> f64 {
         let desperate = attrs.get("背水").copied().unwrap_or(0.0);
@@ -167,13 +161,12 @@ impl<'a> BuildContext<'a> {
         1.0 + 4.0 * desperate * (1.0 - hp) * (1.5 - hp)
     }
 
-    /// 高等级减伤乘区（stage#9 LevelReduce，社区 >=200 数值）；对应上游 `calculateLevelReduceRate`。
+    /// 高等级减伤乘区（stage#9 LevelReduce，社区 >=200 数值）。
     fn level_reduce_rate(&self, enemy_level: f64) -> f64 {
         calculate_level_reduce_rate(enemy_level)
     }
 
-    /// 防御乘区；对应上游 `calculateDefenseMultiplier`。
-    ///
+    /// 防御乘区。
     /// `is_skill` 为 true 时把「技能无视防御」也算进去。
     pub fn defense_multiplier(
         &self,
@@ -212,8 +205,7 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    /// 统一伤害结算；对应上游 `calculateDamage`。
-    ///
+    /// 统一伤害结算。
     /// - 双爆（暴击/触发期望）按伤害来源（字段归属）结算：有武器实例 + 武器面板
     ///   才结算双爆（暴击/触发期望），无武器（角色技能）不结算双爆；
     /// - 乘区与分量按字段 tag 结算：tag 含「技能」用技能伤害池 + 技能追伤 + 纯元素分量，
@@ -256,7 +248,7 @@ impl<'a> BuildContext<'a> {
         let attack_type_damage_bonus = options.attack_type_damage_bonus.unwrap_or(0.0);
         let attack_type_independent_bonus = options.attack_type_independent_bonus.unwrap_or(0.0);
         let weapon_independent_penalty = options.weapon_independent_penalty.unwrap_or(0.0);
-        // 技能池 + 有武器：覆盖率直接作为触发率参与期望（bonus 模型，
+        // 技能池 + 有武器：覆盖率直接作为触发率参与期望（bonus 模型）。
         // 调用方按 min(1, 技能触发 + 武器触发) 传入）
         let skill_trigger_coverage = options.skill_trigger_coverage.unwrap_or(1.0);
 
@@ -271,7 +263,7 @@ impl<'a> BuildContext<'a> {
         // 属性穿透对所有结算类型整体生效（与原两条路径一致）
         let resistance_penetration =
             (1.0 + char_attrs.get("属性穿透").copied().unwrap_or(0.0)).max(0.0);
-        // 赛季增伤：赛季专属伤害率分区，自身累加后作为独立乘区（与属性穿透同口径，非负钳制）
+        // 赛季增伤：赛季专属伤害率分区，自身累加后作为独立乘区
         let season_damage_multiplier =
             (1.0 + char_attrs.get("赛季增伤").copied().unwrap_or(0.0)).max(0.0);
 
@@ -440,7 +432,7 @@ impl<'a> BuildContext<'a> {
             } else {
                 // 无武器归属：仅转灾厄转换分量结算触发（灾厄触发只要求目标有属性——
                 // 敌方存在抗性或被附加属性弱点，不依赖武器面板），按技能触发率；
-                // 其余分量的 triggerAdd 均为 0，该值不影响它们（上游同口径）。
+                // 其余分量的 triggerAdd 均为 0，该值不影响它们。
                 (
                     1.0,
                     1.0,
@@ -690,7 +682,7 @@ impl<'a> BuildContext<'a> {
                     continue;
                 }
                 // 转灾厄无武器归属时也结算灾厄触发（目标有属性即可）；
-                // 其余物理子类仍需武器归属（上游同口径）。
+                // 其余物理子类仍需武器归属。
                 let trigger_add = if has_weapon {
                     trigger_multiplier(&key[3..])
                 } else if *key == "转灾厄" {
@@ -733,16 +725,15 @@ impl<'a> BuildContext<'a> {
             expected_crit_no_trigger: no_trigger_part * expected_crit_no_trigger_base,
             expected_damage: expected_trigger_part * expected_crit_no_trigger_base,
             no_hp_damage: expected_trigger_part * crit_expected_damage * other_more,
-            // 物理/元素分量期望伤害（按结算类型拆分；
+            // 物理/元素分量期望伤害（按结算类型拆分）。
             // 转属克/转属逆转换到元素的部分计入元素）
             physical_damage: physical_expected * expected_crit_no_trigger_base,
             element_damage: element_expected * expected_crit_no_trigger_base,
         }
     }
 
-    /// 计算技能伤害（统一结算的角色技能口径：无武器归属，
-    /// 乘区/分量按字段 tag 回退为技能池）；对应上游 `calculateSkillDamage`。
-    ///
+    /// 计算技能伤害（统一结算的角色技能口径：无武器归属）。
+    /// 乘区/分量按字段 tag 回退为技能池）。
     /// 召唤物伤害按字段 tag 判断：字段 tag 含「召唤物」即视为召唤物伤害，
     /// 不再依赖字段名或技能声明。
     pub fn calculate_skill_damage(
@@ -780,8 +771,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 计算武器伤害（统一结算的武器口径：武器归属双爆，武器池乘区分量）；
-    /// 对应上游 `calculateWeaponDamage`。
-    ///
     /// `damage_type` 为 `None` 时取武器自身伤害类型。
     pub fn calculate_weapon_damage(
         &self,
@@ -816,15 +805,11 @@ impl<'a> BuildContext<'a> {
     }
 
     /// DOT 频率分解（技能 / 近战 / 远程 / 同律四来源）；
-    /// 对应上游 `calculateDotFrequencies`。
-    ///
     /// 其余属性元素种数 = `{角色元素} ∪ {该来源武器面板六元素追伤非零项}` 去重后 - 1
     /// （[`dot_other_element_count`]）；自属性追伤并入角色元素桶、技能来源固定 0。
     /// 返回按「技能 → 近战 → 远程 → 同律」顺序的来源表（含上限共享后的
     /// 自身频率 / 其余属性频率 / 结算用武器攻击）。
-    ///
-    /// `attrs` 为调用方已算好的武器属性（`calculateWeaponAttributes` 口径，含充盈叠加；
-    /// 对齐上游 `calculateDotFrequencies(inputattrs)`，避免 attr 表达式里的 DOT 反复重算）。
+    /// `attrs` 为调用方已算好的武器属性（`calculateWeaponAttributes` 口径，含充盈叠加）。
     pub fn dot_frequencies(&mut self, attrs: &AttrMap) -> Vec<DotSourceFreq> {
         crate::prof!("damage::dot_frequencies");
         if let Some((version, cached)) = &self.dot_cache
@@ -850,7 +835,7 @@ impl<'a> BuildContext<'a> {
                 .calculate_weapon_attributes(Some(super::context::WeaponRef::Skill))
                 .panel
                 .unwrap_or_default();
-            // 其余属性元素种数按该来源武器面板推导（自属性追伤并入角色元素桶、不新增元素；
+            // 其余属性元素种数按该来源武器面板推导（自属性追伤并入角色元素桶、不新增元素）。
             // 集合天然去重，多个 BUFF 同元素只算 1 种）
             let melee_elements = dot_other_element_count(&melee_panel, self.char.element.as_str());
             let ranged_elements =
@@ -946,7 +931,7 @@ impl<'a> BuildContext<'a> {
         last
     }
 
-    /// DOT 抗性区（含转属克/转属逆 与 元素弱点）；对应上游 `getResistanceFactor`。
+    /// DOT 抗性区（含转属克/转属逆 与 元素弱点）。
     fn dot_resistance_factor(&self, attrs: &AttrMap, weakness: f64) -> f64 {
         let factor = |resistance: f64| (1.0 - resistance + weakness).max(0.0);
         let enemy_resistance = self.settings.enemy_resistance;
@@ -963,7 +948,7 @@ impl<'a> BuildContext<'a> {
         (1.0 - convert) * factor(enemy_resistance) + convert * factor(-4.0)
     }
 
-    /// 其余属性 DOT 的抗性反转等效因子；对应上游 `getOtherDotResistanceFactor`。
+    /// 其余属性 DOT 的抗性反转等效因子。
     /// `weakness` 只传全属性弱点（角色元素弱点不得带给其它元素）。
     fn other_dot_resistance_factor(
         &self,
@@ -990,12 +975,10 @@ impl<'a> BuildContext<'a> {
         ((1.0f64 - -4.0 + weakness).max(0.0) + normal * (other_count - 1.0)) / other_count
     }
 
-    /// 每秒 DOT 伤害；对应上游 `calculateDotDamage`。
-    ///
+    /// 每秒 DOT 伤害。
     /// `namespace`：空为全部来源；`角色` 取技能分量，`近战` / `远程` / `同律`
     ///（及英文别名）取对应武器分量；未命中时为 0。
-    /// `attrs` 为调用方已算好的武器属性（`calculateWeaponAttributes` 口径，含充盈叠加；
-    /// 对齐上游 `calculateDotDamage(ns, attrs)`，复用求值上下文避免反复重算与递归）。
+    /// `attrs` 为调用方已算好的武器属性（`calculateWeaponAttributes` 口径，含充盈叠加）。
     pub fn dot_damage(&mut self, namespace: Option<&str>, attrs: &AttrMap) -> f64 {
         crate::prof!("damage::dot_damage");
         let sources = self.dot_frequencies(attrs);
@@ -1033,7 +1016,7 @@ impl<'a> BuildContext<'a> {
         let own_zone = (self.dot_resistance_factor(&attrs, own_weakness) * penetration).max(0.0);
         let other_zone =
             self.other_dot_resistance_factor(&attrs, &sources, all_weakness) * penetration;
-        // 赛季增伤：赛季专属伤害率分区，自身累加后作为独立乘区（与属性穿透同口径，非负钳制）
+        // 赛季增伤：赛季专属伤害率分区，自身累加后作为独立乘区
         let season_damage_multiplier =
             (1.0 + attrs.get("赛季增伤").copied().unwrap_or(0.0)).max(0.0);
         // 昂扬/背水乘区与技能伤害共用同一结算。

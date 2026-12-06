@@ -290,7 +290,6 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId))
 
 <template>
     <div class="isolate relative flex h-full w-full flex-col overflow-hidden bg-transparent text-base-content">
-        <!-- 顶栏 -->
         <div class="flex items-center gap-3 border-b border-base-content/10 bg-base-100/60 py-2 pl-2 pr-4">
             <button
                 type="button"
@@ -325,7 +324,6 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId))
             </div>
         </div>
 
-        <!-- 赛道 -->
         <div class="relative min-h-0 flex-1 mx-8">
             <div class="absolute inset-y-0 left-0 w-px bg-base-content/25" />
             <div class="absolute inset-y-0 right-0 w-1 bg-error/80" />
@@ -359,14 +357,12 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId))
             </template>
         </div>
 
-        <!-- 距离标尺 -->
         <div class="relative mx-8 h-5 shrink-0 border-t border-base-content/10 text-[0.6rem] text-base-content/40">
             <span class="absolute left-0 top-0.5">0m</span>
             <span class="absolute left-1/2 top-0.5 -translate-x-1/2">50m</span>
             <span class="absolute right-0 top-0.5">100m</span>
         </div>
 
-        <!-- 底部信息区 -->
         <div class="flex h-36 shrink-0 border-t border-base-content/10 bg-base-100/60">
             <div class="flex w-80 max-w-[55%] flex-col border-r border-base-content/10">
                 <div class="flex items-center gap-2 border-b border-base-content/10 px-3 py-1 text-xs font-semibold text-base-content/60">
@@ -409,7 +405,6 @@ onBeforeUnmount(() => cancelAnimationFrame(rafId))
             </div>
         </div>
 
-        <!-- 完赛结果覆盖层 -->
         <div v-if="state === 'done'" class="absolute inset-0 z-10 flex items-center justify-center bg-base-100/85 backdrop-blur-md">
             <div class="w-96 max-w-[92%] rounded-xs border border-base-content/15 bg-base-100/85 shadow-lg backdrop-blur-md">
                 <div class="flex items-center justify-between border-b border-base-content/10 px-4 py-3">

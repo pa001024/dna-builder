@@ -496,17 +496,14 @@ function pull(times: 1 | 10) {
             showShop.value = true
             return
         }
-        // 消耗抽卡道具（自动购买部分随买随用）
         for (const ticket of plan.tickets) {
             addResource(ticket.resId, -ticket.count)
         }
-        // 自动购买补足部分支付月石/月石晶胚（月石不足时 1:1 消耗月石晶胚）
         if (plan.crystals > 0) {
             payPrice(RES_MOON, plan.crystals, "月石晶胚")
         }
     }
 
-    // 逐抽决定星级并抽取奖励
     const pity = { ...getPity(gacha.id) }
     const results: DrawResult[] = []
     for (let i = 0; i < times; i++) {
@@ -520,7 +517,6 @@ function pull(times: 1 | 10) {
     totalDrawsMap.value = { ...totalDrawsMap.value, [gacha.id]: (totalDrawsMap.value[gacha.id] ?? 0) + times }
     grantResults(results)
 
-    // 记录抽卡历史（本批次按抽卡顺序插入最前）
     drawHistory.value = [
         ...results.map(result => ({
             time: Date.now(),
@@ -570,7 +566,7 @@ const showHistory = ref(false)
 /** 移动端卡池抽屉显示状态（默认收起，桌面端不使用） */
 const showGachaDrawer = ref(false)
 
-/** 抽卡统计（基于全部记录，参考主流抽卡统计软件版式） */
+/** 抽卡统计（基于全部记录） */
 const historyStats = computed(() => {
     const total = drawHistory.value.length
     const gold = drawHistory.value.filter(entry => entry.star === 5).length
@@ -874,7 +870,7 @@ function getShopItemRemain(item: ShopItem): number | null {
 }
 
 /**
- * 稀有度对应的卡片渐变样式（参考原神奖励卡片）。
+ * 稀有度对应的卡片渐变样式：金/紫/蓝三档，低饱和高光渐变到深色底。
  * @param rarity 稀有度
  * @returns 样式类
  */
@@ -898,7 +894,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
 
 <template>
     <div class="h-full relative overflow-hidden bg-base-300">
-        <!-- 页面背景：卡池主打皮肤大图（切换时淡入淡出） -->
         <Transition name="gacha-bg">
             <img
                 :key="bgImageUrl"
@@ -909,18 +904,15 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                 @error="handleBgImageError"
             />
         </Transition>
-        <!-- 左侧遮罩渐变，保证可读性 -->
         <div class="pointer-events-none absolute inset-0 bg-linear-to-r from-base-300 via-base-300/70 to-transparent" />
         <div class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-base-300/90 to-transparent" />
 
         <div class="relative flex h-full">
-            <!-- 移动端抽屉遮罩：点击关闭 -->
             <div
                 v-if="showGachaDrawer"
                 class="fixed inset-0 z-30 bg-gray-900/50 backdrop-blur-xs sm:hidden"
                 @click="showGachaDrawer = false"
             />
-            <!-- 左侧：卡池选择列表（移动端为左侧抽屉、默认收起；桌面端为常驻侧栏） -->
             <aside
                 class="fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r-2 border-primary/60 bg-base-100/95 shadow-xl transition-transform duration-200 sm:relative sm:z-auto sm:w-72 sm:translate-x-0 sm:bg-base-100/70 sm:shadow-none sm:backdrop-blur-sm"
                 :class="showGachaDrawer ? 'translate-x-0' : '-translate-x-full'"
@@ -974,9 +966,7 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                 </ScrollArea>
             </aside>
 
-            <!-- 主区域 -->
             <main class="relative min-w-0 flex-1">
-                <!-- 左上角（移动端）：展开卡池抽屉 -->
                 <button
                     type="button"
                     class="absolute top-4 left-4 z-10 flex h-10 cursor-pointer items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-100/80 px-3 text-xs font-medium text-base-content/70 backdrop-blur-sm transition-colors hover:border-primary/50 hover:text-primary sm:hidden"
@@ -985,10 +975,8 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                     <Icon icon="ri:menu-unfold-line" class="size-4" />
                     {{ t("skin-gacha.pool") }}
                 </button>
-                <!-- 右上角：资源 / 累计消耗 / 描述小字 -->
                 <div class="absolute top-0 right-0 flex max-w-[70%] flex-col items-end gap-2 p-4">
                     <div class="flex flex-wrap items-center justify-end gap-2">
-                        <!-- 月石晶胚 -->
                         <button
                             type="button"
                             class="flex h-9 cursor-pointer items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-100/80 px-2.5 backdrop-blur-sm transition-colors hover:border-primary/50"
@@ -999,7 +987,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                             <span class="text-sm font-bold tabular-nums">{{ getResourceCount(RES_MOON_STONE) }}</span>
                             <Icon icon="ri:add-line" class="size-3.5 text-primary" />
                         </button>
-                        <!-- 抽卡资源（限时与普通分开显示） -->
                         <div
                             v-for="resId in displayResources"
                             :key="resId"
@@ -1019,7 +1006,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                             />
                             <span class="text-sm font-bold tabular-nums">{{ getResourceCount(resId) }}</span>
                         </div>
-                        <!-- 充值模拟开关 -->
                         <button
                             type="button"
                             class="flex h-9 cursor-pointer items-center gap-1.5 rounded-xs border px-2.5 text-xs font-medium backdrop-blur-sm transition-colors"
@@ -1038,7 +1024,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                     <div v-if="chargeEnabled" class="text-xs text-base-content/60">
                         {{ t("skin-gacha.total_spent") }} <span class="font-bold tabular-nums text-primary">¥{{ totalSpentCny }}</span>
                     </div>
-                    <!-- 卡池描述小字 -->
                     <div v-if="selectedGacha" class="max-w-96 text-right text-[0.6875rem] leading-4 text-base-content/50">
                         <template v-for="(segment, index) in parseRichText(selectedGacha.desc)" :key="`desc-${index}`">
                             <span :class="{ 'text-primary font-semibold': segment.tone === 'highlight' }">{{ segment.text }}</span>
@@ -1054,7 +1039,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                     </button>
                 </div>
 
-                <!-- 右下角：卡池名 / 保底提示 / 累计奖励 / 抽卡按钮 -->
                 <div v-if="selectedGacha" class="absolute right-0 bottom-0 flex flex-col items-end gap-3 p-5">
                     <div class="text-right">
                         <div class="text-[0.6875rem] font-semibold tracking-[0.3em] text-primary uppercase">{{ selectedTab?.name }}</div>
@@ -1067,7 +1051,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                         </div>
                     </div>
 
-                    <!-- 累计抽数奖励 -->
                     <div
                         v-if="currentCumulative"
                         class="flex items-center gap-1.5 rounded-xs border border-base-content/15 bg-base-100/80 px-2.5 py-1.5 backdrop-blur-sm"
@@ -1104,16 +1087,13 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                         </button>
                     </div>
 
-                    <!-- 保底剩余次数提示 -->
                     <div class="text-xs text-base-content/70">
                         <template v-for="(segment, index) in guaranteeSegments" :key="`guarantee-${index}`">
                             <span :class="{ 'text-primary font-bold tabular-nums': segment.tone === 'highlight' }">{{ segment.text }}</span>
                         </template>
                     </div>
 
-                    <!-- 抽卡按钮（显式展示实际消耗：沙漏×N + 自动购买消耗的月石晶胚×N）；抽卡记录靠左，容不下时换行 -->
                     <div class="flex w-full flex-wrap items-center justify-end gap-3">
-                        <!-- 抽卡记录入口（靠左） -->
                         <button
                             type="button"
                             class="mr-auto flex h-10 cursor-pointer items-center gap-1.5 px-3 text-xs font-medium text-base-content/70 transition-colors hover:border-primary/50 hover:text-primary"
@@ -1123,7 +1103,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                             抽卡记录
                         </button>
                         <div class="flex-1"></div>
-                        <!-- 抽卡按钮组（整体换行，靠右） -->
                         <div class="flex items-center gap-3">
                             <button
                                 type="button"
@@ -1188,13 +1167,11 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
             </main>
         </div>
 
-        <!-- 抽卡动画覆盖层（absolute 定位，不遮挡窗体控件） -->
         <div
             v-if="drawPhase !== 'idle'"
             class="absolute inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xl"
             @click="drawPhase === 'flash' ? skipFlash() : undefined"
         >
-            <!-- 入场动画：按最高星级显示光晕 -->
             <div v-if="drawPhase === 'flash'" class="pointer-events-none absolute inset-0 overflow-hidden">
                 <div class="absolute inset-0 gacha-flash" :class="getStarGlowClass(drawBestStar)" />
                 <div class="absolute inset-x-0 top-1/2 h-px gacha-beam bg-white/70" />
@@ -1203,7 +1180,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                 </div>
             </div>
 
-            <!-- 奖励列表：依次从半透明模糊态往上弹入 -->
             <div v-else class="relative flex max-h-full w-full max-w-5xl flex-col items-center px-6" @click.stop>
                 <div class="mb-5 text-center">
                     <div class="text-[0.6875rem] font-semibold tracking-[0.4em] text-white/60 uppercase">Wanhua Result</div>
@@ -1247,7 +1223,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
             </div>
         </div>
 
-        <!-- 概率与规则说明弹窗 -->
         <DialogRoot v-model:open="showWarning">
             <DialogPortal>
                 <DialogOverlay class="fixed inset-0 z-30 bg-gray-900/50 data-[state=open]:animate-overlayShow" />
@@ -1279,7 +1254,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
             </DialogPortal>
         </DialogRoot>
 
-        <!-- 抽卡记录弹窗（统计 + 具体记录，版式参考主流抽卡统计软件） -->
         <DialogRoot v-model:open="showHistory">
             <DialogPortal>
                 <DialogOverlay class="fixed inset-0 z-30 bg-gray-900/50 data-[state=open]:animate-overlayShow" />
@@ -1303,7 +1277,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                         </button>
                     </div>
 
-                    <!-- 统计面板 -->
                     <div class="grid shrink-0 grid-cols-3 gap-2 px-5 pt-4 sm:grid-cols-6">
                         <div class="rounded-xs border border-base-content/10 bg-base-200/50 px-2 py-2 text-center">
                             <div class="text-lg font-bold tabular-nums">{{ historyStats.total }}</div>
@@ -1331,7 +1304,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                         </div>
                     </div>
 
-                    <!-- 具体记录列表 -->
                     <div class="min-h-0 flex-1 overflow-y-auto p-5">
                         <div v-if="drawHistory.length === 0" class="py-12 text-center text-sm text-base-content/45">暂无抽卡记录</div>
                         <div v-else class="space-y-1">
@@ -1369,7 +1341,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
             </DialogPortal>
         </DialogRoot>
 
-        <!-- 商城弹窗（模拟充值） -->
         <DialogRoot v-model:open="showShop">
             <DialogPortal>
                 <DialogOverlay class="fixed inset-0 z-30 bg-gray-900/50 data-[state=open]:animate-overlayShow" />
@@ -1432,7 +1403,6 @@ function getStarGlowClass(star: 3 | 4 | 5): string {
                                                     </div>
                                                 </div>
                                             </div>
-                                            <!-- 礼箱内含的抽卡道具（含几个、哪种） -->
                                             <div v-if="getGachaItemsInPack(item).length" class="mt-1.5 flex flex-wrap items-center gap-1">
                                                 <span
                                                     v-for="gi in getGachaItemsInPack(item)"

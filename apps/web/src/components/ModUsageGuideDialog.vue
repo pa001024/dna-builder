@@ -62,7 +62,6 @@ function openImagePreview() {
         <div
             class="row-start-1 col-start-1 flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-lg border border-base-300 bg-base-100 shadow-xl"
         >
-            <!-- 标题栏 -->
             <header class="flex flex-none items-center gap-2 border-b border-base-300 px-4 py-3">
                 <Icon icon="ri:book-open-line" class="size-5 text-primary" />
                 <h3 class="text-base font-bold text-base-content">{{ t("mods-guide.title") }}</h3>
@@ -76,9 +75,7 @@ function openImagePreview() {
                 </button>
             </header>
 
-            <!-- 教程步骤 -->
             <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-                <!-- 步骤一：在 MOD 管理的对应页签启用 -->
                 <section class="flex gap-3 rounded-xs border border-base-content/10 bg-base-content/5 p-3">
                     <span
                         class="flex size-5 flex-none items-center justify-center rounded-xs bg-primary font-orbitron text-[0.6875rem] font-bold text-primary-content"
@@ -90,7 +87,6 @@ function openImagePreview() {
                     </div>
                 </section>
 
-                <!-- 步骤二：启动器勾选「启用MOD」（附截图，点击放大） -->
                 <section class="flex gap-3 rounded-xs border border-base-content/10 bg-base-content/5 p-3">
                     <span
                         class="flex size-5 flex-none items-center justify-center rounded-xs bg-primary font-orbitron text-[0.6875rem] font-bold text-primary-content"
@@ -120,7 +116,6 @@ function openImagePreview() {
                 </section>
             </div>
 
-            <!-- 底部操作 -->
             <footer class="flex flex-none flex-wrap items-center justify-between gap-2 border-t border-base-300 px-4 py-3">
                 <label class="flex cursor-pointer items-center gap-2 text-xs text-base-content/70 select-none">
                     <input v-model="dontShowAgain" type="checkbox" class="checkbox checkbox-primary checkbox-xs" />
@@ -130,7 +125,6 @@ function openImagePreview() {
             </footer>
         </div>
         <div class="modal-backdrop" @click="closeGuide()" />
-        <!-- 大图预览（manual 模式仅提供 openFromUrls） -->
         <ImagePreview ref="previewRef" manual thumb-url="" full-url="" />
     </dialog>
 </template>

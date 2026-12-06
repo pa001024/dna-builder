@@ -148,9 +148,7 @@ const topUpRanks = computed(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 活动档案头：纸面 + primary 强调线 + 引导网格 + 斜切楔形 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -162,7 +160,6 @@ const topUpRanks = computed(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -187,7 +184,6 @@ const topUpRanks = computed(() => {
             </div>
         </header>
 
-        <!-- 描述 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="DESCRIPTION" :title="t('resource.description')" />
             <div class="text-sm leading-relaxed whitespace-pre-wrap break-all text-base-content/85">
@@ -197,7 +193,6 @@ const topUpRanks = computed(() => {
             </div>
         </section>
 
-        <!-- 规则 -->
         <section v-if="event.rule" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="RULES" :title="t('event.rule')" />
             <div class="text-sm leading-relaxed whitespace-pre-wrap break-all text-base-content/85">
@@ -207,7 +202,6 @@ const topUpRanks = computed(() => {
             </div>
         </section>
 
-        <!-- 拍照任务 -->
         <section v-if="photoTaskEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="PHOTO TASKS" :title="t('event.photo_tasks')" />
             <div class="mt-3 space-y-2">
@@ -278,7 +272,6 @@ const topUpRanks = computed(() => {
             </div>
         </section>
 
-        <!-- 签到 -->
         <section v-if="signInDayEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SIGN-IN" :title="t('event.sign_in')" />
             <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
@@ -305,7 +298,6 @@ const topUpRanks = computed(() => {
             </div>
         </section>
 
-        <!-- 在线时长奖励 -->
         <section v-if="onlineTimeEntries.length" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="ONLINE TIME" :title="t('event.online_time')" />
             <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2">
@@ -326,7 +318,6 @@ const topUpRanks = computed(() => {
             </div>
         </section>
 
-        <!-- 累充返利 -->
         <section v-if="event.topUpDetail" class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="TOP-UP" :title="t(event.topUpDetail.eventDes)" />
             <div v-if="event.topUpDetail.eventRule" class="text-sm leading-relaxed whitespace-pre-wrap break-all text-base-content/85">
@@ -352,7 +343,6 @@ const topUpRanks = computed(() => {
             </div>
         </section>
 
-        <!-- 按名称匹配：复刻活动 id 会变但名称不变（如「微茫珍藏」103015/103032），关卡数据由组件内 eventId 过滤 -->
         <BackpackPuzzle v-if="event.name === '微茫珍藏'" :event-id="event.id" />
 
         <HardBossEventItem v-if="event.hardBossEvent" :event="event" />

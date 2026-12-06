@@ -329,7 +329,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedDetailKind }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 + 类型方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -337,7 +336,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                             :count="filteredSoloTreasure.length"
                         />
 
-                        <!-- 类型筛选方章 -->
                         <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">
                             <span class="mr-1 shrink-0 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-base-content/40">TYPE</span>
                             <button
@@ -358,7 +356,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                     </div>
 
                     <ScrollArea class="flex-1">
-                        <!-- 宝物网格列表 -->
                         <template v-if="selectedType === 'treasure'">
                             <div class="p-3 grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2">
                                 <article
@@ -373,7 +370,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                                     :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                     @click="selectTreasure(item.id)"
                                 >
-                                    <!-- 左侧主色强调条：选中时显现 -->
                                     <span
                                         class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                         :class="isItemSelected(item) ? 'opacity-100' : 'opacity-0'"
@@ -406,7 +402,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                                 </article>
                             </div>
                         </template>
-                        <!-- 副本 / 百宝囊列表 -->
                         <template v-else>
                             <div class="space-y-2 p-3">
                                 <div
@@ -421,7 +416,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                                     :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                     @click="selectListItem(item)"
                                 >
-                                    <!-- 左侧主色强调条：选中时显现 -->
                                     <span
                                         class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                         :class="isItemSelected(item) ? 'opacity-100' : 'opacity-0'"
@@ -451,7 +445,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbst-item-active" })
                         </template>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             {{ t("db-solo-treasure.total_count", { count: filteredSoloTreasure.length }) }}

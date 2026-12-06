@@ -1,10 +1,8 @@
 //! 自动配装增量路径回归：候选评估的增量上下文必须与全量重建逐位一致。
-//!
 //! 背景（Stage 2 perf）：`autobuild` 用 `BuildContext::with_extra_mod`（克隆 + 追加一个 MOD）
 //! 代替逐候选 `BuildContext::new`。这里锁定两条不变量：
 //! 1. 已在场中枢（aura）时，增量追加的 MOD 也必须真的生效（来源表增量累加取错 MOD 的回归）；
 //! 2. 增量结果与「同 settings 全量重建」在容差内一致。
-//!
 //! 另附 `autobuild` 确定性断言（同分随机已移除）。
 
 mod common;

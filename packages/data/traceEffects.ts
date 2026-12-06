@@ -895,7 +895,7 @@ export function buildTraceRootCards(
             }
             const stack = resolveTraceStackValue(target.traceStacks, root, effect.mx)
             for (const [property, value] of Object.entries(effect.attrs ?? {})) {
-                // 与引擎同口径：数值 × 等级 × 覆盖率；数组按等级取档；技能等级三键与表达式不缩放
+                // 数值 × 等级 × 覆盖率；数组按等级取档；技能等级三键与表达式不缩放
                 const scaled = materializeTraceAttrValue(value, layers, stack.level, stack.coverage, property)
                 if (typeof scaled === "number" && (!Number.isFinite(scaled) || scaled === 0)) continue
                 attrs[property] = mergeTraceAttrValue(attrs[property], scaled)

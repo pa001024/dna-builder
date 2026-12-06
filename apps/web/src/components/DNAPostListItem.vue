@@ -24,7 +24,6 @@ onUnmounted(() => {
         @click="$router.push(`/dna/posts/${post.gameForumId}/${post.postId}`)"
     >
         <div class="p-3">
-            <!-- 帖子头部：用户信息 -->
             <div class="flex items-center gap-3">
                 <img
                     v-if="post.userHeadUrl"
@@ -60,13 +59,10 @@ onUnmounted(() => {
                 </div>
             </div>
 
-            <!-- 帖子标题 -->
             <EmojiContent class="text-base font-semibold text-base-content mt-2.5" :content="post.postTitle" />
 
-            <!-- 帖子内容预览 -->
             <EmojiContent class="text-sm text-base-content/70 mt-1 line-clamp-2" :content="post.postContent" />
 
-            <!-- 帖子图片预览 -->
             <div v-if="post.imgCount > 0" class="flex gap-2 mt-2.5">
                 <img
                     v-for="(img, index) in post.imgContent.slice(0, 3)"
@@ -85,9 +81,7 @@ onUnmounted(() => {
                 </div>
             </div>
 
-            <!-- 帖子统计信息 -->
             <div class="mt-2.5 flex items-center gap-4 text-xs text-base-content/60">
-                <!-- 话题标签 -->
                 <div v-if="post.topics && post.topics.length > 0" class="flex flex-wrap gap-1.5">
                     <span
                         v-for="topic in post.topics"

@@ -103,7 +103,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbcommission-active" })
                     </div>
                     <ScrollArea v-else class="flex-1">
                         <div class="space-y-2 p-3">
-                            <!-- 摘要卡：图标 / 名称 / 类型 / 规则 ID，档位奖励等详细内容全部在右侧 -->
                             <article
                                 v-for="row in filteredCommissionRows"
                                 :key="row.dungeonId"

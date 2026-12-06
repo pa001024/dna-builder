@@ -346,7 +346,7 @@ describe("TranscendGearAffixRow：专属行渲染契约（静态断言）", () =
         expect(template).toContain("font-orbitron")
     })
 
-    it("明细行纵向一行一个（U130）：容器 flex-col，逐行独立元素", () => {
+    it("明细行纵向一行一个：容器 flex-col，逐行独立元素", () => {
         expect(template).toContain("flex flex-col")
         expect(template).toContain('v-for="view in detailRowViews"')
         expect(template).toContain(':data-affix-detail-key="view.row.key"')

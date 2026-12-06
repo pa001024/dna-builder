@@ -25,9 +25,7 @@ const titlePreview = computed(() => {
 
 <template>
     <div class="stagger-rise space-y-3 p-3 sm:p-4">
-        <!-- 称号档案头：纸面 + primary 强调线 -->
         <header class="relative overflow-hidden border-b-2 border-primary pb-4">
-            <!-- 引导线网格（装饰性，随主题明暗） -->
             <div
                 class="pointer-events-none absolute inset-0"
                 style="
@@ -39,7 +37,6 @@ const titlePreview = computed(() => {
                 "
                 aria-hidden="true"
             />
-            <!-- 右上角斜切楔形 -->
             <span
                 class="pointer-events-none absolute top-0 right-0 h-8 w-8 bg-primary [clip-path:polygon(100%_0,100%_100%,0_0)]"
                 aria-hidden="true"
@@ -68,13 +65,11 @@ const titlePreview = computed(() => {
             </div>
         </header>
 
-        <!-- 称号预览 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="PREVIEW" :title="t('db-title-detail.title_preview')" />
             <p class="text-sm leading-relaxed text-base-content/85">{{ titlePreview }}</p>
         </section>
 
-        <!-- 来源 -->
         <section class="rounded-xs border border-base-content/10 bg-base-100/60 p-3 backdrop-blur-sm">
             <SectionHeader no-animate compact kicker="SOURCE" :title="t('common.source')" />
             <p class="break-all text-sm leading-relaxed text-base-content/85">{{ t(title.src || "暂无来源说明") }}</p>

@@ -120,7 +120,6 @@ watch(
                     </p>
                 </div>
 
-                <!-- 前端同款对话流：user 提问右对齐气泡、assistant markdown 正文、过程折叠、meta 小字 -->
                 <AgentChatMessages v-else class="px-4 py-2" :messages="chatMessages" :busy="false" reasoning="" />
             </div>
         </div>

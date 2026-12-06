@@ -171,7 +171,7 @@ function baseModules(): Record<string, unknown> {
 
 /**
  * 基础会话模块 JSON：故意不含升华原始数据表——带原始 `transcend` 配置但缺载荷的请求
- * （收益候选等）必须继续按「无升华效果」求值，避免 Rust 自行派生载荷与 TS 口径分叉。
+ * （收益候选等）必须继续按「无升华效果」求值。
  */
 function buildModulesJson(): string {
     return JSON.stringify(baseModules())
@@ -212,7 +212,7 @@ export interface WasmCallResult<T> {
  * wasm 模块在当前环境不可用（文件缺失 / 导出缺失 / 会话建立失败）。
  *
  * 这是唯一允许切换到 TS 引擎的原因（环境选择）；wasm 执行错误必须原样上报，
- * 不得用 TS 结果顶替——Rust 与 TS 的逐值等价由 parity 测试保证。
+ * 不得用 TS 结果顶替。
  */
 export class WasmUnavailableError extends Error {
     constructor(message = "wasm 不可用") {
@@ -728,7 +728,7 @@ function equippedModIds(carrier: Parameters<typeof getModVariantSlots>[0]): numb
  *
  * wasm 请求没有 CharBuild 装配期的 useGlobal 分支：TS 在 `useGlobal` 为真时忽略 `effectConfig` 里的
  * 等级改读背包快照，Rust 只认 `effectConfig`，所以必须在请求准备期把背包等级物化进去。
- * 缺背包快照时按 TS 同口径解析为 0（显式写 0，防止 Rust 回退特效 `mx` 造成数值漂移）；
+ * 缺背包快照时解析为 0（显式写 0，防止 Rust 回退特效 `mx` 造成数值漂移）；
  * `t:` 条件勾选键原样保留（Rust 装配期先行判定）。`useGlobal` 为假的侧不改动。
  * @param settings 完整角色配置（主控已归一化）
  * @param charId 主控角色 id

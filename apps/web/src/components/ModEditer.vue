@@ -433,9 +433,7 @@ const auraPolset = computed(
 )
 </script>
 <template>
-    <!-- @container：槽位列数按 ModEditer 自身宽度算，嵌入节点或构筑页都不受外层容器影响 -->
     <div class="@container">
-        <!-- 导入码持有者与当前选择不一致：是 = 替换选择并粘贴，否 = 保留选择只粘贴 MOD，取消 = 不粘贴 -->
         <Teleport to="body">
             <dialog class="modal" :class="{ 'modal-open': !!ownerConflict }">
                 <div class="modal-box max-w-md">
@@ -476,9 +474,7 @@ const auraPolset = computed(
             @update:open="mod_model_show = $event"
             @select="handleSelectMod"
         />
-        <!-- 顶部操作区：变体方章（左）｜ 估算 · 中枢 ｜ 导入导出（右），窄容器换行，宽容器保持一行 -->
         <div class="mb-3 flex flex-wrap items-center gap-2 @lg:flex-nowrap">
-            <!-- MOD变体切换：同一构筑可保存多份MOD配置（A/B/C），加号按顺序追加下一份；右侧中枢（光环）随变体一起切换 -->
             <div v-if="variantCount > 0" class="flex shrink-0 flex-wrap items-center gap-1" :title="t('char-build.mod_variant')">
                 <button
                     v-for="(letter, index) in MOD_VARIANT_LETTERS.slice(0, variantCount)"
@@ -491,7 +487,6 @@ const auraPolset = computed(
                 >
                     {{ letter }}
                 </button>
-                <!-- 加号：A → A B → A B C，最多三份配置 -->
                 <button
                     v-if="variantCount < MOD_VARIANT_LETTERS.length"
                     type="button"
@@ -501,7 +496,6 @@ const auraPolset = computed(
                 >
                     <Icon icon="ri:add-line" class="size-4" />
                 </button>
-                <!-- 移除：仅在激活的变体是最后一份（且非配置 A）时可用，避免误建变体后无法回退 -->
                 <button
                     v-if="variantIndex > 0 && variantIndex === variantCount - 1"
                     type="button"
@@ -513,7 +507,6 @@ const auraPolset = computed(
                 </button>
             </div>
             <div class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 @lg:flex-nowrap">
-                <!-- 养成开销估算：点击展开/收起副本开销估算面板（默认隐藏） -->
                 <button
                     type="button"
                     class="btn btn-sm btn-square"
@@ -524,7 +517,6 @@ const auraPolset = computed(
                 >
                     <Icon icon="ri:calculator-line" class="size-4" />
                 </button>
-                <!-- 中枢（光环）槽：与其他槽位一致的卡片 + 弹窗交互，未装备时显示虚线空槽；宽度随内容自适应 -->
                 <div
                     v-if="type === '角色'"
                     class="nodrag nopan flex max-w-40 shrink-0 cursor-pointer select-none items-stretch"
@@ -541,7 +533,6 @@ const auraPolset = computed(
                     />
                 </div>
                 <span class="h-5 w-px shrink-0 bg-base-content/12" aria-hidden="true" />
-                <!-- 导入游戏 / 导入代码 / 复制代码：同档 btn-square，文字走 title 提示；导入游戏为常用入口，主色描边 -->
                 <div class="flex items-center gap-1.5">
                     <button
                         v-if="type !== '同律'"
@@ -567,7 +558,6 @@ const auraPolset = computed(
                 </div>
             </div>
         </div>
-        <!-- 中枢选择弹窗：与普通槽位的选 MOD 弹窗同构，卸载也在这里完成 -->
         <ModPickerDialog
             v-model:open="auraDialogShow"
             :mod-options="auraModOptions"
@@ -602,7 +592,6 @@ const auraPolset = computed(
                 @lv-change="handleLevelChange(index, $event)"
             />
         </div>
-        <!-- 养成开销估算：复用 LevelUpCalculator（worker 计算），展示副本估算时间并一键跳转完整计算器 -->
         <MiniCostCalculator v-if="showCostCalc" class="mt-3" :mods="mods" />
     </div>
 </template>

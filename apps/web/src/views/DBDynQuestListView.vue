@@ -696,12 +696,10 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
     <div class="h-full flex flex-col">
         <SplitView :desktop-ratio="1 / 3" :detail-open="Boolean(selectedQuest)" @collapse="selectQuest(null)">
             <template #master>
-                <!-- 左侧列表面板 -->
                 <div
                     class="flex-1 flex min-h-0 flex-col overflow-hidden min-w-0"
                     :class="{ 'sm:border-r border-base-content/10': selectedQuest }"
                 >
-                    <!-- 检索带：下划线搜索 + 计数 + 过滤器开关方章 -->
                     <div class="flex-none border-b border-base-content/15 px-4 pt-4 pb-3 stagger-rise">
                         <DbSearchBox
                             v-model="searchKeyword"
@@ -709,7 +707,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                             :count="filteredQuests.length"
                         />
 
-                        <!-- 特殊开关 + 筛选器：常驻可清除选择框 -->
                         <div class="mt-3 flex flex-wrap gap-1.5">
                             <button
                                 type="button"
@@ -750,7 +747,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                         </div>
                     </div>
 
-                    <!-- 委托列表 -->
                     <ScrollArea class="flex-1">
                         <div class="p-3">
                             <div class="space-y-2">
@@ -766,7 +762,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                                     :style="{ animationDelay: `${Math.min(index * 30, 300)}ms` }"
                                     @click="selectQuest(questResult.quest)"
                                 >
-                                    <!-- 左侧主色强调条：选中时显现 -->
                                     <span
                                         class="absolute inset-y-0 left-0 z-10 w-0.75 bg-primary transition-opacity duration-200"
                                         :class="selectedQuestId === questResult.quest.id ? 'opacity-100' : 'opacity-0'"
@@ -789,7 +784,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                                                         />
                                                     </ImageFallback>
                                                     <div class="min-w-0 flex-1 ">
-                                                        <!-- 名称行：名称 + 幽灵 ID -->
                                                         <div class="flex items-baseline gap-2">
                                                             <h3
                                                                 class="wrap-break-word text-sm font-semibold transition-colors duration-200 group-hover:text-primary"
@@ -799,7 +793,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                                                             </h3>
                                                             <CopyID :id="questResult.quest.id" class="ml-auto shrink-0" />
                                                         </div>
-                                                        <!-- 元信息行：类型 / 印象 / 冷却 / 人数 / 权重 -->
                                                         <div
                                                             class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6875rem] text-base-content/55"
                                                         >
@@ -830,7 +823,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <!-- 等级档位小签 -->
                                                 <div class="mt-2 flex flex-wrap gap-1">
                                                     <span
                                                         v-for="level in questResult.levelGroups"
@@ -849,7 +841,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                                             </div>
                                         </div>
 
-                                        <!-- 全文搜索命中摘要 -->
                                         <div
                                             v-if="showFullTextSearch && searchKeyword.trim() && questResult.snippet"
                                             class="mt-2 text-xs leading-relaxed text-base-content/70"
@@ -880,7 +871,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                         </div>
                     </ScrollArea>
 
-                    <!-- 底部统计条 -->
                     <div class="flex-none border-t border-base-content/15 px-4 py-2.5">
                         <p class="text-[0.6875rem] tracking-wide text-base-content/50">
                             共
@@ -891,7 +881,6 @@ useInitialScrollToSelectedItem({ selectedSelector: ".dbdq-item-active" })
                 </div>
             </template>
             <template #detail>
-                <!-- 右侧详情面板 -->
                 <ScrollArea v-if="selectedQuest" class="min-h-0 min-w-0 flex-2">
                     <DBDynQuestDetailItem :key="selectedQuestId" :quest="selectedQuest" />
                 </ScrollArea>

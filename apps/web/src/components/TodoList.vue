@@ -354,7 +354,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="w-full">
-        <!-- 周常 TODO -->
         <div class="mb-5">
             <div class="mb-2.5 flex items-center gap-2">
                 <span class="text-sm font-semibold text-base-content">{{ t("todo.weekly") }}</span>
@@ -390,7 +389,6 @@ onBeforeUnmount(() => {
 
         <div class="mb-5 h-px bg-base-content/10" aria-hidden="true" />
 
-        <!-- 工具栏：隐藏已完成 + 新建 -->
         <div class="mb-4 flex items-center justify-between gap-2">
             <label class="flex cursor-pointer items-center gap-2 py-0">
                 <span class="text-xs text-base-content/60">{{ t("todo.hideCompleted") }}</span>
@@ -402,14 +400,11 @@ onBeforeUnmount(() => {
             </button>
         </div>
 
-        <!-- 加载状态 -->
         <div v-if="loading" class="flex justify-center py-8">
             <span class="loading loading-spinner loading-lg" />
         </div>
 
-        <!-- 待办事项列表 -->
         <div v-else class="space-y-2">
-            <!-- 用户待办事项 -->
             <div v-if="userTodos.length > 0" class="mb-4">
                 <h4 class="mb-2 px-2 text-sm font-medium text-base-content/80">{{ t("todo.personal") }}</h4>
                 <div class="space-y-2">
@@ -443,7 +438,6 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- 系统待办事项 -->
             <div v-if="filteredSystemTodos.length > 0">
                 <h4 class="mb-2 px-2 text-sm font-medium text-base-content/80">{{ t("todo.system") }}</h4>
                 <div class="space-y-2">
@@ -455,7 +449,6 @@ onBeforeUnmount(() => {
                     >
                         <div class="flex items-start justify-between gap-3">
                             <div class="flex items-start gap-3 flex-1">
-                                <!-- 完成状态复选框 -->
                                 <input
                                     type="checkbox"
                                     class="checkbox checkbox-primary checkbox-sm mt-1 rounded-none"
@@ -492,13 +485,11 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <!-- 空状态 -->
             <div v-if="visibleTodosCount === 0" class="text-base-content/50 text-center text-sm">
                 <p>{{ t("todo.empty") }}</p>
             </div>
         </div>
 
-        <!-- 创建待办事项对话框 -->
         <Dialog v-model:open="createDialogOpen" :title="t('todo.createDialogTitle')">
             <template #content>
                 <div class="space-y-4 py-4">
@@ -554,7 +545,6 @@ onBeforeUnmount(() => {
             </template>
         </Dialog>
 
-        <!-- 编辑待办事项对话框 -->
         <Dialog v-model:open="editDialogOpen" :title="t('todo.editDialogTitle')">
             <template #content>
                 <div class="space-y-4 py-4">

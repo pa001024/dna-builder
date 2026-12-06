@@ -9,7 +9,7 @@ import { scopedI18nKey } from "@/utils/agent-chat"
 /**
  * Agent 上下文容量面板（资料检索与配装助手共用）。
  *
- * 交互对齐 ZCode 的 ChatContextUsage：入口是工具行里一枚无文字小圆环（环即用量，水位变色），
+ * 入口是工具行里一枚无文字小圆环（环即用量，水位变色），
  * 桌面 **hover / 聚焦** 即弹出上方面板，移开即收起；触摸设备（`(hover: none)`）轻点圆环开合，
  * 由 reka HoverCard 的 `enable-touch` 原生承接。入口 hover 有背景色反馈。
  *
@@ -62,7 +62,7 @@ const CATEGORY_META: Record<AgentContextUsageCategoryKey, { labelKey: string; do
 
 /**
  * 缓存命中率行的展示阈值：低于它的大多是「上游没有缓存机制」的噪声数据，
- * 展示出来只会误导（与 ZCode 的 CACHE_HIT_RATE_DISPLAY_THRESHOLD 同口径）。
+ * 展示出来只会误导。
  */
 const CACHE_HIT_RATE_DISPLAY_THRESHOLD = 0.78
 
@@ -139,11 +139,6 @@ function handleCompact() {
 
 <template>
     <HoverCardRoot v-if="props.usage" v-model:open="isOpen" :open-delay="100" :close-delay="150" enable-touch>
-        <!--
-          入口：一枚无文字的小圆环，环即用量（弧长 = 占用比例，按水位变色）。
-          桌面 hover / 聚焦弹出面板（带背景色反馈）；触摸设备轻点开合（enable-touch）。
-          名称走 aria-label 与 title，不占版面。
-        -->
         <HoverCardTrigger as-child>
             <button
                 type="button"
@@ -170,7 +165,6 @@ function handleCompact() {
             </button>
         </HoverCardTrigger>
 
-        <!-- 面板：portal 到 body，锚定在圆环上方、右对齐；配方见 db-style「弹窗与浮层」 -->
         <HoverCardPortal>
             <HoverCardContent
                 side="top"
@@ -178,13 +172,11 @@ function handleCompact() {
                 align="center"
                 class="z-50 w-64 rounded-xs border border-base-content/15 bg-base-100/85 p-3 shadow-lg backdrop-blur-md"
             >
-                <!-- 头部：标题 + 已用/窗口（含「万」等本地化单位，不用 font-mono） -->
                 <div class="flex items-baseline justify-between gap-3">
                     <p class="shrink-0 text-xs font-medium text-base-content/85">{{ t(label("contextUsage.title")) }}</p>
                     <p class="min-w-0 truncate text-[0.6875rem] tabular-nums text-base-content/55">{{ usageLabel }}（{{ percentLabel }}）</p>
                 </div>
 
-                <!-- 总量进度条（线性）：接近上限时逐级告警 -->
                 <div class="mt-2.5">
                     <div class="h-1 w-full bg-base-content/10">
                         <div class="h-full transition-[width] duration-300" :class="barClass" :style="{ width: `${usedPercent * 100}%` }" />
@@ -194,7 +186,6 @@ function handleCompact() {
                     </p>
                 </div>
 
-                <!-- 分类占比：只给相对占比，不给分类 token 数（避免与总量误读）；纯百分比才用等宽 -->
                 <ul class="mt-2.5 flex flex-col gap-1.5">
                     <li v-for="row in breakdownRows" :key="row.key" class="flex items-center gap-2">
                         <span class="size-1.5 shrink-0 rounded-xs" :class="row.dotClass" />
@@ -203,13 +194,11 @@ function handleCompact() {
                     </li>
                 </ul>
 
-                <!-- 平均缓存命中率：上游回传了缓存数据且命中率可信时才展示 -->
                 <div v-if="showCacheHitRate" class="mt-1 flex items-center justify-between gap-3 border-t border-base-content/10 pt-2.5">
                     <span class="text-xs text-base-content/60">{{ t(label("contextUsage.cacheHitRate")) }}</span>
                     <span class="font-mono text-[0.625rem] tabular-nums text-base-content/75">{{ cacheHitRateLabel }}</span>
                 </div>
 
-                <!-- 手动压缩入口：方章按钮（db-style「方章」配方） -->
                 <div v-if="props.canCompact || props.compacting" class="mt-2.5">
                     <button
                         type="button"

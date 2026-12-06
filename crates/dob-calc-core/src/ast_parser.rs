@@ -1,23 +1,19 @@
 //! 构筑表达式引擎：逐条移植上游 `src/data/ast.ts` 的词法/语法分析，以及
 //! `CharBuild.ts` 中 `evaluateAST` → `evaluate` / `evaluateIdentity` /
 //! `evaluateMember` / `evaluateCustomFunction` / `mergeTemporaryAttributes` 的求值语义。
-//!
 //! 对应关系：
 //! - `AstNode`              ↔ `ASTNode`（ast.ts 的 7 种节点）
 //! - `parse_expression`     ↔ `parseAST`（错误文案逐条一致）
 //! - [`evaluate_format`]    ↔ `CharBuild.evaluateExpression`（`{%}` / `{}` 占位符）
 //! - [`ExprEnv`]            ↔ `AstEvalContext`（属性 / 技能 / 伤害 / 自定义变量与函数）
 //! - [`evaluate_expression`] ↔ `evaluateAST`
-//!
 //! 语法树只在 Rust 内部使用：Dart 侧只需要表达式字符串与错误文案，
 //! 因此 `AstNode` / `parse_expression` 不对外导出，也就无需引入 Freezed。
-//!
 //! 边界说明：上游把「值从哪来」交给了 `CharBuild` 的整条伤害模型
 //! （`getDamage` / `getDef` / 召唤物继承 / DOT / 极性……）。本端口把这部分收敛为
 //! 调用方装配的 [`ExprEnv`]：引擎负责语法与求值顺序，取值一律查表。
 //! 换来的等价性——上游 `evaluateAST` 的参数（`inputattrs`、`scope`、
 //! `temporaryAttributes`）在这里对应 `ExprEnv` 的各张表与 AST 自带的临时属性。
-//!
 //! 临时属性按上游语义在求值期生效：角色属性按平值加算（`固定攻击`→`攻击`、
 //! `固定生命`→`生命`），武器属性按「武器基础属性 × 增量」缩放（见 `weaponAttributeBaseMap`）。
 
@@ -26,7 +22,6 @@ use std::collections::{HashMap, HashSet};
 // ============================ AST ============================
 
 /// 表达式语法树；对应 `ast.ts` 的 `ASTNode` 联合类型。
-///
 /// 对构筑模块（`crate`）开放：上游的伤害求值需要按字段调
 /// `getDamage` / `getDef`，无法预先算成静态表，因此构筑侧要走同一棵 AST 自己求值。
 #[derive(Debug, Clone, PartialEq)]
@@ -630,7 +625,6 @@ pub(crate) fn weapon_attribute_base(name: &str) -> Option<&'static str> {
 }
 
 /// `temporaryFlatAttributeMap`：临时属性里按平值折叠进基础属性的映射。
-///
 /// 上游的临时属性名是 `CharAttr`/`WeaponAttr` 的平面键名（如 `攻击`），
 /// 而表达式字段名带方括号（如 `[攻击]`），两者靠本节的两个辅助函数打通。
 pub(crate) fn temporary_flat_attribute(name: &str) -> &str {

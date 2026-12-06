@@ -1,5 +1,5 @@
 /**
- * Agent 输入框的 Lexical 富文本核心（对齐 ZCode 的 prompt-mention 架构）。
+ * Agent 输入框的 Lexical 富文本核心。
  *
  * 编辑器由 `lexical` 核心 + `@lexical/plain-text`（原生输入事件层）+ `@lexical/history`
  * （撤销栈）装配，Vue 侧只做宿主接线（见 DBAskBox.vue）。技能 chip 是 token 模式的
@@ -7,7 +7,7 @@
  * canonical markdown `[$名称](/名称/SKILL.md)`——编辑器输出即发往模型的形态。
  *
  * 图标不能作为真实 DOM 塞进 TextNode（TextNode 的 firstChild 链必须通向展示文字，
- * 否则 Lexical 的选区映射会被截断，见 ZCode 同款注释），所以 icon 走 CSS mask 装饰。
+ * 否则 Lexical 的选区映射会被截断），所以 icon 走 CSS mask 装饰。
  */
 
 import {
@@ -36,7 +36,7 @@ import { buildSkillMentionMarkdown, parseSkillMentions, SKILL_MENTION_TRIGGER } 
 
 /**
  * 技能 chip 的类名配方：dbstyle 方章（直角细边框 + 半透明主色底 + primary 文字），
- * `align-top` 让 chip 与正文共用行盒顶部基准（对齐 ZCode 的 token 修正，避免行内低 1px）。
+ * `align-top` 让 chip 与正文共用行盒顶部基准（避免行内低 1px）。
  * `db-skill-chip` 本体是样式与识别共用的标记类（icon 的 ::before 装饰在宿主 scoped CSS 里）。
  */
 const SKILL_MENTION_NODE_CLASS =
@@ -62,8 +62,7 @@ type SerializedSkillMentionNode = SerializedTextNode & {
  * 技能 chip 节点：token 模式的 TextNode 子类。
  *
  * token 模式让 chip 成为原子节点——光标不可落入其中、删除按整体、前后无法插入文字
- * （canInsertTextBefore/After 为 false，输入会落到相邻文本节点），与 ZCode 的
- * PromptMentionNode 同一套行为契约。
+ * （canInsertTextBefore/After 为 false，输入会落到相邻文本节点）。
  */
 export class SkillMentionNode extends TextNode {
     __skillName: string
@@ -158,7 +157,7 @@ export function $isSkillMentionNode(node: LexicalNode | null | undefined): node 
 
 /**
  * @description 编辑器树转 prompt markdown：chip 输出 canonical，段落之间以空行分隔
- * （与 Lexical 段落语义一致，对齐 ZCode 的 $getPromptMarkdown）。
+ * （与 Lexical 段落语义一致）。
  * @param node 起始节点（默认根节点）
  * @returns prompt markdown 文本
  */
@@ -240,7 +239,6 @@ export function $getPromptSelectionMarkdown(selection: RangeSelection): string {
 
 /**
  * @description 剪切与复制都把相交 chip 视为整体，但不扩张仅触碰边界的选区
- * （对齐 ZCode 的 $getAtomicPromptSelection）。
  * @param selection 当前选区
  * @returns 原子化后的选区
  */
@@ -309,7 +307,7 @@ export function $getCurrentTextNodeSelection(): CurrentTextNodeSelection | null 
 
 /**
  * @description 把光标处活动的 `$查询串` 区间整体替换成技能 chip + 尾随空格，光标落到
- * 空格之后（对齐 ZCode 的 insertMentionItem）。必须在 editor.update() 回调内调用。
+ * 空格之后。必须在 editor.update() 回调内调用。
  * @param selection 当前折叠选区
  * @param node 光标所在文本节点
  * @param cursorOffset 光标在该节点内的偏移
@@ -340,7 +338,7 @@ export function $replaceActiveTriggerWithSkillMention(
 /**
  * @description 用外部写入的 prompt markdown 重建编辑器内容（清空 / 预填 / 回显）：
  * 按段落拆分，段内 canonical 提及还原成 chip，换行还原成 LineBreak。
- * 必须在 editor.update() 回调内调用（对齐 ZCode 的 replaceEditorText）。
+ * 必须在 editor.update() 回调内调用。
  * @param text 外部写入的 prompt markdown
  */
 export function $replaceEditorContent(text: string): void {
@@ -377,7 +375,7 @@ export function $replaceEditorContent(text: string): void {
 
 /**
  * @description 复制 / 剪切命令接线：把选区内容以 prompt markdown 写入剪贴板，
- * 相交 chip 按整体取用（对齐 ZCode 的 PromptClipboardPlugin）。
+ * 相交 chip 按整体取用。
  * @param editor Lexical 编辑器实例
  * @returns 注销函数
  */
@@ -394,7 +392,7 @@ export function registerPromptClipboard(editor: LexicalEditor): () => void {
         try {
             event.clipboardData.setData("text/plain", $getPromptSelectionMarkdown(atomic))
         } catch {
-            // 消费失败事件，保留草稿，让用户可以再次复制 / 剪切（对齐 ZCode 注释）
+            // 消费失败事件，保留草稿，让用户可以再次复制 / 剪切
             event.preventDefault()
             return true
         }

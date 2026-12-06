@@ -446,10 +446,6 @@ defineExpose({ scrollToIndex })
 
 <template>
     <ScrollArea @loadref="onViewportRef">
-        <!--
-            高度承载层：撑出与完整列表一致的滚动高度。
-            内边距写在这里，且 height 需按 border-box 连同内边距一起算进去。
-        -->
         <div ref="sizer" class="relative" :style="{ height: `${contentHeight + padding * 2}px`, padding: `${padding}px` }">
             <div :class="[columns > 1 ? 'grid' : 'flex flex-col', { 'vbl-measure': measuring }]" :style="windowStyle">
                 <template v-for="entry in windowEntries" :key="entry.key">

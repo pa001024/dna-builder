@@ -38,9 +38,7 @@ function step(delta: number): void {
 </script>
 
 <template>
-    <!-- 调查墙（线索板 / 剧情回顾）的「画框 + 名牌」呈现，对齐游戏内的展示方式 -->
     <figure class="mx-auto w-full max-w-120 space-y-3">
-        <!-- 画框：外层框体 + 内层衬边 + 四角饰件 -->
         <div class="relative rounded-xs border border-base-content/15 bg-base-100/60 p-2 backdrop-blur-sm sm:p-2.5">
             <span
                 class="pointer-events-none absolute top-0.5 left-0.5 h-3 w-3 border-t-2 border-l-2 border-primary/45"
@@ -60,13 +58,8 @@ function step(delta: number): void {
             />
 
             <div class="relative rounded-xs border border-primary/25 bg-base-content/5 p-1">
-                <!--
-                    贴图本身是 1:1（16:9 画面被拉伸后的产物），必须按 16:9 拉回去才与游戏内一致：
-                    容器锁 16:9、图片 object-fill 铺满，宽度由外层 max-w 约束、整体居中。
-                -->
                 <img :src="currentUrl" :alt="gt(title)" loading="lazy" decoding="async" class="block aspect-video w-full object-fill" />
 
-                <!-- 多图：画面两侧的切换按钮 -->
                 <template v-if="urls.length > 1">
                     <button
                         type="button"
@@ -90,7 +83,6 @@ function step(delta: number): void {
             </div>
         </div>
 
-        <!-- 名牌：游戏内画框下方的标题绶带 -->
         <figcaption class="flex items-center justify-center gap-2.5">
             <span class="h-px w-6 bg-primary/35 sm:w-10" aria-hidden="true" />
             <span
@@ -102,7 +94,6 @@ function step(delta: number): void {
             <span class="h-px w-6 bg-primary/35 sm:w-10" aria-hidden="true" />
         </figcaption>
 
-        <!-- 多图：页码指示（方点，点击直达） -->
         <div v-if="urls.length > 1" class="flex items-center justify-center gap-1.5">
             <button
                 v-for="(url, index) in urls"

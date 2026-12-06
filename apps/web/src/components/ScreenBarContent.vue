@@ -48,10 +48,8 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
 </script>
 
 <template>
-    <!-- 外层容器不画背景也不画边框:整条只有每个条目的胶囊自己有底,胶囊之间直接透出窗口后面的画面 -->
     <div class="flex w-fit items-center gap-1.5 text-[0.6875rem] leading-none text-base-content" :style="{ opacity, zoom: scale }">
         <template v-for="item in items" :key="item.id">
-            <!-- 时钟 -->
             <span
                 v-if="item.type === 'clock'"
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
@@ -60,7 +58,6 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 <span class="font-mono font-semibold">{{ item.text }}</span>
             </span>
 
-            <!-- 自定义倒计时 -->
             <span
                 v-else-if="item.type === 'countdown'"
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
@@ -72,7 +69,6 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 <span v-else class="font-mono font-semibold text-primary">{{ item.text }}</span>
             </span>
 
-            <!-- 铸造完成提醒(指定一条):没设提醒时整颗隐藏,不显示占位;已结束短暂提示一下,下一秒提醒就被清了 -->
             <span
                 v-else-if="item.type === 'forge' && item.mode === 'alarm' && item.status !== 'unset'"
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
@@ -84,7 +80,6 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 <span v-else class="font-mono font-semibold text-primary">{{ item.text }}</span>
             </span>
 
-            <!-- 铸造队列摘要:已完成条目 / 总条目数,有完成时换成完成态;队列为空时整颗隐藏 -->
             <span
                 v-else-if="item.type === 'forge' && item.mode === 'summary' && item.total > 0"
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
@@ -100,7 +95,6 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 </span>
             </span>
 
-            <!-- 最近完成:有已完工时显示刚做完的那条(标为铸造完成),否则显示最先完工那条的倒计时;无可展示条目时整颗隐藏 -->
             <span
                 v-else-if="item.type === 'forge' && item.mode === 'nearest' && item.status !== 'unset'"
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
@@ -117,7 +111,6 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 <span v-else class="font-mono font-semibold text-primary">{{ item.text }}</span>
             </span>
 
-            <!-- 委托信息:按类型分组,关注中的任务高亮;过滤后为空时整颗隐藏,留个空胶囊反而突兀 -->
             <span
                 v-else-if="item.type === 'mihan' && item.emptyReason !== 'filtered'"
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
@@ -138,7 +131,6 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 </span>
             </span>
 
-            <!-- 定时刷新倒计时:委托按整点、魔灵按 3 天、周本按 7 天,只有展示名不同 -->
             <span
                 v-else-if="item.type === 'mihanRefresh' || item.type === 'moling' || item.type === 'zhouben'"
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
@@ -148,7 +140,6 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 <span class="font-mono font-semibold">{{ item.text }}</span>
             </span>
 
-            <!-- 狩月账本:今日/本次的场次、掉落件数或最后掉落的物品,可按副本筛选 -->
             <span
                 v-else-if="item.type === 'afk' && item.metric !== 'item'"
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"
@@ -160,7 +151,6 @@ const AFK_UNIT_KEYS: Record<"runs" | "drops", string> = {
                 <span class="text-base-content/55">{{ t(AFK_UNIT_KEYS[item.metric]) }}</span>
             </span>
 
-            <!-- 狩月账本物品:范围内最后掉落的物品(图标+名称+数量),无掉落时给占位不画空图 -->
             <span
                 v-else-if="item.type === 'afk'"
                 class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-base-content/10 bg-base-200/70 px-1.5 py-1 h-5"

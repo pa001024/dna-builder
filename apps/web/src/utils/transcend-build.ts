@@ -1,6 +1,4 @@
 import {
-    affixes,
-    applyGearEntriesToGroup,
     type Buff,
     buffData,
     type Char,
@@ -9,29 +7,18 @@ import {
     createMaxedReachableTalentLevels,
     createMaxedTranscendTalentLevels,
     createTranscendBuild,
-    type DnaSeasonAffix,
-    flattenEquippedGear,
-    getSlotBaseAffixId,
     getTalentStageWarnings,
-    getTranscendSideGearGroup,
     getTranscendSlotType,
-    inlays,
-    isAffixCompatibleWithSlot,
     LeveledChar,
     normalizeTranscendBuildSettings,
     type SignatureWeapon,
     serializeTranscendBuildSettings,
-    syncActiveGearVariant,
     TRANSCEND_ASSIST1_SLOT_MAX,
     TRANSCEND_ASSIST1_SLOT_MIN,
     TRANSCEND_ASSIST2_SLOT_MAX,
     TRANSCEND_ASSIST2_SLOT_MIN,
     TRANSCEND_MAIN_SLOT_MAX,
-    TRANSCEND_MASTERWORK_MAX,
-    TRANSCEND_MAX_AFFIXES_PER_SLOT,
     type TranscendBuildSettings,
-    type TranscendGearEntry,
-    type TranscendSettings,
     type TranscendSideBuild,
     type TranscendSlotGroup,
     type TranscendTalentStageWarning,
@@ -46,7 +33,7 @@ import {
     unionBuffSelectContexts,
 } from "@/data/buffFilter"
 import { isPetRelatedBuffName } from "@/data/petTrait"
-import { getSlotName, type TranscendAffixUiType } from "@/utils/transcendence-gear"
+import { getSlotName } from "@/utils/transcendence-gear"
 
 /**
  * 独立升华构筑页的 UI 纯 helper：槽位分组、词条兼容过滤、去重/钳制、三段计算缓存。
@@ -100,305 +87,6 @@ export function getSideGearSlots(side: TranscendSlotGroup): TranscendGearSlot[] 
         const slotType = getTranscendSlotType(slotId)
         return { slotId, slotType, name: getSlotName(slotType) }
     })
-}
-
-/**
- * 取构筑位对应的装备组：把 v2 物品展平为词条条目（v1 遗留 UI 的只读视图）。
- * 装备槽持有完整物品配置，写回走 `setSideGear`。
- * @param settings 升华配置
- * @param side 构筑位
- * @returns 该组的词条条目
- */
-export function getSideGear(settings: TranscendSettings, side: TranscendSlotGroup): TranscendGearEntry[] {
-    const group = getTranscendSideGearGroup(settings, side)
-    return flattenEquippedGear(Array.isArray(group) ? group : []).entries
-}
-
-/**
- * 用新的词条列表替换构筑位的装备组（v1 风格编辑器的回写适配器）：
- * 按槽位合并，只改写提交过的槽位的普通词条，保留暗金 / 孔位 / 快照。
- * @param settings 升华配置
- * @param side 构筑位
- * @param entries 新条目列表
- */
-export function setSideGear(settings: TranscendSettings, side: TranscendSlotGroup, entries: TranscendGearEntry[]): void {
-    const group = applyGearEntriesToGroup(getTranscendSideGearGroup(settings, side), entries)
-    if (side === "main") settings.mainGear = group
-    else if (side === "assist1") settings.assist1Gear = group
-    else settings.assist2Gear = group
-    // 装备编辑同步进当前激活变体，切换变体后不会丢这次修改
-    syncActiveGearVariant(settings)
-}
-
-/**
- * 取某个装备位上的条目。
- * @param entries 装备组条目
- * @param slotId 装备位
- * @returns 该槽位的条目列表
- */
-export function getSlotEntries(entries: readonly TranscendGearEntry[], slotId: number): TranscendGearEntry[] {
-    return entries.filter(entry => entry.slotId === slotId)
-}
-
-/**
- * 把某槽位的条目按词条数据分堆：普通 / 孔位宝石 / 数据缺失。
- * 查不到数据的条目不丢弃，交由界面只读展示并提示。
- * @param entries 装备组条目
- * @param slotId 装备位
- * @param affixOf 词条 id → 数据
- * @returns 分类后的条目
- */
-export function partitionSlotEntries(
-    entries: readonly TranscendGearEntry[],
-    slotId: number,
-    affixOf: (affixId: number) => DnaSeasonAffix | undefined
-): { regular: TranscendGearEntry[]; gem: TranscendGearEntry[]; unknown: TranscendGearEntry[] } {
-    const regular: TranscendGearEntry[] = []
-    const gem: TranscendGearEntry[] = []
-    const unknown: TranscendGearEntry[] = []
-    for (const entry of getSlotEntries(entries, slotId)) {
-        if (!affixOf(entry.affixId)) {
-            unknown.push(entry)
-        } else if (entry.gemId !== undefined || entry.socketIndex !== undefined) {
-            gem.push(entry)
-        } else {
-            regular.push(entry)
-        }
-    }
-    return { regular, gem, unknown }
-}
-
-/**
- * 判断条目是否占用随机词条上限：孔位宝石与暗金专属词条不占上限，槽位基础词条单独计 1 条。
- * @param entry 装备组条目
- * @returns 普通词条时为 true
- */
-export function isNormalGearEntry(entry: Pick<TranscendGearEntry, "affixId" | "gemId" | "socketIndex">): boolean {
-    if (entry.gemId !== undefined || entry.socketIndex !== undefined) return false
-    return getAffixDataUiType(entry.affixId) !== "unique"
-}
-
-/**
- * 判断条目是否是所在槽位的基础词条（Plan 1）。
- * @param entry 装备组条目
- * @param slotId 装备位
- * @returns 基础词条为 true
- */
-export function isBaseGearEntry(entry: Pick<TranscendGearEntry, "affixId" | "gemId" | "socketIndex">, slotId: number): boolean {
-    if (!isNormalGearEntry(entry)) return false
-    return getSlotBaseAffixId(getTranscendSlotType(slotId)) === entry.affixId
-}
-
-/**
- * 统计某个装备位上已有的随机词条数（基础 / 宝石 / 专属条目不占上限）。
- * @param entries 装备组条目
- * @param slotId 装备位
- * @returns 随机词条数
- */
-export function countSlotEntries(entries: readonly TranscendGearEntry[], slotId: number): number {
-    return getSlotEntries(entries, slotId).filter(entry => isNormalGearEntry(entry) && !isBaseGearEntry(entry, slotId)).length
-}
-
-/** 词条 id → 词条数据的缓存；数据包换入会替换数组，按引用校验后重建 */
-let affixMapCache: { source: unknown; map: Map<number, DnaSeasonAffix> } | null = null
-
-/**
- * 取词条 id → 数据的映射（数据包换入后自动重建）。
- * @returns 词条映射
- */
-function getAffixMap(): Map<number, DnaSeasonAffix> {
-    if (!affixMapCache || affixMapCache.source !== affixes) {
-        affixMapCache = { source: affixes, map: new Map(affixes.map(affix => [affix.id, affix])) }
-    }
-    return affixMapCache.map
-}
-
-/**
- * 把条目钳制到合法范围：未知词条保留结构、已知词条按 `totalValueLevel` 钳制档位，
- * 太古 / 最终精锻只在词条配置了对应公式时保留（与 `normalizeTranscendSettings` 同口径）。
- * @param entry 原始条目
- * @returns 钳制后的新条目
- */
-export function clampGearEntry(entry: TranscendGearEntry): TranscendGearEntry {
-    const slotId = Math.round(Number(entry.slotId))
-    const affixId = Math.round(Number(entry.affixId))
-    const roll = Number.isFinite(entry.rollLevel) ? Math.round(entry.rollLevel) : 1
-    const masterworkLevel = Number.isFinite(entry.masterworkLevel) ? Math.round(entry.masterworkLevel) : 0
-    const base = {
-        slotId,
-        affixId,
-        masterworkLevel: Math.max(0, Math.min(TRANSCEND_MASTERWORK_MAX, masterworkLevel)),
-    }
-    const affix = getAffixMap().get(affixId)
-    if (!affix) {
-        return { ...base, rollLevel: Math.max(1, roll), ancient: entry.ancient === true, finalMasterwork: entry.finalMasterwork === true }
-    }
-    const total = Math.max(1, Math.round(affix.totalValueLevel || 1))
-    return {
-        ...base,
-        rollLevel: Math.max(1, Math.min(total, roll)),
-        ancient: entry.ancient === true && Boolean(affix.ancientFunc),
-        finalMasterwork: entry.finalMasterwork === true && Boolean(affix.maxAffixUpdateFunc),
-    }
-}
-
-/**
- * 按装备位、词条 id 排序，保证槽位与词条顺序稳定。
- * @param entries 条目列表
- * @returns 排序后的新数组
- */
-export function sortGearEntries(entries: readonly TranscendGearEntry[]): TranscendGearEntry[] {
-    return [...entries].sort((left, right) => left.slotId - right.slotId || left.affixId - right.affixId)
-}
-
-/** 添加词条的结果状态 */
-export type GearEntryAddStatus = "added" | "exists" | "full" | "incompatible" | "unknown-affix"
-
-/** 添加词条的结果 */
-export interface GearEntryAddResult {
-    entries: TranscendGearEntry[]
-    status: GearEntryAddStatus
-}
-
-/**
- * 向装备组添加一条词条：同槽同词条去重、1 条基础 + 最多 4 条随机、词条必须与槽位兼容。
- * 新条目默认满档（roll = totalValueLevel）、0 精锻。
- * @param entries 现有条目
- * @param slotId 目标装备位
- * @param affixId 词条 id
- * @returns 新条目列表与结果状态
- */
-export function addGearEntry(entries: readonly TranscendGearEntry[], slotId: number, affixId: number): GearEntryAddResult {
-    const list = Array.isArray(entries) ? entries : []
-    const id = Math.round(Number(affixId))
-    const affix = getAffixMap().get(id)
-    if (!affix) return { entries: [...list], status: "unknown-affix" }
-    if (!isAffixCompatibleWithSlot(id, slotId)) return { entries: [...list], status: "incompatible" }
-    if (getSlotEntries(list, slotId).some(entry => entry.affixId === id)) return { entries: [...list], status: "exists" }
-    const isBase = getSlotBaseAffixId(getTranscendSlotType(slotId)) === id
-    if (!isBase && countSlotEntries(list, slotId) >= TRANSCEND_MAX_AFFIXES_PER_SLOT) {
-        return { entries: [...list], status: "full" }
-    }
-    const entry = clampGearEntry({
-        slotId,
-        affixId: id,
-        rollLevel: Math.max(1, Math.round(affix.totalValueLevel || 1)),
-        masterworkLevel: 0,
-        ancient: false,
-        finalMasterwork: false,
-    })
-    return { entries: sortGearEntries([...list, entry]), status: "added" }
-}
-
-/**
- * 更新指定槽位上的词条配置（档位/精锻/太古/最终精锻），写入前统一钳制。
- * @param entries 现有条目
- * @param slotId 装备位
- * @param affixId 词条 id
- * @param patch 需要更新的字段
- * @returns 新条目列表
- */
-export function updateGearEntry(
-    entries: readonly TranscendGearEntry[],
-    slotId: number,
-    affixId: number,
-    patch: Partial<Omit<TranscendGearEntry, "slotId" | "affixId">>
-): TranscendGearEntry[] {
-    return sortGearEntries(
-        entries.map(entry =>
-            entry.slotId === slotId && entry.affixId === affixId ? clampGearEntry({ ...entry, ...patch, slotId, affixId }) : entry
-        )
-    )
-}
-
-/**
- * 从装备组移除一条词条。
- * @param entries 现有条目
- * @param slotId 装备位
- * @param affixId 词条 id
- * @returns 新条目列表
- */
-export function removeGearEntry(entries: readonly TranscendGearEntry[], slotId: number, affixId: number): TranscendGearEntry[] {
-    return entries.filter(entry => !(entry.slotId === slotId && entry.affixId === affixId))
-}
-
-/** 镶嵌物引用的词条 id 集合（宝石词缀的唯一判定来源，不维护 id 白名单） */
-let inlayAffixIdsCache: { source: readonly unknown[]; ids: Set<number> } | null = null
-
-/**
- * 取镶嵌物引用的词条 id 集合（数据包换入后自动重建）。
- * @returns 宝石词条 id 集合
- */
-function getInlayAffixIds(): Set<number> {
-    if (!inlayAffixIdsCache || inlayAffixIdsCache.source !== inlays) {
-        const ids = new Set<number>()
-        for (const inlay of inlays) {
-            for (const key of Object.keys(inlay.affixIdsBySlot)) ids.add(Number(key))
-        }
-        inlayAffixIdsCache = { source: inlays, ids }
-    }
-    return inlayAffixIdsCache.ids
-}
-
-/**
- * 判断词条是否是宝石词缀：由镶嵌物引用，只能通过孔位进入装备，不能作为普通词条添加。
- * @param affixId 词缀 id
- * @returns 宝石词缀为 true
- */
-export function isGemAffix(affixId: number): boolean {
-    return getInlayAffixIds().has(Math.round(affixId))
-}
-
-/**
- * 由词缀数据本身判定界面分类：镶嵌物引用 → 宝石；其余按 plan 4 → 专属、否则普通。
- * @param affixId 词缀 id
- * @returns 词缀类型；数据缺失时为 unknown
- */
-export function getAffixDataUiType(affixId: number): TranscendAffixUiType {
-    if (isGemAffix(affixId)) return "gem"
-    const affix = affixes.find(item => item.id === Math.round(affixId))
-    if (!affix) return "unknown"
-    return affix.plan === 4 ? "unique" : "normal"
-}
-
-/**
- * 判断词条是否能进入普通词条列表：排除宝石（镶嵌物引用）、专属（plan 4）、
- * 槽位不兼容与角色专属不匹配。
- * @param affix 词条数据
- * @param slotId 装备位
- * @param charId 当前角色 id（0 表示未选，不做角色过滤）
- * @param keyword 搜索关键词（词条描述/池名/属性名/id）
- * @param isGem 宝石判定（默认查镶嵌物数据，测试可注入）
- * @returns 可加入普通词条列表时为 true
- */
-export function isCompatibleNormalAffix(
-    affix: DnaSeasonAffix,
-    slotId: number,
-    charId = 0,
-    keyword = "",
-    isGem: (affixId: number) => boolean = isGemAffix
-): boolean {
-    if (affix.plan === 4 || isGem(affix.id)) return false
-    if (!isAffixCompatibleWithSlot(affix.id, slotId)) return false
-    if (charId > 0 && affix.charIds?.length && !affix.charIds.includes(charId)) return false
-    const query = keyword.trim().toLowerCase()
-    if (!query) return true
-    if (String(affix.id).includes(query)) return true
-    if ((affix.desc ?? "").toLowerCase().includes(query)) return true
-    if ((affix.poolName ?? "").toLowerCase().includes(query)) return true
-    return (affix.addAttrs ?? []).some(attr => attr.attr.toLowerCase().includes(query))
-}
-
-/**
- * 取某槽位可选的词条：按 `isCompatibleNormalAffix` 过滤。
- * 宝石词缀只通过孔位进入装备、专属词缀只随暗金物品出现，二者都不进入普通词条列表。
- * @param slotId 装备位
- * @param charId 当前角色 id（0 表示未选，不做角色过滤）
- * @param keyword 搜索关键词（词条描述/池名/属性名/id）
- * @returns 兼容词条列表
- */
-export function getCompatibleAffixes(slotId: number, charId = 0, keyword = ""): DnaSeasonAffix[] {
-    return affixes.filter(affix => isCompatibleNormalAffix(affix, slotId, charId, keyword))
 }
 
 /** 构筑位的计算状态 */

@@ -13,7 +13,7 @@ let parseCount = 0
 
 /**
  * 从构筑配置原文判定构筑类型（写入构筑时落库，也用于旧数据回退）。
- * 只认结构化解码后的 `transcend.enabled`，与迁移回填 `0035` 同口径；
+ * 只认结构化解码后的 `transcend.enabled`；
  * 分享 / 存档载荷的 `enabled` 是 `1|0`，先经 `decodeTranscendSettingsPayload` 还原成布尔。
  * @param charSettings 构筑配置原文（JSON 字符串）
  * @returns 构筑类型；解析失败 / 配置损坏时回退普通

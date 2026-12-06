@@ -44,10 +44,8 @@ export class LeveledSkillWeapon {
      * @param 倍率名称 可选的倍率名称
      */
     constructor(weaponData: SkillWeapon, 技能等级?: number, 等级?: number) {
-        // 保存原始武器对象和类型
         this._originalWeaponData = weaponData
 
-        // 复制基础属性
         this.id = weaponData.id
         this.名称 = weaponData.名称
         this.类型 = weaponData.类型[0] + weaponData.类型[1]
@@ -58,7 +56,6 @@ export class LeveledSkillWeapon {
         this.基础暴伤 = weaponData.暴伤 || 0
         this.基础触发 = weaponData.触发 || 0
 
-        // 设置技能等级等级（如果提供），否则设为10
         this._技能等级 = Math.max(1, Math.min(this._maxSkillLevel, 技能等级 ?? 10))
 
         if (weaponData.技能)
@@ -67,15 +64,12 @@ export class LeveledSkillWeapon {
         if (weaponData.inherit) this.inherit = weaponData.inherit
         if (weaponData.atk) this.atk = weaponData.atk
 
-        // 初始化倍率相关属性为undefined
         this.弹片数 = undefined
         this.射速 = weaponData.攻速 || 1
         this.段数 = undefined
 
-        // 设置武器等级（如果提供），否则设为80
         this._等级 = Math.max(1, Math.min(80, 等级 ?? 80))
 
-        // 更新属性
         this.updateProperties()
     }
 
@@ -87,10 +81,8 @@ export class LeveledSkillWeapon {
     }
 
     set 等级(value: number) {
-        // 确保等级在1到80之间
         this._等级 = Math.max(1, Math.min(80, value))
 
-        // 更新属性
         this.updateProperties()
     }
 
@@ -102,10 +94,8 @@ export class LeveledSkillWeapon {
     }
 
     set 技能等级(value: number) {
-        // 确保技能等级等级在0到技能等级上限之间
         this._技能等级 = Math.max(0, Math.min(this._maxSkillLevel, value))
 
-        // 更新属性
         this.updateProperties()
     }
 
@@ -114,10 +104,8 @@ export class LeveledSkillWeapon {
      * 基础攻击受等级影响，其他属性受精炼影响
      */
     updateProperties(): void {
-        // 重置所有属性为原始值
         this.基础攻击 = this._originalWeaponData.攻击 || 0
 
-        // 根据武器等级调整基础攻击
         const clampedLevel = Math.max(1, Math.min(80, this._等级))
         this.基础攻击 *= CommonLevelUp[clampedLevel - 1]
     }

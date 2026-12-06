@@ -6448,8 +6448,6 @@
         "gear_item_saved": "物品已保存",
         "gear_kind_normal": "普通",
         "gear_kind_unique": "暗金",
-        "gear_legacy_entry": "旧版词缀 {{count}}",
-        "gear_legacy_readonly": "旧版词缀（只读）",
         "gear_main": "主控",
         "gear_mark_final_masterwork": "最终精锻",
         "gear_mark_unique": "专属",

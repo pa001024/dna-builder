@@ -163,7 +163,6 @@ defineExpose({ contentEl: contentRef, activeKey, scrollToKey, refresh })
 </script>
 
 <template>
-    <!-- 左右分栏：窄屏时目录收成内容区上方的横向标签条，md 起移到左侧；两栏各自独立滚动 -->
     <div class="h-full min-h-0 w-full flex flex-col overflow-hidden md:flex-row">
         <ScrollSpyNav
             :items="resolvedItems"

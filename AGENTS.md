@@ -115,7 +115,7 @@ crates/               # Rust crates（buildhub-core 解释器+wasm ABI、buildhu
 <system_rules>
 
 1. **DO NOT RUN `pnpm dev` or `pnpm build`** — view http://localhost:1420/ directly in browser
-2. **COMMENTS**: Limit the amount of comments you put in the code to astrict minimum. You should almost never add comments,except sometimes on non-trivial code, or for complex function (>100 lines) (Chinese JSDoc format). 1-3 line summary.
+2. **COMMENTS**: Keep comments to a strict minimum — almost never add them, except sometimes on non-trivial code, or for complex functions (>100 lines) (Chinese JSDoc format, 1-3 line summary). 注释中严禁三类内容（细则见 code-style.md）：reference 型（「基于xxx研究」「参考xxx项目/实现」）、历史变更型（「之前实现是xxx」「版本xxx之后改为xxx」）、行为复述型（用自然语言复述代码做了什么）。参考与历史属于 commit message / 文档，不进代码。
 3. **No shortcuts**: Never remove functions, skip processing, or use TODO placeholders instead of real code
 4. **Consistency**: Check sibling files before writing to match existing patterns
 5. **Always verify**: Run `pnpm lint` and `pnpm test`(if modified test related files) after frontend changes / `cargo check` after backend changes
@@ -128,5 +128,6 @@ crates/               # Rust crates（buildhub-core 解释器+wasm ABI、buildhu
 12. 工作文档（任务书、调研报告、基准图等过程产物）放 `.docs/`（已被 gitignore，不入库）；`.agents/docs/` 只放稳定的项目文档
 13. JavaScript expression in vue template must be single line, may use `@vue/compiler-sfc` to check
 14. use `git bash` for windows prefer over `cmd` or `powershell` if possible, and use `rg`(ripgrep) for grep instead of `find` or `grep` if possible
+15. **兼容性只针对已发布版本**：只有随已发布版本（release）流出过的数据格式/存档/协议形状才需要兼容代码；同代版本开发迭代的中间形态不做兼容——这类迁移/兼容逻辑发现即连同行为与注释一并删除，不要当作「现行逻辑」保留
 
 </system_rules>

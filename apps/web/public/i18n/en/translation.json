@@ -6425,8 +6425,6 @@
         "gear_item_saved": "Item saved",
         "gear_kind_normal": "Normal",
         "gear_kind_unique": "Dark Golden",
-        "gear_legacy_entry": "{{count}} legacy affixes",
-        "gear_legacy_readonly": "Legacy affixes (read-only)",
         "gear_main": "Main",
         "gear_mark_final_masterwork": "Final Masterworking",
         "gear_mark_unique": "Exclusive affix",

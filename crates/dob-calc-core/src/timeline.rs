@@ -1,9 +1,4 @@
-//! 时间轴执行（`CharBuild.calculate`/`calculateOneTime`，`CharBuild.ts:4069-4200`）+ 输入形状。
-//!
-//! 输入形状对齐 TS `RawTimelineData`（`packages/data/timeline-data.ts`）；
-//! 执行语义逐条对齐 `CharBuild.calculate` / `calculateOneTime` / `applyBuffs` /
-//! `hydrateCharBuildTimeline`（`CharBuildHelper.ts:207-216`）。
-//!
+//! 时间轴执行（`calculate` / `calculateOneTime`）+ 输入形状（`RawTimelineData`）。
 //! 移植约束：`BuildContext` 虽已派生 `Clone`（供自动配装增量探查），但时间轴事件语义是
 //! 「从 base 配置出发、每事件独立叠加 BUFF 后求值」，增量 `apply_buffs` 需回滚语义且缺
 //! 回归抓手（`parity_timeline` 不跑求值），故仍按“改写后 `CharSettings` 克隆体重建
@@ -19,10 +14,10 @@ use crate::evaluate::BuildRequest;
 use crate::models::LeveledBuff;
 use crate::tables::BuildTables;
 
-/// 时间轴单个条目；字段名照抄 TS 短键（`i/n/t/d/l`，见 `timeline-data.ts`）。
+/// 时间轴单个条目；字段名是数据协议的短键（`i/n/t/d/l`）。
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct TimelineItem {
-    /// 轨道号（对应 `CharBuildTimelineItem.track`）。
+    /// 轨道号。
     pub i: f64,
     /// 条目名：技能事件为技能/武器名，BUFF 事件为 BUFF 名。
     pub n: String,
@@ -31,11 +26,11 @@ pub struct TimelineItem {
     /// 持续时间（秒）。
     #[serde(default)]
     pub d: f64,
-    /// BUFF 等级（有值即 BUFF 事件，无值即技能事件，对应 `CharBuildTimelineItem.lv?`）。
+    /// BUFF 等级（有值即 BUFF 事件，无值即技能事件）。
     pub l: Option<f64>,
 }
 
-/// 时间轴输入；对应 TS `RawTimelineData`（`timeline-data.ts`）。
+/// 时间轴输入。
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct RawTimelineData {
     pub name: String,
@@ -65,7 +60,6 @@ impl EnemyState {
 }
 
 /// 按当前配置构造 BUFF 实例（`CharBuildHelper.ts: createBuffFromSettings:192-198`）。
-///
 /// `自定义BUFF` 从配置的 `custom_buff` 现拼；其余按名查表，查不到返回 `None`
 /// （时间轴水合时调用方转错误，见 `hydrate_timeline_buffs`）。
 fn buff_from_settings(
@@ -101,9 +95,7 @@ fn buff_from_settings(
 }
 
 /// 预构建时间线 BUFF 实例（`CharBuildHelper.ts: hydrateCharBuildTimeline:207-216`）。
-///
 /// 有 `lv` 的条目按 `(name, lv)` 查 BUFF 表补实例；查不到返回 `Err(缺少名)`
-/// （对应 TS `throw 时间线 BUFF … 缺少预构建实例`，`CharBuild.ts:4111-4113`）。
 /// 无 `lv` 的技能事件不补实例。调用方在装配后、对 `calculate` 前执行一次。
 pub fn hydrate_timeline_buffs(
     context: &BuildContext<'_>,
@@ -121,7 +113,6 @@ pub fn hydrate_timeline_buffs(
 }
 
 /// 按时间在 HP 曲线上线性插值（`CharBuild.ts:4129-4155 getHpPercentAtTime`）。
-///
 /// 空曲线返回 `0`；早于首点取首值，晚于末点取末值，区间内线性插值。
 fn hp_percent_at_time(time: f64, hp_data: &[(f64, f64)]) -> f64 {
     if hp_data.is_empty() {
@@ -165,7 +156,6 @@ fn target_value_try_of(context: &mut BuildContext<'_>) -> Result<f64, String> {
 
 impl<'a> BuildContext<'a> {
     /// 把 BUFF 加入对应生效槽位（`CharBuild.ts:4295-4298 pushBuffToSlots`）。
-    ///
     /// 实例只存一份进 `buffs` 尾部；含 `code` 的追加下标进 `dynamic_buffs`。
     /// 普通槽位成员判定见 `in_plain_slot`（无 `code` 或含普通属性）。
     pub fn push_buff_to_slots(&mut self, buff: LeveledBuff) {
@@ -182,9 +172,8 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 时间轴 BUFF 附加（`CharBuild.ts:4263-4280 applyBuffs`）。
-    ///
-    /// 已在场的同名 BUFF 等级 `+1`（时间线 BUFF 与技能自带 BUFF 同名时按等级相加，
-    /// `set_level` 钳 `lx..mx` 与 TS setter 一致）；新 BUFF 按槽位入列后重建来源表与技能字段。
+    /// 已在场的同名 BUFF 等级 `+1`（时间线 BUFF 与技能自带 BUFF 同名时按等级相加）。
+    /// `set_level` 钳 `lx..mx`）；新 BUFF 按槽位入列后重建来源表与技能字段。
     /// 派生缓存（条件增量 + 技能字段表）经 `invalidate_derived` 失效，
     /// 末尾 `refresh_skill_fields` 按新状态重填（`calculate_with_timeline` 逐事件重建上下文即此口径）。
     pub fn apply_buffs(&mut self, buffs: &[LeveledBuff]) {
@@ -211,7 +200,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 单次目标函数求值 + 护盾/血量状态机（`CharBuild.ts:4069-4094 calculateOneTime`）。
-    ///
     /// `final <= 0` 返回 `0`；护盾 `> 0` 时先扣护盾，破盾那一击的返回值含清零前的盾伤，
     /// 溢出部分按二次求值 `radio = after / final` 折算生命伤害。每次调用推进 `state`。
     pub fn calculate_one_time(&mut self, state: &mut EnemyState) -> f64 {
@@ -245,7 +233,6 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 时间轴主计算（`CharBuild.ts:4100-4200 calculate`）。
-    ///
     /// 事件顺序 = 数组序；BUFF 采样按 `(time, track)` 轨道区间
     /// （`track <= buff.track < 下一技能轨道`，起止含端点，`4120-4126`）；
     /// HP 按曲线线性插值（无曲线不改 `hpPercent`，`4161-4163`）；
@@ -375,10 +362,9 @@ impl<'a> BuildContext<'a> {
 
     /// 单事件伤害：目标函数（含护盾/血量状态机）+ 召唤次数 + 弹匣装填折算
     /// （`CharBuild.ts:4167-4192`）。
-    ///
-    /// 召唤次数 `floor((min(持续, 事件长) - 延迟) / 间隔)`（`4175-4178`，
+    /// 召唤次数 `floor((min(持续, 事件长) - 延迟) / 间隔)`（`4175-4178`）。
     /// 间隔已在 `summon_map` 内除以 `(1+攻速)`）；弹匣装填
-    /// `attackTimes = floor(事件长 × at × 攻速)`（`at = 攻击时间/(攻击时间+装填)`，
+    /// `attackTimes = floor(事件长 × at × 攻速)`（`at = 攻击时间/(攻击时间+装填)`）。
     /// `4186-4189`；面板缺失或武器无射速时不折算）。
     fn event_damage(&mut self, item: &TimelineItem, state: &mut EnemyState) -> f64 {
         self.event_damage_try(item, state).unwrap_or(0.0)
@@ -429,7 +415,6 @@ impl<'a> BuildContext<'a> {
 
 /// 顶层求值（含时间轴分发）：无时间轴走单次目标函数求值，
 /// 有时间轴走 `calculate_with_timeline`（先满血，见 `calculate:4101`）。
-///
 /// 供 `income` / `autobuild` 复用（顶层复用 `calculate`，spec §6.1），
 /// 也供 `evaluate_build_inner` 的 `target_value` 分支调用。
 pub fn calculate_with_settings(
@@ -444,8 +429,7 @@ pub fn calculate_with_settings(
     finish_calculate(context, timeline)
 }
 
-/// 带 BUFF 排除集的顶层求值：收益计算的移除口径用（对应上游 clone 后过滤）。
-///
+/// 带 BUFF 排除集的顶层求值：收益计算的移除口径用。
 /// 时间轴内逐事件重建同样携带排除集（见 `calculate_with_timeline`）。
 pub fn calculate_with_settings_excluding(
     tables: &BuildTables,

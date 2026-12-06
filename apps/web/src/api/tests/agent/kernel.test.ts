@@ -763,7 +763,7 @@ describe("AgentKernel 工具并发调度", () => {
     )
 })
 
-describe("AgentKernel meta_user 前缀（对齐 ZCode 的 system-reminder 注入）", () => {
+describe("AgentKernel meta_user 前缀（system-reminder 注入）", () => {
     it("前缀经 system-reminder 包裹后置于每轮请求的消息最前", async () => {
         const { transport, calls } = createScriptTransport([
             { text: "", thinking: "", toolCalls: [{ id: "c1", name: "echo", arguments: "{}" }], finishReason: "tool_calls" },
@@ -781,7 +781,7 @@ describe("AgentKernel meta_user 前缀（对齐 ZCode 的 system-reminder 注入
 
         await kernel.run([{ role: "user", content: "问题" }])
 
-        // 两轮请求都带着前缀；前缀在消息最前，且形态与 ZCode 的 wrapSystemReminder 一致
+        // 两轮请求都带着前缀；前缀在消息最前，经 system-reminder 包裹
         expect(calls).toHaveLength(2)
         for (const request of calls) {
             expect(request.messages[0]).toEqual({

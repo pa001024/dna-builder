@@ -37,7 +37,7 @@ function findViolations(names: string[], patterns: RegExp[]): string[] {
     return names.filter(name => patterns.some(pattern => pattern.test(name)))
 }
 
-describe("词条语义约束（U43）", () => {
+describe("词条语义约束", () => {
     const palette = readPalette()
     const handwrittenAttrs = TRANSCEND_BUFFS.flatMap(buff => Object.keys(buff.attr ?? {}).map(key => key.replace(/^@/, "")))
     const affixNames = [...new Set(affixes.flatMap(affix => (affix.addAttrs ?? []).map(attr => attr.attr)))]

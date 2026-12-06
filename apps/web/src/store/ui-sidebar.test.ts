@@ -97,7 +97,7 @@ describe("侧边栏布局持久化", () => {
 
         const raw = holder.map.get(LAYOUT_KEY) ?? ""
         expect(raw.length).toBeGreaterThan(0)
-        // 回归：null 默认曾被推导为 any 序列化器，数组被 String() 压成逗号串
+        // 序列化器必须是 JSON：any 序列化器会把数组 String() 压成逗号串
         expect(() => JSON.parse(raw)).not.toThrow()
         const expected = ["/", "/game-launcher", "/log-analysis", "/char", "/map-tool", "/db", "/chat", "/timeline", "/dna", "/more"]
         expect(JSON.parse(raw)).toEqual(expected)

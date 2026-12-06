@@ -66,7 +66,6 @@ const maskId = `${uid}-mask`
             shape-rendering="geometricPrecision"
         >
             <defs>
-                <!-- 斜向线性渐变：左上 → 右下 -->
                 <linearGradient :id="fillId" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" :stop-color="colors[0]" />
                     <stop offset="33%" :stop-color="colors[1]" />

@@ -217,7 +217,7 @@ async function runAppUpdateFlow(): Promise<void> {
 async function applyUpdate(): Promise<void> {
     // DLL / resources 有变化的版本走 tauri updater 的整包 MSI 安装（与改动前的更新流程一致）
     const requiresFullInstall = step.value.kind === "app-new-version" && step.value.requiresFullInstall
-    /** 插件源里没有该版本，已改为打开下载页交给用户手动安装 */
+    /** 插件源里没有该版本时打开下载页，交给用户手动安装 */
     let handedOff = false
 
     openStep({ kind: "app-update" })
@@ -425,7 +425,6 @@ declare global {
                 class="modal-box w-[calc(100vw-2rem)] max-w-160 overflow-hidden rounded-xs border border-base-content/15 bg-base-100/85 p-0 shadow-2xl backdrop-blur-md"
                 @click.stop
             >
-                <!-- 顶部横幅：纸面直角风格（hairline 分隔 + 主色克制强调） -->
                 <div class="relative flex-none border-b border-base-content/10 px-6 py-5 sm:px-8">
                     <div class="flex items-center gap-3.5">
                         <div
@@ -452,7 +451,6 @@ declare global {
                             </p>
                             <h3 class="mt-1 truncate text-lg font-semibold text-base-content sm:text-xl">{{ dialogTitle }}</h3>
                         </div>
-                        <!-- 关闭按钮：忙碌步骤禁用，行为与遮罩点击一致 -->
                         <button
                             type="button"
                             class="flex-none cursor-pointer rounded-xs border border-base-content/20 bg-base-100/80 p-1.5 text-base-content/60 transition-colors duration-150 hover:border-primary/50 hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
@@ -465,9 +463,7 @@ declare global {
                     </div>
                 </div>
 
-                <!-- 主体内容 -->
                 <div class="px-6 py-5 sm:px-8 sm:py-6">
-                    <!-- 应用更新：版本+内容块（与更新日志一致） -->
                     <template v-if="step.kind === 'app-new-version'">
                         <p class="text-sm leading-6 text-base-content/70">
                             {{ t("updater.newVersionFound", { version: appNewVersion }) }}
@@ -495,7 +491,6 @@ declare global {
                         </div>
                     </template>
 
-                    <!-- 应用更新进度 -->
                     <div v-else-if="step.kind === 'app-update'" class="py-2">
                         <p class="text-sm leading-6 text-base-content/70">{{ t("updater.updating") }}</p>
                         <div class="mt-4 h-1.5 w-full overflow-hidden rounded-xs bg-base-content/10">
@@ -504,7 +499,6 @@ declare global {
                         <p class="mt-2 text-xs tabular-nums text-base-content/50">{{ updateProgress.toFixed(0) }}%</p>
                     </div>
 
-                    <!-- 数据包安装 / 更新 -->
                     <template v-else-if="step.kind === 'pack-install' || step.kind === 'pack-update'">
                         <p class="text-sm leading-6 text-base-content/70">
                             <template v-if="step.kind === 'pack-update'">
@@ -555,7 +549,6 @@ declare global {
                         </div>
                     </template>
 
-                    <!-- 数据包下载进度 -->
                     <div v-else-if="step.kind === 'pack-progress'" class="py-2">
                         <p class="text-sm leading-6 text-base-content/70">{{ t("startup-modal.pack_downloading_wait") }}</p>
                         <div class="mt-4 h-1.5 w-full overflow-hidden rounded-xs bg-base-content/10">
@@ -567,7 +560,6 @@ declare global {
                         <p class="mt-2 text-xs tabular-nums text-base-content/50">{{ Math.round(dataPack.downloadProgress * 100) }}%</p>
                     </div>
 
-                    <!-- 更新日志：版本+内容块（与首页 Changelog.vue 一致） -->
                     <div v-else-if="step.kind === 'changelog'" class="flex flex-col">
                         <p class="text-sm leading-6 text-base-content/70">
                             {{ t("home.welcome") }}
@@ -602,7 +594,6 @@ declare global {
                                 {{ t("home.noupdate") }}
                             </div>
                         </div>
-                        <!-- 支持信息 + 确认 -->
                         <div
                             class="mt-5 flex flex-col gap-3 border-t border-base-content/10 pt-4 sm:flex-row sm:items-center sm:justify-between"
                         >
