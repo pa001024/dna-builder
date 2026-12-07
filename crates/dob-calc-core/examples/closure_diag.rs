@@ -1,4 +1,5 @@
 // 闭集诊断：定位 切割攻击 扰动影响路径
+mod common;
 use dob_calc_core::session::BuildPayload;
 use std::path::PathBuf;
 
@@ -7,9 +8,7 @@ fn main() {
     path.push("tests/fixtures");
     let text = std::fs::read_to_string(path.join("modules.json")).expect("modules.json");
     let tables = BuildPayload::from_json(&text).expect("tables").tables;
-    let fixture_text =
-        std::fs::read_to_string(path.join("dobapp_shardBuild1.json")).expect("fixture");
-    let fixture: serde_json::Value = serde_json::from_str(&fixture_text).expect("json");
+    let fixture = common::load_case("dobapp_shardBuild1");
     let raw = serde_json::json!({
         "charId": fixture["request"]["charId"],
         "settings": fixture["request"]["settings"],

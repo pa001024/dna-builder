@@ -1,6 +1,7 @@
 //! 原生自动配装基准：完整升华夹具 × 主控 8 槽，打印每次耗时与 prof 报告。
 //! 运行：`cargo run --release --example bench_autogear --features prof`
 
+mod common;
 use std::time::Instant;
 
 use dob_calc_core::autogear::{AutogearRequest, AutogearSide, GearSide, autogear};
@@ -10,13 +11,7 @@ use dob_calc_core::tables::BuildTables;
 use serde_json::{Value, json};
 
 fn fixture(name: &str) -> Value {
-    let mut path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    path.push("tests");
-    path.push("fixtures");
-    path.push(format!("{name}.json"));
-    let text =
-        std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("读取 {name} 失败: {error}"));
-    serde_json::from_str(&text).expect("fixture json")
+    common::load_case(name)
 }
 
 fn tables() -> BuildTables {

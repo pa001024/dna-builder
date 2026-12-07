@@ -1,6 +1,7 @@
 //! 单次冷求值 prof 报告：`cargo run --release --features prof --example prof_one -- <fixture>`。
 //! 先跑一发热身（数据包缓存/dll 加载），重置计数后再跑一次冷求值输出分解。
 
+mod common;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -21,9 +22,7 @@ fn main() {
         .unwrap_or_else(|| "dobapp_shardBuild1".to_string());
     let text = std::fs::read_to_string(fixture_path("modules.json")).expect("modules.json");
     let tables = BuildPayload::from_json(&text).expect("tables").tables;
-    let fixture_text =
-        std::fs::read_to_string(fixture_path(&format!("{name}.json"))).expect("fixture");
-    let fixture: serde_json::Value = serde_json::from_str(&fixture_text).expect("json");
+    let fixture = common::load_case(&name);
     let req = BuildRequest::from_json(&serde_json::json!({
         "charId": fixture["request"]["charId"],
         "settings": fixture["request"]["settings"],

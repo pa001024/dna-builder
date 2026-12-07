@@ -2,6 +2,7 @@
 //! eval：shardBuild1 / liseFire 单次 calculate best-of-9；
 //! auto：黎瑟·浴火全量候选 autobuild。
 
+mod common;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -20,8 +21,7 @@ fn fixture_path(name: &str) -> PathBuf {
 }
 
 fn load(name: &str) -> serde_json::Value {
-    let text = std::fs::read_to_string(fixture_path(&format!("{name}.json"))).expect("fixture");
-    serde_json::from_str(&text).expect("json")
+    common::load_case(name)
 }
 
 fn request(fixture: &serde_json::Value) -> BuildRequest {

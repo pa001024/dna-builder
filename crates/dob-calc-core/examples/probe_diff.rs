@@ -1,4 +1,5 @@
 // 探针属性差分：定位生命系键的下游影响面
+mod common;
 use dob_calc_core::session::BuildPayload;
 use std::path::PathBuf;
 
@@ -7,8 +8,7 @@ fn main() {
     path.push("tests/fixtures");
     let text = std::fs::read_to_string(path.join("modules.json")).expect("modules.json");
     let tables = BuildPayload::from_json(&text).expect("tables").tables;
-    let fixture_text = std::fs::read_to_string(path.join("lise_fire.json")).expect("fixture");
-    let fixture: serde_json::Value = serde_json::from_str(&fixture_text).expect("json");
+    let fixture = common::load_case("lise_fire");
     let raw = serde_json::json!({
         "charId": fixture["request"]["charId"],
         "settings": fixture["request"]["settings"],

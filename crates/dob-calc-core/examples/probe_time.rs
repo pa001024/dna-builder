@@ -1,5 +1,6 @@
 //! 探针计时分解：16 个真实 MOD 探针的 prof 计时报告。
 
+mod common;
 use std::path::PathBuf;
 
 use dob_calc_core::evaluate::BuildRequest;
@@ -11,8 +12,7 @@ fn main() {
     path.push("tests/fixtures");
     let text = std::fs::read_to_string(path.join("modules.json")).expect("modules.json");
     let tables = BuildPayload::from_json(&text).expect("tables").tables;
-    let fixture_text = std::fs::read_to_string(path.join("lise_fire.json")).expect("fixture");
-    let fixture: serde_json::Value = serde_json::from_str(&fixture_text).expect("json");
+    let fixture = common::load_case("lise_fire");
     let raw = serde_json::json!({
         "charId": fixture["request"]["charId"],
         "settings": fixture["request"]["settings"],

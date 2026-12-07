@@ -1,6 +1,7 @@
 //! 收益批量基准：`dobcc_income` 快路径 vs 逐条全量装配（buff_add / mod_add 批量）。
 //! 运行：`cargo run --release --example bench_income --manifest-path crates/dob-calc-core/Cargo.toml`
 
+mod common;
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -16,12 +17,7 @@ use dob_calc_core::session::BuildPayload;
 use dob_calc_core::tables::BuildTables;
 
 fn fixture(name: &str) -> Value {
-    let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    path.push("tests");
-    path.push("fixtures");
-    path.push(format!("{name}.json"));
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("读取 {name} 失败"));
-    serde_json::from_str(&text).expect("fixture json")
+    common::load_case(name)
 }
 
 fn modules_json() -> String {
@@ -99,7 +95,10 @@ fn bench_remove(
         });
         cases.push((key, name, source));
     }
-    let sourced = cases.iter().filter(|(_, _, source)| source.is_some()).count();
+    let sourced = cases
+        .iter()
+        .filter(|(_, _, source)| source.is_some())
+        .count();
     println!(
         "buff_remove[{label}] 候选 {}（带来源身份 {sourced}）",
         cases.len()
@@ -189,7 +188,9 @@ fn main() {
     let mut names: Vec<String> = tables.buffs.keys().cloned().collect();
     names.sort();
     for name in &names {
-        let Some(raw) = tables.buffs.get(name) else { continue };
+        let Some(raw) = tables.buffs.get(name) else {
+            continue;
+        };
         if eligible(name, raw) {
             eligible_count += 1;
         }
@@ -202,7 +203,11 @@ fn main() {
             "coverage": 1.0,
         }));
     }
-    println!("buff_add 候选 {}/{} 满足快路径条件", eligible_count, buff_items.len());
+    println!(
+        "buff_add 候选 {}/{} 满足快路径条件",
+        eligible_count,
+        buff_items.len()
+    );
     dob_calc_core::prof::reset();
     let started = Instant::now();
     let buff_fast = run_income(
@@ -218,7 +223,9 @@ fn main() {
     let mut slow_sum = 0.0;
     let mut mismatches: Vec<(f64, String, f64, f64)> = Vec::new();
     for name in &names {
-        let Some(raw) = tables.buffs.get(name) else { continue };
+        let Some(raw) = tables.buffs.get(name) else {
+            continue;
+        };
         let level = raw.num("mx").unwrap_or(1.0).max(1.0);
         let mut buff = LeveledBuff::new(raw.clone(), Some(level));
         buff.update_properties();
@@ -282,7 +289,12 @@ fn main() {
         "settings": case_settings.clone(),
     }))
     .expect("升华请求解析");
-    let case_base = build_value(&transcend_tables, case_char_id, &case_request.settings, None);
+    let case_base = build_value(
+        &transcend_tables,
+        case_char_id,
+        &case_request.settings,
+        None,
+    );
     bench_remove(
         "transcend",
         &transcend_tables,
@@ -297,7 +309,9 @@ fn main() {
     let mut mod_ids: Vec<i64> = tables.mods.keys().copied().collect();
     mod_ids.sort();
     for id in mod_ids {
-        let Some(source) = tables.mods.get(&id) else { continue };
+        let Some(source) = tables.mods.get(&id) else {
+            continue;
+        };
         let kind = source.data.text("类型");
         if mod_slot_key(&kind) != dob_calc_core::income::ModSlotKey::Char {
             continue;
@@ -325,9 +339,18 @@ fn main() {
     let mut mismatches: Vec<(f64, String, f64, f64)> = Vec::new();
     for item in &mod_items {
         let id = item["id"].as_i64().expect("id");
-        let Some(source) = tables.mods.get(&id) else { continue };
+        let Some(source) = tables.mods.get(&id) else {
+            continue;
+        };
         let candidate = LeveledMod::from_source(source, Some(10.0), None);
-        let slow = calc_income_mod(tables, char_id, &request.settings, &candidate, None, Some(base));
+        let slow = calc_income_mod(
+            tables,
+            char_id,
+            &request.settings,
+            &candidate,
+            None,
+            Some(base),
+        );
         slow_sum += slow.abs();
         let key = format!("mod:{id}");
         if let Some(fast) = mod_fast["values"].get(&key).and_then(Value::as_f64) {
@@ -385,7 +408,9 @@ fn main() {
     let mut mismatches = 0usize;
     for item in &replace_items {
         let id = item["id"].as_i64().expect("id");
-        let Some(source) = tables.mods.get(&id) else { continue };
+        let Some(source) = tables.mods.get(&id) else {
+            continue;
+        };
         let candidate = LeveledMod::from_source(source, Some(10.0), None);
         let slow = dob_calc_core::income::calc_replacement_mod_income(
             tables,
@@ -437,7 +462,9 @@ fn main() {
     let mut mismatches = 0usize;
     for item in &mod_items {
         let id = item["id"].as_i64().expect("id");
-        let Some(source) = tables.mods.get(&id) else { continue };
+        let Some(source) = tables.mods.get(&id) else {
+            continue;
+        };
         let candidate = LeveledMod::from_source(source, Some(10.0), None);
         let slow = calc_income_mod(
             tables,

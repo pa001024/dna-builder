@@ -1,6 +1,7 @@
 // 探针扫描解剖：replace_scan 式扫描中，逐候选记录探针值是否与 base 位级一致 + 写入键集。
 // 判定短路方向的实证基础：值相同探针的写入键若是核心伤害输入（攻击/暴击/技威…）
 // 则机制是值饱和（键级短路无效）；若是边缘键则键级短路有效。
+mod common;
 use dob_calc_core::evaluate::BuildRequest;
 use dob_calc_core::income::ModSlotKey;
 use dob_calc_core::session::BuildPayload;
@@ -12,8 +13,7 @@ fn main() {
     path.push("tests/fixtures");
     let text = std::fs::read_to_string(path.join("modules.json")).expect("modules.json");
     let tables = BuildPayload::from_json(&text).expect("tables").tables;
-    let fixture_text = std::fs::read_to_string(path.join("lise_fire.json")).expect("fixture");
-    let fixture: serde_json::Value = serde_json::from_str(&fixture_text).expect("json");
+    let fixture = common::load_case("lise_fire");
     let req = BuildRequest::from_json(&serde_json::json!({
         "charId": fixture["request"]["charId"],
         "settings": fixture["request"]["settings"],

@@ -1,4 +1,5 @@
 //! 单轮编译态探针成本分解：预热后 16 探针（仅编译开）的 prof 全景。
+mod common;
 fn main() {
     let mut path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     path.push("tests/fixtures");
@@ -6,8 +7,7 @@ fn main() {
     let tables = dob_calc_core::session::BuildPayload::from_json(&text)
         .expect("tables")
         .tables;
-    let fixture_text = std::fs::read_to_string(path.join("lise_fire.json")).expect("fixture");
-    let fixture: serde_json::Value = serde_json::from_str(&fixture_text).expect("json");
+    let fixture = common::load_case("lise_fire");
     let raw = serde_json::json!({
         "charId": fixture["request"]["charId"],
         "settings": fixture["request"]["settings"],

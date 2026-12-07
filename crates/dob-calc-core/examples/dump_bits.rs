@@ -4,6 +4,7 @@
 //! 只有在**语义确实变更**（如 `充盈威力` 以 1 为起始总倍率）后，
 //! 才把输出抄回 `golden_bits.rs` 的 `CASES`；任何其他漂移都是回归信号。
 
+mod common;
 use std::path::PathBuf;
 
 use dob_calc_core::attrmap::AttrMap;
@@ -28,10 +29,7 @@ fn fixture_dir() -> PathBuf {
 }
 
 fn load(name: &str) -> serde_json::Value {
-    let path = fixture_dir().join(format!("{name}.json"));
-    let text =
-        std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("缺少夹具 {}", path.display()));
-    serde_json::from_str(&text).expect("fixture JSON")
+    common::load_case(name)
 }
 
 fn tables() -> BuildTables {

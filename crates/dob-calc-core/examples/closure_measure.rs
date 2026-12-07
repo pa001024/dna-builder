@@ -2,6 +2,7 @@
 // 对 lise_fire 候选池逐候选判「写入键 ∩ 闭集」不相交率。
 // 不相交率是键级探针短路的收益上限（attr 表达式/动态 code 展开只会缩小闭集外的
 // 不相交集，此测量按「无展开」上界口径——若展开后比例仍可观则方向成立）。
+mod common;
 use dob_calc_core::evaluate::BuildRequest;
 use dob_calc_core::session::BuildPayload;
 use std::path::PathBuf;
@@ -11,8 +12,7 @@ fn main() {
     path.push("tests/fixtures");
     let text = std::fs::read_to_string(path.join("modules.json")).expect("modules.json");
     let tables = BuildPayload::from_json(&text).expect("tables").tables;
-    let fixture_text = std::fs::read_to_string(path.join("lise_fire.json")).expect("fixture");
-    let fixture: serde_json::Value = serde_json::from_str(&fixture_text).expect("json");
+    let fixture = common::load_case("lise_fire");
     let req = BuildRequest::from_json(&serde_json::json!({
         "charId": fixture["request"]["charId"],
         "settings": fixture["request"]["settings"],
