@@ -631,6 +631,13 @@ impl<'a> BuildContext<'a> {
         )
     }
 
+    /// 编译产物 Arc 克隆（调用方需跨借用持有 plan 的场景）。
+    #[allow(dead_code)]
+    pub(crate) fn v2_plan_arc(&mut self) -> std::sync::Arc<crate::engine::plan::BuildPlan> {
+        let _ = self.v2_eval();
+        self.v2_cache.as_ref().expect("v2 cache").plan.clone()
+    }
+
     /// v2 角色段输出（finalize 前、未截断；`base_attributes` 内脏的读取面）。
     pub(crate) fn v2_base_attrs(&mut self) -> AttrMap {
         crate::prof!("v2::read_outputs");

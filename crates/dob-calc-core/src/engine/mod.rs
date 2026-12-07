@@ -10,6 +10,7 @@
 
 pub mod cols;
 pub mod compiler;
+pub mod feedback;
 pub mod keys;
 pub mod panel;
 pub mod plan;
