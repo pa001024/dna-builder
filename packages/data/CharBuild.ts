@@ -1727,10 +1727,55 @@ export class CharBuild {
     // 计算角色所有属性（基础属性和其他属性）
     /**
      * 计算角色所有属性。
+     * 条件 MOD / BUFF attr 表达式按「整份重算 + 再刷新」迭代到不动点（与 wasm `base_attributes_cached` 同口径）：
+     * 自反馈表达式（如 `近战暴伤 = 0.8*技能威力`）单遍刷新读到的是欠收敛快照，必须在同一次求值内收敛，
+     * 否则首轮计算用陈旧值、后续计算靠跨次写回被动收敛，求值结果随调用次数分叉。
      * @param nocode 跳过 code 型动态 BUFF
-     * @param attrApplied 属性刷新是否已应用（内部递归标记）
+     * @param attrApplied 跳过 BUFF attr 表达式刷新（调用方已按收敛值求值的收益差分路径用）
      */
     public calculateAttributes(nocode = false, attrApplied = false): CharAttr {
+        // 不动点收敛上限：与 wasm MAX_ATTR_PASSES 一致，病态振荡兜底取最后一轮
+        const MAX_ATTR_PASSES = 16
+        let attrs: CharAttr | undefined
+        for (let pass = 0; pass < MAX_ATTR_PASSES; pass++) {
+            const result = this.calculateBaseAttributes()
+            applyAttributeCaps(result)
+            const condMods = this.charModsWithAura.filter(mod => mod.生效?.条件)
+            if (this.applyCondition(result, condMods)) continue
+            if (!attrApplied) {
+                const revisionBeforeBuff = LeveledBuff.propertiesRevision
+                const uncappedAttrs = this.getUncappedAttrValues()
+                const applied = this.applyBuffAttr(result, uncappedAttrs)
+                // 重入写回检测（与 wasm memo.version 检查同口径）：applyBuffAttr 求值经嵌套武器面板
+                // 重入属性计算时，内层可能已应用同一批 attr 并推进版本；此时本帧是刷新前快照，
+                // 必须按版本变化重算，不能返回旧值
+                if (applied || LeveledBuff.propertiesRevision !== revisionBeforeBuff) continue
+            }
+            attrs = result
+            break
+        }
+        attrs ??= this.calculateBaseAttributes()
+        if (nocode) return attrs
+        const char = this.char
+        const effectCodeBuffs = this.getEffectCodeBuffs()
+        if (this.dynamicBuffs.length > 0 || effectCodeBuffs.length > 0) {
+            const all = this.getAllWeaponsAttrs()
+            // 惰性 MOD 原始属性：仅当 BUFF code 实际访问对应槽位时才汇总
+            const modAttrs = this.getModAttrs()
+            for (const b of [...this.dynamicBuffs, ...effectCodeBuffs]) {
+                // 被已装备 MOD 禁用的 BUFF 不施加 code
+                if (this.isBuffDisabled(b)) continue
+                if (isFieldConditionalBuff(b)) continue
+                const { weapon, ...rest } = b.applyDynamicAttr(char, attrs, this.getAllWeapons(), all, this.enemy, modAttrs)
+                attrs = rest
+            }
+        }
+        // 角色属性不持有追伤：动态 code 的裸追伤写入已重定向到武器面板
+        return attrs
+    }
+
+    /** 聚合角色基础属性（不含上限钳制 / 条件 MOD / attr 表达式刷新 / code 动态 BUFF）。 */
+    private calculateBaseAttributes(): CharAttr {
         // 属性求值前先让技能等级跟上三键属性池（BUFF / MOD 变化后无需手动刷新）
         this.ensureSkillLevels()
         const char = this.char
@@ -1882,7 +1927,7 @@ export class CharBuild {
         sanity = Math.round(sanity)
         attack = Math.round(attack * 100) / 100
 
-        let attrs: CharAttr = {
+        const attrs: CharAttr = {
             // 基础属性
             攻击: attack,
             生命: health,
@@ -1958,39 +2003,6 @@ export class CharBuild {
             Q技能等级: bonuses[characterBonusIndex.Q技能等级],
             P技能等级: bonuses[characterBonusIndex.P技能等级],
         }
-        // 上限前合计（`原技能范围` 等特殊标识符）：转化类 attr 表达式可读取未截断的真实合计，
-        // 现有 `技能范围` 等标识符仍保持上限内的面板语义。
-        const uncappedAttrs = {
-            原技能效益: efficiency,
-            原技能耐久: durability,
-            原技能范围: range,
-            原技能速度: attrs.技能速度,
-        }
-        // 现有表达式语义不变：先按上限钳制，再跑条件 / attr 表达式 / code；
-        // 需要未截断合计的转化类词条改读 `原技能范围` 等标识符。
-        applyAttributeCaps(attrs)
-        const condMods = this.charModsWithAura.filter(mod => mod.生效?.条件)
-        if (this.applyCondition(attrs, condMods)) {
-            return this.calculateAttributes(nocode)
-        }
-        if (!attrApplied && this.applyBuffAttr(attrs, uncappedAttrs)) {
-            return this.calculateAttributes(nocode, true)
-        }
-        if (nocode) return attrs
-        const effectCodeBuffs = this.getEffectCodeBuffs()
-        if (this.dynamicBuffs.length > 0 || effectCodeBuffs.length > 0) {
-            const all = this.getAllWeaponsAttrs()
-            // 惰性 MOD 原始属性：仅当 BUFF code 实际访问对应槽位时才汇总
-            const modAttrs = this.getModAttrs()
-            for (const b of [...this.dynamicBuffs, ...effectCodeBuffs]) {
-                // 被已装备 MOD 禁用的 BUFF 不施加 code
-                if (this.isBuffDisabled(b)) continue
-                if (isFieldConditionalBuff(b)) continue
-                const { weapon, ...rest } = b.applyDynamicAttr(char, attrs, this.getAllWeapons(), all, this.enemy, modAttrs)
-                attrs = rest
-            }
-        }
-        // 角色属性不持有追伤：动态 code 的裸追伤写入已重定向到武器面板
         return attrs
     }
 

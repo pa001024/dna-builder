@@ -3,11 +3,14 @@ import { useTranslation } from "i18next-vue"
 import { computed, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { type RankingList, type RankingListItem, rankingListQuery, rankingListsQuery } from "@/api/graphql"
+import { requestBuildTargetValues, type SharedTargetValueItem } from "@/composables/useBuildIncomeWorker"
 import { normalizeCharSettings } from "@/composables/useCharSettings"
-import { buffData, buffMap, charMap, LeveledChar, monsterStubData } from "@/data"
+import { buffData, buffMap, type CharSettings, charMap, getTeamTargetLabel, LeveledChar, monsterStubData } from "@/data"
 import { createCharBuildFromSettings } from "@/data/CharBuildHelper"
+import { createWorkerSnapshot } from "@/data/CharBuildSnapshot"
 import { useInvStore } from "@/store/inv"
-import { format100 } from "@/util"
+import { format100, formatBigNumber } from "@/util"
+import { materializeLinkedAssists } from "@/utils/assist-materialize"
 import { formatDateTime } from "@/utils/time"
 
 const { t } = useTranslation()
@@ -23,6 +26,8 @@ type RankedItem = {
     authorQq: string | number | undefined | null
     baseName: string
     targetFunction: string
+    /** 结果行标签：与目标函数卡同一条规则，无可用名称时为 null（显示「合计」） */
+    targetLabel: string | null
     dps: number
     updateAt: number
 }
@@ -81,20 +86,15 @@ let recomputeToken = 0
 const rankingId = computed(() => String(route.params.id || ""))
 
 /**
- * 计算构筑 DPS；传入覆盖值时，先替换构筑中的敌人抗性与敌人怪物 id、追加月阶 BUFF 再计算。
+ * 解析榜单构筑并套用覆盖值；返回 null 表示配置损坏，整条按 0 计。
  * @param build 榜单条目关联的构筑
  * @param resistanceValue 抗性覆盖值（null 表示沿用构筑自身敌人抗性）
  * @param defenseValue 防御覆盖值，即木桩怪物 id（null 表示沿用构筑自身敌人）
  * @param moonBuffValue 月阶 BUFF 名称（null 表示不追加）
- * @returns 基础信息与计算出的 DPS
+ * @returns 归一化并覆盖后的配置
  */
-function calcBuildDps(
-    build: RankingListItem["build"],
-    resistanceValue: number | null,
-    defenseValue: number | null,
-    moonBuffValue: string | null
-) {
-    if (!build) return
+function prepareBuildSettings(build: RankingListItem["build"], resistanceValue: number | null, defenseValue: number | null, moonBuffValue: string | null) {
+    if (!build) return null
     try {
         const settings = normalizeCharSettings(JSON.parse(build.charSettings))
         // 抗性覆盖：覆盖构筑中的敌人抗性字段后重新计算 DPS
@@ -109,16 +109,10 @@ function calcBuildDps(
         if (moonBuffValue !== null && !settings.buffs.some(([name]) => name === moonBuffValue)) {
             settings.buffs.push([moonBuffValue, buffMap.get(moonBuffValue)?.mx || 1])
         }
-        const charBuild = createCharBuildFromSettings(build.charId, settings, inv)
-        const result = charBuild.calculate()
-        return {
-            baseName: settings.baseName,
-            targetFunction: settings.targetFunction,
-            dps: Number.isFinite(result) ? Math.round(result) : 0,
-        }
+        return settings
     } catch (error) {
-        console.error("计算榜单 DPS 失败", error)
-        return
+        console.error("解析榜单构筑配置失败", error)
+        return null
     }
 }
 
@@ -147,22 +141,54 @@ function setMoonBuffOverride(value: string | null) {
 }
 
 /**
- * 按当前抗性/防御/月阶 BUFF 覆盖值重算全部条目 DPS 并重新排序。
- * 分批让出主线程执行，避免条目较多时重算长时间阻塞界面。
+ * 按当前抗性/防御/月阶 BUFF 覆盖值重算全部条目目标值并重新排序。
+ * 与构筑页目标函数卡同一口径：物化链接协战后按「队伍合计」批量交 worker 求值，
+ * 单条配置损坏 / 装配失败按 0 计，不影响其余条目。
  */
 async function rebuildRankedItems() {
     const token = ++recomputeToken
     computing.value = true
     try {
-        const next: RankedItem[] = []
         const source = rawItems.value
-        for (let index = 0; index < source.length; index++) {
-            // 覆盖值在重算过程中被再次修改时，丢弃本次过期结果
-            if (token !== recomputeToken) return
-            const item = source[index]
-            const r = calcBuildDps(item.build, resistanceOverride.value, defenseOverride.value, moonBuffOverride.value)
+        const parsed = source.map(item => ({
+            item,
+            settings: prepareBuildSettings(item.build, resistanceOverride.value, defenseOverride.value, moonBuffOverride.value),
+        }))
+        // 物化链接的在线协战构筑（本地空 loadout 的备用路径），再组装 worker 快照批量求值
+        const entries: { item: RankingListItem; settings: CharSettings; snapshot: SharedTargetValueItem }[] = []
+        await Promise.all(
+            parsed.map(async ({ item, settings }) => {
+                if (!settings || !item.build) return
+                const materialized = await materializeLinkedAssists(settings)
+                // 覆盖值在物化等待期间被再次修改时，丢弃本次过期结果
+                if (token !== recomputeToken) return
+                try {
+                    const build = createCharBuildFromSettings(item.build.charId, materialized, inv)
+                    entries.push({
+                        item,
+                        settings: materialized,
+                        snapshot: { key: item.id, build: createWorkerSnapshot(build) },
+                    })
+                } catch (error) {
+                    console.error("组装榜单构筑快照失败", item.buildId, error)
+                }
+            })
+        )
+        if (token !== recomputeToken) return
+        let values: Record<string, number> = {}
+        if (entries.length > 0) {
+            try {
+                values = await requestBuildTargetValues(entries.map(entry => entry.snapshot))
+            } catch (error) {
+                console.error("榜单目标值计算失败", error)
+            }
+        }
+        if (token !== recomputeToken) return
+        const settingsById = new Map(entries.map(entry => [entry.item.id, entry.settings]))
+        const next: RankedItem[] = source.map(item => {
             const char = charMap.get(item.charId)
-            next.push({
+            const settings = settingsById.get(item.id) ?? null
+            return {
                 id: item.id,
                 charId: item.charId,
                 buildId: item.buildId,
@@ -171,17 +197,13 @@ async function rebuildRankedItems() {
                 charIcon: LeveledChar.url(char?.icon),
                 authorName: item.build?.user?.name || "匿名",
                 authorQq: item.build?.user?.qq || 0,
-                baseName: r?.baseName || "-",
-                targetFunction: r?.targetFunction || "-",
-                dps: r?.dps || 0,
+                baseName: settings?.baseName || "-",
+                targetFunction: settings?.targetFunction || "-",
+                targetLabel: settings ? getTeamTargetLabel(settings, item.charId) : null,
+                dps: values[item.id] ?? 0,
                 updateAt: item.build?.updateAt || item.updateAt,
-            } satisfies RankedItem)
-            // 每处理三条让出主线程，保证界面能刷新“计算中”状态并及时响应后续点击
-            if ((index + 1) % 3 === 0) {
-                await new Promise<void>(resolve => setTimeout(resolve))
-            }
-        }
-        if (token !== recomputeToken) return
+            } satisfies RankedItem
+        })
         next.sort((a, b) => b.dps - a.dps)
         rankedItems.value = next
     } finally {
@@ -496,10 +518,13 @@ onMounted(async () => {
                                             class="max-w-40 truncate text-[0.6875rem] text-base-content/55"
                                             :title="`${item.baseName} - ${item.targetFunction}`"
                                         >
-                                            {{ item.targetFunction }}
+                                            {{ item.targetLabel ?? t("transcend-build.mode_total") }}
                                         </div>
-                                        <div class="mt-1 font-orbitron text-xl font-bold tabular-nums text-primary">
-                                            {{ Math.round(item.dps).toLocaleString() }}
+                                        <div
+                                            class="mt-1 font-orbitron text-xl font-bold tabular-nums text-primary"
+                                            :title="Math.round(item.dps).toLocaleString()"
+                                        >
+                                            {{ formatBigNumber(item.dps) }}
                                         </div>
                                     </div>
                                     <div class="w-28 rounded-xs border border-primary/30 bg-primary/10 px-3 py-2">

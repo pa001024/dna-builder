@@ -13,7 +13,7 @@ version: 1.8
 ## 先分清工具落点与适用方
 
 - **资料检索 Agent**：`event`（id `102006`）仅含 4 行基础规则；`transcendence-talent` / `transcendence-affix` / `transcendence-unique` 三个模块目前**仅支持 `query_module_entries` / `search_data` 查摘要与路径，`read_entry` 对它们无详情字段**；`resource` 模块需传 `select: ["name","rarity","access","desc"]` 才能读来源与描述；`dungeon` 模块中 4 个委托的 `掉落` 字段不是升华 16 档奖励。**玩法机制、掉落曲线、打造公式、Boss 定向产出与天赋路线一律以本技能正文及 `references/` 为准**，需要站内链接时可用 `query_module_entries` 取 `path` 或直接引用本技能提供的 `/db/transcendence/...` 路径。
-- **配装助手**：检索子集不含 `transcendence-*` / `event` / `resource` / `dungeon`，机制与攻略直接以本技能为准；若用户要量化「换某件升华装备 / 精锻 / 太古 / 暗金 / 天赋」对具体角色的 DPS 收益，可用 `run_code` 读写 `charSettings.transcend` 实算（资料检索 Agent 不跑代码，按本技能的乘区口径与公式定性分析，并指引用户前往 `/transcend-build/<charId>` 试算）。
+- **配装助手**：检索子集**含** `transcendence-talent` / `transcendence-affix` / `transcendence-unique`（不含 `event` / `resource` / `dungeon`），暗金效果与专属词条原文可直接 `read_entry` 核对，不必只靠本技能；若用户要量化「换某件升华装备 / 精锻 / 太古 / 暗金 / 天赋」对具体角色的 DPS 收益，可用 `run_code` 读写 `charSettings.transcend` 实算（资料检索 Agent 不跑代码，按本技能的乘区口径与公式定性分析，并指引用户前往 [构筑页面](/char) 自选角色、开启升华模块后试算——升华装备/天赋/收益是该页内的区块，不存在独立的升华构筑器）。
 
 ## 术语口径（先统一，避免答偏）
 
@@ -81,10 +81,10 @@ version: 1.8
 | 「刷装备去委托、丰饶迷境还是梦魇迷境」 | 读 `references/玩法与资源获取.md`：过渡/多胚子看「驱离」与丰饶迷境（每层固定 6 件）；定向暗金蚀刻戒与精锻材料用钥匙打梦魇迷境（单箱 3/6/12 件）；务必先推到挑战Ⅰ（100 层）再大量开箱 |
 | 「附魔/淬炼/精锻/最终精锻有什么区别、按什么顺序做装、为什么点不了」 | 读 `references/装备与打造系统.md`：先确认是否已通关 100 层（解精锻/附魔）或 120 层（解淬炼）且装备为金色/暗金；再按工艺规则与省资源顺序给建议 |
 | 「某件暗金装备在哪掉 / 给谁用 / 蚀刻戒哪个 Boss 掉」 | 读 `references/暗金装备速查.md` 与 `references/玩法与资源获取.md` 的梦魇 6 首领表 |
-| 「这套升华装备/词缀值多少伤害、换哪件提升大」 | **配装助手**：用 `run_code` 在 `charSettings.transcend` 上实算对比；**资料检索 Agent**：读 `references/装备与打造系统.md` 的乘区与稀缺词缀优先级定性分析，并指引用户去 `/transcend-build/<charId>` 实算 |
+| 「这套升华装备/词缀值多少伤害、换哪件提升大」 | **配装助手**：用 `run_code` 在 `charSettings.transcend` 上实算对比；**资料检索 Agent**：读 `references/装备与打造系统.md` 的乘区与稀缺词缀优先级定性分析，并指引用户去 [构筑页面](/char) 自选角色开启升华模块实算 |
 
 ## 边界与诚实
 
 - **服务端黑盒掉率不编造**：具体单件装备的品质分布（白/蓝/金/暗金精确概率）、太古触发概率、非蚀刻类暗金装备的定向权重、单次附魔内各词缀权重均在服务端生成，客户端与数据包未公开——涉及此类问题如实说明「服务端未公开精确掉率」，只给已核实的条件门槛与掉落池。
 - **版本未开放内容不误导**：升华天赋阶段二 / 阶段三（各 100 节点）数据已在库但当前版本未开放阶段进度；卡嘉（`3203`）及其 2 件暗金装备随 1.8 数据入库。回答时区分「当前可获取」与「数据包预埋」。
-- **站内资料页路径**（可直接给用户点击核对）：总览 `/db/transcendence`、天赋 `/db/transcendence/talent`、词缀库 `/db/transcendence/gear/affix`、暗金装备 `/db/transcendence/gear/unique`、宝石/基础 `/db/transcendence/gear/inlay`、打造与回收 `/db/transcendence/gear/craft`、螺旋迷境 `/db/transcendence/rift`、梦魇迷境 `/db/transcendence/nest`、委托 `/db/transcendence/commission`、旅程任务 `/db/transcendence/journey`、升华构筑器 `/transcend-build/<charId>`。
+- **站内资料页路径**（可直接给用户点击核对）：总览 `/db/transcendence`、天赋 `/db/transcendence/talent`、词缀库 `/db/transcendence/gear/affix`、暗金装备 `/db/transcendence/gear/unique`、宝石/基础 `/db/transcendence/gear/inlay`、打造与回收 `/db/transcendence/gear/craft`、螺旋迷境 `/db/transcendence/rift`、梦魇迷境 `/db/transcendence/nest`、委托 `/db/transcendence/commission`、旅程任务 `/db/transcendence/journey`；升华装备实算指引用户走 [构筑页面](/char)（自选角色、页内开启升华模块，无独立升华构筑器）。

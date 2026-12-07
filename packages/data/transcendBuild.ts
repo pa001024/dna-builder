@@ -177,7 +177,7 @@ function createAssistLoadout(): TranscendSideLoadout {
 
 /**
  * 默认主控角色 id：数据表里的首个角色；数据未就绪（空表）时为 0。
- * 用于非法路由参数（如 `/transcend-build/999999`）回退到可计算的角色。
+ * 用于非法路由参数（如 `/char/999999`）回退到可计算的角色。
  * @returns 角色 id
  */
 export function getDefaultTranscendCharId(): number {
