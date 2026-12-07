@@ -78,6 +78,13 @@ pub(crate) struct EvalStore {
 }
 
 impl EvalStore {
+    /// 攻击细分乘区缓存的只读迭代（探针复用校验的快照捕获用）。
+    pub(crate) fn attack_type_entries(&self) -> impl Iterator<Item = (&str, (f64, f64))> + '_ {
+        self.attack_type_cache
+            .iter()
+            .map(|(key, value)| (key.as_str(), *value))
+    }
+
     /// 时代校验：签名变化时清空全部值依赖缓存（保守——版本翻动不必然改变全部输入，
     /// 但正确性优先；表达式级缓存不走时代，另按读取集逐键校验）。
     pub(crate) fn check_epoch(&mut self, epoch: (u64, bool)) {

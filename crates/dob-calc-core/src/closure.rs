@@ -47,6 +47,187 @@ enum CodeRead {
     Mods(String),
 }
 
+/// 攻击细分消费键族枚举：伤害字段含攻击类型 tag（普攻/蓄力/下落/滑行）时，
+/// 伤害链经 `attack_type_bonuses` 读 `{武器前缀}{类型}{增伤|独立增伤}` 族键的
+/// total_bonus/scoped_mods 聚合——这些读取逃逸手表与 attrs/panels 快照，
+/// 闭集必须按写键字符串同形并入（裸键/降级键/普通专属键全族）。
+/// 消费实例取编译目标程序的实例表（精确）；编译失败/禁用保守回退全武器技能扫描。
+pub(crate) fn attack_type_consumption_keys(ctx: &mut BuildContext<'_>) -> Vec<String> {
+    let target = if ctx.settings.target_function.is_empty() {
+        "伤害".to_string()
+    } else {
+        ctx.settings.target_function.clone()
+    };
+    let specs: Vec<(String, String, Option<String>)> = match ctx.compiled_target_program(&target) {
+        Some(program) => program
+            .instances
+            .iter()
+            .map(|spec| {
+                (
+                    spec.key.clone(),
+                    spec.field_name.clone(),
+                    spec.namespace.clone(),
+                )
+            })
+            .collect(),
+        None => Vec::new(),
+    };
+    let mut keys: Vec<String> = Vec::new();
+    if specs.is_empty() {
+        // 回退口径：全武器技能攻击类型字段（编译不可用的构筑保守覆盖）
+        let lists = ctx.skill_lists();
+        for (skills, weapon) in [
+            (&lists.melee, WeaponRef::Melee),
+            (&lists.ranged, WeaponRef::Ranged),
+            (&lists.skill, WeaponRef::Skill),
+        ] {
+            let effective = ctx.inherited_target(weapon);
+            let weapon_prefix = ctx.weapon_prefix_ref(effective).to_string();
+            if weapon_prefix.is_empty() {
+                continue;
+            }
+            for skill in skills.iter() {
+                for field in skill.fields.iter() {
+                    if !field.name.ends_with("伤害") {
+                        continue;
+                    }
+                    for type_prefix in attack_type_prefixes_of(&field.tags) {
+                        push_attack_family(&mut keys, &weapon_prefix, type_prefix);
+                    }
+                }
+            }
+        }
+        return finish_keys(keys);
+    }
+    for (key, field_name, namespace) in &specs {
+        // 归属键解析（与 gather 的 base 重建同口径）→ 绑定武器 → 前缀
+        let base = crate::ast_eval::weapon_damage_field_base(field_name)
+            .map(str::to_string)
+            .or_else(|| namespace.clone())
+            .unwrap_or_else(|| key.clone());
+        // 伪字段（[近战]/[远程]/[同律]）：武器伤害按成员分解消费全部四种攻击类型
+        if let Some(class) = crate::ast_eval::weapon_damage_field_base(field_name) {
+            let weapon = match class {
+                "近战" => WeaponRef::Melee,
+                "远程" => WeaponRef::Ranged,
+                _ => WeaponRef::Skill,
+            };
+            let effective = ctx.inherited_target(weapon);
+            let weapon_prefix = ctx.weapon_prefix_ref(effective).to_string();
+            if !weapon_prefix.is_empty() {
+                for type_prefix in ["普攻", "蓄力", "下落", "滑行"] {
+                    push_attack_family(&mut keys, &weapon_prefix, type_prefix);
+                }
+            }
+            continue;
+        }
+        // 字段定位：tag 攻击类型 + 武器绑定（compute_attack_type_bonuses 同逻辑）
+        let Some((type_prefix, weapon_prefix)) =
+            resolve_attack_type_consumption(ctx, &base, field_name)
+        else {
+            continue;
+        };
+        push_attack_family(&mut keys, &weapon_prefix, type_prefix);
+    }
+    finish_keys(keys)
+}
+
+fn finish_keys(mut keys: Vec<String>) -> Vec<String> {
+    keys.sort_unstable();
+    keys.dedup();
+    keys
+}
+
+/// 字段 tags → 攻击类型前缀列表（与 attack_type_prefix 的 tag 表同口径）。
+fn attack_type_prefixes_of(tags: &[String]) -> Vec<&'static str> {
+    const MAP: &[(&str, &[&str])] = &[
+        ("普攻", &["普攻", "普通攻击"]),
+        ("蓄力", &["蓄力攻击"]),
+        ("下落", &["下落攻击"]),
+        ("滑行", &["滑行攻击"]),
+    ];
+    let mut out = Vec::new();
+    for (prefix, names) in MAP {
+        if names.iter().any(|name| tags.iter().any(|tag| tag == name)) {
+            out.push(*prefix);
+        }
+    }
+    out
+}
+
+/// `{武器前缀}{类型}{增伤|独立增伤}` 全族键并入（裸键/降级/普通专属）。
+fn push_attack_family(keys: &mut Vec<String>, weapon_prefix: &str, type_prefix: &str) {
+    for attribute in ["增伤", "独立增伤"] {
+        keys.push(format!("{weapon_prefix}{type_prefix}{attribute}"));
+        if let Some(lower) = weapon_prefix.strip_prefix("同律") {
+            keys.push(format!("{lower}{type_prefix}{attribute}"));
+        }
+        if weapon_prefix.contains("近战") {
+            keys.push(format!("{type_prefix}{attribute}"));
+        }
+        if weapon_prefix == "近战" || weapon_prefix == "远程" {
+            keys.push(format!("普通{weapon_prefix}{type_prefix}{attribute}"));
+        }
+    }
+}
+
+/// 实例的攻击类型消费解析：字段 tag 攻击类型 + 武器绑定前缀（求值期同逻辑）。
+/// 无攻击类型 tag / 非武器字段返回 None（不消费攻击细分键）。
+fn resolve_attack_type_consumption(
+    ctx: &BuildContext<'_>,
+    base: &str,
+    field_name: &str,
+) -> Option<(&'static str, String)> {
+    let lists = ctx.skill_lists();
+    let resolved = base;
+    let mut found: Option<(&crate::models::SkillField, WeaponRef)> = None;
+    for (skills, weapon) in [
+        (&lists.melee, WeaponRef::Melee),
+        (&lists.ranged, WeaponRef::Ranged),
+        (&lists.skill, WeaponRef::Skill),
+    ] {
+        for skill in skills.iter() {
+            if skill.name != resolved && skill.safe_name != resolved {
+                continue;
+            }
+            if let Some(field) = skill.fields.iter().find(|field| {
+                field.safe_name.contains(field_name) || field.name.contains(field_name)
+            }) {
+                found = Some((field, weapon));
+                break;
+            }
+        }
+        if found.is_some() {
+            break;
+        }
+    }
+    // 角色技能段（非武器列表）：字段无武器归属即不消费攻击细分键
+    let (field, weapon) = found?;
+    let type_prefix = attack_type_prefixes_of(&field.tags).into_iter().next()?;
+    // 武器绑定（bind_skill_weapon_key 同口径）：tag 武器 → 近战/远程/同律；
+    // 列表归属本身即绑定结果（武器技能字段恒带武器 tag）。
+    let tags = &field.tags;
+    let bound = if tags.iter().any(|tag| tag == "武器") {
+        if tags.iter().any(|tag| tag == "近战") {
+            WeaponRef::Melee
+        } else if tags.iter().any(|tag| tag == "远程") {
+            WeaponRef::Ranged
+        } else if ctx.skill_weapon.is_some() {
+            WeaponRef::Skill
+        } else {
+            weapon
+        }
+    } else {
+        return None;
+    };
+    let effective = ctx.inherited_target(bound);
+    let weapon_prefix = ctx.weapon_prefix_ref(effective).to_string();
+    if weapon_prefix.is_empty() {
+        return None;
+    }
+    Some((type_prefix, weapon_prefix))
+}
+
 /// 计算探针短路闭集。调用时机：扫描批次基准求值之后（probe_reuse 已捕获，
 /// expr_cache 已有基准态的 attr 表达式读取集）。
 pub(crate) fn compute_probe_closure(ctx: &mut BuildContext<'_>) -> ProbeClosure {
@@ -284,6 +465,11 @@ pub(crate) fn compute_probe_closure(ctx: &mut BuildContext<'_>) -> ProbeClosure 
     // 直读键（total_bonus / scoped_mods_bonus / DOT 追伤 / 技能等级）
     for key in DAMAGE_DIRECT_KEYS {
         keys.insert((*key).to_string());
+    }
+    // 攻击细分消费键族（攻击类型 tag 的伤害字段存在时）：
+    // damage 链 attack_type_bonuses 的聚合读逃逸手表——写族内键的探针必须完整求值
+    for key in attack_type_consumption_keys(ctx) {
+        keys.insert(key);
     }
 
     // 基底 BUFF 禁用 id 并集（探针增删翻转生效态不可键级界定）

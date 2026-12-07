@@ -302,6 +302,10 @@ pub(crate) struct ProbeReuse {
     static_panels: Vec<(String, &'static str, u64)>,
     cond_bits: Vec<u64>,
     skill_levels: [u64; 3],
+    /// 攻击细分乘区输出快照：`attack_type_cache` 逐条目的 (bonus, independent) bits。
+    /// total_bonus/scoped 聚合读逃逸手表与属性快照——只校验输入键集无法覆盖，
+    /// 按输出整体比对（输出是聚合读的纯函数，求值只需输出本身）。
+    atktype_entries: Vec<(String, u64, u64)>,
 }
 
 /// 伤害链/DOT/召唤物直读的角色属性键（`damage.rs` + `ast_eval` 字段层审计全集）。
@@ -2573,6 +2577,19 @@ impl<'a> BuildContext<'a> {
             bits
         };
         let skill_levels = self.char_skill_levels.map(|level| level.to_bits());
+        // 攻击细分乘区输出：基准求值期 attack_type_bonuses 的逐实例结果。
+        // 实例集 = 消费面全集（解释器按需计算，未消费不实例化）。
+        let atktype_entries: Vec<(String, u64, u64)> = {
+            let mut entries: Vec<(String, u64, u64)> = self
+                .eval_store
+                .attack_type_entries()
+                .map(|(key, (bonus, independent))| {
+                    (key.to_string(), bonus.to_bits(), independent.to_bits())
+                })
+                .collect();
+            entries.sort();
+            entries
+        };
         self.probe_reuse = Some(ProbeReuse {
             target,
             value,
@@ -2582,9 +2599,11 @@ impl<'a> BuildContext<'a> {
             static_panels,
             cond_bits,
             skill_levels,
+            atktype_entries,
         });
         self.probe_closure = Some(crate::closure::compute_probe_closure(self));
     }
+
 
     /// 探针复用判定：消费输入逐位一致时返回基准值。
     /// 逐键重读探针态的同一批输入并逐位比对；任一差异走完整求值。
@@ -2668,6 +2687,35 @@ impl<'a> BuildContext<'a> {
             if cond_bits != reuse.cond_bits {
                 return None;
             }
+            // 攻击细分乘区：逐实例重算输出逐位比对（覆盖逃逸手表的聚合读）。
+            if !reuse.atktype_entries.is_empty() {
+                let entries = reuse.atktype_entries.clone();
+                let mut evaluator = crate::ast_eval::Evaluator::with_full_panels(
+                    self,
+                    weapon.char.clone(),
+                    panels_map.clone(),
+                );
+                for (cache_key, bonus_bits, independent_bits) in &entries {
+                    let Some((base, name)) = cache_key.split_once("::") else {
+                        continue;
+                    };
+                    let (bonus, independent) = evaluator.attack_type_bonuses_pub(base, Some(name));
+                    if std::env::var_os("DOBCC_ATKTYPE_DEBUG").is_some() {
+                        eprintln!(
+                            "atktype cmp {cache_key}: cur={:#x}/{:#x} cap={:#x}/{:#x}",
+                            bonus.to_bits(),
+                            independent.to_bits(),
+                            bonus_bits,
+                            independent_bits
+                        );
+                    }
+                    if bonus.to_bits() != *bonus_bits || independent.to_bits() != *independent_bits
+                    {
+                        crate::prof::incr("probe::reuse_atktype_diff");
+                        return None;
+                    }
+                }
+            }
             if self.char_skill_levels.map(|level| level.to_bits()) != reuse.skill_levels {
                 return None;
             }
@@ -2684,11 +2732,15 @@ impl<'a> BuildContext<'a> {
     /// `calculate_weapon_attributes(None).char`，面板取 `all_weapon_panels_with_selected`；
     /// `Merged`/`baseval`/`dot`/`tempskip` 等原生输入经同会话解释器复用其缓存逐字求值。
     /// oracle 模式（`DOBCC_ORACLE_TARGET`）对照解释器逐位比对，生产始终用编译值。
-    pub(crate) fn try_compiled_target(&mut self, target: &str) -> Option<f64> {
+    /// 目标编译产物（世代缓存）：编译失败/禁用返回 None。
+    /// 供 `try_compiled_target` / 攻击细分消费枚举（closure 与复用校验）共用。
+    pub(crate) fn compiled_target_program(
+        &mut self,
+        target: &str,
+    ) -> Option<std::sync::Arc<crate::target_compile::TargetProgram>> {
         if std::env::var_os("DOBCC_NO_TARGET_COMPILE").is_some() {
             return None;
         }
-        crate::prof!("target::compiled_try");
         // 世代键：skill_lists 地址 + custom_variables 快照（eval_statics 同口径）
         let generation = {
             let lists = self.skill_lists();
@@ -2732,7 +2784,12 @@ impl<'a> BuildContext<'a> {
             self.target_program = Some((generation, variables_key, compiled));
         }
         let (_, _, cached) = self.target_program.as_ref().expect("just set");
-        let compiled = cached.clone()?;
+        cached.clone()
+    }
+
+    pub(crate) fn try_compiled_target(&mut self, target: &str) -> Option<f64> {
+        crate::prof!("target::compiled_try");
+        let compiled = self.compiled_target_program(target)?;
         crate::prof::incr("target::compiled");
         // ---- 输入供值 ----
         let inputs = self.gather_target_inputs(&compiled);
@@ -5447,6 +5504,52 @@ mod bench_probe_cycle {
                     "
 "
                 )
+        );
+    }
+
+    /// 攻击细分乘区复用校验归属证明：scoped 聚合桶注入蓄力增伤（等价于同律槽
+    /// mod 携带该键的终态）——纯聚合变化不进 attrs/panels/手表，快照通道对此全盲；
+    /// 复用校验必须经 atktype 输出比对拒绝。注入前后聚合值差证明测试面有效。
+    #[test]
+    fn probe_reuse_atktype_channel_attribution() {
+        let tables = tables();
+        let fixture = crate::test_fixtures::load_case("dobapp_shardBuild1");
+        let settings = crate::config::CharSettings::from_json(&fixture["request"]["settings"]);
+        let char_id = fixture["request"]["charId"].as_i64().expect("charId");
+        let target = if settings.target_function.is_empty() {
+            "伤害".to_string()
+        } else {
+            settings.target_function.clone()
+        };
+        let mut ctx = BuildContext::new(&tables, char_id, &settings).expect("ctx");
+        ctx.capture_probe_reuse();
+        // shard 是蓄力近战构筑：基准消费面必须非空
+        assert!(
+            ctx.probe_reuse
+                .as_ref()
+                .is_some_and(|reuse| !reuse.atktype_entries.is_empty()),
+            "shard 基准必须捕获攻击细分条目"
+        );
+        let before = ctx.scoped_mods_bonus("蓄力增伤", "同律近战");
+
+        // 注入：同律近战作用域桶蓄力增伤 +0.5（探针 mod 写同律键的终态等价物）
+        ctx.memo.bump();
+        ctx.ensure_source_table();
+        {
+            let bucket = &mut ctx.source_table.mods_by_scope[3];
+            let current = bucket.get("蓄力增伤").copied().unwrap_or(0.0);
+            bucket.insert("蓄力增伤", current + 0.5);
+        }
+        assert_ne!(
+            before.to_bits(),
+            ctx.scoped_mods_bonus("蓄力增伤", "同律近战").to_bits(),
+            "注入必须改变 scoped 聚合"
+        );
+
+        // 纯 scoped 聚合变化（快照全同）下复用校验必须拒绝——atktype 输出比对是唯一拦截面
+        assert!(
+            ctx.try_reuse_probe_value(&target).is_none(),
+            "scoped 聚合变化后复用校验必须拒绝"
         );
     }
 }
