@@ -150,6 +150,15 @@ fn target_value_try_of(context: &mut BuildContext<'_>) -> Result<f64, String> {
     } else {
         context.settings.target_function.clone()
     };
+    // 探针逐位复用：装配输入与扫描基准逐位一致时伤害链结果逐位一致，
+    // 跳过整轮解释求值（自动构筑扫描里写入无关键的候选占大头）。
+    if let Some(value) = context.try_reuse_probe_value(&target_function) {
+        return Ok(value);
+    }
+    // 编译目标程序：编译/供值任一环节失败回退解释器（oracle 模式内嵌逐位对照）
+    if let Some(value) = context.try_compiled_target(&target_function) {
+        return Ok(value);
+    }
     let mut evaluator = super::ast_eval::Evaluator::new(context);
     evaluator.evaluate(&target_function)
 }
@@ -159,6 +168,7 @@ impl<'a> BuildContext<'a> {
     /// 实例只存一份进 `buffs` 尾部；含 `code` 的追加下标进 `dynamic_buffs`。
     /// 普通槽位成员判定见 `in_plain_slot`（无 `code` 或含普通属性）。
     pub fn push_buff_to_slots(&mut self, buff: LeveledBuff) {
+        crate::prof::incr("bump::push_buff");
         self.memo.bump();
         self.invalidate_derived();
         let has_code = buff.code.is_some();
@@ -190,6 +200,7 @@ impl<'a> BuildContext<'a> {
             self.push_buff_to_slots(buff.clone());
         }
         self.source_table = self.build_source_table();
+        crate::prof::incr("bump::apply_buffs");
         self.memo.bump_with_source();
         self.refresh_skill_fields();
     }
@@ -218,7 +229,11 @@ impl<'a> BuildContext<'a> {
                     crate::damage_truth::split_shield_damage(final_value, state.shield);
                 state.shield = 0.0;
                 let after = target_value_try_of(self)?;
-                let radio = if final_value > 0.0 { after / final_value } else { 0.0 };
+                let radio = if final_value > 0.0 {
+                    after / final_value
+                } else {
+                    0.0
+                };
                 let hp_damage = overflow * radio;
                 state.hp -= hp_damage;
                 Ok(shield_damage + hp_damage)

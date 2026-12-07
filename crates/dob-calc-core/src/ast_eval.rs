@@ -9,7 +9,7 @@
 //! [`super::damage`] 算出伤害与防御乘区。这样两边不会漂移，也不重复写一遍解析器。
 
 use std::collections::HashMap;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::ast_parser::{AstNode, parse_expression, strip_brackets};
 
@@ -31,9 +31,9 @@ fn is_main_panel_pseudo_field(name: &str) -> bool {
 }
 
 /// 字段引用：共享字段表 + 下标，克隆只加引用计数（避免每次查找深拷贝 `SkillField`）。
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 struct FieldRef {
-    fields: Rc<Vec<super::models::SkillField>>,
+    fields: Arc<Vec<super::models::SkillField>>,
     index: usize,
 }
 
@@ -44,49 +44,170 @@ impl FieldRef {
     }
 }
 
-/// 单次求值会话。
-/// 持有可变借用（`getDamage` 需要按字段算伤害，而伤害依赖完整构筑状态），
-/// 因此生命周期与 [`BuildContext`] 绑定，不能脱离构筑单独使用。
-pub struct Evaluator<'a, 'b> {
-    pub context: &'b mut BuildContext<'a>,
-    /// 已算好的角色属性（含武器转化）。
-    pub attrs: AttrMap,
-    /// 武器面板表（键为 `近战` / `远程` / `同律` / 武器技能名）。
-    pub weapon_panels: HashMap<String, AttrMap>,
-    /// 各技能按当前属性算好的字段表（键为 `safeName`）；按表达式**实际引用到的技能**
-    /// 懒建，避免为未使用的技能计算整表。
-    skill_fields: HashMap<String, Rc<Vec<super::models::SkillField>>>,
-    /// 远程多重（字段 `影响:多重` 用）；装配期一次算好。
-    ranged_multi: f64,
+/// 跨求值会话的持久缓存宿主；挂在 `BuildContext` 上随装配存活。
+///
+/// 值依赖缓存分两类：表达式结果（`expr`）按读取集逐键校验、输入不变即免重估——
+/// 收敛迭代与探针复用的核心；其余缓存（字段表 / 伤害 / 防御 / 变量…）无读取集校验，
+/// 按 `(memo.version, attrs 是否过 code)` 时代整批失效。解析产物（AST / 函数表）
+/// 是装配常量，跨时代天然有效。
+#[derive(Debug, Clone, Default)]
+pub(crate) struct EvalStore {
+    /// 各技能按当前属性算好的字段表（键为 `safeName`），随输入快照戳记：
+    /// 快照逐位一致即跨时代复用（探针间大头收益），不一致懒重建。按表达式实际引用懒建。
+    skill_fields: HashMap<String, (FieldInputsSnapshot, Arc<Vec<super::models::SkillField>>)>,
     /// 字段查找缓存：`命名空间::字段名` → 共享字段引用。
     field_cache: HashMap<String, Option<FieldRef>>,
-    /// 命名空间 → 技能字段表键（装配期一次建表，求值期零线性扫描）。
-    skill_keys: HashMap<String, String>,
-    /// 命名空间 → 武器面板键（同上）。
-    panel_keys: HashMap<String, String>,
-    /// 条件BUFF字段级增量（求值会话内固定）。
-    conditional_props: Vec<BuffFieldConditional>,
     /// 条件BUFF属性增量缓存：同一字段名在一次求值内只汇总一次（上游 `conditionalBuffCache`）。
     conditional_buff_cache: HashMap<String, Option<AttrMap>>,
     /// 伤害缓存：`字段键::字段名` → 伤害。
     damage_cache: HashMap<String, DamageResult>,
-    /// 防御乘区缓存：`是否技能::命名空间::字段名` → 乘区（条件BUFF按字段命中，键须含字段条件签名）。
+    /// 防御乘区缓存：`是否技能::命名空间::字段名` → 乘区。
     def_cache: HashMap<String, f64>,
-    /// 自定义变量值与解析中标记。
+    /// 自定义变量值。
     variable_cache: HashMap<String, f64>,
-    resolving_variables: Vec<String>,
-    /// 预编译的自定义变量 / 函数体（解析只做一次，求值零解析）。
-    variable_asts: HashMap<String, std::sync::Arc<AstNode>>,
-    function_asts: HashMap<String, std::sync::Arc<AstNode>>,
-    /// 自定义函数。
-    functions: HashMap<String, (Vec<String>, String)>,
-    resolving_functions: Vec<String>,
     /// 武器细分乘区（普攻/蓄力/… × 增伤/独立增伤）按字段缓存。
     attack_type_cache: HashMap<String, (f64, f64)>,
+    /// 值依赖缓存的时代签名：(memo 版本, attrs 快照是否已过 code)。版本翻转即整批失效。
+    epoch: Option<(u64, bool)>,
+    /// 表达式结果缓存：`(BUFF 下标, 键)` → 读取集 + 结果。不走时代——
+    /// 校验逐键重读输入，跨版本/跨探针命中正是收敛提速的来源。
+    pub(crate) expr_cache: HashMap<(usize, String), ExprEntry>,
+    /// volatile 表达式的读取手表留存：不缓存值（输入不可逐位校验），
+    /// 但读取键集完整记录过——键级闭集分析据此覆盖其读取面。
+    pub(crate) volatile_reads: HashMap<(usize, String), Vec<(Watch, u64)>>,
+}
+
+impl EvalStore {
+    /// 时代校验：签名变化时清空全部值依赖缓存（保守——版本翻动不必然改变全部输入，
+    /// 但正确性优先；表达式级缓存不走时代，另按读取集逐键校验）。
+    pub(crate) fn check_epoch(&mut self, epoch: (u64, bool)) {
+        if self.epoch == Some(epoch) {
+            return;
+        }
+        self.epoch = Some(epoch);
+        // 字段表不清：输入快照逐位校验跨时代命中；`field_cache` 内嵌表引用且分辨率廉价，
+        // 随时代整批清（防跨时代引用已过期快照的表）
+        self.field_cache.clear();
+        self.conditional_buff_cache.clear();
+        self.damage_cache.clear();
+        self.def_cache.clear();
+        self.variable_cache.clear();
+        self.attack_type_cache.clear();
+    }
+}
+
+/// 表达式读取集的记录项：求值路径上实际读到的输入与当时的位级值。
+/// 校验 = 逐项重读比较 bits——全部一致则整条求值路径与结果逐位可复现
+/// （前提：路径上的全部结果相关输入都被记录，见各记录点的保守口径）。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Watch {
+    /// 求值器 `attrs` 快照的某键（含 `apply_buff_attr` 扣除/上限钳制/充盈补差后的有效值）。
+    Attr(&'static str),
+    /// 武器面板某键（解析后键）。
+    Panel(&'static str, &'static str),
+}
+
+/// 字段表输入快照：缩放键有效值 + `ranged_multi` + 条件BUFF增量值 + 技能等级，
+/// 全部按位保存（拒绝散列——位级硬约束下不接受碰撞概率）。求值与校验两侧用同一
+/// 口径重建后逐位比对。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct FieldInputsSnapshot {
+    /// `SCALING_KEYS` 序位的有效值 bits。
+    scaling: Vec<u64>,
+    ranged_multi: u64,
+    /// 条件BUFF增量：逐条目的 (键, 值) 按迭代序平铺（长度本身参与比对）。
+    cond_bits: Vec<u64>,
+    /// 技能等级（`char_skill_levels` 迭代序）。
+    level_bits: Vec<u64>,
+}
+
+/// 读取集记录器：装配在求值会话上（仅 `apply_buff_attr` 的收敛求值开启），
+/// 求值路径的每个原语读取点向它登记。`volatile` 置位表示路径经过无法枚举输入的
+/// 区域（伤害链 / 自定义变量 / DOT / hp()），整条表达式放弃缓存。
+#[derive(Debug, Default)]
+pub(crate) struct Recorder {
+    pub watches: Vec<(Watch, u64)>,
+    pub field_inputs: Option<FieldInputsSnapshot>,
+    pub volatile: bool,
+}
+
+impl Recorder {
+    fn record(&mut self, watch: Watch, value: f64) {
+        self.watches.push((watch, value.to_bits()));
+    }
+}
+
+/// 表达式级缓存条目（按 `(BUFF 下标, 键)` 存放）。
+#[derive(Debug, Clone)]
+pub(crate) struct ExprEntry {
+    pub watches: Vec<(Watch, u64)>,
+    pub field_inputs: Option<FieldInputsSnapshot>,
+    pub value: f64,
+}
+
+/// 字段表缩放键：`fields_with_attr` 的全部 `attrs` 读取（威力/耐久/效益/范围/速度 +
+/// 倍率加数/乘数/赋值）。组合指纹逐位记录这些键的有效值。
+pub(crate) const SCALING_KEYS: &[&str] = &[
+    "技能威力",
+    "技能耐久",
+    "技能效益",
+    "技能范围",
+    "技能速度",
+    "技能倍率加数",
+    "技能倍率乘数",
+    "技能倍率赋值",
+];
+
+/// 单次求值会话；对应上游 `evaluateAstWithContext` 的闭包集合。
+////// 持有可变借用（`getDamage` 需要按字段算伤害，而伤害依赖完整构筑状态），
+/// 因此生命周期与 [`BuildContext`] 绑定，不能脱离构筑单独使用。
+pub struct Evaluator<'a, 'b> {
+    pub context: &'b mut BuildContext<'a>,
+    /// 跨会话缓存（析构时还回 context）。
+    pub(crate) store: EvalStore,
+    /// 已算好的角色属性（含武器转化）。
+    pub attrs: AttrMap,
+    /// 武器面板表（键为 `近战` / `远程` / `同律` / 武器技能名）。
+    pub weapon_panels: HashMap<String, AttrMap>,
+    /// 远程多重（字段 `影响:多重` 用）；装配期一次算好。
+    ranged_multi: f64,
+    /// 命名空间 → 技能字段表键（装配期一次建表，求值期零线性扫描）。
+    skill_keys: std::sync::Arc<HashMap<String, String>>,
+    /// 命名空间 → 武器面板键（同上）。
+    panel_keys: HashMap<String, String>,
+    /// 条件BUFF字段级增量（求值会话内固定）。
+    conditional_props: Vec<BuffFieldConditional>,
+    resolving_variables: Vec<String>,
+    /// 预编译的自定义变量 / 函数体（解析只做一次，求值零解析）。
+    variable_asts: std::sync::Arc<HashMap<String, std::sync::Arc<AstNode>>>,
+    function_asts: std::sync::Arc<HashMap<String, std::sync::Arc<AstNode>>>,
+    /// 自定义函数。
+    functions: std::sync::Arc<HashMap<String, (Vec<String>, String)>>,
+    resolving_functions: Vec<String>,
     /// 自定义函数的形参作用域栈（上游把 `scope` 逐层透传，这里用栈模拟）。
     scope_stack: Vec<HashMap<String, f64>>,
     /// 最近一次求值算出的伤害明细。
     last_damage: Option<DamageResult>,
+    /// 读取集记录器（仅收敛求值装配；`None` 时各记录点零开销）。
+    pub(crate) recorder: Option<Recorder>,
+}
+
+impl Evaluator<'_, '_> {
+    /// 登记一条读取记录（记录器缺席时为零成本空调用——内联后整个分支消失）。
+    #[inline]
+    fn rec(&mut self, watch: Watch, value: f64) {
+        if let Some(recorder) = self.recorder.as_mut() {
+            recorder.record(watch, value);
+        }
+    }
+
+    /// 标记当前求值路径不可枚举输入（伤害链 / 自定义变量 / DOT / 持有者）。
+    #[inline]
+    fn volatile(&mut self) {
+        if let Some(recorder) = self.recorder.as_mut() {
+            recorder.volatile = true;
+        }
+    }
 }
 impl<'a, 'b> Evaluator<'a, 'b> {
     /// 构造会话。
@@ -117,28 +238,69 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         let variable_asts = statics.variable_asts;
         let skill_keys = statics.skill_keys;
         let function_asts = statics.function_asts;
+        // 持久缓存最后取出：构造期的面板/属性计算（含收敛重入）先用完并还回，
+        // 这里拿到的是 warmed 版本；嵌套求值中槽位为空则退化为全新冷缓存（正确性等价 v1）。
+        let mut store = std::mem::take(&mut context.eval_store);
+        store.check_epoch((context.memo.version, true));
         Self {
             context,
+            store,
             attrs: attrs.char,
             weapon_panels,
-            skill_fields: HashMap::new(),
             ranged_multi,
-            field_cache: HashMap::new(),
             skill_keys,
             panel_keys,
             conditional_props,
-            conditional_buff_cache: HashMap::new(),
-            damage_cache: HashMap::new(),
-            def_cache: HashMap::new(),
-            variable_cache: HashMap::new(),
             resolving_variables: Vec::new(),
             variable_asts,
             function_asts,
             functions,
             resolving_functions: Vec::new(),
-            attack_type_cache: HashMap::new(),
             scope_stack: Vec::new(),
             last_damage: None,
+            recorder: None,
+        }
+    }
+
+    /// 完整会话复用构造：调用方已算出同口径的收敛 attrs / 面板快照时，
+    /// 跳过 `new` 内部的重算（gather harness 先取快照再构造求值器的场景）。
+    /// 语义与 `new` 逐字一致——conditional_props / ranged_multi / 静态表同口径装配。
+    pub fn with_full_panels(
+        context: &'b mut BuildContext<'a>,
+        attrs: AttrMap,
+        weapon_panels: HashMap<String, AttrMap>,
+    ) -> Self {
+        let conditional_props = context.conditional_buff_props_list();
+        let ranged_multi = context.ranged_multi(
+            weapon_panels
+                .get("远程")
+                .and_then(|panel| panel.get("多重").copied()),
+        );
+        let statics = context.eval_statics();
+        let panel_keys = build_panel_keys(context, &weapon_panels);
+        let functions = statics.functions;
+        let variable_asts = statics.variable_asts;
+        let skill_keys = statics.skill_keys;
+        let function_asts = statics.function_asts;
+        let mut store = std::mem::take(&mut context.eval_store);
+        store.check_epoch((context.memo.version, true));
+        Self {
+            context,
+            store,
+            attrs,
+            weapon_panels,
+            ranged_multi,
+            skill_keys,
+            panel_keys,
+            conditional_props,
+            resolving_variables: Vec::new(),
+            variable_asts,
+            function_asts,
+            functions,
+            resolving_functions: Vec::new(),
+            scope_stack: Vec::new(),
+            last_damage: None,
+            recorder: None,
         }
     }
 
@@ -150,30 +312,28 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         attrs: AttrMap,
         weapon_panels: HashMap<String, AttrMap>,
     ) -> Self {
-        let skill_keys = build_skill_keys(context);
+        // 技能命名空间表是装配期事实：复用 `eval_statics` 缓存（pass 间零重建）
+        let skill_keys = context.eval_statics().skill_keys;
         let panel_keys = build_panel_keys(context, &weapon_panels);
+        let mut store = std::mem::take(&mut context.eval_store);
+        store.check_epoch((context.memo.version, false));
         Self {
             context,
+            store,
             attrs,
             weapon_panels,
-            skill_fields: HashMap::new(),
             ranged_multi: 1.0,
-            field_cache: HashMap::new(),
             skill_keys,
             panel_keys,
             conditional_props: Vec::new(),
-            conditional_buff_cache: HashMap::new(),
-            damage_cache: HashMap::new(),
-            def_cache: HashMap::new(),
-            variable_cache: HashMap::new(),
             resolving_variables: Vec::new(),
-            variable_asts: HashMap::new(),
-            function_asts: HashMap::new(),
-            functions: HashMap::new(),
+            variable_asts: Default::default(),
+            function_asts: Default::default(),
+            functions: Default::default(),
             resolving_functions: Vec::new(),
-            attack_type_cache: HashMap::new(),
             scope_stack: Vec::new(),
             last_damage: None,
+            recorder: None,
         }
     }
 
@@ -183,7 +343,10 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         if expression.is_empty() {
             return Ok(0.0);
         }
-        let ast = parse_cached(expression)?;
+        let ast = {
+            crate::prof!("ast_eval::parse");
+            parse_cached(expression)?
+        };
         self.validate_ast(&ast)?;
         self.eval(&ast, &TemporaryAttrs::new())
     }
@@ -418,6 +581,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         // DOT伤害 特殊标识符：无命名空间为全部来源，加命名空间只计算该来源
         // （如 角色::DOT伤害 技能分量 / 近战::DOT伤害 近战分量）。
         if name == "DOT伤害" {
+            self.volatile();
             // 上游 `calculateDotDamage(ns, attrs)` 复用求值上下文的武器属性（含充盈叠加）
             let attrs = self.attrs.clone();
             return Ok(self.context.dot_damage(namespace, &attrs));
@@ -482,8 +646,9 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     }
 
     /// 角色属性取值（含字段临时属性的平值加算）。
-    fn attribute_value(&self, name: &str, temporary: &TemporaryAttrs) -> f64 {
+    fn attribute_value(&mut self, name: &str, temporary: &TemporaryAttrs) -> f64 {
         let mut value = self.attrs.get(name).copied().unwrap_or(0.0);
+        self.rec(Watch::Attr(crate::attrmap::intern(name)), value);
         for (attribute, increment) in temporary {
             let target = crate::ast_parser::temporary_flat_attribute(attribute);
             if crate::ast_parser::attribute_matches(target, name) {
@@ -495,7 +660,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
 
     /// 武器面板属性取值（含字段临时属性按基础值缩放）。
     fn weapon_field_value(
-        &self,
+        &mut self,
         name: &str,
         namespace: Option<&str>,
         temporary: &TemporaryAttrs,
@@ -509,21 +674,29 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         };
         // 无命名空间时按 `baseName` 取面板（上游 `getCalculatedWeaponAttr` 的 `base || this.baseName`），
         // `panel_keys` 只收录显式命名空间，不回退会漏掉裸标识符（如 `攻速`）的武器面板值。
-        let base_name;
+        let owned_base;
         let key = match namespace {
             Some(value) => value,
             None => {
-                base_name = self.context.settings.base_name.as_str();
-                base_name
+                owned_base = self.context.settings.base_name.clone();
+                owned_base.as_str()
             }
         };
-        let Some(panel_key) = self.panel_keys.get(key) else {
+        let Some(panel_key) = self.panel_keys.get(key).cloned() else {
             return 0.0;
         };
         let Some(panel) = self.weapon_panels.get(panel_key.as_str()) else {
             return 0.0;
         };
         let base = panel.get(name).copied().unwrap_or(0.0);
+        // 面板键/属性键都是驻留键（AttrMap 键空间）；记录解析后键的原始面板值
+        self.rec(
+            Watch::Panel(
+                crate::attrmap::intern(panel_key.as_str()),
+                crate::attrmap::intern(name),
+            ),
+            base,
+        );
         // 临时属性：`面板值 + 基础值 × 增量`
         let increment = temporary
             .iter()
@@ -626,16 +799,19 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         };
         let field = field_ref.get();
         let field_base = namespace.unwrap_or("");
-        // 与 `field_of` 同 key（`skill_keys[ns] or base_name`），复用免二次扫描。
-        let current = self.summon_attrs(
-            field_base,
-            temporary,
-            Some(name),
-            namespace,
-            Some(field_ref.clone()),
-        );
-        // 伤害 / 治疗字段：按格式串求值（含上游 BaseAttr 语义：基础覆写强制指定攻击来源面板）
+        // 伤害 / 治疗字段：按格式串求值（含上游 BaseAttr 语义：基础覆写强制指定攻击来源面板）。
+        // 伤害/治疗消费 `current`（召唤物继承属性表，输入无法枚举）——读取集不可校验，
+        // 且治疗路径不经过 defense_for 的 volatile 标记，必须在消费前统一标记。
         if field.name.ends_with("伤害") || field.name.ends_with("治疗") {
+            self.volatile();
+            // 与 `field_of` 同 key（`skill_keys[ns] or base_name`），复用免二次扫描。
+            let current = self.summon_attrs(
+                field_base,
+                temporary,
+                Some(name),
+                namespace,
+                Some(field_ref.clone()),
+            );
             let value1 = field.value;
             let value2 = field.value2;
             let base_value = if field.attack_base.as_deref() == Some("角色") {
@@ -701,7 +877,71 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                     temporary,
                 ));
         }
+        // 非伤害字段的纯字段值：输入 = 字段表构建参数（缩放键有效值 / ranged_multi /
+        // 条件BUFF增量 / 技能等级）。快照在求值会话内一次捕获（attrs 在单条表达式
+        // 求值期间不变），同一表达式多次字段读取共享一份。
+        if self.recorder.is_some() {
+            let snapshot = self.capture_field_inputs();
+            if let Some(recorder) = self.recorder.as_mut() {
+                if recorder.field_inputs.is_none() {
+                    recorder.field_inputs = Some(snapshot);
+                }
+            }
+        }
         Ok(field.value)
+    }
+
+    /// 字段表输入快照：缩放键（技能威力/耐久/效益/范围/速度 + 倍率三键）有效值 ×
+    /// ranged_multi × 条件BUFF增量 × 技能等级（`.初始值`/字段基础值随等级）。
+    /// 校验侧用同一口径重建逐位比对——拒绝散列，位级硬约束下不接受碰撞。
+    fn capture_field_inputs(&self) -> FieldInputsSnapshot {
+        let scaling = crate::ast_eval::SCALING_KEYS
+            .iter()
+            .map(|key| self.attrs.get(key).copied().unwrap_or(0.0).to_bits())
+            .collect();
+        let mut cond_bits = Vec::new();
+        for conditional in &self.conditional_props {
+            for (key, value) in &conditional.props {
+                cond_bits.push(crate::attrmap::intern(key).as_ptr() as usize as u64);
+                cond_bits.push(value.to_bits());
+            }
+        }
+        let level_bits = self
+            .context
+            .char_skill_levels
+            .iter()
+            .map(|level| level.to_bits())
+            .collect();
+        FieldInputsSnapshot {
+            scaling,
+            ranged_multi: self.ranged_multi.to_bits(),
+            cond_bits,
+            level_bits,
+        }
+    }
+
+    /// 表达式缓存校验：逐项重读比较 bits，全部一致则结果可逐位复现。
+    /// 读取的是求值会话当前快照（与潜在重估完全同一输入口径），与会话种类无关。
+    pub(crate) fn validate_entry(&self, entry: &ExprEntry) -> bool {
+        for (watch, bits) in &entry.watches {
+            let current = match watch {
+                Watch::Attr(key) => self.attrs.get(key).copied().unwrap_or(0.0).to_bits(),
+                Watch::Panel(panel_key, attr_key) => self
+                    .weapon_panels
+                    .get(*panel_key)
+                    .and_then(|panel| panel.get(attr_key).copied())
+                    .unwrap_or(0.0)
+                    .to_bits(),
+            };
+            if current != *bits {
+                return false;
+            }
+        }
+        match &entry.field_inputs {
+            Some(snapshot) => *snapshot == self.capture_field_inputs(),
+            // 求值路径没碰字段表输入（纯属性/面板表达式）——无需校验
+            None => true,
+        }
     }
 
     /// 按字段名找技能字段（含命名空间对应的技能上下文）。
@@ -712,7 +952,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             Some(namespace) => format!("{namespace}::{name}"),
             None => format!("::{}", name),
         };
-        if let Some(cached) = self.field_cache.get(&cache_key) {
+        if let Some(cached) = self.store.field_cache.get(&cache_key) {
             return cached.clone();
         }
         let key: String = match namespace {
@@ -729,28 +969,49 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 .position(|field| field.safe_name.contains(name) || field.name.contains(name))
                 .map(|index| FieldRef { fields, index })
         });
-        self.field_cache.insert(cache_key, found.clone());
+        self.store.field_cache.insert(cache_key, found.clone());
         found
     }
 
     /// 取某个技能字段表（按 `safeName` 键）；首次用到的技能现场按当前属性构建。
-    pub fn fields_for(&mut self, key: &str) -> Option<Rc<Vec<super::models::SkillField>>> {
-        if let Some(found) = self.skill_fields.get(key) {
+    ///
+    /// 持久缓存：输入快照（缩放键有效值 / ranged_multi / 条件BUFF增量 / 技能等级）
+    /// 逐位一致即跨求值时代复用——探针/收敛 pass 间未变化的技能不再重建整表。
+    pub fn fields_for(&mut self, key: &str) -> Option<Arc<Vec<super::models::SkillField>>> {
+        if let Some((stamp, found)) = self.store.skill_fields.get(key)
+            && *stamp == self.capture_field_inputs()
+        {
             return Some(found.clone());
+        }
+        // 召唤物技能：`summon_map` 读取缩放键之外的 attrs（召唤物攻击速度/范围/继承比例），
+        // 快照覆盖不全——该技能的字段读取放弃表达式级缓存
+        let has_summon = self
+            .context
+            .all_skills()
+            .find(|skill| skill.safe_name == key)?
+            .summon
+            .is_some();
+        if has_summon {
+            self.volatile();
         }
         let evaluator = &mut *self;
         let skill = evaluator
             .context
             .all_skills()
             .find(|skill| skill.safe_name == key)?;
-        let fields = Rc::new(skill.fields_with_attr(
-            &evaluator.attrs,
-            &evaluator.conditional_props,
-            evaluator.ranged_multi,
-        ));
+        let fields = {
+            crate::prof!("ast_eval::fields_with_attr");
+            Arc::new(skill.fields_with_attr(
+                &evaluator.attrs,
+                &evaluator.conditional_props,
+                evaluator.ranged_multi,
+            ))
+        };
+        let stamp = evaluator.capture_field_inputs();
         evaluator
+            .store
             .skill_fields
-            .insert(key.to_string(), fields.clone());
+            .insert(key.to_string(), (stamp, fields.clone()));
         Some(fields)
     }
 
@@ -853,7 +1114,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     ) -> Option<AttrMap> {
         crate::prof!("ast_eval::conditional_props_for");
         let cache_key = format!("{base}::{field_name}");
-        if let Some(cached) = self.conditional_buff_cache.get(&cache_key) {
+        if let Some(cached) = self.store.conditional_buff_cache.get(&cache_key) {
             return cached.clone();
         }
         // 会话快照口径：`conditional_props` 在 `Evaluator::new` 时随字段表同一快照固化，
@@ -876,7 +1137,8 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 }
             }
         }
-        self.conditional_buff_cache
+        self.store
+            .conditional_buff_cache
             .insert(cache_key, result.clone());
         result
     }
@@ -915,6 +1177,9 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         temporary: &TemporaryAttrs,
     ) -> f64 {
         crate::prof!("ast_eval::defense_for");
+        // 防御/伤害链读整条乘区上下文（召唤物继承属性表 + 条件增量），输入无法枚举——
+        // 凡经过此处的求值路径放弃表达式级缓存
+        self.volatile();
         let is_skill_field = field_tag
             .map(|tags| tags.iter().any(|tag| tag == "技能"))
             .unwrap_or(false)
@@ -950,13 +1215,13 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         // 缓存键带上字段条件签名，避免不同字段共用一份乘区。
         let cache_key = format!("{is_skill}::{key}::{}", field_name.unwrap_or(""));
         if temporary.is_empty()
-            && let Some(cached) = self.def_cache.get(&cache_key)
+            && let Some(cached) = self.store.def_cache.get(&cache_key)
         {
             return *cached;
         }
         let value = self.context.defense_multiplier(field_attrs, None, is_skill);
         if temporary.is_empty() {
-            self.def_cache.insert(cache_key, value);
+            self.store.def_cache.insert(cache_key, value);
         }
         value
     }
@@ -964,7 +1229,12 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     /// 武器归属键解析：tag 含「武器」的角色技能字段按 tag 的武器类型归属面板
     /// （含「近战」取近战面板、含「远程」取远程面板；纯「武器」回退同律槽位）。
     /// 命名空间本身已是武器槽/武器技能名时不重定向。
-    fn bind_skill_weapon_key(&mut self, key: &str, field_name: Option<&str>, namespace: Option<&str>) -> String {
+    fn bind_skill_weapon_key(
+        &mut self,
+        key: &str,
+        field_name: Option<&str>,
+        namespace: Option<&str>,
+    ) -> String {
         if self.context.weapons_by_base().contains_key(key) {
             return key.to_string();
         }
@@ -1059,7 +1329,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             None => key.clone(),
         };
         if temporary.is_empty()
-            && let Some(cached) = self.damage_cache.get(&cache_key)
+            && let Some(cached) = self.store.damage_cache.get(&cache_key)
         {
             return *cached;
         }
@@ -1197,7 +1467,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             damage.expected_crit_no_trigger *= fullness_multiplier;
         }
         if temporary.is_empty() {
-            self.damage_cache.insert(cache_key, damage);
+            self.store.damage_cache.insert(cache_key, damage);
         }
         damage
     }
@@ -1209,11 +1479,11 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             return (0.0, 0.0);
         };
         let cache_key = format!("{base}::{name}");
-        if let Some(cached) = self.attack_type_cache.get(&cache_key) {
+        if let Some(cached) = self.store.attack_type_cache.get(&cache_key) {
             return *cached;
         }
         let result = self.compute_attack_type_bonuses(base, Some(name));
-        self.attack_type_cache.insert(cache_key, result);
+        self.store.attack_type_cache.insert(cache_key, result);
         result
     }
 
@@ -1424,7 +1694,10 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     /// 求值自定义变量。
     fn evaluate_custom_variable(&mut self, name: &str) -> Option<f64> {
         crate::prof!("ast_eval::evaluate_custom_variable");
-        if let Some(value) = self.variable_cache.get(name) {
+        // 变量缓存命中会跳过内层表达式的读取记录（读取集不可枚举）——整体放弃缓存
+        self.volatile();
+        if let Some(value) = self.store.variable_cache.get(name) {
+            crate::prof::incr("var::hit");
             return Some(*value);
         }
         // 变量必须存在；解析失败按上游 `unwrap_or(0)` 记 0（不阻塞其它变量）。
@@ -1438,6 +1711,7 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             None => parse_cached(&expression).ok(),
         };
         self.resolving_variables.push(name.to_string());
+        crate::prof::incr("var::eval");
         let value = match ast {
             // 变量表达式同样先校验命名空间；失败按上游「该变量求值 0」处理
             Some(ast) if self.validate_ast(&ast).is_ok() => {
@@ -1448,7 +1722,11 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         };
         self.resolving_variables.pop();
         let safe = if value.is_finite() { value } else { 0.0 };
-        self.variable_cache.insert(name.to_string(), safe);
+        match self.store.variable_cache.get(name) {
+            Some(prev) if prev.to_bits() == safe.to_bits() => crate::prof::incr("var::same_value"),
+            _ => crate::prof::incr("var::changed_value"),
+        }
+        self.store.variable_cache.insert(name.to_string(), safe);
         Some(safe)
     }
 
@@ -1458,6 +1736,9 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         name: &str,
         args: &[f64],
     ) -> Result<Option<f64>, String> {
+        if self.functions.contains_key(name) {
+            self.volatile();
+        }
         let Some((params, body)) = self.functions.get(name).cloned() else {
             return Ok(None);
         };
@@ -1501,7 +1782,9 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             // `自属性追伤` 是输入侧别名，按角色自身元素折叠进 `<元素>属性追伤`（面板不携带 `自属性追伤`）；
             // 聚合 `追加伤害` 与计数 `追伤种类` 只读，写入惰性忽略
             let name = crate::additional_damage::fold_key(name, &self.context.char.element);
-            if name == crate::additional_damage::LEGACY_KEY || name == crate::additional_damage::COUNT_KEY {
+            if name == crate::additional_damage::LEGACY_KEY
+                || name == crate::additional_damage::COUNT_KEY
+            {
                 continue;
             }
             *merged.entry(name.to_string()).or_insert(0.0) += increment;
@@ -1535,7 +1818,8 @@ impl<'a, 'b> Evaluator<'a, 'b> {
     }
 
     /// `hp(血量%)`：背水乘区 × 昂扬乘区。
-    fn evaluate_hp(&self, hp_percent: f64) -> f64 {
+    fn evaluate_hp(&mut self, hp_percent: f64) -> f64 {
+        self.volatile();
         let attrs = &self.attrs;
         let desperate = self.context.desperate_multiplier(attrs, Some(hp_percent));
         let boost = self.context.boost_multiplier(attrs, Some(hp_percent));
@@ -1549,14 +1833,70 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             .and_then(|scope| scope.get(name).copied())
     }
 
+    /// 编译 harness 复用通道：与求值路径同函数同缓存，逐位由构造保证。
+    pub(crate) fn skill_field_value_pub(
+        &mut self,
+        name: &str,
+        namespace: Option<&str>,
+        temporary: &TemporaryAttrs,
+    ) -> Result<f64, String> {
+        self.skill_field_value(name, namespace, temporary)
+    }
+
+    /// 编译 harness 复用通道：缩放后字段值对（`fields_with_attr` 全链产物）。
+    ///
+    /// `field_of` 原样暴露——缩放/条件BUFF/多重/等级解析全部走解释器同一份代码。
+    pub(crate) fn scaled_field_values_pub(
+        &mut self,
+        name: &str,
+        namespace: Option<&str>,
+    ) -> Option<(f64, f64)> {
+        let field_ref = self.field_of(name, namespace)?;
+        let field = field_ref.get();
+        Some((field.value, field.value2))
+    }
+
+    /// 编译 harness 复用通道：`summon_attrs` 原样暴露。
+    pub(crate) fn summon_attrs_pub(
+        &mut self,
+        base: &str,
+        temporary: &TemporaryAttrs,
+        field_name: Option<&str>,
+        namespace: Option<&str>,
+    ) -> AttrMap {
+        self.summon_attrs(base, temporary, field_name, namespace, None)
+    }
+
+    /// 编译 harness 复用通道：`attack_type_bonuses` 原样暴露。
+    pub(crate) fn attack_type_bonuses_pub(
+        &mut self,
+        base: &str,
+        field_name: Option<&str>,
+    ) -> (f64, f64) {
+        self.attack_type_bonuses(base, field_name)
+    }
+
+    /// 编译 harness 复用通道：面板表只读视图。
+    pub(crate) fn panels_pub(&self) -> &HashMap<String, AttrMap> {
+        &self.weapon_panels
+    }
+
     /// 最近一次求值算出的伤害明细（界面用它展示分量）。
     pub fn current_damage(&self) -> Option<DamageResult> {
         self.last_damage
     }
 }
 
-/// 格式串兜底求值
-/// 含单位/中文的模板剥离非算术字符后求值（如 `(1736.7)最大生命+199.2` →
+/// 会话结束把持久缓存还回 context：下次求值（含收敛重入的中间 pass）接着复用。
+/// 嵌套会话各自取还，槽位空转的那次退化为全新冷缓存，与 v1 每 pass 新建等价。
+impl Drop for Evaluator<'_, '_> {
+    fn drop(&mut self) {
+        let store = std::mem::take(&mut self.store);
+        self.context.eval_store = store;
+    }
+}
+
+/// 格式串兜底求值；对应上游 `evaluateExpression` 的 `Function` 安全求值分支：/// 含单位/中文的模板剥离非算术字符后求值（如 `(1736.7)最大生命+199.2` →
 /// `(1736.7)+199.2`）。仍失败时调用方回退 `value1 * base_value`。
 fn eval_sanitized_arith(expression: &str) -> Option<f64> {
     let clean: String = expression

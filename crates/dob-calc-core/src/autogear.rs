@@ -152,29 +152,44 @@ impl AutogearLabels {
     }
 
     fn affix(&self, id: i64) -> String {
-        self.affixes.get(&id).cloned().unwrap_or_else(|| format!("#{id}"))
+        self.affixes
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| format!("#{id}"))
     }
 
     fn unique(&self, id: i64) -> String {
-        self.uniques.get(&id).cloned().unwrap_or_else(|| format!("#{id}"))
+        self.uniques
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| format!("#{id}"))
     }
 
     fn gem(&self, id: i64) -> String {
-        self.gems.get(&id).cloned().unwrap_or_else(|| format!("#{id}"))
+        self.gems
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| format!("#{id}"))
     }
 
     fn affix_list(&self, ids: &[i64]) -> String {
         if ids.is_empty() {
             return "无".to_string();
         }
-        ids.iter().map(|id| self.affix(*id)).collect::<Vec<_>>().join("、")
+        ids.iter()
+            .map(|id| self.affix(*id))
+            .collect::<Vec<_>>()
+            .join("、")
     }
 
     fn gem_list(&self, ids: &[i64]) -> String {
         if ids.is_empty() {
             return "无".to_string();
         }
-        ids.iter().map(|id| self.gem(*id)).collect::<Vec<_>>().join("、")
+        ids.iter()
+            .map(|id| self.gem(*id))
+            .collect::<Vec<_>>()
+            .join("、")
     }
 }
 
@@ -432,7 +447,10 @@ fn affix_allowed_for_char(affix: &Record, char_id: i64) -> bool {
 /// 词条与已选词条的互斥（双向；`isAffixConflicting`）。
 fn affix_conflicting(data: &TranscendData, affix: &Record, selected: &HashSet<i64>) -> bool {
     let own = affix.nums("exclusionAffixIds");
-    if own.iter().any(|id| selected.contains(&(js_round(*id) as i64))) {
+    if own
+        .iter()
+        .any(|id| selected.contains(&(js_round(*id) as i64)))
+    {
         return true;
     }
     let affix_id = affix.id("id").unwrap_or(0);
@@ -475,17 +493,23 @@ fn random_pool(data: &TranscendData, slot_type: i64) -> Vec<Record> {
             if plan != 2.0 && plan != 3.0 {
                 return false;
             }
-            let Some(id) = affix.id("id") else { return false };
+            let Some(id) = affix.id("id") else {
+                return false;
+            };
             if gem_ids.contains(&id) || unique_ids.contains(&id) {
                 return false;
             }
             let random_slots = affix.nums("randomSlotTypes");
             if !random_slots.is_empty() {
-                return random_slots.iter().any(|value| js_round(*value) as i64 == slot_type);
+                return random_slots
+                    .iter()
+                    .any(|value| js_round(*value) as i64 == slot_type);
             }
             let slots = affix.nums("slotTypes");
             if !slots.is_empty() {
-                return slots.iter().any(|value| js_round(*value) as i64 == slot_type);
+                return slots
+                    .iter()
+                    .any(|value| js_round(*value) as i64 == slot_type);
             }
             let pool_id = affix.num("pool").filter(|value| value.is_finite());
             plan == 2.0 && pool_id.is_some_and(|value| pool_ids.contains(&(js_round(value) as i64)))
@@ -512,7 +536,8 @@ fn tempering_pool(data: &TranscendData, slot_type: i64) -> Vec<Record> {
     let mut pool: Vec<Record> = data
         .affix_values()
         .filter(|affix| {
-            finite(affix.num("pool")).is_some_and(|value| pool_ids.contains(&(js_round(value) as i64)))
+            finite(affix.num("pool"))
+                .is_some_and(|value| pool_ids.contains(&(js_round(value) as i64)))
         })
         .cloned()
         .collect();
@@ -535,9 +560,10 @@ fn gem_options(data: &TranscendData, slot_type: i64) -> Vec<i64> {
                 map.value(key)
                     .and_then(Value::as_array)
                     .is_some_and(|items| {
-                        items
-                            .iter()
-                            .any(|item| item.as_f64().is_some_and(|n| js_round(n) as i64 == slot_type))
+                        items.iter().any(|item| {
+                            item.as_f64()
+                                .is_some_and(|n| js_round(n) as i64 == slot_type)
+                        })
                     })
             })
         })
@@ -582,7 +608,11 @@ fn item_json(data: &TranscendData, slot_type: i64, spec: &ItemSpec) -> Value {
     let mut item = Map::new();
     item.insert(
         "kind".to_string(),
-        json!(if spec.unique_id.is_some() { "unique" } else { "normal" }),
+        json!(if spec.unique_id.is_some() {
+            "unique"
+        } else {
+            "normal"
+        }),
     );
     item.insert("slotType".to_string(), json!(slot_type));
     item.insert(
@@ -707,7 +737,8 @@ fn best_positive(gains: &[f64]) -> Option<usize> {
             Some(_) => {}
         }
     }
-    best.filter(|(_, value)| *value > 0.0).map(|(index, _)| index)
+    best.filter(|(_, value)| *value > 0.0)
+        .map(|(index, _)| index)
 }
 
 /// 构筑位展示名。
@@ -850,10 +881,7 @@ fn probe_buff(attrs: &[(String, f64)]) -> LeveledBuff {
 }
 
 /// 终锻差量：两条属性表相减；乘法池 / 减伤键无法用追加 BUFF 表示，返回 None。
-fn additive_delta(
-    before: &[(String, f64)],
-    after: &[(String, f64)],
-) -> Option<Vec<(String, f64)>> {
+fn additive_delta(before: &[(String, f64)], after: &[(String, f64)]) -> Option<Vec<(String, f64)>> {
     let before: BTreeMap<&str, f64> = before
         .iter()
         .map(|(key, value)| (key.as_str(), *value))
@@ -876,7 +904,12 @@ fn additive_delta(
         if value == 0.0 {
             continue;
         }
-        if key == "减伤" || is_multiplicative_attr(key) {
+        if key == "减伤" {
+            crate::prof::incr("ag::delta_block_jianshang");
+            return None;
+        }
+        if is_multiplicative_attr(key) {
+            crate::prof::incr("ag::delta_block_mult");
             return None;
         }
         delta.push((key.to_string(), value));
@@ -899,6 +932,8 @@ struct ProbeBatch<'a> {
 impl ProbeBatch<'_> {
     /// 探针一条纯数值 BUFF，返回候选的团队目标值与装备者生存评分。
     fn probe(&mut self, buff: LeveledBuff) -> (f64, f64) {
+        crate::prof::incr("ag::probe_eval");
+        crate::prof!("ag::probe_wall");
         let (target, survival) = self.owner.with_buff_probe(buff, evaluate_probe);
         let damage = match self.owner_target {
             Some(base) => match target {
@@ -956,7 +991,10 @@ impl<'a> SideSearch<'a> {
         // 变体优先于顶层三组：候选只改顶层，必须去掉变体，避免读到旧装备。
         object.remove("gearVariants");
         object.remove("activeGearVariant");
-        object.insert(self.side.gear_key().to_string(), Value::Array(gear.to_vec()));
+        object.insert(
+            self.side.gear_key().to_string(),
+            Value::Array(gear.to_vec()),
+        );
         next.transcend_raw = Some(raw);
         let payload = self.deriver.borrow_mut().derive_with_group(
             &next,
@@ -970,6 +1008,8 @@ impl<'a> SideSearch<'a> {
 
     /// 单个候选配置：团队合计目标值 + 装备者生存评分（同一批装配，避免二次重建）。
     fn evaluate_config(&self, settings: &CharSettings) -> CandidateOutcome {
+        crate::prof::incr("ag::full_eval");
+        crate::prof!("ag::full_wall");
         let sides: Vec<GearSide> = if self.target_sides.is_empty() {
             vec![self.side]
         } else {
@@ -979,14 +1019,22 @@ impl<'a> SideSearch<'a> {
         let mut damage_ok = true;
         let mut survival: Option<f64> = None;
         for side in &sides {
-            let Some(mut context) = self.assemble_side(settings, *side) else {
+            let context_result = {
+                crate::prof!("ag::side_assemble");
+                self.assemble_side(settings, *side)
+            };
+            let Some(mut context) = context_result else {
                 damage_ok = false;
                 break;
             };
             if *side == self.side {
                 survival = Some(survival_score(&context.calculate_attributes(false, false)));
             }
-            match finish_calculate_peer_try(context, None) {
+            let outcome = {
+                crate::prof!("ag::side_eval");
+                finish_calculate_peer_try(context, None)
+            };
+            match outcome {
                 Ok(value) if value.is_finite() => total += value,
                 _ => {
                     damage_ok = false;
@@ -1068,8 +1116,10 @@ impl<'a> SideSearch<'a> {
             .iter()
             .any(|delta| delta.as_ref().is_some_and(|attrs| !attrs.is_empty()));
         if !probe_ready {
+            crate::prof::incr("ag::marginal_full");
             return self.evaluate_marginal_full(slot_id, slot_type, others, base, candidates);
         }
+        crate::prof::incr("ag::marginal_probe");
         let Some(mut batch) =
             self.prepare_probe_batch(slot_id, others, item_json(self.data, slot_type, base))
         else {
@@ -1122,17 +1172,16 @@ impl<'a> SideSearch<'a> {
         let base_damage = damage.first().copied().unwrap_or(f64::NEG_INFINITY);
         let base_survival = survival.first().copied().unwrap_or(f64::NEG_INFINITY);
         let shift = |values: &[f64], base: f64| -> Vec<f64> {
-            values[1..].iter().map(|value| finite_delta(*value, base)).collect()
+            values[1..]
+                .iter()
+                .map(|value| finite_delta(*value, base))
+                .collect()
         };
         (shift(&damage, base_damage), shift(&survival, base_survival))
     }
 
     /// 装配某个构筑位的上下文（主控 / 协战 peer）。
-    fn assemble_side(
-        &self,
-        settings: &CharSettings,
-        side: GearSide,
-    ) -> Option<BuildContext<'a>> {
+    fn assemble_side(&self, settings: &CharSettings, side: GearSide) -> Option<BuildContext<'a>> {
         match side.assist() {
             None => BuildContext::new(self.tables, self.char_id, settings),
             Some(assist) => {
@@ -1202,7 +1251,13 @@ impl<'a> SideSearch<'a> {
             if roll.source != "random" && roll.source != "tempering" {
                 return None;
             }
-            return self.affix_probe(roll.affix_id, roll.roll_level, MASTERWORK_MAX, roll.ancient, false);
+            return self.affix_probe(
+                roll.affix_id,
+                roll.roll_level,
+                MASTERWORK_MAX,
+                roll.ancient,
+                false,
+            );
         }
         // 追加一颗宝石
         if candidate.unique_id == base.unique_id
@@ -1215,6 +1270,7 @@ impl<'a> SideSearch<'a> {
             let affix_id = crate::transcend_resolve::inlay_affix_id(self.data, gem_id, slot_type)?;
             return self.affix_probe(affix_id, 1.0, 0.0, false, false);
         }
+        crate::prof::incr("ag::probe_delta_try");
         // 终锻目标：只改变一条已有 roll 的终锻生效状态
         if candidate.unique_id == base.unique_id
             && candidate.gems == base.gems
@@ -1231,10 +1287,20 @@ impl<'a> SideSearch<'a> {
                         .affix(roll.affix_id)
                         .is_some_and(|affix| has_func(affix, "maxAffixUpdateFunc"))
             })?;
-            let before =
-                self.affix_probe(roll.affix_id, roll.roll_level, MASTERWORK_MAX, roll.ancient, false)?;
-            let after =
-                self.affix_probe(roll.affix_id, roll.roll_level, MASTERWORK_MAX, roll.ancient, true)?;
+            let before = self.affix_probe(
+                roll.affix_id,
+                roll.roll_level,
+                MASTERWORK_MAX,
+                roll.ancient,
+                false,
+            )?;
+            let after = self.affix_probe(
+                roll.affix_id,
+                roll.roll_level,
+                MASTERWORK_MAX,
+                roll.ancient,
+                true,
+            )?;
             return additive_delta(&before, &after);
         }
         None
@@ -1262,7 +1328,13 @@ impl<'a> SideSearch<'a> {
     }
 
     /// 生成单槽装备：底子 → 随机 → 淬炼 → 终锻 → 宝石，逐阶段按边际收益贪心。
-    fn generate_slot(&self, slot_id: i64, slot_type: i64, others: &[Value], log: &mut LogSink) -> ItemSpec {
+    fn generate_slot(
+        &self,
+        slot_id: i64,
+        slot_type: i64,
+        others: &[Value],
+        log: &mut LogSink,
+    ) -> ItemSpec {
         let data = self.data;
         // 阶段 A：底子（普通 vs 全部暗金），整件基础 + 专属词条一起计入收益
         let mut base_candidates: Vec<ItemSpec> = vec![ItemSpec::normal(slot_type, data)];
@@ -1270,7 +1342,9 @@ impl<'a> SideSearch<'a> {
             if equip.num("slot").map(js_round).map(|value| value as i64) != Some(slot_type) {
                 continue;
             }
-            let Some(unique_id) = equip.id("id") else { continue };
+            let Some(unique_id) = equip.id("id") else {
+                continue;
+            };
             base_candidates.push(ItemSpec::unique(slot_type, data, unique_id));
         }
         let (base_damage, base_survival) = self.evaluate_with_survival(
@@ -1335,7 +1409,9 @@ impl<'a> SideSearch<'a> {
             if legal.is_empty() {
                 // 合法集耗尽（含 dead 剪枝清空）：收益评估已无对象，直接补位；
                 // 补位词条即使属性被剪枝判定为零收益，也比留空一条更符合装备规则
-                let Some(affix) = pick_filler(&selected_ids) else { break };
+                let Some(affix) = pick_filler(&selected_ids) else {
+                    break;
+                };
                 let roll = max_roll(data, affix, "random");
                 selected_ids.insert(roll.affix_id);
                 selected.push(roll);
@@ -1357,7 +1433,8 @@ impl<'a> SideSearch<'a> {
                         if window.iter().any(|affix| affix.id("id") == Some(*id)) {
                             continue;
                         }
-                        if let Some(affix) = legal.iter().find(|affix| affix.id("id") == Some(*id)) {
+                        if let Some(affix) = legal.iter().find(|affix| affix.id("id") == Some(*id))
+                        {
                             window.push(*affix);
                             remaining -= 1;
                         }
@@ -1376,7 +1453,8 @@ impl<'a> SideSearch<'a> {
                 .collect();
             let mut base_spec = spec.clone();
             base_spec.rolls.extend(selected.iter().cloned());
-            let (damage, survival) = self.evaluate_marginal(slot_id, slot_type, others, &base_spec, &candidates);
+            let (damage, survival) =
+                self.evaluate_marginal(slot_id, slot_type, others, &base_spec, &candidates);
             if rank_order.is_none() {
                 // 首轮全量评估后按当前主目标（伤害优先，否则生存）收益降序排名全部候选；
                 // 另一维度的正收益词条常驻窗口：主目标收益耗尽后要能回退到生存 / 伤害。
@@ -1388,7 +1466,12 @@ impl<'a> SideSearch<'a> {
                 let mut ranked: Vec<(usize, f64)> = options
                     .iter()
                     .enumerate()
-                    .map(|(index, _)| (index, primary.get(index).copied().unwrap_or(f64::NEG_INFINITY)))
+                    .map(|(index, _)| {
+                        (
+                            index,
+                            primary.get(index).copied().unwrap_or(f64::NEG_INFINITY),
+                        )
+                    })
                     .collect();
                 ranked.sort_by(|left, right| right.1.total_cmp(&left.1));
                 rank_order = Some(
@@ -1401,7 +1484,8 @@ impl<'a> SideSearch<'a> {
                     .iter()
                     .enumerate()
                     .filter_map(|(index, value)| {
-                        (value.is_finite() && *value > 0.0).then(|| options[index].id("id").unwrap_or(0))
+                        (value.is_finite() && *value > 0.0)
+                            .then(|| options[index].id("id").unwrap_or(0))
                     })
                     .collect();
             }
@@ -1411,7 +1495,9 @@ impl<'a> SideSearch<'a> {
                 let mut positive = HashSet::new();
                 let mut zero = HashSet::new();
                 for (index, affix) in options.iter().enumerate() {
-                    let Some(keys) = crate::transcend_resolve::affix_attr_keys(affix) else { continue };
+                    let Some(keys) = crate::transcend_resolve::affix_attr_keys(affix) else {
+                        continue;
+                    };
                     let damage_gain = damage.get(index).copied().unwrap_or(0.0);
                     let survival_gain = survival.get(index).copied().unwrap_or(0.0);
                     if (damage_gain.is_finite() && damage_gain > 0.0)
@@ -1456,15 +1542,21 @@ impl<'a> SideSearch<'a> {
         log.push(format!(
             "{}：随机词条 {}",
             slot_label(self.labels, slot_id, slot_type),
-            self.labels
-                .affix_list(&selected.iter().map(|roll| roll.affix_id).collect::<Vec<_>>())
+            self.labels.affix_list(
+                &selected
+                    .iter()
+                    .map(|roll| roll.affix_id)
+                    .collect::<Vec<_>>()
+            )
         ));
 
         // 阶段 C：淬炼词条（池内取边际收益最高者；与随机同 id 可共存）
         let dead = self.dead_keys.borrow();
         let temper_pool: Vec<Record> = tempering_pool(data, slot_type)
             .into_iter()
-            .filter(|affix| affix_allowed_for_char(affix, self.owner_char_id) && !affix_is_dead(affix, &dead))
+            .filter(|affix| {
+                affix_allowed_for_char(affix, self.owner_char_id) && !affix_is_dead(affix, &dead)
+            })
             .collect();
         drop(dead);
         let temper_candidates: Vec<ItemSpec> = temper_pool
@@ -1538,7 +1630,11 @@ impl<'a> SideSearch<'a> {
             .collect();
         drop(dead);
         // 全部宝石都被判定无贡献时保留全量，保证「仍按要求镶嵌」
-        let gems = if filtered_gems.is_empty() { all_gems } else { filtered_gems };
+        let gems = if filtered_gems.is_empty() {
+            all_gems
+        } else {
+            filtered_gems
+        };
         let mut chosen_gems: Vec<i64> = Vec::new();
         // 宝石相关性剪枝：首孔保留对伤害 / 生存有正贡献的宝石，后续孔只评估这些
         let mut gem_relevant: Option<HashSet<i64>> = None;
@@ -1595,7 +1691,9 @@ impl<'a> SideSearch<'a> {
         let unique_ids: Vec<i64> = data
             .unique_equip_records()
             .iter()
-            .filter(|equip| equip.num("slot").map(js_round).map(|value| value as i64) == Some(slot_type))
+            .filter(|equip| {
+                equip.num("slot").map(js_round).map(|value| value as i64) == Some(slot_type)
+            })
             .filter_map(|equip| equip.id("id"))
             .collect();
         if !unique_ids.is_empty() {
@@ -1612,7 +1710,12 @@ impl<'a> SideSearch<'a> {
             // 当前底子在候选里的位置：普通 = 0，暗金 = 1 + 目录序
             let current_index = match spec.unique_id {
                 None => 0,
-                Some(unique_id) => 1 + unique_ids.iter().position(|id| *id == unique_id).unwrap_or(0),
+                Some(unique_id) => {
+                    1 + unique_ids
+                        .iter()
+                        .position(|id| *id == unique_id)
+                        .unwrap_or(0)
+                }
             };
             let (rebase_damage, rebase_survival) = self.evaluate_with_survival(
                 slot_id,
@@ -1651,7 +1754,12 @@ impl<'a> SideSearch<'a> {
     }
 
     /// 单侧整套生成 + 一次全槽回溯。
-    fn generate_side(&self, slot_ids: &[i64], baseline: Vec<Value>, log: &mut LogSink) -> Vec<Value> {
+    fn generate_side(
+        &self,
+        slot_ids: &[i64],
+        baseline: Vec<Value>,
+        log: &mut LogSink,
+    ) -> Vec<Value> {
         let mut gear = sort_group(baseline);
         let mut specs: BTreeMap<i64, ItemSpec> = BTreeMap::new();
         for slot_id in slot_ids {
@@ -1671,7 +1779,9 @@ impl<'a> SideSearch<'a> {
             if slot_type == 0 {
                 continue;
             }
-            let Some(current_spec) = specs.get(slot_id) else { continue };
+            let Some(current_spec) = specs.get(slot_id) else {
+                continue;
+            };
             let others = group_without(&gear, *slot_id);
             let candidate = self.generate_slot(*slot_id, slot_type, &others, log);
             let pair = [
@@ -1691,7 +1801,11 @@ impl<'a> SideSearch<'a> {
                     > survival.first().copied().unwrap_or(f64::NEG_INFINITY) + EPS
             };
             if better {
-                gear = group_with_item(&others, *slot_id, item_json(self.data, slot_type, &candidate));
+                gear = group_with_item(
+                    &others,
+                    *slot_id,
+                    item_json(self.data, slot_type, &candidate),
+                );
                 specs.insert(*slot_id, candidate);
             }
         }

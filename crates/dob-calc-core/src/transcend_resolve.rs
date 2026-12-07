@@ -18,7 +18,8 @@ use crate::record::Record;
 use crate::tables::BuildTables;
 
 /// 装备位 → 槽型。
-pub(crate) const SLOT_INDEX_TO_TYPE: [i64; 17] = [0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 10, 11, 8, 9, 10, 11];
+pub(crate) const SLOT_INDEX_TO_TYPE: [i64; 17] =
+    [0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 9, 10, 11, 8, 9, 10, 11];
 const SLOT_MIN: i64 = 1;
 const SLOT_MAX: i64 = 16;
 const SLOT_TYPE_MIN: i64 = 1;
@@ -112,6 +113,8 @@ pub struct TranscendData {
     stage_ids: HashSet<i64>,
     buffs: HashMap<String, Record>,
     unique_map: HashMap<i64, Value>,
+    /// 唯一装目录引用的词条 id 集（解析期常量，惰性首算缓存）。
+    unique_affix_ids: std::sync::OnceLock<std::sync::Arc<HashSet<i64>>>,
 }
 
 impl TranscendData {
@@ -1024,6 +1027,129 @@ fn normalize_item(mut item: GearItem, data: &TranscendData) -> Option<GearItem> 
     Some(item)
 }
 
+/// 槽内容散列：逐字段逐位混合（浮点按位、字符串按字节）。
+fn hash_gear_entry(entry: &GearEntry, h: &mut u64) {
+    fn mix(h: &mut u64, value: u64) {
+        *h ^= value;
+        *h = h.wrapping_mul(0x100000001b3);
+    }
+    fn mix_f64(h: &mut u64, value: f64) {
+        mix(h, value.to_bits());
+    }
+    fn mix_opt_str(h: &mut u64, value: Option<&str>) {
+        match value {
+            None => mix(h, u64::MAX),
+            Some(text) => {
+                for byte in text.as_bytes() {
+                    mix(h, u64::from(*byte));
+                }
+                mix(h, text.len() as u64);
+            }
+        }
+    }
+    fn mix_roll(h: &mut u64, roll: &AffixRoll) {
+        mix(h, roll.affix_id as u64);
+        mix_f64(h, roll.roll_level);
+        mix_f64(h, roll.masterwork_level);
+        mix(h, roll.ancient as u64);
+        mix(h, roll.final_masterwork as u64);
+        mix_opt_str(h, roll.source.as_deref());
+    }
+    match entry {
+        GearEntry::Item(item) => {
+            mix(h, 2);
+            mix(h, item.slot_id as u64);
+            mix(h, item.kind_unique as u64);
+            mix(h, item.slot_type as u64);
+            for roll in &item.affixes {
+                mix_roll(h, roll);
+            }
+            mix(h, u64::MAX - 1);
+            if let Some(roll) = &item.unique_affix {
+                mix_roll(h, roll);
+            }
+            mix(h, u64::MAX - 2);
+            mix_f64(h, item.craft.masterwork_level);
+            mix(
+                h,
+                item.craft.final_index.map(|v| v as u64).unwrap_or(u64::MAX),
+            );
+            mix(
+                h,
+                item.craft
+                    .tempering_index
+                    .map(|v| v as u64)
+                    .unwrap_or(u64::MAX),
+            );
+            mix(
+                h,
+                item.craft
+                    .enchant_index
+                    .map(|v| v as u64)
+                    .unwrap_or(u64::MAX),
+            );
+            for (index, gem) in &item.sockets {
+                mix(h, *index as u64);
+                mix(h, *gem as u64);
+            }
+        }
+    }
+}
+
+/// 槽位级 normalize+flatten（memo 载荷）：与 `normalize_group`+`flatten_items` 同语义的单槽切片。
+fn normalize_flatten_slot(entries: &[&GearEntry], data: &TranscendData) -> Vec<Entry> {
+    let mut items: Vec<GearItem> = Vec::new();
+    for entry in entries {
+        let GearEntry::Item(item) = entry;
+        items.push(item.clone());
+    }
+    let mut merged: Option<GearItem> = None;
+    for item in items {
+        merged = Some(item);
+    }
+    let Some(item) = merged else {
+        return Vec::new();
+    };
+    let Some(item) = normalize_item(item, data) else {
+        return Vec::new();
+    };
+    flatten_items(&[item], data)
+}
+
+/// 槽位 memo 化的 normalize+flatten：槽位升序拼接（与 `normalize_group` 的
+/// BTree 序 + flatten 顺序一致）；槽内容散列命中即复用展平结果。
+fn normalize_flatten_memoized(
+    group: &[GearEntry],
+    data: &TranscendData,
+    cache: &mut EntryCache,
+) -> Vec<Entry> {
+    let mut by_slot: BTreeMap<i64, Vec<&GearEntry>> = BTreeMap::new();
+    for entry in group {
+        let GearEntry::Item(item) = entry;
+        let slot_id = item.slot_id;
+        by_slot.entry(slot_id).or_default().push(entry);
+    }
+    let mut output = Vec::new();
+    for (_, entries) in by_slot {
+        let mut h = 0xcbf29ce484222325u64;
+        for entry in &entries {
+            hash_gear_entry(entry, &mut h);
+        }
+        if let Some(hit) = cache.slots.get(&h) {
+            crate::prof::incr("rse::slot_hit");
+            output.extend(hit.iter().cloned());
+            continue;
+        }
+        crate::prof::incr("rse::slot_miss");
+        let flat = std::sync::Arc::new(normalize_flatten_slot(&entries, data));
+        if cache.slots.len() >= 512 {
+            cache.slots.clear();
+        }
+        cache.slots.insert(h, flat.clone());
+        output.extend(flat.iter().cloned());
+    }
+    output
+}
 fn normalize_group(entries: Vec<GearEntry>, data: &TranscendData) -> Vec<GearItem> {
     let mut merged: BTreeMap<i64, GearItem> = BTreeMap::new();
     for entry in entries {
@@ -1327,7 +1453,8 @@ pub(crate) fn affix_probe_attrs(
     Some(attrs.into_iter().collect())
 }
 
-fn affix_attr_entries(affix: &Record, skill_index: &SkillIndex) -> Vec<Value> {    let mut entries: Vec<Value> = affix
+fn affix_attr_entries(affix: &Record, skill_index: &SkillIndex) -> Vec<Value> {
+    let mut entries: Vec<Value> = affix
         .objs("addAttrs")
         .into_iter()
         .map(|attr| attr.into_value())
@@ -1353,7 +1480,7 @@ struct SourcedBuff {
     key: String,
     id: i64,
     effect_index: Option<usize>,
-    data: Value,
+    data: std::sync::Arc<Value>,
     coverage: Option<f64>,
 }
 
@@ -1531,13 +1658,297 @@ fn apply_unique_buffs(
             key: format!("{buff_key}:{index}"),
             id: affix_id,
             effect_index: Some(index),
-            data: Value::Object(map),
+            data: std::sync::Arc::new(Value::Object(map)),
             coverage,
         });
     }
 }
 
-fn resolve_gear_effects(
+/// 逐词条解析结果（跨候选内容寻址缓存）：同一条目在逐槽候选间反复出现，
+/// 解析成本集中在 affix 表查询 / 特殊映射 / 属性合成；跨条目状态（去重键占用 /
+/// 专属名额）在合并层按原扫描序逐条重放，语义与单趟扫描逐字一致。
+#[derive(Debug, Clone)]
+enum EntryResolution {
+    /// affix 表查无此词条：不占去重键（原扫描在键计算前 continue）。
+    Missing,
+    /// 准入过滤（charIds / weaponIds）被拒：占去重键、无产物、不占专属名额。
+    Rejected { buff_key: String },
+    /// 正常解析产物。
+    Resolved {
+        buff_key: String,
+        is_unique_exclusive: bool,
+        buffs: Vec<SourcedBuff>,
+        replacements: Vec<(usize, i64, i64, Value)>,
+    },
+}
+
+/// 逐词条缓存键：词条内容全字段 + 侧。角色 / 武器 / 元素 / 勾选配置属侧上下文，
+/// 由 `PayloadDeriver` 的侧上下文守卫比对（变化即清空），不入键。
+type EntryCacheKey = (
+    usize,
+    i64,
+    i64,
+    u64,
+    u64,
+    bool,
+    bool,
+    Option<String>,
+    Option<i64>,
+);
+
+fn entry_cache_key(entry: &Entry, side: usize) -> EntryCacheKey {
+    (
+        side,
+        entry.slot_id,
+        entry.affix_id,
+        entry.roll_level.to_bits(),
+        entry.masterwork_level.to_bits(),
+        entry.ancient,
+        entry.final_masterwork,
+        entry.source.clone(),
+        entry.socket_index,
+    )
+}
+
+/// 侧上下文守卫：解析结果依赖的每侧环境（角色 / 武器表 / 元素 / 勾选配置）。
+/// 逐探针与当前值逐字比对，不一致则该侧缓存整体失效。
+#[derive(Debug, Clone, PartialEq)]
+struct SideContextKey {
+    char_id: Option<i64>,
+    weapon_ids: Vec<i64>,
+    element: Option<String>,
+    config: Vec<(String, f64)>,
+}
+
+/// 逐词条解析缓存：`PayloadDeriver` 生命周期内持有。键含词条内容全字段，
+/// 侧上下文漂移时整体清空（缓存键不含上下文，命中有效性由守卫保证）。
+#[derive(Debug, Default)]
+struct EntryCache {
+    map: HashMap<EntryCacheKey, std::sync::Arc<EntryResolution>>,
+    contexts: [Option<SideContextKey>; 3],
+    /// 槽位级 normalize+flatten memo：槽内容散列 → 展平条目。
+    /// 逐候选只变一槽，其余槽的归一化 / 展平全量复用；上下文无关（纯数据变换）。
+    slots: HashMap<u64, std::sync::Arc<Vec<Entry>>>,
+}
+
+impl EntryCache {
+    /// 登记本侧上下文：与上次不一致则清空缓存。
+    fn for_side(
+        &mut self,
+        side: usize,
+        context: &SideContextKey,
+    ) -> &mut HashMap<EntryCacheKey, std::sync::Arc<EntryResolution>> {
+        if self.contexts[side].as_ref() != Some(context) {
+            self.map.clear();
+            self.contexts[side] = Some(context.clone());
+        }
+        &mut self.map
+    }
+}
+
+/// 逐词条解析（`resolve_gear_effects` 原循环体的单条目切片）：纯函数于
+/// (entry, 侧上下文)；跨条目去重 / 专属名额在合并层按返回变体重放。
+#[allow(clippy::too_many_arguments)]
+fn resolve_entry(
+    entry: &Entry,
+    char_id: Option<i64>,
+    weapon_ids: Option<&[i64]>,
+    element: Option<&str>,
+    effect_config: &[(String, f64)],
+    skill_index: &SkillIndex,
+    data: &TranscendData,
+    unique_affix_ids: &HashSet<i64>,
+) -> EntryResolution {
+    let Some(affix) = data.affixes.get(&entry.affix_id) else {
+        return EntryResolution::Missing;
+    };
+    let affix_class = dedupe_class(entry.source.as_deref());
+    let buff_key = gear_buff_key(
+        entry.slot_id,
+        entry.affix_id,
+        entry.socket_index,
+        entry.source.as_deref(),
+    );
+    let plan = affix.num("plan").unwrap_or(1.0);
+    let special = (plan == 4.0)
+        .then(|| unique_mapping(data, entry.affix_id))
+        .flatten();
+    let char_ids = affix.nums("charIds");
+    if !char_ids.is_empty() && char_id.is_some_and(|char_id| !char_ids.contains(&(char_id as f64)))
+    {
+        return EntryResolution::Rejected { buff_key };
+    }
+    // 武器专属词条按手写表 weaponIds 准入（与 charIds 同口径）：整条词条（固定属性 / 手写 BUFF / 技能替换）不生效；
+    // 未提供该侧武器上下文时不做武器过滤（纯数据场景）
+    let special_weapon_ids: Vec<f64> = special
+        .and_then(|special| special.get("weaponIds"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_f64)
+        .collect();
+    if !special_weapon_ids.is_empty()
+        && weapon_ids.is_some_and(|ids| {
+            !special_weapon_ids
+                .iter()
+                .any(|id| ids.contains(&(*id as i64)))
+        })
+    {
+        return EntryResolution::Rejected { buff_key };
+    }
+    let is_unique_exclusive = plan == 4.0 && unique_affix_ids.contains(&entry.affix_id);
+    // 技能替换：导出 / BUFF `技能替换` 字段合并，槽位高者覆盖（排序稳定）。
+    let exported = affix.value("skillReplacements").and_then(Value::as_object);
+    let carriers: Vec<(&Record, usize)> = special
+        .and_then(|special| special.get("buffs"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(index, name)| {
+            let buff = name.as_str().and_then(|name| data.buffs.get(name))?;
+            buff.value("技能替换")
+                .is_some_and(Value::is_object)
+                .then_some((buff, index))
+        })
+        .collect();
+    // 携带替换的 BUFF 全部因元素限定被排除时，整条替换（含导出身份）不生效
+    let all_disallowed = !carriers.is_empty()
+        && carriers
+            .iter()
+            .all(|(buff, _)| !buff_element_allowed(buff, element));
+    // 首个带勾选条件的携带 BUFF 关闭时，整条替换不生效（如 310201 自动射击）
+    let conditional_off = carriers
+        .iter()
+        .find(|(buff, _)| !buff.text("条件勾选").is_empty())
+        .is_some_and(|(_, index)| !toggle_on(effect_config, entry.affix_id, *index));
+    let mut manual: BTreeMap<i64, Value> = BTreeMap::new();
+    if !all_disallowed && !conditional_off {
+        for (buff, _) in &carriers {
+            if !buff_element_allowed(buff, element) {
+                continue;
+            }
+            let Some(replacements) = buff.value("技能替换").and_then(Value::as_object) else {
+                continue;
+            };
+            for (key, payload) in replacements {
+                if let Ok(source_id) = key.parse::<i64>() {
+                    manual.insert(source_id, payload.clone());
+                }
+            }
+        }
+    }
+    let mut replacements: Vec<(usize, i64, i64, Value)> = Vec::new();
+    if exported.is_some() || !manual.is_empty() {
+        let mut source_ids: Vec<i64> = exported
+            .into_iter()
+            .flat_map(|exported| exported.keys())
+            .filter_map(|key| key.parse::<i64>().ok())
+            .collect();
+        for source_id in manual.keys() {
+            if !source_ids.contains(source_id) {
+                source_ids.push(*source_id);
+            }
+        }
+        for source_id in source_ids {
+            let value = exported.and_then(|exported| exported.get(&source_id.to_string()));
+            if let Some(merged) = merge_skill_replacement(value, manual.get(&source_id)) {
+                replacements.push((entry.slot_id as usize, source_id, entry.affix_id, merged));
+            }
+        }
+    }
+    let attr_entries = affix_attr_entries(affix, skill_index);
+    let mut attrs: Map<String, Value> = Map::new();
+    let attr_names: Vec<String> = attr_entries
+        .iter()
+        .filter_map(|entry| text_of(entry, "attr").map(str::to_string))
+        .collect();
+    if !attr_entries.is_empty() {
+        let value = resolve_affix_value(affix, entry);
+        for attr_entry in &attr_entries {
+            let Some(attr) = text_of(attr_entry, "attr") else {
+                continue;
+            };
+            let mapping = map_attr(attr, obj(attr_entry));
+            let Some(key) = mapping.key else {
+                continue;
+            };
+            if let Some(mapping_element) = mapping.element.as_deref() {
+                if element.is_some_and(|element| element != mapping_element) {
+                    continue;
+                }
+            }
+            if mapping.negate && value > 0.0 {
+                continue;
+            }
+            let raw = if mapping.negate && value < 0.0 {
+                -value
+            } else {
+                value
+            };
+            let amount = if SKILL_LEVEL_ATTR_KEYS.contains(&key.as_str()) {
+                js_round(raw)
+            } else {
+                raw
+            };
+            let current = attrs.get(&key).and_then(num).unwrap_or(0.0);
+            attrs.insert(key, serde_json::json!(current + amount));
+        }
+    }
+    let mut buffs: Vec<SourcedBuff> = Vec::new();
+    if !attrs.is_empty() && !attr_names.is_empty() {
+        let name = format!(
+            "升华装备·{}·{}",
+            data.slot_name(slot_type_of(entry.slot_id)),
+            attr_names.join("·")
+        );
+        let mut source = serde_json::json!({
+            "kind": "gear",
+            "id": entry.affix_id,
+            "slotId": entry.slot_id,
+            "affixSourceClass": affix_class,
+        });
+        if let (Some(source), Some(socket_index)) = (source.as_object_mut(), entry.socket_index) {
+            source.insert("socketIndex".to_string(), serde_json::json!(socket_index));
+        }
+        buffs.push(SourcedBuff {
+            key: buff_key.clone(),
+            id: entry.affix_id,
+            effect_index: None,
+            data: std::sync::Arc::new(serde_json::json!({
+                "id": entry.affix_id,
+                "source": source,
+                "名称": name,
+                "描述": affix.text("desc"),
+                "attr": Value::Object(attrs),
+            })),
+            coverage: None,
+        });
+    }
+    if let Some(special) = special {
+        apply_unique_buffs(
+            affix,
+            special,
+            entry.slot_id,
+            entry.socket_index,
+            affix_class,
+            element,
+            effect_config,
+            data,
+            &buff_key,
+            &mut buffs,
+        );
+    }
+    EntryResolution::Resolved {
+        buff_key,
+        is_unique_exclusive,
+        buffs,
+        replacements,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn resolve_gear_effects_cached(
     entries: &[Entry],
     side: usize,
     char_id: Option<i64>,
@@ -1546,212 +1957,84 @@ fn resolve_gear_effects(
     effect_config: &[(String, f64)],
     skill_index: &SkillIndex,
     data: &TranscendData,
+    mut cache: Option<&mut HashMap<EntryCacheKey, std::sync::Arc<EntryResolution>>>,
 ) -> SideEffects {
     let mut output = SideEffects::default();
     let mut seen: HashSet<String> = HashSet::new();
     // 暗金专属词条同侧只生效一次：唯一装目录引用的词条跨装备位的重复副本不再计数（首个副本生效）；
     // 宝石词条（同为 Plan 4、可复数镶嵌）与跨构筑位 / 跨角色不受影响（每次调用只解析本侧，天然各自一份）
-    let unique_affix_ids: HashSet<i64> = data
-        .unique_equips
-        .iter()
-        .filter_map(|equip| equip.id("affixId"))
-        .collect();
+    let unique_affix_ids: &std::sync::Arc<HashSet<i64>> = data.unique_affix_ids.get_or_init(|| {
+        std::sync::Arc::new(
+            data.unique_equips
+                .iter()
+                .filter_map(|equip| equip.id("affixId"))
+                .collect(),
+        )
+    });
     let mut applied_unique_affixes: HashSet<i64> = HashSet::new();
     let mut pending_replacements: Vec<(usize, i64, i64, Value)> = Vec::new();
     for entry in entries {
         if group_of_slot(entry.slot_id) != Some(side) {
             continue;
         }
-        let Some(affix) = data.affixes.get(&entry.affix_id) else {
-            continue;
+        // 逐词条解析（内容寻址缓存）：同一基准装备在逐槽候选间反复出现，
+        // 只有变化槽的词条真正重新解析；去重键占用 / 专属名额在此逐条重放。
+        let key = entry_cache_key(entry, side);
+        let cached = cache.as_mut().and_then(|cache| cache.get(&key).cloned());
+        crate::prof::incr(if cached.is_some() {
+            "transcend_entry::hit"
+        } else {
+            "transcend_entry::miss"
+        });
+        let resolution = match cached {
+            Some(resolution) => resolution,
+            None => {
+                let resolution = resolve_entry(
+                    entry,
+                    char_id,
+                    weapon_ids,
+                    element,
+                    effect_config,
+                    skill_index,
+                    data,
+                    unique_affix_ids.as_ref() as &HashSet<i64>,
+                );
+                if let Some(cache) = cache.as_mut() {
+                    cache.insert(key, std::sync::Arc::new(resolution.clone()));
+                }
+                std::sync::Arc::new(resolution)
+            }
         };
-        let affix_class = dedupe_class(entry.source.as_deref());
-        let buff_key = gear_buff_key(
-            entry.slot_id,
-            entry.affix_id,
-            entry.socket_index,
-            entry.source.as_deref(),
-        );
-        if !seen.insert(buff_key.clone()) {
-            continue;
-        }
-        let plan = affix.num("plan").unwrap_or(1.0);
-        let special = (plan == 4.0)
-            .then(|| unique_mapping(data, entry.affix_id))
-            .flatten();
-        let char_ids = affix.nums("charIds");
-        if !char_ids.is_empty()
-            && char_id.is_some_and(|char_id| !char_ids.contains(&(char_id as f64)))
-        {
-            continue;
-        }
-        // 武器专属词条按手写表 weaponIds 准入：整条词条（固定属性 / 手写 BUFF / 技能替换）不生效；
-        // 未提供该侧武器上下文时不做武器过滤（纯数据场景）
-        let special_weapon_ids: Vec<f64> = special
-            .and_then(|special| special.get("weaponIds"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_f64)
-            .collect();
-        if !special_weapon_ids.is_empty()
-            && weapon_ids.is_some_and(|ids| !special_weapon_ids.iter().any(|id| ids.contains(&(*id as i64))))
-        {
+        let (buff_key, is_unique_exclusive, buffs, replacements) = match &*resolution {
+            EntryResolution::Missing => continue,
+            EntryResolution::Rejected { buff_key } => {
+                // 准入被拒的副本仍占去重键（原扫描在准入过滤前消费键），无产物、不占专属名额
+                seen.insert(buff_key.clone());
+                continue;
+            }
+            EntryResolution::Resolved {
+                buff_key,
+                is_unique_exclusive,
+                buffs,
+                replacements,
+            } => (
+                buff_key.clone(),
+                *is_unique_exclusive,
+                buffs.clone(),
+                replacements.clone(),
+            ),
+        };
+        if !seen.insert(buff_key) {
             continue;
         }
         // 同侧重复专属词条整体跳过（技能等级 / 手写 BUFF / 技能替换均不重复计入）；
         // 专属口径 = 唯一装目录引用（宝石词条同为 Plan 4 但不在目录，复数镶嵌照常叠加）；
         // 只有真正计数的副本占据名额：被 charIds / weaponIds 过滤掉的副本不阻挡后续副本
-        if plan == 4.0 && unique_affix_ids.contains(&entry.affix_id) && !applied_unique_affixes.insert(entry.affix_id) {
+        if is_unique_exclusive && !applied_unique_affixes.insert(entry.affix_id) {
             continue;
         }
-        // 技能替换：导出 / BUFF `技能替换` 字段合并，槽位高者覆盖（排序稳定）。
-        let exported = affix.value("skillReplacements").and_then(Value::as_object);
-        let carriers: Vec<(&Record, usize)> = special
-            .and_then(|special| special.get("buffs"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .enumerate()
-            .filter_map(|(index, name)| {
-                let buff = name.as_str().and_then(|name| data.buffs.get(name))?;
-                buff.value("技能替换")
-                    .is_some_and(Value::is_object)
-                    .then_some((buff, index))
-            })
-            .collect();
-        // 携带替换的 BUFF 全部因元素限定被排除时，整条替换（含导出身份）不生效
-        let all_disallowed = !carriers.is_empty()
-            && carriers
-                .iter()
-                .all(|(buff, _)| !buff_element_allowed(buff, element));
-        // 首个带勾选条件的携带 BUFF 关闭时，整条替换不生效（如 310201 自动射击）
-        let conditional_off = carriers
-            .iter()
-            .find(|(buff, _)| !buff.text("条件勾选").is_empty())
-            .is_some_and(|(_, index)| !toggle_on(effect_config, entry.affix_id, *index));
-        let mut manual: BTreeMap<i64, Value> = BTreeMap::new();
-        if !all_disallowed && !conditional_off {
-            for (buff, _) in &carriers {
-                if !buff_element_allowed(buff, element) {
-                    continue;
-                }
-                let Some(replacements) = buff.value("技能替换").and_then(Value::as_object)
-                else {
-                    continue;
-                };
-                for (key, payload) in replacements {
-                    if let Ok(source_id) = key.parse::<i64>() {
-                        manual.insert(source_id, payload.clone());
-                    }
-                }
-            }
-        }
-        if exported.is_some() || !manual.is_empty() {
-            let mut source_ids: Vec<i64> = exported
-                .into_iter()
-                .flat_map(|exported| exported.keys())
-                .filter_map(|key| key.parse::<i64>().ok())
-                .collect();
-            for source_id in manual.keys() {
-                if !source_ids.contains(source_id) {
-                    source_ids.push(*source_id);
-                }
-            }
-            for source_id in source_ids {
-                let value = exported.and_then(|exported| exported.get(&source_id.to_string()));
-                if let Some(merged) = merge_skill_replacement(value, manual.get(&source_id)) {
-                    pending_replacements.push((
-                        entry.slot_id as usize,
-                        source_id,
-                        entry.affix_id,
-                        merged,
-                    ));
-                }
-            }
-        }
-        let attr_entries = affix_attr_entries(affix, skill_index);
-        let mut attrs: Map<String, Value> = Map::new();
-        let attr_names: Vec<String> = attr_entries
-            .iter()
-            .filter_map(|entry| text_of(entry, "attr").map(str::to_string))
-            .collect();
-        if !attr_entries.is_empty() {
-            let value = resolve_affix_value(affix, entry);
-            for attr_entry in &attr_entries {
-                let Some(attr) = text_of(attr_entry, "attr") else {
-                    continue;
-                };
-                let mapping = map_attr(attr, obj(attr_entry));
-                let Some(key) = mapping.key else {
-                    continue;
-                };
-                if let Some(mapping_element) = mapping.element.as_deref() {
-                    if element.is_some_and(|element| element != mapping_element) {
-                        continue;
-                    }
-                }
-                if mapping.negate && value > 0.0 {
-                    continue;
-                }
-                let raw = if mapping.negate && value < 0.0 {
-                    -value
-                } else {
-                    value
-                };
-                let amount = if SKILL_LEVEL_ATTR_KEYS.contains(&key.as_str()) {
-                    js_round(raw)
-                } else {
-                    raw
-                };
-                let current = attrs.get(&key).and_then(num).unwrap_or(0.0);
-                attrs.insert(key, serde_json::json!(current + amount));
-            }
-        }
-        if !attrs.is_empty() && !attr_names.is_empty() {
-            let name = format!(
-                "升华装备·{}·{}",
-                data.slot_name(slot_type_of(entry.slot_id)),
-                attr_names.join("·")
-            );
-            let mut source = serde_json::json!({
-                "kind": "gear",
-                "id": entry.affix_id,
-                "slotId": entry.slot_id,
-                "affixSourceClass": affix_class,
-            });
-            if let (Some(source), Some(socket_index)) = (source.as_object_mut(), entry.socket_index)
-            {
-                source.insert("socketIndex".to_string(), serde_json::json!(socket_index));
-            }
-            output.buffs.push(SourcedBuff {
-                key: buff_key.clone(),
-                id: entry.affix_id,
-                effect_index: None,
-                data: serde_json::json!({
-                    "id": entry.affix_id,
-                    "source": source,
-                    "名称": name,
-                    "描述": affix.text("desc"),
-                    "attr": Value::Object(attrs),
-                }),
-                coverage: None,
-            });
-        }
-        if let Some(special) = special {
-            apply_unique_buffs(
-                affix,
-                special,
-                entry.slot_id,
-                entry.socket_index,
-                affix_class,
-                element,
-                effect_config,
-                data,
-                &buff_key,
-                &mut output.buffs,
-            );
-        }
+        pending_replacements.extend(replacements);
+        output.buffs.extend(buffs);
     }
     pending_replacements.sort_by_key(|(slot_id, _, _, _)| *slot_id);
     for (_, source_id, _, payload) in pending_replacements {
@@ -1814,13 +2097,13 @@ fn resolve_talent_effects(
                 key: format!("talent:{talent_id}:{index}"),
                 id: *talent_id,
                 effect_index: Some(index),
-                data: serde_json::json!({
+                data: std::sync::Arc::new(serde_json::json!({
                     "id": talent_id,
                     "source": { "kind": "talent", "id": talent_id, "effectIndex": index },
                     "名称": format!("升华天赋·{key}"),
                     "描述": desc,
                     "attr": { key: value },
-                }),
+                })),
                 coverage: None,
             });
         }
@@ -1878,8 +2161,8 @@ fn collect_teammate_buffs(
                 }
             }
             let stack_key = format!("team:{}:{}", side_name(source_side), buff.key);
-            let mut data = buff.data.clone();
-            if let Some(map) = data.as_object_mut() {
+            let mut data_inner = (*buff.data).clone();
+            if let Some(map) = data_inner.as_object_mut() {
                 let source = map
                     .entry("source".to_string())
                     .or_insert_with(|| serde_json::json!({}));
@@ -1895,7 +2178,7 @@ fn collect_teammate_buffs(
                 key: stack_key,
                 id: buff.id,
                 effect_index: buff.effect_index,
-                data,
+                data: std::sync::Arc::new(data_inner),
                 coverage: buff.coverage,
             });
         }
@@ -1903,7 +2186,9 @@ fn collect_teammate_buffs(
     result
 }
 
-/// 解析单侧装备效果（自动配装逐候选只重跑变化侧）。
+/// 解析单侧装备效果（自动配装逐候选只重跑变化侧）；逐词条解析走内容寻址缓存，
+/// 侧上下文（角色 / 武器 / 元素 / 勾选）不一致时先整体清空。
+#[allow(clippy::too_many_arguments)]
 fn resolve_side_effects(
     settings: &CharSettings,
     decoded: &DecodedTranscend,
@@ -1912,20 +2197,37 @@ fn resolve_side_effects(
     elements: &[Option<String>; 3],
     data: &TranscendData,
     skill_index: &SkillIndex,
+    cache: &mut EntryCache,
 ) -> SideEffects {
     crate::prof!("transcend::resolve_side_effects");
-    let items = normalize_group(decoded.groups[side].clone(), data);
-    let entries = flatten_items(&items, data);
-    resolve_gear_effects(
-        &entries,
-        side,
-        character_ids[side],
-        Some(&side_weapon_ids(settings, side)),
-        elements[side].as_deref(),
-        effect_config_of(settings, side),
-        skill_index,
-        data,
-    )
+    let entries = {
+        crate::prof!("rse::slot_pipeline");
+        normalize_flatten_memoized(&decoded.groups[side], data, cache)
+    };
+    let context = SideContextKey {
+        char_id: character_ids[side],
+        weapon_ids: side_weapon_ids(settings, side),
+        element: elements[side].clone(),
+        config: effect_config_of(settings, side).to_vec(),
+    };
+    let cache = {
+        crate::prof!("rse::cache_key");
+        cache.for_side(side, &context)
+    };
+    {
+        crate::prof!("rse::resolve_inner");
+        resolve_gear_effects_cached(
+            &entries,
+            side,
+            character_ids[side],
+            Some(&context.weapon_ids),
+            context.element.as_deref(),
+            &context.config,
+            skill_index,
+            data,
+            Some(cache),
+        )
+    }
 }
 
 /// 预转换的天赋 BUFF（同组 `single` 已取首条，逐候选直接复用）。
@@ -1937,7 +2239,10 @@ struct CachedTalent {
 }
 
 /// 天赋候选一次性转换：过滤队友限定、`single` 同组仅留首条、按 key 去重。
-fn cache_talents(talents: &[SourcedBuff]) -> Vec<CachedTalent> {
+fn cache_talents(
+    talents: &[SourcedBuff],
+    templates: &crate::templates::Templates,
+) -> Vec<CachedTalent> {
     let mut seen_keys = HashSet::new();
     let mut seen_groups = HashSet::new();
     let mut output = Vec::new();
@@ -1959,7 +2264,7 @@ fn cache_talents(talents: &[SourcedBuff]) -> Vec<CachedTalent> {
             key: talent.key.clone(),
             group,
             buff: TranscendBuff {
-                data: Record::from_value(&talent.data),
+                data: templates.record_intern(&talent.data),
                 level: 1.0,
                 coverage: talent.coverage.filter(|coverage| *coverage != 1.0),
             },
@@ -1975,6 +2280,7 @@ fn assemble_side_effects(
     character_ids: &[Option<i64>; 3],
     elements: &[Option<String>; 3],
     talents: &[CachedTalent],
+    templates: &crate::templates::Templates,
 ) -> TranscendEffectSet {
     let element = elements[side].as_deref();
     let teammate_buffs = if side != 0 && character_ids[side].is_none() {
@@ -2024,14 +2330,8 @@ fn assemble_side_effects(
             single_best.insert(group, index);
         }
     }
-    let mut seen: HashSet<String> = talents
-        .iter()
-        .map(|talent| talent.key.clone())
-        .collect();
-    let mut buffs: Vec<TranscendBuff> = talents
-        .iter()
-        .map(|talent| talent.buff.clone())
-        .collect();
+    let mut seen: HashSet<String> = talents.iter().map(|talent| talent.key.clone()).collect();
+    let mut buffs: Vec<TranscendBuff> = talents.iter().map(|talent| talent.buff.clone()).collect();
     for (index, (buff, _)) in candidates.iter().enumerate() {
         if buff_stack_single_value(&buff.data) {
             let group = format!("{}:{}", buff.id, buff.effect_index.unwrap_or(0));
@@ -2043,7 +2343,7 @@ fn assemble_side_effects(
             continue;
         }
         buffs.push(TranscendBuff {
-            data: Record::from_value(&buff.data),
+            data: templates.record_intern(&buff.data),
             level: 1.0,
             coverage: buff.coverage.filter(|coverage| *coverage != 1.0),
         });
@@ -2060,6 +2360,7 @@ fn assemble_side_effects(
 
 /// 自动配装用三侧载荷缓存：未变化的侧复用已解析效果，逐候选只重解析当前侧。
 pub(crate) struct PayloadDeriver {
+    templates: crate::templates::Templates,
     skill_index: SkillIndex,
     character_ids: [Option<i64>; 3],
     elements: [Option<String>; 3],
@@ -2070,6 +2371,8 @@ pub(crate) struct PayloadDeriver {
     payload: TranscendPayload,
     /// 上次变化的侧是否含队友限定 BUFF（含则其它侧需重新组装）
     last_team_scope: bool,
+    /// 逐词条解析内容寻址缓存（基准装备条目跨候选复用）
+    entry_cache: EntryCache,
 }
 
 impl PayloadDeriver {
@@ -2088,6 +2391,7 @@ impl PayloadDeriver {
             element_of(tables, character_ids[2]),
         ];
         let mut deriver = Self {
+            templates: tables.templates.clone(),
             skill_index,
             character_ids,
             elements,
@@ -2102,6 +2406,7 @@ impl PayloadDeriver {
                 excludes_trace: true,
             },
             last_team_scope: false,
+            entry_cache: EntryCache::default(),
         };
         for side in 0..3 {
             deriver.resolved[side] = resolve_side_effects(
@@ -2112,13 +2417,18 @@ impl PayloadDeriver {
                 &deriver.elements,
                 data,
                 &deriver.skill_index,
+                &mut deriver.entry_cache,
             );
         }
-        deriver.talents = cache_talents(&resolve_talent_effects(
-            &deriver.decoded.talent_levels,
-            deriver.elements[0].as_deref(),
-            data,
-        ));
+        let talent_templates = deriver.templates.clone();
+        deriver.talents = cache_talents(
+            &resolve_talent_effects(
+                &deriver.decoded.talent_levels,
+                deriver.elements[0].as_deref(),
+                data,
+            ),
+            &talent_templates,
+        );
         deriver.reassemble_all();
         Some(deriver)
     }
@@ -2132,6 +2442,7 @@ impl PayloadDeriver {
             &self.character_ids,
             &self.elements,
             &self.talents,
+            &self.templates,
         );
         self.payload.assist1 = self.character_ids[1].map(|_| {
             assemble_side_effects(
@@ -2140,6 +2451,7 @@ impl PayloadDeriver {
                 &self.character_ids,
                 &self.elements,
                 &empty,
+                &self.templates,
             )
         });
         self.payload.assist2 = self.character_ids[2].map(|_| {
@@ -2149,6 +2461,7 @@ impl PayloadDeriver {
                 &self.character_ids,
                 &self.elements,
                 &empty,
+                &self.templates,
             )
         });
     }
@@ -2162,6 +2475,7 @@ impl PayloadDeriver {
             &self.character_ids,
             &self.elements,
             if side == 0 { &self.talents } else { &empty },
+            &self.templates,
         );
         match side {
             0 => self.payload.main = set,
@@ -2187,11 +2501,14 @@ impl PayloadDeriver {
             &self.elements,
             data,
             &self.skill_index,
+            &mut self.entry_cache,
         );
-        let team_scope = self.resolved[side]
-            .buffs
-            .iter()
-            .any(|buff| matches!(buff_team_scope_value(&buff.data), Some("other") | Some("all")));
+        let team_scope = self.resolved[side].buffs.iter().any(|buff| {
+            matches!(
+                buff_team_scope_value(&buff.data),
+                Some("other") | Some("all")
+            )
+        });
         self.reassemble_side(side);
         // 当前侧或上次变化侧含队友限定 BUFF：其它侧缓存已失效，全部重组装
         if team_scope || self.last_team_scope {

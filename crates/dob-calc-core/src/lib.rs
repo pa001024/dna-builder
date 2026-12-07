@@ -19,14 +19,17 @@ pub mod buff_exclusion;
 pub mod buff_level;
 pub mod capi;
 pub mod carried;
+pub(crate) mod closure;
 pub mod config;
 mod const_tables;
 pub mod context;
 mod damage;
 pub mod damage_truth;
 mod dynamic;
+pub mod engine;
 pub mod error;
 pub mod evaluate;
+mod expr_compile;
 pub mod income;
 pub mod limits;
 mod log_stream;
@@ -35,6 +38,7 @@ mod pet;
 pub mod record;
 pub mod session;
 pub mod tables;
+mod target_compile;
 pub(crate) mod templates;
 pub mod timeline;
 pub mod trace_effects;
@@ -54,3 +58,54 @@ pub use income::{ModSlotKey, WeaponCandidate, calc_weapon_replacement_incomes};
 pub use session::{BuildPayload, ModulesJson};
 pub use tables::{BuildTables, TableBuilder};
 pub use timeline::RawTimelineData;
+
+#[cfg(test)]
+pub(crate) mod test_fixtures {
+    use serde_json::Value;
+    use std::path::PathBuf;
+
+    /// 读取合并夹具袋 `cases.json` 中的具名用例（`$ref` 就地展开）。
+    pub(crate) fn load_case(name: &str) -> Value {
+        static CASES: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+        let cases = CASES.get_or_init(|| {
+            let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+            path.push("tests");
+            path.push("fixtures");
+            path.push("cases.json");
+            let text = std::fs::read_to_string(&path)
+                .unwrap_or_else(|_| panic!("missing {}", path.display()));
+            serde_json::from_str(&text).expect("cases.json")
+        });
+        let value = cases["cases"][name].clone();
+        assert!(!value.is_null(), "cases.json has no case {name}");
+        resolve_refs(value, &cases["shared"])
+    }
+
+    fn resolve_refs(mut node: Value, shared: &Value) -> Value {
+        match &mut node {
+            Value::Object(map) => {
+                if map.len() == 1 {
+                    if let Some(reference) = map.get("$ref").and_then(Value::as_str) {
+                        let target = shared[reference].clone();
+                        assert!(!target.is_null(), "cases.json shared missing {reference}");
+                        return resolve_refs(target, shared);
+                    }
+                }
+                for value in map.values_mut() {
+                    let resolved = resolve_refs(value.take(), shared);
+                    *value = resolved;
+                }
+                node
+            }
+            Value::Array(items) => {
+                for value in items.iter_mut() {
+                    let resolved = resolve_refs(value.take(), shared);
+                    *value = resolved;
+                }
+                node
+            }
+            _ => node,
+        }
+    }
+}
+

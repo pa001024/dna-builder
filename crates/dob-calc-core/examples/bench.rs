@@ -149,12 +149,23 @@ fn bench_auto(tables: &BuildTables) {
         let start = Instant::now();
         if std::env::var("PROF").is_ok() {
             dob_calc_core::prof::reset();
+            dob_calc_core::prof::reset_counts();
+            dob_calc_core::prof::reset_events();
         }
         let result = autobuild(tables, &req);
         let ms = start.elapsed().as_secs_f64() * 1000.0;
         best = best.min(ms);
         if std::env::var("PROF").is_ok() {
             println!("{}", dob_calc_core::prof::report());
+            println!("--- counters ---");
+            println!("{}", dob_calc_core::prof::counters_dump());
+            let events = dob_calc_core::prof::events_dump();
+            if !events.is_empty() {
+                println!("--- events (truncated) ---");
+                for line in events.lines().take(120) {
+                    println!("{line}");
+                }
+            }
         }
         let target = evaluate_build(
             tables,
@@ -252,4 +263,10 @@ fn bench_session(tables: &BuildTables) {
         best = best.min(start.elapsed().as_nanos() as f64 / 400.0 / 1000.0);
     }
     println!("session shardBuild1 swap-target: best={best:.3}µs");
+}
+
+// appended: prof report dump
+#[allow(dead_code)]
+fn prof_dump() {
+    println!("{}", dob_calc_core::prof::report());
 }

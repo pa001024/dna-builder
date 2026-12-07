@@ -336,7 +336,7 @@ fn evaluate_on_context(
         buffs.push(BuffScope {
             name: buff.name.clone(),
             skill: buff.skill.clone(),
-            tags: buff.tag.clone(),
+            tags: (*buff.tag).clone(),
         });
     }
 

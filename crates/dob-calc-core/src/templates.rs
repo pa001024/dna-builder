@@ -19,6 +19,14 @@ struct ModKey {
     buff_lv: u64,
 }
 
+/// 派生 BUFF 指针键：`Record` 共享身份 + 等级/覆盖率位。
+#[derive(Debug, PartialEq, Eq, Hash)]
+struct BuffPtrKey {
+    ptr: usize,
+    level: u64,
+    coverage: u64,
+}
+
 /// BUFF 完整键（含等级/精炼比/覆盖率位）。
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct BuffFullKey {
@@ -45,6 +53,15 @@ struct WeaponKey {
     effect_lv: u64,
 }
 
+/// 同律武器模板键：`(角色 id, 三技能等级位, 角色等级位)`。
+/// 仅在无升华技能替换时使用（替换改写角色技能字段，不进键）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct SkillWeaponKey {
+    char_id: i64,
+    skills: [u64; 3],
+    level: u64,
+}
+
 /// 怪物模板键：`(id, 等级位, rouge, 血量倍率位, 季节变体)`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct MonsterKey {
@@ -59,8 +76,11 @@ struct MonsterKey {
 struct TemplatesCache {
     mods: HashMap<ModKey, LeveledMod>,
     buffs: HashMap<BuffFullKey, LeveledBuff>,
+    buffs_ptr: HashMap<BuffPtrKey, LeveledBuff>,
+    records: HashMap<u64, crate::record::Record>,
     weapons: HashMap<WeaponKey, LeveledWeapon>,
     chars: HashMap<CharKey, LeveledChar>,
+    skill_weapons: HashMap<SkillWeaponKey, crate::models::LeveledSkillWeapon>,
     monsters: HashMap<MonsterKey, LeveledMonster>,
 }
 
@@ -110,6 +130,99 @@ impl Templates {
             buff_lv: opt_bits(buff_lv),
         };
         self.cached(|cache| &mut cache.mods, key, build)
+    }
+
+    /// `Value` 内容寻址包装：同内容全局共享同一 `Record` 分配——
+    /// 派生 BUFF 跨候选复用指针身份（`buff_cached_ptr` 命中的前提）。
+    /// `Record` 设计上共享不可变（变更走克隆重建），跨候选共享无写穿风险。
+    /// 散列碰撞按内容等价处理：serde `Value` 的散列与相等性同源递归，
+    /// 碰撞概率忽略（与 `buff_cached` 键同级假设）。
+    pub fn record_intern(&self, value: &serde_json::Value) -> crate::record::Record {
+        use std::hash::Hasher;
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        hash_json_value(value, &mut hasher);
+        let key = hasher.finish();
+        let hit = {
+            let guard = self.inner.lock().expect("模板锁");
+            guard.records.get(&key).cloned()
+        };
+        if let Some(record) = hit {
+            crate::prof::incr("recintern::hit");
+            return record;
+        }
+        crate::prof::incr("recintern::miss");
+        let record = crate::record::Record::from_value(value);
+        self.inner
+            .lock()
+            .expect("模板锁")
+            .records
+            .insert(key, record.clone());
+        record
+    }
+
+    /// 派生 BUFF（升华合成）的指针键缓存：`Record` 共享身份 + 等级 + 覆盖率。
+    /// 缓存值 `LeveledBuff` 内嵌 `raw: Record` 克隆持有同一 `Arc`——
+    /// 分配永存，指针无复用风险；内容寻址 memo 命中的同载荷天然共享指针。
+    pub fn buff_cached_ptr(
+        &self,
+        record: &crate::record::Record,
+        level: f64,
+        coverage: Option<f64>,
+        build: impl FnOnce() -> LeveledBuff,
+    ) -> LeveledBuff {
+        let key = BuffPtrKey {
+            ptr: record.ptr_id(),
+            level: level.to_bits(),
+            coverage: opt_bits(coverage),
+        };
+        {
+            let mut guard = self.inner.lock().expect("模板锁");
+            if let Some(hit) = guard.buffs_ptr.get(&key) {
+                crate::prof::incr("buffptr::hit");
+                return hit.clone();
+            }
+        }
+        crate::prof::incr("buffptr::miss");
+        let value = build();
+        self.inner
+            .lock()
+            .expect("模板锁")
+            .buffs_ptr
+            .insert(key, value.clone());
+        value
+    }
+
+    /// 同律武器模板缓存：聚合 + 构建是 `(角色 id, 技能等级, 角色等级)` 的纯函数
+    /// （调用方保证无升华技能替换——替换改写角色技能字段、不进键）。
+    /// 命中克隆 `skills` 向量（`LeveledSkill` 内 `raw` 为共享 Record），量级远低于重建。
+    pub fn skill_weapon_cached(
+        &self,
+        char_id: i64,
+        skill_levels: &[f64; 3],
+        char_level: f64,
+        build: impl FnOnce() -> crate::models::LeveledSkillWeapon,
+    ) -> crate::models::LeveledSkillWeapon {
+        let key = SkillWeaponKey {
+            char_id,
+            skills: [
+                bits(skill_levels[0]),
+                bits(skill_levels[1]),
+                bits(skill_levels[2]),
+            ],
+            level: bits(char_level),
+        };
+        {
+            let hit = {
+                let guard = self.inner.lock().expect("模板锁");
+                guard.skill_weapons.contains_key(&key)
+            };
+            crate::prof::incr(if hit {
+                "skwcache::hit"
+            } else {
+                "skwcache::miss"
+            });
+        }
+        self.cached(|cache| &mut cache.skill_weapons, key, build)
     }
 
     /// `ratio` 为武器特效精炼比位；表 BUFF／宠物／时间轴 BUFF 传 `None`（此时位为 [`u64::MAX`]）。
@@ -185,5 +298,35 @@ impl Templates {
             season,
         };
         self.cached(|cache| &mut cache.monsters, key, build)
+    }
+}
+
+/// serde `Value` 递归散列：对象键序归一（BTree 序）——内容语义散列与键序无关。
+fn hash_json_value(value: &serde_json::Value, hasher: &mut impl std::hash::Hasher) {
+    use serde_json::Value;
+    use std::hash::Hash;
+    match value {
+        Value::Null => 0u8.hash(hasher),
+        Value::Bool(bit) => (1u8, bit).hash(hasher),
+        Value::Number(number) => {
+            2u8.hash(hasher);
+            number.to_string().hash(hasher);
+        }
+        Value::String(text) => (3u8, text).hash(hasher),
+        Value::Array(items) => {
+            4u8.hash(hasher);
+            items.len().hash(hasher);
+            for item in items {
+                hash_json_value(item, hasher);
+            }
+        }
+        Value::Object(map) => {
+            5u8.hash(hasher);
+            map.len().hash(hasher);
+            for (key, item) in map {
+                key.hash(hasher);
+                hash_json_value(item, hasher);
+            }
+        }
     }
 }

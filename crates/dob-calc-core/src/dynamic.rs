@@ -115,7 +115,7 @@ pub fn run_code(code: &str, env: &mut CodeEnv<'_>) -> CodeOutcome {
 // ============================ 语法树 ============================
 
 #[derive(Debug, Clone)]
-enum Statement {
+pub(crate) enum Statement {
     /// `var a = expr, b = expr`（每项按声明顺序求值）
     Var(Vec<(String, Expr)>),
     If {
@@ -128,7 +128,7 @@ enum Statement {
 }
 
 #[derive(Debug, Clone)]
-enum Expr {
+pub(crate) enum Expr {
     Number(f64),
     Ident(String),
     Member(Box<Expr>, String),
@@ -162,7 +162,7 @@ enum Expr {
 
 // ============================ 语法分析 ============================
 
-fn parse_statements(input: &str) -> Result<Vec<Statement>, String> {
+pub(crate) fn parse_statements(input: &str) -> Result<Vec<Statement>, String> {
     crate::prof!("dynamic::parse_statements");
     let mut parser = CodeParser::new(input);
     let mut statements = Vec::new();

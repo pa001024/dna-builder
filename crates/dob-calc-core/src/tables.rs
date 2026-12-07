@@ -67,6 +67,19 @@ pub struct BuildTables {
     pub refine_base: f64,
     /// 等级档模板缓存（懒展开；Clone 时共享同源模板）。
     pub(crate) templates: crate::templates::Templates,
+    /// 跨构筑 v2 编译产物缓存：结构指纹 → plan。
+    /// 与 context 内 `V2Cache` 同一份「指纹相等 = 编译输入等价」的信任假设；
+    /// plan 共享不可变（`PlanState` 按 context 各建），容量上限清空重填。
+    /// 溯源收集 memo：`(侧, 三侧溯源配置散列)` → 收集结果。
+    /// 输入是 char id / 层数 / 关闭根 / 手动 BUFF 名集（装备无关），自动配装逐候选恒定。
+    pub(crate) trace_memo: std::sync::Arc<
+        std::sync::Mutex<std::collections::HashMap<(u8, u64), crate::trace_effects::TraceCollect>>,
+    >,
+    pub(crate) v2_plans: std::sync::Arc<
+        std::sync::Mutex<
+            std::collections::HashMap<u64, std::sync::Arc<crate::engine::plan::BuildPlan>>,
+        >,
+    >,
 }
 
 /// 从数据包模块记录构建表。

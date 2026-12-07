@@ -895,7 +895,10 @@ impl LeveledSkill {
         let mut dedup: Vec<(usize, &Record)> = Vec::new();
         for (index, field) in self.raw_fields.iter().enumerate() {
             let name = field.text("名称");
-            if let Some(existing) = dedup.iter_mut().find(|(_, prior)| prior.text("名称") == name) {
+            if let Some(existing) = dedup
+                .iter_mut()
+                .find(|(_, prior)| prior.text("名称") == name)
+            {
                 existing.1 = field;
             } else {
                 dedup.push((index, field));
@@ -1252,6 +1255,12 @@ pub struct LeveledMod {
     pub raw: Record,
     /// `baseProperties`：原始记录里去掉排除表后的数值键（保序）。
     base_keys: Vec<String>,
+    /// 探针标记（`with_mod_probe` 的尾部追加实例）：通用溢出槽吸收探针不改结构指纹，
+    /// 未标记的尾部追加（真实换件 / 新装）必须重编译重定窄模板边界。
+    pub probe: bool,
+    /// 键并集指纹摘要缓存：并集是实例级运行时恒定（编译期静态闭集不变式），
+    /// 首趟捕获即终生有效。
+    pub union_digest: std::sync::OnceLock<u64>,
 }
 
 /// 上游 `LeveledMod._exclude_properties`：这些键不进属性表。
@@ -1346,6 +1355,8 @@ impl LeveledMod {
             buff,
             raw: raw.clone(),
             base_keys,
+            probe: false,
+            union_digest: std::sync::OnceLock::new(),
         };
         // 上游 `_等级 = clamp(modLv ?? maxLevel, 0, maxLevel)`
         let level = level.unwrap_or(max_level).max(0.0).min(max_level);
@@ -1419,7 +1430,8 @@ impl LeveledMod {
                 // 新口径连 0 值也写入（上游 `calculateBonusValue` 原样返回）。
                 continue;
             }
-            *props.entry(&key).or_insert(0.0) += self.scale_property(&key, max_value, effective_level);
+            *props.entry(&key).or_insert(0.0) +=
+                self.scale_property(&key, max_value, effective_level);
         }
 
         // 条件属性的缩放（`生效` 里除「条件」外的键）
@@ -1632,23 +1644,25 @@ pub struct LeveledBuff {
     pub skill_pattern: Option<SkillPattern>,
     /// 条件BUFF（字段标签限定）：只作用于 tag 含任一限定标签的字段（如 `充盈`），
     /// 不参与全局属性汇总。
-    pub tag: Vec<String>,
+    pub tag: std::sync::Arc<Vec<String>>,
     /// 互斥魔之楔 id：装备其中任一 MOD 时本 BUFF 失效（上游 `禁用`）。
     /// 用于 MOD 与 BUFF 提供同一增益的场景（如 海妖 / 换生灵 系列），避免重复计算。
-    pub disabled_by: Vec<i64>,
+    pub disabled_by: std::sync::Arc<Vec<i64>>,
     /// 当前等级下的属性。
     pub props: AttrMap,
     /// `code`：动态属性 JS 片段（App 侧按表达式子集解释，见 `dynamic.rs`）。
     pub code: Option<String>,
     /// `attr`：按属性上下文求值的属性表达式表。
-    pub attr_expressions: Vec<(String, String)>,
+    pub attr_expressions: std::sync::Arc<Vec<(String, String)>>,
     /// 归属（MOD / 武器 id），条件查询用。
     pub owner_id: Option<i64>,
     pub owner_kind: Option<String>,
     /// 限定元素（武器特效用）。
     pub limit: Option<String>,
     /// `baseProperties`：原始记录里去掉排除表后的键（保序）。
-    base_keys: Vec<String>,
+    base_keys: std::sync::Arc<Vec<String>>,
+    /// 键并集指纹摘要缓存（同 `LeveledMod.union_digest` 不变式）。
+    pub union_digest: std::sync::OnceLock<u64>,
 }
 
 /// 上游 `LeveledBuff._exclude_properties`。
@@ -1689,11 +1703,12 @@ impl LeveledBuff {
             _ => dx.or(mx).unwrap_or(1.0),
         };
         // `技能` 只读一次，`skill` 与 `skill_pattern` 复用。
-        let base_keys = raw
-            .keys()
-            .into_iter()
-            .filter(|key| !BUFF_EXCLUDE_PROPERTIES.contains(&key.as_str()))
-            .collect::<Vec<String>>();
+        let base_keys = std::sync::Arc::new(
+            raw.keys()
+                .into_iter()
+                .filter(|key| !BUFF_EXCLUDE_PROPERTIES.contains(&key.as_str()))
+                .collect::<Vec<String>>(),
+        );
         let skill_text = raw.text("技能");
         let mut instance = Self {
             name: raw.text("名称"),
@@ -1720,13 +1735,14 @@ impl LeveledBuff {
                     Some(SkillPattern::compile(&skill_text))
                 }
             },
-            // 字段标签限定支持标量与数组两种写法
-            tag: raw.texts("tag"),
-            disabled_by: raw
-                .nums("禁用")
-                .into_iter()
-                .map(|value| value as i64)
-                .collect(),
+            // 字段标签限定支持标量与数组两种写法（与 `Record::texts` 同口径）
+            tag: std::sync::Arc::new(raw.texts("tag")),
+            disabled_by: std::sync::Arc::new(
+                raw.nums("禁用")
+                    .into_iter()
+                    .map(|value| value as i64)
+                    .collect(),
+            ),
             props: AttrMap::new(),
             code: {
                 let text = raw.text("code");
@@ -1736,13 +1752,15 @@ impl LeveledBuff {
                 // 只收字符串表达式；数字 / 数字数组由 `update_properties` 按等级物化进 `props`
                 // ，这里再转成表达式会被 `apply_attr` 二次乘覆盖率。
                 let attr = raw.obj("attr");
-                attr.keys()
-                    .into_iter()
-                    .filter_map(|key| {
-                        let value = attr.value(&key)?;
-                        Some((key, value.as_str()?.to_string()))
-                    })
-                    .collect()
+                std::sync::Arc::new(
+                    attr.keys()
+                        .into_iter()
+                        .filter_map(|key| {
+                            let value = attr.value(&key)?;
+                            Some((key, value.as_str()?.to_string()))
+                        })
+                        .collect::<Vec<_>>(),
+                )
             },
             owner_id: None,
             owner_kind: None,
@@ -1751,6 +1769,7 @@ impl LeveledBuff {
                 if text.is_empty() { None } else { Some(text) }
             },
             base_keys,
+            union_digest: std::sync::OnceLock::new(),
             raw,
         };
         instance.set_level(level);
@@ -2593,7 +2612,8 @@ mod tests {
         assert_eq!(season_lv2.hp, 5232.0);
 
         // 无 `s` 覆盖表（木桩）：启用季节变体与基础数据一致
-        let stub = record(json!({"id": 130, "n": "生命木桩130", "atk": 10, "def": 130, "hp": 1000}));
+        let stub =
+            record(json!({"id": 130, "n": "生命木桩130", "atk": 10, "def": 130, "hp": 1000}));
         let plain = LeveledMonster::build(stub.clone(), 2.0, false, 1.0, &mob_level_up, false);
         let seasonal = LeveledMonster::build(stub, 2.0, false, 1.0, &mob_level_up, true);
         assert_eq!(plain.defense, seasonal.defense);

@@ -28,20 +28,25 @@ pub fn append_buffs(
     target: &mut Vec<LeveledBuff>,
     buffs: &[TranscendBuff],
     excluded: &[crate::buff_exclusion::BuffExclusion],
+    templates: &crate::templates::Templates,
 ) {
+    crate::prof::incr_n("apb::entries", buffs.len() as u64);
+    let skip_excluded = excluded.is_empty();
     for buff in buffs {
-        let name = buff.data.text("名称");
-        if excluded
-            .iter()
-            .any(|item| item.matches(&name, &buff.data))
-        {
-            continue;
+        if !skip_excluded {
+            let name = buff.data.text("名称");
+            if excluded.iter().any(|item| item.matches(&name, &buff.data)) {
+                continue;
+            }
         }
-        let mut leveled = LeveledBuff::new(buff.data.clone(), Some(buff.level));
-        if let Some(coverage) = buff.coverage {
-            leveled.coverage = coverage;
-            leveled.update_properties();
-        }
+        let leveled = templates.buff_cached_ptr(&buff.data, buff.level, buff.coverage, || {
+            let mut leveled = LeveledBuff::new(buff.data.clone(), Some(buff.level));
+            if let Some(coverage) = buff.coverage {
+                leveled.coverage = coverage;
+                leveled.update_properties();
+            }
+            leveled
+        });
         target.push(leveled);
     }
 }
@@ -146,6 +151,19 @@ fn apply_field_edits(fields: &[Value], replacement: &TranscendSkillReplacement) 
 
 #[cfg(test)]
 mod tests {
+    fn apb(
+        target: &mut Vec<LeveledBuff>,
+        buffs: &[TranscendBuff],
+        excluded: &[crate::buff_exclusion::BuffExclusion],
+    ) {
+        append_buffs(
+            target,
+            buffs,
+            excluded,
+            &crate::templates::Templates::default(),
+        );
+    }
+
     use super::*;
 
     fn skill_record() -> Record {
@@ -197,7 +215,7 @@ mod tests {
         }))
         .expect("BUFF 载荷");
         let mut buffs = Vec::new();
-        append_buffs(&mut buffs, &[buff.clone()], &[]);
+        apb(&mut buffs, &[buff.clone()], &[]);
         assert_eq!(buffs.len(), 1);
         // 数字 attr 按等级 1 原样生效；字符串 attr 进表达式表
         assert_eq!(buffs[0].property("攻击"), Some(0.3));
@@ -206,12 +224,12 @@ mod tests {
         let mut covered = buff.clone();
         covered.coverage = Some(0.5);
         let mut buffs = Vec::new();
-        append_buffs(&mut buffs, &[covered], &[]);
+        apb(&mut buffs, &[covered], &[]);
         assert_eq!(buffs[0].property("攻击"), Some(0.15));
 
         // 收益移除口径：同名合成 BUFF 按名剔除
         let mut removed = Vec::new();
-        append_buffs(
+        apb(
             &mut removed,
             &[buff],
             &[crate::buff_exclusion::BuffExclusion::by_name("升华测试")],
@@ -238,7 +256,7 @@ mod tests {
 
         // 命中节点 A 的来源过滤：只剔除 A，B 原样保留
         let mut kept = Vec::new();
-        append_buffs(
+        apb(
             &mut kept,
             both,
             &[crate::buff_exclusion::BuffExclusion {
@@ -258,7 +276,7 @@ mod tests {
 
         // 不命中任何实例的来源过滤（另一节点）：两份都保留
         let mut all_kept = Vec::new();
-        append_buffs(
+        apb(
             &mut all_kept,
             both,
             &[crate::buff_exclusion::BuffExclusion {
@@ -277,7 +295,7 @@ mod tests {
         }))
         .expect("BUFF 载荷");
         let mut bare_kept = Vec::new();
-        append_buffs(
+        apb(
             &mut bare_kept,
             &[bare],
             &[crate::buff_exclusion::BuffExclusion {

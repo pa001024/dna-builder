@@ -68,6 +68,14 @@ impl AttrMap {
         }
     }
 
+    /// 已排序驻留键的直接构造：调用方保证 `(key, value)` 序列按键字节序且无重复
+    /// （引擎编译产物的输出边界就是这个序），跳过逐键二分。
+    pub fn from_sorted_static(entries: Vec<(&'static str, f64)>) -> Self {
+        Self {
+            entries: Arc::new(entries),
+        }
+    }
+
     #[inline]
     fn find(&self, key: &str) -> Result<usize, usize> {
         self.entries
