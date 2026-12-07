@@ -9,6 +9,7 @@ import TranscendCraftForgeTab from "./craft/TranscendCraftForgeTab.vue"
 import TranscendCraftPunchTab from "./craft/TranscendCraftPunchTab.vue"
 import TranscendCraftSellTab from "./craft/TranscendCraftSellTab.vue"
 import TranscendCraftTemperTab from "./craft/TranscendCraftTemperTab.vue"
+import TranscendGearAutoCraft from "./TranscendGearAutoCraft.vue"
 
 const { t } = useTranslation()
 
@@ -96,6 +97,14 @@ function apply(item: TranscendGearItemConfig): void {
         <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-semibold text-base-content/80">{{ t("transcend-build.craft_section") }}</span>
             <span class="text-[0.625rem] leading-relaxed text-base-content/40">{{ t("transcend-build.craft_sim_note") }}</span>
+            <TranscendGearAutoCraft
+                :item="props.item"
+                :slot-id="props.slotId"
+                :char-id="props.charId"
+                :preserve-unknown="props.preserveUnknown"
+                :affix-income-source="props.affixIncomeSource"
+                @apply="apply"
+            />
         </div>
 
         <div class="tabs tabs-box w-fit bg-transparent" data-craft-tabs>

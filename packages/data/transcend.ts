@@ -808,11 +808,29 @@ export interface AffixIncomeBuffOptions {
     charId?: number
 }
 
+/** 宝石引用的词缀 id 缓存（数据包换入会替换 inlays 数组，按引用重建） */
+let inlayAffixIdsCache: { source: readonly unknown[]; ids: Set<number> } | null = null
+
+/**
+ * 宝石引用的词缀 id 集合（Plan 4 宝石词缀与专属词缀共用 plan，靠 inlay 表区分）。
+ * @returns 宝石词缀 id 集合
+ */
+export function getInlayAffixIds(): Set<number> {
+    if (!inlayAffixIdsCache || inlayAffixIdsCache.source !== inlays) {
+        const ids = new Set<number>()
+        for (const inlay of inlays) {
+            for (const id of Object.keys(inlay.affixIdsBySlot ?? {})) ids.add(Number(id))
+        }
+        inlayAffixIdsCache = { source: inlays, ids }
+    }
+    return inlayAffixIdsCache.ids
+}
+
 /**
  * 把一个词缀形态折算为可叠加到构筑的合成 BUFF 载荷：
  * 与 `resolveGearEffects` 的非专属分支同口径（标准属性映射 / 元素过滤 / 减伤取反），
  * 但不依赖装备位、槽型或词缀条数——收益计算只消费这份 BUFF，不模拟任何装备。
- * 随机 / 淬炼词缀（Plan 2/3）之外返回 null。
+ * 随机 / 淬炼词缀（Plan 2/3）之外返回 null；宝石词缀（Plan 4 固定属性）按 inlay 引用表识别后折算。
  * @param form 词缀 id 与形态
  * @param options 角色元素 / id 过滤
  * @returns 合成 BUFF；词缀不存在 / 不可映射 / 无属性时为 null
@@ -820,7 +838,11 @@ export interface AffixIncomeBuffOptions {
 export function createAffixIncomeBuff(form: AffixIncomeForm, options: AffixIncomeBuffOptions = {}): Buff | null {
     const affixId = Math.round(Number(form.affixId))
     const affix = affixes.find(entry => entry.id === affixId)
-    if (!affix || (affix.plan !== 2 && affix.plan !== 3)) return null
+    if (!affix) return null
+    const inlay = affix.plan === 4 && getInlayAffixIds().has(affixId)
+    if (!inlay && affix.plan !== 2 && affix.plan !== 3) return null
+    // 宝石词缀只有固定属性；若后续出现手写 BUFF 映射，合成载荷会漏算，宁可不算
+    if (inlay && (UNIQUE_AFFIX_MAP[affixId]?.buffs?.length ?? 0) > 0) return null
     if (affix.charIds?.length && options.charId !== undefined && !affix.charIds.includes(Math.round(options.charId))) return null
     const entry: TranscendGearEntry = {
         slotId: 0,

@@ -7,8 +7,10 @@ const props = withDefaults(
         side: "top" | "right" | "bottom" | "left"
         /** 禁用打开（无预览内容）；触摸按住同样不生效 */
         disabled?: boolean
+        /** 内容区宽度：默认窄卡；wide 用于需要展示多行清单的预览 */
+        size?: "sm" | "wide"
     }>(),
-    { disabled: false }
+    { disabled: false, size: "sm" }
 )
 /** 受控 open：禁用时立即关闭，触摸按住临时打开（不依赖 reka 内部状态，避免空槽残留） */
 const open = ref(false)
@@ -70,7 +72,8 @@ defineExpose({ close })
             </TooltipTrigger>
             <TooltipPortal>
                 <TooltipContent
-                    class="z-10000 max-w-80 rounded-xs border border-base-content/15 bg-base-100/85 px-3 py-2 text-sm leading-tight text-base-content shadow-lg backdrop-blur-md select-none will-change-[transform,opacity] data-[state=delayed-open]:data-[side=top]:animate-slideDownAndFade data-[state=delayed-open]:data-[side=right]:animate-slideLeftAndFade data-[state=delayed-open]:data-[side=left]:animate-slideRightAndFade data-[state=delayed-open]:data-[side=bottom]:animate-slideUpAndFade"
+                    class="z-10000 rounded-xs border border-base-content/15 bg-base-100/85 px-3 py-2 text-sm leading-tight text-base-content shadow-lg backdrop-blur-md select-none will-change-[transform,opacity] data-[state=delayed-open]:data-[side=top]:animate-slideDownAndFade data-[state=delayed-open]:data-[side=right]:animate-slideLeftAndFade data-[state=delayed-open]:data-[side=left]:animate-slideRightAndFade data-[state=delayed-open]:data-[side=bottom]:animate-slideUpAndFade"
+                    :class="props.size === 'wide' ? 'max-w-104' : 'max-w-80'"
                     :side-offset="5"
                     :side="side"
                 >

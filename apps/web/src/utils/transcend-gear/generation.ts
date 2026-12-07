@@ -5,6 +5,7 @@ import {
     type DnaSeasonAffix,
     getGearFinalMasterworkTargets,
     getGearTemperingAffixPool,
+    getInlayAffixIds,
     getMasterworkMax,
     getSlotMaxInlayCount,
     inlays,
@@ -98,22 +99,12 @@ export function getBaseAffix(slotType: number): DnaSeasonAffix | undefined {
     return affixes.find(affix => affix.id === baseAffixId)
 }
 
-/** 镶嵌物引用的词缀 id 集合（宝石词缀只能通过镶嵌进入装备） */
-let gemAffixIdsCache: { source: readonly unknown[]; ids: Set<number> } | null = null
-
 /**
- * 宝石词缀 id 集合（数据包换入会替换数组，按引用校验后重建）。
+ * 宝石词缀 id 集合（数据层按 inlay 表统一维护）。
  * @returns 宝石词缀 id 集合
  */
 export function getGemAffixIds(): Set<number> {
-    if (!gemAffixIdsCache || gemAffixIdsCache.source !== inlays) {
-        const ids = new Set<number>()
-        for (const inlay of inlays) {
-            for (const key of Object.keys(inlay.affixIdsBySlot)) ids.add(Number(key))
-        }
-        gemAffixIdsCache = { source: inlays, ids }
-    }
-    return gemAffixIdsCache.ids
+    return getInlayAffixIds()
 }
 
 /** 暗金专属词缀 id 集合（只能随唯一装出现） */

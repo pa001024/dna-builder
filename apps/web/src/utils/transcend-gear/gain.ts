@@ -87,21 +87,34 @@ export interface RelativeGainCache {
     readonly size: number
 }
 
+/** 容量受限的 LRU 缓存（Map 本身保持插入顺序） */
+export interface LruCache<T> {
+    /** 命中返回值；未命中返回 undefined */
+    get(key: string): T | undefined
+    set(key: string, value: T): void
+    clear(): void
+    readonly size: number
+}
+
 /**
- * 创建容量受限的收益缓存：列表滚动 / 反复筛选命中已有结果，不重复整体求值。
- * 只缓存成功值（失败项下次刷新重试），避免数据包恢复后残留 null。
+ * 创建容量受限的 LRU 缓存：命中提升为最近使用，超出上限淘汰最久未用的一项。
  * @param limit 最大条目数
  * @returns 缓存实例
  */
-export function createRelativeGainCache(limit = 512): RelativeGainCache {
-    const entries = new Map<string, number | null>()
+export function createLruCache<T>(limit = 512): LruCache<T> {
+    const entries = new Map<string, T>()
     return {
         get(key) {
-            return entries.get(key)
+            const value = entries.get(key)
+            if (value !== undefined) {
+                entries.delete(key)
+                entries.set(key, value)
+            }
+            return value
         },
-        set(key, gain) {
-            if (entries.has(key)) entries.delete(key)
-            entries.set(key, gain)
+        set(key, value) {
+            entries.delete(key)
+            entries.set(key, value)
             if (entries.size > limit) {
                 const oldest = entries.keys().next().value
                 if (oldest !== undefined) entries.delete(oldest)
@@ -114,4 +127,14 @@ export function createRelativeGainCache(limit = 512): RelativeGainCache {
             return entries.size
         },
     }
+}
+
+/**
+ * 创建容量受限的收益缓存：列表滚动 / 反复筛选命中已有结果，不重复整体求值。
+ * 只缓存成功值（失败项下次刷新重试），避免数据包恢复后残留 null。
+ * @param limit 最大条目数
+ * @returns 缓存实例
+ */
+export function createRelativeGainCache(limit = 512): RelativeGainCache {
+    return createLruCache<number | null>(limit)
 }

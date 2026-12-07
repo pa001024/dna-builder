@@ -235,7 +235,8 @@ export const SUPPLEMENTAL_TEXT_MAP_IDS: Record<string, string> = {
     // ---- 以下为对照表必须保留的展示名（与上同等效力）：位置配对拿不到或配不对的中文正典，
     // 按 ID 取权威译名。每条都经 5 语逐条审计：配对一致的已删，剩下的至少在一门语言或引用上扛事。
     称号: "UI_PersonalPage_Title_Name",
-    神智: "MAINUIGUIDE_TITLE_SP",
+    神智: "Attr_MaxSp_Name",
+    神智回复: "Attr_SpRecoverValue_Name",
     不朽剧目: "Abyss_Infinite",
     经典剧目: "Abyss_Normal",
     热映剧目: "Abyss_Rotate",

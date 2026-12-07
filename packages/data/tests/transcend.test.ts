@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it, vi } from "vitest"
-import { affixes, talents, uniqueEquips } from "../d"
+import { affixes, inlays, talents, uniqueEquips } from "../d"
 import type { DnaSeasonAffix } from "../d/dnaseasonequip.data"
 import type { DnaSeasonTalent } from "../d/dnaseasonprogress.data"
 import {
@@ -1793,5 +1793,18 @@ describe("createAffixIncomeBuff：词缀 → 收益 BUFF 载荷", () => {
         expect(createAffixIncomeBuff(formOf(1040, { rollLevel: 5 }))?.attr).toEqual({ P技能等级: 5 })
         expect(createAffixIncomeBuff(formOf(1038, { rollLevel: 5, ancient: true }))?.attr).toEqual({ E技能等级: 7 })
         expect(createAffixIncomeBuff(formOf(1038, { rollLevel: 5, finalMasterwork: true }))?.attr).toEqual({ E技能等级: 6 })
+    })
+
+    it("宝石词缀按 inlay 引用表识别并折算为固定属性 BUFF", () => {
+        // 3121 = 宝石的火属性攻击（Plan 4，固定 3%）
+        const gem = inlays.find(inlay => inlay.id === 7001103)
+        const gemAffixId = Number(Object.keys(gem?.affixIdsBySlot ?? {}).find(id => id === "3121"))
+        expect(gemAffixId).toBe(3121)
+        const gemBuff = createAffixIncomeBuff(formOf(gemAffixId, { rollLevel: 1 }), { charElement: "火" })
+        expect(gemBuff).not.toBeNull()
+        const gemValues = Object.values(gemBuff?.attr ?? {}).map(value => Number(value))
+        expect(gemValues.reduce((sum, value) => sum + value, 0)).toBeCloseTo(0.03)
+        // 元素不匹配时不产出
+        expect(createAffixIncomeBuff(formOf(gemAffixId, { rollLevel: 1 }), { charElement: "水" })).toBeNull()
     })
 })

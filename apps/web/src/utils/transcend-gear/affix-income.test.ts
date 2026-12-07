@@ -580,8 +580,11 @@ describe("预览宿主接线", () => {
     })
 
     it("取数把构筑位角色 id 传给候选构建（专属门控）", () => {
-        const source = readFileSync(fileURLToPath(new URL("../../composables/useGearAffixIncomes.ts", import.meta.url)), "utf8")
-        expect(source).toContain("createAffixIncomeCandidates(item, { charId: source.charId })")
+        const composable = readFileSync(fileURLToPath(new URL("../../composables/useGearAffixIncomes.ts", import.meta.url)), "utf8")
+        expect(composable).toContain("loadGearAffixIncomes")
+        // 取数下沉到共享缓存模块（Shift 详情态与一键做装同源）
+        const cache = readFileSync(fileURLToPath(new URL("./affix-income-cache.ts", import.meta.url)), "utf8")
+        expect(cache).toContain("createAffixIncomeCandidates(item, { charId: source.charId })")
     })
 
     it("四个预览宿主都透传上下文（库存 / DB 无上下文时不传、不显示）", () => {
