@@ -54,7 +54,17 @@ impl FieldRef {
 pub(crate) struct EvalStore {
     /// 各技能按当前属性算好的字段表（键为 `safeName`），随输入快照戳记：
     /// 快照逐位一致即跨时代复用（探针间大头收益），不一致懒重建。按表达式实际引用懒建。
-    skill_fields: HashMap<String, (FieldInputsSnapshot, Arc<Vec<super::models::SkillField>>)>,
+    /// 缓存身份含技能列表 Arc 强引用：MOD 技能替换（同名单技能字段数值改写）
+    /// 不动输入快照四要素——ptr_eq 失配即拒用；缓存持引用则旧分配存活，
+    /// 替换列表的 ptr_eq 恒假（地址复用不可假同）。
+    skill_fields: HashMap<
+        String,
+        (
+            FieldInputsSnapshot,
+            Arc<Vec<super::models::SkillField>>,
+            Arc<crate::context::SkillLists>,
+        ),
+    >,
     /// 字段查找缓存：`命名空间::字段名` → 共享字段引用。
     field_cache: HashMap<String, Option<FieldRef>>,
     /// 条件BUFF属性增量缓存：同一字段名在一次求值内只汇总一次（上游 `conditionalBuffCache`）。
@@ -1016,10 +1026,14 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             .is_some();
         if has_summon {
             self.volatile();
-        } else if let Some((stamp, found)) = self.store.skill_fields.get(key)
-            && *stamp == self.capture_field_inputs()
-        {
-            return Some(found.clone());
+        } else {
+            let lists = self.context.skill_lists();
+            if let Some((stamp, found, held)) = self.store.skill_fields.get(key)
+                && *stamp == self.capture_field_inputs()
+                && std::sync::Arc::ptr_eq(held, &lists)
+            {
+                return Some(found.clone());
+            }
         }
         let evaluator = &mut *self;
         let skill = evaluator
@@ -1036,10 +1050,11 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         };
         if !has_summon {
             let stamp = evaluator.capture_field_inputs();
+            let lists = evaluator.context.skill_lists();
             evaluator
                 .store
                 .skill_fields
-                .insert(key.to_string(), (stamp, fields.clone()));
+                .insert(key.to_string(), (stamp, fields.clone(), lists));
         }
         Some(fields)
     }

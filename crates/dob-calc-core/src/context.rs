@@ -324,7 +324,12 @@ pub struct BuildContext<'a> {
     /// 表达式集变化（命名空间扫描旗标），指纹失配同样整批重编译——
     /// 编译产物的面板读取键集由绑定表决定，跨绑定复用即静默错读。
     pub(crate) expr_programs: (
-        Option<(std::sync::Arc<HashMap<String, String>>, u64, usize, [u64; 3])>,
+        Option<(
+            std::sync::Arc<HashMap<String, String>>,
+            u64,
+            std::sync::Arc<SkillLists>,
+            [u64; 3],
+        )>,
         HashMap<String, Option<std::sync::Arc<crate::expr_compile::Program>>>,
     ),
     /// 收敛证书命中标记：本 pass 全部编译表达式输入逐位命中上轮（收敛态），
@@ -2963,20 +2968,21 @@ impl<'a> BuildContext<'a> {
         panel_sig: u64,
     ) {
         // 技能列表身份进世代：编译产物烙入字段数值（initial_value/缩放基值），
-        // `E技能等级` 类改写重建 skill_lists 后同名同绑定的字段值已变——
-        // 内容等价的 skill_keys 不能掩盖列表替换（指针失配即世代翻篇）。
-        // 指针只做快速失配通道，地址复用下可能假同——等级 bits 作为语义锚点
-        // 参与比对（等级是重建 skill_lists 的动态驱动输入，skill_keys 不含等级）。
-        let lists_ptr = std::sync::Arc::as_ptr(&self.skill_lists()) as *const () as usize;
+        // `E技能等级`/MOD 技能替换重建 skill_lists 后同名同绑定的字段值已变——
+        // 内容等价的 skill_keys 不能掩盖列表替换（ptr_eq 失配即世代翻篇）。
+        // 世代项持有 Arc 强引用：裸指针比对在旧列表释放后地址复用可假同，
+        // 缓存自身保住旧分配则替换列表的 ptr_eq 必假（MOD 替换不改等级，
+        // 等级 bits 锚点管不到这条通道）。
+        let lists = self.skill_lists();
         let level_bits = self.char_skill_levels.map(f64::to_bits);
-        let current = self.expr_programs.0.as_ref().is_some_and(|(keys, sig, ptr, levels)| {
+        let current = self.expr_programs.0.as_ref().is_some_and(|(keys, sig, held, levels)| {
             *sig == panel_sig
-                && *ptr == lists_ptr
+                && std::sync::Arc::ptr_eq(held, &lists)
                 && *levels == level_bits
                 && (std::sync::Arc::ptr_eq(keys, skill_keys) || **keys == **skill_keys)
         });
         if !current {
-            self.expr_programs.0 = Some((skill_keys.clone(), panel_sig, lists_ptr, level_bits));
+            self.expr_programs.0 = Some((skill_keys.clone(), panel_sig, lists, level_bits));
             self.expr_programs.1.clear();
             self.compiled_input_cache.clear();
         }

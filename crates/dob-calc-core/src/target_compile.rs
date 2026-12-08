@@ -2172,8 +2172,29 @@ impl<'a> TargetLowerer<'a> {
                     return Ok(object_value);
                 }
                 if property == "初始值" {
-                    if !force_attr && let Some((skill, index)) = self.inner.find_field(&name, ns) {
+                    // `!` 强制属性读不改变 `.初始值` 语义（解释器 field_of 无 force_attr 分支）：
+                    // 字段 lookup 不得被 force_attr 门控，否则属性缺失时把字段初始值错成 0。
+                    if let Some((skill, index)) = self.inner.find_field(&name, ns) {
                         return Ok(self.constant(skill.fields[index].initial_value));
+                    }
+                    // 静态表查不到但技能运行时派生（召唤物）：生成期初始值编译期
+                    // 不可得——回退解释器（`object_value` 恒 0 低于派生初始值即错值）。
+                    let key = match ns {
+                        Some(ns) => self
+                            .inner
+                            .skill_keys
+                            .get(ns)
+                            .cloned()
+                            .unwrap_or_else(|| ns.to_string()),
+                        None => self.inner.ctx.settings.base_name.clone(),
+                    };
+                    if self
+                        .inner
+                        .ctx
+                        .all_skills()
+                        .any(|skill| skill.safe_name == key && skill.summon.is_some())
+                    {
+                        return Err(());
                     }
                     return Ok(object_value);
                 }

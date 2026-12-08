@@ -693,6 +693,24 @@ impl<'a> Lowerer<'a> {
                     return Err(());
                 }
                 skill_value = self.lower_scaled_field(&skill, index)?;
+            } else {
+                // 静态表查不到但技能运行时派生（召唤物）：解释器经 fields_for
+                // 生成表取值，编译落进面板/角色属性查找是静默错读——回退。
+                let key = match namespace {
+                    Some(ns) => self
+                        .skill_keys
+                        .get(ns)
+                        .cloned()
+                        .unwrap_or_else(|| ns.to_string()),
+                    None => self.ctx.settings.base_name.clone(),
+                };
+                if self
+                    .ctx
+                    .all_skills()
+                    .any(|skill| skill.safe_name == key && skill.summon.is_some())
+                {
+                    return Err(());
+                }
             }
         }
         match namespace {
