@@ -702,7 +702,7 @@ pub(crate) fn format_driven_reads(ctx: &BuildContext<'_>) -> (Vec<String>, bool)
             let Some(format) = field.format.as_ref() else {
                 continue;
             };
-            if format.contains('[') {
+            if format.contains('[') && !format_refs_statically_bounded(ctx, format) {
                 has_var_refs = true;
             }
             if !(field.name.ends_with("伤害") || field.name.ends_with("治疗")) {
@@ -716,4 +716,95 @@ pub(crate) fn format_driven_reads(ctx: &BuildContext<'_>) -> (Vec<String>, bool)
         }
     }
     (keys, has_var_refs)
+}
+
+/// 格式串 `[xx]` 引用的静态可界定判定：`[`/`]` 在词法上是标识符字符——
+/// `[花刺]层数` 是一个完整标识符（括号名 + 后缀同属一词），按自定义变量解析进入求值。
+/// 命名空间/技能字段等读取不可键级界定必须回退；**纯数字常量自定义变量**
+/// （表达式编译期可按解释器 IEEE 语义折叠成常量——`[花刺]层数 = 12` 这类）
+/// 与求值状态无关，不构成读取面，不解锁回退。
+/// 嵌套变量引用递归展开判定（循环引用按动态处理——上游求值本就归零/死循环保护）。
+fn format_refs_statically_bounded(ctx: &BuildContext<'_>, format: &str) -> bool {
+    let is_part = |c: char| {
+        c.is_ascii_alphanumeric()
+            || c == '_'
+            || ('\u{4e00}'..='\u{9fa5}').contains(&c)
+            || c == '·'
+            || c == '['
+            || c == ']'
+    };
+    let chars: Vec<char> = format.chars().collect();
+    let mut pos = 0usize;
+    while pos < chars.len() {
+        if chars[pos] != '[' {
+            pos += 1;
+            continue;
+        }
+        let start = pos;
+        while pos < chars.len() && is_part(chars[pos]) {
+            pos += 1;
+        }
+        let name: String = chars[start..pos].iter().collect();
+        if !const_variable_value(ctx, &name, 0).is_some() {
+            return false;
+        }
+    }
+    true
+}
+
+/// 自定义变量的编译期常量值：表达式可完整常量折叠返回 Some；
+/// 含属性/面板/字段读取或解析失败返回 None（动态量，格式读取不可界定）。
+/// depth 是互引递归保险（病态数据防栈溢出，命中按动态处理）。
+fn const_variable_value(ctx: &BuildContext<'_>, name: &str, depth: u32) -> Option<f64> {
+    if depth >= 16 {
+        return None;
+    }
+    let expression = ctx.custom_variables.get(name)?;
+    let ast = crate::ast_eval::parse_cached(expression).ok()?;
+    const_fold_with_variables(ctx, &ast, depth)
+}
+
+/// 数字常量子表达式折叠（与 target_compile `const_fold_numeric` 同语义 +
+/// 自定义变量递归展开）：解释器 eval 的 IEEE 语义逐字
+///（除零/取模除零/整除地板归零；一元 ±；其余节点 None）。
+fn const_fold_with_variables(
+    ctx: &BuildContext<'_>,
+    node: &crate::ast_parser::AstNode,
+    depth: u32,
+) -> Option<f64> {
+    use crate::ast_parser::AstNode;
+    match node {
+        AstNode::Number(value) => Some(*value),
+        AstNode::Binary {
+            operator,
+            left,
+            right,
+        } => {
+            let lhs = const_fold_with_variables(ctx, left, depth)?;
+            let rhs = const_fold_with_variables(ctx, right, depth)?;
+            match operator.as_str() {
+                "+" => Some(lhs + rhs),
+                "-" => Some(lhs - rhs),
+                "*" => Some(lhs * rhs),
+                "/" => Some(if rhs != 0.0 { lhs / rhs } else { 0.0 }),
+                "%" => Some(if rhs != 0.0 { lhs % rhs } else { 0.0 }),
+                "//" => Some(if rhs != 0.0 { (lhs / rhs).floor() } else { 0.0 }),
+                _ => None,
+            }
+        }
+        AstNode::Unary { operator, argument } => {
+            let value = const_fold_with_variables(ctx, argument, depth)?;
+            match operator.as_str() {
+                "+" => Some(value),
+                "-" => Some(-value),
+                _ => None,
+            }
+        }
+        AstNode::Property {
+            name,
+            namespace,
+            force_attr,
+        } if namespace.is_none() && !force_attr => const_variable_value(ctx, name, depth + 1),
+        _ => None,
+    }
 }
