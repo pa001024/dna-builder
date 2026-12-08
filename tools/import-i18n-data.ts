@@ -304,7 +304,7 @@ export const SUPPLEMENTAL_TEXT_MAP_IDS: Record<string, string> = {
 
     基础: "UI_CameraSystem_Basic",
     技能: "MAIN_UI_SKILL",
-    减伤: "Tag_DmgReducion",
+    减伤: "Attr_DamagedRate_NoTag_Individual_Name",
     取消: "AFDayEvent_Photo_Cancel",
     全部: "UI_ALL",
     任意: "UI_ImpressionShop_UnlockCon_Any",
