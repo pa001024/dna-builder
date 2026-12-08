@@ -450,7 +450,8 @@ fn weapon_bases(
 /// 编译角色属性 finalize 段（充盈威力 / 召唤物转化；attributes.rs:1042-1058 逐字）。
 ///
 /// `base_outputs` 为角色段输出键集；返回**终态**输出键集（三键被替换为 finalize 后槽位，
-/// 其余直通）。`panels` 按槽位给出已编译面板引用（用于复用触发/转化槽位）。
+/// 其余直通）与充盈汇总槽位（收敛反馈表达式 `充盈威力` 输入的两槽供值用）。
+/// `panels` 按槽位给出已编译面板引用（用于复用触发/转化槽位）。
 pub fn compile_finalize(
     comp: &mut Compiler<'_, '_>,
     ctx: &BuildContext<'_>,
@@ -459,7 +460,7 @@ pub fn compile_finalize(
     melee: Option<&PanelSlots>,
     ranged: Option<&PanelSlots>,
     skill: Option<&PanelSlots>,
-) -> Vec<(u32, u32)> {
+) -> (Vec<(u32, u32)>, u32) {
     let zero = b.konst(0.0);
     let one = b.konst(1.0);
 
@@ -521,5 +522,5 @@ pub fn compile_finalize(
             final_outputs[pos].1 = total;
         }
     }
-    final_outputs
+    (final_outputs, total_fullness)
 }

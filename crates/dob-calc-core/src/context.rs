@@ -276,6 +276,14 @@ pub struct BuildContext<'a> {
         Vec<(String, String)>,
         Option<std::sync::Arc<crate::target_compile::TargetProgram>>,
     )>,
+    /// endgame 写者结构缓存：`(plan 身份, 表达式覆盖签名, 写者产物)`——签名不一致即重建。
+    pub(crate) endgame_writers_cache: Option<
+        Vec<(
+            usize,
+            crate::engine::converge::ExprCoverage,
+            crate::engine::converge::Writers,
+        )>,
+    >,
 }
 
 /// 收敛表达式脚手架：pass 间不变的结构性事实（表达式集 + 命名空间扫描）。
@@ -476,12 +484,12 @@ impl Default for EvalMemo {
 /// 条件与 attr 表达式的改写）都经模板归并或运行时谓词现判，不进编译产物。
 #[derive(Debug, Clone)]
 pub(crate) struct V2Cache {
-    fingerprint: u64,
+    pub(crate) fingerprint: u64,
     plan: std::sync::Arc<crate::engine::plan::BuildPlan>,
     /// 增量求值状态（列 + 逐实例写入值 + 寄存器文件）：跨 pass 复用，版本间增量同步。
     pub(crate) state: crate::engine::plan::PlanState,
     /// 最近一次求值的状态版本（版本变即同步重跑）。
-    eval_version: Option<u64>,
+    pub(crate) eval_version: Option<u64>,
     /// 边界转换缓存：`(版本, base 输出, 逐槽面板输出)`——
     /// 版本内槽位内容不可变，AttrMap 转换结果确定。
     outputs_cache: (
@@ -896,6 +904,7 @@ impl<'a> BuildContext<'a> {
             cond_cert_state: 0,
             cond_inputs: std::collections::HashMap::new(),
             target_program: None,
+            endgame_writers_cache: None,
         };
 
         // `等级来源`：手动 BUFF 等级取来源侧有效技能等级（wasm 请求不再预改写）；
@@ -2611,7 +2620,6 @@ impl<'a> BuildContext<'a> {
         self.probe_closure = Some(crate::closure::compute_probe_closure(self));
     }
 
-
     /// 探针复用判定：消费输入逐位一致时返回基准值。
     /// 逐键重读探针态的同一批输入并逐位比对；任一差异走完整求值。
     pub(crate) fn try_reuse_probe_value(&mut self, target: &str) -> Option<f64> {
@@ -3794,7 +3802,7 @@ impl<'a> BuildContext<'a> {
         (changed, cert_hit, Some(cert_key))
     }
 
-    fn mod_at(&self, section: Section, index: usize) -> Option<&LeveledMod> {
+    pub(crate) fn mod_at(&self, section: Section, index: usize) -> Option<&LeveledMod> {
         match section {
             Section::Char => self.char_mods.get(index),
             Section::Melee => self.melee_mods.get(index),
@@ -3804,7 +3812,7 @@ impl<'a> BuildContext<'a> {
         }
     }
 
-    fn mod_at_mut(&mut self, section: Section, index: usize) -> Option<&mut LeveledMod> {
+    pub(crate) fn mod_at_mut(&mut self, section: Section, index: usize) -> Option<&mut LeveledMod> {
         match section {
             Section::Char => self.char_mods.get_mut(index),
             Section::Melee => self.melee_mods.get_mut(index),
@@ -4647,7 +4655,7 @@ pub(crate) struct ConditionTables {
 
 /// MOD 所在槽位分组。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Section {
+pub(crate) enum Section {
     Char,
     Melee,
     Ranged,

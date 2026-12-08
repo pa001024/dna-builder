@@ -20,9 +20,9 @@ use crate::context::BuildContext;
 
 /// 单键的列操作模板：`raw` 为原键 id，`folded` 为追伤折叠后 id（`u32::MAX` = 不入加算池）。
 #[derive(Debug, Clone, Copy)]
-struct KeyOps {
-    raw: u32,
-    folded: u32,
+pub(crate) struct KeyOps {
+    pub(crate) raw: u32,
+    pub(crate) folded: u32,
 }
 
 const NO_FOLD: u32 = u32::MAX;
@@ -41,33 +41,33 @@ const POS_MASK: u32 = !CONTRIB_BUFF_PROPS;
 
 /// MOD 实例累积模板。
 #[derive(Debug, Clone)]
-struct ModAccum {
+pub(crate) struct ModAccum {
     /// 槽位段（iter_mods 顺序定位用）：0=char 1=melee 2=ranged 3=skill 4=aura。
-    section: u8,
+    pub(crate) section: u8,
     /// 槽内下标（aura 恒 0）。
-    index: u16,
+    pub(crate) index: u16,
     /// `mods_by_scope` 分桶（`attr_type` 精确匹配）；未知作用域为 None。
     /// 通用溢出槽为 None：桶归属运行时从 live 实例取（同步进 ModState）。
-    bucket: Option<usize>,
+    pub(crate) bucket: Option<usize>,
     /// 是否角色槽系列 MOD（狮鹫/百首/契约者，`属性MOD属性` 加权源）。
     /// 通用溢出槽恒 false：系列归属运行时判定。
-    is_series: bool,
+    pub(crate) is_series: bool,
     /// 通用溢出槽：键集 = 完整键空间（pos = 键 id），分桶 / 系列参与运行时判定。
-    is_generic: bool,
+    pub(crate) is_generic: bool,
     /// `props` 键操作（字节序）。
-    keys: Vec<KeyOps>,
+    pub(crate) keys: Vec<KeyOps>,
     /// `buff_props` 键操作（字节序；只进 ModsBuff 列）。
     buff_keys: Vec<KeyOps>,
 }
 
 /// BUFF 实例累积模板（参与判定运行时现判：active + in_plain_slot + 非字段条件）。
 #[derive(Debug, Clone)]
-struct BuffAccum {
-    index: u16,
-    keys: Vec<KeyOps>,
+pub(crate) struct BuffAccum {
+    pub(crate) index: u16,
+    pub(crate) keys: Vec<KeyOps>,
     /// 合成探针槽：键集 = 完整键空间（pos = 键 id），同步走稀疏写入路径
     /// （只扫 live props 键 + 历史写入位，避免每 pass 全键空间归并）。
-    is_probe: bool,
+    pub(crate) is_probe: bool,
 }
 
 /// 贡献者定位：`(实例序位, 实例模板内键下标)`——实例序位统一编码
@@ -104,8 +104,8 @@ pub(crate) struct ModState {
 }
 
 #[derive(Debug, Clone)]
-struct BuffState {
-    props: Vec<Option<f64>>,
+pub(crate) struct BuffState {
+    pub(crate) props: Vec<Option<f64>>,
     participating: bool,
     /// 探针槽的历史写入位（pos 集）：live 扫描后对照清理「上轮有值、本轮消失」的键。
     written: Vec<u32>,
@@ -118,7 +118,7 @@ struct BuffState {
 pub struct PlanState {
     cols: Cols,
     pub(crate) mods: Vec<ModState>,
-    buffs: Vec<BuffState>,
+    pub(crate) buffs: Vec<BuffState>,
     slots: Vec<f64>,
 }
 
@@ -127,8 +127,8 @@ pub struct PlanState {
 pub struct BuildPlan {
     keys: KeySpace,
     static_adds: Vec<(u16, u32, f64)>,
-    mods: Vec<ModAccum>,
-    buffs: Vec<BuffAccum>,
+    pub(crate) mods: Vec<ModAccum>,
+    pub(crate) buffs: Vec<BuffAccum>,
     /// 贡献者表：`contrib[col * keyspace + key]` → 按扫描序的贡献者列表。
     /// 加算列索引用折叠键、乘法/递减/系列列用原键（v1 不对称口径逐字）。
     contrib: Vec<ContribEntry>,
@@ -148,6 +148,8 @@ pub struct BuildPlan {
     pub base_outputs: Vec<(u32, u32)>,
     /// 角色终态输出（充盈/召唤物 finalize 后；v1 `calculate_attributes` 返回口径）。
     pub char_outputs: Vec<(u32, u32)>,
+    /// 充盈汇总槽位（`total_fullness` 内部量；收敛反馈表达式供值用）。
+    pub fullness_total: u32,
     /// 面板输出：`(有效槽位, outputs)`，槽位按 近战/远程/同律 装配序。
     pub panels: Vec<(crate::context::WeaponRef, Vec<(u32, u32)>)>,
     /// 四段（char/melee/ranged/skill）窄模板覆盖数（编译时各段实配长度）：
@@ -196,7 +198,7 @@ impl BuildPlan {
         }
 
         // finalize 段：充盈/召唤物转化跨面板引用已算槽位
-        let char_outputs = compile_finalize(
+        let (char_outputs, fullness_total) = compile_finalize(
             &mut comp,
             ctx,
             &mut b,
@@ -456,6 +458,7 @@ impl BuildPlan {
             recipe,
             base_outputs,
             char_outputs,
+            fullness_total,
             panels,
             mod_narrow_counts: [
                 narrow_len(&ctx.char_mods),
@@ -893,6 +896,154 @@ impl BuildPlan {
             width,
         );
         self.recompute_key(state, RED_OFFSET as u16, ops.raw, width);
+    }
+
+    /// 收敛反馈写态直写（endgame）：写者层对写态槽的单键写入。
+    /// 重折叠集合与 sync 同键变更的分支逐字同构；差异仅在写入值来源
+    /// （写者求值结果而非 live props）。返回写入是否改变写态（IEEE Option 语义）。
+    /// 通用槽不登记 `written`：写回 live 后的首次 sync 自然收编（收敛键进 live props），
+    /// 中途废弃（回退 v1）的恢复走 `new_state` 全量重建，不依赖 written 清理。
+    pub(crate) fn write_mod_prop(
+        &self,
+        state: &mut PlanState,
+        mod_pos: usize,
+        pos: usize,
+        value: Option<f64>,
+    ) -> bool {
+        let mac = &self.mods[mod_pos];
+        let width = self.keys.len() as usize;
+        if mac.is_generic {
+            if state.mods[mod_pos].props[pos] == value {
+                return false;
+            }
+            state.mods[mod_pos].props[pos] = value;
+            // 通用槽稀疏同步的清理面依赖 written 登记表：收敛写入绕过登记会让
+            // 探针回滚（live 内容消失）后写态残留成幽灵贡献——写入即登记，
+            // 下次 sync 的清理扫描按 live 对照回收（与 sync 自身写入的登记口径一致）。
+            if value.is_some() && !state.mods[mod_pos].written.contains(&(pos as u32)) {
+                state.mods[mod_pos].written.push(pos as u32);
+            }
+            let ops = self.keyspace_ops[pos];
+            if ops.folded != NO_FOLD {
+                self.recompute_key(state, AddCol::ModsAll as u16, ops.folded, width);
+                for bucket in 0..5 {
+                    self.recompute_key(
+                        state,
+                        (AddCol::ModsScope0 as u16) + bucket as u16,
+                        ops.folded,
+                        width,
+                    );
+                }
+            }
+            self.recompute_key(
+                state,
+                (MUL_OFFSET + MulCol::ModsAll as usize) as u16,
+                ops.raw,
+                width,
+            );
+            for bucket in 0..5 {
+                self.recompute_key(
+                    state,
+                    (MUL_OFFSET + MulCol::ModsScope0 as usize + bucket) as u16,
+                    ops.raw,
+                    width,
+                );
+            }
+            self.recompute_key(state, RED_OFFSET as u16, ops.raw, width);
+            self.recompute_key(state, AddCol::Series as u16, ops.raw, width);
+            return true;
+        }
+        if state.mods[mod_pos].props[pos] == value {
+            return false;
+        }
+        state.mods[mod_pos].props[pos] = value;
+        let ops = mac.keys[pos];
+        if ops.folded != NO_FOLD {
+            self.recompute_key(state, AddCol::ModsAll as u16, ops.folded, width);
+            if let Some(bucket) = mac.bucket {
+                self.recompute_key(
+                    state,
+                    (AddCol::ModsScope0 as u16) + bucket as u16,
+                    ops.folded,
+                    width,
+                );
+            }
+        }
+        self.recompute_key(
+            state,
+            (MUL_OFFSET + MulCol::ModsAll as usize) as u16,
+            ops.raw,
+            width,
+        );
+        if let Some(bucket) = mac.bucket {
+            self.recompute_key(
+                state,
+                (MUL_OFFSET + MulCol::ModsScope0 as usize + bucket) as u16,
+                ops.raw,
+                width,
+            );
+        }
+        self.recompute_key(state, RED_OFFSET as u16, ops.raw, width);
+        if mac.is_series {
+            self.recompute_key(state, AddCol::Series as u16, ops.raw, width);
+        }
+        true
+    }
+
+    /// 收敛反馈写态直写（BUFF）：与 `recompute_probe_key` 的重折叠集合逐字同构。
+    pub(crate) fn write_buff_prop(
+        &self,
+        state: &mut PlanState,
+        buff_pos: usize,
+        pos: usize,
+        value: Option<f64>,
+    ) -> bool {
+        let width = self.keys.len() as usize;
+        if state.buffs[buff_pos].props[pos] == value {
+            return false;
+        }
+        state.buffs[buff_pos].props[pos] = value;
+        // 探针槽同 MOD 通用槽的登记表纪律（见 write_mod_prop）：写入即登记，
+        // 探针回滚后的 sync 清理扫描才能回收写态残留。
+        if self.buffs[buff_pos].is_probe
+            && value.is_some()
+            && !state.buffs[buff_pos].written.contains(&(pos as u32))
+        {
+            state.buffs[buff_pos].written.push(pos as u32);
+        }
+        let ops = if self.buffs[buff_pos].is_probe {
+            self.keyspace_ops[pos]
+        } else {
+            self.buffs[buff_pos].keys[pos]
+        };
+        if ops.folded != NO_FOLD {
+            self.recompute_key(state, AddCol::Buffs as u16, ops.folded, width);
+        }
+        self.recompute_key(
+            state,
+            (MUL_OFFSET + MulCol::Buffs as usize) as u16,
+            ops.raw,
+            width,
+        );
+        self.recompute_key(state, RED_OFFSET as u16, ops.raw, width);
+        true
+    }
+
+    /// `(段, 槽内下标)` → plan.mods 序位（窄模板与通用溢出槽同表查找）。
+    pub(crate) fn mod_pos_of(&self, section: u8, index: u16) -> Option<usize> {
+        self.mods
+            .iter()
+            .position(|mac| mac.section == section && mac.index == index)
+    }
+
+    /// 通用溢出槽标记（写入 pos 语义分派用）。
+    pub(crate) fn mod_is_generic(&self, mod_pos: usize) -> bool {
+        self.mods[mod_pos].is_generic
+    }
+
+    /// BUFF 探针槽标记（写入 pos 语义分派用）。
+    pub(crate) fn buff_is_probe(&self, buff_pos: usize) -> bool {
+        self.buffs[buff_pos].is_probe
     }
 
     /// `(列, 键)` 重折叠：静态列初值起步，按贡献者表序（= v1 accumulate 扫描序）

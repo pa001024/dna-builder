@@ -234,6 +234,28 @@ impl<'a> BuildContext<'a> {
             17 => crate::prof::incr("memo::base_miss_k17"),
             _ => crate::prof::incr("memo::base_miss_kX"),
         }
+        // endgame 收敛（design.md 会话六）：三层迭代替代下方 v1 逐 pass 机器费。
+        // 默认开启（endgame 不适用/失控自动回落 v1）；DOBCC_NO_ENDGAME=1 逃生通道；
+        // DOBCC_ENDGAME_ORACLE=1 对照模式（endgame 先跑，v1 照跑，逐位比对落事件）。
+        let endgame_mode = std::env::var_os("DOBCC_NO_ENDGAME").is_none();
+        let oracle_mode = std::env::var_os("DOBCC_ENDGAME_ORACLE").is_some();
+        let mut oracle_endgame: Option<AttrMap> = None;
+        if (endgame_mode || oracle_mode) && !attr_applied {
+            let result = self.converge_endgame(attr_applied);
+            match (endgame_mode, result) {
+                (true, Some(attrs)) => {
+                    crate::prof::incr("endgame::hit");
+                    let exit_version = self.memo.version;
+                    self.memo.base_attrs[slot] = Some((exit_version, attrs.clone()));
+                    return attrs;
+                }
+                (true, None) => {
+                    crate::prof::incr("endgame::fallback");
+                }
+                (false, result) => oracle_endgame = result,
+                _ => {}
+            }
+        }
         // attr 表达式可自反馈（如 buff.data 中 `近战暴伤` 读 `技能威力`，另有动态 attr 写 `技能威力`）：
         // 单遍刷新读到的是欠收敛快照，TS 靠 UI 反复重算多代收敛。这里按「整份重算 + 再刷新」
         // 迭代到不动点，保证任一面板/求值路径拿到的都是收敛值、与刷新代数无关——否则同一请求里
@@ -298,6 +320,40 @@ impl<'a> BuildContext<'a> {
         crate::prof::incr("converge::runs");
         for _ in 0..pass {
             crate::prof::incr("converge::passes");
+        }
+        // oracle 对照：endgame 终态与 v1 收敛终态逐位比对（键集 + 值 bits）
+        if let Some(endgame_attrs) = oracle_endgame {
+            let mut mismatch: Vec<String> = Vec::new();
+            for (key, value) in &attrs {
+                let other = endgame_attrs.get(key).copied();
+                if other != Some(*value) {
+                    mismatch.push(format!(
+                        "{key}: v1={value} endgame={:?}",
+                        other.unwrap_or(f64::NAN)
+                    ));
+                }
+            }
+            for (key, value) in &endgame_attrs {
+                if attrs.get(key).copied() != Some(*value) {
+                    mismatch.push(format!("{key}: v1缺失 endgame={value}"));
+                }
+            }
+            if mismatch.is_empty() {
+                crate::prof::incr("endgame::oracle_match");
+            } else {
+                crate::prof::incr("endgame::oracle_mismatch");
+                crate::prof::event(|| {
+                    format!(
+                        "endgame_oracle_mismatch {}",
+                        mismatch
+                            .iter()
+                            .take(8)
+                            .cloned()
+                            .collect::<Vec<_>>()
+                            .join(" | ")
+                    )
+                });
+            }
         }
         attrs
     }
