@@ -33,10 +33,7 @@ const PROBE_SLOTS: usize = 2;
 /// 装配 BUFF 数（探针哨兵前的截断计数）：结构指纹与编译模板枚举的唯一口径来源——
 /// 模板内容必须是指纹的纯函数，两处枚举走同一函数保证永不失配。
 fn assembled_buff_count(ctx: &BuildContext<'_>) -> usize {
-    ctx.buffs
-        .iter()
-        .take_while(|buff| buff.name != crate::models::PROBE_BUFF_NAME)
-        .count()
+    ctx.buffs.iter().take_while(|buff| !buff.probe).count()
 }
 
 /// 每个 MOD 槽位段预留的通用溢出槽数（`with_mod_probe` 尾部追加的吸收位）。
@@ -271,7 +268,12 @@ impl BuildPlan {
             if overflow {
                 // 槽位下标从窄模板边界起算（尾部探针标记实例不占窄模板——探针态首编译时
                 // 通用槽正好接管探针位置，与稳态编译的槽位口径一致）。
-                for slot in 0..MOD_PROBE_SLOTS {
+                // 嵌套探针按实际溢出数扩容：`with_mod_probe` 嵌套回调逐层追加，
+                // 固定槽数装不下的实例在模板外静默丢贡献——按编译时可见溢出配足槽位
+                // （溢出即结构变化必重编译，槽位扩容不产生额外编译）。
+                let section_probes = list.iter().skip(narrow).filter(|mod_| mod_.probe).count();
+                let probe_slots = MOD_PROBE_SLOTS.max(section_probes);
+                for slot in 0..probe_slots {
                     mods.push(ModAccum {
                         section,
                         index: (narrow + slot) as u16,
@@ -817,6 +819,10 @@ impl BuildPlan {
             }
             None => false,
         };
+        // 参与态翻转（探针排除 → 回滚复参与）必须强制重折叠：
+        // 排除期写入被冻结在 state（`contrib_value` 忽略非参与实例），恢复后
+        // stored 与 live 逐位相同的键会被增量同步跳过——残留排除期的折叠缺失。
+        let participation_flipped = state.buffs[buff_pos].participating != participating;
         state.buffs[buff_pos].participating = participating;
         if bac.is_probe {
             self.sync_probe_buff(ctx, state, buff_pos, buff.filter(|_| participating));
@@ -830,7 +836,7 @@ impl BuildPlan {
             } else {
                 None
             };
-            if state.buffs[buff_pos].props[pos] == live_value {
+            if !participation_flipped && state.buffs[buff_pos].props[pos] == live_value {
                 continue;
             }
             state.buffs[buff_pos].props[pos] = live_value;
@@ -1641,20 +1647,42 @@ fn structural_fingerprint(ctx: &BuildContext<'_>, narrow_counts: Option<&[usize;
             0
         };
         mix_u64(&mut h, unstable);
+        // 未标记追加的身份进指纹：溢出计数相同的不同实例（真实换件）
+        // 会复用按先者键集编译的模板——追加位读取按编译期模板键对齐，
+        // 身份失配即错读键集。标记探针不入（通用溢出槽按键空间全键吸收）。
+        for mod_ in section.iter().skip(narrow.min(section.len())) {
+            if mod_.probe {
+                continue;
+            }
+            mix_u64(&mut h, mod_.id as u64);
+            mix_u64(
+                &mut h,
+                *mod_.union_digest.get_or_init(|| {
+                    union_digest_of(
+                        mod_.props.keys().map(|key| key as &str),
+                        mod_.condition_props.iter().map(|(key, _, _)| key.as_str()),
+                    )
+                }),
+            );
+        }
         for mod_ in section.iter().take(section.len().min(narrow)) {
             mix_u64(&mut h, mod_.id as u64);
             mix_str(&mut h, mod_.attr_type());
             mix_str(&mut h, &mod_.series);
+            // MOD 层（props ∪ condition_props）与 BUFF 层（buff_props）分开进指纹：
+            // 合并并集会掩盖「同 id 换级后 @键 新增」的结构差异——
+            // 旧等级编译的模板没有 MOD 层槽位，合并命中会静默丢失新层贡献。
             let digest = *mod_.union_digest.get_or_init(|| {
                 union_digest_of(
-                    mod_.props
-                        .keys()
-                        .chain(mod_.buff_props.keys())
-                        .map(|key| key as &str),
+                    mod_.props.keys().map(|key| key as &str),
                     mod_.condition_props.iter().map(|(key, _, _)| key.as_str()),
                 )
             });
             mix_u64(&mut h, digest);
+            let buff_digest = *mod_.buff_union_digest.get_or_init(|| {
+                union_digest_of(mod_.buff_props.keys().map(|key| key as &str), [].into_iter())
+            });
+            mix_u64(&mut h, buff_digest);
         }
     }
     if let Some(mod_) = &ctx.aura_mod {
@@ -1663,14 +1691,15 @@ fn structural_fingerprint(ctx: &BuildContext<'_>, narrow_counts: Option<&[usize;
         mix_str(&mut h, &mod_.series);
         let digest = *mod_.union_digest.get_or_init(|| {
             union_digest_of(
-                mod_.props
-                    .keys()
-                    .chain(mod_.buff_props.keys())
-                    .map(|key| key as &str),
+                mod_.props.keys().map(|key| key as &str),
                 mod_.condition_props.iter().map(|(key, _, _)| key.as_str()),
             )
         });
         mix_u64(&mut h, digest);
+        let buff_digest = *mod_.buff_union_digest.get_or_init(|| {
+            union_digest_of(mod_.buff_props.keys().map(|key| key as &str), [].into_iter())
+        });
+        mix_u64(&mut h, buff_digest);
     } else {
         mix_u64(&mut h, u64::MAX - 2);
     }

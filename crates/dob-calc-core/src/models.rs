@@ -1261,6 +1261,8 @@ pub struct LeveledMod {
     /// 键并集指纹摘要缓存：并集是实例级运行时恒定（编译期静态闭集不变式），
     /// 首趟捕获即终生有效。
     pub union_digest: std::sync::OnceLock<u64>,
+    /// BUFF 层键并集摘要缓存（`buff_props` 独立——MOD 层并集见 `union_digest`）。
+    pub buff_union_digest: std::sync::OnceLock<u64>,
 }
 
 /// 上游 `LeveledMod._exclude_properties`：这些键不进属性表。
@@ -1357,6 +1359,7 @@ impl LeveledMod {
             base_keys,
             probe: false,
             union_digest: std::sync::OnceLock::new(),
+            buff_union_digest: std::sync::OnceLock::new(),
         };
         // 上游 `_等级 = clamp(modLv ?? maxLevel, 0, maxLevel)`
         let level = level.unwrap_or(max_level).max(0.0).min(max_level);
@@ -1652,6 +1655,10 @@ pub struct LeveledBuff {
     /// 互斥魔之楔 id：装备其中任一 MOD 时本 BUFF 失效（上游 `禁用`）。
     /// 用于 MOD 与 BUFF 提供同一增益的场景（如 海妖 / 换生灵 系列），避免重复计算。
     pub disabled_by: std::sync::Arc<Vec<i64>>,
+    /// 探针标记（`with_buff_probe` 的尾部追加实例）：结构指纹与 plan 编译模板
+    /// 按实例标记截断枚举——内容名（哨兵名）只是写入端约定，
+    /// 真实构筑里同名 BUFF 不得被误判为探针。
+    pub probe: bool,
     /// 当前等级下的属性。
     pub props: AttrMap,
     /// `code`：动态属性 JS 片段（App 侧按表达式子集解释，见 `dynamic.rs`）。
@@ -1747,6 +1754,7 @@ impl LeveledBuff {
                     .map(|value| value as i64)
                     .collect(),
             ),
+            probe: false,
             props: AttrMap::new(),
             code: {
                 let text = raw.text("code");

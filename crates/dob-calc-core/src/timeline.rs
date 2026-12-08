@@ -171,6 +171,10 @@ impl<'a> BuildContext<'a> {
         crate::prof::incr("bump::push_buff");
         self.memo.bump();
         self.invalidate_derived();
+        // 结构世代推进：buff 集变化改变 plan 模板需求（装配数进结构指纹）——
+        // `v2_fingerprint_cached` 按世代键控，不推进会沿旧指纹复用模板，
+        // 追加的真实 BUFF 落在模板覆盖外静默丢贡献。
+        self.structure_version = self.structure_version.wrapping_add(1);
         let has_code = buff.code.is_some();
         // 新增 BUFF 的生效标记：`禁用` 命中任一已装备 MOD 时失效
         let active = !self.buff_disabled_by_mods(&buff);

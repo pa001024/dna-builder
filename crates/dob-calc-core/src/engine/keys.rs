@@ -53,12 +53,12 @@ impl KeySpace {
         id
     }
 
-    /// 查 id（未注册返回 `None`，不插入）。
+    /// 查 id（未注册返回 `None`，不插入也不驻留）。
     #[inline]
     pub fn get(&self, key: &str) -> Option<u32> {
-        // 未驻留的输入串无法做指针查询：先驻留（幂等）再查。
-        // 读路径只打已注册的键，驻留表命中无分配。
-        let key = intern(key);
+        // 非插入查询：未驻留的输入串必未注册（注册必经 intern），
+        // distinct miss 不应在驻留表累积进程级内存。
+        let key = crate::attrmap::interned(key)?;
         self.ids.get(&(key.as_ptr() as usize)).copied()
     }
 

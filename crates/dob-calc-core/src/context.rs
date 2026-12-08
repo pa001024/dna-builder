@@ -338,12 +338,13 @@ pub struct BuildContext<'a> {
     /// 编译表达式输入快照缓存：`(buff 下标, 写键)` → (上轮输入向量 bits, 输出值)。
     /// 输入逐位一致 ⇒ 程序输出逐位一致（纯函数），跳过供值后 VM 求值；
     /// 与编译产物同世代失效（技能替换重编译时一并清空）。
-    pub(crate) compiled_input_cache: HashMap<(usize, String), (Vec<u64>, f64)>,
+    pub(crate) compiled_input_cache: HashMap<(usize, String, String), (Vec<u64>, f64)>,
     /// 目标求值编译缓存：`(世代键, 程序或回退)`——世代键 = eval_statics 的
     /// skill_lists 地址 + custom_variables 快照（技能替换/变量变更即整批重编译）。
     pub(crate) target_program: Option<(
         usize,
         Vec<(String, String)>,
+        String,
         Option<std::sync::Arc<crate::target_compile::TargetProgram>>,
     )>,
     /// endgame 写者结构缓存：`(plan 身份, 表达式覆盖签名, 技能列表句柄, 写者产物)`——
@@ -431,6 +432,7 @@ pub(crate) const DAMAGE_ATTR_KEYS: &[&str] = &[
     "追加伤害",
     "技能追伤",
     "充盈威力",
+    "转充盈",
     "秽兽增伤",
     "军团增伤",
     "神弃者增伤",
@@ -3045,7 +3047,9 @@ impl<'a> BuildContext<'a> {
             .map(|(name, expression)| (name.clone(), expression.clone()))
             .collect();
         let stale = match self.target_program.as_ref() {
-            Some((saved_gen, vars, _)) => *saved_gen != generation || *vars != variables_key,
+            Some((saved_gen, vars, saved_target, _)) => {
+                *saved_gen != generation || *vars != variables_key || saved_target != target
+            }
             None => true,
         };
         if stale {
@@ -3125,9 +3129,9 @@ impl<'a> BuildContext<'a> {
                     program
                 }
             };
-            self.target_program = Some((generation, variables_key, compiled));
+            self.target_program = Some((generation, variables_key, target.to_string(), compiled));
         }
-        let (_, _, cached) = self.target_program.as_ref().expect("just set");
+        let (_, _, _, cached) = self.target_program.as_ref().expect("just set");
         cached.clone()
     }
 
@@ -3200,7 +3204,11 @@ impl<'a> BuildContext<'a> {
                 Desc::TotalBonus(key) => self.total_bonus(key, "角色", true),
                 Desc::ScopedMods(key, scope) => self.scoped_mods_bonus(key, scope),
                 Desc::Merged(..) | Desc::AtkType(..) => f64::NAN,
-                Desc::Native(key, _) if key.starts_with("fv") => f64::NAN,
+                Desc::Native(key, _)
+                    if key.starts_with("fv") || key.starts_with("fieldv::") =>
+                {
+                    f64::NAN
+                }
                 Desc::Native(key, default) => {
                     if key.starts_with("baseval::") {
                         f64::NAN
@@ -3242,7 +3250,9 @@ impl<'a> BuildContext<'a> {
             use crate::expr_compile::InputDesc as Desc;
             matches!(desc, Desc::Merged(..) | Desc::AtkType(..))
                 || matches!(desc, Desc::Native(key, _)
-                    if key.starts_with("baseval::") || key.starts_with("fv"))
+                    if key.starts_with("baseval::")
+                        || key.starts_with("fv")
+                        || key.starts_with("fieldv::"))
         });
         if needs_evaluator {
             crate::prof!("target::gather_evalnew");
@@ -3290,6 +3300,26 @@ impl<'a> BuildContext<'a> {
                     } else {
                         bonus
                     };
+                }
+                Desc::Native(key, _) if key.starts_with("fieldv::") => {
+                    let instance: u32 = key["fieldv::".len()..].parse().ok()?;
+                    let slot = instance as usize;
+                    let pair = match scaled_cache[slot] {
+                        Some(pair) => pair,
+                        None => {
+                            let evaluator = evaluator.as_mut()?;
+                            let spec = compiled.instances.get(slot)?;
+                            let pair = evaluator
+                                .scaled_field_values_pub(
+                                    &spec.field_name,
+                                    spec.namespace.as_deref(),
+                                )
+                                .unwrap_or((0.0, 0.0));
+                            scaled_cache[slot] = Some(pair);
+                            pair
+                        }
+                    };
+                    values[position] = pair.0;
                 }
                 Desc::Native(key, _) if key.starts_with("fv") => {
                     let (kind, rest) = key.split_at(3);
@@ -3339,7 +3369,7 @@ impl<'a> BuildContext<'a> {
     /// 诊断：dump 当前编译程序逐实例的 baseval/merged 供值对比（oracle 排障用）。
     #[cfg(feature = "prof")]
     pub fn debug_target_inputs(&mut self) -> String {
-        let Some((_, _, cached)) = self.target_program.clone() else {
+        let Some((_, _, _, cached)) = self.target_program.clone() else {
             return "no target program".to_string();
         };
         let Some(compiled) = cached else {
@@ -3607,8 +3637,12 @@ impl<'a> BuildContext<'a> {
         // A/B 对照：禁用编译时全部表达式走解释器（语义与编译路径逐位一致）
         let compile_enabled = std::env::var_os("DOBCC_NO_EXPR_COMPILE").is_none();
         // 编译/回退分类：按 live 表达式集逐条查缓存，未缓存现编译
-        let mut compiled: Vec<(usize, String, std::sync::Arc<crate::expr_compile::Program>)> =
-            Vec::new();
+        let mut compiled: Vec<(
+            usize,
+            String,
+            String,
+            std::sync::Arc<crate::expr_compile::Program>,
+        )> = Vec::new();
         let mut interpreted: Vec<(usize, Vec<(String, String)>)> = Vec::new();
         {
             crate::prof!("apply_buff_attr::compile");
@@ -3635,7 +3669,9 @@ impl<'a> BuildContext<'a> {
                         }
                     };
                     match outcome {
-                        Some(program) => compiled.push((*index, key.clone(), program)),
+                        Some(program) => {
+                            compiled.push((*index, key.clone(), expression.clone(), program))
+                        }
                         None => fallback_list.push((key.clone(), expression.clone())),
                     }
                 }
@@ -3662,12 +3698,14 @@ impl<'a> BuildContext<'a> {
             crate::prof!("apply_buff_attr::compiled_eval");
             let mut buf: Vec<f64> = Vec::with_capacity(64);
             let mut input_values: Vec<f64> = Vec::with_capacity(8);
-            for (index, key, program) in &compiled {
+            for (index, key, expression, program) in &compiled {
                 let own = own_values[*index];
                 input_values.clear();
                 // 输入逐位快照：供值完成前无法比对，先供值后与上轮输入向量逐位对照——
                 // 逐位一致则结果逐位一致，跳过 VM 求值复用上轮输出。
-                let cache_key = (*index, key.clone());
+                // 键含表达式文本：同 (buff 位, 写键) 的不同表达式程序输入向量
+                // 可能逐位相同（空向量/全常量），不带文本会跨程序错误复用输出。
+                let cache_key = (*index, key.clone(), expression.clone());
                 for desc in program.input_descs() {
                     let value = match desc {
                         crate::expr_compile::InputDesc::Attr(name, default) => {
@@ -3805,7 +3843,7 @@ impl<'a> BuildContext<'a> {
                 }
                 if oracle {
                     // oracle 对照：编译覆盖的表达式也用解释器重算一遍逐位比对
-                    for (index, key, _) in &compiled {
+                    for (index, key, _, _) in &compiled {
                         let own = own_values[*index];
                         for (i, (_, limit)) in limits::CAPPED_SKILL_ATTRS.iter().enumerate() {
                             let (cap_key, raw_key) = capped_keys[i];
@@ -3848,11 +3886,21 @@ impl<'a> BuildContext<'a> {
         // 命中即输入向量与上轮（收敛态）逐位一致——表达式输出是纯函数，写回必为
         // 已持有值（零写入），不动点方程受限形式相同 ⇒ 当前态即收敛态，
         // 验证 pass（回填口径复查）在 W=0 不变式下无信息，可直跳收敛出口。
+        // 面板读×动态 code 回填的组合不得持证跳验证：验证 pass 用回填面板，
+        // 面板输入在回填口径下变化时，廉价口径的不动点不是回填口径的不动点——
+        // 输入逐位命中只证明「本轮 = 上轮廉价态」，不证明回填下无写入。
+        let panel_backfill_sensitive = compiled.iter().any(|(_, _, _, program)| {
+            program
+                .input_descs()
+                .iter()
+                .any(|desc| matches!(desc, crate::expr_compile::InputDesc::Panel(..)))
+        }) && self.panel_touching_dynamic_code();
         self.conv_certified = compile_enabled
             && interpreted.is_empty()
             && !compiled.is_empty()
             && cert_all_hit
             && !verified
+            && !panel_backfill_sensitive
             && self.cond_cert_state == 1;
         if self.conv_certified {
             crate::prof::incr("cert::hit");
@@ -4640,6 +4688,8 @@ impl<'a> BuildContext<'a> {
         let active_len = self.buff_active.len();
         let dynamic_len = self.dynamic_buffs.len();
         self.structure_version = self.structure_version.wrapping_add(1);
+        let mut buff = buff;
+        buff.probe = true;
         self.push_buff_to_slots(buff);
         let result = evaluate(self);
         self.structure_version = self.structure_version.wrapping_add(1);

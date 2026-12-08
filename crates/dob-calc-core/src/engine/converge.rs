@@ -851,7 +851,7 @@ impl<'a> BuildContext<'a> {
 
     /// 是否存在改写武器面板的动态 code（全局执行面：`run_dynamic_buff_codes` 同口径——
     /// 字段条件 code 走差分路径不触碰面板对象，不在此列；`touches_panels` 判定逐字）。
-    fn panel_touching_dynamic_code(&mut self) -> bool {
+    pub(crate) fn panel_touching_dynamic_code(&mut self) -> bool {
         let touches = |code: &str| {
             code.contains("eaponAttr") || code.contains("属性追伤") || code.contains("追加伤害")
         };

@@ -877,7 +877,11 @@ fn next_round<'a>(
                 crate::prof!("autobuild::replace_remove");
                 let screened = equipable_candidates(&env, probe, key);
                 // 移除态才是本批探针的基准：捕获在移除探针内部（基准值 = 移除态求值）。
-                probe.capture_probe_reuse();
+                // 时间轴请求禁用：capture 录制的是单发目标值，时间轴评分是
+                // 逐事件 DPS 加权和——语义不同构，复用/短路全链不能启用。
+                if timeline.is_none() {
+                    probe.capture_probe_reuse();
+                }
                 let mut scored: Vec<(ModCandidate, f64)> = Vec::new();
                 for candidate in screened {
                     let buff_level = candidate_buff_level(tables, &probe.settings, &candidate);
@@ -1566,7 +1570,10 @@ fn find_max_candidate(
     let screened = equipable_candidates(env, context, key);
     // 逐位复用基准：本批候选探针共享同一装配前态，捕获一次
     // （输入逐位一致的探针直接复用基准值，跳过伤害链整轮求值）。
-    context.capture_probe_reuse();
+    // 时间轴请求禁用（理由同 replace 路径——单发值不代表时间轴评分）。
+    if env.timeline.is_none() {
+        context.capture_probe_reuse();
+    }
     for candidate in screened {
         let buff_level = candidate_buff_level(tables, &context.settings, &candidate);
         crate::prof!("autobuild::candidate_probe");

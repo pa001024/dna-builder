@@ -1123,18 +1123,19 @@ fn normalize_flatten_memoized(
     data: &TranscendData,
     cache: &mut EntryCache,
 ) -> Vec<Entry> {
-    let mut by_slot: BTreeMap<i64, Vec<&GearEntry>> = BTreeMap::new();
+    // 槽内只保留最后一条：normalize_flatten_slot 的 merged 语义是 last-wins——
+    // 被覆盖的早期条目不参与任何输出，全量散列/克隆既是死工作，
+    // 其内容变化还会造成 memo 假 miss。
+    let mut by_slot: BTreeMap<i64, &GearEntry> = BTreeMap::new();
     for entry in group {
         let GearEntry::Item(item) = entry;
-        let slot_id = item.slot_id;
-        by_slot.entry(slot_id).or_default().push(entry);
+        by_slot.insert(item.slot_id, entry);
     }
     let mut output = Vec::new();
-    for (_, entries) in by_slot {
+    for (_, entry) in by_slot {
+        let entries = [entry];
         let mut h = 0xcbf29ce484222325u64;
-        for entry in &entries {
-            hash_gear_entry(entry, &mut h);
-        }
+        hash_gear_entry(entry, &mut h);
         if let Some(hit) = cache.slots.get(&h) {
             crate::prof::incr("rse::slot_hit");
             output.extend(hit.iter().cloned());

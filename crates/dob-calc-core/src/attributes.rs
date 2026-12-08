@@ -186,8 +186,12 @@ impl<'a> BuildContext<'a> {
         let result = self.calculate_attributes_uncached(nocode, attr_applied);
         // 嵌套收敛会把版本推进到终态：结果是出口版本的确定函数（收敛/动态 code 路径
         // 内部不写 props 之外的共享状态），按出口版本入 memo，避免同版本重算整轮收敛。
+        // 16-pass 振荡出口（CapExit）：帧停在最后一次写入前，不是不动点——
+        // 与 base memo 同口径拒存（否则二次调用从 memo 拿到欠收敛帧）。
         let exit_version = self.memo.version;
-        self.memo.attrs[slot] = Some((exit_version, result.clone()));
+        if !self.endgame_cap_exit {
+            self.memo.attrs[slot] = Some((exit_version, result.clone()));
+        }
         result
     }
 
@@ -242,10 +246,27 @@ impl<'a> BuildContext<'a> {
         // 该开关下 endgame 整体停用（否则解释器口径检查被旁路）。
         let endgame_mode = std::env::var_os("DOBCC_NO_ENDGAME").is_none()
             && std::env::var_os("DOBCC_NO_EXPR_COMPILE").is_none();
-        let oracle_mode = std::env::var_os("DOBCC_ENDGAME_ORACLE").is_some();
+        let oracle_mode = std::env::var_os("DOBCC_ENDGAME_ORACLE").is_some()
+            && std::env::var_os("DOBCC_NO_EXPR_COMPILE").is_none();
         let mut oracle_endgame: Option<AttrMap> = None;
         if (endgame_mode || oracle_mode) && !attr_applied {
+            // oracle 双跑同起始态：endgame 的写回会改写 live props——
+            // 快照并在 v1 起跑前恢复，否则 v1 从 endgame 终态续跑（比对失真），
+            // 非 oracle 的回退路径同样依赖状态复原（converge 内部保证）。
+            let oracle_snapshot: Option<Vec<crate::attrmap::AttrMap>> = oracle_mode.then(|| {
+                self.buffs
+                    .iter()
+                    .map(|buff| buff.props.clone())
+                    .collect()
+            });
             let result = self.converge_endgame();
+            if let Some(snapshot) = oracle_snapshot {
+                for (buff, props) in self.buffs.iter_mut().zip(snapshot) {
+                    buff.props = props;
+                }
+                self.memo.bump();
+                self.invalidate_derived();
+            }
             if endgame_mode {
                 match result {
                     Some(attrs) if !oracle_mode => {

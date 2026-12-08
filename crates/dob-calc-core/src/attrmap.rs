@@ -8,6 +8,14 @@ use std::sync::{Arc, Mutex};
 
 static INTERNER: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
 
+/// 非插入查询：已驻留返回驻留指针，未驻留返回 `None`（不分配不驻留）。
+/// `KeySpace::get` 等只读路径用——distinct miss 不应累积进程级内存。
+pub fn interned(name: &str) -> Option<&'static str> {
+    let guard = INTERNER.lock().unwrap_or_else(|poison| poison.into_inner());
+    let set = guard.as_ref()?;
+    set.get(name).copied()
+}
+
 /// 驻留属性名（进程级，只增不减；属性名集合由数据决定，规模有限）。
 pub fn intern(name: &str) -> &'static str {
     let mut guard = INTERNER.lock().unwrap_or_else(|poison| poison.into_inner());
