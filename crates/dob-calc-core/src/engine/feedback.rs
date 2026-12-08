@@ -39,12 +39,21 @@ pub struct FeedbackGraph {
 /// 收集装配态全部写者（表达式 + 条件）及其读键。
 fn collect_writers(ctx: &BuildContext<'_>) -> Vec<(Writer, String, Vec<WriterRead>)> {
     let mut out = Vec::new();
-    // 条件 MOD：读键 = 条件 attr 列（全量保守，含被极性/计数遮蔽的）+ 数组形态 base 键
+    // 条件 MOD：读键 = 条件 attr 列（全量保守，含被极性/计数遮蔽的）+ 数组形态 base 键。
+    // 中枢（aura）槽位同为条件写者（`build_cond_writers` 按 section=4 index=0 收集——
+    // 漏收 aura 会把读 x 写同键的中枢 MOD 误判为无环）
     for (section, mods) in [
         (0u8, ctx.char_mods.as_slice()),
         (1u8, ctx.melee_mods.as_slice()),
         (2u8, ctx.ranged_mods.as_slice()),
         (3u8, ctx.skill_mods.as_slice()),
+        (
+            4u8,
+            ctx.aura_mod
+                .as_ref()
+                .map(std::slice::from_ref)
+                .unwrap_or(&[]),
+        ),
     ] {
         for (index, mod_) in mods.iter().enumerate() {
             if !mod_.has_condition {
@@ -68,7 +77,11 @@ fn collect_writers(ctx: &BuildContext<'_>) -> Vec<(Writer, String, Vec<WriterRea
                 reads.push(WriterRead::Attr(first.clone()));
             }
             for (key, _, _) in &mod_.condition_props {
-                out.push((Writer::Cond(section, index, key.clone()), key.clone(), reads.clone()));
+                out.push((
+                    Writer::Cond(section, index, key.clone()),
+                    key.clone(),
+                    reads.clone(),
+                ));
             }
         }
     }
@@ -125,7 +138,10 @@ fn expression_reads(
                 // 非武器命名空间（技能字段/协战）编译期已回退——这些读取经 volatile 面处理，
                 // 对反馈图按角色属性保守并入（高估依赖，不误漏）
                 if ctx.weapons_by_base().contains_key(ns.as_str())
-                    || matches!(ns.as_str(), "近战" | "远程" | "同律" | "melee" | "ranged" | "skill")
+                    || matches!(
+                        ns.as_str(),
+                        "近战" | "远程" | "同律" | "melee" | "ranged" | "skill"
+                    )
                 {
                     reads.push(WriterRead::Panel(ns, key));
                 } else {
@@ -155,7 +171,10 @@ fn scan_expression_tokens(expression: &str) -> Vec<TokenRead> {
             continue;
         }
         let start = pos;
-        while pos < bytes.len() && is_start(bytes[pos]) || pos < bytes.len() && (bytes[pos] >= 0x80 || bytes[pos].is_ascii_alphanumeric() || bytes[pos] == b'_') {
+        while pos < bytes.len() && is_start(bytes[pos])
+            || pos < bytes.len()
+                && (bytes[pos] >= 0x80 || bytes[pos].is_ascii_alphanumeric() || bytes[pos] == b'_')
+        {
             pos += 1;
         }
         let word = &expression[start..pos];
@@ -173,7 +192,10 @@ fn scan_expression_tokens(expression: &str) -> Vec<TokenRead> {
             }
         }
         if !word.is_empty()
-            && !matches!(word, "min" | "max" | "ceil" | "floor" | "abs" | "if" | "or" | "and")
+            && !matches!(
+                word,
+                "min" | "max" | "ceil" | "floor" | "abs" | "if" | "or" | "and"
+            )
         {
             out.push(TokenRead::Attr(word.to_string()));
         }
@@ -212,8 +234,13 @@ pub fn build_feedback_graph(ctx: &BuildContext<'_>, plan: &BuildPlan) -> Feedbac
                 }
             }
             Some(panel_key) => {
-                // 面板键 → 有效槽位（装配序）；槽位键与别名都尝试
-                let weapon = ctx.panel_key_weapon_ref(panel_key);
+                // 面板键 → 有效槽位（装配序）；槽位键与别名都尝试。
+                // 继承型同律不持有独立面板：`同律::武器攻击` 实际读被继承武器的面板——
+                // 必须按 inherited_target 解析，否则找不到 Skill 面板输出而按裸键 `攻击`
+                // 退化闭集，漏掉 `近战攻击` 写者的依赖边
+                let weapon = ctx
+                    .panel_key_weapon_ref(panel_key)
+                    .map(|w| ctx.inherited_target(w));
                 for (target, outputs) in &plan.panels {
                     if let Some(w) = weapon
                         && target != &w
@@ -258,10 +285,10 @@ pub fn build_feedback_graph(ctx: &BuildContext<'_>, plan: &BuildPlan) -> Feedbac
                     if target != i || graph.write_keys[i] != *key {
                         graph.edges[target].push(i);
                     } else {
-                        // 真自环（同写者同键自依赖）：own-value 扣除可打破的仅封顶四键
-                        if !is_capped_self_loop_breakable(&collected[i].0, key) {
-                            graph.edges[target].push(i);
-                        }
+                        // 真自环（同写者同键自依赖）：一律保留。封顶键的 own-value 扣除
+                        // 不能静态打破依赖——求值先按上限钳制再扣 own，钳制生效时扣除不再
+                        // 抵消自身贡献（且非封顶键如 `技能威力` 本就直读含自身的合计）
+                        graph.edges[target].push(i);
                     }
                 }
             }
@@ -277,17 +304,11 @@ pub fn build_feedback_graph(ctx: &BuildContext<'_>, plan: &BuildPlan) -> Feedbac
     // 深度：SCC 缩点 DAG 最长链
     graph.depth = dag_depth(&graph.edges, &graph.sccs);
     // 环判定：多节点 SCC 或单节点带自环
-    graph.cyclic = graph.sccs.iter().any(|scc| {
-        scc.len() > 1 || scc.iter().any(|&node| graph.edges[node].contains(&node))
-    });
+    graph.cyclic = graph
+        .sccs
+        .iter()
+        .any(|scc| scc.len() > 1 || scc.iter().any(|&node| graph.edges[node].contains(&node)));
     graph
-}
-
-/// own-value 扣除可打破的自环：封顶四键（技能威力/耐久/效益/范围）的
-/// 表达式写者——求值按扣除自身贡献的输入视图，同键自依赖在语义上不存在。
-fn is_capped_self_loop_breakable(writer: &Writer, key: &str) -> bool {
-    matches!(writer, Writer::Expr(_, _))
-        && matches!(key, "技能威力" | "技能耐久" | "技能效益" | "技能范围")
 }
 
 /// Tarjan SCC（迭代实现）；返回按依赖序的组（组内节点无序）。
@@ -426,6 +447,11 @@ mod feedback_tests {
             ctx.calculate_attributes(true, false);
             let plan = ctx.v2_plan_arc();
             let graph = build_feedback_graph(&ctx, &plan);
+            assert!(
+                graph.depth <= 1,
+                "{name}: feedback graph depth {} exceeds fixture limit 1",
+                graph.depth,
+            );
             let multi = graph.sccs.iter().filter(|scc| scc.len() > 1).count();
             let self_loops = graph
                 .sccs
@@ -443,7 +469,10 @@ mod feedback_tests {
             ));
         }
         for line in &report {
-            assert!(line.contains("cyclic=false"), "cyclic feedback graph: {line}");
+            assert!(
+                line.contains("cyclic=false"),
+                "cyclic feedback graph: {line}"
+            );
             assert!(
                 line.contains("multi=0") && line.contains("selfloop=0"),
                 "feedback graph shape degraded (multi-node SCC or self loop): {line}"
