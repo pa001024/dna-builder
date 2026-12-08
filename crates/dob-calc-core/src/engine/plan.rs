@@ -285,8 +285,17 @@ impl BuildPlan {
 
         // 参与判定（active / in_plain_slot / 非字段条件）含运行时成分（`buff_active` 翻转、
         // 复合 BUFF 的 props 从空变非空），不能编译期过滤——全部实例进模板，摊派时逐实例现判。
+        // BUFF 枚举与结构指纹同口径（`take_while` 截断在探针哨兵前）：
+        // 模板内容必须是指纹的纯函数——指纹排除探针而编译包含探针时，探针态编译会把
+        // 空探针烙成键并集为空的普通模板、预留探针槽错位一位，同指纹的共享缓存条目
+        // 被先到的探针态编译毒化，后续真探针落在空模板位贡献静默归零。
         let mut buffs = Vec::new();
-        for (index, buff) in ctx.buffs.iter().enumerate() {
+        let assembled = ctx
+            .buffs
+            .iter()
+            .take_while(|buff| buff.name != "自动配装探针")
+            .count();
+        for (index, buff) in ctx.buffs.iter().take(assembled).enumerate() {
             // 键集 = 编译时 props 键 ∪ attr 表达式写入键（`apply_buff_attr` 只覆盖表达式已声明键；
             // 字符串表达式在 `update_properties` 不物化，初始 props 不含这些键，必须显式并入）
             let mut names: Vec<&str> = buff.props.keys().collect();
