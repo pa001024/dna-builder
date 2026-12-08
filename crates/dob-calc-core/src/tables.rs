@@ -82,8 +82,9 @@ pub struct BuildTables {
     >,
     /// 跨上下文共享编译缓存（表级生命周期——autogear 逐候选重建 BuildContext 时
     /// 编译环境逐位相同，命中免去全部重编译）。
-    /// 键 = 编译环境完整指纹（`CompileKey`：环境 digest + 表达式文本——结构化键比对，
-    /// 不接受散列碰撞）→ 编译结果（含回退判定，回退同样可缓存）。
+    /// 键 = `CompileKey`（环境指纹 + 面板绑定指纹 + 表达式文本）→ 编译结果
+    /// （含回退判定，回退同样可缓存）。信任模型与 v2_plans 相同：
+    /// 指纹编码对输入单射（存在标记 + 计数前缀），散列生日碰撞接受。
     /// 上限清空重填（与 v2_plans 同口径）。
     pub(crate) compile_cache: std::sync::Arc<
         std::sync::Mutex<

@@ -417,12 +417,14 @@ fn build_expr_writers(
     let panel_key_set = panel_key_set_of(ctx, melee_f, ranged_f, skill_f);
     let statics = ctx.eval_statics();
     let skill_keys = statics.skill_keys.clone();
-    if ctx.expr_programs.0.as_ref() != Some(&skill_keys) {
-        ctx.expr_programs.0 = Some(skill_keys.clone());
+    let panel_keys = crate::expr_compile::static_panel_keys(ctx, &panel_key_set);
+    let panel_sig = crate::context::panel_keys_signature(&panel_keys);
+    let generation = (skill_keys.clone(), panel_sig);
+    if ctx.expr_programs.0.as_ref() != Some(&generation) {
+        ctx.expr_programs.0 = Some(generation);
         ctx.expr_programs.1.clear();
         ctx.compiled_input_cache.clear();
     }
-    let panel_keys = crate::expr_compile::static_panel_keys(ctx, &panel_key_set);
 
     let mut exprs = Vec::new();
     let mut owns: Vec<[f64; 4]> = Vec::new();

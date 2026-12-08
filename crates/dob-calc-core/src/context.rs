@@ -140,14 +140,22 @@ impl AssistSide {
     }
 }
 
-/// 共享编译缓存键（表级 `BuildTables.compile_cache`）：编译环境完整指纹 + 表达式文本。
-/// 结构化键比对（Eq 全等）——不信任散列，碰撞不可能。
-/// 编译产物是 `(环境输入, 文本)` 的纯函数：命中即与重编译逐位一致。
+/// 共享编译缓存键（表级 `BuildTables.compile_cache`）：编译环境完整指纹 + 面板绑定指纹
+/// + 表达式文本。
+/// 信任模型与 v2_plans 相同：指纹相等（u64 单射编码散列）视为输入等价——
+/// 编码必须对编译输入单射（可选字段带存在标记、变长序列带计数前缀，
+/// 见 `compile_env_digest_uncached`），散列生日碰撞接受。
+/// 编译产物是 `(环境输入, 面板绑定, 文本)` 的纯函数：命中即与重编译逐位一致。
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(crate) struct CompileKey {
     /// 编译环境内容指纹（`compile_env_digest`——环境输入全集的结构散列；
     /// 与 v2_plans 同一份「指纹相等 = 编译输入等价」的信任假设）。
     pub env: u64,
+    /// 面板绑定表指纹（`panel_keys` 内容散列——编译期 `命名空间 → 面板键` 解析
+    /// 依赖该表，而表随 pass 的 buff 表达式集变化：键集在场性不在环境指纹内。
+    /// 目标编译恒 0：目标编译的面板键集是无条件全集（`all_weapon_panels`），
+    /// 键在场性由环境指纹内事实（武器在场/技能名表）完全决定）。
+    pub panel: u64,
     /// 目标编译 (`true`) 或 attr 表达式编译 (`false`)。
     pub is_target: bool,
     /// 表达式原文（目标函数或 buff attr 表达式）。
@@ -158,13 +166,15 @@ impl CompileKey {
     pub fn target(env: u64, text: &str) -> Self {
         Self {
             env,
+            panel: 0,
             is_target: true,
             text: text.to_string(),
         }
     }
-    pub fn expression(env: u64, text: &str) -> Self {
+    pub fn expression(env: u64, panel: u64, text: &str) -> Self {
         Self {
             env,
+            panel,
             is_target: false,
             text: text.to_string(),
         }
@@ -178,6 +188,30 @@ pub(crate) enum CompileCacheEntry {
     Target(std::sync::Arc<crate::target_compile::TargetProgram>),
     TargetFallback,
     Expr(Option<std::sync::Arc<crate::expr_compile::Program>>),
+}
+
+/// 面板绑定表（`命名空间 → 面板键`）的内容指纹：单射编码（计数前缀 + 0xff 收尾，
+/// 与 `compile_env_digest_uncached` 同约定）的 FNV-1a。
+/// 编译期 `static_panel_keys` 解析与面板读取键集由该表完全决定——
+/// 同表必同编译产物，异表必须异键。
+pub(crate) fn panel_keys_signature(panel_keys: &HashMap<String, String>) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut mix = |bytes: &[u8]| {
+        for byte in bytes {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    };
+    let mut pairs: Vec<(&String, &String)> = panel_keys.iter().collect();
+    pairs.sort();
+    mix(&(pairs.len() as u64).to_le_bytes());
+    for (namespace, key) in pairs {
+        mix(namespace.as_bytes());
+        mix(&[0xff]);
+        mix(key.as_bytes());
+        mix(&[0xff]);
+    }
+    hash
 }
 
 /// 构筑实例：一次性装配完成的只读快照。
@@ -290,11 +324,13 @@ pub struct BuildContext<'a> {
     /// 跨 pass/探针复用（attr_expressions 装配后不可变，指纹 = 逐 BUFF 表达式串
     /// 内容散列，命中即与现算逐字一致）。
     pub(crate) expr_scaffold: HashMap<u64, std::sync::Arc<ExprScaffold>>,
-    /// attr 表达式编译缓存：`skill_keys` Arc 指针键控世代，
+    /// attr 表达式编译缓存：`(skill_keys Arc, 面板绑定指纹)` 键控世代，
     /// 表达式串 → 编译产物（程序 / 回退标记）。技能替换重置 `skill_lists` 时
-    /// `eval_statics` 重建 Arc，指针失配即整批重编译。
+    /// `eval_statics` 重建 Arc，指针失配即整批重编译；面板绑定随探针 buff
+    /// 表达式集变化（命名空间扫描旗标），指纹失配同样整批重编译——
+    /// 编译产物的面板读取键集由绑定表决定，跨绑定复用即静默错读。
     pub(crate) expr_programs: (
-        Option<std::sync::Arc<HashMap<String, String>>>,
+        Option<(std::sync::Arc<HashMap<String, String>>, u64)>,
         HashMap<String, Option<std::sync::Arc<crate::expr_compile::Program>>>,
     ),
     /// 收敛证书命中标记：本 pass 全部编译表达式输入逐位命中上轮（收敛态），
@@ -2814,12 +2850,23 @@ impl<'a> BuildContext<'a> {
                 *hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
             }
         }
+        // 编码单射性约定：字符串以 0xff 收尾（0xff 永不出现在 UTF-8 字节序列中），
+        // 定宽标量直接写入；可选字段先写存在标记字节，变长序列先写 u64 计数。
+        // 满足此约定时字节流可按序无歧义反解，指纹差异当且仅当输入差异。
         let mix_str = |hash: &mut u64, s: &str| {
             mix(hash, s.as_bytes());
             mix(hash, &[0xff]);
         };
         let mix_f64 = |hash: &mut u64, v: f64| mix(hash, &v.to_bits().to_le_bytes());
         let mix_i64 = |hash: &mut u64, v: i64| mix(hash, &v.to_le_bytes());
+        let mix_count = |hash: &mut u64, n: usize| mix(hash, &(n as u64).to_le_bytes());
+        let mix_opt_str = |hash: &mut u64, value: &Option<String>| match value {
+            Some(s) => {
+                mix(hash, &[1]);
+                mix_str(hash, s);
+            }
+            None => mix(hash, &[0]),
+        };
         let mut h = hash;
         // 角色/敌人标量
         mix_str(&mut h, &self.char.element);
@@ -2843,64 +2890,66 @@ impl<'a> BuildContext<'a> {
             &mut h,
             &[self.settings.dot_settings.force_own_additional_damage as u8],
         );
-        // 自定义变量全表（序敏感）
+        // 自定义变量全表（排序后序确定）
         let mut variables: Vec<(&String, &String)> = self.custom_variables.iter().collect();
         variables.sort();
+        mix_count(&mut h, variables.len());
         for (name, expression) in variables {
             mix_str(&mut h, name);
             mix_str(&mut h, expression);
         }
-        // 技能列表全量内容（含 `.初始值` 编译期烙入的 initial_value bits）
+        // 技能列表全量内容（含 `.初始值` 编译期烙入的 initial_value bits 与
+        // `field.value` 缩放基值——后者由 id+level 传递决定，不单独混入）
         let lists = self.skill_lists();
-        for skill in lists
-            .melee
-            .iter()
-            .chain(lists.ranged.iter())
-            .chain(lists.skill.iter())
-            .chain(self.char.skills.iter())
-        {
-            mix_i64(&mut h, skill.id);
-            mix_str(&mut h, &skill.name);
-            mix_str(&mut h, &skill.safe_name);
-            mix_f64(&mut h, skill.level);
-            for field in &skill.fields {
-                mix_str(&mut h, &field.name);
-                mix_str(&mut h, &field.safe_name);
-                mix_str(&mut h, &field.influence);
-                if let Some(format) = &field.format {
-                    mix_str(&mut h, format);
+        let skill_groups = [
+            lists.melee.as_slice(),
+            lists.ranged.as_slice(),
+            lists.skill.as_slice(),
+            self.char.skills.as_slice(),
+        ];
+        for group in skill_groups {
+            mix_count(&mut h, group.len());
+            for skill in group {
+                mix_i64(&mut h, skill.id);
+                mix_str(&mut h, &skill.name);
+                mix_str(&mut h, &skill.safe_name);
+                mix_f64(&mut h, skill.level);
+                mix_count(&mut h, skill.fields.len());
+                for field in &skill.fields {
+                    mix_str(&mut h, &field.name);
+                    mix_str(&mut h, &field.safe_name);
+                    mix_str(&mut h, &field.influence);
+                    mix_opt_str(&mut h, &field.format);
+                    mix_opt_str(&mut h, &field.attack_base);
+                    mix_opt_str(&mut h, &field.attr_prop);
+                    mix_count(&mut h, field.tags.len());
+                    for tag in &field.tags {
+                        mix_str(&mut h, tag);
+                    }
+                    mix_opt_str(&mut h, &field.damage_type);
+                    mix(&mut h, &field.index.to_le_bytes());
+                    mix_f64(&mut h, field.initial_value);
                 }
-                if let Some(attack_base) = &field.attack_base {
-                    mix_str(&mut h, attack_base);
-                }
-                if let Some(attr_prop) = &field.attr_prop {
-                    mix_str(&mut h, attr_prop);
-                }
-                for tag in &field.tags {
-                    mix_str(&mut h, tag);
-                }
-                if let Some(damage_type) = &field.damage_type {
-                    mix_str(&mut h, damage_type);
-                }
-                mix(&mut h, &field.index.to_le_bytes());
-                mix_f64(&mut h, field.initial_value);
             }
         }
-        // 武器归属与面板绑定表
+        // 武器归属与面板绑定表：`base_attack` 随等级变化且被
+        // `lower_weapon_temp_attack` 烙为编译期常量，必须混入。
         for weapon in [&self.melee_weapon, &self.ranged_weapon] {
             mix_i64(&mut h, weapon.id);
             mix_str(&mut h, &weapon.damage_type);
+            mix_f64(&mut h, weapon.base_attack);
         }
+        mix(&mut h, &[self.skill_weapon.is_some() as u8]);
         if let Some(weapon) = self.skill_weapon.as_ref() {
             mix_i64(&mut h, weapon.id);
             mix_str(&mut h, &weapon.damage_type);
-            if let Some(inherit) = &weapon.inherit {
-                mix_str(&mut h, inherit);
-            }
+            mix_f64(&mut h, weapon.base_attack);
+            mix_opt_str(&mut h, &weapon.inherit);
         }
         let mut bindings: Vec<(&String, &crate::context::WeaponRef)> =
             self.weapons_by_base().iter().collect();
         bindings.sort_by(|a, b| a.0.cmp(b.0));
+        mix_count(&mut h, bindings.len());
         for (name, weapon) in bindings {
             mix_str(&mut h, name);
             mix(&mut h, &[*weapon as u8]);
@@ -2932,7 +2981,8 @@ impl<'a> BuildContext<'a> {
                 crate::expr_compile::CompileOutcome::Fallback => None,
             };
         }
-        let key = CompileKey::expression(self.compile_env_digest(), expression);
+        let panel = panel_keys_signature(panel_keys);
+        let key = CompileKey::expression(self.compile_env_digest(), panel, expression);
         let hit = self
             .tables
             .compile_cache
@@ -3532,20 +3582,23 @@ impl<'a> BuildContext<'a> {
                 )
             })
         });
-        // 表达式编译：`skill_keys` Arc 指针键控世代（技能替换重建 Arc 即整批重编译）。
+        // 表达式编译：`(skill_keys Arc, 面板绑定指纹)` 键控世代
+        // （技能替换重建 Arc / 探针 buff 表达式集变化即整批重编译）。
         // 编译输入与解释器逐字同源（同一面板键集 / 技能命名空间表）。
         let statics = self.eval_statics();
         let skill_keys = statics.skill_keys.clone();
-        if self.expr_programs.0.as_ref() != Some(&skill_keys) {
-            self.expr_programs.0 = Some(skill_keys.clone());
-            self.expr_programs.1.clear();
-            self.compiled_input_cache.clear();
-        }
         let panel_key_set: Vec<String> = panels.keys().cloned().collect();
         let panel_keys = {
             crate::prof!("apply_buff_attr::static_keys");
             crate::expr_compile::static_panel_keys(self, &panel_key_set)
         };
+        let panel_sig = panel_keys_signature(&panel_keys);
+        let generation = (skill_keys.clone(), panel_sig);
+        if self.expr_programs.0.as_ref() != Some(&generation) {
+            self.expr_programs.0 = Some(generation);
+            self.expr_programs.1.clear();
+            self.compiled_input_cache.clear();
+        }
         let oracle = std::env::var_os("DOBCC_ORACLE_EXPR").is_some();
         // A/B 对照：禁用编译时全部表达式走解释器（语义与编译路径逐位一致）
         let compile_enabled = std::env::var_os("DOBCC_NO_EXPR_COMPILE").is_none();
