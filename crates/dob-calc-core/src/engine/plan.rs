@@ -1664,6 +1664,14 @@ fn structural_fingerprint(ctx: &BuildContext<'_>, narrow_counts: Option<&[usize;
                     )
                 }),
             );
+            // BUFF 层键同拆（与窄边界内同口径）：换级后 @键 新增不改变
+            // MOD 层键集——漏拆时同 id 不同级实例共享缺层模板。
+            mix_u64(
+                &mut h,
+                *mod_.buff_union_digest.get_or_init(|| {
+                    union_digest_of(mod_.buff_props.keys().map(|key| key as &str), [].into_iter())
+                }),
+            );
         }
         for mod_ in section.iter().take(section.len().min(narrow)) {
             mix_u64(&mut h, mod_.id as u64);

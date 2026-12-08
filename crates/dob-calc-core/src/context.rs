@@ -324,7 +324,7 @@ pub struct BuildContext<'a> {
     /// 表达式集变化（命名空间扫描旗标），指纹失配同样整批重编译——
     /// 编译产物的面板读取键集由绑定表决定，跨绑定复用即静默错读。
     pub(crate) expr_programs: (
-        Option<(std::sync::Arc<HashMap<String, String>>, u64)>,
+        Option<(std::sync::Arc<HashMap<String, String>>, u64, usize)>,
         HashMap<String, Option<std::sync::Arc<crate::expr_compile::Program>>>,
     ),
     /// 收敛证书命中标记：本 pass 全部编译表达式输入逐位命中上轮（收敛态），
@@ -2167,7 +2167,7 @@ impl<'a> BuildContext<'a> {
     }
 
     /// 可变遍历全部 MOD（含中枢，与 [`Self::iter_mods`] 同序）。
-    fn iter_mods_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut LeveledMod> {
+    pub(crate) fn iter_mods_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut LeveledMod> {
         self.char_mods
             .iter_mut()
             .chain(self.melee_mods.iter_mut())
@@ -2962,12 +2962,17 @@ impl<'a> BuildContext<'a> {
         skill_keys: &std::sync::Arc<HashMap<String, String>>,
         panel_sig: u64,
     ) {
-        let current = self.expr_programs.0.as_ref().is_some_and(|(keys, sig)| {
+        // 技能列表身份进世代：编译产物烙入字段数值（initial_value/缩放基值），
+        // `E技能等级` 类改写重建 skill_lists 后同名同绑定的字段值已变——
+        // 内容等价的 skill_keys 不能掩盖列表替换（指针失配即世代翻篇）。
+        let lists_ptr = std::sync::Arc::as_ptr(&self.skill_lists()) as *const () as usize;
+        let current = self.expr_programs.0.as_ref().is_some_and(|(keys, sig, ptr)| {
             *sig == panel_sig
+                && *ptr == lists_ptr
                 && (std::sync::Arc::ptr_eq(keys, skill_keys) || **keys == **skill_keys)
         });
         if !current {
-            self.expr_programs.0 = Some((skill_keys.clone(), panel_sig));
+            self.expr_programs.0 = Some((skill_keys.clone(), panel_sig, lists_ptr));
             self.expr_programs.1.clear();
             self.compiled_input_cache.clear();
         }
@@ -3801,7 +3806,9 @@ impl<'a> BuildContext<'a> {
                             .insert_static(raw_key, uncapped_attrs[i] - own[i]);
                     }
                     for (key, expression) in list {
-                        let cache_key = (*index, key.clone());
+                        // 键含表达式文本：同 (buff 位, 写键) 的不同表达式在
+                        // 无读取集（全常量/缺省键）下校验恒过——不带文本会跨探针复用他者输出。
+                        let cache_key = (*index, key.clone(), expression.clone());
                         // 读取集校验：输入逐位一致则沿用上轮结果（求值是给定输入的纯函数）；
                         // 命中跳过的不只是本条表达式，还有其背后的字段表/面板解析重建。
                         let hit = evaluator

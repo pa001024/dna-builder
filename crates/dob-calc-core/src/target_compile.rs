@@ -120,6 +120,22 @@ struct TargetLowerer<'a> {
 /// 变量内联节点预算（每次 `lower_variable` 消耗 1；线性链远在限内，指数链快速耗尽）。
 const VARIABLE_WORK_BUDGET: u32 = 4096;
 
+/// AST 节点数（预算计费口径——验证与下降的成本与节点数成正比）。
+fn ast_node_count(node: &AstNode) -> u32 {
+    use AstNode as N;
+    let children: u32 = match node {
+        N::Binary { left, right, .. } => ast_node_count(left) + ast_node_count(right),
+        N::Unary { argument, .. } => ast_node_count(argument),
+        N::Function { args, .. } => args.iter().map(ast_node_count).sum(),
+        N::MemberAccess { object, .. } => ast_node_count(object),
+        N::TemporaryAttributes { target, attributes } => {
+            ast_node_count(target) + attributes.iter().map(|(_, v)| ast_node_count(v)).sum::<u32>()
+        }
+        _ => 0,
+    };
+    1 + children
+}
+
 const MAX_DEPTH: u32 = 24;
 
 impl<'a> TargetLowerer<'a> {
@@ -1559,7 +1575,10 @@ impl<'a> TargetLowerer<'a> {
             let product = self.inner.mul(value1, base_value);
             self.inner.add(product, value2)
         };
-        if spec.field_name.ends_with("治疗") {
+        // 治疗判定按解析后的字段名：`e::持续` 命中 `持续治疗` 字段时
+        // 解释器按治疗结算（无防御系数）——请求文本不含「治疗」后缀，
+        // 用请求文本判定会把治疗误乘防御。
+        if field.name.ends_with("治疗") {
             return Ok(base_damage);
         }
         let defense = self.lower_defense(instance, spec)?;
@@ -1942,7 +1961,15 @@ impl<'a> TargetLowerer<'a> {
     /// 总节点预算：深度上限挡不住 `vN=vPrev+vPrev` 的指数膨胀（16 层即百万节点），
     /// 超预算回退解释器（解释器按变量缓存线性求值）。
     fn lower_variable(&mut self, name: &str) -> Result<V, ()> {
-        self.work_budget = self.work_budget.saturating_sub(1);
+        // 引用本体消耗 1，展开体按节点数计费（验证/下降成本随体规模）——
+        // 小型变量线性链远在限内，`vN=vPrev+vPrev` 指数链快速耗尽回退。
+        let body_cost = self
+            .variable_asts
+            .get(name)
+            .map(|ast| ast_node_count(ast))
+            .unwrap_or(1)
+            .max(1);
+        self.work_budget = self.work_budget.saturating_sub(1 + body_cost);
         if self.work_budget == 0 {
             return Err(());
         }

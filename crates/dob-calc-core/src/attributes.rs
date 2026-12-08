@@ -253,16 +253,27 @@ impl<'a> BuildContext<'a> {
             // oracle 双跑同起始态：endgame 的写回会改写 live props——
             // 快照并在 v1 起跑前恢复，否则 v1 从 endgame 终态续跑（比对失真），
             // 非 oracle 的回退路径同样依赖状态复原（converge 内部保证）。
-            let oracle_snapshot: Option<Vec<crate::attrmap::AttrMap>> = oracle_mode.then(|| {
-                self.buffs
-                    .iter()
-                    .map(|buff| buff.props.clone())
-                    .collect()
+            // oracle 双跑同起始态：endgame 写回改写 live props（BUFF 表达式 +
+            // 条件 MOD 两层）——双层快照并在 v1 起跑前恢复，
+            // 否则 v1 从 endgame 终态续跑（锁存型条件单向不对称，比对失真）。
+            let oracle_snapshot = oracle_mode.then(|| {
+                (
+                    self.buffs
+                        .iter()
+                        .map(|buff| buff.props.clone())
+                        .collect::<Vec<_>>(),
+                    self.iter_mods()
+                        .map(|mod_| mod_.props.clone())
+                        .collect::<Vec<_>>(),
+                )
             });
             let result = self.converge_endgame();
-            if let Some(snapshot) = oracle_snapshot {
-                for (buff, props) in self.buffs.iter_mut().zip(snapshot) {
+            if let Some((buff_props, mod_props)) = oracle_snapshot {
+                for (buff, props) in self.buffs.iter_mut().zip(buff_props) {
                     buff.props = props;
+                }
+                for (mod_, props) in self.iter_mods_mut().zip(mod_props) {
+                    mod_.props = props;
                 }
                 self.memo.bump();
                 self.invalidate_derived();
@@ -323,10 +334,16 @@ impl<'a> BuildContext<'a> {
                 let applied = self.apply_buff_attr_impl(&attrs, &uncapped_attrs, verified);
                 if applied || self.memo.version != version_before_buff {
                     if pass >= MAX_ATTR_PASSES {
-                        // 病态振荡兜底：取最后一轮
+                        // 病态振荡兜底：取最后一轮——非不动点帧，
+                        // 与 endgame CapExit 同判据置位（各层 memo 拒存）。
+                        self.endgame_cap_exit = true;
                         break attrs;
                     }
-                    verified = false;
+                    // 面板敏感构筑（存在改写面板的动态 code）在验证起步后
+                    // 保持回填算子：廉价/回填两口径输入不同，来回切换只振荡不收敛
+                    // （v1 真值引擎全程回填——此分支对齐其收敛语义）；
+                    // 无回填影响时廉价算子与回填同构，重置重验零成本语义不变。
+                    verified = verified && self.panel_touching_dynamic_code();
                     continue;
                 }
                 // 收敛证书命中：输入与收敛态逐位一致（验证 pass 在 W=0 不变式下
@@ -870,8 +887,12 @@ impl<'a> BuildContext<'a> {
         crate::prof::incr("memo::weapon_miss");
         let result = self.calculate_weapon_attributes_uncached(weapon, nocode, nochar);
         // 同 calculate_attributes：嵌套收敛推进版本后，结果仍是出口版本的确定函数。
+        // 嵌套的 calculate_attributes 振荡出口（CapExit）同样拒存——
+        // char 帧欠收敛时整个武器结果按出口版本缓存会复用欠收敛态。
         let exit_version = self.memo.version;
-        self.memo.weapon[slot] = Some((exit_version, result.clone()));
+        if !self.endgame_cap_exit {
+            self.memo.weapon[slot] = Some((exit_version, result.clone()));
+        }
         result
     }
 

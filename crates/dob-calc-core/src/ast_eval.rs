@@ -71,10 +71,10 @@ pub(crate) struct EvalStore {
     epoch: Option<(u64, bool)>,
     /// 表达式结果缓存：`(BUFF 下标, 键)` → 读取集 + 结果。不走时代——
     /// 校验逐键重读输入，跨版本/跨探针命中正是收敛提速的来源。
-    pub(crate) expr_cache: HashMap<(usize, String), ExprEntry>,
+    pub(crate) expr_cache: HashMap<(usize, String, String), ExprEntry>,
     /// volatile 表达式的读取手表留存：不缓存值（输入不可逐位校验），
     /// 但读取键集完整记录过——键级闭集分析据此覆盖其读取面。
-    pub(crate) volatile_reads: HashMap<(usize, String), Vec<(Watch, u64)>>,
+    pub(crate) volatile_reads: HashMap<(usize, String, String), Vec<(Watch, u64)>>,
 }
 
 impl EvalStore {

@@ -311,7 +311,7 @@ pub(crate) fn compute_probe_closure(ctx: &mut BuildContext<'_>) -> ProbeClosure 
             continue;
         }
         for (write_key, expression) in buff.attr_expressions.iter() {
-            let cache_key = (index, write_key.clone());
+            let cache_key = (index, write_key.clone(), expression.clone());
             // 编译成功的表达式：读取面由编译产物静态枚举（上方并入），无需录制证据
             let compiled = ctx
                 .expr_programs
@@ -725,6 +725,8 @@ pub(crate) fn format_driven_reads(ctx: &BuildContext<'_>) -> (Vec<String>, bool)
 /// 与求值状态无关，不构成读取面，不解锁回退。
 /// 嵌套变量引用递归展开判定（循环引用按动态处理——上游求值本就归零/死循环保护）。
 fn format_refs_statically_bounded(ctx: &BuildContext<'_>, format: &str) -> bool {
+    let mut memo: std::collections::HashMap<String, Option<f64>> =
+        std::collections::HashMap::new();
     let is_part = |c: char| {
         c.is_ascii_alphanumeric()
             || c == '_'
@@ -745,49 +747,36 @@ fn format_refs_statically_bounded(ctx: &BuildContext<'_>, format: &str) -> bool 
             pos += 1;
         }
         let name: String = chars[start..pos].iter().collect();
-        if !const_variable_value(ctx, &name, 0).is_some() {
+        if !const_variable_value(ctx, &name, 0, &mut memo).is_some() {
             return false;
         }
     }
     true
 }
 
-thread_local! {
-    /// 变量折叠 memo（按上下文指针分代）：折叠结果是变量名的纯函数
-    /// （深度只决定「能否折完」不改变可折完时的数值）——
-    /// `vN=4×vPrev` 引用链无 memo 时深度 16 即十亿级叶节点，
-    /// memo 化后每变量只展开一次，膨胀链退化为线性工作。
-    static FOLD_MEMO: std::cell::RefCell<(usize, std::collections::HashMap<String, Option<f64>>)> =
-        std::cell::RefCell::new((0, std::collections::HashMap::new()));
-}
-
 /// 自定义变量的编译期常量值：表达式可完整常量折叠返回 Some；
 /// 含属性/面板/字段读取或解析失败返回 None（动态量，格式读取不可界定）。
 /// depth 是互引递归保险（病态数据防栈溢出，命中按动态处理）。
-fn const_variable_value(ctx: &BuildContext<'_>, name: &str, depth: u32) -> Option<f64> {
+/// memo 按扫描批次局部持有（`format_driven_reads` 每次调用一份）——
+/// 折叠结果是「变量名 × 当前变量环境」的纯函数，跨上下文/跨批次复用
+/// 必须以变量环境为键，而批内 memo 化已足够抑制膨胀链
+/// （`vN=4×vPrev` 形态的重复展开全部发生在同一批扫描内）。
+fn const_variable_value(
+    ctx: &BuildContext<'_>,
+    name: &str,
+    depth: u32,
+    memo: &mut std::collections::HashMap<String, Option<f64>>,
+) -> Option<f64> {
     if depth >= 16 {
         return None;
     }
-    let generation = ctx as *const BuildContext<'_> as usize;
-    if let Some(value) = FOLD_MEMO.with(|memo| {
-        let memo = memo.borrow();
-        (memo.0 == generation)
-            .then(|| memo.1.get(name).copied())
-            .flatten()
-    }) {
-        return value;
+    if let Some(value) = memo.get(name) {
+        return *value;
     }
     let expression = ctx.custom_variables.get(name)?;
     let ast = crate::ast_eval::parse_cached(expression).ok()?;
-    let value = const_fold_with_variables(ctx, &ast, depth);
-    FOLD_MEMO.with(|memo| {
-        let mut memo = memo.borrow_mut();
-        if memo.0 != generation {
-            memo.0 = generation;
-            memo.1.clear();
-        }
-        memo.1.insert(name.to_string(), value);
-    });
+    let value = const_fold_with_variables(ctx, &ast, depth, memo);
+    memo.insert(name.to_string(), value);
     value
 }
 
@@ -798,6 +787,7 @@ fn const_fold_with_variables(
     ctx: &BuildContext<'_>,
     node: &crate::ast_parser::AstNode,
     depth: u32,
+    memo: &mut std::collections::HashMap<String, Option<f64>>,
 ) -> Option<f64> {
     use crate::ast_parser::AstNode;
     match node {
@@ -807,8 +797,8 @@ fn const_fold_with_variables(
             left,
             right,
         } => {
-            let lhs = const_fold_with_variables(ctx, left, depth)?;
-            let rhs = const_fold_with_variables(ctx, right, depth)?;
+            let lhs = const_fold_with_variables(ctx, left, depth, memo)?;
+            let rhs = const_fold_with_variables(ctx, right, depth, memo)?;
             match operator.as_str() {
                 "+" => Some(lhs + rhs),
                 "-" => Some(lhs - rhs),
@@ -820,7 +810,7 @@ fn const_fold_with_variables(
             }
         }
         AstNode::Unary { operator, argument } => {
-            let value = const_fold_with_variables(ctx, argument, depth)?;
+            let value = const_fold_with_variables(ctx, argument, depth, memo)?;
             match operator.as_str() {
                 "+" => Some(value),
                 "-" => Some(-value),
@@ -831,7 +821,7 @@ fn const_fold_with_variables(
             name,
             namespace,
             force_attr,
-        } if namespace.is_none() && !force_attr => const_variable_value(ctx, name, depth + 1),
+        } if namespace.is_none() && !force_attr => const_variable_value(ctx, name, depth + 1, memo),
         _ => None,
     }
 }
