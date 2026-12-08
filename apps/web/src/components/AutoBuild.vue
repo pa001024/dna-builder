@@ -71,8 +71,6 @@ const gearGenerationActive = computed(() => transcendEnabled.value && autoBuildS
 const generatedGear = shallowRef<TranscendGearGroupsPatch>({})
 /** 装备生成实际执行引擎（诊断信息展示） */
 const gearEngine = ref<"wasm" | "ts" | "">("")
-/** 装备生成日志（MOD 日志会覆盖 liveLog，诊断单独保留） */
-const gearLog = ref("")
 /** 是否有独立同律武器（存在且非 inherit 继承型）：无则同律槽无意义，相关 UI 不展示 */
 const hasStandaloneSkillWeapon = computed(() => !!props.charBuild.skillWeapon && !props.charBuild.skillWeapon.inherit)
 /** 保留区展示的槽位：无独立同律时隐藏同律块 */
@@ -156,13 +154,11 @@ function setPreservedMods(key: ModTypeKey, select: boolean) {
 // 用 shallowRef 保持 CharBuild 类实例的原始类型（ref 的 UnwrapRef 会把它展开成结构类型导致类型丢失）
 const autoBuild = shallowRef<{
     newBuild: CharBuild
-    buildLog: string
     iter: number
     incomes: Record<string, number>
     engine: string
 }>({
     newBuild: props.charBuild,
-    buildLog: "",
     iter: 0,
     incomes: {},
     engine: "",
@@ -355,9 +351,7 @@ async function generateGearInto(id: number, settings: CharSettings): Promise<Cha
     const append = (message: string) => {
         if (id !== workerRequestId) return
         liveLog.value += `${message}\n`
-        gearLog.value += `${message}\n`
     }
-    gearLog.value = ""
     append("开始生成升华装备（收益口径：目标函数卡团队合计）")
     const { patch, engine } = await requestAutoGear(contexts, append)
     if (id === workerRequestId) {
@@ -377,7 +371,6 @@ async function buildMods() {
     const id = ++workerRequestId
     computing.value = true
     liveLog.value = ""
-    gearLog.value = ""
     gearEngine.value = ""
     showLog.value = true
     generatedGear.value = {}
@@ -409,7 +402,6 @@ async function buildMods() {
                 : createBuildFromSnapshot(data.newBuild!)
         autoBuild.value = {
             newBuild,
-            buildLog: data.log || "",
             iter: data.iter || 0,
             incomes: data.incomes || {},
             engine: data.engine || "",
@@ -418,7 +410,6 @@ async function buildMods() {
             await refillIncomes(id, newBuild, settings).catch(error => console.error("自动构筑收益回填失败", error))
             if (id !== workerRequestId) return
         }
-        liveLog.value = data.log || ""
         computing.value = false
         emit("change", autoBuild.value.newBuild)
         emit("gear", generatedGear.value)
@@ -470,7 +461,7 @@ function modCount(key: ModTypeKey): number {
 }
 
 /**
- * 组装诊断信息：复现输入（charId/charSettings/库存）+ 搜索参数 + 结果摘要 + 构筑日志。
+ * 组装诊断信息：复现输入（charId/charSettings/库存）+ 搜索参数 + 结果摘要 + 完整日志。
  * 拿到文本即可本地复现：建构筑→autoBuild→比对。
  */
 async function copyDiagnostics() {
@@ -499,9 +490,7 @@ async function copyDiagnostics() {
         ...MOD_TYPE_KEYS.map(
             key => `结果${key}: [${autoBuild.value.newBuild[key].filter(mod => mod !== null).map(mod => `${mod!.名称}(${mod!.id},Lv${mod!.等级})`).join(", ")}]`
         ),
-        "--- 装备生成日志 ---",
-        gearLog.value || "(空)",
-        "--- 构筑日志 ---",
+        "--- 完整日志 ---",
         liveLog.value || "(空)",
         "--- 复现输入 ---",
         `charId: ${props.charId}`,
