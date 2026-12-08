@@ -23,6 +23,19 @@ use crate::models::AttrMap;
 /// 失控兜底总 pass 上限（v1 的病态循环在 cond 路径无上限，endgame 回退保活）。
 const BAIL_PASSES: u32 = 64;
 
+/// 三层迭代终止态。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum IterationEnd {
+    /// 无写入退出（不动点）。
+    Converged,
+    /// 16-pass 病态振荡兜底退出：最后一次写入后未重算槽位
+    /// （v1 取最后一轮的出口帧语义——属性提取吃写入前帧；但写态已变，
+    /// 缓存槽位与写态不一致，调用方必须废弃 eval_version 并拒存 memo）。
+    CapExit,
+    /// 失控兜底（BAIL_PASSES）。
+    Bail,
+}
+
 /// 条件判定运算符（编译期定型；未知 op 恒 false，v1 match 兜底逐字）。
 #[derive(Debug, Clone, Copy)]
 enum CondOp {
@@ -606,23 +619,27 @@ fn resolve_panel_slot(
         "远程" | "ranged" => (ranged_f, WeaponRef::Ranged),
         "同律" | "skill" => (has_skill_panel, skill_target(ctx)),
         _ => {
-            // 武器技能名：近战 → 远程 → 同律（`or_insert` 在场规则逐字）
-            if ctx
-                .melee_weapon_skills()
-                .iter()
-                .any(|s| s.name == panel_key)
+            // 武器技能名：近战 → 远程 → 同律（`or_insert` 在场规则逐字——
+            // 槽位面板未请求时该技能名不注册，继续落到下一把武器）
+            if melee_f
+                && ctx
+                    .melee_weapon_skills()
+                    .iter()
+                    .any(|s| s.name == panel_key)
             {
-                (melee_f, WeaponRef::Melee)
-            } else if ctx
-                .ranged_weapon_skills()
-                .iter()
-                .any(|s| s.name == panel_key)
+                (true, WeaponRef::Melee)
+            } else if ranged_f
+                && ctx
+                    .ranged_weapon_skills()
+                    .iter()
+                    .any(|s| s.name == panel_key)
             {
-                (ranged_f, WeaponRef::Ranged)
-            } else if ctx
-                .skill_weapon_skills()
-                .iter()
-                .any(|s| s.name == panel_key)
+                (true, WeaponRef::Ranged)
+            } else if has_skill_panel
+                && ctx
+                    .skill_weapon_skills()
+                    .iter()
+                    .any(|s| s.name == panel_key)
             {
                 (has_skill_panel, skill_target(ctx))
             } else {
@@ -723,12 +740,17 @@ impl<'a> BuildContext<'a> {
     /// endgame 收敛（design.md 会话六）：写者层 → 折叠 → recipe 三层迭代至写态稳定。
     /// 成功收敛返回终态 attrs（capped、finalize 前；v1 `base_attributes_cached` 出口逐字）
     /// 并回写 live props + 失效下游；不适用/失控返回 `None`（状态已复原，调用方走 v1）。
+    /// 16-pass 振荡出口（CapExit）置 `endgame_cap_exit`：调用方按 v1 同分支拒存 memo。
     pub(crate) fn converge_endgame(&mut self) -> Option<AttrMap> {
         crate::prof!("endgame::total");
+        self.endgame_cap_exit = false;
         let plan = self.v2_plan_arc();
-        // 表达式写者缓存：`(结构指纹, 覆盖签名)` 命中即取出直接用、出口放回——
+        // 表达式写者缓存：`(结构指纹, 覆盖签名, 技能列表句柄)` 命中即取出直接用、出口放回——
         // 缓存无需保真副本（镜像/own 每轮按 live 全量重初始化），克隆开销归零。
         // 指纹键而非 Arc 指针：plan 重编译后旧 Arc 可能释放，新 plan 复用同址会错误命中。
+        // 技能列表句柄进键：技能替换探针重置 `skill_lists` 后命名空间绑定（`weapons_by_base`）
+        // 与编译世代（`skill_keys`）全变，缓存写者的面板槽位解析与程序输入布局随之失效；
+        // 持 Arc 比对 ptr_eq 免地址复用危害（缓存握有引用，旧句柄不可能释放后被复址）。
         // 条件写者每轮现构（极性/类别常量依赖 live 实例集，缓存不省真成本）。
         let base_map = base_slot_map(&plan);
         let conds = {
@@ -741,15 +763,18 @@ impl<'a> BuildContext<'a> {
             .map(|cache| cache.fingerprint)
             .unwrap_or(0);
         let expr_cov = expr_coverage(self);
+        let skill_lists = self.skill_lists();
         let hit_pos = self
             .endgame_writers_cache
             .iter()
-            .position(|(fp, ec, _, _)| *fp == plan_fingerprint && *ec == expr_cov);
+            .position(|(fp, ec, lists, _, _)| {
+                *fp == plan_fingerprint && *ec == expr_cov && Arc::ptr_eq(lists, &skill_lists)
+            });
         let (exprs, owns) = match hit_pos {
             Some(pos) => {
                 crate::prof::incr("endgame::writers_hit");
                 let entry = &mut self.endgame_writers_cache[pos];
-                (std::mem::take(&mut entry.2), std::mem::take(&mut entry.3))
+                (std::mem::take(&mut entry.3), std::mem::take(&mut entry.4))
             }
             None => {
                 crate::prof::incr("endgame::writers_miss");
@@ -758,6 +783,19 @@ impl<'a> BuildContext<'a> {
             }
         };
         let mut writers = Writers { conds, exprs, owns };
+        // 面板读 × 动态 code 闸门：表达式读面板值且存在改写面板的动态 code 时，
+        // v1 验证 pass 的回填面板（含 code 改写）与裸 recipe 面板分叉——endgame 无验证 pass，
+        // 整体回退 v1 收敛（design.md W=0 不变式的运行时保险：违反即让位）。
+        if writers.exprs.iter().any(|writer| {
+            writer
+                .inputs
+                .iter()
+                .any(|input| matches!(input, FrameInput::Panel(_)))
+        }) && self.panel_touching_dynamic_code()
+        {
+            crate::prof::incr("endgame::panel_gate");
+            return None;
+        }
         // 镜像/own 统一按当前 live props 重初始化（命中缓存的镜像随上轮迭代漂移，
         // 现构写者的镜像也随探针 live 变化——两者同源处理）
         {
@@ -769,18 +807,26 @@ impl<'a> BuildContext<'a> {
             let _ = self.v2_eval();
         }
         let mut cache = self.v2_cache.take().expect("v2 cache");
-        let converged = {
+        let end = {
             crate::prof!("endgame::iterate");
             Self::iterate(&mut cache.state, &plan, &mut writers)
         };
-        if !converged {
+        if end == IterationEnd::Bail {
             // 失控兜底：写态整体废弃重建（live 从未被触碰，new_state 即复原）
             crate::prof::incr("endgame::bail");
             cache.state = plan.new_state(self);
             cache.eval_version = None;
             self.v2_cache = Some(cache);
-            self.endgame_writers_putback(hit_pos, plan_fingerprint, expr_cov, writers);
+            self.endgame_writers_putback(hit_pos, plan_fingerprint, expr_cov, skill_lists, writers);
             return None;
+        }
+        if end == IterationEnd::CapExit {
+            // 振荡出口：最后一次写入后未重算槽位（提取帧按 v1 取最后一轮语义保持写入前）。
+            // 缓存槽位与最终写态脱节——废弃 eval_version 强制下次求值重算；
+            // 同版本 memo 复用亦不安全（v1 同分支 pure_exit=false 拒存），由调用方读标志拒存。
+            crate::prof::incr("endgame::cap_exit");
+            cache.eval_version = None;
+            self.endgame_cap_exit = true;
         }
         // 终态 attrs 提取（exit pass 帧：finalize 前 base 输出 + 封顶钳制；
         // slots 借用读取不复制——read_outputs 只吃切片）
@@ -793,7 +839,7 @@ impl<'a> BuildContext<'a> {
         self.v2_cache = Some(cache);
         // 写回 live props（净变更检测：与入口 live 比对，只在差异时重建 + 失效）
         let changed = self.endgame_writeback(&writers, &plan);
-        self.endgame_writers_putback(hit_pos, plan_fingerprint, expr_cov, writers);
+        self.endgame_writers_putback(hit_pos, plan_fingerprint, expr_cov, skill_lists, writers);
         if changed {
             self.source_table = self.build_source_table();
             crate::prof::incr("bump::endgame_write");
@@ -803,27 +849,55 @@ impl<'a> BuildContext<'a> {
         Some(attrs)
     }
 
+    /// 是否存在改写武器面板的动态 code（全局执行面：`run_dynamic_buff_codes` 同口径——
+    /// 字段条件 code 走差分路径不触碰面板对象，不在此列；`touches_panels` 判定逐字）。
+    fn panel_touching_dynamic_code(&mut self) -> bool {
+        let touches = |code: &str| {
+            code.contains("eaponAttr") || code.contains("属性追伤") || code.contains("追加伤害")
+        };
+        let from_buffs = self
+            .dynamic_buff_iter()
+            .filter(|buff| !buff.is_field_conditional())
+            .filter_map(|buff| buff.code.as_deref())
+            .any(touches);
+        if from_buffs {
+            return true;
+        }
+        self.effect_code_buffs()
+            .into_iter()
+            .filter(|effect| !effect.is_field_conditional() && !effect.code.is_empty())
+            .any(|effect| touches(&effect.code))
+    }
+
     /// 写者归还：命中位放回取出的写者（镜像已漂移无所谓——下轮 refresh 重初始化）；
     /// 未命中按签名登记新条目（容量 4 覆盖探针进出/移除态的多路乒乓）。
+    /// 技能列表句柄一并登记（技能替换重置后旧写者的面板绑定即失效，ptr_eq 不再命中）。
     fn endgame_writers_putback(
         &mut self,
         hit_pos: Option<usize>,
         fingerprint: u64,
         coverage: ExprCoverage,
+        skill_lists: Arc<crate::context::SkillLists>,
         writers: Writers,
     ) {
         match hit_pos {
             Some(pos) => {
                 let entry = &mut self.endgame_writers_cache[pos];
-                entry.2 = writers.exprs;
-                entry.3 = writers.owns;
+                entry.3 = writers.exprs;
+                entry.4 = writers.owns;
             }
             None => {
                 let cache = &mut self.endgame_writers_cache;
                 if cache.len() >= 4 {
                     cache.remove(0);
                 }
-                cache.push((fingerprint, coverage, writers.exprs, writers.owns));
+                cache.push((
+                    fingerprint,
+                    coverage,
+                    skill_lists,
+                    writers.exprs,
+                    writers.owns,
+                ));
             }
         }
     }
@@ -831,9 +905,12 @@ impl<'a> BuildContext<'a> {
     /// 三层迭代主循环：控制流与 `base_attributes_cached` 逐字同构。
     /// - pass 计数从 1 起（每 pass 入口 +1），16 上限只在表达式写入分支检查；
     /// - 条件写入即整 pass 重启（表达式不跑）；表达式写入重启；
-    /// - 条件与表达式在同一 pass 读同一帧（上轮写入后的重算结果；首 pass 用入口求值）。
-    /// 返回是否收敛（false = 失控，调用方复原回退）。
-    fn iterate(state: &mut PlanState, plan: &BuildPlan, writers: &mut Writers) -> bool {
+    /// - 条件与表达式在同一 pass 读同一帧（上轮写入后的重算结果；首 pass 用入口求值）；
+    /// - own 快照按 pass 入口口径冻结：本 pass 的写入延迟到全部表达式求值完毕后
+    ///   统一应用（v1 `apply_buff_attr_impl` 入口一次性快照 `own_values` 逐字——
+    ///   pass 中途更新会让同 pass 后续表达式读到新 own，与 v1 分叉）。
+    /// 返回终止态（Bail = 失控，调用方复原回退）。
+    fn iterate(state: &mut PlanState, plan: &BuildPlan, writers: &mut Writers) -> IterationEnd {
         let mut pass = 0u32;
         let mut buf: Vec<f64> = Vec::with_capacity(64);
         let mut input_values: Vec<f64> = Vec::with_capacity(8);
@@ -841,7 +918,7 @@ impl<'a> BuildContext<'a> {
             pass += 1;
             crate::prof::incr("endgame::passes");
             if pass > BAIL_PASSES {
-                return false;
+                return IterationEnd::Bail;
             }
             // 帧：首 pass 复用入口求值；后续 pass（必为有写入重启）先重算
             if pass > 1 {
@@ -895,6 +972,7 @@ impl<'a> BuildContext<'a> {
                     slots: state.slots(),
                 };
                 let mut writes: Vec<(usize, usize, Option<f64>)> = Vec::new();
+                let mut own_updates: Vec<(usize, usize, f64)> = Vec::new();
                 for writer in writers.exprs.iter_mut() {
                     input_values.clear();
                     let own = writers.owns[writer.own_idx];
@@ -927,12 +1005,15 @@ impl<'a> BuildContext<'a> {
                         writes.push((writer.buff_pos, writer.pos, Some(next)));
                         writer.mirror = Some(next);
                         expr_changed = true;
-                        // own 快照按写入键归属更新（下 pass 的 pass 入口口径；
-                        // 封顶归属构建期定型）
+                        // own 快照按写入键归属登记，pass 尾部统一应用（pass 入口口径——
+                        // v1 一次性快照逐字）；封顶归属构建期定型
                         if let Some(idx) = writer.own_capped {
-                            writers.owns[writer.own_idx][idx] = next;
+                            own_updates.push((writer.own_idx, idx, next));
                         }
                     }
+                }
+                for (own_idx, idx, value) in own_updates {
+                    writers.owns[own_idx][idx] = value;
                 }
                 for (buff_pos, pos, value) in writes {
                     plan.write_buff_prop(state, buff_pos, pos, value);
@@ -941,13 +1022,12 @@ impl<'a> BuildContext<'a> {
             if expr_changed {
                 if pass >= 16 {
                     // 病态振荡兜底：取最后一轮（v1 分支位逐字）
-                    break;
+                    return IterationEnd::CapExit;
                 }
                 continue;
             }
-            break;
+            return IterationEnd::Converged;
         }
-        true
     }
 
     /// 终态写回 live props：净效果与入口 live 比对（最终值等同 ⇒ 零写入零失效）。

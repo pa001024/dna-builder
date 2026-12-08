@@ -236,22 +236,32 @@ impl<'a> BuildContext<'a> {
         }
         // endgame 收敛（design.md 会话六）：三层迭代替代下方 v1 逐 pass 机器费。
         // 默认开启（endgame 不适用/失控自动回落 v1）；DOBCC_NO_ENDGAME=1 逃生通道；
-        // DOBCC_ENDGAME_ORACLE=1 对照模式（endgame 先跑，v1 照跑，逐位比对落事件）。
-        let endgame_mode = std::env::var_os("DOBCC_NO_ENDGAME").is_none();
+        // DOBCC_ENDGAME_ORACLE=1 对照模式（endgame 与 v1 都跑，逐位比对落事件，
+        // 返回仍按 endgame_mode 选定引擎——oracle 单独即可生效，无需叠加逃生通道）。
+        // DOBCC_NO_EXPR_COMPILE=1 要求 BUFF 表达式全走解释器：endgame 只跑编译产物，
+        // 该开关下 endgame 整体停用（否则解释器口径检查被旁路）。
+        let endgame_mode = std::env::var_os("DOBCC_NO_ENDGAME").is_none()
+            && std::env::var_os("DOBCC_NO_EXPR_COMPILE").is_none();
         let oracle_mode = std::env::var_os("DOBCC_ENDGAME_ORACLE").is_some();
         let mut oracle_endgame: Option<AttrMap> = None;
         if (endgame_mode || oracle_mode) && !attr_applied {
             let result = self.converge_endgame();
             if endgame_mode {
                 match result {
-                    Some(attrs) => {
+                    Some(attrs) if !oracle_mode => {
                         crate::prof::incr("endgame::hit");
-                        let exit_version = self.memo.version;
-                        self.memo.base_attrs[slot] = Some((exit_version, attrs.clone()));
+                        if !self.endgame_cap_exit {
+                            // 振荡出口与 v1 同分支拒存 memo（pure_exit=false）
+                            let exit_version = self.memo.version;
+                            self.memo.base_attrs[slot] = Some((exit_version, attrs.clone()));
+                        }
                         return attrs;
                     }
-                    None => {
-                        crate::prof::incr("endgame::fallback");
+                    outcome => {
+                        if outcome.is_none() {
+                            crate::prof::incr("endgame::fallback");
+                        }
+                        oracle_endgame = outcome;
                     }
                 }
             } else {
@@ -323,20 +333,21 @@ impl<'a> BuildContext<'a> {
         for _ in 0..pass {
             crate::prof::incr("converge::passes");
         }
-        // oracle 对照：endgame 终态与 v1 收敛终态逐位比对（键集 + 值 bits）
-        if let Some(endgame_attrs) = oracle_endgame {
+        // oracle 对照：endgame 终态与 v1 收敛终态逐位比对（键集 + 值 bits）。
+        // 逐位口径：浮点相等判定会吞 ±0.0 差异、误报同位 NaN——锁定目标要求 to_bits 对照。
+        if let Some(endgame_attrs) = oracle_endgame.as_ref() {
             let mut mismatch: Vec<String> = Vec::new();
             for (key, value) in &attrs {
-                let other = endgame_attrs.get(key).copied();
-                if other != Some(*value) {
+                let other = endgame_attrs.get(key).copied().map(f64::to_bits);
+                if other != Some(value.to_bits()) {
                     mismatch.push(format!(
                         "{key}: v1={value} endgame={:?}",
-                        other.unwrap_or(f64::NAN)
+                        endgame_attrs.get(key).copied().unwrap_or(f64::NAN)
                     ));
                 }
             }
-            for (key, value) in &endgame_attrs {
-                if attrs.get(key).copied() != Some(*value) {
+            for (key, value) in endgame_attrs {
+                if !attrs.contains_key(key) {
                     mismatch.push(format!("{key}: v1缺失 endgame={value}"));
                 }
             }
@@ -356,6 +367,18 @@ impl<'a> BuildContext<'a> {
                     )
                 });
             }
+        }
+        // oracle + endgame 双开：返回选定引擎（endgame）的结果——memo 位按 endgame 终态覆写，
+        // 避免调用方拿到与生产口径（endgame 早退）不一致的 v1 终态。
+        if endgame_mode
+            && oracle_mode
+            && let Some(endgame_attrs) = oracle_endgame
+        {
+            if !self.endgame_cap_exit {
+                let exit_version = self.memo.version;
+                self.memo.base_attrs[slot] = Some((exit_version, endgame_attrs.clone()));
+            }
+            return endgame_attrs;
         }
         attrs
     }

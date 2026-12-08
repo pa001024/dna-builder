@@ -276,13 +276,18 @@ pub struct BuildContext<'a> {
         Vec<(String, String)>,
         Option<std::sync::Arc<crate::target_compile::TargetProgram>>,
     )>,
-    /// endgame 写者结构缓存：`(plan 身份, 表达式覆盖签名, 写者产物)`——签名不一致即重建。
+    /// endgame 写者结构缓存：`(plan 身份, 表达式覆盖签名, 技能列表句柄, 写者产物)`——
+    /// 签名不一致即重建；技能替换重置 `skill_lists` 后句柄不再 ptr_eq，写者随之重建。
     pub(crate) endgame_writers_cache: Vec<(
         u64,
         crate::engine::converge::ExprCoverage,
+        std::sync::Arc<SkillLists>,
         Vec<crate::engine::converge::ExprWriter>,
         Vec<[f64; 4]>,
     )>,
+    /// endgame 振荡出口标志：本次 `converge_endgame` 经 16-pass 病态兜底退出
+    /// （同 v1 分支的 pure_exit=false——出口 attrs 不可按当前版本入 memo）。
+    pub(crate) endgame_cap_exit: bool,
 }
 
 /// 收敛表达式脚手架：pass 间不变的结构性事实（表达式集 + 命名空间扫描）。
@@ -903,6 +908,7 @@ impl<'a> BuildContext<'a> {
             cond_inputs: std::collections::HashMap::new(),
             target_program: None,
             endgame_writers_cache: Vec::new(),
+            endgame_cap_exit: false,
         };
 
         // `等级来源`：手动 BUFF 等级取来源侧有效技能等级（wasm 请求不再预改写）；
