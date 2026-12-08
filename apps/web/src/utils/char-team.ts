@@ -65,6 +65,10 @@ export interface CharTeamSnapshot {
     total: number | null
     /** 合计不可用的原因（表达式错误优先） */
     totalError: string | null
+    /** 各参与侧 DOT 结果行（worker 求值包；未到达时缺席） */
+    dot?: Partial<Record<TranscendSlotGroup, { totalFreq: number; damage: number }>>
+    /** 自定义变量预览值（worker 求值包；key = `${side}:${变量名}|${表达式}`） */
+    variablePreviews?: Record<string, number | null>
 }
 
 /** 单段求值结果与状态 */
@@ -154,7 +158,7 @@ export function applyCharTargetPatch(settings: CharSettings, side: TranscendSlot
  * @param targetFunction 该段目标表达式
  * @returns 单段结果与状态
  */
-function evaluateBuiltSide(side: TranscendSlotGroup, charId: number, build: CharBuild, targetFunction: string): SideEvaluation {
+export function evaluateBuiltSide(side: TranscendSlotGroup, charId: number, build: CharBuild, targetFunction: string): SideEvaluation {
     try {
         const error = build.validateAST(targetFunction) || null
         const damage = error ? null : build.calculate()
@@ -270,6 +274,120 @@ export function createTeamTargetResult(
         total: snapshot.total,
         sides: { main: pick("main"), assist1: pick("assist1"), assist2: pick("assist2") },
         ...(snapshot.total === null ? { error: snapshot.totalError ?? "队伍合计不可用" } : null),
+    }
+}
+
+/**
+ * 三人快照的静态投影：目标面板状态 / 构筑实例 / 未求值的参与状态。
+ * 求值（伤害 / 错误 / 合计）由 worker 求值包承担，主线程不再装配求值；
+ * 静态侧只保留「无角色 = empty / 未启用 = disabled / 参与 = participating」，
+ * invalid / failed / ok 由求值结果合并时落定。
+ */
+export interface CharTeamStatics {
+    settings: Record<TranscendSlotGroup, TargetSideState>
+    staticStates: Record<TranscendSlotGroup, CharTeamSideStatus>
+    builds: Record<TranscendSlotGroup, CharBuild | null>
+}
+
+/**
+ * 计算三人快照的静态投影（不含任何伤害求值）。
+ * 协战构筑构造只是装配（毫秒级），保留在主线程供表达式校验 / DOT 弹窗 / ASTHelp 使用。
+ * @param args 完整配置、主控 id、主控构筑
+ * @returns 静态投影
+ */
+export function computeCharTeamStatics(args: CharTeamSnapshotArgs): CharTeamStatics {
+    const normalized = normalizeCharSettings(args.settings)
+    const mainId = Number.isFinite(args.charId) && args.charId > 0 ? Math.round(args.charId) : 0
+    const stateOf = (side: TranscendSlotGroup, charId: number, enabled: boolean, build: CharBuild | null): CharTeamSideStatus => {
+        if (charId <= 0) return { side, charId: 0, state: "empty" }
+        if (!enabled) return { side, charId, state: "disabled" }
+        if (!build) return { side, charId, state: "failed" }
+        return { side, charId, state: "ok" }
+    }
+    const mainCharId = mainId
+    const assistBuildOf = (side: AssistSide): CharBuild | null => {
+        try {
+            return createAssistBuildFromSettings(normalized, side, args.inv, { mainCharId }) ?? null
+        } catch {
+            return null
+        }
+    }
+    const assist1Build = assistBuildOf("assist1")
+    const assist2Build = assistBuildOf("assist2")
+    const assist1CharId = resolveTeamCharId(normalized, "assist1")
+    const assist2CharId = resolveTeamCharId(normalized, "assist2")
+    return {
+        settings: {
+            main: createMainTargetSide(normalized, mainId),
+            assist1: createAssistTargetSide(normalized, "assist1"),
+            assist2: createAssistTargetSide(normalized, "assist2"),
+        },
+        staticStates: {
+            main: stateOf("main", mainCharId, normalized.mainTargetEnabled, args.mainBuild),
+            assist1: stateOf("assist1", assist1CharId, normalized.assist1.enabled, assist1Build),
+            assist2: stateOf("assist2", assist2CharId, normalized.assist2.enabled, assist2Build),
+        },
+        builds: {
+            main: normalized.mainTargetEnabled && mainCharId > 0 ? args.mainBuild : null,
+            assist1: normalized.assist1.enabled && assist1CharId > 0 ? assist1Build : null,
+            assist2: normalized.assist2.enabled && assist2CharId > 0 ? assist2Build : null,
+        },
+    }
+}
+
+/**
+ * 把 worker 求值包的三侧结果合并进静态投影，产出与原 `computeCharTeamSnapshot` 同形状的快照。
+ * 求值未到达（首屏 worker 回包前）时参与侧按 ok + 空伤害处理，合计为 null（与「合计不可用」同义）。
+ * @param statics 静态投影
+ * @param team worker 求值结果；缺省视为未到达
+ * @returns 三人快照
+ */
+export function mergeCharTeamEval(
+    statics: CharTeamStatics,
+    team?: {
+        sides: Record<TranscendSlotGroup, { damage: number | null; error: string | null; outcome: "ok" | "invalid" | "failed" | "skipped" }>
+        total: number | null
+        totalError: string | null
+    } | null,
+    dot?: Partial<Record<TranscendSlotGroup, { totalFreq: number; damage: number }>>,
+    variablePreviews?: Record<string, number | null>
+): CharTeamSnapshot {
+    const sideResult = (side: TranscendSlotGroup): { result: CharTeamSideResult | null; status: CharTeamSideStatus } => {
+        const staticState = statics.staticStates[side]
+        const build = statics.builds[side]
+        // 未参与（无角色 / 已禁用 / 装配失败）以静态状态为准
+        if (staticState.state === "empty" || staticState.state === "disabled") return { result: null, status: staticState }
+        if (!build) return { result: null, status: { ...staticState, state: "failed" } }
+        const evaluation = team?.sides[side]
+        if (!evaluation || evaluation.outcome === "skipped") {
+            return { result: { side, charId: staticState.charId, build, damage: null, error: null }, status: staticState }
+        }
+        if (evaluation.outcome === "failed") {
+            return { result: null, status: { ...staticState, state: "failed" } }
+        }
+        return {
+            result: { side, charId: staticState.charId, build, damage: evaluation.damage, error: evaluation.error },
+            status: { ...staticState, state: evaluation.outcome === "invalid" ? "invalid" : "ok" },
+        }
+    }
+    const main = sideResult("main")
+    const assist1 = sideResult("assist1")
+    const assist2 = sideResult("assist2")
+    // 合计的唯一口径在 worker（参与侧 / 失败阻断语义随求值同源）；
+    // 求值未到达时合计不可用（null），与「缺一段」同义
+    const total = team ? team.total : null
+    const totalError = team ? team.totalError : null
+    return {
+        settings: statics.settings,
+        sideStates: { main: main.status, assist1: assist1.status, assist2: assist2.status },
+        builds: statics.builds,
+        main: main.result,
+        assist1: assist1.result,
+        assist2: assist2.result,
+        total,
+        totalError,
+        dot,
+        variablePreviews,
     }
 }
 

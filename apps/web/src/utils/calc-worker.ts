@@ -12,6 +12,7 @@ import type {
 } from "@/data/Calc.worker"
 import { registerDataPackHydrationCallback } from "@/utils/data-pack/data-pack-bridge"
 import { recordWorkerRequest } from "@/utils/nodeEditorPerf"
+import type { PageEvalInput, PageEvalResult } from "@/utils/page-eval"
 import type { AffixIncomeComputeRequest } from "@/utils/transcend-gear/affix-income-core"
 import type { AutoGearContext } from "@/utils/transcend-gear/auto-gear"
 import type { GearIncomeComputeRequest } from "@/utils/transcend-gear/income-core"
@@ -33,6 +34,12 @@ export interface CalcGearIncomeRequest extends GearIncomeComputeRequest {
 export interface CalcAffixIncomeRequest extends AffixIncomeComputeRequest {
     id: number
     kind: "affixIncome"
+}
+
+/** 构筑页求值包请求：页面全部重型求值（收敛属性 / 目标值 / DOT / 展示值）一次性完成 */
+export interface CalcPageEvalRequest extends PageEvalInput {
+    id: number
+    kind: "pageEval"
 }
 
 type PendingRequest = {
@@ -88,6 +95,7 @@ export type CalcRequest =
     | CalcAutoGearRequest
     | CalcGearIncomeRequest
     | CalcAffixIncomeRequest
+    | CalcPageEvalRequest
 
 type CalcRequestInput =
     | Omit<CalcAutobuildRequest, "id">
@@ -99,6 +107,7 @@ type CalcRequestInput =
     | Omit<CalcAutoGearRequest, "id">
     | Omit<CalcGearIncomeRequest, "id">
     | Omit<CalcAffixIncomeRequest, "id">
+    | Omit<CalcPageEvalRequest, "id">
 
 /** 请求关联信息：性能面板按节点归集 worker 调用 */
 export interface CalcRequestMeta {
@@ -133,6 +142,18 @@ export function requestBuildPanels(payload: Omit<CalcPanelsRequest, "id" | "kind
     return postCalcRequest({ ...payload, kind: "panels" }, undefined, meta).then(data => {
         if (!data.panels) throw new Error(data.error || "面板求值无结果")
         return data.panels
+    })
+}
+
+/**
+ * 提交一次构筑页求值包计算：页面全部重型求值在 worker 内一次性完成。
+ * @param payload 角色 id、完整配置与可选背包特效快照 / 时间线（纯数据）
+ * @returns 求值包（纯数据）
+ */
+export function requestPageEval(payload: Omit<CalcPageEvalRequest, "id" | "kind">): Promise<PageEvalResult> {
+    return postCalcRequest({ ...payload, kind: "pageEval" }).then(data => {
+        if (!data.pageEval) throw new Error(data.error || "构筑页求值包无结果")
+        return data.pageEval as PageEvalResult
     })
 }
 

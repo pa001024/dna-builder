@@ -14,6 +14,10 @@ defineProps<{
     resonanceGain: number
     /** 各构筑位角色名：属性面板标注非本构筑位来源 */
     sourceNames?: BuffSourceSideNames
+    /** worker 求值的武器面板（协战装备槽） */
+    weaponAttrs?: Record<string, number> | null
+    /** worker 属性来源探针（透传给 WeaponTab） */
+    attrDetail?: import("@/utils/page-eval").AttrProbeResult | null
 }>()
 
 const emit = defineEmits<{
@@ -31,6 +35,8 @@ const emit = defineEmits<{
             :attributes="attributes"
             :resonance-gain="resonanceGain"
             :source-names="sourceNames"
+            :weapon-attrs="weaponAttrs"
+            :attr-detail="attrDetail"
             @update="emit('update', $event)"
         />
     </div>

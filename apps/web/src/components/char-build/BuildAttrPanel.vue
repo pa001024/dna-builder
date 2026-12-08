@@ -7,11 +7,12 @@ import { computed } from "vue"
 import type { AttrRowModel, AttrRowSource } from "@/components/char-build/attr-row-types"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import { useGameText } from "@/composables/useGameText"
-import { type BuffSource, CharAttr, CharBuild, type CommonAttr, type LeveledBuff, type LeveledChar, LeveledMod } from "@/data"
+import { type BuffSource, CharAttr, CharBuild, type LeveledBuff, type LeveledChar, LeveledMod } from "@/data"
 import { formatSkillLevelBonus, isAttrValueVisible, isSkillLevelAttrKey } from "@/data/skillLevels"
 import { format100r } from "@/util"
 import { type BuffSourceSideNames, resolveBuffSourceBadge } from "@/utils/buff-source-badge"
 import { resolveCharFieldExpression } from "@/utils/expr-field"
+import type { AttrProbeResult } from "@/utils/page-eval"
 import { getBuffDisplayName } from "@/utils/transcendence-display"
 
 const { t } = useTranslation()
@@ -26,6 +27,8 @@ const props = withDefaults(
         sourceNames?: BuffSourceSideNames
         excludeKeys?: string[]
         includeKeys?: string[]
+        /** worker 属性来源探针（动态 BUFF / 特效 code / 有效生命）；未传入时探针区为空，主线程不做克隆重算 */
+        attrDetail?: AttrProbeResult | null
     }>(),
     {
         excludeKeys: () => ["召唤物攻击速度", "召唤物范围", "召唤物属性继承比例"],
@@ -84,22 +87,6 @@ interface DynamicAttrSource {
     value: number
 }
 
-/**
- * 有效生命的输入属性键：单个来源对有效生命的贡献 = 移除该来源的全部相关加成后重算的差值。
- * 固定攻击不影响承伤，不在移除范围内。
- */
-const EFFECTIVE_HP_INPUT_KEYS = ["生命", "护盾", "防御", "减伤", "固定生命"] as const
-
-/**
- * 记录是否含有效生命输入属性（数值非零）。
- * @param record 来源的属性记录（角色加成 / 武器面板 / MOD 词条 / 效果层）
- * @returns 是否含任一非零输入属性
- */
-function hasEffectiveHpInput(record: Record<string, unknown> | undefined | null): boolean {
-    if (!record) return false
-    return EFFECTIVE_HP_INPUT_KEYS.some(key => typeof record[key] === "number" && record[key] !== 0)
-}
-
 interface EffectiveHpSource {
     type: "resonance" | "char" | "weapon" | "mod" | "buff"
     name: string
@@ -108,230 +95,20 @@ interface EffectiveHpSource {
 }
 
 /**
- * 有效生命按来源的贡献：逐个移除来源后重算有效生命，差值除以移除后的剩余值即该来源的相对提升。
- * 与 dynamicAttrSourceMap 同口径（深拷贝构筑后移除重算），覆盖静态来源：
- * 和鸣增益、角色加成、近战/远程武器、全部 MOD（含中枢）与静态 BUFF；
- * 动态 BUFF 与特效 code 由既有映射覆盖，不在此重复。
- * 全量重算单次约 0.5ms，来源数一般十余个，仅在打开有效生命 tooltip 时求值一次并缓存。
+ * 有效生命按来源的贡献：逐来源移除重算的相对提升，全部由 worker 探针计算（口径与求值包同源）。
  */
-const effectiveHpSources = computed<EffectiveHpSource[]>(() => {
-    const total = props.attributes.有效生命
-    if (typeof total !== "number") return []
-    const build = props.charBuild
-    const sources: EffectiveHpSource[] = []
-    const epsilon = 1e-9
-
-    const recalcWithout = (mutate: (clone: CharBuild) => void): number | undefined => {
-        try {
-            const clone = build.clone()
-            mutate(clone)
-            const value = clone.calculateWeaponAttributes().有效生命
-            return typeof value === "number" ? value : undefined
-        } catch {
-            return undefined
-        }
-    }
-    const push = (type: EffectiveHpSource["type"], name: string, without: number | undefined) => {
-        if (typeof without !== "number" || without <= epsilon) return
-        const delta = total - without
-        if (Math.abs(delta) < epsilon) return
-        sources.push({ type, name, value: delta / without })
-    }
-    const zeroHpInputs = (record: Record<string, number>): Record<string, number> => {
-        const copy = { ...record }
-        for (const key of EFFECTIVE_HP_INPUT_KEYS) {
-            if (typeof copy[key] === "number") copy[key] = 0
-        }
-        return copy
-    }
-
-    // 和鸣增益：生命/护盾/防御同吃共鸣加成
-    if (build.resonanceGain) {
-        push("resonance", "", recalcWithout(clone => {
-            clone.resonanceGain = 0
-        }))
-    }
-    // 角色加成：只清承伤相关键，进攻加成不影响有效生命
-    if (hasEffectiveHpInput(build.char.加成)) {
-        push(
-            "char",
-            "",
-            recalcWithout(clone => {
-                clone.char.加成 = zeroHpInputs({ ...(clone.char.加成 ?? {}) } as Record<string, number>) as CommonAttr
-            })
-        )
-    }
-    // 近战/远程武器：词条与武器效果层的承伤加成（addAttr 为计算属性，直接清实例字段与效果层）
-    for (const [weapon, select] of [
-        [build.meleeWeapon, (clone: CharBuild) => clone.meleeWeapon],
-        [build.rangedWeapon, (clone: CharBuild) => clone.rangedWeapon],
-    ] as const) {
-        if (!hasEffectiveHpInput(weapon as unknown as Record<string, unknown>) && !hasEffectiveHpInput(weapon.buffProps)) continue
-        push("weapon", weapon.名称, recalcWithout(clone => {
-            const target = select(clone) as unknown as Record<string, unknown>
-            for (const key of EFFECTIVE_HP_INPUT_KEYS) {
-                if (typeof target[key] === "number") target[key] = 0
-            }
-            select(clone).buffProps = zeroHpInputs({ ...select(clone).buffProps })
-        }))
-    }
-    // 中枢 MOD：移除即置空
-    if (build.auraMod && (hasEffectiveHpInput(build.auraMod as unknown as Record<string, unknown>) || hasEffectiveHpInput(build.auraMod.buffProps))) {
-        push("mod", build.auraMod.名称, recalcWithout(clone => {
-            clone.auraMod = undefined
-        }))
-    }
-    // 四槽 MOD：整卡移除（词条 + 效果层 + 条件 + MOD 属性耦合一次算清）
-    const slots = [build.charMods, build.meleeMods, build.rangedMods, build.skillMods]
-    slots.forEach((slot, slotIndex) => {
-        slot.forEach((mod, modIndex) => {
-            if (!mod) return
-            if (!hasEffectiveHpInput(mod as unknown as Record<string, unknown>) && !hasEffectiveHpInput(mod.buffProps)) return
-            push("mod", mod.名称, recalcWithout(clone => {
-                const target = [clone.charMods, clone.meleeMods, clone.rangedMods, clone.skillMods][slotIndex]
-                target[modIndex] = null
-            }))
-        })
-    })
-    // 临时代入的比较 MOD：clone 本就不携带，直接重算即移除后的值
-    if (build.tempMod && (hasEffectiveHpInput(build.tempMod as unknown as Record<string, unknown>) || hasEffectiveHpInput(build.tempMod.buffProps))) {
-        push("mod", build.tempMod.名称, recalcWithout(() => {}))
-    }
-    // 静态 BUFF：整条移除（带 code 的复合 BUFF 的 code 部分由动态映射覆盖）
-    build.buffs.forEach((buff, buffIndex) => {
-        if (!EFFECTIVE_HP_INPUT_KEYS.some(key => buff.getAttrValue(key))) return
-        push("buff", buff.名称, recalcWithout(clone => {
-            clone.buffs = clone.buffs.filter((_, index) => index !== buffIndex)
-        }))
-    })
-    return sources
-})
+const effectiveHpSources = computed<EffectiveHpSource[]>(() => props.attrDetail?.effectiveHp ?? [])
 
 /**
- * 通过“移除单个动态BUFF后重算”的方式，得到每个动态来源对角色属性的实际数值贡献。
+ * 动态来源对角色属性的实际数值贡献（移除单个动态 BUFF 后重算的差值）：全部由 worker 探针计算。
  */
-const dynamicAttrSourceMap = computed<Record<string, DynamicAttrSource[]>>(() => {
-    const sourceMap: Record<string, DynamicAttrSource[]> = {}
-    const epsilon = 1e-10
-
-    props.charBuild.dynamicBuffs.forEach((buff, buffIndex) => {
-        const buildWithoutBuff = props.charBuild.clone()
-        buildWithoutBuff.dynamicBuffs = props.charBuild.dynamicBuffs.filter((_, index) => index !== buffIndex).map(item => item.clone())
-        // 与 attributes 保持同一武器作用域计算，避免充盈威力/召唤物独立增伤等转化属性产生上下文差异的虚假差值
-        const attrsWithoutBuff = buildWithoutBuff.calculateWeaponAttributes()
-
-        Object.entries(props.attributes).forEach(([attrKey, attrValue]) => {
-            const withoutValue = attrsWithoutBuff[attrKey as keyof CharAttr]
-            if (typeof attrValue !== "number" || typeof withoutValue !== "number") return
-
-            const delta = attrValue - withoutValue
-            if (Math.abs(delta) < epsilon) return
-
-            sourceMap[attrKey] ||= []
-            sourceMap[attrKey].push({
-                sourceName: buff.名称,
-                id: buff.id,
-                source: buff.source,
-                value: delta,
-            })
-        })
-    })
-
-    return sourceMap
-})
+const dynamicAttrSourceMap = computed<Record<string, DynamicAttrSource[]>>(() => (props.attrDetail?.dynamic ?? {}) as Record<string, DynamicAttrSource[]>)
 
 /**
- * 特效 code 对角色属性的实际数值贡献：dynamicAttrSourceMap 只覆盖用户勾选的动态 BUFF。
- * 装备特效自带的 code 按目标逐个关闭后重算，差值即该特效的贡献，静态特效属性另有专属行。
+ * 特效 code 对角色属性的实际数值贡献（逐个关闭后重算的差值）：全部由 worker 探针计算。
  */
-const effectCodeSourceMap = computed<Record<string, DynamicAttrSource[]>>(() => {
-    const sourceMap: Record<string, DynamicAttrSource[]> = {}
-    const epsilon = 1e-10
+const effectCodeSourceMap = computed<Record<string, DynamicAttrSource[]>>(() => (props.attrDetail?.effectCode ?? {}) as Record<string, DynamicAttrSource[]>)
 
-    collectEffectCodeTargets(props.charBuild).forEach(target => {
-        const buildWithoutEffect = props.charBuild.clone()
-        target.disable(buildWithoutEffect)
-        // 与 attributes 保持同一武器作用域计算，避免上下文差异产生虚假差值
-        const attrsWithoutEffect = buildWithoutEffect.calculateWeaponAttributes()
-
-        Object.entries(props.attributes).forEach(([attrKey, attrValue]) => {
-            const withoutValue = attrsWithoutEffect[attrKey as keyof CharAttr]
-            if (typeof attrValue !== "number" || typeof withoutValue !== "number") return
-
-            const delta = attrValue - withoutValue
-            if (Math.abs(delta) < epsilon) return
-
-            sourceMap[attrKey] ||= []
-            sourceMap[attrKey].push({
-                sourceName: target.label,
-                id: target.id,
-                value: delta,
-            })
-        })
-    })
-
-    return sourceMap
-})
-
-/**
- * 特效 code 的关闭目标：在克隆构筑上逐个关闭后重算，差值即该特效 code 的实际数值贡献。
- * 只置空 code 字符串，特效的静态数值属性不受影响（另有专属行展示），与 CharBuild.getEffectCodeBuffs 同口径。
- */
-interface EffectCodeTarget {
-    label: string
-    /** 特效 BUFF id（保留数据定位；本构筑位来源不展示 badge） */
-    id?: number
-    disable: (build: CharBuild) => void
-}
-
-/**
- * 收集当前生效的特效 code 目标（动态 BUFF 之外、挂在 MOD/武器实例上的 effect.data code）。
- * @param charBuild 当前构筑
- * @returns 各特效的展示名与关闭函数
- */
-function collectEffectCodeTargets(charBuild: CharBuild): EffectCodeTarget[] {
-    const targets: EffectCodeTarget[] = []
-    const slots = [charBuild.charMods, charBuild.meleeMods, charBuild.rangedMods, charBuild.skillMods]
-    const slotsOf = (build: CharBuild) => [build.charMods, build.meleeMods, build.rangedMods, build.skillMods]
-    slots.forEach((slot, slotIndex) => {
-        slot.forEach((mod, modIndex) => {
-            const buff = mod?.buff
-            if (!buff?.code || buff.等级 <= 0) return
-            targets.push({
-                label: buff.名称,
-                id: buff.id,
-                disable: target => {
-                    const targetBuff = slotsOf(target)[slotIndex][modIndex]?.buff
-                    if (targetBuff) targetBuff.code = ""
-                },
-            })
-        })
-    })
-    const auraBuff = charBuild.auraMod?.buff
-    if (auraBuff?.code && auraBuff.等级 > 0) {
-        targets.push({
-            label: auraBuff.名称,
-            id: auraBuff.id,
-            disable: target => {
-                if (target.auraMod?.buff) target.auraMod.buff.code = ""
-            },
-        })
-    }
-    const weapons = [charBuild.meleeWeapon, charBuild.rangedWeapon] as const
-    weapons.forEach((weapon, weaponIndex) => {
-        const buff = weapon?.buff
-        if (!buff?.code || buff.等级 <= 0 || !weapon.forgeEffective) return
-        targets.push({
-            label: buff.名称,
-            id: buff.id,
-            disable: target => {
-                const targetWeapon = weaponIndex === 0 ? target.meleeWeapon : target.rangedWeapon
-                if (targetWeapon?.buff) targetWeapon.buff.code = ""
-            },
-        })
-    })
-    return targets
-}
 /**
  * 各武器对角色充盈威力的武器转化来源（武器转化充盈威力），用于充盈威力来源明细。
  * 与 CharBuild.calculateWeaponAttributes 的汇总逻辑保持一致，仅保留非零贡献的武器。

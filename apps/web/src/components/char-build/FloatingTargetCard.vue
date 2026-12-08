@@ -207,6 +207,8 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                 :side-builds="sideBuilds"
                 :loadout-side="initialSide"
                 :show-header="false"
+                :dot-results="snapshot.dot"
+                :variable-previews="snapshot.variablePreviews"
                 @update-loadout="onLoadout"
             >
                 <template #result>
@@ -274,6 +276,8 @@ function onLoadout(side: TranscendSlotGroup, patch: Partial<TargetSideState>): v
                 :side-builds="sideBuilds"
                 :loadout-side="initialSide"
                 :show-header="false"
+                :dot-results="snapshot.dot"
+                :variable-previews="snapshot.variablePreviews"
                 @update-loadout="onLoadout"
             >
                 <template #result>

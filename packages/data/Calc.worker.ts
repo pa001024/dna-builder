@@ -242,6 +242,8 @@ export type CalcResponse = {
     gearIncome?: CalcGearIncomeResult
     /** 词缀 BUFF 载荷收益结果（仅 affixIncome 请求回传） */
     affixIncome?: CalcAffixIncomeResult
+    /** 构筑页求值包（仅 pageEval 请求回传；形状由 web 侧 page-eval 定义，数据层不依赖） */
+    pageEval?: unknown
     engine?: "ts" | "wasm"
     wasmError?: string
     error?: string

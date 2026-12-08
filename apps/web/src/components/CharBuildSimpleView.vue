@@ -41,6 +41,8 @@ const props = defineProps<{
     charSettings: CharSettings
     /** 角色显示名（取自路由，数据未就绪时也能显示标题） */
     charName: string
+    /** 主控目标值（worker 求值包；传入后不再主线程走 calculate()） */
+    damageValue?: number | null
 }>()
 
 const emit = defineEmits<{
@@ -348,8 +350,8 @@ const elementLabel = computed(() => {
 /** 和鸣增益百分比文本 */
 const resonanceText = computed(() => `${+((props.charSettings.resonanceGain ?? 0) * 100).toFixed(0)}%`)
 
-/** 总伤害（数据未就绪时为 0） */
-const totalDamage = computed(() => (ready.value ? props.charBuild.calculate() : 0))
+/** 总伤害（worker 求值包；未到达时为 0，宿主恒传 damageValue） */
+const totalDamage = computed(() => props.damageValue ?? 0)
 
 /**
  * 总伤害的展示文本：与榜单页面（RankingView）一致，取整后按千分位展示，

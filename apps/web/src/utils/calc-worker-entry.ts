@@ -1,7 +1,8 @@
 import { type CalcLogMessage, type CalcResponse, type CalcWorkerRequest, handleCalcRequest } from "@/data/Calc.worker"
 import { takeWasmSessionSetupMs } from "@/data/CalcWasm"
 import { installWorkerMessageHandler } from "@/data/worker-message-buffer"
-import type { CalcAffixIncomeRequest, CalcAutoGearRequest, CalcGearIncomeRequest } from "./calc-worker"
+import type { CalcAffixIncomeRequest, CalcAutoGearRequest, CalcGearIncomeRequest, CalcPageEvalRequest } from "./calc-worker"
+import { computePageEval } from "./page-eval"
 import { computeAffixIncomes } from "./transcend-gear/affix-income-core"
 import { runAutoGear } from "./transcend-gear/auto-gear-task"
 import { computeGearIncomes } from "./transcend-gear/income-core"
@@ -56,8 +57,16 @@ function handleAutoGear(request: CalcAutoGearRequest) {
     })
 }
 
+/** 构筑页求值包：全部收敛 / 展示求值在 worker 内一次性完成，回包为纯数据 */
+function handlePageEval(request: CalcPageEvalRequest) {
+    const { id, ...input } = request
+    return respondExtension(id, async () => ({ fields: { pageEval: computePageEval(input) } }))
+}
+
 installWorkerMessageHandler(
-    (event: MessageEvent<CalcWorkerRequest | CalcAutoGearRequest | CalcGearIncomeRequest | CalcAffixIncomeRequest>) => {
+    (
+        event: MessageEvent<CalcWorkerRequest | CalcAutoGearRequest | CalcGearIncomeRequest | CalcAffixIncomeRequest | CalcPageEvalRequest>
+    ) => {
         const request = event.data
         if (request.kind === "autoGear") {
             void handleAutoGear(request)
@@ -69,6 +78,10 @@ installWorkerMessageHandler(
         }
         if (request.kind === "affixIncome") {
             void handleAffixIncome(request)
+            return
+        }
+        if (request.kind === "pageEval") {
+            void handlePageEval(request)
             return
         }
         handleCalcRequest(request)

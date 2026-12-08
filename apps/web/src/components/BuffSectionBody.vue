@@ -144,6 +144,8 @@ const props = defineProps<{
     petLevel: number
     /** 潜质带来的技能等级加成 */
     petLevelBonus: number
+    /** worker 求值的动态 BUFF 最终数值表（key = `${名称}|${pt}|${pid}`）：传入后展示链不再走 prepareBuff 主线程重算 */
+    buffValues?: Record<string, Record<string, number>>
 }>()
 142
 const emit = defineEmits<{
@@ -336,6 +338,7 @@ function onTeamChange(newValue: number | "-", oldValue: number | "-"): void {
         :buff-options="buffOptions"
         :selected-buffs="selectedBuffs"
         :char-build="incomeBuild"
+        :buff-values="buffValues"
         @toggle-buff="buff => emit('toggleBuff', buff)"
         @set-buff-lv="(buff, level) => emit('setBuffLv', buff, level)"
         @set-buff-coverage="(buff, coverage) => emit('setBuffCoverage', buff, coverage)"

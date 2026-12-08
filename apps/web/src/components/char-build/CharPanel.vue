@@ -32,6 +32,8 @@ const props = defineProps<{
     sourceNames?: BuffSourceSideNames
     /** 角色选择器排除的主控 / 另一协战 id（仅协战用） */
     excludeIds?: number[]
+    /** worker 属性来源探针（透传给 BuildAttrPanel） */
+    attrDetail?: import("@/utils/page-eval").AttrProbeResult | null
 }>()
 
 const emit = defineEmits<{
@@ -170,6 +172,7 @@ function updateLevels(newLevels: CharSkillLevels): void {
                         :char-build="charBuild"
                         :resonance-gain="effectiveResonanceGain"
                         :source-names="sourceNames"
+                        :attr-detail="attrDetail"
                     />
                     <p v-else class="py-4 text-center text-[0.6875rem] text-base-content/40">
                         {{ t("char-build.weapon_slot_empty_desc") }}

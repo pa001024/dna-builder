@@ -4,7 +4,7 @@ import { computed } from "vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import type { CharSettings } from "@/composables/useCharSettings"
 import { useGameText } from "@/composables/useGameText"
-import type { CharAttr, CharBuild } from "@/data"
+import type { CharAttr, CharBuild, WeaponAttr } from "@/data"
 import { formatSkillLevelBonus, isAttrValueVisible, isSkillLevelAttrKey } from "@/data/skillLevels"
 import { formatSkillProp } from "@/util"
 import { getBuffDisplayName } from "@/utils/transcendence-display"
@@ -14,6 +14,10 @@ const props = defineProps<{
     attributes: CharAttr
     charName: string
     charSettings: CharSettings // readonly
+    /** 主控目标值（worker 求值包；传入后不再主线程走 calculate()） */
+    damageValue?: number | null
+    /** 召唤物面板行（worker 求值包按近战作用域求出；传入后不再主线程重算） */
+    summonRows?: import("@/data/leveled/LeveledSkill").LeveledSkillField[] | null
 }>()
 
 const { getAttrName } = useAttrI18n()
@@ -29,19 +33,13 @@ function buffNameText(name: string): string {
     return getBuffDisplayName(name, gt, key => t(key))
 }
 
-// 计算武器属性
-const weaponAttrs = computed(() => (props.charBuild.selectedWeapon ? props.charBuild.calculateWeaponAttributes().weapon : null))
-// 计算总伤害
-const totalDamage = computed(() => props.charBuild.calculate())
+// 武器面板：宿主传入的 attributes 即 calculateWeaponAttributes() 的合并结果（含 weapon 子表），不再重复求值
+const weaponAttrs = computed(() => (props.charBuild.selectedWeapon ? ((props.attributes as { weapon?: WeaponAttr }).weapon ?? null) : null))
+// 总伤害（worker 求值包；未到达时为 0，宿主恒传 damageValue）
+const totalDamage = computed(() => props.damageValue ?? 0)
 
-const summonAttributes = computed(() => {
-    const skill = props.charBuild.selectedSkill
-    if (skill?.召唤物) {
-        const attrs = props.charBuild.calculateWeaponAttributes(props.charBuild.meleeWeapon)
-        return skill.getSummonAttrs(attrs)
-    }
-    return undefined
-})
+// 召唤物面板（worker 求值包按近战作用域求出；无召唤物技能 / 未到达时不展示）
+const summonAttributes = computed(() => props.summonRows ?? undefined)
 
 /**
  * 判断当前武器属性名是否为 inherit 型同律攻击。

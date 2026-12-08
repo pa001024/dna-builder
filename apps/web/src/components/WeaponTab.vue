@@ -6,7 +6,7 @@ import BuildAttrPanel from "@/components/char-build/BuildAttrPanel.vue"
 import { useAttrI18n } from "@/composables/useAttrI18n"
 import { useCharSettings } from "@/composables/useCharSettings"
 import { useGameText } from "@/composables/useGameText"
-import { type CharAttr, type CharBuild, LeveledWeapon, type TranscendSideLoadout } from "@/data"
+import { type CharAttr, type CharBuild, LeveledWeapon, type TranscendSideLoadout, type WeaponAttr } from "@/data"
 import type { BuffSourceSideNames } from "@/utils/buff-source-badge"
 import { resolveSingleWeaponSelection } from "@/utils/transcend-build"
 import { buildWeaponAttrRowModels } from "@/utils/weapon-attr-rows"
@@ -31,6 +31,10 @@ const props = defineProps<{
     resonanceGain?: number
     /** 各构筑位角色名：属性面板标注非本构筑位来源（仅协战用） */
     sourceNames?: BuffSourceSideNames
+    /** worker 求值的武器面板（本槽位）；传入后不再主线程走 calculateWeaponAttributes */
+    weaponAttrs?: Record<string, number> | null
+    /** worker 属性来源探针（透传给 BuildAttrPanel） */
+    attrDetail?: import("@/utils/page-eval").AttrProbeResult | null
 }>()
 
 const emit = defineEmits<{
@@ -102,14 +106,8 @@ const isForgeWeapon = computed(() => Boolean((weapon.value?._originalWeaponData 
 /** 头部问号提示的武器卡片数据源：同律武器类型与 WeaponTooltip 不兼容，仅普通武器展示 */
 const tooltipWeapon = computed(() => (weapon.value instanceof LeveledWeapon ? weapon.value : null))
 
-/** 结算武器实例：面板属性按槽位武器计算（同律继承的换算在 calculateWeaponAttributes 内部处理） */
-const panelWeapon = computed(() => {
-    if (!props.charBuild) return null
-    return props.wkey === "skill" ? props.charBuild.skillWeapon : (props.charBuild[`${effectiveWkey.value}Weapon`] ?? null)
-})
-
-/** 武器面板属性（真实计算值） */
-const weaponAttrs = computed(() => (props.charBuild && panelWeapon.value && slot.value.id > 0 ? (props.charBuild.calculateWeaponAttributes(panelWeapon.value).weapon ?? null) : null))
+/** 武器面板属性（worker 求值结果；未到达时为 null，宿主恒传 weaponAttrs） */
+const weaponAttrs = computed(() => props.weaponAttrs ?? null)
 
 /** 当前武器槽的技能页签（攻击类型） */
 const weaponSkills = computed(() => {
@@ -123,7 +121,7 @@ const weaponAttrRows = computed<AttrRowModel[]>(() => {
     return buildWeaponAttrRowModels({
         charBuild: props.charBuild,
         baseWeapon: weapon.value,
-        weaponAttrs: weaponAttrs.value,
+        weaponAttrs: weaponAttrs.value as unknown as WeaponAttr,
         scope: weapon.value.类型,
         wkey: props.wkey,
         attackPrefix: isInheritedAttack.value ? `${props.charBuild.char.属性}属性` : (props.charBuild[`${props.wkey}Weapon`]?.伤害类型 ?? ""),
@@ -316,6 +314,7 @@ const model = defineModel<boolean>("modelShow")
                 :resonance-gain="effectiveResonanceGain"
                 :source-names="sourceNames"
                 :include-keys="wkey === 'skill' ? ['攻击', '技能威力'] : ['攻击']"
+                :attr-detail="attrDetail"
             />
             <AttrRows :rows="weaponAttrRows" />
         </div>

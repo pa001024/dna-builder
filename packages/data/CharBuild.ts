@@ -2087,7 +2087,8 @@ export class CharBuild {
      */
     public prepareBuff(buff: LeveledBuff) {
         const prepared = buff.clone()
-        this.applyBuffAttrValue(prepared)
+        // 无动态表达式的 BUFF：applyAttr 无字段可刷，跳过默认上下文的整轮属性重算
+        if (prepared.hasDynamicAttr) this.applyBuffAttrValue(prepared)
         return prepared
     }
 
@@ -2188,9 +2189,10 @@ export class CharBuild {
     /**
      * 各武器触发率溢出 100% 的部分 × 充盈转化的合计（角色充盈威力的武器转化项）。
      * 作为唯一汇总口径，供 calculateWeaponAttributes 与 attr 表达式求值共用。
+     * 公开供批量展示求值（构筑页求值包）共享上下文，避免逐条 BUFF 重算。
      * @returns 武器转化合计
      */
-    private getWeaponFullnessTotal(): number {
+    public getWeaponFullnessTotal(): number {
         let total = 0
         for (const weapon of this.getAllFullnessWeapons()) {
             const { triggerRate, conversionRate } = this.getWeaponFullness(weapon, this.panelSourceOf(weapon))

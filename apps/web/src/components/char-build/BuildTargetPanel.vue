@@ -44,6 +44,10 @@ const props = withDefaults(
         loadoutSide?: TranscendSlotGroup
         /** 是否渲染自带标题栏（帮助入口随之移动，宿主可改用自身头部按钮触发 `openHelp`） */
         showHeader?: boolean
+        /** 各参与侧 DOT 结果行（worker 求值包；未到达 / 未参与时缺席，主线程不再求值） */
+        dotResults?: Partial<Record<TranscendSlotGroup, { totalFreq: number; damage: number }>>
+        /** 自定义变量预览值（worker 求值包；key = `${side}:${rowIndex}`，函数定义不再主线程收敛求值） */
+        variablePreviews?: Record<string, number | null>
     }>(),
     { showHeader: true }
 )
@@ -98,13 +102,25 @@ const variableInputs = computed(() => customVariableInputs.value[activeSide.valu
  * @param side 构筑位
  * @returns 目标表达式与自定义变量的防抖提交函数
  */
+/** 面板最后一次向宿主提交的值（回写回声判定）：
+ * worker 求值回包会重建快照并替换 sides 克隆，但字段内容未变——不能把面板自己的
+ * 回声当成外部替换去重置未提交的草稿（防抖窗口内重置会顺带 cancel 掉未发出的提交）。
+ */
+const lastCommitted: Record<TranscendSlotGroup, { expression: string; variables: [string, string][] }> = {
+    main: { expression: props.sides.main.targetFunction, variables: cloneVariables(props.sides.main.customVariables) },
+    assist1: { expression: props.sides.assist1.targetFunction, variables: cloneVariables(props.sides.assist1.customVariables) },
+    assist2: { expression: props.sides.assist2.targetFunction, variables: cloneVariables(props.sides.assist2.customVariables) },
+}
+
 function createCommitters(side: TranscendSlotGroup) {
     return {
         expression: debounce((value: string) => {
+            lastCommitted[side].expression = value
             if (value === props.sides[side].targetFunction) return
             emit("update-loadout", side, { targetFunction: value })
         }, EXPRESSION_DEBOUNCE_MS),
         variables: debounce((variables: [string, string][]) => {
+            lastCommitted[side].variables = cloneVariables(variables)
             if (isEqual(props.sides[side].customVariables, variables)) return
             emit("update-loadout", side, { customVariables: cloneVariables(variables) })
         }, EXPRESSION_DEBOUNCE_MS),
@@ -132,6 +148,7 @@ function clearExpression(): void {
     const side = activeSide.value
     expressionInputs.value[side] = ""
     committers[side].expression.cancel()
+    lastCommitted[side].expression = ""
     emit("update-loadout", side, { targetFunction: "" })
 }
 
@@ -168,10 +185,10 @@ const dotDialogOpen = ref(false)
 /** 本位 DOT 设置的草稿副本：弹窗原地修改草稿，不把设置对象本身交给弹窗 */
 const dotDraft = ref<DotFrequencySettings>({ ...defaultDotFrequencySettings })
 
-/** 本位 DOT 总频率（次/秒） */
-const dotTotalFreq = computed(() => activeBuild.value?.calculateDotFrequencies().totalFreq ?? 0)
-/** 本位每秒 DOT 伤害（全部来源） */
-const dotDamage = computed(() => activeBuild.value?.calculateDotDamage() ?? 0)
+/** 本位 DOT 总频率（次/秒）：worker 求值包（宿主恒传 dotResults；未到达 / 求值失败时为 0） */
+const dotTotalFreq = computed(() => props.dotResults?.[activeSide.value]?.totalFreq ?? 0)
+/** 本位每秒 DOT 伤害（全部来源）：同 dotTotalFreq 口径 */
+const dotDamage = computed(() => props.dotResults?.[activeSide.value]?.damage ?? 0)
 
 /** 打开 DOT 弹窗：按本位设置复制一份草稿 */
 function openDotDialog(): void {
@@ -218,19 +235,29 @@ function variableError(variable: [string, string]): string {
 
 /**
  * 变量表达式的结果预览（函数定义以 1,2,3… 代入示例参数）。
+ * 数值优先取 worker 求值包（函数定义路径含整轮收敛，必须在 worker 内完成）；
+ * 求值未到达 / 宿主未接入时回退构筑现算（其他宿主沿用旧口径）。
  * @param variable 变量行
  * @returns 预览文本
  */
 function variablePreview(variable: [string, string]): string {
     const build = activeBuild.value
     if (!build || !variable[0] || !variable[1] || variableError(variable)) return "-"
+    const definition = build.parseCustomFunctionDefinition(variable[0])
+    const sampleText = (formatted: string) => {
+        if (!definition) return formatted
+        const sampleArgs = definition.params.map((_, index) => index + 1)
+        return `${definition.name}(${sampleArgs.join(", ")}) = ${formatted}`
+    }
+    if (props.variablePreviews) {
+        // 宿主已接入求值包：缺失（草稿未提交 / 求值失败）只显示占位，绝不回退主线程收敛求值
+        const evaluated = props.variablePreviews[`${activeSide.value}:${variable[0]}|${variable[1]}`]
+        if (evaluated === undefined || evaluated === null || !Number.isFinite(evaluated)) return "-"
+        return sampleText(formatExpressionValue(evaluated))
+    }
     const value = build.evaluateCustomVariableDefinition(variable[0], variable[1])
     if (!Number.isFinite(value)) return "0"
-    const formatted = formatExpressionValue(value)
-    const definition = build.parseCustomFunctionDefinition(variable[0])
-    if (!definition) return formatted
-    const sampleArgs = definition.params.map((_, index) => index + 1)
-    return `${definition.name}(${sampleArgs.join(", ")}) = ${formatted}`
+    return sampleText(formatExpressionValue(value))
 }
 
 /** 给当前位添加一行空变量 */
@@ -267,6 +294,7 @@ async function pasteVariables(): Promise<void> {
         }
         committers[side].variables.cancel()
         customVariableInputs.value[side] = variables
+        lastCommitted[side].variables = cloneVariables(variables)
         emit("update-loadout", side, { customVariables: cloneVariables(variables) })
         ui.showSuccessMessage(t("transcend-build.variable_pasted"))
     } catch (error) {
@@ -374,6 +402,7 @@ function onAstHelpSelect(expression: string): void {
     if (key === TARGET_KEY) {
         expressionInputs.value[side] = expression
         committers[side].expression.cancel()
+        lastCommitted[side].expression = expression
         emit("update-loadout", side, { targetFunction: expression })
         return
     }
@@ -381,6 +410,7 @@ function onAstHelpSelect(expression: string): void {
     if (!variable) return
     variable[1] = expression
     committers[side].variables.cancel()
+    lastCommitted[side].variables = cloneVariables(customVariableInputs.value[side])
     emit("update-loadout", side, { customVariables: cloneVariables(customVariableInputs.value[side]) })
 }
 
@@ -396,21 +426,26 @@ defineExpose({ openHelp })
 //#endregion
 
 for (const side of SIDES) {
-    // 外部替换设置（切换角色 / 导入 / 重置）时取消本位待提交文本，避免写进新存档
+    // 外部替换设置（切换角色 / 导入 / 重置）时取消本位待提交文本，避免写进新存档。
+    // 与面板最后提交值一致的变化是本面板自己的回声（含 worker 回包引发的快照重建），不作外部替换处理。
     watch(
         () => props.sides[side].targetFunction,
         value => {
             if (value === expressionInputs.value[side]) return
+            if (value === lastCommitted[side].expression) return
             committers[side].expression.cancel()
             expressionInputs.value[side] = value
+            lastCommitted[side].expression = value
         }
     )
     watch(
         () => props.sides[side].customVariables,
         variables => {
             if (isEqual(customVariableInputs.value[side], variables)) return
+            if (isEqual(lastCommitted[side].variables, variables)) return
             committers[side].variables.cancel()
             customVariableInputs.value[side] = cloneVariables(variables)
+            lastCommitted[side].variables = cloneVariables(variables)
         }
     )
     watch(

@@ -765,3 +765,30 @@ export function hydrateCharBuildTimeline(timeline: CharBuildTimeline) {
         timeline.hp
     )
 }
+
+/**
+ * 已选手动 BUFF 列表（主控）：武器 / 魔之楔自动派生条目与在队 `*溯` 固定键剔除后，
+ * 按配置等级 / 覆盖率实例化并应用溯源规则的字段覆盖。
+ * 构筑页 selectedBuffs 与求值包（worker）共用同一条链，任何口径调整只改这里。
+ * @param settings 完整角色配置
+ * @param charId 主控角色 id
+ * @param buffOverrides 溯源规则字段覆盖（`resolveTranscendEffectsForSettings` 的 buffOverrides）
+ * @returns 实例化后的手动 BUFF 列表
+ */
+export function resolveSelectedManualBuffs(settings: CharSettings, charId: number, buffOverrides: TraceBuffOverride[]): LeveledBuff[] {
+    const ownerIds = [charId, normalizeTeamCharId(settings.team1), normalizeTeamCharId(settings.team2)].filter(
+        (id): id is number => typeof id === "number" && id > 0
+    )
+    const resolver = createBuffLevelResolver(settings, "main", charId, resolveSideEffectiveSkillLevels(settings, "main", charId))
+    return applyTraceBuffOverrides(
+        settings.buffs
+            .filter(([name]) => !isTeamLegacyTraceBuff(name, ownerIds))
+            .filter(([name]) => {
+                const data = buffMap.get(name)
+                return !data || !isAutoProvidedBuff(data)
+            })
+            .map(entry => createBuffOrSkip(entry[0], entry[1], settings.customBuff, entry[2], resolver))
+            .filter((buff): buff is LeveledBuff => buff !== undefined),
+        buffOverrides
+    )
+}

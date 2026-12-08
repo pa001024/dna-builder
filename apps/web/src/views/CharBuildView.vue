@@ -15,6 +15,7 @@ import CharAssistWeaponPanel from "@/components/char-build/CharAssistWeaponPanel
 import CharExtraMasteryPanel from "@/components/char-build/CharExtraMasteryPanel.vue"
 import FloatingTargetCard, { type TargetDock } from "@/components/char-build/FloatingTargetCard.vue"
 import { requestBuildIncomes, requestBuildTraceIncomes, warmIncomeWorker } from "@/composables/useBuildIncomeWorker"
+import { useCharBuildEval } from "@/composables/useCharBuildEval"
 import { useCharRemote } from "@/composables/useCharRemote"
 import {
     addModVariant,
@@ -49,7 +50,6 @@ import {
     dedupeBuffs,
     formatModName,
     getTeamTargetLabel,
-    getTranscendSideGearGroup,
     isEmptyAssistSettings,
     LeveledBuff,
     LeveledBuffHelper,
@@ -62,7 +62,6 @@ import {
     type ModTypeKey,
     modData,
     monsterMap,
-    normalizeTeamCharId,
     removeTranscendGearVariant,
     serializeCharSettingsForShare,
     switchTranscendGearVariant,
@@ -73,10 +72,11 @@ import {
     weaponData,
     weaponMap,
 } from "@/data"
-import { createBuffSelectContext, isAutoProvidedBuff, isBuffSelectable } from "@/data/buffFilter"
+import { createBuffSelectContext, isBuffSelectable } from "@/data/buffFilter"
 import {
     createBuffLevelResolver,
     createBuffOrSkip,
+    resolveSelectedManualBuffs,
     resolveSideEffectiveSkillLevels,
     resolveTranscendEffectsForSettings,
 } from "@/data/CharBuildHelper"
@@ -100,10 +100,8 @@ import {
 import { isSkillLevelAttrKey } from "@/data/skillLevels"
 import type { AssistSide } from "@/data/teamResolver"
 import {
-    applyTraceBuffOverrides,
     buildTraceRootCards,
     isHiddenLegacyTraceBuff,
-    isTeamLegacyTraceBuff,
     resolveTraceOffRoots,
     setTraceRootActive,
     setTraceStackCoverage,
@@ -128,13 +126,12 @@ import {
     mapAssistPatch,
     resetAssistForChar,
 } from "@/utils/char-assist"
-import { applyCharTargetPatch, type CharTeamSnapshot, computeCharTeamSnapshot } from "@/utils/char-team"
+import { applyCharTargetPatch, type CharTeamSnapshot, computeCharTeamStatics, mergeCharTeamEval } from "@/utils/char-team"
 import { dataPackBootstrapLoading, dataPackHydrationKey, isDataAvailable } from "@/utils/data-pack/data-pack-bridge"
 import { inlineActionsToTimeline } from "@/utils/inlineActionsToTimeline"
 import { isModAllowedInSlot, type ModLimitContext } from "@/utils/mod-equip"
 import { getTranscendSideLabelKey, getUnlockAllTalentLevels, toggleAllTalentLevels } from "@/utils/transcend-build"
 import type { TranscendGearGroupsPatch } from "@/utils/transcend-gear/auto-gear"
-import { collectGearDynamicValues, gearGroupHasDynamicAffixes, mergeGearDynamicValues } from "@/utils/transcend-gear/dynamic-values"
 import {
     collectDerivedBuffEntries,
     createDerivedBuffSourceResolver,
@@ -441,22 +438,10 @@ const modVariantCount = computed(() => getModVariantCount(modSettings.value))
 const activeAuraMod = computed(() => getModVariantAura(modSettings.value))
 const selectedBuffs = computed(() => {
     dataPackTick.value
-    const buffs = charSettings.value.buffs
-        // 固定键 `*溯` 条目的持有角色在队时不再单列（该侧溯源区自动注入，与构筑计算同口径）；持有者不在队时保留借用展示
-        .filter(([name]) =>
-            !isTeamLegacyTraceBuff(name, [selectedCharId.value, normalizeTeamCharId(charSettings.value.team1), normalizeTeamCharId(charSettings.value.team2)])
-        )
-        // 武器 / 魔之楔来源的条目由装备自动派生，旧存档里的同名手动条目不再展示
-        .filter(([name]) => {
-            const data = buffMap.get(name)
-            return !data || !isAutoProvidedBuff(data)
-        })
-        .map(v => createBuffOrSkip(v[0], v[1], charSettings.value.customBuff, v[2], resolveBuffLevel.value))
-        .filter(b => b !== undefined)
-    // 溯源规则覆盖同名手动 BUFF 的字段：列表展示值与构筑实际计算值保持一致（如 菲娜被动(团队) 45%）。
-    // 与工厂同源走 `resolveTranscendEffectsForSettings`，规则判定 `skillLevel` 条件时同样带上升华增量；
-    // 解析结果复用页面级共享效果集（与 charBuild 同一份，避免同一响应式周期内二次全量解析）
-    return applyTraceBuffOverrides(buffs, mainTranscendEffects.value.buffOverrides)
+    // 手动 BUFF 链（剔除 / 实例化 / 溯源覆盖）与求值包共用数据层同一份实现：
+    // 展示数值不入实例——dynamic 键由 worker 求值包按 key 下发，BuffEditer 显示链克隆后覆盖
+    // （就地写入会让 charBuild 依赖 evalBundle 并随每次回包整体重建）
+    return resolveSelectedManualBuffs(charSettings.value, selectedCharId.value, mainTranscendEffects.value.buffOverrides)
 })
 
 const team1Options = computed(() => [
@@ -587,7 +572,7 @@ const charBuild = computed(() => {
             enemyResistance: charSettings.value.enemyResistance,
             targetFunction: charSettings.value.targetFunction,
             customVariables: charSettings.value.customVariables,
-            timeline: charSettings.value.actions?.enable ? getInlineActions() : getTimelineByName(charSettings.value.baseName),
+            timeline: resolveEvalTimeline(),
             teamWeapons: [charSettings.value.team1Weapon, charSettings.value.team2Weapon],
             extraMastery: char.额外精通?.includes(charSettings.value.extraMastery) ? charSettings.value.extraMastery : "",
             dotSettings: charSettings.value.dotSettings,
@@ -603,6 +588,109 @@ const charBuild = computed(() => {
         return createEmptyCharBuild()
     }
 })
+
+// 时间线初始化必须早于求值状态（其 watcher 引用 timelines）
+const timelines = useTimeline(selectedChar)
+
+// 页签状态必须早于求值状态接线（activeProbeSides 经 useCharBuildEval 的 watcher 立即求值）
+const charTab = ref(charBuild.value.selectedSkillType)
+
+/** 主控标准页签 key ↔ 旧 charTab 文本（charTab 继续只服务主控面板与 MOD 编辑器） */
+const MAIN_TAB_NAME_BY_KEY: Record<string, string> = {
+    "main:char": "角色",
+    "main:melee": "近战",
+    "main:ranged": "远程",
+    "main:skillweapon": "同律",
+}
+const MAIN_TAB_KEY_BY_NAME: Record<string, string> = {
+    角色: "main:char",
+    近战: "main:melee",
+    远程: "main:ranged",
+    同律: "main:skillweapon",
+}
+/** 主控页签标签：额外精通用武器类型图标，其余沿用 charTabs 的图标与 tooltip */
+const MAIN_TAB_LABEL_KEYS: Record<string, string> = {
+    角色: "char-build.char",
+    近战: "char-build.melee",
+    远程: "char-build.ranged",
+    同律: "char-build.skill",
+}
+
+/** 左栏当前上下文（ASCII key）：第二行与额外精通只切它，不回写 charTab */
+const leftTabKey = ref(MAIN_TAB_KEY_BY_NAME[charTab.value] ?? "main:char")
+
+//#region 求值状态（全部重型求值的唯一来源：首屏 TS 降级，之后全走 worker）
+/** 背包特效快照（纯数据）：useGlobal 侧的特效等级随求值输入进入 worker */
+const evalInvSnapshot = computed(() => ({
+    ...(inv.buffLv ? { buffLv: { ...inv.buffLv } } : {}),
+    ...(inv.wLv ? { wLv: { ...inv.wLv } } : {}),
+}))
+
+/** 主控时间线解析：与 charBuild 同一份口径（inline actions 优先，其次具名时间线） */
+function resolveEvalTimeline() {
+    return charSettings.value.actions?.enable ? getInlineActions() : getTimelineByName(charSettings.value.baseName)
+}
+
+/** 当前激活探针的构筑位：主控任意页签（角色 / 武器面板都展示角色属性行）或协战面板可见时各算对应侧 */
+const activeProbeSides = computed<("main" | AssistSide)[]>(() => {
+    const key = leftTabKey.value
+    if (key.startsWith("main:")) return ["main"]
+    if (key.startsWith("assist1:")) return ["assist1"]
+    if (key.startsWith("assist2:")) return ["assist2"]
+    return []
+})
+
+const { bundle: evalBundle, schedule: scheduleEval } = useCharBuildEval({
+    charId: selectedCharId,
+    settings: charSettings as never,
+    resolveTimeline: resolveEvalTimeline,
+    inv: evalInvSnapshot,
+    activeSides: activeProbeSides,
+    ready: isCharBuildReady,
+    tick: dataPackHydrationKey,
+})
+
+// 具名时间线内容变化（时间线编辑器写回）不触碰 charSettings：显式触发重算
+watch(timelines, () => scheduleEval())
+
+/** 合并属性表（含武器转化作用域）：worker 求值结果，未到达时为空对象（模板沿用现状的空表口径） */
+const attributes = computed(() => (evalBundle.value?.main.attributes ?? {}) as unknown as ReturnType<CharBuild["calculateWeaponAttributes"]>)
+
+/** 主控各槽武器面板（worker 求值；WeaponTab 按槽位消费） */
+const mainWeaponPanels = computed(() => evalBundle.value?.main.weaponPanels ?? {})
+
+/** 协战面板求值（worker；未装配 / 未到达时为空） */
+function assistEvalOf(side: AssistSide) {
+    return evalBundle.value?.assists?.[side]
+}
+
+/** 协战位探针结果读取（随求值包一并计算） */
+function assistAttrDetailOf(side: AssistSide) {
+    return evalBundle.value?.probes?.[side] ?? null
+}
+
+/** 主控构筑位的探针结果（主控页签 / 武器页签共用）：随求值包一并计算（与面板属性同一基线） */
+const mainAttrDetail = computed(() => evalBundle.value?.probes?.main ?? null)
+
+/** 当前激活协战面板的合并属性（worker 求值） */
+const activeAssistAttributes = computed(() => assistEvalOf(activeAssistSide.value ?? "assist1")?.attributes as unknown as ReturnType<CharBuild["calculateWeaponAttributes"]> | undefined)
+
+/** 当前激活协战面板的武器面板（worker 求值；单槽按已装备类型落位） */
+const activeAssistWeaponAttrs = computed(() => {
+    const side = activeAssistSide.value
+    if (!side) return null
+    const entry = assistEvalOf(side)
+    if (!entry) return null
+    const facade = assistFacades.value[side]
+    const key = facade.rangedWeapon > 0 && facade.meleeWeapon <= 0 ? "ranged" : "melee"
+    return entry.weaponPanels[key] ?? null
+})
+
+/** 动态 BUFF 展示值表（worker 求值；BuffSectionBody → BuffEditer 逐格覆盖） */
+const displayBuffValues = computed(() => evalBundle.value?.displayBuffValues ?? {})
+
+//#endregion
+
 
 /** 各构筑位角色名：属性面板把非本构筑位来源标注为角色 badge */
 const sourceSideNames = computed<BuffSourceSideNames>(() => {
@@ -743,6 +831,12 @@ const traceCardItems = computed<Omit<TraceCardView, "income">[]>(() => {
                 },
                 1
             )
+            // 展示数值由 worker 求值包按主控构筑上下文批量刷新（口径与 prepareBuff 同源），
+            // 主线程只做覆盖写入（实例为本计算期新建，就地写值无共享污染）
+            const evaluated = evalBundle.value?.traceValues[`${side}:${card.root}`]
+            if (evaluated) {
+                for (const [attrKey, attrValue] of Object.entries(evaluated)) raw.values[attrKey] = attrValue
+            }
             cards.push({
                 side,
                 root: card.root,
@@ -752,7 +846,7 @@ const traceCardItems = computed<Omit<TraceCardView, "income">[]>(() => {
                 charIcon: char ? LeveledChar.url(char.icon) : "",
                 titleKey: `char-build.root_${card.root}`,
                 description: gt(char?.溯源?.[card.root - 1] ?? ""),
-                buff: charBuild.value.prepareBuff(raw),
+                buff: raw,
                 mx: card.mx,
                 level: card.level,
                 coverage: card.coverage,
@@ -1426,7 +1520,6 @@ async function confirmShare() {
 }
 //#endregion
 //#region 时间线
-const timelines = useTimeline(selectedChar)
 function getTimelineByName(name: string) {
     const raw = timelines.value.find(v => v.name === name)
     if (!raw) return undefined
@@ -1521,14 +1614,7 @@ watch(
     { immediate: true }
 )
 
-// 计算属性（含武器作用域）：充盈威力、召唤物攻击速度/范围/独立增伤等依赖武器转化词条，
-// 需与伤害结算一致使用 calculateWeaponAttributes，否则召唤物独立增伤等会漏算转化部分
-// 流程门控：构筑 API 只能在数据就绪后调用；未就绪（真无数据形态）直接返回空属性，
-// 整页模板同样挂在 isCharBuildReady 门后，因此这里不会走到占位对象上调真方法。
-const attributes = computed(() => {
-    if (!isCharBuildReady.value) return {} as ReturnType<CharBuild["calculateWeaponAttributes"]>
-    return charBuild.value.calculateWeaponAttributes()
-})
+// 属性表由求值状态（worker）统一提供，见上方「求值状态」区；模板消费口径不变。
 
 //#region 魔灵与潜质（槽位操作）
 /**
@@ -1878,32 +1964,7 @@ const hasHpCurveBonus = computed(() => Boolean(attributes.value.背水 || attrib
 const hpCurveManualOpen = ref(false)
 const hpCurveOpen = computed(() => hasHpCurveBonus.value || hpCurveManualOpen.value)
 
-const charTab = ref(charBuild.value.selectedSkillType)
-
 //#region 左栏两行页签（主控标准页签 + 额外精通 + 协战角色 / 武器 / 额外精通）
-/** 主控标准页签 key ↔ 旧 charTab 文本（charTab 继续只服务主控面板与 MOD 编辑器） */
-const MAIN_TAB_NAME_BY_KEY: Record<string, string> = {
-    "main:char": "角色",
-    "main:melee": "近战",
-    "main:ranged": "远程",
-    "main:skillweapon": "同律",
-}
-const MAIN_TAB_KEY_BY_NAME: Record<string, string> = {
-    角色: "main:char",
-    近战: "main:melee",
-    远程: "main:ranged",
-    同律: "main:skillweapon",
-}
-/** 主控页签标签：额外精通用武器类型图标，其余沿用 charTabs 的图标与 tooltip */
-const MAIN_TAB_LABEL_KEYS: Record<string, string> = {
-    角色: "char-build.char",
-    近战: "char-build.melee",
-    远程: "char-build.ranged",
-    同律: "char-build.skill",
-}
-
-/** 左栏当前上下文（ASCII key）：第二行与额外精通只切它，不回写 charTab */
-const leftTabKey = ref(MAIN_TAB_KEY_BY_NAME[charTab.value] ?? "main:char")
 
 //#region MODS 区上下文（主控四类槽位 + 协战角色 / 单武器共用一套编辑器）
 /** MODS 区编辑上下文所属构筑位：主控读顶层配置，协战读 assistN */
@@ -2071,11 +2132,6 @@ const activeAssistSkills = computed(() => {
     return activeAssistBuild.value?.charSkills ?? getAssistCharSkills(charSettings.value, side)
 })
 
-/** 当前协战面板的面板属性 */
-const activeAssistAttributes = computed(() => {
-    const build = activeAssistBuild.value
-    return build ? build.calculateWeaponAttributes() : undefined
-})
 
 /**
  * 主控标准页签 → 两行页签项。
@@ -2519,27 +2575,13 @@ const transcendGainContext = computed(() =>
         settings: charSettings.value,
         charId: selectedCharId.value,
         inv,
-        timeline: charSettings.value.actions?.enable ? getInlineActions() : getTimelineByName(charSettings.value.baseName),
+        timeline: resolveEvalTimeline(),
         dataPackKey: dataPackHydrationKey.value,
     })
 )
 
-/**
- * 装备动态词缀的构筑求值表：主控构筑常驻收集（内含主控装备与队友作用域词条的受益侧副本）；
- * 协战侧仅在该侧装备含动态词条时构造面板构筑收集。
- * 合并按「协战在前、主控在后」：同 key（队友作用域词条）取主控受益侧口径，与 BUFF 区展示一致。
- */
-const gearDynamicValues = computed(() => {
-    const tables = []
-    const transcend = charSettings.value.transcend
-    for (const side of ["assist1", "assist2"] as const) {
-        if (!gearGroupHasDynamicAffixes(getTranscendSideGearGroup(transcend, side))) continue
-        // 协战位未配角色 / 构造失败返回 null，收集层按空表处理（该侧词条保持表达式原文）
-        tables.push(collectGearDynamicValues(createAssistPanelBuild(charSettings.value, side, selectedCharId.value)))
-    }
-    tables.push(collectGearDynamicValues(charBuild.value))
-    return mergeGearDynamicValues(...tables)
-})
+/** 装备动态词缀的求值表（worker 求值包；未到达时为空表，词条展示回退表达式原文） */
+const gearDynamicValues = computed(() => evalBundle.value?.gearDynamic ?? {})
 //#endregion
 
 /**
@@ -2581,22 +2623,32 @@ const targetDock = ref<TargetDock>("left")
 /** 主控表达式草稿非法（不写回）：结果行对应旧提交值，需抑制显示 */
 const targetDraftInvalid = ref(false)
 
-/** 三人目标快照 memo：序列化设置与主控构筑实例都相同才复用，避免无关刷新重建协战构筑 */
-let targetSnapshotCache: { key: string; mainBuild: CharBuild | null; snapshot: CharTeamSnapshot } | null = null
-
-/** 三人目标快照：主控用页面构筑，协战由 `assistN` 重建；结果与表达式校验共用同一份 */
-const charTeamSnapshot = computed(() => {
+/** 三人目标静态投影 memo：只有设置变化（内容键）或主控构筑实例更换才重建，
+ * worker 回包驱动 evalBundle 更新时静态投影连同协战装配整体复用——
+ * 既省每次回包两套装配，也避免 sides 克隆身份刷新对目标面板草稿造成回声压力。
+ */
+let teamStaticsCache: { key: string; mainBuild: CharBuild | null; statics: ReturnType<typeof computeCharTeamStatics> } | null = null
+const charTeamStatics = computed(() => {
     if (!isCharBuildReady.value) return null
-    const key = `${selectedCharId.value}|${serializeCharSettings(charSettings.value)}`
+    const key = `${selectedCharId.value}|${dataPackHydrationKey.value}|${serializeCharSettings(charSettings.value)}`
     const mainBuild = charBuild.value
-    if (targetSnapshotCache?.key === key && targetSnapshotCache.mainBuild === mainBuild) return targetSnapshotCache.snapshot
-    const snapshot = computeCharTeamSnapshot({
+    if (teamStaticsCache?.key === key && teamStaticsCache.mainBuild === mainBuild) return teamStaticsCache.statics
+    const statics = computeCharTeamStatics({
         settings: charSettings.value,
         charId: selectedCharId.value,
         mainBuild,
     })
-    targetSnapshotCache = { key, mainBuild, snapshot }
-    return snapshot
+    teamStaticsCache = { key, mainBuild, statics }
+    return statics
+})
+
+/** 三人目标快照：静态投影（memo）+ worker 求值结果（伤害 / 错误 / 合计 / DOT / 变量预览）的纯合并。
+ * 求值未到达时参与侧伤害为空、合计不可用（null），与「缺一段」同口径。
+ */
+const charTeamSnapshot = computed<CharTeamSnapshot | null>(() => {
+    const statics = charTeamStatics.value
+    if (!statics) return null
+    return mergeCharTeamEval(statics, evalBundle.value?.team, evalBundle.value?.dot, evalBundle.value?.variablePreviews)
 })
 
 /** 目标面板三侧状态（未就绪时给空状态，模板门后不会渲染） */
@@ -3064,6 +3116,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
             :attributes="attributes"
             :char-settings="charSettings"
             :char-name="selectedChar"
+            :damage-value="evalBundle?.main.targetValue ?? 0"
             @switch-mode="buildViewMode = 'pro'"
             @use-build="applyLoadedSettings"
         />
@@ -3304,6 +3357,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             :char-build="charBuild"
                             :attributes="attributes"
                             :source-names="sourceSideNames"
+                            :attr-detail="mainAttrDetail"
                         />
 
                         <WeaponTab
@@ -3314,6 +3368,8 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             wkey="melee"
                             :char-build="charBuild"
                             :attributes="attributes"
+                            :weapon-attrs="mainWeaponPanels.melee ?? null"
+                            :attr-detail="mainAttrDetail"
                         />
                         <div
                             v-else-if="leftTabKey === 'main:melee'"
@@ -3342,6 +3398,8 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             wkey="ranged"
                             :char-build="charBuild"
                             :attributes="attributes"
+                            :weapon-attrs="mainWeaponPanels.ranged ?? null"
+                            :attr-detail="mainAttrDetail"
                         />
                         <div
                             v-else-if="leftTabKey === 'main:ranged'"
@@ -3368,6 +3426,8 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             wkey="skill"
                             :char-build="charBuild"
                             :attributes="attributes"
+                            :weapon-attrs="mainWeaponPanels.skill ?? null"
+                            :attr-detail="mainAttrDetail"
                         />
                         <div
                             v-else-if="leftTabKey === 'main:skillweapon'"
@@ -3421,6 +3481,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             :resonance-gain="charSettings.resonanceGain"
                             :source-names="sourceSideNames"
                             :exclude-ids="getAssistExcludeIds('assist1')"
+                            :attr-detail="assistAttrDetailOf('assist1')"
                             @update="updateAssistLoadout('assist1', $event)"
                             @select-char="selectAssistChar('assist1', $event)"
                             @import="openAssistImport('assist1')"
@@ -3432,6 +3493,8 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             :attributes="activeAssistAttributes"
                             :resonance-gain="charSettings.resonanceGain"
                             :source-names="sourceSideNames"
+                            :weapon-attrs="activeAssistWeaponAttrs"
+                            :attr-detail="assistAttrDetailOf('assist1')"
                             @update="updateAssistLoadout('assist1', $event)"
                         />
                         <CharExtraMasteryPanel
@@ -3452,6 +3515,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             :resonance-gain="charSettings.resonanceGain"
                             :source-names="sourceSideNames"
                             :exclude-ids="getAssistExcludeIds('assist2')"
+                            :attr-detail="assistAttrDetailOf('assist2')"
                             @update="updateAssistLoadout('assist2', $event)"
                             @select-char="selectAssistChar('assist2', $event)"
                             @import="openAssistImport('assist2')"
@@ -3463,6 +3527,8 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                             :attributes="activeAssistAttributes"
                             :resonance-gain="charSettings.resonanceGain"
                             :source-names="sourceSideNames"
+                            :weapon-attrs="activeAssistWeaponAttrs"
+                            :attr-detail="assistAttrDetailOf('assist2')"
                             @update="updateAssistLoadout('assist2', $event)"
                         />
                         <CharExtraMasteryPanel
@@ -3821,6 +3887,7 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 :selected-buffs="selectedBuffs"
                                 :derived-buffs="derivedBuffs"
                                 :trace-cards="traceCards"
+                                :buff-values="displayBuffValues"
                                 :pet-cd="attributes.魔灵CD"
                                 :pet-cd-reduce="attributes.魔灵CD缩减"
                                 :pet-level="effectivePetLevel"
@@ -3876,6 +3943,8 @@ function replaceAssistModOwner(owner: { flag: "C" | "W"; id: number }): void {
                                 :attributes="attributes"
                                 :char-name="selectedChar"
                                 :char-settings="charSettings"
+                                :damage-value="evalBundle?.main.targetValue ?? 0"
+                                :summon-rows="evalBundle?.main.summonAttrs ?? null"
                             />
                             </template>
                         </CollapsibleSection>

@@ -8,6 +8,7 @@ import { LeveledBuff } from "@/data/leveled"
 import { useUIStore } from "@/store/ui"
 import { copyText, pasteText } from "@/util"
 import {
+    applyEvaluatedBuffValues,
     buffSelectionKey,
     formatBuffClipboardText,
     matchBuffOptionQuery,
@@ -16,6 +17,7 @@ import {
     resolveSelectedDisplayBuff,
     splitBuffClipboardTokens,
 } from "@/utils/buff-editor"
+import { displayBuffKey } from "@/utils/page-eval"
 
 const { t } = useTranslation()
 
@@ -33,12 +35,16 @@ interface BuffOption {
 
 interface BuffDisplayOption extends BuffOption {
     income: number
+    /** 预解析的展示实例（worker 值覆盖或 prepareBuff 求值后的克隆） */
+    display: LeveledBuff
 }
 const props = defineProps<{
     buffOptions: BuffOption[]
     selectedBuffs: LeveledBuff[]
     charBuild?: CharBuild
     hiddenSupportBuffNames?: string[]
+    /** worker 求值的动态 BUFF 最终数值表（key = `${名称}|${pt}|${pid}`）；传入后展示链不再走 prepareBuff 主线程重算 */
+    buffValues?: Record<string, Record<string, number>>
 }>()
 const ui = useUIStore()
 const searchKeyword = ref("")
@@ -162,9 +168,33 @@ function getIncome(buff: BuffOption, minus: boolean) {
     return incomeMap.value[getIncomeKey(buff, minus)] ?? 0
 }
 
+/**
+ * 已选 BUFF 的展示实例：取已选列表里同名同挂载点（pt/pid）的实例（可能带溯源字段覆盖）。
+ * 有 worker 求值值表时按表覆盖（主线程零求值）；否则回退 `prepareBuff` 现算。
+ * @param buff 候选 BUFF（buffOptions）
+ * @returns 展示用BUFF实例
+ */
+function getSelectedDisplayBuff(buff: BuffOption) {
+    return resolveSelectedDisplayBuff(buff.label, buff.value, props.selectedBuffs, props.charBuild, props.buffValues)
+}
+
+/**
+ * 候选 BUFF 的展示实例：有 worker 求值值表时按表覆盖（动态表达式键为构筑求值结果）；
+ * 无表时回退 `prepareBuff`（静态 BUFF 在其内部短路，不再重算上下文）。
+ * @param buff BUFF实例
+ * @returns 展示用BUFF实例
+ */
+function getDisplayBuff(buff: LeveledBuff) {
+    const evaluated = props.buffValues?.[displayBuffKey(buff.名称, buff.pt, buff.pid)]
+    if (evaluated) return applyEvaluatedBuffValues(buff.clone(), evaluated)
+    return props.charBuild?.prepareBuff(buff) || buff
+}
+
+/** 展示实例在列表生成时解析一次：避免模板每次渲染逐格调用 prepareBuff / 克隆 */
 const selectedBuffItems = computed<BuffDisplayOption[]>(() =>
     selectedBuffs.value.map(buff => ({
         ...buff,
+        display: getSelectedDisplayBuff(buff),
         income: getIncome(buff, true),
     }))
 )
@@ -172,6 +202,7 @@ const selectedBuffItems = computed<BuffDisplayOption[]>(() =>
 const sortedBuffItems = computed<BuffDisplayOption[]>(() =>
     sortedBuffs.value.map(buff => ({
         ...buff,
+        display: getDisplayBuff(buff.value),
         income: getIncome(buff, false),
     }))
 )
@@ -235,24 +266,6 @@ function getDisabledBy(buff: LeveledBuff) {
     return props.charBuild?.findBuffDisablingMod(buff)?.名称
 }
 
-/**
- * 获取已按当前构筑刷新动态属性的BUFF。
- * @param buff BUFF实例
- * @returns 展示用BUFF实例
- */
-function getDisplayBuff(buff: LeveledBuff) {
-    return props.charBuild?.prepareBuff(buff) || buff
-}
-
-/**
- * 已选 BUFF 的展示实例：取已选列表里同名同挂载点（pt/pid）的实例（可能带溯源字段覆盖）再求值，
- * 使悬停数值与收益角标一致；未选列表仍走 `getDisplayBuff` 的基础值。
- * @param buff 候选 BUFF（buffOptions）
- * @returns 展示用BUFF实例
- */
-function getSelectedDisplayBuff(buff: BuffOption) {
-    return resolveSelectedDisplayBuff(buff.label, buff.value, props.selectedBuffs, props.charBuild)
-}
 </script>
 <template>
     <div class="space-y-3">
@@ -276,7 +289,7 @@ function getSelectedDisplayBuff(buff: BuffOption) {
                     v-for="buff in selectedBuffItems"
                     :key="buffSelectionKey(buff.value)"
                     :title="buff.label"
-                    :buff="getSelectedDisplayBuff(buff)"
+                    :buff="buff.display"
                     :lv="buff.lv"
                     :description="buff.description"
                     selected
@@ -295,7 +308,7 @@ function getSelectedDisplayBuff(buff: BuffOption) {
                     v-for="buff in sortedBuffItems"
                     :key="buffSelectionKey(buff.value)"
                     :title="buff.label"
-                    :buff="getDisplayBuff(buff.value)"
+                    :buff="buff.display"
                     :lv="buff.lv"
                     :description="buff.description"
                     :income="buff.income"

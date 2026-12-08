@@ -1,6 +1,7 @@
 import type { CharBuild, LeveledBuff } from "@/data"
 import { formatSkillLevelBonus, isSkillLevelAttrKey } from "@/data/skillLevels"
 import { roundBuffValue } from "@/util"
+import { displayBuffKey } from "@/utils/page-eval"
 import { matchPinyin } from "./pinyin-utils"
 
 export interface BuffEditorOption {
@@ -228,21 +229,44 @@ export function matchBuffOptionQuery(option: BuffEditorOption, query: string): b
 }
 
 /**
+ * 把 worker 求值包给出的最终数值表覆盖到展示实例上（动态表达式键按当前构筑求值后的结果）。
+ * 覆盖后再无 prepareBuff 需求：展示链不再触发主线程整轮属性重算。
+ * @param buff 展示实例（克隆）
+ * @param values 最终数值表；缺省时原样返回
+ * @returns 覆盖后的实例
+ */
+export function applyEvaluatedBuffValues(buff: LeveledBuff, values: Record<string, number> | undefined): LeveledBuff {
+    if (!values) return buff
+    for (const [key, value] of Object.entries(values)) {
+        buff.values[key] = value
+    }
+    return buff
+}
+
+/**
  * 已选 BUFF 的展示实例：按名称 + 挂载点（`pt` / `pid`）从已选列表取实际生效实例，再按构筑求值。
  * 已选实例可能带溯源规则的字段覆盖（如 `菲娜被动(团队)` 45%），未选 / 不同挂载点回落到候选实例基础值。
+ * 提供 worker 求值值表（`buffValues`）时按表覆盖（主线程零求值）；否则回退 `prepareBuff` 现算。
  * @param label 候选 BUFF 名称（`buffOptions.label`）
  * @param value 候选 BUFF 实例（数据基础值）
  * @param selectedBuffs 已选 BUFF 实例（含覆盖后的字段）
  * @param charBuild 当前构筑（缺省时原样返回）
+ * @param buffValues worker 求值的最终数值表（key = `${名称}|${pt}|${pid}`）
  * @returns 展示用 BUFF 实例
  */
 export function resolveSelectedDisplayBuff(
     label: string,
     value: LeveledBuff,
     selectedBuffs: readonly LeveledBuff[],
-    charBuild: CharBuild | undefined
+    charBuild: CharBuild | undefined,
+    buffValues?: Record<string, Record<string, number>>
 ): LeveledBuff {
     const mounted = selectedBuffs.find(buff => buff.名称 === label && buff.pt === value.pt && buff.pid === value.pid)
     const source = mounted ?? value
+    const evaluated = buffValues?.[displayBuffKey(source.名称, source.pt, source.pid)] ?? buffValues?.[displayBuffKey(source.名称)]
+    if (evaluated) {
+        // 展示值绝不就地写入共享实例（候选项在宿主间共享）：统一克隆后覆盖
+        return applyEvaluatedBuffValues(source.clone(), evaluated)
+    }
     return charBuild?.prepareBuff(source) || source
 }
