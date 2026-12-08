@@ -197,15 +197,19 @@ pub(crate) struct Writers {
 /// 表达式写者的覆盖签名：BUFF 集结构与表达式编译输入面。
 /// 表达式**文本与写键必须进签名**——仅按数量计数会让「同计数不同表达式」的
 /// 探针 BUFF 错误命中缓存的过期 Program（静默错误收敛，oracle 不可见）。
-/// props 空/非空不进签名：空 props 的 code buff 表达式永不求值 ⇒ 收敛写不进来
-/// ⇒ props 恒空（单调性：求值期的 props 变更只有收敛写入，空⇒非空的翻转不可达）。
+/// props 空/非空**进**签名：`in_plain_slot`（code 为空或 props 非空）的成员性
+/// 依赖 props 空态，探针间同表达式、不同数值 props 的 buff 成员性会翻转——
+/// 不纳入签名会让成员性翻转后错误沿用上一份写者集（漏算/错算表达式贡献）。
+/// 翻转不可达论证不适用跨探针：签名比对的就是不同 live 输入。
+/// （单调性副作用不存在：写回只增不删，已非空的 props 不会回空，无乒乓。）
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct ExprCoverage {
-    /// `(下标, 表达式内容指纹, 有 code)`——指纹覆盖逐条 (写键, 表达式文本)。
+    /// `(下标, 表达式内容指纹, 有 code)`——指纹覆盖逐条 (写键, 表达式文本) 与 props 空态。
     pub buffs: Vec<(usize, u64, bool)>,
 }
 
-/// 表达式集内容指纹（FNV-1a）：逐条写入键与表达式文本（v1 scaffold 指纹同口径）。
+/// 表达式集内容指纹（FNV-1a）：逐条写入键与表达式文本 + props 空态
+///（v1 scaffold 指纹同口径 + 成员性依据位）。
 fn expr_digest(buff: &crate::models::LeveledBuff) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     let mut mix = |bytes: &[u8]| {
@@ -215,6 +219,7 @@ fn expr_digest(buff: &crate::models::LeveledBuff) -> u64 {
         }
     };
     mix(&(buff.attr_expressions.len() as u64).to_le_bytes());
+    mix(&[buff.props.is_empty() as u8]);
     for (key, expression) in buff.attr_expressions.iter() {
         mix(key.as_bytes());
         mix(&[0xff]);
@@ -794,6 +799,9 @@ impl<'a> BuildContext<'a> {
         }) && self.panel_touching_dynamic_code()
         {
             crate::prof::incr("endgame::panel_gate");
+            // 命中位取出的写者必须归还——丢弃会让后续同签名探针命中空写者表，
+            // 表达式整批跳过（静默错误收敛）
+            self.endgame_writers_putback(hit_pos, plan_fingerprint, expr_cov, skill_lists, writers);
             return None;
         }
         // 镜像/own 统一按当前 live props 重初始化（命中缓存的镜像随上轮迭代漂移，

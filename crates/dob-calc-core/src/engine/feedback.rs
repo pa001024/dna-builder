@@ -267,7 +267,19 @@ pub fn build_feedback_graph(ctx: &BuildContext<'_>, plan: &BuildPlan) -> Feedbac
                 WriterRead::Attr(name) => (name.as_str(), None),
                 WriterRead::Panel(panel, attr) => (attr.as_str(), Some(panel.as_str())),
             };
-            let pairs = outputs_of(name, panel);
+            // `原*` 未截断读取键：运行期读的是底层封顶键的同一槽位（recipe 无独立输出）——
+            // 按底层键展开依赖，漏映射会把跨写者环（A 写底层键 / B 读原* 键）误判为无环链
+            let expanded_name = if panel.is_none()
+                && let Some(stripped) = name.strip_prefix('原')
+                && crate::limits::CAPPED_SKILL_ATTRS
+                    .iter()
+                    .any(|(capped, _)| *capped == stripped)
+            {
+                stripped
+            } else {
+                name
+            };
+            let pairs = outputs_of(expanded_name, panel);
             if pairs.is_empty() {
                 // 非 recipe 输出键（裸键/静态量）：读键自身作为闭集成员（同键写者依赖）
                 closure_keys.push(name.to_string());
