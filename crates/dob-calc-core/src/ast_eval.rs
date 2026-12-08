@@ -59,8 +59,10 @@ pub(crate) struct EvalStore {
     field_cache: HashMap<String, Option<FieldRef>>,
     /// 条件BUFF属性增量缓存：同一字段名在一次求值内只汇总一次（上游 `conditionalBuffCache`）。
     conditional_buff_cache: HashMap<String, Option<AttrMap>>,
-    /// 伤害缓存：`字段键::字段名` → 伤害。
-    damage_cache: HashMap<String, DamageResult>,
+    /// 伤害缓存：`字段键::字段名` → (外露快照, 返回值)。外露快照是充盈缩放前的
+    /// 明细（冷路径 `last_damage` 口径），返回值是缩放后的伤害——
+    /// 两者必须分开存，命中恢复外露快照时不能混入缩放值。
+    damage_cache: HashMap<String, (DamageResult, DamageResult)>,
     /// 防御乘区缓存：`是否技能::命名空间::字段名` → 乘区。
     def_cache: HashMap<String, f64>,
     /// 自定义变量值。
@@ -963,15 +965,10 @@ impl<'a, 'b> Evaluator<'a, 'b> {
 
     /// 按字段名找技能字段（含命名空间对应的技能上下文）。
     /// 查找结果按 `命名空间::字段名` 缓存；字段表共享 `Rc`，命中只克隆引用计数。
+    /// 召唤物技能不缓存：其字段表输入快照覆盖不全（`fields_for` 同口径放弃命中检查），
+    /// 缓存引用会跳过 `volatile()` 标记——同会话第二次读取命中即漏标易失性。
     fn field_of(&mut self, name: &str, namespace: Option<&str>) -> Option<FieldRef> {
         crate::prof!("ast_eval::field_of");
-        let cache_key = match namespace {
-            Some(namespace) => format!("{namespace}::{name}"),
-            None => format!("::{}", name),
-        };
-        if let Some(cached) = self.store.field_cache.get(&cache_key) {
-            return cached.clone();
-        }
         let key: String = match namespace {
             Some(namespace) => self
                 .skill_keys
@@ -980,13 +977,27 @@ impl<'a, 'b> Evaluator<'a, 'b> {
                 .unwrap_or_else(|| namespace.to_string()),
             None => self.context.settings.base_name.clone(),
         };
+        let summon = self
+            .context
+            .all_skills()
+            .find(|skill| skill.safe_name == key)
+            .is_some_and(|skill| skill.summon.is_some());
+        let cache_key = match namespace {
+            Some(namespace) => format!("{namespace}::{name}"),
+            None => format!("::{}", name),
+        };
+        if !summon && let Some(cached) = self.store.field_cache.get(&cache_key) {
+            return cached.clone();
+        }
         let found = self.fields_for(&key).and_then(|fields| {
             fields
                 .iter()
                 .position(|field| field.safe_name.contains(name) || field.name.contains(name))
                 .map(|index| FieldRef { fields, index })
         });
-        self.store.field_cache.insert(cache_key, found.clone());
+        if !summon {
+            self.store.field_cache.insert(cache_key, found.clone());
+        }
         found
     }
 
@@ -1347,13 +1358,14 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             None => key.clone(),
         };
         if temporary.is_empty()
-            && let Some(cached) = self.store.damage_cache.get(&cache_key)
+            && let Some((exposed, returned)) = self.store.damage_cache.get(&cache_key)
         {
             // 命中也要恢复伤害明细：`last_damage` 是会话级状态，
             // 跨会话复用缓存时新会话的 `last_damage` 为 None——
             // 不补写会让 `evaluate_on_context` 的分量明细缺失（冷算外露面的全字段快照）。
-            self.last_damage = Some(*cached);
-            return *cached;
+            // 外露快照是缩放前明细（冷路径口径），与缩放后的返回值分开恢复。
+            self.last_damage = Some(*exposed);
+            return *returned;
         }
 
         // 乘区与分量按字段 tag 结算：tag 含「技能」走技能池（技能伤害 + 技能追伤 +
@@ -1456,7 +1468,8 @@ impl<'a, 'b> Evaluator<'a, 'b> {
         let mut damage = self
             .context
             .calculate_damage(&wrapped, weapon_opt, panel, &options);
-        self.last_damage = Some(damage);
+        let exposed = damage;
+        self.last_damage = Some(exposed);
 
         // 充盈乘区（`充盈威力` 为 1 起始总倍率）：字段 tag 含「充盈」直接整体加成，
         // 否则按 转充盈 比例折算溢出部分，两者互斥。
@@ -1489,7 +1502,9 @@ impl<'a, 'b> Evaluator<'a, 'b> {
             damage.expected_crit_no_trigger *= fullness_multiplier;
         }
         if temporary.is_empty() {
-            self.store.damage_cache.insert(cache_key, damage);
+            self.store
+                .damage_cache
+                .insert(cache_key, (exposed, damage));
         }
         damage
     }

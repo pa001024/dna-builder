@@ -844,6 +844,24 @@ impl<'a> Lowerer<'a> {
                         // 伤害/治疗字段同样只读初始值（数值常量，不进伤害链）
                         return Ok(self.constant(field.initial_value));
                     }
+                    // 模板表查不到但技能运行时派生字段（召唤物）：初始值由
+                    // `fields_with_attr` 生成期赋值，编译期不可得——回退解释器
+                    //（`object_value` 恒低于派生初始值，直出即错值）。
+                    let key = match namespace.as_deref() {
+                        Some(ns) => self
+                            .skill_keys
+                            .get(ns)
+                            .cloned()
+                            .unwrap_or_else(|| ns.to_string()),
+                        None => self.ctx.settings.base_name.clone(),
+                    };
+                    if self
+                        .ctx
+                        .all_skills()
+                        .any(|skill| skill.safe_name == key && skill.summon.is_some())
+                    {
+                        return Err(());
+                    }
                     return Ok(object_value);
                 }
                 // 非伤害字段的其余成员访问按上游返回对象值本身
