@@ -452,17 +452,8 @@ fn build_expr_writers(
             let outcome = match ctx.expr_programs.1.get(expression) {
                 Some(cached) => cached.clone(),
                 None => {
-                    let compiled = match crate::expr_compile::compile_expression(
-                        ctx,
-                        expression,
-                        &skill_keys,
-                        &panel_keys,
-                    ) {
-                        crate::expr_compile::CompileOutcome::Compiled(program) => {
-                            Some(Arc::new(program))
-                        }
-                        crate::expr_compile::CompileOutcome::Fallback => None,
-                    };
+                    let compiled =
+                        ctx.compile_expression_shared(expression, &skill_keys, &panel_keys);
                     ctx.expr_programs
                         .1
                         .insert(expression.clone(), compiled.clone());

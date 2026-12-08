@@ -140,6 +140,46 @@ impl AssistSide {
     }
 }
 
+/// 共享编译缓存键（表级 `BuildTables.compile_cache`）：编译环境完整指纹 + 表达式文本。
+/// 结构化键比对（Eq 全等）——不信任散列，碰撞不可能。
+/// 编译产物是 `(环境输入, 文本)` 的纯函数：命中即与重编译逐位一致。
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct CompileKey {
+    /// 编译环境内容指纹（`compile_env_digest`——环境输入全集的结构散列；
+    /// 与 v2_plans 同一份「指纹相等 = 编译输入等价」的信任假设）。
+    pub env: u64,
+    /// 目标编译 (`true`) 或 attr 表达式编译 (`false`)。
+    pub is_target: bool,
+    /// 表达式原文（目标函数或 buff attr 表达式）。
+    pub text: String,
+}
+
+impl CompileKey {
+    pub fn target(env: u64, text: &str) -> Self {
+        Self {
+            env,
+            is_target: true,
+            text: text.to_string(),
+        }
+    }
+    pub fn expression(env: u64, text: &str) -> Self {
+        Self {
+            env,
+            is_target: false,
+            text: text.to_string(),
+        }
+    }
+}
+
+/// 共享编译缓存条目：目标程序 / attr 表达式程序 / 各自的回退判定（回退同样可缓存——
+/// 编译失败是环境纯函数，缓存避免逐候选重复失败编译的整轮开销）。
+#[derive(Debug, Clone)]
+pub(crate) enum CompileCacheEntry {
+    Target(std::sync::Arc<crate::target_compile::TargetProgram>),
+    TargetFallback,
+    Expr(Option<std::sync::Arc<crate::expr_compile::Program>>),
+}
+
 /// 构筑实例：一次性装配完成的只读快照。
 /// `Clone` 供时间轴/收益/自动配装的 `clone().applyBuffs` 等价路径（见 `timeline.rs`）；
 /// 热循环应避免克隆。
@@ -288,6 +328,10 @@ pub struct BuildContext<'a> {
     /// endgame 振荡出口标志：本次 `converge_endgame` 经 16-pass 病态兜底退出
     /// （同 v1 分支的 pure_exit=false——出口 attrs 不可按当前版本入 memo）。
     pub(crate) endgame_cap_exit: bool,
+    /// 编译环境指纹摊销：`(skill_lists 指针, memo.version, digest)`——
+    /// 版本不变即无任何装配/写态变更（全部 mutation 都 bump），指纹必然逐位相同。
+    /// 版本单调递增不回退（rollback 亦 bump），键失配只重算不错用。
+    pub(crate) compile_digest_cache: Option<(usize, u64, u64)>,
 }
 
 /// 收敛表达式脚手架：pass 间不变的结构性事实（表达式集 + 命名空间扫描）。
@@ -909,6 +953,7 @@ impl<'a> BuildContext<'a> {
             target_program: None,
             endgame_writers_cache: Vec::new(),
             endgame_cap_exit: false,
+            compile_digest_cache: None,
         };
 
         // `等级来源`：手动 BUFF 等级取来源侧有效技能等级（wasm 请求不再预改写）；
@@ -2737,6 +2782,185 @@ impl<'a> BuildContext<'a> {
 
     /// 目标求值编译路径：编译成功且供值完整时返回程序求值结果。
     ///
+    /// 编译环境内容指纹：target_compile/expr_compile 编译期读取的全部环境输入的
+    /// 结构散列（FNV-1a 逐域混合，序敏感域先排序保证确定性）：
+    /// - 角色/敌人标量（element/name/level/defense/faction/id）
+    /// - settings 编译面（base_name/抗性/hp/imbalance/dot/自定义变量全表）
+    /// - 技能列表全量内容（名/safe_name/level/字段 base 全字段/initial_value bits——
+    ///   `.初始值` 编译期烙常量、字段元数据驱动静态消解，全部必须进指纹）
+    /// - 武器归属（id/inherit/damage_type/kind）与 weapons_by_base 绑定表
+    /// - 协战命名空间面（team char id 集 + restricted_namespaces）
+    /// 漏一项 ⇒ 跨上下文错误命中（静默错误编译，oracle 不一定覆盖）——新增编译期
+    /// 环境读取必须同步进此函数。
+    pub(crate) fn compile_env_digest(&mut self) -> u64 {
+        let ptr = std::sync::Arc::as_ptr(&self.skill_lists()) as *const () as usize;
+        let version = self.memo.version;
+        if let Some((saved_ptr, saved_version, digest)) = self.compile_digest_cache
+            && saved_ptr == ptr
+            && saved_version == version
+        {
+            return digest;
+        }
+        let digest = self.compile_env_digest_uncached();
+        self.compile_digest_cache = Some((ptr, version, digest));
+        digest
+    }
+
+    fn compile_env_digest_uncached(&self) -> u64 {
+        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+        fn mix(hash: &mut u64, bytes: &[u8]) {
+            for byte in bytes {
+                *hash ^= u64::from(*byte);
+                *hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+            }
+        }
+        let mix_str = |hash: &mut u64, s: &str| {
+            mix(hash, s.as_bytes());
+            mix(hash, &[0xff]);
+        };
+        let mix_f64 = |hash: &mut u64, v: f64| mix(hash, &v.to_bits().to_le_bytes());
+        let mix_i64 = |hash: &mut u64, v: i64| mix(hash, &v.to_le_bytes());
+        let mut h = hash;
+        // 角色/敌人标量
+        mix_str(&mut h, &self.char.element);
+        mix_str(&mut h, &self.char.name);
+        mix_f64(&mut h, self.char.level);
+        mix_i64(&mut h, self.char.id);
+        mix_f64(&mut h, self.enemy.level);
+        mix_f64(&mut h, self.enemy.defense);
+        mix_i64(&mut h, self.enemy.faction);
+        mix_i64(&mut h, self.enemy.id);
+        // settings 编译面
+        mix_str(&mut h, &self.settings.base_name);
+        mix_f64(&mut h, self.settings.enemy_resistance);
+        mix_f64(&mut h, self.settings.hp_percent);
+        mix(&mut h, &[self.settings.imbalance as u8]);
+        mix_f64(&mut h, self.settings.dot_settings.skill);
+        mix_f64(&mut h, self.settings.dot_settings.melee);
+        mix_f64(&mut h, self.settings.dot_settings.ranged);
+        mix_f64(&mut h, self.settings.dot_settings.skillweapon);
+        mix(
+            &mut h,
+            &[self.settings.dot_settings.force_own_additional_damage as u8],
+        );
+        // 自定义变量全表（序敏感）
+        let mut variables: Vec<(&String, &String)> = self.custom_variables.iter().collect();
+        variables.sort();
+        for (name, expression) in variables {
+            mix_str(&mut h, name);
+            mix_str(&mut h, expression);
+        }
+        // 技能列表全量内容（含 `.初始值` 编译期烙入的 initial_value bits）
+        let lists = self.skill_lists();
+        for skill in lists
+            .melee
+            .iter()
+            .chain(lists.ranged.iter())
+            .chain(lists.skill.iter())
+            .chain(self.char.skills.iter())
+        {
+            mix_i64(&mut h, skill.id);
+            mix_str(&mut h, &skill.name);
+            mix_str(&mut h, &skill.safe_name);
+            mix_f64(&mut h, skill.level);
+            for field in &skill.fields {
+                mix_str(&mut h, &field.name);
+                mix_str(&mut h, &field.safe_name);
+                mix_str(&mut h, &field.influence);
+                if let Some(format) = &field.format {
+                    mix_str(&mut h, format);
+                }
+                if let Some(attack_base) = &field.attack_base {
+                    mix_str(&mut h, attack_base);
+                }
+                if let Some(attr_prop) = &field.attr_prop {
+                    mix_str(&mut h, attr_prop);
+                }
+                for tag in &field.tags {
+                    mix_str(&mut h, tag);
+                }
+                if let Some(damage_type) = &field.damage_type {
+                    mix_str(&mut h, damage_type);
+                }
+                mix(&mut h, &field.index.to_le_bytes());
+                mix_f64(&mut h, field.initial_value);
+            }
+        }
+        // 武器归属与面板绑定表
+        for weapon in [&self.melee_weapon, &self.ranged_weapon] {
+            mix_i64(&mut h, weapon.id);
+            mix_str(&mut h, &weapon.damage_type);
+        }
+        if let Some(weapon) = self.skill_weapon.as_ref() {
+            mix_i64(&mut h, weapon.id);
+            mix_str(&mut h, &weapon.damage_type);
+            if let Some(inherit) = &weapon.inherit {
+                mix_str(&mut h, inherit);
+            }
+        }
+        let mut bindings: Vec<(&String, &crate::context::WeaponRef)> =
+            self.weapons_by_base().iter().collect();
+        bindings.sort_by(|a, b| a.0.cmp(b.0));
+        for (name, weapon) in bindings {
+            mix_str(&mut h, name);
+            mix(&mut h, &[*weapon as u8]);
+        }
+        // 协战命名空间面
+        mix(&mut h, &[self.restricted_namespaces as u8]);
+        mix_i64(&mut h, self.settings.team1.unwrap_or(0));
+        mix_i64(&mut h, self.settings.team2.unwrap_or(0));
+        hash = h;
+        hash
+    }
+
+    /// attr 表达式的共享编译缓存查询：命中免编译（含回退判定缓存）；
+    /// 未命中现编译并登记。调用方仍负责本地世代缓存（`expr_programs`）的一线查表——
+    /// 本助手只在其未命中时兜底，覆盖跨上下文（autogear 逐候选重建）的重编译浪费。
+    pub(crate) fn compile_expression_shared(
+        &mut self,
+        expression: &str,
+        skill_keys: &HashMap<String, String>,
+        panel_keys: &HashMap<String, String>,
+    ) -> Option<std::sync::Arc<crate::expr_compile::Program>> {
+        if std::env::var_os("DOBCC_NO_SHARED_COMPILE").is_some() {
+            return match crate::expr_compile::compile_expression(
+                self, expression, skill_keys, panel_keys,
+            ) {
+                crate::expr_compile::CompileOutcome::Compiled(program) => {
+                    Some(std::sync::Arc::new(program))
+                }
+                crate::expr_compile::CompileOutcome::Fallback => None,
+            };
+        }
+        let key = CompileKey::expression(self.compile_env_digest(), expression);
+        let hit = self
+            .tables
+            .compile_cache
+            .lock()
+            .expect("编译缓存锁")
+            .get(&key)
+            .cloned();
+        if let Some(CompileCacheEntry::Expr(program)) = hit {
+            crate::prof::incr("xcompile::shared_hit");
+            return program;
+        }
+        crate::prof::incr("xcompile::shared_miss");
+        let compiled =
+            match crate::expr_compile::compile_expression(self, expression, skill_keys, panel_keys)
+            {
+                crate::expr_compile::CompileOutcome::Compiled(program) => {
+                    Some(std::sync::Arc::new(program))
+                }
+                crate::expr_compile::CompileOutcome::Fallback => None,
+            };
+        let mut cache = self.tables.compile_cache.lock().expect("编译缓存锁");
+        if cache.len() >= 512 {
+            cache.clear();
+        }
+        cache.insert(key, CompileCacheEntry::Expr(compiled.clone()));
+        compiled
+    }
+
     /// 输入供值口径（与解释器 `Evaluator::new` 同装配）：attrs 取
     /// `calculate_weapon_attributes(None).char`，面板取 `all_weapon_panels_with_selected`；
     /// `Merged`/`baseval`/`dot`/`tempskip` 等原生输入经同会话解释器复用其缓存逐字求值。
@@ -2769,25 +2993,77 @@ impl<'a> BuildContext<'a> {
             self.target_program = None;
         }
         if self.target_program.is_none() {
-            let compiled = {
-                crate::prof!("target::compile");
-                let statics = self.eval_statics();
-                let weapon = self.calculate_weapon_attributes(None);
-                let panels_map = self.all_weapon_panels_with_selected(weapon.panel.clone());
-                let panel_key_set: Vec<String> = panels_map.keys().cloned().collect();
-                let panel_keys = crate::expr_compile::static_panel_keys(self, &panel_key_set);
-                let outcome = crate::target_compile::compile_target(
-                    self,
-                    target,
-                    &statics.skill_keys,
-                    &panel_keys,
-                    &statics.variable_asts,
-                );
-                match outcome {
-                    crate::target_compile::TargetOutcome::Compiled(program) => {
-                        Some(std::sync::Arc::new(program))
+            // 共享编译缓存先行：环境指纹命中即免编译，且不再为 panel 键集付一次
+            // 全量武器面板求值（命中路径的产物由指纹完全决定——面板键集本身
+            // 就是指纹内输入的确定函数）。
+            let shared_hit = if std::env::var_os("DOBCC_NO_SHARED_COMPILE").is_none() {
+                let key = CompileKey::target(self.compile_env_digest(), target);
+                let hit = self
+                    .tables
+                    .compile_cache
+                    .lock()
+                    .expect("编译缓存锁")
+                    .get(&key)
+                    .cloned();
+                let hit_result: Option<(
+                    bool,
+                    Option<std::sync::Arc<crate::target_compile::TargetProgram>>,
+                )> = match hit {
+                    Some(CompileCacheEntry::Target(program)) => {
+                        crate::prof::incr("tcompile::shared_hit");
+                        Some((true, Some(program)))
                     }
-                    crate::target_compile::TargetOutcome::Fallback => None,
+                    Some(CompileCacheEntry::TargetFallback) => {
+                        crate::prof::incr("tcompile::shared_hit");
+                        Some((true, None))
+                    }
+                    _ => Some((false, None)),
+                };
+                hit_result
+            } else {
+                None
+            };
+            let compiled = match shared_hit {
+                Some((true, program)) => program,
+                _ => {
+                    crate::prof::incr("tcompile::shared_miss");
+                    let outcome = {
+                        crate::prof!("target::compile");
+                        let statics = self.eval_statics();
+                        let weapon = self.calculate_weapon_attributes(None);
+                        let panels_map = self.all_weapon_panels_with_selected(weapon.panel.clone());
+                        let panel_key_set: Vec<String> = panels_map.keys().cloned().collect();
+                        let panel_keys =
+                            crate::expr_compile::static_panel_keys(self, &panel_key_set);
+                        crate::target_compile::compile_target(
+                            self,
+                            target,
+                            &statics.skill_keys,
+                            &panel_keys,
+                            &statics.variable_asts,
+                        )
+                    };
+                    let program = match outcome {
+                        crate::target_compile::TargetOutcome::Compiled(program) => {
+                            Some(std::sync::Arc::new(program))
+                        }
+                        crate::target_compile::TargetOutcome::Fallback => None,
+                    };
+                    if std::env::var_os("DOBCC_NO_SHARED_COMPILE").is_none() {
+                        let key = CompileKey::target(self.compile_env_digest(), target);
+                        let mut cache = self.tables.compile_cache.lock().expect("编译缓存锁");
+                        if cache.len() >= 512 {
+                            cache.clear();
+                        }
+                        cache.insert(
+                            key,
+                            match program.clone() {
+                                Some(program) => CompileCacheEntry::Target(program),
+                                None => CompileCacheEntry::TargetFallback,
+                            },
+                        );
+                    }
+                    program
                 }
             };
             self.target_program = Some((generation, variables_key, compiled));
@@ -3289,17 +3565,11 @@ impl<'a> BuildContext<'a> {
                     let outcome = match self.expr_programs.1.get(expression) {
                         Some(cached) => cached.clone(),
                         None => {
-                            let compiled = match crate::expr_compile::compile_expression(
-                                self,
+                            let compiled = self.compile_expression_shared(
                                 expression,
                                 &skill_keys,
                                 &panel_keys,
-                            ) {
-                                crate::expr_compile::CompileOutcome::Compiled(program) => {
-                                    Some(std::sync::Arc::new(program))
-                                }
-                                crate::expr_compile::CompileOutcome::Fallback => None,
-                            };
+                            );
                             self.expr_programs
                                 .1
                                 .insert(expression.clone(), compiled.clone());

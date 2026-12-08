@@ -80,6 +80,19 @@ pub struct BuildTables {
             std::collections::HashMap<u64, std::sync::Arc<crate::engine::plan::BuildPlan>>,
         >,
     >,
+    /// 跨上下文共享编译缓存（表级生命周期——autogear 逐候选重建 BuildContext 时
+    /// 编译环境逐位相同，命中免去全部重编译）。
+    /// 键 = 编译环境完整指纹（`CompileKey`：环境 digest + 表达式文本——结构化键比对，
+    /// 不接受散列碰撞）→ 编译结果（含回退判定，回退同样可缓存）。
+    /// 上限清空重填（与 v2_plans 同口径）。
+    pub(crate) compile_cache: std::sync::Arc<
+        std::sync::Mutex<
+            std::collections::HashMap<
+                crate::context::CompileKey,
+                crate::context::CompileCacheEntry,
+            >,
+        >,
+    >,
 }
 
 /// 从数据包模块记录构建表。
