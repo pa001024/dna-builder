@@ -820,10 +820,10 @@ impl<'a> Lowerer<'a> {
                             .unwrap_or_else(|| self.constant(f64::NAN));
                         self.binary(XOp::PowF, first, second, |x, y| x.powf(y))
                     }
-                    // hp / 自定义函数：收敛会话 functions 恒空——hp 依赖伤害链不可编译，
-                    // 未知函数求值报错整条归零（`evaluate` Err → 调用方 unwrap_or(0)）
-                    "hp" => return Err(()),
-                    _ => self.constant(0.0),
+                    // hp / 自定义函数：收敛会话 functions 恒空——hp 依赖伤害链不可编译；
+                    // 未知函数在解释器里整条报错（`evaluate` Err → 调用方 unwrap_or(0)），
+                    // 局部位换 0 会把「整条归零」错成「部分求值」——同样回退。
+                    _ => return Err(()),
                 })
             }
             AstNode::MemberAccess { object, property } => {

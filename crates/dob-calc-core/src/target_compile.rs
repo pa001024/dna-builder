@@ -112,7 +112,13 @@ struct TargetLowerer<'a> {
     temporary: Vec<(String, u64)>,
     /// 递归深度保险（格式串/变量互引的病态数据）。
     depth: u32,
+    /// 变量内联总工作预算：深度上限挡不住指数膨胀引用链
+    /// （`vN=vPrev+vPrev` 16 层即百万节点）——预算耗尽回退解释器。
+    work_budget: u32,
 }
+
+/// 变量内联节点预算（每次 `lower_variable` 消耗 1；线性链远在限内，指数链快速耗尽）。
+const VARIABLE_WORK_BUDGET: u32 = 4096;
 
 const MAX_DEPTH: u32 = 24;
 
@@ -1145,6 +1151,29 @@ impl<'a> TargetLowerer<'a> {
             return self.lower_damage_read(name, namespace, None);
         }
         // 技能字段解析链：伤害字段走伤害链，其余走缩放管线（目标会话形态）
+        // 召唤物技能的运行时生成字段（`fields_with_attr` 追加，不在静态 fields 表）：
+        // `find_field` 按静态表解析必然 miss，而解释器经 `field_of` 取生成字段表——
+        // 编译侧无对应生成机制，带 summon 的技能字段整体回退。
+        if !force_attr {
+            let key = match namespace {
+                Some(ns) => self
+                    .inner
+                    .skill_keys
+                    .get(ns)
+                    .cloned()
+                    .unwrap_or_else(|| ns.to_string()),
+                None => self.inner.ctx.settings.base_name.clone(),
+            };
+            if self
+                .inner
+                .ctx
+                .all_skills()
+                .find(|skill| skill.safe_name == key)
+                .is_some_and(|skill| skill.summon.is_some())
+            {
+                return Err(());
+            }
+        }
         let mut skill_value = self.constant(0.0);
         let mut is_damage_field = false;
         if !force_attr {
@@ -1169,14 +1198,24 @@ impl<'a> TargetLowerer<'a> {
                     let instance = self.register_instance(spec.clone());
                     return Ok(self.baseval_or_native(instance, &spec));
                 } else {
-                    // 非伤害字段值：目标会话含条件合并/多重——Native 输入供缩放后终值
-                    let field_key = format!(
-                        "fieldv::{}::{}",
-                        namespace.unwrap_or(""),
-                        skill.fields[index].name
-                    );
+                    // 非伤害字段值：目标会话含条件合并/多重——Native 输入供缩放后终值。
+                    // 与 fv1/fv2 同口径按实例注册：harness 经解释器 `field_of`
+                    // 字段表供值（生成字段/条件合并/多重缩放语义零复制）。
+                    let spec = DamageSpec {
+                        key: namespace
+                            .map(str::to_string)
+                            .unwrap_or_else(|| self.inner.ctx.settings.base_name.clone()),
+                        field_name: name.to_string(),
+                        namespace: namespace.map(str::to_string),
+                        temp_keys: {
+                            let mut keys = self.temporary.clone();
+                            keys.sort();
+                            keys
+                        },
+                    };
+                    let instance = self.register_instance(spec);
                     skill_value = self.inner.input(InputDesc::Native(
-                        crate::attrmap::intern(&field_key),
+                        crate::attrmap::intern(&format!("fieldv::{instance}")),
                         0.0f64.to_bits(),
                     ));
                 }
@@ -1338,10 +1377,16 @@ impl<'a> TargetLowerer<'a> {
             };
         let is_skill_field =
             tags.iter().any(|tag| tag == "技能") || attack_base.as_deref() == Some("角色");
-        let key = spec
-            .namespace
-            .clone()
-            .unwrap_or_else(|| ctx.settings.base_name.clone());
+        // 武器伤害关键词（`[近战]`/`[远程]`/`[同律]`）的防御槽位按武器槽位解析——
+        // 解释器 `skill_field_value` 对该分支传 `Some(base)` 而非字段命名空间，
+        // 否则 base_name 为角色技能时编译侧会按角色技能作用域取防御系数（分叉）。
+        let key = if let Some(base) = crate::ast_eval::weapon_damage_field_base(&spec.field_name) {
+            base.to_string()
+        } else {
+            spec.namespace
+                .clone()
+                .unwrap_or_else(|| ctx.settings.base_name.clone())
+        };
         let key = if !is_skill_field && tags.iter().any(|tag| tag == "武器") {
             self.bind_key_static(&key, &spec.field_name, base_ns, &tags)
         } else {
@@ -1893,10 +1938,18 @@ impl<'a> TargetLowerer<'a> {
         Ok(total)
     }
 
-    /// 自定义变量内联：递归展开 AST（循环 → 0；解析/校验失败 → 0；非有限值 select 归零）。
+    /// 自定义变量内联：递归展开 AST（循环 → 回退；解析/校验失败 → 0；非有限值 select 归零）。
+    /// 总节点预算：深度上限挡不住 `vN=vPrev+vPrev` 的指数膨胀（16 层即百万节点），
+    /// 超预算回退解释器（解释器按变量缓存线性求值）。
     fn lower_variable(&mut self, name: &str) -> Result<V, ()> {
+        self.work_budget = self.work_budget.saturating_sub(1);
+        if self.work_budget == 0 {
+            return Err(());
+        }
         if self.resolving.iter().any(|item| item == name) {
-            return Ok(self.constant(0.0));
+            // 循环引用：解释器按变量缓存的序敏感语义求值（先求者冻结展开点），
+            // 编译期展开无法复现该顺序——回退解释器。
+            return Err(());
         }
         if self.depth >= MAX_DEPTH {
             return Err(());
@@ -2078,6 +2131,12 @@ impl<'a> TargetLowerer<'a> {
             }
             AstNode::MemberAccess { object, property } => {
                 let Some((name, namespace, force_attr)) = property_parts_target(object) else {
+                    // 临时属性对象上的成员访问（`[攻击]{...}.未暴击未触发` / `.初始值`）：
+                    // 解释器解包临时对象后按成员系数/字段初始值结算，
+                    // 裸降对象会吞掉成员语义——回退。
+                    if matches!(object.as_ref(), AstNode::TemporaryAttributes { .. }) {
+                        return Err(());
+                    }
                     return self.lower_node_target(object);
                 };
                 let ns = namespace.as_deref();
@@ -2215,16 +2274,9 @@ pub(crate) fn compile_target(
         return TargetOutcome::Fallback;
     };
     if crate::expr_compile::validate_static(&ast, ctx, skill_keys, panel_keys).is_err() {
-        // 命名空间校验失败：解释器 Err → target_value_of unwrap_or(0)
-        return TargetOutcome::Compiled(TargetProgram {
-            program: crate::expr_compile::Program {
-                ops: vec![XOp::Const(0.0f64.to_bits())],
-                inputs: Vec::new(),
-                result: 0,
-                extra_results: Vec::new(),
-            },
-            instances: Vec::new(),
-        });
+        // 命名空间校验失败：解释器 Err 语义（team income 等严格调用方依赖
+        // 错误透出）——编译成常量 0 会把错误吞成数值结果，必须回退。
+        return TargetOutcome::Fallback;
     }
     let mut lowerer = TargetLowerer {
         inner: Lowerer {
@@ -2242,6 +2294,7 @@ pub(crate) fn compile_target(
         variable_asts,
         temporary: Vec::new(),
         depth: 0,
+            work_budget: VARIABLE_WORK_BUDGET,
     };
     let Ok(value) = lowerer.lower_node_target(&ast) else {
         return TargetOutcome::Fallback;

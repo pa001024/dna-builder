@@ -755,13 +755,40 @@ fn format_refs_statically_bounded(ctx: &BuildContext<'_>, format: &str) -> bool 
 /// 自定义变量的编译期常量值：表达式可完整常量折叠返回 Some；
 /// 含属性/面板/字段读取或解析失败返回 None（动态量，格式读取不可界定）。
 /// depth 是互引递归保险（病态数据防栈溢出，命中按动态处理）。
+thread_local! {
+    /// 变量折叠 memo（按上下文指针分代）：折叠结果是变量名的纯函数
+    /// （深度只决定「能否折完」不改变可折完时的数值）——
+    /// `vN=4×vPrev` 引用链无 memo 时深度 16 即十亿级叶节点，
+    /// memo 化后每变量只展开一次，膨胀链退化为线性工作。
+    static FOLD_MEMO: std::cell::RefCell<(usize, std::collections::HashMap<String, Option<f64>>)> =
+        std::cell::RefCell::new((0, std::collections::HashMap::new()));
+}
+
 fn const_variable_value(ctx: &BuildContext<'_>, name: &str, depth: u32) -> Option<f64> {
     if depth >= 16 {
         return None;
     }
+    let generation = ctx as *const BuildContext<'_> as usize;
+    if let Some(value) = FOLD_MEMO.with(|memo| {
+        let memo = memo.borrow();
+        (memo.0 == generation)
+            .then(|| memo.1.get(name).copied())
+            .flatten()
+    }) {
+        return value;
+    }
     let expression = ctx.custom_variables.get(name)?;
     let ast = crate::ast_eval::parse_cached(expression).ok()?;
-    const_fold_with_variables(ctx, &ast, depth)
+    let value = const_fold_with_variables(ctx, &ast, depth);
+    FOLD_MEMO.with(|memo| {
+        let mut memo = memo.borrow_mut();
+        if memo.0 != generation {
+            memo.0 = generation;
+            memo.1.clear();
+        }
+        memo.1.insert(name.to_string(), value);
+    });
+    value
 }
 
 /// 数字常量子表达式折叠（与 target_compile `const_fold_numeric` 同语义 +
