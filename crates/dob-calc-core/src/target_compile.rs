@@ -2103,7 +2103,10 @@ impl<'a> TargetLowerer<'a> {
                 // 自属性追伤折角色元素键、聚合/计数键惰性忽略
                 let saved = self.temporary.clone();
                 for (attr_name, value_node) in attributes {
-                    let AstNode::Number(literal) = value_node else {
+                    // 常量折叠：解释器逐字 IEEE 语义（除零归零 / 取模除零归零 / 整除地板）。
+                    // 编译期按同序同指令折叠与解释器逐位一致——临时属性值本就是数字常量
+                    // 域，`{触发:+9}` 的一元符形态不得再把整条目标编译拖回解释器。
+                    let Some(literal) = const_fold_numeric(value_node) else {
                         self.temporary = saved;
                         return Err(());
                     };
@@ -2140,6 +2143,40 @@ impl<'a> TargetLowerer<'a> {
         self.inner
             .find_field(name, namespace)
             .is_some_and(|(skill, index)| skill.fields[index].name.ends_with("伤害"))
+    }
+}
+
+/// 数字常量子表达式编译期折叠（解释器 `eval` 的 IEEE 语义逐字）：
+/// 除零 / 取模除零 / 整除除零均归零；非数字节点（属性引用等）返回 None。
+fn const_fold_numeric(node: &AstNode) -> Option<f64> {
+    match node {
+        AstNode::Number(value) => Some(*value),
+        AstNode::Binary {
+            operator,
+            left,
+            right,
+        } => {
+            let lhs = const_fold_numeric(left)?;
+            let rhs = const_fold_numeric(right)?;
+            match operator.as_str() {
+                "+" => Some(lhs + rhs),
+                "-" => Some(lhs - rhs),
+                "*" => Some(lhs * rhs),
+                "/" => Some(if rhs != 0.0 { lhs / rhs } else { 0.0 }),
+                "%" => Some(if rhs != 0.0 { lhs % rhs } else { 0.0 }),
+                "//" => Some(if rhs != 0.0 { (lhs / rhs).floor() } else { 0.0 }),
+                _ => None,
+            }
+        }
+        AstNode::Unary { operator, argument } => {
+            let value = const_fold_numeric(argument)?;
+            match operator.as_str() {
+                "+" => Some(value),
+                "-" => Some(-value),
+                _ => None,
+            }
+        }
+        _ => None,
     }
 }
 
