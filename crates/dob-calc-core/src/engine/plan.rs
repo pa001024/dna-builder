@@ -30,6 +30,15 @@ const NO_FOLD: u32 = u32::MAX;
 /// 预留的探针槽位数（`with_buff_probe` 的平铺使用场景；嵌套探针超出部分见编译注释）。
 const PROBE_SLOTS: usize = 2;
 
+/// 装配 BUFF 数（探针哨兵前的截断计数）：结构指纹与编译模板枚举的唯一口径来源——
+/// 模板内容必须是指纹的纯函数，两处枚举走同一函数保证永不失配。
+fn assembled_buff_count(ctx: &BuildContext<'_>) -> usize {
+    ctx.buffs
+        .iter()
+        .take_while(|buff| buff.name != crate::models::PROBE_BUFF_NAME)
+        .count()
+}
+
 /// 每个 MOD 槽位段预留的通用溢出槽数（`with_mod_probe` 尾部追加的吸收位）。
 /// 溢出槽键集 = 完整键空间、分桶/系列参与按 live 实例运行时判定，
 /// 追加不超过溢出容量的 MOD 不改变结构指纹（不重编译）。
@@ -290,11 +299,7 @@ impl BuildPlan {
         // 空探针烙成键并集为空的普通模板、预留探针槽错位一位，同指纹的共享缓存条目
         // 被先到的探针态编译毒化，后续真探针落在空模板位贡献静默归零。
         let mut buffs = Vec::new();
-        let assembled = ctx
-            .buffs
-            .iter()
-            .take_while(|buff| buff.name != "自动配装探针")
-            .count();
+        let assembled = assembled_buff_count(ctx);
         for (index, buff) in ctx.buffs.iter().take(assembled).enumerate() {
             // 键集 = 编译时 props 键 ∪ attr 表达式写入键（`apply_buff_attr` 只覆盖表达式已声明键；
             // 字符串表达式在 `update_properties` 不物化，初始 props 不含这些键，必须显式并入）
@@ -1672,11 +1677,7 @@ fn structural_fingerprint(ctx: &BuildContext<'_>, narrow_counts: Option<&[usize;
     // BUFF：装配序 × (id 语义名, props ∪ attr 表达式键的静态并集——同上的子集翻转问题)。
     // 探针 BUFF（`with_buff_probe` 尾部临时追加）不进指纹：plan 预留固定数量的合成探针槽
     // （键集 = 完整键空间），探针出入只改写槽位写入值，编译产物复用。
-    let assembled = ctx
-        .buffs
-        .iter()
-        .take_while(|buff| buff.name != "自动配装探针")
-        .count();
+    let assembled = assembled_buff_count(ctx);
     mix_u64(&mut h, assembled as u64);
     for buff in ctx.buffs.iter().take(assembled) {
         mix_str(&mut h, &buff.name);

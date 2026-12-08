@@ -419,12 +419,7 @@ fn build_expr_writers(
     let skill_keys = statics.skill_keys.clone();
     let panel_keys = crate::expr_compile::static_panel_keys(ctx, &panel_key_set);
     let panel_sig = crate::context::panel_keys_signature(&panel_keys);
-    let generation = (skill_keys.clone(), panel_sig);
-    if ctx.expr_programs.0.as_ref() != Some(&generation) {
-        ctx.expr_programs.0 = Some(generation);
-        ctx.expr_programs.1.clear();
-        ctx.compiled_input_cache.clear();
-    }
+    ctx.refresh_expr_generation(&skill_keys, panel_sig);
 
     let mut exprs = Vec::new();
     let mut owns: Vec<[f64; 4]> = Vec::new();
@@ -454,8 +449,12 @@ fn build_expr_writers(
             let outcome = match ctx.expr_programs.1.get(expression) {
                 Some(cached) => cached.clone(),
                 None => {
-                    let compiled =
-                        ctx.compile_expression_shared(expression, &skill_keys, &panel_keys);
+                    let compiled = ctx.compile_expression_shared(
+                        expression,
+                        &skill_keys,
+                        &panel_keys,
+                        panel_sig,
+                    );
                     ctx.expr_programs
                         .1
                         .insert(expression.clone(), compiled.clone());

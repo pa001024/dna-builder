@@ -875,7 +875,7 @@ fn probe_buff(attrs: &[(String, f64)]) -> LeveledBuff {
         attr.insert(key.clone(), json!(*value));
     }
     let mut raw = Map::new();
-    raw.insert("名称".to_string(), json!("自动配装探针"));
+    raw.insert("名称".to_string(), json!(crate::models::PROBE_BUFF_NAME));
     raw.insert("attr".to_string(), Value::Object(attr));
     LeveledBuff::new(Record::from_map(raw), Some(1.0))
 }

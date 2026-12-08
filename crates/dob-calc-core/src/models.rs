@@ -1619,6 +1619,10 @@ fn insert_scaled_buff_value(
     props.insert(property, current);
 }
 
+/// 探针哨兵 BUFF 名（`with_buff_probe` 序列探针的内容标记）：
+/// 结构指纹与 plan 编译模板据此截断枚举——改名必须三处同步，故单点定义。
+pub const PROBE_BUFF_NAME: &str = "自动配装探针";
+
 /// BUFF / 特效实例。
 #[derive(Debug, Clone)]
 pub struct LeveledBuff {

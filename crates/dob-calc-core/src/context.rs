@@ -196,20 +196,14 @@ pub(crate) enum CompileCacheEntry {
 /// 同表必同编译产物，异表必须异键。
 pub(crate) fn panel_keys_signature(panel_keys: &HashMap<String, String>) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut mix = |bytes: &[u8]| {
-        for byte in bytes {
-            hash ^= u64::from(*byte);
-            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-        }
-    };
     let mut pairs: Vec<(&String, &String)> = panel_keys.iter().collect();
     pairs.sort();
-    mix(&(pairs.len() as u64).to_le_bytes());
+    hash = crate::evaluate::fnv1a(hash, &(pairs.len() as u64).to_le_bytes());
     for (namespace, key) in pairs {
-        mix(namespace.as_bytes());
-        mix(&[0xff]);
-        mix(key.as_bytes());
-        mix(&[0xff]);
+        hash = crate::evaluate::fnv1a(hash, namespace.as_bytes());
+        hash = crate::evaluate::fnv1a(hash, &[0xff]);
+        hash = crate::evaluate::fnv1a(hash, key.as_bytes());
+        hash = crate::evaluate::fnv1a(hash, &[0xff]);
     }
     hash
 }
@@ -2843,12 +2837,8 @@ impl<'a> BuildContext<'a> {
     }
 
     fn compile_env_digest_uncached(&self) -> u64 {
-        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
         fn mix(hash: &mut u64, bytes: &[u8]) {
-            for byte in bytes {
-                *hash ^= u64::from(*byte);
-                *hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-            }
+            *hash = crate::evaluate::fnv1a(*hash, bytes);
         }
         // 编码单射性约定：字符串以 0xff 收尾（0xff 永不出现在 UTF-8 字节序列中），
         // 定宽标量直接写入；可选字段先写存在标记字节，变长序列先写 u64 计数。
@@ -2867,7 +2857,7 @@ impl<'a> BuildContext<'a> {
             }
             None => mix(hash, &[0]),
         };
-        let mut h = hash;
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
         // 角色/敌人标量
         mix_str(&mut h, &self.char.element);
         mix_str(&mut h, &self.char.name);
@@ -2958,8 +2948,27 @@ impl<'a> BuildContext<'a> {
         mix(&mut h, &[self.restricted_namespaces as u8]);
         mix_i64(&mut h, self.settings.team1.unwrap_or(0));
         mix_i64(&mut h, self.settings.team2.unwrap_or(0));
-        hash = h;
-        hash
+        h
+    }
+
+    /// 表达式编译世代守卫：`(skill_keys Arc, 面板绑定指纹)` 失配即整批失效——
+    /// 技能替换重建 Arc、探针 buff 表达式集改变面板绑定时，旧编译产物的
+    /// 面板读取键集与当前编译输入不再同构，复用即静默错读。
+    /// Arc 指针相等先行短路（同分配必同内容），深比较兜底不同分配的等价重建。
+    pub(crate) fn refresh_expr_generation(
+        &mut self,
+        skill_keys: &std::sync::Arc<HashMap<String, String>>,
+        panel_sig: u64,
+    ) {
+        let current = self.expr_programs.0.as_ref().is_some_and(|(keys, sig)| {
+            *sig == panel_sig
+                && (std::sync::Arc::ptr_eq(keys, skill_keys) || **keys == **skill_keys)
+        });
+        if !current {
+            self.expr_programs.0 = Some((skill_keys.clone(), panel_sig));
+            self.expr_programs.1.clear();
+            self.compiled_input_cache.clear();
+        }
     }
 
     /// attr 表达式的共享编译缓存查询：命中免编译（含回退判定缓存）；
@@ -2970,6 +2979,7 @@ impl<'a> BuildContext<'a> {
         expression: &str,
         skill_keys: &HashMap<String, String>,
         panel_keys: &HashMap<String, String>,
+        panel_sig: u64,
     ) -> Option<std::sync::Arc<crate::expr_compile::Program>> {
         if std::env::var_os("DOBCC_NO_SHARED_COMPILE").is_some() {
             return match crate::expr_compile::compile_expression(
@@ -2981,8 +2991,7 @@ impl<'a> BuildContext<'a> {
                 crate::expr_compile::CompileOutcome::Fallback => None,
             };
         }
-        let panel = panel_keys_signature(panel_keys);
-        let key = CompileKey::expression(self.compile_env_digest(), panel, expression);
+        let key = CompileKey::expression(self.compile_env_digest(), panel_sig, expression);
         let hit = self
             .tables
             .compile_cache
@@ -3593,12 +3602,7 @@ impl<'a> BuildContext<'a> {
             crate::expr_compile::static_panel_keys(self, &panel_key_set)
         };
         let panel_sig = panel_keys_signature(&panel_keys);
-        let generation = (skill_keys.clone(), panel_sig);
-        if self.expr_programs.0.as_ref() != Some(&generation) {
-            self.expr_programs.0 = Some(generation);
-            self.expr_programs.1.clear();
-            self.compiled_input_cache.clear();
-        }
+        self.refresh_expr_generation(&skill_keys, panel_sig);
         let oracle = std::env::var_os("DOBCC_ORACLE_EXPR").is_some();
         // A/B 对照：禁用编译时全部表达式走解释器（语义与编译路径逐位一致）
         let compile_enabled = std::env::var_os("DOBCC_NO_EXPR_COMPILE").is_none();
@@ -3622,6 +3626,7 @@ impl<'a> BuildContext<'a> {
                                 expression,
                                 &skill_keys,
                                 &panel_keys,
+                                panel_sig,
                             );
                             self.expr_programs
                                 .1
